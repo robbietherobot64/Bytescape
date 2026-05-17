@@ -58,7 +58,7 @@ export function SettingsScreen({ auth, archiveCount, onLogout, onAuthUpdated }: 
 
     // Platform picker state (unified "Connect Account" flow)
     const [showPlatformPicker, setShowPlatformPicker] = useState(false);
-    const [selectedPlatform, setSelectedPlatform] = useState<'bluesky' | 'mastodon' | null>(null);
+    const [selectedPlatform, setSelectedPlatform] = useState<'bluesky' | 'mastodon' | 'lemmy' | 'mbin' | 'piefed' | 'pixelfed' | 'peertube' | null>(null);
 
     // Bluesky OAuth pending state
     const [blueskyOauthPending, setBlueskyOauthPending] = useState(false);
@@ -66,6 +66,11 @@ export function SettingsScreen({ auth, archiveCount, onLogout, onAuthUpdated }: 
     // Mastodon OAuth pending state
     const [mastodonInstance, setMastodonInstance] = useState("");
     const [mastodonOauthPending, setMastodonOauthPending] = useState(false);
+
+    // Threadiverse auth state
+    const [threadiverseServer, setThreadiverseServer] = useState("");
+    const [threadiverseUsername, setThreadiverseUsername] = useState("");
+    const [threadiversePassword, setThreadiversePassword] = useState("");
 
     // Sync state
     const [loadingSync, setLoadingSync] = useState(false);
@@ -247,6 +252,37 @@ export function SettingsScreen({ auth, archiveCount, onLogout, onAuthUpdated }: 
         }
     }
 
+    async function handleLinkThreadiverse() {
+        if (!threadiverseServer.trim() || !threadiverseUsername.trim() || !threadiversePassword.trim()) {
+            setLinkError("All fields are required");
+            return;
+        }
+        setLinkLoading(true);
+        setLinkError("");
+        try {
+            await invoke('link_threadiverse_account', {
+                protocol: selectedPlatform,
+                serverUrl: threadiverseServer.trim(),
+                username: threadiverseUsername.trim(),
+                password: threadiversePassword.trim(),
+            });
+            setSelectedPlatform(null);
+            setThreadiverseServer("");
+            setThreadiverseUsername("");
+            setThreadiversePassword("");
+            setLinkLoading(false);
+            loadLinkedAccounts();
+            if (onAuthUpdated) {
+                invoke<AuthStatus | null>('check_auth_status').then(status => {
+                    if (status) onAuthUpdated(status);
+                }).catch(() => {});
+            }
+        } catch (e: any) {
+            setLinkLoading(false);
+            setLinkError(typeof e === 'string' ? e : e.message || 'Failed to link account');
+        }
+    }
+
     async function createSyncDoc() {
         setLoadingSync(true);
         setSyncStatus("");
@@ -399,7 +435,15 @@ export function SettingsScreen({ auth, archiveCount, onLogout, onAuthUpdated }: 
                     
                     {linkedAccounts.map(account => (
                         <div key={account.identifier} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 14px', background: 'var(--bg-panel)', border: 'var(--border-default)', marginBottom: 8 }}>
-                            <span style={{ fontSize: '1.2rem' }}>{account.protocol === 'bluesky' ? '🦋' : '🐘'}</span>
+                            <span style={{ fontSize: '1.2rem' }}>
+                                {account.protocol === 'bluesky' ? '🦋' :
+                                 account.protocol === 'mastodon' ? '🐘' :
+                                 account.protocol === 'lemmy' ? '👽' :
+                                 account.protocol === 'mbin' ? '📚' :
+                                 account.protocol === 'piefed' ? '🥧' :
+                                 account.protocol === 'pixelfed' ? '📷' :
+                                 account.protocol === 'peertube' ? '📺' : '🔗'}
+                            </span>
                             <div style={{ flex: 1 }}>
                                 <strong style={{ fontSize: '0.9rem' }}>{account.display_handle}</strong>
                                 <p className="text-xs text-muted" style={{ margin: 0 }}>
@@ -467,6 +511,11 @@ export function SettingsScreen({ auth, archiveCount, onLogout, onAuthUpdated }: 
                                     {[
                                         { id: 'bluesky' as const, emoji: '🦋', label: 'Bluesky' },
                                         { id: 'mastodon' as const, emoji: '🐘', label: 'Mastodon' },
+                                        { id: 'lemmy' as const, emoji: '👽', label: 'Lemmy' },
+                                        { id: 'mbin' as const, emoji: '📚', label: 'mbin' },
+                                        { id: 'piefed' as const, emoji: '🥧', label: 'PieFed' },
+                                        { id: 'pixelfed' as const, emoji: '📷', label: 'Pixelfed' },
+                                        { id: 'peertube' as const, emoji: '📺', label: 'PeerTube' },
                                     ].map(p => (
                                         <button
                                             key={p.id}
@@ -528,17 +577,19 @@ export function SettingsScreen({ auth, archiveCount, onLogout, onAuthUpdated }: 
                             )}
                             {linkError && <p className="text-sm" style={{ color: 'var(--accent-red)', margin: 0 }}>{linkError}</p>}
                         </div>
-                    ) : (
+                    ) : selectedPlatform === 'mastodon' || selectedPlatform === 'pixelfed' || selectedPlatform === 'peertube' ? (
                         <div style={{ display: 'flex', flexDirection: 'column', gap: 10, padding: 14, background: 'var(--bg-panel)', border: 'var(--border-default)' } as React.CSSProperties}>
                             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                                <strong style={{ fontSize: '0.9rem' }}>🐘 Link Mastodon</strong>
+                                <strong style={{ fontSize: '0.9rem' }}>
+                                    {selectedPlatform === 'pixelfed' ? '📷 Link Pixelfed' : selectedPlatform === 'peertube' ? '📺 Link PeerTube' : '🐘 Link Mastodon'}
+                                </strong>
                                 <button className="btn btn-ghost" onClick={() => { setSelectedPlatform(null); setMastodonOauthPending(false); setLinkLoading(false); setLinkError(''); setMastodonInstance(''); }} style={{ padding: '2px 8px', fontSize: '0.8rem' } as React.CSSProperties}>
                                     Cancel
                                 </button>
                             </div>
                             {mastodonOauthPending ? (
                                 <div style={{ textAlign: 'center', padding: '16px 0' } as React.CSSProperties}>
-                                    <p style={{ fontSize: '0.9rem', margin: '0 0 8px' }}>⏳ Waiting for Mastodon authorization...</p>
+                                    <p style={{ fontSize: '0.9rem', margin: '0 0 8px' }}>⏳ Waiting for authorization...</p>
                                     <p className="text-xs text-muted" style={{ margin: 0 }}>Complete the login in your browser. This will update automatically.</p>
                                 </div>
                             ) : (
@@ -560,6 +611,47 @@ export function SettingsScreen({ auth, archiveCount, onLogout, onAuthUpdated }: 
                                     </button>
                                 </>
                             )}
+                            {linkError && <p className="text-sm" style={{ color: 'var(--accent-red)', margin: 0 }}>{linkError}</p>}
+                        </div>
+                    ) : (
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: 10, padding: 14, background: 'var(--bg-panel)', border: 'var(--border-default)' } as React.CSSProperties}>
+                            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                                <strong style={{ fontSize: '0.9rem' }}>
+                                    {selectedPlatform === 'lemmy' ? '👽 Link Lemmy' : selectedPlatform === 'mbin' ? '📚 Link mbin' : '🥧 Link PieFed'}
+                                </strong>
+                                <button className="btn btn-ghost" onClick={() => { setSelectedPlatform(null); setLinkLoading(false); setLinkError(''); setThreadiverseServer(''); setThreadiverseUsername(''); setThreadiversePassword(''); }} style={{ padding: '2px 8px', fontSize: '0.8rem' } as React.CSSProperties}>
+                                    Cancel
+                                </button>
+                            </div>
+                            <input
+                                className="input-field"
+                                type="text"
+                                placeholder="Server URL (e.g. lemmy.ml)"
+                                value={threadiverseServer}
+                                onChange={(e) => setThreadiverseServer(e.target.value)}
+                            />
+                            <input
+                                className="input-field"
+                                type="text"
+                                placeholder="Username"
+                                value={threadiverseUsername}
+                                onChange={(e) => setThreadiverseUsername(e.target.value)}
+                            />
+                            <input
+                                className="input-field"
+                                type="password"
+                                placeholder="Password or Token"
+                                value={threadiversePassword}
+                                onChange={(e) => setThreadiversePassword(e.target.value)}
+                                onKeyDown={(e) => e.key === 'Enter' && handleLinkThreadiverse()}
+                            />
+                            <button
+                                className="btn btn-primary"
+                                onClick={handleLinkThreadiverse}
+                                disabled={linkLoading}
+                            >
+                                {linkLoading ? 'Linking...' : 'Link Account'}
+                            </button>
                             {linkError && <p className="text-sm" style={{ color: 'var(--accent-red)', margin: 0 }}>{linkError}</p>}
                         </div>
                     )}</div>

@@ -1,0 +1,13 @@
+## Email contracts
+- `email_add_account`, `email_remove_account`, `email_list_accounts`
+- `email_list_folders(account_id)`
+- `email_fetch_headers(account_id, folder, page, limit)`
+- `email_fetch_body(account_id, uid)` — lazy fetch from IMAP
+- `email_send(account_id, to, cc, bcc, subject, body, attachments)`
+- `email_reply(account_id, in_reply_to_uid, body)`, `email_forward(...)`
+- `email_search(account_id, query)` — server-side IMAP SEARCH
+- `email_mark_read(account_id, uid)`, `email_mark_flagged(...)`
+- `email_move_to_folder(account_id, uid, folder)`
+- `email_delete(account_id, uid)`
+- `email_sync_status(account_id)` — returns sync state + unread counts
+- `email_archive_to_vault(account_id, uid)` — email → BytescapeItem + blobs

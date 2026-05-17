@@ -1,0 +1,68 @@
+{
+  "participants": [
+    {
+      "name": "The Skirts"
+    },
+    {
+      "name": "Go Static"
+    }
+  ],
+  "messages": [
+    {
+      "sender_name": "Go Static",
+      "timestamp_ms": 1761972662154,
+      "content": "Brilliant",
+      "is_geoblocked_for_viewer": false,
+      "is_unsent_image_by_messenger_kid_parent": false
+    },
+    {
+      "sender_name": "The Skirts",
+      "timestamp_ms": 1761970989373,
+      "content": "i think you guys should call your first album Ghost Attic",
+      "is_geoblocked_for_viewer": false,
+      "is_unsent_image_by_messenger_kid_parent": false
+    },
+    {
+      "sender_name": "Go Static",
+      "timestamp_ms": 1761957668245,
+      "is_geoblocked_for_viewer": false,
+      "is_unsent_image_by_messenger_kid_parent": false
+    },
+    {
+      "sender_name": "The Skirts",
+      "timestamp_ms": 1761955715392,
+      "is_geoblocked_for_viewer": false,
+      "is_unsent_image_by_messenger_kid_parent": false
+    },
+    {
+      "sender_name": "The Skirts",
+      "timestamp_ms": 1761955627767,
+      "is_geoblocked_for_viewer": false,
+      "is_unsent_image_by_messenger_kid_parent": false
+    },
+    {
+      "sender_name": "The Skirts",
+      "timestamp_ms": 1761955301950,
+      "is_geoblocked_for_viewer": false,
+      "is_unsent_image_by_messenger_kid_parent": false
+    },
+    {
+      "sender_name": "Go Static",
+      "timestamp_ms": 1761950410869,
+      "is_geoblocked_for_viewer": false,
+      "is_unsent_image_by_messenger_kid_parent": false
+    },
+    {
+      "sender_name": "Go Static",
+      "timestamp_ms": 1761948905187,
+      "is_geoblocked_for_viewer": false,
+      "is_unsent_image_by_messenger_kid_parent": false
+    }
+  ],
+  "title": "The Skirts",
+  "is_still_participant": true,
+  "thread_path": "inbox/theskirts_1871510364243786",
+  "magic_words": [
+    
+  ]
+}

@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { invoke } from '@tauri-apps/api/core';
 import { VaultFile } from '../types';
 import { VideoPlayer } from './VideoPlayer';
@@ -70,40 +70,71 @@ export function VaultFileModal({
     const [showFileData, setShowFileData] = useState(false);
     const [previewUrl, setPreviewUrl] = useState<string | null>(null);
     const [previewLoading, setPreviewLoading] = useState(false);
+    const previewUrlRef = useRef<string | null>(null);
+    const previewLoadSeqRef = useRef(0);
+
+    const replacePreviewUrl = useCallback((nextUrl: string | null) => {
+        const currentUrl = previewUrlRef.current;
+        if (currentUrl && currentUrl.startsWith('blob:')) {
+            URL.revokeObjectURL(currentUrl);
+        }
+        previewUrlRef.current = nextUrl;
+        setPreviewUrl(nextUrl);
+    }, []);
+
+    useEffect(() => {
+        return () => {
+            const currentUrl = previewUrlRef.current;
+            if (currentUrl && currentUrl.startsWith('blob:')) {
+                URL.revokeObjectURL(currentUrl);
+            }
+            previewUrlRef.current = null;
+        };
+    }, []);
 
     // ═══════════════════════════════════════════════════════════════════════════
     // Preview lifecycle (UI ⇄ Tauri command `vault_get_file_data`)
     // ═══════════════════════════════════════════════════════════════════════════
     useEffect(() => {
+        const requestId = ++previewLoadSeqRef.current;
+
         if (!selectedFile) {
-            if (previewUrl && previewUrl.startsWith('blob:')) {
-                URL.revokeObjectURL(previewUrl);
-            }
-            setPreviewUrl(null);
+            replacePreviewUrl(null);
             setShowFileData(false);
+            setPreviewLoading(false);
             return;
         }
+
+        replacePreviewUrl(null);
 
         if (selectedFile.kind === 'Image' || selectedFile.kind === 'Video' || selectedFile.kind === 'Audio' || selectedFile.kind === 'Document') {
             setPreviewLoading(true);
             invoke<number[]>('vault_get_file_data', { fileId: selectedFile.id })
                 .then(bytes => {
                     const blob = new Blob([new Uint8Array(bytes)], { type: selectedFile.mime_type });
-                    const url = URL.createObjectURL(blob);
-                    setPreviewUrl(url);
+                    const objectUrl = URL.createObjectURL(blob);
+                    if (previewLoadSeqRef.current !== requestId) {
+                        URL.revokeObjectURL(objectUrl);
+                        return;
+                    }
+                    replacePreviewUrl(objectUrl);
                 })
                 .catch(e => {
                     console.error('Failed to load preview:', e);
                 })
-                .finally(() => setPreviewLoading(false));
+                .finally(() => {
+                    if (previewLoadSeqRef.current === requestId) {
+                        setPreviewLoading(false);
+                    }
+                });
+        } else {
+            setPreviewLoading(false);
         }
 
         return () => {
-            if (previewUrl && previewUrl.startsWith('blob:')) {
-                URL.revokeObjectURL(previewUrl);
-            }
+            previewLoadSeqRef.current += 1;
         };
-    }, [selectedFile?.id]);
+    }, [replacePreviewUrl, selectedFile]);
 
     return (
         <div className="vault-modal-backdrop" onClick={onClose}>

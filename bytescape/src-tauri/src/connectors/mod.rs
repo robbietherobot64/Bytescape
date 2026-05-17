@@ -26,6 +26,9 @@ pub mod bluesky;
 pub mod facebook;
 pub mod instagram;
 pub mod mastodon;
+pub mod lemmy;
+pub mod mbin;
+pub mod piefed;
 
 use serde::{Deserialize, Serialize};
 
@@ -49,6 +52,12 @@ pub enum Source {
     Twitter,
     /// Generic ActivityPub federation (non-Mastodon fediverse servers)
     ActivityPub,
+    /// Lemmy — federated link aggregator
+    Lemmy,
+    /// mbin — federated link aggregator/microblogging
+    Mbin,
+    /// PieFed — federated link aggregator
+    PieFed,
     /// Locally composed in Bytescape (no external platform)
     Manual,
 }
@@ -65,6 +74,9 @@ impl Source {
             Source::Google => "google",
             Source::Twitter => "twitter",
             Source::ActivityPub => "activitypub",
+            Source::Lemmy => "lemmy",
+            Source::Mbin => "mbin",
+            Source::PieFed => "piefed",
             Source::Manual => "bytescape",
         }
     }
@@ -80,6 +92,9 @@ impl Source {
             "google" => Source::Google,
             "twitter" => Source::Twitter,
             "activitypub" => Source::ActivityPub,
+            "lemmy" => Source::Lemmy,
+            "mbin" => Source::Mbin,
+            "piefed" => Source::PieFed,
             "bytescape" => Source::Manual,
             _ => Source::Manual,
         }
@@ -95,6 +110,9 @@ impl Source {
             Source::Google => "Google",
             Source::Twitter => "Twitter/X",
             Source::ActivityPub => "ActivityPub",
+            Source::Lemmy => "Lemmy",
+            Source::Mbin => "mbin",
+            Source::PieFed => "PieFed",
             Source::Manual => "Bytescape",
         }
     }
@@ -109,6 +127,9 @@ impl Source {
             Source::Google => "🔍",
             Source::Twitter => "🐦",
             Source::ActivityPub => "🌐",
+            Source::Lemmy => "🐭",
+            Source::Mbin => "📖",
+            Source::PieFed => "🥧",
             Source::Manual => "✨",
         }
     }

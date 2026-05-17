@@ -36,7 +36,7 @@ import React, { useState, useEffect, useCallback } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { open } from "@tauri-apps/plugin-dialog";
-import { useAuthStore, useAppStore, useNavStore, useChatStore, usePeerStore, TabItem, Screen } from "./store";
+import { useAuthStore, useAppStore, useNavStore, useChatStore, TabItem, Screen } from "./store";
 
 import "./themes/geocities.css";
 import "./themes/win98.css";
@@ -107,6 +107,8 @@ import { RecoverySetupModal } from "./components/RecoverySetupModal";
 import { useTheme } from "./hooks/useTheme";
 import { useLocationStore } from "./hooks/useLocation";
 import { installLinkInterceptor } from "./utils/openInApp";
+import { useP2pKeepalive } from "./hooks/useP2pKeepalive";
+import { TabActiveContext } from "./contexts/TabActiveContext";
 
 /**
  * Root application component.
@@ -248,49 +250,7 @@ function App() {
     return () => { unlisten.then(fn => fn()); };
   }, []);
 
-  // ─── Global P2P peer-connected listener ────────────────────
-  // Lives at App level so it works regardless of which screen is active.
-  // When a remote peer connects TO us, the backend emits "peer-connected".
-  useEffect(() => {
-    const { setPeerStatus } = usePeerStore.getState();
-    const unlisten = listen<{ node_id: string; username?: string; online?: boolean }>(
-      'peer-connected',
-      (event) => {
-        const { node_id } = event.payload;
-        console.log('[P2P] Global: inbound peer connection from', node_id);
-        setPeerStatus(node_id, 'online');
-      }
-    );
-    return () => { unlisten.then(fn => fn()); };
-  }, []);
-
-  // ─── Background P2P keepalive ──────────────────────────────
-  // Every 90 seconds, check connectivity to all known peers so the status
-  // stays fresh even when the user isn't on the Social screen.
-  // NOTE: Peers are pinged sequentially (await inside for-loop). With many
-  // peers this could take a while; consider Promise.all for parallelism.
-  useEffect(() => {
-    const interval = setInterval(async () => {
-      try {
-        const peers = await invoke<import('./types').PeerInfo[]>('list_peers');
-        const { setPeerStatus } = usePeerStore.getState();
-        for (const peer of peers) {
-          try {
-            const result = await invoke<import('./types').PeerConnectResult>(
-              'check_peer_connectivity',
-              { nodeId: peer.node_id }
-            );
-            setPeerStatus(peer.node_id, result.online ? 'online' : 'offline');
-          } catch {
-            setPeerStatus(peer.node_id, 'offline');
-          }
-        }
-      } catch {
-        // list_peers failed — node not initialized yet, skip
-      }
-    }, 90_000);
-    return () => clearInterval(interval);
-  }, []);
+  useP2pKeepalive();
 
   const addLog = useCallback((msg: string) => {
     setLogs((prev) => [...prev, msg]);
@@ -442,12 +402,15 @@ function App() {
     setIsImporting(true);
     setImportStatus("Connecting to Bluesky...");
     setError("");
+    let chatPromise: Promise<void> | null = null;
+    let mastodonPromise: Promise<void> | null = null;
+
     try {
       console.log("App: Starting Bluesky import + chat import in parallel...");
 
       // Launch chat import in parallel — don't block on feed import
       // (feed import can take minutes downloading media for many posts)
-      const chatPromise = invoke<any>("import_vault_messages")
+      chatPromise = invoke<any>("import_vault_messages")
         .then((chatResult) => {
           console.log("App: Chat import result:", chatResult);
           if (chatResult?.error === "chat_scope_missing") {
@@ -459,7 +422,7 @@ function App() {
         });
 
       // Import Mastodon posts in parallel if a Mastodon session exists
-      const mastodonPromise = invoke<number>("import_mastodon_posts")
+      mastodonPromise = invoke<number>("import_mastodon_posts")
         .then((mCount) => {
           if (mCount > 0) console.log(`App: Imported ${mCount} Mastodon posts.`);
         })
@@ -493,6 +456,10 @@ function App() {
       setError(msg);
       setImportStatus("");
     } finally {
+      // Ensure background promises are settled before releasing the lock to avoid database contention
+      if (chatPromise || mastodonPromise) {
+        await Promise.allSettled([chatPromise, mastodonPromise].filter(Boolean));
+      }
       setIsImporting(false);
       importGuardRef.current = false;
     }
@@ -653,6 +620,29 @@ function App() {
   // RENDER HELPERS
   // ═══════════════════════════════════════════════════════════
 
+  type LifecycleMode = 'keepalive' | 'suspend' | 'unmount';
+
+  // Systems v24 lifecycle policy matrix. Unmount heavy screens when inactive.
+  const TAB_LIFECYCLE_POLICY: Record<Screen, LifecycleMode> = {
+    login: 'keepalive',
+    feed: 'unmount',
+    import: 'keepalive',
+    audit: 'keepalive',
+    archive: 'keepalive',
+    profile: 'unmount',
+    'profile-builder': 'suspend',
+    'profile-browser': 'unmount',
+    settings: 'keepalive',
+    chat: 'suspend',
+    friends: 'suspend',
+    vault: 'unmount',
+    'peer-profile': 'unmount',
+    webview: 'unmount',
+    'profile-view': 'suspend',
+    forum: 'suspend',
+    group: 'suspend',
+  };
+
   /** Screens that need full-bleed layout (no padding, flex column, overflow hidden) */
   const FULL_BLEED_SCREENS: Set<Screen> = new Set([
     'chat', 'feed', 'vault', 'friends', 'peer-profile', 'profile-builder', 'profile-browser', 'webview', 'forum', 'group',
@@ -673,13 +663,16 @@ function App() {
     overflowY: 'auto',
   };
 
+  const hiddenPaneStyle: React.CSSProperties = {
+    display: 'none',
+  };
+
   /**
    * Renders the appropriate screen component for a given tab.
    *
    * Each case maps a Screen identifier to its React component, wiring in
-   * the necessary props (auth, callbacks, navigation handlers). All tabs
-   * are rendered simultaneously — inactive ones are hidden via CSS so their
-   * state is preserved across switches.
+   * the necessary props (auth, callbacks, navigation handlers). App shell
+   * lifecycle policy controls whether inactive tabs stay mounted or unmount.
    *
    * NOTE: The onOpenChat callback is duplicated between FeedScreen and
    * FriendsScreen with slightly different implementations. Both resolve a
@@ -902,19 +895,30 @@ function App() {
       did={auth?.did}
     >
       <ErrorBoundary fallback={<div>Application Error</div>}>
-        {/* Render ALL open tabs simultaneously — inactive tabs are hidden via display:none
-            so their React state is preserved and switching is instant (no re-mount/re-fetch). */}
+        {/* Render tab panes according to lifecycle policy (keepalive/suspend/unmount). */}
         {tabs.map((tab) => {
           const isActive = tab.id === activeTabId;
+          const lifecycleMode = TAB_LIFECYCLE_POLICY[tab.screen] ?? 'suspend';
+
+          if (lifecycleMode === 'unmount' && !isActive) {
+            return null;
+          }
+
           const isFullBleed = FULL_BLEED_SCREENS.has(tab.screen);
+          const paneStyle = isActive
+            ? (isFullBleed ? fullBleedStyle : standardStyle)
+            : hiddenPaneStyle;
+
           return (
-            <div
-              key={tab.id}
-              className={`tab-pane ${isActive ? 'tab-pane--active' : ''} ${isFullBleed ? 'tab-pane--full-bleed' : 'tab-pane--standard'}`}
-              style={isActive ? (isFullBleed ? fullBleedStyle : standardStyle) : { display: 'none' }}
-            >
-              {renderTabScreen(tab)}
-            </div>
+            <TabActiveContext.Provider key={tab.id} value={isActive}>
+              <div
+                className={`tab-pane ${isActive ? 'tab-pane--active' : ''} ${isFullBleed ? 'tab-pane--full-bleed' : 'tab-pane--standard'}`}
+                data-lifecycle-mode={lifecycleMode}
+                style={paneStyle}
+              >
+                {renderTabScreen(tab)}
+              </div>
+            </TabActiveContext.Provider>
           );
         })}
       </ErrorBoundary>

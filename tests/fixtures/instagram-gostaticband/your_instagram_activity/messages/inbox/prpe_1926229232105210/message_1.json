@@ -1,0 +1,25 @@
+{
+  "participants": [
+    {
+      "name": "P.R.P.E"
+    },
+    {
+      "name": "Go Static"
+    }
+  ],
+  "messages": [
+    {
+      "sender_name": "Go Static",
+      "timestamp_ms": 1770928046883,
+      "content": "Hi!",
+      "is_geoblocked_for_viewer": false,
+      "is_unsent_image_by_messenger_kid_parent": false
+    }
+  ],
+  "title": "P.R.P.E",
+  "is_still_participant": true,
+  "thread_path": "inbox/prpe_1926229232105210",
+  "magic_words": [
+    
+  ]
+}

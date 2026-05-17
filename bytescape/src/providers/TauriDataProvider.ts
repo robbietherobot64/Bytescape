@@ -42,6 +42,7 @@ import type {
   MastodonRegisterAppParams,
   MastodonCompleteAuthParams,
   UnlinkAccountParams,
+  LinkThreadiverseAccountParams,
   ResolveProfileParams,
   FetchRemoteActorParams,
   ListFollowsParams,
@@ -184,6 +185,7 @@ export class TauriDataProvider implements DataProvider {
       cursor: params.cursor,
       vaultOffset: params.vaultOffset,
       sourceFilter: params.sourceFilter ?? null,
+      mediaFilter: params.mediaFilter ?? null,
     });
   }
 
@@ -270,6 +272,10 @@ export class TauriDataProvider implements DataProvider {
 
   async unlinkAccount(params: UnlinkAccountParams): Promise<void> {
     return invoke('unlink_account', { ...params });
+  }
+
+  async linkThreadiverseAccount(params: LinkThreadiverseAccountParams): Promise<void> {
+    return invoke('link_threadiverse_account', { ...params });
   }
 
   async deleteAccount(): Promise<void> {

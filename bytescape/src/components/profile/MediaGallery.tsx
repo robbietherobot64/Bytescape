@@ -1,4 +1,8 @@
+import { useEffect, useState } from 'react';
 import { VaultFile } from '../../types';
+
+const INITIAL_MEDIA_RENDER_COUNT = 60;
+const MEDIA_RENDER_PAGE_SIZE = 60;
 
 interface MediaGalleryProps {
     mediaFiles: VaultFile[];
@@ -8,6 +12,15 @@ interface MediaGalleryProps {
 }
 
 export function MediaGallery({ mediaFiles, mediaThumbs, mediaLoading, onOpenLightbox }: MediaGalleryProps) {
+    const [visibleCount, setVisibleCount] = useState(INITIAL_MEDIA_RENDER_COUNT);
+
+    useEffect(() => {
+        setVisibleCount(INITIAL_MEDIA_RENDER_COUNT);
+    }, [mediaFiles]);
+
+    const visibleFiles = mediaFiles.slice(0, visibleCount);
+    const hasMore = visibleCount < mediaFiles.length;
+
     return (
         <div>
             <div className="profile-section-header">
@@ -21,7 +34,7 @@ export function MediaGallery({ mediaFiles, mediaThumbs, mediaLoading, onOpenLigh
             )}
 
             <div className="profile-media-grid">
-                {mediaFiles.map(file => (
+                {visibleFiles.map(file => (
                     <div key={file.id} className="profile-media-item" onClick={() => onOpenLightbox(file)}>
                         {mediaThumbs[file.id] ? (
                             <img
@@ -37,6 +50,17 @@ export function MediaGallery({ mediaFiles, mediaThumbs, mediaLoading, onOpenLigh
                     </div>
                 ))}
             </div>
+
+            {!mediaLoading && hasMore && (
+                <div className="profile-load-more">
+                    <button
+                        className="profile-load-more-btn"
+                        onClick={() => setVisibleCount((count) => Math.min(count + MEDIA_RENDER_PAGE_SIZE, mediaFiles.length))}
+                    >
+                        Load More Media ({visibleFiles.length} / {mediaFiles.length})
+                    </button>
+                </div>
+            )}
         </div>
     );
 }

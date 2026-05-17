@@ -10,8 +10,6 @@ import { VirtualizedFeedList } from '../components/feed/VirtualizedFeedList';
 import { useUnifiedFeed, FeedTab, FEED_FILTER_ALL, FEED_TAB_LABELS } from '../hooks/useUnifiedFeed';
 import { appDataDir } from '@tauri-apps/api/path';
 import { BsGlobe } from 'react-icons/bs';
-import { clearVideoUrlCache, videoUrlCacheSize } from '../components/VideoPlayer';
-import { clearResolvedUrlCache, resolvedUrlCacheSize } from '../hooks/useBlobUrl';
 
 /**
  * PURPOSE
@@ -44,6 +42,32 @@ import { clearResolvedUrlCache, resolvedUrlCacheSize } from '../hooks/useBlobUrl
  * UI-only secondary feed lens applied after unified feed fetch.
  */
 export type MediaFilter = 'all' | 'images' | 'video' | 'short' | 'long' | 'articles';
+
+const VIDEO_MEDIA_URL_RE = /\.(mp4|mov|webm|m3u8)(?:$|[?#])/i;
+
+function hasVideoMedia(entry: {
+    media_kinds?: string[];
+    media_mimes?: string[];
+    item_type?: string;
+    media_urls: string[];
+}): boolean {
+    if (entry.media_kinds?.some(kind => {
+        const normalizedKind = kind.toLowerCase();
+        return normalizedKind === 'video' || normalizedKind === 'short' || normalizedKind === 'long';
+    })) {
+        return true;
+    }
+
+    if (entry.media_mimes?.some(mime => mime.toLowerCase().startsWith('video/'))) {
+        return true;
+    }
+
+    if ((entry.item_type || '').toLowerCase() === 'video') {
+        return true;
+    }
+
+    return entry.media_urls.some(url => VIDEO_MEDIA_URL_RE.test(url));
+}
 
 const CONTEXT_LABELS: Record<string, string> = {
     all: 'Discovery Tools',
@@ -80,30 +104,6 @@ export function FeedScreen({ auth, activeTab, setActiveTab, isImporting, onOpenC
     const [postStatus, setPostStatus] = useState<string>('');
     const [mediaDir, setMediaDir] = useState<string>('');
 
-    // ═══ P0.1: Release GStreamer pipelines on media filter change ═══
-    // Without this, switching from Video→All leaves 8-13 video decoder
-    // pipelines alive (100-500 MB each). Same pattern as PeerProfileScreen.
-    const prevMediaFilterRef = useRef(mediaFilter);
-    useEffect(() => {
-        if (prevMediaFilterRef.current !== mediaFilter) {
-            // Release all video pipelines inline (replaces VideoPlaybackManager)
-            document.querySelectorAll('video').forEach(v => {
-                try { v.pause(); v.removeAttribute('src'); v.load(); } catch (_) {}
-            });
-            clearVideoUrlCache();
-            clearResolvedUrlCache();
-            prevMediaFilterRef.current = mediaFilter;
-
-            // P0.6: Dev-mode memory diagnostics
-            if (import.meta.env.DEV) {
-                console.log('[Memory] Filter changed to:', mediaFilter);
-                console.log('[Memory] Active <video> elements:', document.querySelectorAll('video').length);
-                console.log('[Memory] videoUrlCache size:', videoUrlCacheSize());
-                console.log('[Memory] resolvedUrlCache size:', resolvedUrlCacheSize());
-            }
-        }
-    }, [mediaFilter]);
-
     // === Pull-to-Refresh State ===
     const [pullDistance, setPullDistance] = useState(0);
     const [isRefreshing, setIsRefreshing] = useState(false);
@@ -132,6 +132,7 @@ export function FeedScreen({ auth, activeTab, setActiveTab, isImporting, onOpenC
     } = useUnifiedFeed({
         auth,
         activeTab,
+        mediaFilter,
         selectedFeedUris,
         selectedHashtagsFilter,
         archiveSourceFilter,
@@ -252,7 +253,7 @@ export function FeedScreen({ auth, activeTab, setActiveTab, isImporting, onOpenC
         }
     };
 
-    const resolveMediaPath = (src: string) => {
+    const resolveMediaPath = useCallback((src: string) => {
         if (!src) return '';
         if (src.startsWith('http://') || src.startsWith('https://') || src.startsWith('asset://') || src.startsWith('tauri://') || src.startsWith('blob:')) return src;
 
@@ -267,7 +268,7 @@ export function FeedScreen({ auth, activeTab, setActiveTab, isImporting, onOpenC
             return convertFileSrc(`${mediaDir}/${src}`);
         }
         return src;
-    };
+    }, [mediaDir]);
 
     // === Filtered + Deduped entries (memoized for virtualizer stability) ===
     const filteredEntries = useMemo(() => {
@@ -275,7 +276,7 @@ export function FeedScreen({ auth, activeTab, setActiveTab, isImporting, onOpenC
         if (mediaFilter === 'all') return deduped;
         return deduped.filter(entry => {
             const hasImages = entry.media_urls.length > 0 && (!entry.media_kinds || entry.media_kinds.some(k => k === 'image'));
-            const hasVideo = entry.media_kinds?.some(k => k === 'video') || entry.media_urls.some(u => /\.(mp4|webm|mov|m3u8)/i.test(u));
+            const hasVideo = hasVideoMedia(entry);
             const textLen = (entry.content || '').length;
             const isArticle = entry.item_type === 'Article' || entry.item_type === 'Link' || (entry.link_url && entry.link_title);
             switch (mediaFilter) {

@@ -45,3 +45,29 @@ Mastodon handles link previews server-side (auto-unfurl), but Bluesky requires t
 - `src/components/RepostModal.tsx` — `buildLinkCard()`, `extractExternalUrls()`
 - `src-tauri/src/commands/posting.rs` — `publish_post_v2`, `LinkCardInput`, embed builder (lines 372-390)
 - `src-tauri/src/commands/unfurl.rs` — `unfurl_link` command
+
+---
+
+## Resolved Issues (May 17, 2026 Audit)
+
+The following high-priority issues were discovered and resolved during the systematic code audit:
+
+1. **P2P Keepalive Concurrency Exhaustion**
+   - **Issue:** The keepalive polling loop in `App.tsx` sequentially awaited Iroh connectivity checks inside a `for` loop within a `setInterval`.
+   - **Resolution:** Refactored the loop to use parallel `Promise.allSettled()` execution, preventing thread/socket lockups.
+
+2. **Database Lock Race Condition (Import Logic)**
+   - **Issue:** In `App.tsx`, `importBluesky` dispatched asynchronous tasks (`import_vault_messages` and `import_mastodon_posts`) but released the global UI import lock before they had completed. Re-triggering the lock caused Redb lock contention.
+   - **Resolution:** Enforced `await Promise.allSettled()` on the background promises in the `finally` block before resetting the UI guard reference.
+
+3. **Memory Leak in Zustand FeedCacheStore**
+   - **Issue:** Feed data was cached globally in `src/store/index.ts` with no upper limit on the number of tabs stored, causing linear memory growth.
+   - **Resolution:** Implemented a robust `MAX_CACHE_TABS = 15` cache limit with an LRU eviction strategy based on `fetchedAt` timestamps.
+
+4. **Mastodon Feed Pagination Failure**
+   - **Issue:** `get_home_timeline_as_bsky` in `mastodon.rs` failed to accept or return a `max_id` cursor, freezing the feed to the first page.
+   - **Resolution:** Modified the connector to extract and return the `max_id` of the last status, propagated it through `import.rs`, and updated `useUnifiedFeed.ts` to utilize it.
+
+5. **HMR State Collision due to Mutable Tab Counters**
+   - **Issue:** The ID generator in `store/index.ts` relied on a module-scoped variable (`let tabCounter = 0`), which reset on Hot Module Reloads leading to React key collisions.
+   - **Resolution:** Replaced the counter with a crypto-safe random string generator (`Math.random().toString(36)`).

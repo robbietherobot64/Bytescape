@@ -1,0 +1,24 @@
+{
+  "participants": [
+    {
+      "name": "PWRUP"
+    },
+    {
+      "name": "Go Static"
+    }
+  ],
+  "messages": [
+    {
+      "sender_name": "Go Static",
+      "timestamp_ms": 1755888431354,
+      "is_geoblocked_for_viewer": false,
+      "is_unsent_image_by_messenger_kid_parent": false
+    }
+  ],
+  "title": "PWRUP",
+  "is_still_participant": true,
+  "thread_path": "inbox/pwrup_1562844495099194",
+  "magic_words": [
+    
+  ]
+}

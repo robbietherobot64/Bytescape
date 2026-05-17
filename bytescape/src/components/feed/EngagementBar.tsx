@@ -1,5 +1,5 @@
 import React from 'react';
-import { HeartIcon, ReplyIcon, RepostIcon, ShareIcon } from './icons';
+import { HeartIcon, ReplyIcon, RepostIcon, ShareIcon, UpvoteIcon, DownvoteIcon } from './icons';
 import { formatCount } from './helpers';
 
 /**
@@ -30,6 +30,8 @@ interface EngagementBarProps {
     repostMenuOpen: boolean;
     threadOpen: boolean;
     onLike: (e: React.MouseEvent) => void;
+    downvoted?: boolean;
+    onDownvote?: (e: React.MouseEvent) => void;
     onReplyToggle: (e: React.MouseEvent) => void;
     onRepostClick: (e: React.MouseEvent) => void;
     onDirectRepost: (e: React.MouseEvent) => void;
@@ -58,6 +60,8 @@ export function EngagementBar({
     repostMenuOpen,
     threadOpen,
     onLike,
+    downvoted,
+    onDownvote,
     onReplyToggle,
     onRepostClick,
     onDirectRepost,
@@ -66,18 +70,46 @@ export function EngagementBar({
     onThreadToggle,
     onShareClick,
 }: EngagementBarProps) {
+    const isThreadiverse = ['lemmy', 'mbin', 'piefed'].includes(source.toLowerCase());
+
     return (
         <div className="engagement-bar">
-            {/* ── Like ───────────────────────────────────────────────────────── */}
-            <button
-                className={`engagement-btn btn-like ${liked ? 'active' : ''}`}
-                title={liked ? 'Unlike' : 'Like'}
-                onClick={onLike}
-                disabled={!isInteractive}
-            >
-                <HeartIcon />
-                <span className="count">{formatCount(likeCount)}</span>
-            </button>
+            {/* ── Like / Upvote ───────────────────────────────────────────────────────── */}
+            {isThreadiverse ? (
+                <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+                    <button
+                        className={`engagement-btn btn-upvote ${liked ? 'active' : ''}`}
+                        title={liked ? 'Remove Upvote' : 'Upvote'}
+                        onClick={onLike}
+                        disabled={!isInteractive}
+                        style={{ padding: '4px 6px' }}
+                    >
+                        <UpvoteIcon />
+                    </button>
+                    <span className="count" style={{ minWidth: '2ch', textAlign: 'center', fontSize: '0.85rem' }}>
+                        {formatCount(likeCount)}
+                    </span>
+                    <button
+                        className={`engagement-btn btn-downvote ${downvoted ? 'active' : ''}`}
+                        title={downvoted ? 'Remove Downvote' : 'Downvote'}
+                        onClick={onDownvote}
+                        disabled={!isInteractive}
+                        style={{ padding: '4px 6px' }}
+                    >
+                        <DownvoteIcon />
+                    </button>
+                </div>
+            ) : (
+                <button
+                    className={`engagement-btn btn-like ${liked ? 'active' : ''}`}
+                    title={liked ? 'Unlike' : 'Like'}
+                    onClick={onLike}
+                    disabled={!isInteractive}
+                >
+                    <HeartIcon />
+                    <span className="count">{formatCount(likeCount)}</span>
+                </button>
+            )}
 
             {/* ── Reply toggle ───────────────────────────────────────────────── */}
             <button

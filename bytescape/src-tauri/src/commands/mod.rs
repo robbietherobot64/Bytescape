@@ -63,6 +63,7 @@ pub mod profile;    // User profile management
 pub mod mastodon;   // Mastodon-compatible API
 pub mod relay;      // Iroh relay configuration
 pub mod groups;     // Group membership & feeds
+pub mod threadiverse; // Threadiverse connectors (Lemmy, mbin, PieFed)
 
 // Re-export all commands for easy registration in lib.rs
 pub use node::*;

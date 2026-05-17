@@ -541,7 +541,7 @@ const pickerContainerStyle: CSSProperties = {
     zIndex: 100,
     overflow: 'hidden',
     marginBottom: 4,
-};
+} as any;
 
 const searchInputStyle: CSSProperties = {
     width: '100%',

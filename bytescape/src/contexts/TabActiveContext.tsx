@@ -1,11 +1,13 @@
 /**
- * TabActiveContext.tsx — React context signalling whether a tab is visible.
+ * TabActiveContext.tsx — React context signalling whether a tab pane is active.
  *
  * HOW IT WORKS:
- * 1. App.tsx renders each tab panel and wraps it in a `<TabActiveContext.Provider>`
- *    whose value is `true` only for the currently-selected tab.
- * 2. Child components call `useTabActive()` to read that boolean.
- * 3. Resource-heavy components (e.g. VideoPlayer) check the flag and
+ * 1. App.tsx applies a per-screen lifecycle mode (keepalive/suspend/unmount).
+ * 2. Mounted panes (keepalive/suspend, plus active unmount panes) are wrapped in
+ *    a `TabActiveContext.Provider` whose value is true only for the selected tab.
+ * 3. Inactive unmount-mode panes are not rendered at all.
+ * 4. Child components call `useTabActive()` to read that boolean.
+ * 5. Resource-heavy components (e.g. VideoPlayer) check the flag and
  *    pause / release native resources when the tab becomes inactive,
  *    preventing GStreamer pipeline leaks without imperative DOM hacks.
  *
@@ -20,14 +22,11 @@ import { createContext, useContext } from 'react';
  * Context that tells child components whether their parent tab is currently
  * the active (visible) tab in the app shell.
  *
- * When a tab is inactive (hidden via display:none), VideoPlayer and other
- * heavy-resource components use this signal to release native resources
- * through React's normal state management — no DOM hacking needed.
+ * Mounted inactive panes (keepalive/suspend) receive `false`; unmount-mode
+ * inactive panes are removed from the tree entirely.
  *
- * This solves the GStreamer pipeline leak: previously, VideoPlaybackManager
- * used imperative DOM manipulation (removeAttribute('src'), el.load()) to
- * release pipelines on tab switch, but React would immediately restore the
- * src from its state on the next render, recreating the pipeline.
+ * Components can use this signal to deterministically release media pipelines
+ * and other heavy resources on tab switches.
  */
 export const TabActiveContext = createContext<boolean>(true);
 

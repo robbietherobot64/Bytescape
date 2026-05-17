@@ -4,6 +4,35 @@ import { useLazyBlobUrl } from '../../hooks/useBlobUrl';
 import { VideoPlayer } from '../VideoPlayer';
 import './FeedMedia.css';
 
+const VIDEO_MEDIA_URL_RE = /\.(mp4|mov|webm|m3u8)(?:$|[?#])/i;
+
+function isVideoMediaSource({
+    kind,
+    mime,
+    src,
+    itemType,
+}: {
+    kind?: string;
+    mime?: string;
+    src: string;
+    itemType?: string;
+}): boolean {
+    const normalizedKind = (kind || '').toLowerCase();
+    if (normalizedKind === 'video' || normalizedKind === 'short' || normalizedKind === 'long') {
+        return true;
+    }
+
+    if ((mime || '').toLowerCase().startsWith('video/')) {
+        return true;
+    }
+
+    if ((itemType || '').toLowerCase() === 'video') {
+        return true;
+    }
+
+    return VIDEO_MEDIA_URL_RE.test(src);
+}
+
 // ── URL resolution ──
 
 function useResolvedUrl(src: string, mediaDir?: string): [React.RefCallback<HTMLElement>, string | null] {
@@ -60,18 +89,24 @@ interface FeedMediaProps {
     mediaSources: string[];
     thumbnailSources: string[];
     mediaKinds?: string[];
+    mediaMimes?: string[];
+    itemType?: string;
     mediaDir?: string;
 }
 
-export function FeedMedia({ mediaSources, thumbnailSources, mediaKinds, mediaDir }: FeedMediaProps) {
+export function FeedMedia({ mediaSources, thumbnailSources, mediaKinds, mediaMimes, itemType, mediaDir }: FeedMediaProps) {
     if (mediaSources.length === 0) return null;
 
     const count = Math.min(mediaSources.length, 4);
 
     // Single image — just an <img> filling the card width.
     if (count === 1) {
-        const kind = mediaKinds?.[0] || 'image';
-        const isVideo = kind === 'video';
+        const isVideo = isVideoMediaSource({
+            kind: mediaKinds?.[0],
+            mime: mediaMimes?.[0],
+            src: mediaSources[0],
+            itemType,
+        });
         return (
             <div className="fm-cell" style={{ position: 'relative', overflow: 'hidden' } as React.CSSProperties}>
                 {isVideo ? (
@@ -97,8 +132,12 @@ export function FeedMedia({ mediaSources, thumbnailSources, mediaKinds, mediaDir
     return (
         <div className="fm-grid" style={{ display: 'grid', gridTemplateColumns: cols, gridTemplateRows: rows, gap: 2, width: '100%', overflow: 'hidden' } as React.CSSProperties}>
             {mediaSources.slice(0, 4).map((src, i) => {
-                const kind = mediaKinds?.[i] || 'image';
-                const isVideo = kind === 'video';
+                const isVideo = isVideoMediaSource({
+                    kind: mediaKinds?.[i],
+                    mime: mediaMimes?.[i],
+                    src,
+                    itemType,
+                });
                 const cellStyle: React.CSSProperties = { position: 'relative', overflow: 'hidden', aspectRatio: '16/9' };
                 if (count === 3 && i === 0) (cellStyle as Record<string, unknown>).gridRow = '1 / 3';
                 return (

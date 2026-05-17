@@ -22,7 +22,17 @@ The phase breakdown below is still useful as the long-form backlog and architect
 - [-] Profile/vault regression cleanup: recent work is in stabilization mode rather than new feature mode, especially around media handling and hot-path performance.
 - [-] Track discipline and hot-path cleanup: recent sprint reviews surfaced cases where implementation drifted from prompt boundaries and from intended ownership lines.
 
+### Next Feature Priorities (Post-v25 Stabilization)
+- [ ] **Priority 1: Threadiverse integration** — link Lemmy/PieFed/mbin accounts, ingest subscribed community posts into the unified feed, and fully wire forum browsing to real backend/community data.
+- [ ] **Priority 2: Events integration** — add create/follow/RSVP event flows using fediverse event semantics, with calendar/feed visibility.
+- [ ] **Priority 3: Classifieds integration** — add federated/local classifieds browsing and posting (flohmarkt-style adapter path plus local marketplace UX).
+- [ ] **Execution gate:** finish playback/feed stabilization and close critical AP security hardening items (`SEC-8`, `SEC-9`, `SEC-10`, `SEC-12`) before broad federation rollout.
+
 ### To Do
+- [ ] Top feature wave after stabilization: Threadiverse → Events → Classifieds.
+- [ ] Threadiverse foundation delivery: Lemmy/PieFed/mbin linking, subscribed community sync, and forum/community browser completion.
+- [ ] Events delivery: Event type + creation/following + RSVP lifecycle on ActivityPub-compatible model.
+- [ ] Classifieds delivery: federated adapter decision and marketplace posting/browsing flows.
 - [ ] Hosted identity and server foundation: `bytescape.social`, `did:web`, custom AP hosting, PDS deployment, Iroh relay, Sync Bridge, and public identity resolution.
 - [ ] Fediverse standards readiness implementation: trust hardening, moderation exchange, portability/discovery exchange, RSS completion, remote-media reliability, and conformance gates.
 - [ ] Scale/web/mobile follow-through: mobile lifecycle + push, migration wizards, `RestDataProvider`, web SPA, visitor portal, and self-host packaging.
@@ -36,6 +46,10 @@ Stable local vault + media pipeline
 ├─> Smooth profile / vault UX
 │   ├─> Public profile hosting + hosted identity
 │   └─> Reliable blog, RSS, and remote media presentation
+├─> Threadiverse community foundation
+│   ├─> Lemmy / PieFed / mbin linking + subscribed community feed sync
+│   ├─> Federated events creation/following (Priority 2)
+│   └─> Classifieds vertical (Priority 3)
 ├─> Federation hardening + standards readiness
 │   └─> Safer portability, moderation exchange, and pilot rollout
 ├─> Relay / server foundation
@@ -213,6 +227,7 @@ Federation with the wider fediverse. Protocol implementation informed by [Stream
 - [ ] **A1.6 Multibox Delivery (FEP-0499)**: Batch deliveries to multiple inboxes on the same server.
 
 #### A2. AP Rich Features
+- [ ] **A2.0 Threadiverse Account Linking & Subscription Sync (Priority 1)**: Link Lemmy, PieFed, and mbin identities; ingest joined/subscribed communities; expose normalized community feed endpoints for Groups tab and Forum browser. Delivery gate: close `SEC-8`, `SEC-9`, `SEC-10`, and `SEC-12` before broad rollout.
 - [ ] **A2.1 Direct Message Routing (`nomad:directMessage`)**: Route inbound `directMessage: true` notes to ChatScreen, others to feed.
 - [ ] **A2.2 Conversation Containers (FEP-171b / FEP-400e / FEP-7888)**: Thread creator owns a `Collection` object; replies `Add`ed by owner after moderation.
 - [ ] **A2.3 Comment Permissions (`canReply` + `endDate`)**: Emit `canReply` and optional `endDate` on outbound posts.
@@ -327,6 +342,8 @@ Federation with the wider fediverse. Protocol implementation informed by [Stream
 
 Three-layer community system: **Topics** (hierarchical categories, like PieFed/old-style forums) → **Groups** (communities nested under topics) → **Posts** (BytescapeItems tagged to groups). Designed for bidirectional federation with Lemmy/PieFed communities via AP `Group` actor (see A2.7). Topic hierarchy is local-only (PieFed model — not federated); groups federate as AP `Group` actors.
 
+**Priority note:** This is the first post-v25 feature wave. Deliver in order: account linking + subscription ingest → real forum/community browsing → unified groups feed population.
+
 ##### B4a. Topic Hierarchy (local-only organizational tree)
 - [x] **B4.1 Topic Data Model**: `Topic` record in redb — `id`, `name`, `slug`, `parent_id` (nullable → root), `description`, `icon`, `sort_order`, `created_by`, `created_at`. Adjacency-list tree structure. ✅ *Sprint v12 — `models/groups.rs` (133 lines, 10 types), commit `c431990`.*
 - [x] **B4.2 Topic Tree Commands**: `create_topic`, `update_topic`, `delete_topic` (only if no groups assigned), `get_topic_tree` (returns full `Vec<TopicNode>` with nested children + group summaries + subscription state). ✅ *Sprint v12 — 7 Tauri commands in `commands/groups.rs`, commit `c431990`.*
@@ -349,6 +366,9 @@ Three-layer community system: **Topics** (hierarchical categories, like PieFed/o
 - [x] **B4.12 GroupScreen**: Individual group view with banner, visibility badge, member count, Join/Leave button, three tabs (Posts, About, Members). Posts tab reuses FeedEntryCard components. "New Post" button for members. ✅ *Sprint v12 — `GroupScreen.tsx` (173 lines) + `GroupScreen.css` (291 lines), commit `c431990`.*
 - [x] **B4.13 Group Creation Modal**: Form with name, slug (auto-generated), description, visibility radio, topic picker, rules, icon/banner upload. Markdown preview for description and rules. ✅ *Sprint v12 — `CreateGroupModal.tsx` (183 lines) + `CreateGroupModal.css` (217 lines), commit `c431990`.*
 - [ ] **B4.14 Groups Feed Tab**: "Groups" tab on FeedScreen aggregating posts from subscribed topics + joined groups. Group badge on each card links to GroupScreen. ⚠️ *Sprint v12 — type/label/empty-state scaffolded but tab button not rendered in FeedScreen tab bar; `get_groups_feed` not wired; share-to-group UI and group badges on cards not built.* ⚠️ **User-observed (2026-03-27)**: Entire forums/groups UI is non-functional — mock data only, no content from backend. This is the top priority for sprint v13 frontend.
+- [ ] **B4.14a Threadiverse Account Linking UI (Priority 1)**: Add explicit Lemmy/PieFed/mbin account linking surface with connection status and subscribed community counts.
+- [ ] **B4.14b Subscribed Community Feed Population (Priority 1)**: Fill Groups tab and community timelines from linked Threadiverse subscriptions, not only local group records.
+- [ ] **B4.14c Forum Browser Completion (Priority 1)**: Remove mock-default path and fully wire browse/search/join flows across local + federated threadiverse communities.
 
 ##### B4d. Location Features (geo-tagging, separate from group hierarchy)
 - [ ] **B4.15 Geolocation Field on `BytescapeItem`**: Add optional `geo: Option<GeoPoint>` (lat/lng + approximate geohash) to the universal item schema. Inspired by [Habitat](https://github.com/carlnewton/habitat).
@@ -361,7 +381,8 @@ Three-layer community system: **Topics** (hierarchical categories, like PieFed/o
 - [ ] **B5.3 "Around Me" Mode**: Uses device location (with permission) to center map and auto-load nearby groups + posts. Radius slider (500 m → 50 km).
 - [ ] **B5.4 Map Embed in Group Feed**: Inline mini-map at the top of each group feed.
 
-#### B6. Local Marketplace
+#### B6. Local Marketplace (Priority 3 — after Events)
+- [ ] **B6.0 Federated Classifieds Adapter Selection**: Evaluate flohmarkt-compatible integration path (or closest ActivityPub marketplace schema), choose adapter contract, and map it into `BytescapeItem` + marketplace metadata fields.
 - [ ] **B6.1 Marketplace Category**: Special group category type `ForSale` / `Wanted` with structured fields: price, condition, pickup location.
 - [ ] **B6.2 Marketplace Browse View**: Grid layout with thumbnail, price badge, distance indicator.
 - [ ] **B6.3 Listing Detail**: Full item view with media carousel, seller profile link, "Message Seller" button (routes to P2P chat).
@@ -373,7 +394,8 @@ Three-layer community system: **Topics** (hierarchical categories, like PieFed/o
 - [ ] **B7.3 Federated Group Relay**: When AP federation is active (A2.7), bridge local Iroh group sync with federated `Announce` distribution to remote Lemmy/PieFed instances.
 - [ ] **B7.4 Geohash Routing** *(optional, depends on B4d)*: Community Stations (Phase 5) index geo-tagged groups by geohash prefix for spatial queries.
 
-#### B8. Events & Calendar
+#### B8. Events & Calendar (Priority 2 — after Threadiverse baseline)
+- [ ] **B8.0 Fediverse Events Interop Baseline**: Implement remote event discovery/following + RSVP sync using ActivityPub Event objects (quokk.au-style workflow target).
 - [ ] **B8.1 `Event` BytescapeType**: Add `Event` as a fourth variant to `BytescapeType` in `db.rs` with structured fields: `start_time`, `end_time`, `timezone`, `location`, `rsvp_status`, `rsvp_collection`.
 - [ ] **B8.2 Event Creation UI**: Date/time picker, location picker, description, optional recurrence.
 - [ ] **B8.3 Calendar View**: New lens/view rendering `Event`-type `BytescapeItem` entries in a calendar layout.

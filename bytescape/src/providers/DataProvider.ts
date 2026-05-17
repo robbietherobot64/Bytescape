@@ -89,6 +89,7 @@ export interface GetTimelineUnifiedParams {
   cursor: string | null;
   vaultOffset: number;
   sourceFilter?: string | null;
+  mediaFilter?: 'all' | 'images' | 'video' | 'short' | 'long' | 'articles' | null;
 }
 
 export interface GetGroupsFeedParams {
@@ -130,6 +131,13 @@ export interface UnlinkAccountParams {
   identifier: string;
 }
 
+export interface LinkThreadiverseAccountParams {
+  protocol: string;
+  serverUrl: string;
+  username: string;
+  password?: string;
+}
+
 export interface ResolveProfileParams {
   did: string;
 }
@@ -148,6 +156,7 @@ export interface ListFollowersParams {
 
 export interface MastodonGetTimelineParams {
   limit?: number;
+  maxId?: string | null;
 }
 
 export interface MastodonGetHashtagTimelineParams {
@@ -502,6 +511,7 @@ export interface DataProvider {
   mastodonDisconnect(): Promise<void>;
   listLinkedAccounts(): Promise<LinkedAccount[]>;
   unlinkAccount(params: UnlinkAccountParams): Promise<void>;
+  linkThreadiverseAccount(params: LinkThreadiverseAccountParams): Promise<void>;
   deleteAccount(): Promise<void>;
 
   /** Profile — profile resolution and social graph queries across protocols. */

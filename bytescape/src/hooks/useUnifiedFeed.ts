@@ -62,6 +62,104 @@ const MAX_ENTRIES = 150;        // Hard cap per tab — prevents WebKitGTK RGBA 
 const DEFAULT_PAGE_SIZE = 50;   // Configurable via settings — larger for richer initial load
 const STALE_THRESHOLD_MS = 120_000; // 2 minutes — render cached, then background refresh
 const AUTO_REFRESH_MS = 120_000;    // 2 minutes auto-refresh — slower to avoid disrupting video playback
+const EXPLICIT_KEYWORDS = [
+  'porn',
+  'pornhub',
+  'xvideos',
+  'xnxx',
+  'xhamster',
+  'redtube',
+  'onlyfans',
+  'hentai',
+  'nsfw',
+  '18+',
+  'xxx',
+];
+const EXPLICIT_DOMAIN_RE = /(pornhub|xvideos|xnxx|xhamster|redtube|onlyfans)\./i;
+
+export type FeedMediaFilter = 'all' | 'images' | 'video' | 'short' | 'long' | 'articles';
+
+interface FeedQueryIdentity {
+  tab: FeedTab;
+  sourceFilter: string;
+  selectedFeedUris: string[];
+  selectedHashtagsFilter: string[];
+  mediaFilter: FeedMediaFilter;
+}
+
+/** Stable cache key for one concrete feed query identity. */
+export function buildFeedQueryKey(identity: FeedQueryIdentity): string {
+  return JSON.stringify({
+    tab: identity.tab,
+    sourceFilter: identity.sourceFilter,
+    selectedFeedUris: [...identity.selectedFeedUris].sort(),
+    selectedHashtagsFilter: [...identity.selectedHashtagsFilter].sort(),
+    mediaFilter: identity.mediaFilter,
+  });
+}
+
+/** Keep newest-first ordering while enforcing the bounded feed cap. */
+export function capNewestFirstEntries(entries: FeedEntry[], maxEntries: number): FeedEntry[] {
+  if (entries.length <= maxEntries) return entries;
+  return entries.slice(0, maxEntries);
+}
+
+export function isLikelyExplicitEntry(entry: FeedEntry): boolean {
+  const content = [
+    entry.content,
+    entry.link_title,
+    entry.link_description,
+    entry.link_url,
+    entry.author_handle,
+    ...(entry.media_urls || []),
+  ].join(' ').toLowerCase();
+
+  if (EXPLICIT_DOMAIN_RE.test(content)) return true;
+  return EXPLICIT_KEYWORDS.some(keyword => content.includes(keyword));
+}
+
+export function hasExplicitTagOptIn(tags: string[]): boolean {
+  const normalized = tags.map(tag => tag.toLowerCase());
+  return normalized.some(tag => EXPLICIT_KEYWORDS.some(keyword => tag.includes(keyword)));
+}
+
+function entryHasVideo(entry: FeedEntry): boolean {
+  return !!(
+    entry.media_kinds?.some(k => k === 'video') ||
+    entry.media_urls.some(u => /\.(mp4|webm|mov|m3u8)$/i.test(u))
+  );
+}
+
+function entryHasImages(entry: FeedEntry): boolean {
+  return !!(
+    entry.media_urls.length > 0 &&
+    (!entry.media_kinds || entry.media_kinds.some(k => k === 'image'))
+  );
+}
+
+function matchesMediaFilter(entry: FeedEntry, filter: FeedMediaFilter): boolean {
+  if (filter === 'all') return true;
+
+  const hasVideo = entryHasVideo(entry);
+  const hasImages = entryHasImages(entry);
+  const textLen = (entry.content || '').length;
+  const isArticle = entry.item_type === 'Article' || entry.item_type === 'Link' || (entry.link_url && entry.link_title);
+
+  switch (filter) {
+    case 'images':
+      return hasImages && !hasVideo;
+    case 'video':
+      return hasVideo;
+    case 'short':
+      return textLen > 0 && textLen <= 300 && !hasImages && !hasVideo && !isArticle;
+    case 'long':
+      return textLen > 300 && !isArticle;
+    case 'articles':
+      return !!isArticle;
+    default:
+      return true;
+  }
+}
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // Utility: nest owner replies under parent posts
@@ -98,6 +196,7 @@ function nestOwnerReplies(entries: FeedEntry[]): FeedEntry[] {
 interface UseUnifiedFeedOptions {
   auth: AuthStatus | null;
   activeTab: FeedTab;
+  mediaFilter?: FeedMediaFilter;
   selectedFeedUris: string[];
   pageSize?: number;
   // Legacy compat — kept for FeedScreen but largely unused in new pipeline
@@ -142,6 +241,7 @@ interface UseUnifiedFeedReturn {
 export function useUnifiedFeed({
   auth,
   activeTab,
+  mediaFilter = 'all',
   selectedFeedUris,
   pageSize = DEFAULT_PAGE_SIZE,
   selectedHashtagsFilter,
@@ -192,6 +292,18 @@ export function useUnifiedFeed({
     return [...followedHashtags]; // No selection — show all followed
   }, [followedHashtags, selectedHashtagsFilter]);
 
+  const hasSelectedHashtagChips = useMemo(() => {
+    return !!(
+      selectedHashtagsFilter &&
+      selectedHashtagsFilter.length > 0 &&
+      !(selectedHashtagsFilter.length === 1 && selectedHashtagsFilter[0] === '__disabled__')
+    );
+  }, [selectedHashtagsFilter]);
+
+  const explicitContentOptIn = useMemo(() => {
+    return hasExplicitTagOptIn(selectedHashtagsFilter ?? []);
+  }, [selectedHashtagsFilter]);
+
   // ── Resolve effective feed URIs (user-selected or all saved) ──
   const effectiveFeedUris = useMemo(() => {
     if (selectedFeedUris.length > 0) {
@@ -203,29 +315,57 @@ export function useUnifiedFeed({
     return customFeedUris(savedFeeds); // No selection — use all saved feeds
   }, [selectedFeedUris, savedFeeds]);
 
+  const queryKey = useMemo(() => {
+    return buildFeedQueryKey({
+      tab: activeTab,
+      sourceFilter: effectiveSourceFilter ?? FEED_FILTER_ALL,
+      selectedFeedUris,
+      selectedHashtagsFilter: selectedHashtagsFilter ?? [],
+      mediaFilter,
+    });
+  }, [activeTab, effectiveSourceFilter, mediaFilter, selectedFeedUris, selectedHashtagsFilter]);
+
   // ── Fetch a single page from the backend ──
   const fetchPage = useCallback(async (
     tab: FeedTab,
     cursor: string | null,
     limit: number,
   ): Promise<FeedPage> => {
+    const lensFetchLimit = mediaFilter === 'video' ? Math.max(limit * 4, 120) : limit;
+
     switch (tab) {
       case 'all': {
+        const allTabTags = hasSelectedHashtagChips ? effectiveTags : [];
+
         // Backend returns FeedPage directly — pass tags + feed URIs
-        // Source filter is applied client-side for instant reactivity
-        return provider.getTimelineUnified({
-          tags: effectiveTags,
+        // Query-side media filtering keeps video lens pagination stable.
+        const page = await provider.getTimelineUnified({
+          tags: allTabTags,
           feedUris: effectiveFeedUris,
-          limit,
+          limit: lensFetchLimit,
           cursor,
           vaultOffset: 0,
           sourceFilter: effectiveSourceFilter ?? null,
+          mediaFilter: mediaFilter === 'all' ? null : mediaFilter,
         });
+
+        // Keep a client-side fallback media filter in case backend media-filter
+        // support is unavailable or partially rolled out.
+        const filteredItems = mediaFilter === 'all'
+          ? page.items
+          : page.items.filter(item => matchesMediaFilter(item, mediaFilter));
+
+        return {
+          items: filteredItems,
+          cursor: page.cursor,
+          has_more: page.has_more,
+        };
       }
 
       case 'following': {
         // Bluesky timeline + Mastodon home timeline, merged
         const results: FeedEntry[] = [];
+        let nextTimelineCursor: string | null = null;
         const enabledSources = Object.entries(sourceToggles)
           .filter(([, enabled]) => enabled)
           .map(([id]) => id);
@@ -238,8 +378,9 @@ export function useUnifiedFeed({
 
         if (fetchBluesky) {
           promises.push(
-            provider.getTimeline({ limit, cursor: cursor ?? undefined })
-              .then(([posts, _nextCursor]) => {
+            provider.getTimeline({ limit: lensFetchLimit, cursor: cursor ?? undefined })
+              .then(([posts, timelineCursor]) => {
+                nextTimelineCursor = timelineCursor ?? null;
                 results.push(...posts.map(adaptBlueskyPost));
               })
               .catch(() => {}) // non-critical — Bluesky may not be connected
@@ -248,7 +389,7 @@ export function useUnifiedFeed({
 
         if (fetchMastodon) {
           promises.push(
-            provider.mastodonGetTimeline({ limit })
+            provider.mastodonGetTimeline({ limit: lensFetchLimit, maxId: cursor ?? undefined })
               .then(entries => {
                 results.push(...entries);
               })
@@ -260,14 +401,26 @@ export function useUnifiedFeed({
 
         // Sort merged results by timestamp descending
         results.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+        const deduped = deduplicateFeedEntries(results);
+        const filtered = mediaFilter === 'all'
+          ? deduped
+          : deduped.filter(item => matchesMediaFilter(item, mediaFilter));
 
-        return { items: results.slice(0, limit), cursor: null, has_more: false };
+        return {
+          items: filtered.slice(0, lensFetchLimit),
+          cursor: nextTimelineCursor,
+          has_more: nextTimelineCursor != null,
+        };
       }
 
       case 'subscribed': {
         // Bluesky custom feeds + Mastodon hashtag timelines, merged
         const results: FeedEntry[] = [];
+        let nextUnifiedCursor: string | null = null;
         const promises: Promise<void>[] = [];
+        const hashtagFetchLimit = mediaFilter === 'video'
+          ? Math.max(Math.min(lensFetchLimit, 120), 40)
+          : Math.min(lensFetchLimit, 20);
 
         // Bluesky custom feeds (if any feed URIs exist)
         if (effectiveFeedUris.length > 0) {
@@ -275,9 +428,10 @@ export function useUnifiedFeed({
             provider.getUnifiedFeed({
               tags: effectiveTags,
               feedUris: effectiveFeedUris,
-              limit,
+              limit: lensFetchLimit,
               cursor,
-            }).then(([posts]) => {
+            }).then(([posts, unifiedCursor]) => {
+              nextUnifiedCursor = unifiedCursor ?? null;
               results.push(...posts.map(adaptBlueskyPost));
             }).catch(() => {})
           );
@@ -286,7 +440,7 @@ export function useUnifiedFeed({
         // Mastodon hashtag timelines — fetch for each followed hashtag
         for (const tag of effectiveTags) {
           promises.push(
-            provider.mastodonGetHashtagTimeline({ hashtag: tag, limit: Math.min(limit, 20) })
+            provider.mastodonGetHashtagTimeline({ hashtag: tag, limit: hashtagFetchLimit })
               .then(posts => {
                 results.push(...posts.map(adaptBlueskyPost));
               })
@@ -299,8 +453,15 @@ export function useUnifiedFeed({
         // Sort merged results by timestamp descending
         results.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
         const deduped = deduplicateFeedEntries(results);
+        const filtered = mediaFilter === 'all'
+          ? deduped
+          : deduped.filter(item => matchesMediaFilter(item, mediaFilter));
 
-        return { items: deduped.slice(0, limit), cursor: null, has_more: false };
+        return {
+          items: filtered.slice(0, lensFetchLimit),
+          cursor: nextUnifiedCursor,
+          has_more: nextUnifiedCursor != null,
+        };
       }
 
       case 'groups': {
@@ -316,12 +477,12 @@ export function useUnifiedFeed({
       default:
         return { items: [], cursor: null, has_more: false };
     }
-  }, [provider, effectiveFeedUris, effectiveTags, sourceToggles]);
+  }, [provider, effectiveFeedUris, effectiveSourceFilter, effectiveTags, hasSelectedHashtagChips, mediaFilter, sourceToggles]);
 
   // ── Get cached state for active tab ──
   const getCachedState = useCallback(() => {
-    return feedCache.getCache(activeTab, STALE_THRESHOLD_MS);
-  }, [feedCache, activeTab]);
+    return feedCache.getCache(queryKey, STALE_THRESHOLD_MS);
+  }, [feedCache, queryKey]);
 
   // ── Core fetch: load first page or refresh ──
   // On refresh, MERGES new items with existing cache so auto-refresh
@@ -337,13 +498,13 @@ export function useUnifiedFeed({
       if (!mountedRef.current) return;
 
       // Merge with existing cache — prepend new items, deduplicate
-      const existing = feedCache.getCache(activeTab, Infinity)?.entries ?? [];
+      const existing = feedCache.getCache(queryKey, Infinity)?.entries ?? [];
       const merged = [...page.items, ...existing];
       const deduped = deduplicateFeedEntries(merged);
       const nested = nestOwnerReplies(deduped);
-      const capped = nested.slice(0, MAX_ENTRIES);
+      const capped = capNewestFirstEntries(nested, MAX_ENTRIES);
 
-      feedCache.setCache(activeTab, capped, page.cursor ?? feedCache.getCache(activeTab, Infinity)?.cursor ?? null);
+      feedCache.setCache(queryKey, capped, page.cursor ?? feedCache.getCache(queryKey, Infinity)?.cursor ?? null);
     } catch (err) {
       if (mountedRef.current) {
         setFeedError(err instanceof Error ? err.message : String(err));
@@ -352,11 +513,11 @@ export function useUnifiedFeed({
       if (mountedRef.current) setIsLoading(false);
       fetchingRef.current = false;
     }
-  }, [activeTab, fetchPage, pageSize, feedCache]);
+  }, [activeTab, fetchPage, pageSize, feedCache, queryKey]);
 
   // ── Load more (pagination) ──
   const loadMore = useCallback(async () => {
-    const cached = feedCache.getCache(activeTab, Infinity);
+    const cached = feedCache.getCache(queryKey, Infinity);
     if (!cached?.cursor || fetchingRef.current || !mountedRef.current) return;
 
     fetchingRef.current = true;
@@ -370,13 +531,10 @@ export function useUnifiedFeed({
       const deduped = deduplicateFeedEntries(merged);
       const nested = nestOwnerReplies(deduped);
 
-      // Enforce hard cap: if over MAX_ENTRIES, evict oldest (first pageSize entries)
-      let capped = nested;
-      if (capped.length > MAX_ENTRIES) {
-        capped = capped.slice(capped.length - MAX_ENTRIES);
-      }
+      // Keep newest-first semantics in load-more just like refresh path.
+      const capped = capNewestFirstEntries(nested, MAX_ENTRIES);
 
-      feedCache.setCache(activeTab, capped, page.cursor);
+      feedCache.setCache(queryKey, capped, page.cursor);
     } catch (err) {
       if (mountedRef.current) {
         setFeedError(err instanceof Error ? err.message : String(err));
@@ -385,7 +543,7 @@ export function useUnifiedFeed({
       if (mountedRef.current) setIsLoadingMore(false);
       fetchingRef.current = false;
     }
-  }, [activeTab, fetchPage, pageSize, feedCache]);
+  }, [activeTab, fetchPage, pageSize, feedCache, queryKey]);
 
   // ── Source toggle management (Following tab) ──
   const setSourceToggle = useCallback((sourceId: string, enabled: boolean) => {
@@ -469,24 +627,19 @@ export function useUnifiedFeed({
     }
   }, [savedFeeds, activeTab, fetchFeed]);
 
-  // ── Re-fetch when chip selection changes (feeds, hashtags, or source filter) ──
-  const filterKeyRef = useRef<string | null>(null);
+  // ── Re-fetch when query identity changes (tab + source + chips + media lens) ──
+  const lastQueryKeyRef = useRef<string | null>(null);
   useEffect(() => {
     if (!auth) return;
-    const key = JSON.stringify({ f: effectiveFeedUris, t: effectiveTags, s: effectiveSourceFilter });
-    if (filterKeyRef.current === null) {
-      // Initial mount — just record the key, don't double-fetch
-      filterKeyRef.current = key;
+    if (lastQueryKeyRef.current === null) {
+      lastQueryKeyRef.current = queryKey;
       return;
     }
-    if (filterKeyRef.current !== key) {
-      filterKeyRef.current = key;
-      // Clear stale cache for this tab and re-fetch with new filters
-      feedCache.setCache(activeTab, [], null);
+    if (lastQueryKeyRef.current !== queryKey) {
+      lastQueryKeyRef.current = queryKey;
       fetchFeed();
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [auth, activeTab, effectiveFeedUris, effectiveTags, effectiveSourceFilter]);
+  }, [auth, fetchFeed, queryKey]);
 
   // ── Fetch on tab switch (stale-while-revalidate) ──
   useEffect(() => {
@@ -501,7 +654,7 @@ export function useUnifiedFeed({
       fetchFeed();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeTab, auth]);
+  }, [activeTab, auth, queryKey]);
 
   // ── Auto-refresh for live tabs ──
   useEffect(() => {
@@ -529,7 +682,7 @@ export function useUnifiedFeed({
   }, [auth, activeTab, autoRefreshFeeds, fetchFeed]);
 
   // ── Derive current state from cache ──
-  const cached = feedCache.getCache(activeTab, Infinity);
+  const cached = feedCache.getCache(queryKey, Infinity);
   const rawEntries = cached?.entries ?? [];
   const currentCursor = cached?.cursor ?? null;
   const hasMore = currentCursor != null;
@@ -557,6 +710,12 @@ export function useUnifiedFeed({
 
   const feedEntries = useMemo(() => {
     let entries = rawEntries;
+
+    // Default-safe behavior: hide likely explicit content unless user explicitly
+    // requested adult tags in the active hashtag chip filter.
+    if (!explicitContentOptIn) {
+      entries = entries.filter(entry => !isLikelyExplicitEntry(entry));
+    }
 
     // Source filter (platform dropdown)
     if (effectiveSourceFilter) {
@@ -594,7 +753,7 @@ export function useUnifiedFeed({
     }
 
     return entries;
-  }, [rawEntries, effectiveSourceFilter, hasSpecificTagChips, selectedHashtagsFilter, extractPostTags, feedsDisabled, tagsDisabled, followedHashtags, followsDisabled, activeTab]);
+  }, [rawEntries, explicitContentOptIn, effectiveSourceFilter, hasSpecificTagChips, selectedHashtagsFilter, extractPostTags, feedsDisabled, tagsDisabled, followedHashtags, followsDisabled, activeTab]);
 
   // ── Merge vault sources with linked platform sources for filter dropdown ──
   // Only show sources that have a live connected account.
@@ -625,10 +784,10 @@ export function useUnifiedFeed({
 
   // ── Legacy compat setFeedEntries — writes directly to cache ──
   const setFeedEntries: React.Dispatch<React.SetStateAction<FeedEntry[]>> = useCallback((action) => {
-    const current = feedCache.getCache(activeTab, Infinity)?.entries ?? [];
+    const current = feedCache.getCache(queryKey, Infinity)?.entries ?? [];
     const newEntries = typeof action === 'function' ? action(current) : action;
-    feedCache.setCache(activeTab, newEntries.slice(0, MAX_ENTRIES), currentCursor);
-  }, [feedCache, activeTab, currentCursor]);
+    feedCache.setCache(queryKey, capNewestFirstEntries(newEntries, MAX_ENTRIES), currentCursor);
+  }, [feedCache, queryKey, currentCursor]);
 
   return {
     feedEntries,

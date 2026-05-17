@@ -336,12 +336,16 @@ pub async fn get_home_timeline_as_bsky(
     http_client: &reqwest::Client,
     session: &MastodonSession,
     limit: Option<i32>,
-) -> Result<Vec<crate::connectors::bluesky::BlueskyImportedPost>, String> {
-    let url = format!(
+    max_id: Option<&str>,
+) -> Result<(Vec<crate::connectors::bluesky::BlueskyImportedPost>, Option<String>), String> {
+    let mut url = format!(
         "{}/api/v1/timelines/home?limit={}",
         session.instance,
         limit.unwrap_or(20).min(40),
     );
+    if let Some(max) = max_id {
+        url.push_str(&format!("&max_id={}", urlencoding::encode(max)));
+    }
 
     let resp = rate_limit_request(
         http_client
@@ -358,14 +362,18 @@ pub async fn get_home_timeline_as_bsky(
     let statuses: Vec<MastodonStatus> = resp.json().await
         .map_err(|e| format!("Invalid timeline response: {}", e))?;
 
-    Ok(statuses
+    let next_max_id = statuses.last().map(|s| s.id.clone());
+
+    let bsky_posts = statuses
         .iter()
         // Include original posts and boosts (reblog is Some).
         // Exclude replies — statuses with in_reply_to_id on a non-boost entry
         // are comments the account made on other posts, which clutter the feed.
         .filter(|s| s.reblog.is_some() || s.in_reply_to_id.is_none())
         .map(|s| status_to_bsky_post(&session.instance, s))
-        .collect())
+        .collect();
+
+    Ok((bsky_posts, next_max_id))
 }
 
 /// Fetch the authenticated user's own statuses as BlueskyImportedPost.
@@ -1081,6 +1089,10 @@ pub fn status_to_bytescape_item(instance: &str, status: &MastodonStatus) -> Byte
         } else {
             None
         },
+        community_id: None,
+        community_name: None,
+        upvote_count: None,
+        downvote_count: None,
         reposted_by_handle: if status.reblog.is_some() {
             Some(status.account.display_name.clone())
         } else {
@@ -1218,6 +1230,7 @@ pub fn status_to_bsky_post(instance: &str, status: &MastodonStatus) -> crate::co
         } else {
             None
         },
+
         reposted_by_handle: if status.reblog.is_some() {
             Some(if status.account.display_name.is_empty() {
                 status.account.acct.clone()

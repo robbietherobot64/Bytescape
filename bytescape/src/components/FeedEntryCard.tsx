@@ -112,6 +112,7 @@ function FeedEntryCardInner({ entry, resolveMediaPath, mediaDir, onEntryUpdated,
     const [reposted, setReposted] = useState(!!entry.viewer_repost);
     const [repostUri, setRepostUri] = useState<string | undefined>(entry.viewer_repost);
     const [repostCount, setRepostCount] = useState(entry.repost_count || 0);
+    const [downvoted, setDownvoted] = useState(!!entry.viewer_downvote);
     const [replyOpen, setReplyOpen] = useState(false);
     const [threadReplies, setThreadReplies] = useState<ThreadReply[]>([]);
     const [threadOpen, setThreadOpen] = useState(false);
@@ -198,6 +199,32 @@ function FeedEntryCardInner({ entry, resolveMediaPath, mediaDir, onEntryUpdated,
                 console.error('Like failed:', err);
                 setLiked(false);
                 setLikeCount(c => Math.max(0, c - 1));
+            }
+        }
+    };
+
+    // ─── Downvote ───
+    const handleDownvote = async (e: React.MouseEvent) => {
+        e.stopPropagation();
+        if (!isInteractive) return;
+
+        if (downvoted) {
+            setDownvoted(false);
+            try {
+                // invoke('remove_downvote', { uri: ... })
+            } catch (err) {
+                setDownvoted(true);
+            }
+        } else {
+            setDownvoted(true);
+            if (liked) {
+                setLiked(false);
+                setLikeCount(c => Math.max(0, c - 1));
+            }
+            try {
+                // invoke('downvote_post', { uri: ... })
+            } catch (err) {
+                setDownvoted(false);
             }
         }
     };
@@ -367,6 +394,11 @@ function FeedEntryCardInner({ entry, resolveMediaPath, mediaDir, onEntryUpdated,
                     >
                         {authorName}
                     </div>
+                    {entry.community_name && (
+                        <div className="community-name" style={{ fontSize: '0.8rem', color: 'var(--accent-purple)', marginTop: 2, fontWeight: 600 }}>
+                            {entry.community_name}
+                        </div>
+                    )}
                     <div className="post-time">{formatTimestamp(entry.timestamp)}</div>
                 </div>
                 {!isQuote && (
@@ -494,6 +526,8 @@ function FeedEntryCardInner({ entry, resolveMediaPath, mediaDir, onEntryUpdated,
                     mediaSources={mediaSources}
                     thumbnailSources={thumbnailSources}
                     mediaKinds={entry.media_kinds}
+                    mediaMimes={entry.media_mimes}
+                    itemType={entry.item_type}
                     mediaDir={mediaDir}
                 />
             )}
@@ -512,6 +546,8 @@ function FeedEntryCardInner({ entry, resolveMediaPath, mediaDir, onEntryUpdated,
                     repostMenuOpen={repostMenuOpen}
                     threadOpen={threadOpen}
                     onLike={handleLike}
+                    downvoted={downvoted}
+                    onDownvote={handleDownvote}
                     onReplyToggle={handleReplyToggle}
                     onRepostClick={handleRepostClick}
                     onDirectRepost={handleDirectRepost}

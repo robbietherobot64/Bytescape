@@ -260,7 +260,8 @@ pub async fn import_facebook_zip(
     let rt_handle = tokio::runtime::Handle::current();
 
     let result = tokio::task::spawn_blocking(move || {
-        facebook::parse_facebook_zip(zip_path, media_dir, &app_handle, sync_manager, rt_handle, tz_offset)
+        let _ = tz_offset;
+        facebook::parse_facebook_zip(zip_path, media_dir, &app_handle, sync_manager, rt_handle)
     })
     .await
     .map_err(|e| BytescapeError::Internal(format!("Parser task failed: {}", e)))?
@@ -823,8 +824,8 @@ pub async fn commit_memories(state: State<'_, AppState>) -> std::result::Result<
             author_did: Some(user_did.clone()),
             author_handle: Some(user_handle.clone()),
             author_avatar: user_avatar.clone(),
-            tagged_people: tagged_people,
-            location: location,
+            tagged_people,
+            location,
             is_liked: false,
             like_count: None,
             reply_count: None,
@@ -843,6 +844,10 @@ pub async fn commit_memories(state: State<'_, AppState>) -> std::result::Result<
             audiences: vec![Audience::Local],
             share_history: Vec::new(),
             reposted_by_did: None,
+            community_id: None,
+            community_name: None,
+            upvote_count: None,
+            downvote_count: None,
             reposted_by_handle: None,
             reply_parent_uri: None,
             reply_parent_handle: None,
@@ -1299,6 +1304,10 @@ async fn save_posts(
                 active: true,
             }],
             reposted_by_did: post.reposted_by.clone(),
+            community_id: None,
+            community_name: None,
+            upvote_count: None,
+            downvote_count: None,
             reposted_by_handle: post.reposted_by_handle.clone(),
             reply_parent_uri: post.reply_parent_uri.clone(),
             reply_parent_handle: post.reply_parent_handle.clone(),
@@ -1544,20 +1553,25 @@ pub async fn get_timeline(
     }
 
     // ── 2. Try Mastodon (if session exists) ──
-    let mastodon_result: Result<Vec<BlueskyImportedPost>, String> = async {
+    let mastodon_result: Result<(Vec<BlueskyImportedPost>, Option<String>), String> = async {
         let session = crate::connectors::mastodon::get_session_from_keychain(&state.keychain)?;
         crate::connectors::mastodon::get_home_timeline_as_bsky(
             &state.http_client,
             &session,
             Some(limit_val as i32),
+            cursor.as_deref()
         ).await
     }.await;
 
     match mastodon_result {
-        Ok(posts) => {
+        Ok((posts, masto_cursor)) => {
             #[cfg(debug_assertions)]
             println!("get_timeline: Mastodon returned {} posts", posts.len());
             all_posts.extend(posts);
+            // If Bluesky didn't return a cursor, use Mastodon's cursor
+            if next_cursor.is_none() {
+                next_cursor = masto_cursor;
+            }
         }
         Err(_) => {
             // No Mastodon session or fetch failed — that's fine
@@ -3340,6 +3354,10 @@ pub async fn publish_post(
                 audiences: vec![Audience::Local],
                 share_history: Vec::new(),
                 reposted_by_did: None,
+                community_id: None,
+                community_name: None,
+                upvote_count: None,
+                downvote_count: None,
                 reposted_by_handle: None,
                 reply_parent_uri: None,
                 reply_parent_handle: None,
@@ -3428,6 +3446,10 @@ pub async fn publish_post(
                                     }
                                 ],
                                 reposted_by_did: None,
+                                community_id: None,
+                                community_name: None,
+                                upvote_count: None,
+                                downvote_count: None,
                                 reposted_by_handle: None,
                                 reply_parent_uri: None,
                                 reply_parent_handle: None,

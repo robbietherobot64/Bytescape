@@ -1,0 +1,30 @@
+{
+  "participants": [
+    {
+      "name": "Hans Gruber and the Die Hards"
+    },
+    {
+      "name": "Go Static"
+    }
+  ],
+  "messages": [
+    {
+      "sender_name": "Hans Gruber and the Die Hards",
+      "timestamp_ms": 1755901032286,
+      "is_geoblocked_for_viewer": false,
+      "is_unsent_image_by_messenger_kid_parent": false
+    },
+    {
+      "sender_name": "Go Static",
+      "timestamp_ms": 1755888431688,
+      "is_geoblocked_for_viewer": false,
+      "is_unsent_image_by_messenger_kid_parent": false
+    }
+  ],
+  "title": "Hans Gruber and the Die Hards",
+  "is_still_participant": true,
+  "thread_path": "inbox/hansgruberandthediehards_1802238667838405",
+  "magic_words": [
+    
+  ]
+}

@@ -222,6 +222,8 @@ export function ProfileScreen({ auth }: ProfileScreenProps) {
     const [lightboxLoading, setLightboxLoading] = useState(false);
     const [lightboxPostUrl, setLightboxPostUrl] = useState<string | null>(null);
     const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+    const lightboxUrlRef = useRef<string | null>(null);
+    const lightboxLoadSeqRef = useRef(0);
 
     /* ─── Avatar ─── */
     const [showAvatarInput, setShowAvatarInput] = useState(false);
@@ -232,6 +234,25 @@ export function ProfileScreen({ auth }: ProfileScreenProps) {
     const [vaultPickerFiles, setVaultPickerFiles] = useState<VaultFile[]>([]);
     const [vaultPickerThumbs, setVaultPickerThumbs] = useState<Record<string, string>>({});
     const [vaultPickerLoading, setVaultPickerLoading] = useState(false);
+
+    const replaceLightboxUrl = useCallback((nextUrl: string | null) => {
+        const currentUrl = lightboxUrlRef.current;
+        if (currentUrl && currentUrl.startsWith('blob:')) {
+            URL.revokeObjectURL(currentUrl);
+        }
+        lightboxUrlRef.current = nextUrl;
+        setLightboxUrl(nextUrl);
+    }, []);
+
+    useEffect(() => {
+        return () => {
+            const currentUrl = lightboxUrlRef.current;
+            if (currentUrl && currentUrl.startsWith('blob:')) {
+                URL.revokeObjectURL(currentUrl);
+            }
+            lightboxUrlRef.current = null;
+        };
+    }, []);
 
 
 
@@ -506,12 +527,23 @@ export function ProfileScreen({ auth }: ProfileScreenProps) {
     }, []);
 
     useEffect(() => {
-        if (activeNav === 'media') loadMedia();
-        // Revoke media thumb blob URLs when leaving the media tab or unmounting
+        if (activeNav === 'media') {
+            loadMedia();
+            return;
+        }
+
+        closeLightbox();
+        setMediaFiles([]);
+        setMediaLoading(false);
+        setMediaThumbs(prev => {
+            Object.values(prev).forEach(u => { if (u.startsWith('blob:')) URL.revokeObjectURL(u); });
+            return {};
+        });
+
         return () => {
             setMediaThumbs(prev => {
                 Object.values(prev).forEach(u => { if (u.startsWith('blob:')) URL.revokeObjectURL(u); });
-                return prev; // don't clear — the revocation is the important part
+                return {};
             });
         };
     }, [activeNav, loadMedia]);
@@ -1456,17 +1488,27 @@ export function ProfileScreen({ auth }: ProfileScreenProps) {
     }
 
     function openLightbox(file: VaultFile) {
+        const requestId = ++lightboxLoadSeqRef.current;
         setLightboxFile(file);
-        setLightboxUrl(null);
+        replaceLightboxUrl(null);
         setLightboxLoading(true);
         setLightboxPostUrl(null);
         invoke<number[]>('vault_get_file_data', { fileId: file.id })
             .then(bytes => {
                 const blob = new Blob([new Uint8Array(bytes)], { type: file.mime_type });
-                setLightboxUrl(URL.createObjectURL(blob));
+                const objectUrl = URL.createObjectURL(blob);
+                if (lightboxLoadSeqRef.current !== requestId) {
+                    URL.revokeObjectURL(objectUrl);
+                    return;
+                }
+                replaceLightboxUrl(objectUrl);
             })
             .catch(e => console.error('Lightbox load failed:', e))
-            .finally(() => setLightboxLoading(false));
+            .finally(() => {
+                if (lightboxLoadSeqRef.current === requestId) {
+                    setLightboxLoading(false);
+                }
+            });
         // Fetch linked post URL if item_id exists
         if (file.item_id) {
             invoke<BytescapeItem | null>('vault_get_item', { itemId: file.item_id })
@@ -1482,10 +1524,11 @@ export function ProfileScreen({ auth }: ProfileScreenProps) {
     }
 
     function closeLightbox() {
-        if (lightboxUrl && lightboxUrl.startsWith('blob:')) URL.revokeObjectURL(lightboxUrl);
+        lightboxLoadSeqRef.current += 1;
+        replaceLightboxUrl(null);
         setLightboxFile(null);
-        setLightboxUrl(null);
         setLightboxPostUrl(null);
+        setLightboxLoading(false);
     }
 
     async function deleteMediaFile(fileId: string) {

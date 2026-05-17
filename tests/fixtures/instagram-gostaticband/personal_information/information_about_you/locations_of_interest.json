@@ -1,0 +1,44 @@
+{
+  "media": [
+    
+  ],
+  "label_values": [
+    {
+      "label": "Locations of interest",
+      "vec": [
+        {
+          "value": "Parkville, Maryland"
+        },
+        {
+          "value": "Philadelphia, Pennsylvania"
+        },
+        {
+          "value": "El Centro, California"
+        },
+        {
+          "value": "Aberdeen Township, New Jersey"
+        },
+        {
+          "value": "Paterson, New Jersey"
+        },
+        {
+          "value": "Pennsylvania"
+        },
+        {
+          "value": "Michigan"
+        },
+        {
+          "value": "California"
+        },
+        {
+          "value": "New Jersey"
+        }
+      ]
+    },
+    {
+      "label": "Usage explanation",
+      "value": "Locations of interest are used to personalize your experience on Instagram and show you more relevant ads. Learn more about how Instagram uses location in Privacy Center."
+    }
+  ],
+  "fbid": "17841470374754231"
+}

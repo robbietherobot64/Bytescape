@@ -307,6 +307,16 @@ pub struct BytescapeItem {
     #[serde(default)]
     pub share_history: Vec<SyndicationEvent>,
 
+    // Threadiverse metadata
+    #[serde(default)]
+    pub community_id: Option<String>,
+    #[serde(default)]
+    pub community_name: Option<String>,
+    #[serde(default)]
+    pub upvote_count: Option<i64>,
+    #[serde(default)]
+    pub downvote_count: Option<i64>,
+
     // Repost metadata: set when this vault item is a repost by the owner
     #[serde(default)]
     pub reposted_by_did: Option<String>,
@@ -634,6 +644,15 @@ pub struct FeedEntry {
     pub reply_count: Option<i64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub repost_count: Option<i64>,
+    
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub upvote_count: Option<i64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub downvote_count: Option<i64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub community_id: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub community_name: Option<String>,
     
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub reposted_by: Option<String>,

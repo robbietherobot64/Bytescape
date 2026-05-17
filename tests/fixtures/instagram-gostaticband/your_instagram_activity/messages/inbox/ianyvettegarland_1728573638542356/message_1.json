@@ -1,0 +1,24 @@
+{
+  "participants": [
+    {
+      "name": "Ian/Yvette Garland"
+    },
+    {
+      "name": "Go Static"
+    }
+  ],
+  "messages": [
+    {
+      "sender_name": "Ian/Yvette Garland",
+      "timestamp_ms": 1752257471764,
+      "is_geoblocked_for_viewer": false,
+      "is_unsent_image_by_messenger_kid_parent": false
+    }
+  ],
+  "title": "Ian/Yvette Garland",
+  "is_still_participant": true,
+  "thread_path": "inbox/ianyvettegarland_1728573638542356",
+  "magic_words": [
+    
+  ]
+}

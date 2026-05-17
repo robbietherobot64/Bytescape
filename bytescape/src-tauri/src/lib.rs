@@ -447,6 +447,8 @@ pub fn run() {
             commands::vault::vault_cleanup_repost_media,
             commands::vault::vault_get_stats,
             commands::vault::vault_deduplicate_files,
+            commands::vault::vault_get_file_url,
+            commands::vault::vault_get_thumbnail_url,
             commands::vault::vault_get_file_data,
             commands::vault::vault_get_thumbnail,
             commands::vault::send_p2p_message,
@@ -497,6 +499,7 @@ pub fn run() {
             commands::import::get_timeline,
             commands::import::get_author_feed,
             commands::feed_aggregation::get_timeline_unified,
+            commands::feed_aggregation::get_timeline_unified_diagnostics,
             commands::feed_aggregation::get_linked_feed_sources,
             commands::import::import_vault_messages,
             commands::import::import_archive_messages,
@@ -521,6 +524,7 @@ pub fn run() {
             commands::media::diagnose_media_ref,
             commands::media::backfill_media_mimes,
             commands::media::get_media_server_port,
+            commands::media::get_media_runtime_diagnostics,
             commands::media::resolve_media_url,
             commands::media::resolve_blob_urls_batch,
             commands::syndicate::syndicate_vault_item,
@@ -672,6 +676,11 @@ pub fn run() {
             commands::groups::unpin_group_post,
             commands::groups::remove_group_post,
             commands::groups::get_pending_members,
+
+            // Threadiverse commands (Sprint v26)
+            commands::threadiverse::link_lemmy_account,
+            commands::threadiverse::fetch_lemmy_feed,
+            commands::threadiverse::login_lemmy,
         ])
         .setup(|app| {
             // Initialize application state

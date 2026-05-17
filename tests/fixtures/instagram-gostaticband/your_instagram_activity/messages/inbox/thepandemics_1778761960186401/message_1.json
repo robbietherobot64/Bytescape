@@ -1,0 +1,173 @@
+{
+  "participants": [
+    {
+      "name": "The Pandemics"
+    },
+    {
+      "name": "Go Static"
+    }
+  ],
+  "messages": [
+    {
+      "sender_name": "The Pandemics",
+      "timestamp_ms": 1762027457023,
+      "is_geoblocked_for_viewer": false,
+      "is_unsent_image_by_messenger_kid_parent": false
+    },
+    {
+      "sender_name": "The Pandemics",
+      "timestamp_ms": 1762027451591,
+      "is_geoblocked_for_viewer": false,
+      "is_unsent_image_by_messenger_kid_parent": false
+    },
+    {
+      "sender_name": "The Pandemics",
+      "timestamp_ms": 1762016877424,
+      "content": "Liked a message",
+      "is_geoblocked_for_viewer": false,
+      "is_unsent_image_by_messenger_kid_parent": false
+    },
+    {
+      "sender_name": "The Pandemics",
+      "timestamp_ms": 1762016875018,
+      "content": "Liked a message",
+      "is_geoblocked_for_viewer": false,
+      "is_unsent_image_by_messenger_kid_parent": false
+    },
+    {
+      "sender_name": "The Pandemics",
+      "timestamp_ms": 1762016868442,
+      "is_geoblocked_for_viewer": false,
+      "is_unsent_image_by_messenger_kid_parent": false
+    },
+    {
+      "sender_name": "The Pandemics",
+      "timestamp_ms": 1762016860143,
+      "is_geoblocked_for_viewer": false,
+      "is_unsent_image_by_messenger_kid_parent": false
+    },
+    {
+      "sender_name": "Go Static",
+      "timestamp_ms": 1762002371694,
+      "reactions": [
+        {
+          "reaction": "\u00e2\u009d\u00a4",
+          "actor": "The Pandemics"
+        }
+      ],
+      "is_geoblocked_for_viewer": false,
+      "is_unsent_image_by_messenger_kid_parent": false
+    },
+    {
+      "sender_name": "Go Static",
+      "timestamp_ms": 1762002225777,
+      "reactions": [
+        {
+          "reaction": "\u00e2\u009d\u00a4",
+          "actor": "The Pandemics"
+        }
+      ],
+      "is_geoblocked_for_viewer": false,
+      "is_unsent_image_by_messenger_kid_parent": false
+    },
+    {
+      "sender_name": "The Pandemics",
+      "timestamp_ms": 1758211905263,
+      "content": "The Pandemics sent an attachment.",
+      "share": {
+        "link": "https://www.instagram.com/p/DOv_TKxjtiA/",
+        "share_text": "Fresh off the presses! It's the Hallow-Wild Party! This is also our NYC Release show for Youthful Exuberance!\n\nCan't wait to play with such an awesome slate of bands including our good friends in @telomeresnyc (feat. @mattdallowmusic & @ginamarierodriguez of @worldinfernofs new band!), @taillightrebel , @thebluefeathereffect (from Cali!), @gostaticband (First show, from NJ), @skirtstagram (from Philly!) and our good bud @jesse.sternberg.39 (of @outofsystemtransfer a) at one of the coolest spots in Queens these days, @barfreda801 !\n\nIt's also Christine (pandemics merch girl extrordinaire!, @munchkin275 )'s birthday show! So come on out and buy her a drink!\n\nThe party goes down on #Halloween this year, so lock in your spot and save $5, and we'll see you there!",
+        "original_content_owner": "thepandemics"
+      },
+      "is_geoblocked_for_viewer": false,
+      "is_unsent_image_by_messenger_kid_parent": false
+    },
+    {
+      "sender_name": "Go Static",
+      "timestamp_ms": 1757532706994,
+      "content": "Yea, I know it's definitely a stretch, so no worries if not.  Much appreciated!!",
+      "is_geoblocked_for_viewer": false,
+      "is_unsent_image_by_messenger_kid_parent": false
+    },
+    {
+      "sender_name": "The Pandemics",
+      "timestamp_ms": 1757532335622,
+      "content": "just saw the set times and you guys are on 1st, and we're on last",
+      "is_geoblocked_for_viewer": false,
+      "is_unsent_image_by_messenger_kid_parent": false
+    },
+    {
+      "sender_name": "The Pandemics",
+      "timestamp_ms": 1757532294234,
+      "content": "but I'll pass along the request to our sax players",
+      "is_geoblocked_for_viewer": false,
+      "is_unsent_image_by_messenger_kid_parent": false
+    },
+    {
+      "sender_name": "The Pandemics",
+      "timestamp_ms": 1757532282651,
+      "content": "chances are i wont be able to make it early because i have a 4 year old",
+      "is_geoblocked_for_viewer": false,
+      "is_unsent_image_by_messenger_kid_parent": false
+    },
+    {
+      "sender_name": "The Pandemics",
+      "timestamp_ms": 1757532263576,
+      "content": "Halloween is a tough one",
+      "is_geoblocked_for_viewer": false,
+      "is_unsent_image_by_messenger_kid_parent": false
+    },
+    {
+      "sender_name": "Go Static",
+      "timestamp_ms": 1757531634957,
+      "content": "Any and all of them would be good.  Our normal line up is 2 bones, bari, and tenor, but only I can make it.",
+      "is_geoblocked_for_viewer": false,
+      "is_unsent_image_by_messenger_kid_parent": false
+    },
+    {
+      "sender_name": "The Pandemics",
+      "timestamp_ms": 1757526856328,
+      "content": "What did you have in mind?",
+      "is_geoblocked_for_viewer": false,
+      "is_unsent_image_by_messenger_kid_parent": false
+    },
+    {
+      "sender_name": "The Pandemics",
+      "timestamp_ms": 1757524120428,
+      "content": "Hi Rob,\n\nI can ask our sax players.  We don't currently have a trumpet player.  We used to have 2, but currently rock a 3 piece horn section (bone,.Tenor, bari)",
+      "is_geoblocked_for_viewer": false,
+      "is_unsent_image_by_messenger_kid_parent": false
+    },
+    {
+      "sender_name": "Go Static",
+      "timestamp_ms": 1757519361046,
+      "content": "Hey hey, this is Rob from Go Static, the trombone player.  I know this is a long shot, but we could use one or more horns to fill in for the Halloween show we're playing together.  Would any of your horns be interested, or know anyone who might be?  Trumpet or tenor sax would be the ideal, but any horns will do.  I will have sheet music put together, so they can learn it ahead of time on their own.  Thanks in advance!",
+      "is_geoblocked_for_viewer": false,
+      "is_unsent_image_by_messenger_kid_parent": false
+    },
+    {
+      "sender_name": "The Pandemics",
+      "timestamp_ms": 1755891856374,
+      "reactions": [
+        {
+          "reaction": "\u00e2\u009d\u00a4",
+          "actor": "Go Static"
+        }
+      ],
+      "is_geoblocked_for_viewer": false,
+      "is_unsent_image_by_messenger_kid_parent": false
+    },
+    {
+      "sender_name": "Go Static",
+      "timestamp_ms": 1755888431383,
+      "is_geoblocked_for_viewer": false,
+      "is_unsent_image_by_messenger_kid_parent": false
+    }
+  ],
+  "title": "The Pandemics",
+  "is_still_participant": true,
+  "thread_path": "inbox/thepandemics_1778761960186401",
+  "magic_words": [
+    
+  ]
+}

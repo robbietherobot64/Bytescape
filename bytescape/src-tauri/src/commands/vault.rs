@@ -11,8 +11,10 @@
 //!    from disk paths (`vault_upload_files_from_paths`). Both delegate to
 //!    `SyncManager::vault_add_file`, which stores the blob in Iroh and writes
 //!    metadata to the vault Iroh Doc.
-//! 2. **Read** — `vault_get_file_data` / `vault_get_thumbnail` resolve blob
-//!    hashes from the vault doc and stream content back through IPC.
+//! 2. **Read** — preview surfaces should prefer `vault_get_file_url` /
+//!    `vault_get_thumbnail_url`, which ensure a cached file exists and return a
+//!    localhost media-server URL. `vault_get_file_data` / `vault_get_thumbnail`
+//!    remain available for explicit export/download flows.
 //! 3. **Query** — `list_vault_posts_paged` hits the redb `BytescapeItem` table
 //!    with cursor-based pagination; `get_vault_stats` aggregates counts.
 //! 4. **Contacts** — `list_contacts_unified` merges local DB contacts with
@@ -40,10 +42,10 @@
 
 use bytes::Bytes;
 use serde::Serialize;
-use tauri::{State, Manager};
+use tauri::State;
 
 use crate::error::BytescapeError;
-use crate::sync::{VaultFile, VaultFileStats, Hash, NamespaceId};
+use crate::sync::{VaultFile, VaultFileStats, NamespaceId};
 use crate::AppState;
 
 /// Provenance metadata for a single media blob — returned by `get_media_provenance`.
@@ -356,43 +358,92 @@ pub async fn vault_deduplicate_files(state: State<'_, AppState>) -> std::result:
         .map_err(|e| e.to_string())
 }
 
+/// Get a preview URL for a vault file.
+/// 
+/// Ensures the file exists in `blob_cache/` via the shared streaming export
+/// helper, then returns the localhost media-server URL for preview surfaces.
+#[tauri::command]
+pub async fn vault_get_file_url(file_id: String, state: State<'_, AppState>) -> std::result::Result<String, String> {
+    let sync = {
+        let sync_guard = state.sync_manager.lock().await;
+        sync_guard.as_ref()
+            .cloned()
+            .ok_or_else(|| BytescapeError::SyncNotInitialized.to_string())?
+    };
+
+    let file = sync.vault_get_file(&file_id).await
+        .map_err(|e| e.to_string())?
+        .ok_or_else(|| BytescapeError::FileNotFound(file_id.clone()).to_string())?;
+
+    let cache_path = super::media::ensure_blob_cached_path(&file.blob_hash, state.inner(), true).await?
+        .ok_or_else(|| format!("Failed to cache vault file {}", file_id))?;
+
+    super::media::media_server_url_for_cache_path(state.media_port, &cache_path)
+        .ok_or_else(|| format!("Failed to build preview URL for vault file {}", file_id))
+}
+
+/// Get a media-server URL for a vault file's thumbnail.
+///
+/// Returns `None` if the file has no thumbnail and bounded thumbnail generation
+/// is not possible.
+#[tauri::command]
+pub async fn vault_get_thumbnail_url(file_id: String, state: State<'_, AppState>) -> std::result::Result<Option<String>, String> {
+    let sync = {
+        let sync_guard = state.sync_manager.lock().await;
+        sync_guard.as_ref()
+            .cloned()
+            .ok_or_else(|| BytescapeError::SyncNotInitialized.to_string())?
+    };
+
+    let mut file = sync.vault_get_file(&file_id).await
+        .map_err(|e| e.to_string())?
+        .ok_or_else(|| BytescapeError::FileNotFound(file_id.clone()).to_string())?;
+
+    if file.thumbnail_hash.is_none() && file.kind == crate::sync::VaultFileKind::Image {
+        let _ = sync.generate_thumbnail_for_vault_file(&mut file).await;
+    }
+
+    let thumb_hash = match file.thumbnail_hash {
+        Some(hash) => hash,
+        None => return Ok(None),
+    };
+
+    let cache_path = match super::media::ensure_blob_cached_path(&thumb_hash, state.inner(), true).await? {
+        Some(path) => path,
+        None => return Ok(None),
+    };
+
+    Ok(Some(
+        format!(
+            "http://127.0.0.1:{}/{}",
+            state.media_port,
+            cache_path.file_name().ok_or_else(|| format!("Invalid thumbnail cache path for {}", file_id))?.to_string_lossy()
+        )
+    ))
+}
+
 /// Get the raw content bytes for a vault file.
 /// 
 /// Fetches the file from Iroh Blobs using the stored hash.
+/// This is kept for explicit export/download flows and should not be the
+/// default path for preview surfaces.
 /// Capped at 50 MB to prevent massive IPC payloads — use the media server
-/// URL for larger files (videos, large archives).
+/// URL commands for larger files (videos, large archives).
 #[tauri::command]
 pub async fn vault_get_file_data(file_id: String, state: State<'_, AppState>) -> std::result::Result<Vec<u8>, String> {
-    let sync_guard = state.sync_manager.lock().await;
-    let sync = sync_guard.as_ref()
-        .ok_or_else(|| BytescapeError::SyncNotInitialized)?;
+    let sync = {
+        let sync_guard = state.sync_manager.lock().await;
+        sync_guard.as_ref()
+            .cloned()
+            .ok_or_else(|| BytescapeError::SyncNotInitialized.to_string())?
+    };
     
     let file = sync.vault_get_file(&file_id).await
         .map_err(|e| e.to_string())?
-        .ok_or_else(|| BytescapeError::FileNotFound(file_id.clone()))?;
-    
-    let hash: Hash = match file.blob_hash.parse() {
-        Ok(h) => h,
-        Err(e) => return Err(e.to_string()),
-    };
-    
-    // Stream blob to cache file, then read once (avoids Iroh double-buffer
-    // where get_media holds entire blob in Bytes + .to_vec() creates a copy).
-    let app_data_dir = state.app_handle.path()
-        .app_data_dir()
-        .map_err(|e| e.to_string())?;
-    let cache_dir = app_data_dir.join("blob_cache");
-    std::fs::create_dir_all(&cache_dir)
-        .map_err(|e| e.to_string())?;
+        .ok_or_else(|| BytescapeError::FileNotFound(file_id.clone()).to_string())?;
 
-    let header = sync.get_media_header(hash, 12).await
-        .map_err(|e| e.to_string())?;
-    let ext = super::media::detect_extension_from_bytes(&header);
-    let cache_path = cache_dir.join(format!("{}.{}", &file.blob_hash, ext));
-    if !cache_path.exists() {
-        sync.export_media_to_file(hash, &cache_path).await
-            .map_err(|e| e.to_string())?;
-    }
+    let cache_path = super::media::ensure_blob_cached_path(&file.blob_hash, state.inner(), true).await?
+        .ok_or_else(|| format!("Failed to cache vault file {}", file_id))?;
     // Enforce IPC size cap — files over 50 MB should use media server URL instead.
     let metadata = std::fs::metadata(&cache_path).map_err(|e| e.to_string())?;
     if metadata.len() > 50 * 1024 * 1024 {
@@ -414,13 +465,16 @@ pub async fn vault_get_file_data(file_id: String, state: State<'_, AppState>) ->
 /// For images that lack a persisted thumbnail, generates one on demand and caches it.
 #[tauri::command]
 pub async fn vault_get_thumbnail(file_id: String, state: State<'_, AppState>) -> std::result::Result<Option<Vec<u8>>, String> {
-    let sync_guard = state.sync_manager.lock().await;
-    let sync = sync_guard.as_ref()
-        .ok_or_else(|| BytescapeError::SyncNotInitialized)?;
+    let sync = {
+        let sync_guard = state.sync_manager.lock().await;
+        sync_guard.as_ref()
+            .cloned()
+            .ok_or_else(|| BytescapeError::SyncNotInitialized.to_string())?
+    };
     
     let mut file = sync.vault_get_file(&file_id).await
         .map_err(|e| e.to_string())?
-        .ok_or_else(|| BytescapeError::FileNotFound(file_id.clone()))?;
+        .ok_or_else(|| BytescapeError::FileNotFound(file_id.clone()).to_string())?;
     
     // If no thumbnail exists for an image, generate one on demand
     if file.thumbnail_hash.is_none() {
@@ -431,22 +485,10 @@ pub async fn vault_get_thumbnail(file_id: String, state: State<'_, AppState>) ->
 
     match file.thumbnail_hash {
         Some(thumb_str) => {
-            let hash: Hash = match thumb_str.parse() {
-                Ok(h) => h,
-                Err(e) => return Err(e.to_string()),
+            let cache_path = match super::media::ensure_blob_cached_path(&thumb_str, state.inner(), true).await? {
+                Some(path) => path,
+                None => return Ok(None),
             };
-            // Stream thumbnail to cache file, then read from disk.
-            // Thumbnails are small (≤50 KB) so this is mostly for consistency
-            // with the zero-heap-allocation pattern established in P0.1.
-            let app_data_dir = state.app_handle.path().app_data_dir()
-                .map_err(|e| BytescapeError::FileSystem(format!("app_data_dir: {}", e)))?;
-            let cache_dir = app_data_dir.join("blob_cache");
-            let cache_path = cache_dir.join(format!("{}.thumb.webp", thumb_str));
-            if !cache_path.exists() {
-                let _ = std::fs::create_dir_all(&cache_dir);
-                sync.export_media_to_file(hash, &cache_path).await
-                    .map_err(|e| BytescapeError::BlobStorage(e))?;
-            }
             let bytes = std::fs::read(&cache_path)
                 .map_err(|e| BytescapeError::FileSystem(e.to_string()))?;
             Ok(Some(bytes))

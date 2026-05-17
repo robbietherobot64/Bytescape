@@ -6,18 +6,19 @@
  * videos near the viewport resolve their URL (saves IPC + FFmpeg work).
  *
  * Key design decisions for smooth playback:
- * - NO destructive src teardown (removeAttribute + load) — that causes
- *   GStreamer pipeline re-creation and audible/visual glitches.
+ * - Deterministic teardown on inactive tabs/unmount (pause + src removal + load)
+ *   to release native media pipelines.
  * - Visibility changes are debounced (150ms) to prevent rapid play/pause
  *   thrashing during fast scrolling.
  * - Fullscreen playback is protected: while a video is fullscreen, the
- *   IntersectionObserver pause logic is bypassed.
+ *   active-tab visibility pause logic is bypassed.
  * - Only one video plays at a time (global singleton tracking).
  */
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { invoke } from '@tauri-apps/api/core';
 import useBlobUrl from '../hooks/useBlobUrl';
 import { getMediaPort } from '../utils/mediaServer';
+import { useTabActive } from '../contexts/TabActiveContext';
 
 interface VideoPlayerProps {
     src: string;
@@ -75,6 +76,37 @@ function deactivateVideo(el: HTMLVideoElement): void {
     }
 }
 
+function teardownVideoElement(el: HTMLVideoElement | null): void {
+    if (!el) return;
+    try {
+        el.pause();
+    } catch (_) { /* ignore cleanup errors */ }
+    try {
+        el.removeAttribute('src');
+        el.load();
+    } catch (_) { /* ignore cleanup errors */ }
+    deactivateVideo(el);
+}
+
+function pauseVideoElement(el: HTMLVideoElement | null): void {
+    if (!el) return;
+    try {
+        el.pause();
+    } catch (_) { /* ignore cleanup errors */ }
+    deactivateVideo(el);
+}
+
+function isElementMostlyVisible(el: HTMLVideoElement): boolean {
+    const rect = el.getBoundingClientRect();
+    const viewportHeight = window.innerHeight || document.documentElement.clientHeight || 0;
+    if (viewportHeight <= 0) return false;
+    const visibleTop = Math.max(rect.top, 0);
+    const visibleBottom = Math.min(rect.bottom, viewportHeight);
+    const visibleHeight = Math.max(0, visibleBottom - visibleTop);
+    const ratio = visibleHeight / Math.max(rect.height || 1, 1);
+    return ratio >= 0.35;
+}
+
 /**
  * Stable feed video player:
  * - resolves source once per visible item
@@ -91,18 +123,22 @@ export function VideoPlayer({
     controls = true,
     muted,
 }: VideoPlayerProps) {
+    const isTabActive = useTabActive();
     const [resolvedUrl, setResolvedUrl] = useState<string | null>(null);
     const [isLoading, setIsLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const containerRef = useRef<HTMLDivElement>(null);
     const videoRef = useRef<HTMLVideoElement>(null);
     const [isVisible, setIsVisible] = useState(false);
+    const [isPlaybackVisible, setIsPlaybackVisible] = useState(false);
+    const [hasEverBeenVisible, setHasEverBeenVisible] = useState(false);
+    const [isDocumentVisible, setIsDocumentVisible] = useState(() => typeof document === 'undefined' ? true : !document.hidden);
     const isFullscreenRef = useRef(false);
 
     // autoplay in feeds should be muted to satisfy platform autoplay policies.
     const effectiveMuted = muted ?? autoPlay;
 
-    const [resolvedPoster] = useBlobUrl(poster);
+    const [resolvedPoster] = useBlobUrl((!autoPlay || isVisible || hasEverBeenVisible) ? poster : undefined);
 
     const videoRefCallback = useCallback((el: HTMLVideoElement | null) => {
         videoRef.current = el;
@@ -127,13 +163,24 @@ export function VideoPlayer({
 
     useEffect(() => {
         return () => {
-            if (videoRef.current) {
-                try {
-                    videoRef.current.pause();
-                } catch (_) { /* ignore cleanup errors */ }
-                deactivateVideo(videoRef.current);
-            }
+            teardownVideoElement(videoRef.current);
         };
+    }, []);
+
+    // Deterministically release media resources when the parent tab is inactive.
+    useEffect(() => {
+        if (isTabActive) return;
+        teardownVideoElement(videoRef.current);
+        setResolvedUrl(null);
+    }, [isTabActive]);
+
+    useEffect(() => {
+        const handleVisibilityChange = () => {
+            setIsDocumentVisible(!document.hidden);
+        };
+
+        document.addEventListener('visibilitychange', handleVisibilityChange);
+        return () => document.removeEventListener('visibilitychange', handleVisibilityChange);
     }, []);
 
     const handlePlay = () => {
@@ -153,14 +200,28 @@ export function VideoPlayer({
                 if (entry.isIntersecting) {
                     // Entering viewport: apply immediately (start resolution ASAP)
                     if (debounceTimer) { clearTimeout(debounceTimer); debounceTimer = null; }
+                    setHasEverBeenVisible(true);
                     setIsVisible(true);
+                    setIsPlaybackVisible(prev => {
+                        const ratio = entry.intersectionRatio;
+                        // Hysteresis: require stronger signal to start playback,
+                        // but allow moderate drops before pausing.
+                        if (prev) return ratio >= 0.35;
+                        return ratio >= 0.60;
+                    });
                 } else {
                     // Leaving viewport: debounce to avoid thrash during fast scroll
                     if (debounceTimer) clearTimeout(debounceTimer);
-                    debounceTimer = setTimeout(() => setIsVisible(false), 150);
+                    debounceTimer = setTimeout(() => {
+                        setIsVisible(false);
+                        setIsPlaybackVisible(false);
+                    }, 260);
                 }
             },
-            { rootMargin: '220px' }
+            {
+                rootMargin: '140px 0px',
+                threshold: [0, 0.25, 0.55],
+            }
         );
 
         if (containerRef.current) {
@@ -174,7 +235,7 @@ export function VideoPlayer({
     }, []);
 
     useEffect(() => {
-        if (!src || !isVisible) return;
+        if (!src || !isVisible || !isTabActive) return;
 
         let cancelled = false;
 
@@ -234,7 +295,7 @@ export function VideoPlayer({
                 invoke('cancel_video_resolve', { playlistUrl: src }).catch(() => {});
             }
         };
-    }, [src, isVisible]);
+    }, [src, isTabActive, isVisible]);
 
     // Visibility-driven autoplay in feed contexts.
     // Only one visible autoplay video should actively play at a time.
@@ -242,13 +303,10 @@ export function VideoPlayer({
     // normal flow so IntersectionObserver reports it as non-intersecting).
     useEffect(() => {
         const el = videoRef.current;
-        if (!el || !resolvedUrl || !autoPlay) return;
+        if (!el || !resolvedUrl || !autoPlay || !isTabActive) return;
 
-        if (!isVisible && !isFullscreenRef.current) {
-            el.pause();
-            if (activeVideoElement === el) {
-                deactivateVideo(el);
-            }
+        if ((!isPlaybackVisible || !isDocumentVisible) && !isFullscreenRef.current) {
+            pauseVideoElement(el);
             return;
         }
 
@@ -257,7 +315,9 @@ export function VideoPlayer({
 
         // If another video is currently active and still playing, do not steal.
         if (activeVideoElement && activeVideoElement !== el && !activeVideoElement.paused) {
-            return;
+            if (isElementMostlyVisible(activeVideoElement)) {
+                return;
+            }
         }
 
         const p = el.play();
@@ -268,7 +328,7 @@ export function VideoPlayer({
         } else {
             activateVideo(el);
         }
-    }, [autoPlay, isVisible, resolvedUrl]);
+    }, [autoPlay, isDocumentVisible, isPlaybackVisible, isTabActive, resolvedUrl]);
 
     // ═══════════════════════════════════════════════════════════════════════
     // Render
@@ -284,7 +344,7 @@ export function VideoPlayer({
             {isLoading && !resolvedUrl && (
                 <div style={{
                     position: 'absolute',
-                    bottom: 8,
+                    bottom: '8px',
                     right: 8,
                     background: 'rgba(0,0,0,0.6)',
                     borderRadius: 6,
@@ -293,19 +353,19 @@ export function VideoPlayer({
                     display: 'flex',
                     alignItems: 'center',
                     gap: 6,
-                }}>
+                } as React.CSSProperties}>
                     <span style={{ color: '#aaa', fontSize: '0.75rem' }}>Loading…</span>
                 </div>
             )}
             <video
                 ref={videoRefCallback}
-                src={resolvedUrl || undefined}
+                src={isTabActive ? (resolvedUrl || undefined) : undefined}
                 poster={resolvedPoster || undefined}
                 controls={controls}
                 autoPlay={autoPlay}
                 muted={effectiveMuted}
                 playsInline
-                preload={autoPlay ? 'auto' : 'metadata'}
+                preload={autoPlay ? (isPlaybackVisible ? 'auto' : 'metadata') : 'metadata'}
                 style={{ width: '100%', height: '100%', display: 'block' }}
                 onPlay={handlePlay}
                 onEnded={() => {

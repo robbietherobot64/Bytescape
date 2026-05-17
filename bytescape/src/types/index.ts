@@ -215,9 +215,11 @@ export interface FeedEntry {
 
     viewer_like?: string;
     viewer_repost?: string;
+    viewer_downvote?: string;
 
     // Vault specific
     item_type?: BytescapeType;
+    community_name?: string;
     syndication_status?: SyndicationStatus;
     audiences: Audience[];
     share_history: SyndicationEvent[];
@@ -251,6 +253,7 @@ export interface BytescapeItem {
     repost_count?: number;
     // New fields
     item_type?: BytescapeType;
+    community_name?: string;
     url?: string | null;
     content_html?: string | null;
     preview_img?: string | null;

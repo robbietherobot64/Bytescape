@@ -591,6 +591,24 @@ Groups and affiliations operate as cryptographic records rather than hosted spac
 - **AppView Indexing:** Dedicated indexer components (part of `bytescape-bridge`, mirroring the primary AT Protocol parser architecture) monitor the AT Protocol firehose for these specific record types and stitch independent member nodes together into a navigable loop or unified forum feed.
 - **No Central Host Required:** The webring exists as a set of distributed records. Any member can run an indexer to reconstruct the full loop from the firehose. If all indexers go offline, the records still exist on each member's PDS and can be re-indexed at any time.
 
+### 7.5 Threadiverse Integration
+
+Bytescape integrates Threadiverse platforms (Lemmy, mbin, PieFed) by mapping their link-aggregator models into the universal schema.
+
+**Data Mapping (Universal Container Extension):**
+- **Communities:** Mapped to a `community_id` (`!community@domain`) and `community_name` on `BytescapeItem` and `FeedEntry`. A community acts as a federated ActivityPub Group actor.
+- **Engagement Metrics:** `FeedEntry` and `BytescapeItem` are extended with `upvote_count` and `downvote_count` alongside standard metrics.
+- **Nested Threads:** Forum-style nested comments are represented via a recursive `thread_children?: FeedEntry[]` array on the `FeedEntry` schema, enabling deep hierarchical rendering.
+
+**Authentication Flows:**
+- **Lemmy:** JWT-based. `POST /api/v3/user/login` yields a JWT used as a `Bearer` token.
+- **mbin:** OAuth2 Authorization Code Flow (`/authorize` and `/token` endpoints) with PKCE support.
+- **PieFed:** Session/token-based `POST /api/alpha/user/login`.
+- *Credentials Storage:* Securely stored in the redb keychain with `protocol: "lemmy" | "mbin" | "piefed"`.
+
+**Mastodon API Compatibility:**
+- **Pixelfed:** Highly compatible with the Mastodon API; utilizes the existing Mastodon connector for client-side interactions.
+- **PeerTube:** Uses a proprietary OAuth2 REST API for client management (not Mastodon API compatible), but federates seamlessly via ActivityPub.
 
 ## 8. Email Engine
 

@@ -1,0 +1,24 @@
+{
+  "participants": [
+    {
+      "name": "Runaway Ricochet"
+    },
+    {
+      "name": "Go Static"
+    }
+  ],
+  "messages": [
+    {
+      "sender_name": "Go Static",
+      "timestamp_ms": 1755888431839,
+      "is_geoblocked_for_viewer": false,
+      "is_unsent_image_by_messenger_kid_parent": false
+    }
+  ],
+  "title": "Runaway Ricochet",
+  "is_still_participant": true,
+  "thread_path": "inbox/runawayricochet_1667888801265875",
+  "magic_words": [
+    
+  ]
+}

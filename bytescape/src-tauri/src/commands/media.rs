@@ -43,13 +43,32 @@ use crate::sync::Hash;
 use crate::blob_hash;
 use crate::AppState;
 
+const BLOB_CACHE_EXTENSIONS: &[&str] = &["mp4", "mov", "webm", "mkv", "jpg", "png", "webp", "gif", "bin"];
+const RECENT_EXPORT_WINDOW_SECS: u64 = 60;
+const HLS_CONVERSION_CONCURRENCY: usize = 2;
+
 /// Maximum concurrent blob exports from Iroh to disk.
 /// Prevents saturating disk I/O when resolve_blob_urls_batch processes many uncached blobs.
 static BLOB_EXPORT_SEMAPHORE: std::sync::LazyLock<tokio::sync::Semaphore> =
     std::sync::LazyLock::new(|| tokio::sync::Semaphore::new(3));
 
+/// Global cap for concurrent FFmpeg-heavy HLS conversions across different URLs.
+/// Per-URL lock files dedupe same-URL work; this guard prevents CPU saturation
+/// when several near-viewport videos trigger conversion at once.
+static HLS_CONVERSION_SEMAPHORE: std::sync::LazyLock<tokio::sync::Semaphore> =
+    std::sync::LazyLock::new(|| tokio::sync::Semaphore::new(HLS_CONVERSION_CONCURRENCY));
+
+/// In-flight blob cache exports keyed by normalized hash.
+/// Concurrent requests for the same blob await the leader's export result.
+static IN_FLIGHT_BLOB_EXPORTS: std::sync::LazyLock<tokio::sync::Mutex<std::collections::HashMap<String, tokio::sync::watch::Sender<Option<Result<String, String>>>>>> =
+    std::sync::LazyLock::new(|| tokio::sync::Mutex::new(std::collections::HashMap::new()));
+
+/// Timestamps of successful cache exports within the recent diagnostics window.
+static RECENT_BLOB_EXPORTS: std::sync::LazyLock<std::sync::Mutex<std::collections::VecDeque<std::time::SystemTime>>> =
+    std::sync::LazyLock::new(|| std::sync::Mutex::new(std::collections::VecDeque::new()));
+
 /// Last time blob_cache eviction ran (debounce to at most once per 60s).
-static LAST_EVICTION: std::sync::Mutex<Option<std::time::Instant>> = std::sync::Mutex::new(None);
+static LAST_EVICTION: std::sync::Mutex<Option<std::time::SystemTime>> = std::sync::Mutex::new(None);
 
 /// Maximum blob_cache directory size in bytes (500 MB).
 /// Used by enforce_blob_cache_limit_debounced and startup eviction.
@@ -62,11 +81,11 @@ fn enforce_blob_cache_limit_debounced(cache_dir: &std::path::Path, max_bytes: u6
     {
         let mut last = LAST_EVICTION.lock().unwrap_or_else(|e| e.into_inner());
         if let Some(instant) = *last {
-            if instant.elapsed() < std::time::Duration::from_secs(60) {
+            if instant.elapsed().unwrap_or_default() < std::time::Duration::from_secs(60) {
                 return;
             }
         }
-        *last = Some(std::time::Instant::now());
+        *last = Some(std::time::SystemTime::now());
     }
 
     // Spawn eviction on a background thread to avoid blocking the caller
@@ -125,6 +144,187 @@ fn enforce_blob_cache_limit(cache_dir: &std::path::Path, max_bytes: u64) {
 /// Public entry point for startup eviction (called from lib.rs background task).
 pub fn enforce_blob_cache_limit_startup(cache_dir: &std::path::Path, max_bytes: u64) {
     enforce_blob_cache_limit(cache_dir, max_bytes);
+}
+
+#[derive(Debug, Serialize)]
+pub struct MediaRuntimeDiagnostics {
+    pub blob_cache_bytes: u64,
+    pub blob_cache_files: usize,
+    pub in_flight_exports: usize,
+    pub recent_exports: usize,
+    pub recent_export_window_secs: u64,
+    pub last_eviction_ts: Option<i64>,
+}
+
+fn media_blob_cache_dir(state: &AppState) -> std::result::Result<std::path::PathBuf, String> {
+    let app_data_dir = state.app_handle.path()
+        .app_data_dir()
+        .map_err(|e| BytescapeError::FileSystem(e.to_string()))?;
+    Ok(app_data_dir.join("blob_cache"))
+}
+
+fn find_cached_blob_file(cache_dir: &std::path::Path, normalized_hash: &str) -> Option<std::path::PathBuf> {
+    let legacy_thumb = cache_dir.join(format!("{}.thumb.webp", normalized_hash));
+    if legacy_thumb.exists() {
+        return Some(legacy_thumb);
+    }
+
+    for ext in BLOB_CACHE_EXTENSIONS {
+        let cached = cache_dir.join(format!("{}.{}", normalized_hash, ext));
+        if cached.exists() {
+            let detected_ext = {
+                use std::io::Read;
+                match std::fs::File::open(&cached) {
+                    Ok(mut f) => {
+                        let mut header = [0u8; 12];
+                        let n = f.read(&mut header).unwrap_or(0);
+                        detect_extension_from_bytes(&header[..n])
+                    }
+                    Err(_) => *ext,
+                }
+            };
+            let current_ext = cached.extension().and_then(|e| e.to_str()).unwrap_or("");
+            if detected_ext != current_ext {
+                let corrected = cache_dir.join(format!("{}.{}", normalized_hash, detected_ext));
+                let _ = std::fs::rename(&cached, &corrected);
+                return Some(corrected);
+            }
+            return Some(cached);
+        }
+    }
+
+    None
+}
+
+pub fn media_server_url_for_cache_path(media_port: u16, cache_path: &std::path::Path) -> Option<String> {
+    let filename = cache_path.file_name()?.to_string_lossy();
+    Some(format!("http://127.0.0.1:{}/{}", media_port, filename))
+}
+
+fn prune_recent_export_events(events: &mut std::collections::VecDeque<std::time::SystemTime>) {
+    let cutoff = std::time::SystemTime::now()
+        .checked_sub(std::time::Duration::from_secs(RECENT_EXPORT_WINDOW_SECS))
+        .unwrap_or(std::time::UNIX_EPOCH);
+    while let Some(front) = events.front().copied() {
+        if front < cutoff {
+            events.pop_front();
+        } else {
+            break;
+        }
+    }
+}
+
+fn record_blob_export_event() {
+    let mut events = RECENT_BLOB_EXPORTS.lock().unwrap_or_else(|e| e.into_inner());
+    prune_recent_export_events(&mut events);
+    events.push_back(std::time::SystemTime::now());
+}
+
+fn recent_blob_export_count() -> usize {
+    let mut events = RECENT_BLOB_EXPORTS.lock().unwrap_or_else(|e| e.into_inner());
+    prune_recent_export_events(&mut events);
+    events.len()
+}
+
+async fn export_blob_to_cache_path(
+    normalized_hash: &str,
+    state: &AppState,
+) -> std::result::Result<std::path::PathBuf, String> {
+    let cache_dir = media_blob_cache_dir(state)?;
+    if let Some(cached) = find_cached_blob_file(&cache_dir, normalized_hash) {
+        return Ok(cached);
+    }
+
+    let hash = parse_hash_safe(normalized_hash)?;
+    let sync = {
+        let sync_guard = state.sync_manager.lock().await;
+        sync_guard.as_ref()
+            .cloned()
+            .ok_or_else(|| BytescapeError::SyncNotInitialized.to_string())?
+    };
+
+    let _permit = BLOB_EXPORT_SEMAPHORE.acquire().await
+        .map_err(|e| format!("Blob export semaphore closed: {}", e))?;
+
+    if let Some(cached) = find_cached_blob_file(&cache_dir, normalized_hash) {
+        return Ok(cached);
+    }
+
+    let header = sync.get_media_header(hash, 12).await
+        .map_err(|e| BytescapeError::BlobStorage(e).to_string())?;
+    let ext = detect_extension_from_bytes(&header);
+
+    std::fs::create_dir_all(&cache_dir)
+        .map_err(|e| BytescapeError::FileSystem(e.to_string()).to_string())?;
+    let cache_path = cache_dir.join(format!("{}.{}", normalized_hash, ext));
+    if cache_path.exists() {
+        return Ok(cache_path);
+    }
+
+    let bytes_written = sync.export_media_to_file(hash, &cache_path).await
+        .map_err(|e| BytescapeError::BlobStorage(e).to_string())?;
+
+    if bytes_written > 50_000_000 {
+        println!(
+            "get_media_blob: WARNING — exported large blob {} ({:.1} MB) to cache",
+            &normalized_hash[..8.min(normalized_hash.len())],
+            bytes_written as f64 / 1_048_576.0
+        );
+    }
+
+    record_blob_export_event();
+    enforce_blob_cache_limit_debounced(&cache_dir, BLOB_CACHE_MAX_BYTES);
+    Ok(cache_path)
+}
+
+pub async fn ensure_blob_cached_path(
+    hash_str: &str,
+    state: &AppState,
+    allow_export: bool,
+) -> std::result::Result<Option<std::path::PathBuf>, String> {
+    let normalized_hash = normalize_blob_hash_input(hash_str);
+    let cache_dir = media_blob_cache_dir(state)?;
+
+    if let Some(cached) = find_cached_blob_file(&cache_dir, &normalized_hash) {
+        return Ok(Some(cached));
+    }
+    if !allow_export {
+        return Ok(None);
+    }
+
+    let mut rx = {
+        let mut in_flight = IN_FLIGHT_BLOB_EXPORTS.lock().await;
+        if let Some(tx) = in_flight.get(&normalized_hash) {
+            tx.subscribe()
+        } else {
+            let (tx, _rx) = tokio::sync::watch::channel(None);
+            in_flight.insert(normalized_hash.clone(), tx.clone());
+            drop(in_flight);
+
+            let result = export_blob_to_cache_path(&normalized_hash, state)
+                .await
+                .map(|path| path.to_string_lossy().to_string());
+
+            let _ = tx.send(Some(result.clone()));
+            let mut in_flight = IN_FLIGHT_BLOB_EXPORTS.lock().await;
+            in_flight.remove(&normalized_hash);
+            return result.map(|path| Some(std::path::PathBuf::from(path)));
+        }
+    };
+
+    loop {
+        if let Some(result) = rx.borrow().clone() {
+            return result.map(|path| Some(std::path::PathBuf::from(path)));
+        }
+        rx.changed().await.map_err(|_| format!("In-flight blob export dropped for {}", normalized_hash))?;
+    }
+}
+
+pub fn media_server_url_for_blob(hash_str: &str, state: &AppState) -> std::result::Result<Option<String>, String> {
+    let normalized_hash = normalize_blob_hash_input(hash_str);
+    let cache_dir = media_blob_cache_dir(state)?;
+    Ok(find_cached_blob_file(&cache_dir, &normalized_hash)
+        .and_then(|path| media_server_url_for_cache_path(state.media_port, &path)))
 }
 
 /// Diagnostic snapshot of media reference resolution.
@@ -284,75 +484,9 @@ pub async fn download_peer_blob(
 /// LRU or size-cap policy should be added to prevent unbounded disk usage.
 #[tauri::command]
 pub async fn get_media_blob(hash_str: String, state: State<'_, AppState>) -> std::result::Result<String, String> {
-    let normalized_hash = normalize_blob_hash_input(&hash_str);
-
-    let app_data_dir = state.app_handle.path()
-        .app_data_dir()
-        .map_err(|e| BytescapeError::FileSystem(e.to_string()))?;
-    let cache_dir = app_data_dir.join("blob_cache");
-
-    // Check if cached file already exists (try common extensions)
-    // P0.1 fix: read only the first 12 bytes for magic-byte extension detection
-    // instead of loading the entire file (could be 200+ MB for videos).
-    for ext in &["mp4", "mov", "webm", "mkv", "jpg", "png", "webp", "gif", "bin"] {
-        let cached = cache_dir.join(format!("{}.{}", &normalized_hash, ext));
-        if cached.exists() {
-            // Read only the header bytes needed for magic detection (max 12)
-            let detected_ext = {
-                use std::io::Read;
-                match std::fs::File::open(&cached) {
-                    Ok(mut f) => {
-                        let mut header = [0u8; 12];
-                        let n = f.read(&mut header).unwrap_or(0);
-                        detect_extension_from_bytes(&header[..n])
-                    }
-                    Err(_) => *ext, // can't open — assume current ext is fine
-                }
-            };
-            let current_ext = cached.extension().and_then(|e| e.to_str()).unwrap_or("");
-            if detected_ext != current_ext {
-                let corrected = cache_dir.join(format!("{}.{}", &normalized_hash, detected_ext));
-                // Rename instead of read-all + write-all to avoid loading entire file
-                let _ = std::fs::rename(&cached, &corrected);
-                return Ok(corrected.to_string_lossy().to_string());
-            }
-            return Ok(cached.to_string_lossy().to_string());
-        }
-    }
-
-    // Not cached — stream from Iroh blob store directly to disk (zero memory buffering).
-    // Previous implementation used sync.get_media(hash) which reads the ENTIRE blob
-    // into memory (50-500 MB per video). Now we:
-    //  1. Read only 12 header bytes for extension detection
-    //  2. Stream blob to disk via export_media_to_file (zero heap allocation)
-    let sync_guard = state.sync_manager.lock().await;
-    let sync = sync_guard.as_ref()
-        .ok_or_else(|| BytescapeError::SyncNotInitialized)?;
-
-    let hash = parse_hash_safe(&normalized_hash)?;
-
-    // Step 1: Read ONLY header bytes for extension detection (12 bytes, not 500 MB)
-    let header = sync.get_media_header(hash, 12).await
-        .map_err(|e| BytescapeError::BlobStorage(e))?;
-    let ext = detect_extension_from_bytes(&header);
-
-    // Step 2: Stream blob directly to cache file (zero memory buffering)
-    std::fs::create_dir_all(&cache_dir)
-        .map_err(|e| BytescapeError::FileSystem(e.to_string()))?;
-    let cache_path = cache_dir.join(format!("{}.{}", &normalized_hash, ext));
-    let bytes_written = sync.export_media_to_file(hash, &cache_path).await
-        .map_err(|e| BytescapeError::BlobStorage(e))?;
-
-    if bytes_written > 50_000_000 {
-        println!("get_media_blob: WARNING — exported large blob {} ({:.1} MB) to cache",
-            &normalized_hash[..8.min(normalized_hash.len())],
-            bytes_written as f64 / 1_048_576.0);
-    }
-
-    // Enforce cache size limit (debounced — at most once per 60s)
-    enforce_blob_cache_limit_debounced(&cache_dir, BLOB_CACHE_MAX_BYTES);
-
-    Ok(cache_path.to_string_lossy().to_string())
+    ensure_blob_cached_path(&hash_str, state.inner(), true).await?
+        .map(|path| path.to_string_lossy().to_string())
+        .ok_or_else(|| format!("Blob {} was not cached", hash_str))
 }
 
 /// Retrieve media blob bytes directly for browser Object URL creation.
@@ -364,60 +498,11 @@ pub async fn get_media_blob(hash_str: String, state: State<'_, AppState>) -> std
 /// **IPC**: Frontend → `invoke('get_media_blob_bytes')`
 #[tauri::command]
 pub async fn get_media_blob_bytes(hash_str: String, state: State<'_, AppState>) -> std::result::Result<tauri::ipc::Response, String> {
-    let normalized_hash = normalize_blob_hash_input(&hash_str);
-
-    let app_data_dir = state.app_handle.path()
-        .app_data_dir()
-        .map_err(|e| BytescapeError::FileSystem(e.to_string()))?;
-    let cache_dir = app_data_dir.join("blob_cache");
-
-    // Check if cached file already exists
-    for ext in &["mp4", "mov", "webm", "mkv", "jpg", "png", "webp", "gif", "bin"] {
-        let cached = cache_dir.join(format!("{}.{}", &normalized_hash, ext));
-        if cached.exists() {
-            if let Ok(metadata) = std::fs::metadata(&cached) {
-                if metadata.len() > 0 {
-                    if let Ok(bytes) = std::fs::read(&cached) {
-                        println!("get_media_blob_bytes: cache hit {} ({} bytes)", ext, bytes.len());
-                        return Ok(tauri::ipc::Response::new(bytes));
-                    }
-                }
-            }
-        }
-    }
-
-    // Not cached — stream from Iroh to cache file first, then read from cache.
-    // Previous implementation held the full blob in Rust heap AND serialized it
-    // for IPC simultaneously (double memory). Now we stream to disk first.
-    let sync_guard = state.sync_manager.lock().await;
-    let sync = sync_guard.as_ref()
-        .ok_or_else(|| BytescapeError::SyncNotInitialized)?;
-
-    let hash = parse_hash_safe(&normalized_hash)?;
-
-    // Step 1: detect extension from header bytes only
-    let header = sync.get_media_header(hash, 12).await
-        .map_err(|e| BytescapeError::BlobStorage(e))?;
-    let ext = detect_extension_from_bytes(&header);
-
-    // Step 2: stream blob to cache file (zero heap allocation)
-    std::fs::create_dir_all(&cache_dir)
-        .map_err(|e| BytescapeError::FileSystem(e.to_string()))?;
-    let cache_path = cache_dir.join(format!("{}.{}", &normalized_hash, ext));
-    let bytes_written = sync.export_media_to_file(hash, &cache_path).await
-        .map_err(|e| BytescapeError::BlobStorage(e))?;
-
-    if bytes_written > 50_000_000 {
-        println!("get_media_blob_bytes: WARNING — sending large blob over IPC ({:.1} MB)",
-            bytes_written as f64 / 1_048_576.0);
-    }
-
-    // Step 3: read from cache for IPC return (single allocation, no Iroh buffer)
+    let cache_path = ensure_blob_cached_path(&hash_str, state.inner(), true).await?
+        .ok_or_else(|| format!("Blob {} was not cached", hash_str))?;
     let bytes = std::fs::read(&cache_path)
         .map_err(|e| BytescapeError::FileSystem(e.to_string()))?;
 
-    println!("get_media_blob_bytes: streamed from Iroh, cached as {} ({} bytes)", ext, bytes.len());
-    enforce_blob_cache_limit_debounced(&cache_dir, BLOB_CACHE_MAX_BYTES);
     Ok(tauri::ipc::Response::new(bytes))
 }
 
@@ -840,8 +925,8 @@ pub async fn cancel_video_resolve(playlist_url: String, state: tauri::State<'_, 
 /// 1. Cache hit — return existing MP4 immediately
 /// 2. FFmpeg native HLS download with stream copy (Strategy A — <1s)
 /// 3. FFmpeg native HLS with audio re-encode only (Strategy B — 1-2s)
-/// 4. Manual segment download + tiered remux (A→B→C)
-/// 5. Full re-encode (Strategy C — 5-20s, last resort)
+/// 4. FFmpeg native HLS full re-encode (Strategy C — 5-20s, last resort)
+/// 5. Manual segment download + tiered remux (A→B→C)
 /// 6. Raw `.ts` — if FFmpeg is entirely unavailable
 ///
 /// **IPC**: Frontend → `invoke('resolve_hls_video')`
@@ -1027,6 +1112,10 @@ pub async fn resolve_hls_video(playlist_url: String, state: tauri::State<'_, App
     if ts_path.exists() {
         if let Ok(meta) = std::fs::metadata(&ts_path) {
             if meta.len() > 1000 {
+                let _conversion_permit = HLS_CONVERSION_SEMAPHORE
+                    .acquire()
+                    .await
+                    .map_err(|e| format!("HLS conversion semaphore closed: {}", e))?;
                 let ts_for_stale = ts_path.clone();
                 let mp4_for_stale = mp4_path.clone();
                 if let Ok(Ok(Ok(remuxed))) = tokio::time::timeout(
@@ -1056,14 +1145,18 @@ pub async fn resolve_hls_video(playlist_url: String, state: tauri::State<'_, App
     };
     let mp4_for_ffmpeg = mp4_path.clone();
     let ts_for_cleanup = ts_path.clone();
+    let _conversion_permit = HLS_CONVERSION_SEMAPHORE
+        .acquire()
+        .await
+        .map_err(|e| format!("HLS conversion semaphore closed: {}", e))?;
     match tokio::time::timeout(
         std::time::Duration::from_secs(120),
         tokio::task::spawn_blocking(move || {
-        // Strategy A: Full stable re-encode first (best playback smoothness)
+        // Strategy A: Stream copy — fastest (<1s, I/O bound)
         let mp4 = &mp4_for_ffmpeg;
-        if let Ok(path) = ffmpeg_hls_full_reencode(&playlist_for_ffmpeg, mp4) {
+        if let Ok(path) = ffmpeg_hls_stream_copy(&playlist_for_ffmpeg, mp4) {
             if validate_mp4_with_ffprobe(mp4) {
-                println!("resolve_hls_video: Strategy A (full stable re-encode) succeeded");
+                println!("resolve_hls_video: Strategy A (stream copy) succeeded");
                 return Ok(path);
             }
             println!("resolve_hls_video: Strategy A produced invalid MP4, trying B...");
@@ -1072,11 +1165,11 @@ pub async fn resolve_hls_video(playlist_url: String, state: tauri::State<'_, App
             println!("resolve_hls_video: Strategy A failed, trying B...");
         }
 
-        // Strategy B: Stream copy — fastest (<1s, I/O bound)
+        // Strategy B: Copy video, re-encode audio only (1-2s)
         let mp4 = &mp4_for_ffmpeg;
-        if let Ok(path) = ffmpeg_hls_stream_copy(&playlist_for_ffmpeg, mp4) {
+        if let Ok(path) = ffmpeg_hls_audio_reencode(&playlist_for_ffmpeg, mp4) {
             if validate_mp4_with_ffprobe(mp4) {
-                println!("resolve_hls_video: Strategy B (stream copy) succeeded");
+                println!("resolve_hls_video: Strategy B (audio re-encode) succeeded");
                 return Ok(path);
             }
             println!("resolve_hls_video: Strategy B produced invalid MP4, trying C...");
@@ -1085,20 +1178,19 @@ pub async fn resolve_hls_video(playlist_url: String, state: tauri::State<'_, App
             println!("resolve_hls_video: Strategy B failed, trying C...");
         }
 
-        // Strategy C: Copy video, re-encode audio only (1-2s)
-        if let Ok(path) = ffmpeg_hls_audio_reencode(&playlist_for_ffmpeg, mp4) {
+        // Strategy C: Full re-encode (last resort)
+        if let Ok(path) = ffmpeg_hls_full_reencode(&playlist_for_ffmpeg, mp4) {
             if validate_mp4_with_ffprobe(mp4) {
-                println!("resolve_hls_video: Strategy C (audio re-encode) succeeded");
+                println!("resolve_hls_video: Strategy C (full re-encode) succeeded");
                 return Ok(path);
             }
-            println!("resolve_hls_video: Strategy C produced invalid MP4, trying D...");
+            println!("resolve_hls_video: Strategy C produced invalid MP4");
             let _ = std::fs::remove_file(mp4);
         } else {
-            println!("resolve_hls_video: Strategy C failed, trying D...");
+            println!("resolve_hls_video: Strategy C failed");
         }
 
-        // Strategy D: Full re-encode retry (last resort)
-        ffmpeg_hls_full_reencode(&playlist_for_ffmpeg, mp4)
+        Err("All FFmpeg native HLS strategies failed".to_string())
     })
     ).await {
         Ok(Ok(Ok(path))) => {
@@ -1254,6 +1346,10 @@ pub async fn resolve_hls_video(playlist_url: String, state: tauri::State<'_, App
     // Tiered remux: stream copy → audio re-encode → full re-encode
     let ts_for_remux = ts_path.clone();
     let mp4_for_remux = mp4_path.clone();
+    let _conversion_permit = HLS_CONVERSION_SEMAPHORE
+        .acquire()
+        .await
+        .map_err(|e| format!("HLS conversion semaphore closed: {}", e))?;
     match tokio::time::timeout(
         std::time::Duration::from_secs(120),
         tokio::task::spawn_blocking(move || tiered_ts_to_mp4(&ts_for_remux, &mp4_for_remux))
@@ -1676,6 +1772,51 @@ pub async fn get_media_server_port(state: tauri::State<'_, AppState>) -> std::re
     Ok(state.media_port)
 }
 
+/// Lightweight runtime diagnostics for media cache/export behavior.
+///
+/// **IPC**: Frontend → `invoke('get_media_runtime_diagnostics')`
+#[tauri::command]
+pub async fn get_media_runtime_diagnostics(
+    state: State<'_, AppState>,
+) -> std::result::Result<MediaRuntimeDiagnostics, String> {
+    let cache_dir = media_blob_cache_dir(state.inner())?;
+    let mut blob_cache_bytes = 0u64;
+    let mut blob_cache_files = 0usize;
+
+    if let Ok(entries) = std::fs::read_dir(&cache_dir) {
+        for entry in entries.filter_map(|entry| entry.ok()) {
+            let name = entry.file_name();
+            let is_hidden = name.to_string_lossy().starts_with('.');
+            if is_hidden {
+                continue;
+            }
+            if let Ok(meta) = entry.metadata() {
+                if meta.is_file() {
+                    blob_cache_bytes += meta.len();
+                    blob_cache_files += 1;
+                }
+            }
+        }
+    }
+
+    let in_flight_exports = IN_FLIGHT_BLOB_EXPORTS.lock().await.len();
+    let recent_exports = recent_blob_export_count();
+    let last_eviction_ts = LAST_EVICTION
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .and_then(|ts| ts.duration_since(std::time::UNIX_EPOCH).ok())
+        .map(|duration| duration.as_secs() as i64);
+
+    Ok(MediaRuntimeDiagnostics {
+        blob_cache_bytes,
+        blob_cache_files,
+        in_flight_exports,
+        recent_exports,
+        recent_export_window_secs: RECENT_EXPORT_WINDOW_SECS,
+        last_eviction_ts,
+    })
+}
+
 /// Resolve a media reference to a frontend-ready URL.
 ///
 /// Handles all reference types:
@@ -1772,9 +1913,11 @@ pub async fn resolve_media_url(src: String, state: State<'_, AppState>) -> std::
 #[tauri::command]
 pub async fn resolve_blob_urls_batch(
     sources: Vec<String>,
+    allow_export: Option<bool>,
     state: State<'_, AppState>,
 ) -> std::result::Result<std::collections::HashMap<String, String>, String> {
     let mut results = std::collections::HashMap::with_capacity(sources.len());
+    let allow_export = allow_export.unwrap_or(false);
 
     let app_data_dir = state.app_handle.path()
         .app_data_dir()
@@ -1802,30 +1945,14 @@ pub async fn resolve_blob_urls_batch(
                 continue;
             }
             let normalized = normalize_blob_hash_input(trimmed);
-            // Fast cache check — try common extensions
-            let mut found = false;
-            for ext in &["jpg", "png", "webp", "gif", "mp4", "mov", "webm", "bin"] {
-                let cached = cache_dir.join(format!("{}.{}", &normalized, ext));
-                if cached.exists() {
-                    let url = format!("http://127.0.0.1:{}/{}.{}", state.media_port, &normalized, ext);
-                    results.insert(src.clone(), url);
-                    found = true;
-                    break;
-                }
-            }
-            if !found {
-                // Fallback: try Iroh export (expensive, but needed for uncached blobs)
-                // Semaphore limits concurrent exports to 3 to prevent disk I/O saturation
-                let _permit = BLOB_EXPORT_SEMAPHORE.acquire().await;
-                match get_media_blob(trimmed.to_string(), state.clone()).await {
-                    Ok(cache_path) => {
-                        if let Some(filename) = std::path::Path::new(&cache_path).file_name() {
-                            let url = format!("http://127.0.0.1:{}/{}", state.media_port, filename.to_string_lossy());
-                            results.insert(src.clone(), url);
-                        }
+            match ensure_blob_cached_path(&normalized, state.inner(), allow_export).await {
+                Ok(Some(cache_path)) => {
+                    if let Some(url) = media_server_url_for_cache_path(state.media_port, &cache_path) {
+                        results.insert(src.clone(), url);
                     }
-                    Err(_) => {} // skip failed blobs
                 }
+                Ok(None) => {}
+                Err(_) => {}
             }
             continue;
         }
@@ -1867,37 +1994,25 @@ pub async fn resolve_blob_urls_batch(
         // Without this, imported Instagram/Facebook media silently fails to resolve.
         if crate::blob_hash::parse_blob_hash(trimmed).is_ok() {
             let normalized = normalize_blob_hash_input(trimmed);
-            let mut found = false;
-            for ext in &["jpg", "png", "webp", "gif", "mp4", "mov", "webm", "bin"] {
-                let cached = cache_dir.join(format!("{}.{}", &normalized, ext));
-                if cached.exists() {
-                    let url = format!("http://127.0.0.1:{}/{}.{}", state.media_port, &normalized, ext);
-                    results.insert(src.clone(), url);
-                    found = true;
-                    break;
-                }
-            }
-            if !found {
-                // Export from Iroh to cache (semaphore-gated, max 3 concurrent)
-                let _permit = BLOB_EXPORT_SEMAPHORE.acquire().await;
-                match get_media_blob(trimmed.to_string(), state.clone()).await {
-                    Ok(cache_path) => {
-                        if let Some(filename) = std::path::Path::new(&cache_path).file_name() {
-                            let url = format!("http://127.0.0.1:{}/{}", state.media_port, filename.to_string_lossy());
-                            results.insert(src.clone(), url);
-                        }
+            match ensure_blob_cached_path(&normalized, state.inner(), allow_export).await {
+                Ok(Some(cache_path)) => {
+                    if let Some(url) = media_server_url_for_cache_path(state.media_port, &cache_path) {
+                        results.insert(src.clone(), url);
                     }
-                    Err(_) => {} // skip failed blobs
                 }
+                Ok(None) => {}
+                Err(_) => {}
             }
         }
     }
 
-    // P0.7: Memory guard logging — report how many items needed Iroh export
-    let uncached_count = sources.len().saturating_sub(results.len());
-    if uncached_count > 0 || sources.len() > 10 {
-        println!("resolve_blob_urls_batch: {} sources, {} resolved, {} required Iroh export",
-            sources.len(), results.len(), uncached_count);
+    if sources.len() > 10 {
+        println!(
+            "resolve_blob_urls_batch: {} sources, {} resolved, export_mode={}",
+            sources.len(),
+            results.len(),
+            allow_export
+        );
     }
 
     Ok(results)

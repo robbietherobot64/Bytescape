@@ -1,0 +1,85 @@
+{
+  "participants": [
+    {
+      "name": "ike"
+    },
+    {
+      "name": "Go Static"
+    }
+  ],
+  "messages": [
+    {
+      "sender_name": "ike",
+      "timestamp_ms": 1754062337050,
+      "content": "likewise \u00f0\u009f\u0092\u0095",
+      "is_geoblocked_for_viewer": false,
+      "is_unsent_image_by_messenger_kid_parent": false
+    },
+    {
+      "sender_name": "ike",
+      "timestamp_ms": 1754062323231,
+      "content": "Liked a message",
+      "is_geoblocked_for_viewer": false,
+      "is_unsent_image_by_messenger_kid_parent": false
+    },
+    {
+      "sender_name": "Go Static",
+      "timestamp_ms": 1754062149943,
+      "content": "Been a minute! I hope your days are full of love and music my dude",
+      "reactions": [
+        {
+          "reaction": "\u00e2\u009d\u00a4",
+          "actor": "ike"
+        }
+      ],
+      "is_geoblocked_for_viewer": false,
+      "is_unsent_image_by_messenger_kid_parent": false
+    },
+    {
+      "sender_name": "ike",
+      "timestamp_ms": 1754062111130,
+      "content": "oh hell yeah!",
+      "is_geoblocked_for_viewer": false,
+      "is_unsent_image_by_messenger_kid_parent": false
+    },
+    {
+      "sender_name": "ike",
+      "timestamp_ms": 1754062110848,
+      "content": "Liked a message",
+      "is_geoblocked_for_viewer": false,
+      "is_unsent_image_by_messenger_kid_parent": false
+    },
+    {
+      "sender_name": "Go Static",
+      "timestamp_ms": 1754061964795,
+      "content": "Thanks ike! (This is Neil btw!)",
+      "reactions": [
+        {
+          "reaction": "\u00e2\u009d\u00a4",
+          "actor": "ike"
+        }
+      ],
+      "is_geoblocked_for_viewer": false,
+      "is_unsent_image_by_messenger_kid_parent": false
+    },
+    {
+      "sender_name": "ike",
+      "timestamp_ms": 1754061903219,
+      "content": "Hi! listening to the EP rn, i added \u00e2\u0080\u009cnine min vid\u00e2\u0080\u009d to my NEW TONE SKA \u00e2\u0080\u009825 playlist \u00f0\u009f\u0098\u008a",
+      "reactions": [
+        {
+          "reaction": "\u00e2\u009d\u00a4",
+          "actor": "Go Static"
+        }
+      ],
+      "is_geoblocked_for_viewer": false,
+      "is_unsent_image_by_messenger_kid_parent": false
+    }
+  ],
+  "title": "ike",
+  "is_still_participant": true,
+  "thread_path": "inbox/ike_1736495577742732",
+  "magic_words": [
+    
+  ]
+}

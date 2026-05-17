@@ -36,7 +36,8 @@
 //! - `db/vault.rs` — `list_my_items_paged()` vault query used by the vault future
 
 use tauri::State;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
+use base64::Engine;
 use crate::AppState;
 use crate::models::{FeedEntry, FeedPage, BytescapeItem, Audience, audiences_from_legacy, classify_feed_entry};
 use crate::connectors::bluesky::BlueskyImportedPost;
@@ -196,6 +197,10 @@ impl From<BlueskyImportedPost> for FeedEntry {
             reply_count: post.reply_count,
             repost_count: post.repost_count,
             reposted_by: post.reposted_by,
+            community_id: None,
+            community_name: None,
+            upvote_count: None,
+            downvote_count: None,
             reposted_by_handle: post.reposted_by_handle,
             reply_parent_handle: post.reply_parent_handle,
             reply_parent_uri: post.reply_parent_uri,
@@ -302,6 +307,10 @@ impl From<BytescapeItem> for FeedEntry {
             reply_count: item.reply_count,
             repost_count: item.repost_count,
             reposted_by: item.reposted_by_did,
+            community_id: None,
+            community_name: None,
+            upvote_count: None,
+            downvote_count: None,
             reposted_by_handle: item.reposted_by_handle,
             reply_parent_handle: item.reply_parent_handle.clone(),
             reply_parent_uri: item.reply_parent_uri.clone(),
@@ -337,6 +346,458 @@ impl From<BytescapeItem> for FeedEntry {
 // ═══════════════════════════════════════════════════════════════════════════════
 // Main Aggregation Command
 // ═══════════════════════════════════════════════════════════════════════════════
+
+#[derive(Debug, Default, Clone, Serialize, Deserialize)]
+struct UnifiedCursorV1 {
+    timeline_cursor: Option<String>,
+    vault_offset: usize,
+}
+
+#[derive(Debug, Default, Clone, Serialize, Deserialize)]
+struct UnifiedCursorEnvelope {
+    v: u8,
+    timeline_cursor: Option<String>,
+    vault_offset: usize,
+}
+
+#[derive(Debug, Clone, Copy)]
+enum UnifiedMediaFilter {
+    All,
+    Images,
+    Video,
+    Short,
+    Long,
+    Articles,
+}
+
+impl UnifiedMediaFilter {
+    fn parse(input: Option<String>) -> Self {
+        match input
+            .as_deref()
+            .unwrap_or("all")
+            .trim()
+            .to_ascii_lowercase()
+            .as_str()
+        {
+            "images" | "image" => Self::Images,
+            "video" | "videos" => Self::Video,
+            "short" | "shorts" => Self::Short,
+            "long" => Self::Long,
+            "articles" | "article" => Self::Articles,
+            _ => Self::All,
+        }
+    }
+
+    fn as_str(self) -> &'static str {
+        match self {
+            Self::All => "all",
+            Self::Images => "images",
+            Self::Video => "video",
+            Self::Short => "short",
+            Self::Long => "long",
+            Self::Articles => "articles",
+        }
+    }
+}
+
+#[derive(Debug, Serialize, Deserialize, Clone)]
+pub struct UnifiedFeedDiagnostics {
+    pub decoded_timeline_cursor_present: bool,
+    pub decoded_vault_offset: usize,
+    pub source_contributions: UnifiedSourceContributions,
+    pub dedupe_drop_count: usize,
+    pub post_filter_retained_count: usize,
+    pub media_filter: String,
+    pub output_count: usize,
+    pub output_has_more: bool,
+    pub output_cursor: Option<String>,
+}
+
+#[derive(Debug, Serialize, Deserialize, Clone, Default)]
+pub struct UnifiedSourceContributions {
+    pub timeline_count: usize,
+    pub custom_count: usize,
+    pub vault_count: usize,
+}
+
+struct UnifiedFeedOutcome {
+    page: FeedPage,
+    diagnostics: UnifiedFeedDiagnostics,
+}
+
+fn decode_unified_cursor(cursor: Option<String>, legacy_vault_offset: Option<usize>) -> UnifiedCursorV1 {
+    let Some(raw) = cursor else {
+        return UnifiedCursorV1 {
+            timeline_cursor: None,
+            vault_offset: legacy_vault_offset.unwrap_or(0),
+        };
+    };
+
+    let parsed = base64::engine::general_purpose::URL_SAFE_NO_PAD
+        .decode(raw.as_bytes())
+        .ok()
+        .and_then(|bytes| serde_json::from_slice::<UnifiedCursorEnvelope>(&bytes).ok())
+        .filter(|env| env.v == 1)
+        .map(|env| UnifiedCursorV1 {
+            timeline_cursor: env.timeline_cursor,
+            vault_offset: env.vault_offset,
+        });
+
+    parsed.unwrap_or(UnifiedCursorV1 {
+        timeline_cursor: Some(raw),
+        vault_offset: legacy_vault_offset.unwrap_or(0),
+    })
+}
+
+fn encode_unified_cursor(cursor: &UnifiedCursorV1) -> Option<String> {
+    let payload = UnifiedCursorEnvelope {
+        v: 1,
+        timeline_cursor: cursor.timeline_cursor.clone(),
+        vault_offset: cursor.vault_offset,
+    };
+    let bytes = serde_json::to_vec(&payload).ok()?;
+    Some(base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(bytes))
+}
+
+fn dedupe_against_vault(feed: &mut Vec<FeedEntry>, vault_entries: &[FeedEntry]) {
+    let vault_uris: std::collections::HashSet<String> = vault_entries.iter()
+        .flat_map(|v| {
+            let mut uris = Vec::new();
+            for event in &v.share_history {
+                if event.active {
+                    uris.push(event.uri.clone());
+                }
+            }
+            if let Some(ref url) = v.original_url {
+                if !url.is_empty() {
+                    uris.push(url.clone());
+                }
+            }
+            uris
+        })
+        .collect();
+
+    feed.retain(|entry| {
+        if entry.reposted_by.is_some() {
+            return true;
+        }
+        let uri = entry.original_url.as_ref().unwrap_or(&entry.id);
+        !vault_uris.contains(uri) && !vault_uris.contains(&entry.id)
+    });
+}
+
+fn has_video_media(entry: &FeedEntry) -> bool {
+    if entry.media_kinds.iter().any(|k| {
+        let k = k.to_ascii_lowercase();
+        k == "video" || k == "short" || k == "long"
+    }) {
+        return true;
+    }
+    if entry.media_mimes.iter().any(|m| m.to_ascii_lowercase().starts_with("video/")) {
+        return true;
+    }
+    if let Some(kind) = entry.item_type {
+        if kind == crate::models::BytescapeType::Video {
+            return true;
+        }
+    }
+    entry.media_urls.iter().any(|u| {
+        let l = u.to_ascii_lowercase();
+        l.contains(".mp4") || l.contains(".mov") || l.contains(".webm") || l.contains(".m3u8")
+    })
+}
+
+fn has_image_media(entry: &FeedEntry) -> bool {
+    if entry.media_kinds.iter().any(|k| k.eq_ignore_ascii_case("image")) {
+        return true;
+    }
+    if entry.media_mimes.iter().any(|m| m.to_ascii_lowercase().starts_with("image/")) {
+        return true;
+    }
+    entry.media_urls.iter().any(|u| {
+        let l = u.to_ascii_lowercase();
+        l.contains(".jpg") || l.contains(".jpeg") || l.contains(".png") || l.contains(".gif") || l.contains(".webp")
+    })
+}
+
+fn is_article_like(entry: &FeedEntry) -> bool {
+    if let Some(kind) = entry.item_type {
+        return kind == crate::models::BytescapeType::Article;
+    }
+    entry.link_url.as_ref().map(|u| !u.is_empty()).unwrap_or(false)
+}
+
+fn matches_media_filter(entry: &FeedEntry, filter: UnifiedMediaFilter) -> bool {
+    match filter {
+        UnifiedMediaFilter::All => true,
+        UnifiedMediaFilter::Images => has_image_media(entry),
+        UnifiedMediaFilter::Video => has_video_media(entry),
+        UnifiedMediaFilter::Short => has_video_media(entry),
+        UnifiedMediaFilter::Long => has_video_media(entry),
+        UnifiedMediaFilter::Articles => is_article_like(entry),
+    }
+}
+
+fn deterministic_tie_breaker(entry: &FeedEntry) -> (&str, &str) {
+    let secondary = entry.original_url.as_deref().unwrap_or("");
+    (secondary, entry.id.as_str())
+}
+
+async fn build_timeline_unified_page(
+    state: State<'_, AppState>,
+    tags: Vec<String>,
+    feed_uris: Vec<String>,
+    limit: Option<u8>,
+    cursor: Option<String>,
+    vault_offset: Option<usize>,
+    source_filter: Option<String>,
+    media_filter: Option<String>,
+) -> Result<UnifiedFeedOutcome, String> {
+    #[cfg(debug_assertions)]
+    let t_start = std::time::Instant::now();
+
+    let mut feed: Vec<FeedEntry> = Vec::new();
+    let page_limit = limit.unwrap_or(50).max(1) as usize;
+    let decoded_cursor = decode_unified_cursor(cursor, vault_offset);
+
+    // Normalize source filter (keep "all" equivalent to None)
+    let source_filter = source_filter
+        .map(|s| s.trim().to_lowercase())
+        .filter(|s| !s.is_empty() && s != "all");
+    let media_filter = UnifiedMediaFilter::parse(media_filter);
+
+    // Feed cache TTL — 30 seconds balances freshness vs speed.
+    let cache_ttl = std::time::Duration::from_secs(30);
+
+    let owner_dids = state.keychain.all_owner_dids().unwrap_or_default();
+
+    // Prepare vault future (runs in parallel with network futures)
+    let db_manager_clone = state.db_manager.clone();
+    let owner_dids_clone = owner_dids.clone();
+    let vault_source_filter = source_filter.clone();
+    let vault_offset_val = decoded_cursor.vault_offset;
+    let vault_fut = async move {
+        if owner_dids_clone.is_empty() {
+            return (Vec::new(), 0usize, false);
+        }
+        let db_guard = db_manager_clone.read().await;
+        let Some(db) = db_guard.as_ref() else {
+            return (Vec::new(), 0usize, false);
+        };
+        match db
+            .list_my_items_paged(
+                &owner_dids_clone,
+                vault_source_filter.as_deref(),
+                page_limit,
+                vault_offset_val,
+            )
+            .await
+        {
+            Ok((items, total)) => {
+                let fetched = items.len();
+                let has_more = vault_offset_val + fetched < total;
+                (
+                    items.into_iter().map(FeedEntry::from).collect::<Vec<_>>(),
+                    fetched,
+                    has_more,
+                )
+            }
+            Err(_) => (Vec::new(), 0usize, false),
+        }
+    };
+
+    // Timeline + optional custom feeds
+    let has_custom = !tags.is_empty() || !feed_uris.is_empty();
+    let skip_network = source_filter
+        .as_deref()
+        .map(|sf| sf != "bluesky" && sf != "mastodon")
+        .unwrap_or(false);
+
+    let cache_key_timeline = format!(
+        "timeline:{}:{}",
+        source_filter.as_deref().unwrap_or("all"),
+        decoded_cursor.timeline_cursor.as_deref().unwrap_or("first")
+    );
+
+    let cached_timeline = if decoded_cursor.timeline_cursor.is_none() && !skip_network {
+        state.feed_cache.get(&cache_key_timeline, cache_ttl).await
+    } else {
+        None
+    };
+
+    let timeline_cursor_for_fetch = decoded_cursor.timeline_cursor.clone();
+    let timeline_fut = async {
+        if skip_network {
+            return Ok((Vec::new(), None));
+        }
+        if let Some(cached) = cached_timeline {
+            if let Ok(posts) = serde_json::from_value::<Vec<BlueskyImportedPost>>(
+                cached.get("posts").cloned().unwrap_or_default(),
+            ) {
+                let nc = cached
+                    .get("cursor")
+                    .and_then(|c| c.as_str())
+                    .map(|s| s.to_string());
+                return Ok((posts, nc));
+            }
+        }
+
+        let result = crate::commands::import::get_timeline(
+            state.clone(),
+            limit,
+            timeline_cursor_for_fetch.clone(),
+        )
+        .await;
+
+        if timeline_cursor_for_fetch.is_none() {
+            if let Ok((ref posts, ref nc)) = result {
+                let cache_val = serde_json::json!({ "posts": posts, "cursor": nc });
+                state.feed_cache.set(&cache_key_timeline, cache_val).await;
+            }
+        }
+        result
+    };
+
+    let mut source_contrib = UnifiedSourceContributions::default();
+    let mut next_timeline_cursor: Option<String> = None;
+    let (vault_page_fetched, vault_has_more) = if has_custom && !skip_network {
+        let custom_source_filter = source_filter.clone();
+        let custom_fut = crate::commands::import::get_unified_feed(
+            state.clone(),
+            tags,
+            feed_uris,
+            page_limit as u16,
+            None,
+            custom_source_filter,
+        );
+
+        let (timeline_result, custom_result, vault_result) = tokio::join!(timeline_fut, custom_fut, vault_fut);
+
+        if let Ok((posts, nc)) = timeline_result {
+            source_contrib.timeline_count = posts.len();
+            next_timeline_cursor = nc;
+            feed.extend(posts.into_iter().map(FeedEntry::from));
+        }
+
+        if let Ok((posts, _)) = custom_result {
+            source_contrib.custom_count = posts.len();
+            feed.extend(posts.into_iter().map(FeedEntry::from));
+        }
+
+        let (vault_entries, fetched, has_more) = vault_result;
+        source_contrib.vault_count = vault_entries.len();
+        dedupe_against_vault(&mut feed, &vault_entries);
+        feed.extend(vault_entries);
+        (fetched, has_more)
+    } else {
+        let (timeline_result, vault_result) = tokio::join!(timeline_fut, vault_fut);
+
+        if let Ok((posts, nc)) = timeline_result {
+            source_contrib.timeline_count = posts.len();
+            next_timeline_cursor = nc;
+            feed.extend(posts.into_iter().map(FeedEntry::from));
+        }
+
+        let (vault_entries, fetched, has_more) = vault_result;
+        source_contrib.vault_count = vault_entries.len();
+        dedupe_against_vault(&mut feed, &vault_entries);
+        feed.extend(vault_entries);
+        (fetched, has_more)
+    };
+
+    if let Some(ref sf) = source_filter {
+        feed.retain(|entry| entry.source.eq_ignore_ascii_case(sf));
+    }
+
+    // Deterministic ordering (timestamp desc + stable tie-breaker)
+    feed.sort_by(|a, b| {
+        b.timestamp
+            .cmp(&a.timestamp)
+            .then_with(|| {
+                let a_key = deterministic_tie_breaker(a);
+                let b_key = deterministic_tie_breaker(b);
+                a_key.cmp(&b_key)
+            })
+    });
+
+    let before_dedupe = feed.len();
+    let mut seen = std::collections::HashSet::new();
+    feed.retain(|entry| {
+        let uri = if !entry.id.is_empty() {
+            &entry.id
+        } else {
+            match entry.original_url.as_deref() {
+                Some(u) if !u.is_empty() => u,
+                _ => return true,
+            }
+        };
+
+        let key = match &entry.reposted_by {
+            Some(reposter) => format!("repost:{}:{}", reposter, uri),
+            None => uri.to_string(),
+        };
+
+        if seen.contains(&key) {
+            false
+        } else {
+            seen.insert(key);
+            true
+        }
+    });
+    let dedupe_drop_count = before_dedupe.saturating_sub(feed.len());
+
+    // Media filter (post-normalization + dedupe)
+    feed.retain(|entry| matches_media_filter(entry, media_filter));
+    let post_filter_retained_count = feed.len();
+
+    // Deterministic response window
+    if feed.len() > page_limit {
+        feed.truncate(page_limit);
+    }
+
+    let next_vault_offset = if vault_page_fetched > 0 {
+        decoded_cursor.vault_offset + vault_page_fetched
+    } else {
+        decoded_cursor.vault_offset
+    };
+
+    let has_more = next_timeline_cursor.is_some() || vault_has_more;
+    let encoded_cursor = if has_more {
+        encode_unified_cursor(&UnifiedCursorV1 {
+            timeline_cursor: next_timeline_cursor.clone(),
+            vault_offset: next_vault_offset,
+        })
+    } else {
+        None
+    };
+
+    #[cfg(debug_assertions)]
+    println!(
+        "get_timeline_unified: total pipeline took {:?}, returning {} items",
+        t_start.elapsed(),
+        feed.len()
+    );
+
+    let page = FeedPage {
+        items: feed,
+        cursor: encoded_cursor.clone(),
+        has_more,
+    };
+
+    let diagnostics = UnifiedFeedDiagnostics {
+        decoded_timeline_cursor_present: decoded_cursor.timeline_cursor.is_some(),
+        decoded_vault_offset: decoded_cursor.vault_offset,
+        source_contributions: source_contrib,
+        dedupe_drop_count,
+        post_filter_retained_count,
+        media_filter: media_filter.as_str().to_string(),
+        output_count: page.items.len(),
+        output_has_more: page.has_more,
+        output_cursor: encoded_cursor,
+    };
+
+    Ok(UnifiedFeedOutcome { page, diagnostics })
+}
 
 // Merges three sources into one chronological feed:
 //   1. Live Bluesky timeline (following feed)
@@ -385,260 +846,167 @@ pub async fn get_timeline_unified(
     cursor: Option<String>,
     vault_offset: Option<usize>,
     source_filter: Option<String>,
+    media_filter: Option<String>,
 ) -> Result<FeedPage, String> {
-    #[cfg(debug_assertions)]
-    let t_start = std::time::Instant::now();
+    let outcome = build_timeline_unified_page(
+        state,
+        tags,
+        feed_uris,
+        limit,
+        cursor,
+        vault_offset,
+        source_filter,
+        media_filter,
+    )
+    .await?;
+    Ok(outcome.page)
+}
 
-    let mut feed: Vec<FeedEntry> = Vec::new();
-    let mut next_cursor: Option<String> = None;
+/// Explicit diagnostics sampler for unified feed cursor/source behavior.
+///
+/// Runs the same merge pipeline as `get_timeline_unified` and returns lightweight
+/// stats useful for debugging cursor churn and source contribution jitter.
+#[tauri::command]
+pub async fn get_timeline_unified_diagnostics(
+    state: State<'_, AppState>,
+    tags: Vec<String>,
+    feed_uris: Vec<String>,
+    limit: Option<u8>,
+    cursor: Option<String>,
+    vault_offset: Option<usize>,
+    source_filter: Option<String>,
+    media_filter: Option<String>,
+) -> Result<UnifiedFeedDiagnostics, String> {
+    let outcome = build_timeline_unified_page(
+        state,
+        tags,
+        feed_uris,
+        limit,
+        cursor,
+        vault_offset,
+        source_filter,
+        media_filter,
+    )
+    .await?;
+    Ok(outcome.diagnostics)
+}
 
-    // Normalize the source filter (lowercase, trim, None if empty)
-    let source_filter = source_filter
-        .map(|s| s.trim().to_lowercase())
-        .filter(|s| !s.is_empty());
+#[cfg(test)]
+mod tests {
+    use super::*;
 
-    #[cfg(debug_assertions)]
-    if let Some(ref sf) = source_filter {
-        println!("get_timeline_unified: source_filter={:?}", sf);
+    fn make_entry(id: &str, ts: i64, source: &str, media_kind: Option<&str>, item_type: Option<crate::models::BytescapeType>) -> FeedEntry {
+        FeedEntry {
+            id: id.to_string(),
+            timestamp: ts,
+            content: String::new(),
+            author_did: None,
+            author_handle: None,
+            author_avatar: None,
+            source: source.to_string(),
+            cid: None,
+            viewer_like: None,
+            viewer_repost: None,
+            media_urls: vec![],
+            media_thumbnails: vec![],
+            media_kinds: media_kind.map(|k| vec![k.to_string()]).unwrap_or_default(),
+            media_mimes: vec![],
+            link_url: None,
+            link_title: None,
+            link_description: None,
+            link_thumbnail: None,
+            like_count: None,
+            reply_count: None,
+            repost_count: None,
+            reposted_by: None,
+            community_id: None,
+            community_name: None,
+            upvote_count: None,
+            downvote_count: None,
+            reposted_by_handle: None,
+            reply_parent_handle: None,
+            reply_parent_uri: None,
+            quoted_post: None,
+            item_type,
+            syndication_status: None,
+            audiences: vec![],
+            share_history: vec![],
+            location: None,
+            tagged_people: vec![],
+            title: None,
+            original_url: None,
+        }
     }
 
-    // Feed cache TTL — 30 seconds balances freshness vs speed.
-    // The frontend has its own 2-minute stale-while-revalidate layer on top.
-    let cache_ttl = std::time::Duration::from_secs(30);
+    #[test]
+    fn unified_cursor_roundtrip_and_legacy_fallback() {
+        let encoded = encode_unified_cursor(&UnifiedCursorV1 {
+            timeline_cursor: Some("abc".to_string()),
+            vault_offset: 42,
+        })
+        .expect("encode");
 
-    // Load all owner identifiers upfront (keychain is not Clone)
-    let owner_dids = state.keychain.all_owner_dids()
-        .unwrap_or_default();
+        let decoded = decode_unified_cursor(Some(encoded), Some(0));
+        assert_eq!(decoded.timeline_cursor.as_deref(), Some("abc"));
+        assert_eq!(decoded.vault_offset, 42);
 
-    // ── Prepare vault future (will run in parallel with network) ──
-    // Pass source_filter to the vault query so the DB returns only matching items.
-    let db_manager_clone = state.db_manager.clone();
-    let vault_offset_val = vault_offset.unwrap_or(0);
-    let owner_dids_clone = owner_dids.clone();
-    let vault_source_filter = source_filter.clone();
-    let vault_fut = async move {
-        if !owner_dids_clone.is_empty() {
-            let db_guard = db_manager_clone.read().await;
-            if let Some(db) = db_guard.as_ref() {
-                if let Ok((items, _)) = db.list_my_items_paged(
-                    &owner_dids_clone,
-                    vault_source_filter.as_deref(),
-                    200,
-                    vault_offset_val,
-                ).await {
-                    return items.into_iter().map(FeedEntry::from).collect::<Vec<_>>();
-                }
-            }
-        }
-        Vec::new()
-    };
+        // Legacy path: plain timeline cursor should still work.
+        let legacy = decode_unified_cursor(Some("legacy-cursor".to_string()), Some(7));
+        assert_eq!(legacy.timeline_cursor.as_deref(), Some("legacy-cursor"));
+        assert_eq!(legacy.vault_offset, 7);
+    }
 
-    // ── 1 + 2. Live timeline + custom feeds — with feed cache ──
-    let has_custom = !tags.is_empty() || !feed_uris.is_empty();
+    #[test]
+    fn deterministic_sort_tie_breaker_is_stable() {
+        let mut entries = vec![
+            make_entry("b", 1000, "bluesky", None, None),
+            make_entry("a", 1000, "bluesky", None, None),
+            make_entry("c", 1001, "bluesky", None, None),
+        ];
 
-    // When filtering to a source that doesn't come from the live timeline
-    // (e.g., archived imports like facebook, instagram), skip the network
-    // round-trip — those posts will just be discarded anyway.
-    // Mastodon posts flow through get_timeline, so don't skip for "mastodon".
-    let skip_network = source_filter.as_deref()
-        .map(|sf| sf != "bluesky" && sf != "mastodon" && sf != "all")
-        .unwrap_or(false);
-
-    // Build a cache key incorporating cursor/offset AND source filter to prevent
-    // cache poisoning (filtered result served for unfiltered request or vice-versa).
-    let filter_tag = source_filter.as_deref().unwrap_or("all");
-    let cache_key_timeline = format!("timeline:{}:{}", filter_tag, cursor.as_deref().unwrap_or("first"));
-
-    // Try to serve timeline from cache (avoids network round-trip)
-    let cached_timeline = if cursor.is_none() && !skip_network {
-        state.feed_cache.get(&cache_key_timeline, cache_ttl).await
-    } else {
-        None // don't cache paginated requests or when skipping network
-    };
-
-    let timeline_fut = async {
-        // When filtering to an archive-only source, return empty immediately
-        if skip_network {
-            #[cfg(debug_assertions)]
-            println!("get_timeline_unified: skipping network (source_filter is archive-only)");
-            return Ok((Vec::new(), None));
-        }
-
-        if let Some(cached) = cached_timeline {
-            // Cache hit — deserialize cached response
-            #[cfg(debug_assertions)]
-            println!("get_timeline_unified: timeline CACHE HIT");
-            if let Ok(posts) = serde_json::from_value::<Vec<BlueskyImportedPost>>(cached.get("posts").cloned().unwrap_or_default()) {
-                let nc = cached.get("cursor").and_then(|c| c.as_str()).map(|s| s.to_string());
-                return Ok((posts, nc));
-            }
-        }
-        // Cache miss — hit the network
-        let result = crate::commands::import::get_timeline(state.clone(), limit, cursor.clone()).await;
-        // Cache the result for next time (fire-and-forget, errors are fine)
-        if cursor.is_none() {
-            if let Ok((ref posts, ref nc)) = result {
-                let cache_val = serde_json::json!({
-                    "posts": posts,
-                    "cursor": nc,
-                });
-                state.feed_cache.set(&cache_key_timeline, cache_val).await;
-            }
-        }
-        result
-    };
-
-    if has_custom && !skip_network {
-        let custom_source_filter = source_filter.clone();
-        let custom_fut = crate::commands::import::get_unified_feed(
-            state.clone(), tags, feed_uris, limit.unwrap_or(50) as u16, None,
-            custom_source_filter,
-        );
-
-        // Run ALL three concurrently: timeline + custom feeds + vault
-        let (timeline_result, custom_result, vault_entries) = tokio::join!(timeline_fut, custom_fut, vault_fut);
-
-        #[cfg(debug_assertions)]
-        println!("get_timeline_unified: network+vault parallel fetch took {:?}", t_start.elapsed());
-
-        match timeline_result {
-            Ok((posts, nc)) => {
-                #[cfg(debug_assertions)]
-                println!("get_timeline_unified: live timeline returned {} posts", posts.len());
-                next_cursor = nc;
-                feed.extend(posts.into_iter().map(FeedEntry::from));
-            }
-            Err(e) => {
-                eprintln!("get_timeline_unified: live timeline fetch FAILED: {}", e);
-            }
-        }
-
-        match custom_result {
-            Ok((posts, _)) => {
-                #[cfg(debug_assertions)]
-                println!("get_timeline_unified: custom feeds returned {} posts", posts.len());
-                feed.extend(posts.into_iter().map(FeedEntry::from));
-            }
-            Err(e) => {
-                eprintln!("get_timeline_unified: custom feeds fetch FAILED: {}", e);
-            }
-        }
-
-        // ── 3. Vault items (already fetched in parallel) ──
-        #[cfg(debug_assertions)]
-        println!("get_timeline_unified: vault returned {} items", vault_entries.len());
-
-        // Vault dedup
-        let vault_uris: std::collections::HashSet<String> = vault_entries.iter()
-            .flat_map(|v| {
-                let mut uris = Vec::new();
-                for event in &v.share_history {
-                    if event.active { uris.push(event.uri.clone()); }
-                }
-                if let Some(ref url) = v.original_url {
-                    if !url.is_empty() { uris.push(url.clone()); }
-                }
-                uris
-            })
-            .collect();
-
-        feed.retain(|entry| {
-            if entry.reposted_by.is_some() { return true; }
-            let uri = entry.original_url.as_ref().unwrap_or(&entry.id);
-            !vault_uris.contains(uri) && !vault_uris.contains(&entry.id)
+        entries.sort_by(|a, b| {
+            b.timestamp
+                .cmp(&a.timestamp)
+                .then_with(|| {
+                    let a_key = deterministic_tie_breaker(a);
+                    let b_key = deterministic_tie_breaker(b);
+                    a_key.cmp(&b_key)
+                })
         });
 
-        feed.extend(vault_entries);
-    } else {
-        // Run timeline + vault in parallel (no custom feeds)
-        let (timeline_result, vault_entries) = tokio::join!(timeline_fut, vault_fut);
-
-        #[cfg(debug_assertions)]
-        println!("get_timeline_unified: network+vault parallel fetch took {:?}", t_start.elapsed());
-
-        match timeline_result {
-            Ok((posts, nc)) => {
-                #[cfg(debug_assertions)]
-                println!("get_timeline_unified: live timeline returned {} posts", posts.len());
-                next_cursor = nc;
-                feed.extend(posts.into_iter().map(FeedEntry::from));
-            }
-            Err(e) => {
-                eprintln!("get_timeline_unified: live timeline fetch FAILED: {}", e);
-            }
-        }
-
-        // ── 3. Vault items (already fetched in parallel) ──
-        #[cfg(debug_assertions)]
-        println!("get_timeline_unified: vault returned {} items", vault_entries.len());
-
-        // Vault dedup
-        let vault_uris: std::collections::HashSet<String> = vault_entries.iter()
-            .flat_map(|v| {
-                let mut uris = Vec::new();
-                for event in &v.share_history {
-                    if event.active { uris.push(event.uri.clone()); }
-                }
-                if let Some(ref url) = v.original_url {
-                    if !url.is_empty() { uris.push(url.clone()); }
-                }
-                uris
-            })
-            .collect();
-
-        feed.retain(|entry| {
-            if entry.reposted_by.is_some() { return true; }
-            let uri = entry.original_url.as_ref().unwrap_or(&entry.id);
-            !vault_uris.contains(uri) && !vault_uris.contains(&entry.id)
-        });
-
-        feed.extend(vault_entries);
+        let ids: Vec<String> = entries.into_iter().map(|e| e.id).collect();
+        assert_eq!(ids, vec!["c".to_string(), "a".to_string(), "b".to_string()]);
     }
 
-    // ── 4. Post-merge source filter ──
-    // Even though we skip Bluesky API calls for non-bluesky filters and pass
-    // the filter to the vault query, apply a final safety filter to catch any
-    // items that slipped through (e.g. custom feeds returning mixed sources).
-    if let Some(ref sf) = source_filter {
-        let before = feed.len();
-        feed.retain(|entry| entry.source.eq_ignore_ascii_case(sf));
-        #[cfg(debug_assertions)]
-        println!("get_timeline_unified: post-merge source filter '{}' removed {} items", sf, before - feed.len());
+    #[test]
+    fn media_filter_video_includes_video_item_type_fallback() {
+        let video_kind = make_entry("vk", 1, "vault", Some("video"), None);
+        let video_type = make_entry("vt", 1, "vault", None, Some(crate::models::BytescapeType::Video));
+        let image = make_entry("img", 1, "vault", Some("image"), None);
+
+        assert!(matches_media_filter(&video_kind, UnifiedMediaFilter::Video));
+        assert!(matches_media_filter(&video_type, UnifiedMediaFilter::Video));
+        assert!(!matches_media_filter(&image, UnifiedMediaFilter::Video));
     }
 
-    // ── 5. Sort by timestamp descending ──
-    feed.sort_by(|a, b| b.timestamp.cmp(&a.timestamp));
-
-    // ── 6. Deduplicate ──
-    let mut seen = std::collections::HashSet::new();
-    feed.retain(|entry| {
-        let uri = if !entry.id.is_empty() { &entry.id } else {
-            match entry.original_url.as_deref() {
-                Some(u) if !u.is_empty() => u,
-                _ => return true,
-            }
+    #[test]
+    fn cursor_progression_trace_five_pages() {
+        let mut c = UnifiedCursorV1 {
+            timeline_cursor: Some("t0".to_string()),
+            vault_offset: 0,
         };
 
-        let key = match &entry.reposted_by {
-            Some(reposter) => format!("repost:{}:{}", reposter, uri),
-            None => uri.to_string(),
-        };
-
-        if seen.contains(&key) {
-            false
-        } else {
-            seen.insert(key);
-            true
+        for i in 0..5 {
+            c.vault_offset += 50;
+            c.timeline_cursor = Some(format!("t{}", i + 1));
+            let encoded = encode_unified_cursor(&c).expect("encode cursor");
+            let decoded = decode_unified_cursor(Some(encoded), None);
+            println!(
+                "page={} timeline_cursor_present={} vault_offset={}",
+                i + 1,
+                decoded.timeline_cursor.is_some(),
+                decoded.vault_offset
+            );
         }
-    });
-
-    #[cfg(debug_assertions)]
-    println!("get_timeline_unified: total pipeline took {:?}, returning {} items", t_start.elapsed(), feed.len());
-
-    let has_more = next_cursor.is_some() || !feed.is_empty();
-    Ok(FeedPage {
-        items: feed,
-        cursor: next_cursor,
-        has_more,
-    })
+    }
 }
