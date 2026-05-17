@@ -40,10 +40,12 @@ pub async fn link_threadiverse_account(
             };
             lemmy::login(&state.http_client, &base_url, req).await?
         }
-        "mbin" | "piefed" => {
-            // mbin and PieFed auth will be implemented in v27;
-            // for now, store the password/token as the JWT placeholder
-            password.clone()
+        "mbin" => {
+            crate::connectors::mbin::login(&state.http_client, &base_url, &username, &password).await?
+        }
+        "piefed" => {
+            // PieFed is Lemmy-API-compatible; uses the same JWT login
+            crate::connectors::piefed::login(&state.http_client, &base_url, &username, &password).await?
         }
         other => return Err(format!("Unsupported threadiverse protocol: {}", other)),
     };

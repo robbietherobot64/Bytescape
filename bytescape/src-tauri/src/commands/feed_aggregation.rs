@@ -161,7 +161,13 @@ impl From<BlueskyImportedPost> for FeedEntry {
         };
 
         // Detect source from URI — Mastodon adapter encodes "https://{instance}/statuses/{id}"
-        let source = if post.uri.contains("/statuses/") && post.uri.starts_with("https://") {
+        let source = if post.uri.starts_with("lemmy:") {
+            "lemmy".to_string()
+        } else if post.uri.starts_with("mbin:") {
+            "mbin".to_string()
+        } else if post.uri.starts_with("piefed:") {
+            "piefed".to_string()
+        } else if post.uri.contains("/statuses/") && post.uri.starts_with("https://") {
             "mastodon".to_string()
         } else if post.author_did.starts_with("acct:") {
             "mastodon".to_string()
