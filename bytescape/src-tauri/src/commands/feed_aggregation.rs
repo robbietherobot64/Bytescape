@@ -119,6 +119,26 @@ pub async fn get_linked_feed_sources(
         }
     }
 
+    // Forums (Lemmy, mbin, PieFed) — one toggle per linked account
+    if let Ok(accounts) = state.keychain.list_linked_accounts() {
+        let forum_labels: std::collections::HashMap<&str, &str> = [
+            ("lemmy", "Lemmy"),
+            ("mbin", "mbin"),
+            ("piefed", "PieFed"),
+        ].into_iter().collect();
+
+        for acc in accounts {
+            if let Some(label) = forum_labels.get(acc.protocol.as_str()) {
+                sources.push(LinkedFeedSource {
+                    id: acc.protocol.clone(),
+                    label: label.to_string(),
+                    handle: format!("@{}", acc.display_handle),
+                    connected: acc.active,
+                });
+            }
+        }
+    }
+
     Ok(sources)
 }
 
