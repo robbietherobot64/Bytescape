@@ -681,6 +681,8 @@ pub fn run() {
             commands::threadiverse::link_threadiverse_account,
             commands::threadiverse::fetch_lemmy_feed,
             commands::threadiverse::login_lemmy,
+            commands::threadiverse::subscribe_lemmy_community,
+            commands::threadiverse::fetch_forums_feed,
         ])
         .setup(|app| {
             // Initialize application state

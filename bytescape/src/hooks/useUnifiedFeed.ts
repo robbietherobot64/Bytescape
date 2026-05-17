@@ -469,6 +469,30 @@ export function useUnifiedFeed({
         return provider.getGroupsFeed({ limit, cursor });
       }
 
+      case 'forums': {
+        const page = await provider.getTimelineUnified({
+          tags: [],
+          feedUris: [],
+          limit: lensFetchLimit,
+          cursor,
+          vaultOffset: 0,
+          sourceFilter: null,
+          mediaFilter: mediaFilter === 'all' ? null : mediaFilter,
+        });
+
+        const threadiverseSources = ['lemmy', 'mbin', 'piefed'];
+        const filteredItems = page.items.filter(item => 
+          threadiverseSources.includes(item.source?.toLowerCase() || '') &&
+          matchesMediaFilter(item, mediaFilter)
+        );
+
+        return {
+          items: filteredItems,
+          cursor: page.cursor,
+          has_more: page.has_more,
+        };
+      }
+
       case 'rss': {
         // Placeholder — no RSS backend yet
         return { items: [], cursor: null, has_more: false };

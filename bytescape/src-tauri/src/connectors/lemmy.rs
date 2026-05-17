@@ -24,6 +24,8 @@ pub struct LemmyPost {
     pub creator_id: i64,
     pub community_id: i64,
     pub published: String, // timestamp
+    pub thumbnail_url: Option<String>,
+    pub ap_id: Option<String>,
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone)]
@@ -139,10 +141,28 @@ pub async fn fetch_feed(
 
             let mut media_urls = vec![];
             let mut media_kinds = vec![];
+            let mut media_thumbnails = vec![];
+            let mut link_url = None;
+            let mut link_title = None;
+            let link_thumbnail = view.post.thumbnail_url.clone();
+
             if let Some(url) = &view.post.url {
-                if url.ends_with(".jpg") || url.ends_with(".png") || url.ends_with(".gif") || url.ends_with(".webp") {
+                let url_lower = url.to_lowercase();
+                if url_lower.ends_with(".jpg") || url_lower.ends_with(".png") || url_lower.ends_with(".gif") || url_lower.ends_with(".webp") {
                     media_urls.push(url.clone());
                     media_kinds.push("image".to_string());
+                    if let Some(thumb) = &view.post.thumbnail_url {
+                        media_thumbnails.push(thumb.clone());
+                    }
+                } else if url_lower.ends_with(".mp4") || url_lower.ends_with(".webm") || url_lower.contains("youtube.com") || url_lower.contains("youtu.be") || url_lower.contains("peertube") {
+                    media_urls.push(url.clone());
+                    media_kinds.push("video".to_string());
+                    if let Some(thumb) = &view.post.thumbnail_url {
+                        media_thumbnails.push(thumb.clone());
+                    }
+                } else {
+                    link_url = Some(url.clone());
+                    link_title = Some(view.post.name.clone());
                 }
             }
 
@@ -159,13 +179,13 @@ pub async fn fetch_feed(
                 viewer_like: None,
                 viewer_repost: None,
                 media_urls,
-                media_thumbnails: vec![],
+                media_thumbnails,
                 media_kinds,
                 media_mimes: vec![],
-                link_url: view.post.url,
-                link_title: None,
+                link_url,
+                link_title,
                 link_description: None,
-                link_thumbnail: None,
+                link_thumbnail,
                 like_count: Some(view.counts.upvotes - view.counts.downvotes), // Score or upvotes
                 reply_count: Some(view.counts.comments),
                 repost_count: None,
@@ -184,10 +204,61 @@ pub async fn fetch_feed(
                 share_history: vec![],
                 location: None,
                 tagged_people: vec![],
-                original_url: None,
+                original_url: view.post.ap_id,
             }
         })
         .collect();
 
     Ok(entries)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_parse_lemmy_response() {
+        let json = r#"{
+            "posts": [
+                {
+                    "post": {
+                        "id": 123,
+                        "name": "Test Post",
+                        "url": "https://example.com/image.jpg",
+                        "body": "Hello world",
+                        "creator_id": 1,
+                        "community_id": 2,
+                        "published": "2023-01-01T12:00:00.000",
+                        "thumbnail_url": "https://example.com/thumb.jpg",
+                        "ap_id": "https://lemmy.ml/post/123"
+                    },
+                    "creator": {
+                        "id": 1,
+                        "name": "user",
+                        "display_name": "User",
+                        "avatar": null
+                    },
+                    "community": {
+                        "id": 2,
+                        "name": "technology",
+                        "title": "Technology"
+                    },
+                    "counts": {
+                        "upvotes": 10,
+                        "downvotes": 2,
+                        "comments": 5
+                    }
+                }
+            ]
+        }"#;
+
+        let res: Result<LemmyGetPostsResponse, _> = serde_json::from_str(json);
+        assert!(res.is_ok());
+        let posts = res.unwrap().posts;
+        assert_eq!(posts.len(), 1);
+        assert_eq!(posts[0].post.id, 123);
+        assert_eq!(posts[0].post.name, "Test Post");
+        assert_eq!(posts[0].post.ap_id.as_deref(), Some("https://lemmy.ml/post/123"));
+        assert_eq!(posts[0].post.thumbnail_url.as_deref(), Some("https://example.com/thumb.jpg"));
+    }
 }

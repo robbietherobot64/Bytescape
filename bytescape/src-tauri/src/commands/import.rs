@@ -1578,6 +1578,50 @@ pub async fn get_timeline(
         }
     }
 
+    // ── 3. Try Forums (Lemmy, mbin, PieFed) ──
+    let linked_accounts = state.keychain.list_linked_accounts().unwrap_or_default();
+    for acc in linked_accounts {
+        if matches!(acc.protocol.as_str(), "lemmy" | "mbin" | "piefed") {
+            let jwt = acc.platform_identifier.as_deref();
+            let instance = format!("https://{}", acc.identifier.split('@').last().unwrap_or(""));
+            let forum_res = match acc.protocol.as_str() {
+                "lemmy" => crate::connectors::lemmy::fetch_feed(&state.http_client, &instance, jwt, "Subscribed", Some(limit_val as i32), None).await,
+                "mbin" => crate::connectors::mbin::fetch_feed(&state.http_client, &instance, jwt, "Subscribed", Some(limit_val as i32), None).await,
+                "piefed" => crate::connectors::piefed::fetch_feed(&state.http_client, &instance, jwt, "Subscribed", Some(limit_val as i32), None).await,
+                _ => continue,
+            };
+            if let Ok(entries) = forum_res {
+                all_posts.extend(entries.into_iter().map(|e| crate::connectors::bluesky::BlueskyImportedPost {
+                    uri: e.id.clone(),
+                    cid: e.cid.unwrap_or(e.id),
+                    text: e.content,
+                    created_at: e.timestamp,
+                    image_urls: if !e.media_kinds.contains(&"video".to_string()) { e.media_urls.clone() } else { vec![] },
+                    image_local_paths: vec![],
+                    author_did: e.author_did.unwrap_or_default(),
+                    author_handle: e.author_handle.unwrap_or_default(),
+                    author_avatar: e.author_avatar,
+                    reply_count: e.reply_count,
+                    repost_count: e.repost_count,
+                    like_count: e.like_count,
+                    video_url: if e.media_kinds.contains(&"video".to_string()) { e.media_urls.first().cloned() } else { None },
+                    video_thumbnail: None,
+                    external_url: e.link_url,
+                    external_title: e.link_title,
+                    external_description: e.link_description,
+                    external_thumb: e.link_thumbnail,
+                    reposted_by: e.reposted_by,
+                    reposted_by_handle: e.reposted_by_handle,
+                    reply_parent_handle: e.reply_parent_handle,
+                    reply_parent_uri: e.reply_parent_uri,
+                    quoted_post: None,
+                    viewer_like: e.viewer_like,
+                    viewer_repost: e.viewer_repost,
+                }));
+            }
+        }
+    }
+
     // If no posts from either source, return an error only if truly unauthenticated
     if all_posts.is_empty() && next_cursor.is_none() {
         let has_bluesky = state.keychain.load_session().ok().flatten().is_some();

@@ -220,6 +220,7 @@ export interface FeedEntry {
     // Vault specific
     item_type?: BytescapeType;
     community_name?: string;
+    community_id?: string;
     syndication_status?: SyndicationStatus;
     audiences: Audience[];
     share_history: SyndicationEvent[];
@@ -254,6 +255,7 @@ export interface BytescapeItem {
     // New fields
     item_type?: BytescapeType;
     community_name?: string;
+    community_id?: string;
     url?: string | null;
     content_html?: string | null;
     preview_img?: string | null;
@@ -663,7 +665,7 @@ export interface TopicSubscription {
 // ─── Feed Pipeline Types (v15 rebuild) ───
 
 /** Feed tabs — the five top-level views in the feed. */
-export type FeedTab = 'all' | 'following' | 'subscribed' | 'groups' | 'rss';
+export type FeedTab = 'all' | 'following' | 'subscribed' | 'groups' | 'rss' | 'forums';
 
 export const FEED_TAB_LABELS: Record<FeedTab, string> = {
     all: 'All',
@@ -671,10 +673,11 @@ export const FEED_TAB_LABELS: Record<FeedTab, string> = {
     subscribed: 'Subscribed',
     groups: 'Groups',
     rss: 'RSS',
+    forums: '📋 Forums',
 };
 
 /** Tabs that support auto-refresh (live network content). */
-export const LIVE_TABS: FeedTab[] = ['all', 'following', 'subscribed', 'groups'];
+export const LIVE_TABS: FeedTab[] = ['all', 'following', 'subscribed', 'groups', 'forums'];
 
 /** Backend response shape from feed commands (matches Rust FeedPage). */
 export interface FeedPage {

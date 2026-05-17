@@ -389,7 +389,7 @@ export function FeedScreen({ auth, activeTab, setActiveTab, isImporting, onOpenC
                 {/* Fixed Header with Tabs */}
                 <div className="feed-header">
                     <div className="tabs">
-                        {(['all', 'following', 'subscribed', 'groups', 'rss'] as FeedTab[]).map(tab => (
+                        {(['all', 'following', 'subscribed', 'groups', 'forums', 'rss'] as FeedTab[]).map(tab => (
                             <button
                                 key={tab}
                                 className={`tab ${activeTab === tab ? 'active' : ''}`}
@@ -521,7 +521,7 @@ export function FeedScreen({ auth, activeTab, setActiveTab, isImporting, onOpenC
                             <div className="empty-state">Loading latest posts...</div>
                         )}
 
-                        {!isLoading && feedEntries.length === 0 && !feedError && activeTab !== 'groups' && (
+                        {!isLoading && feedEntries.length === 0 && !feedError && activeTab !== 'groups' && activeTab !== 'forums' && (
                             <div className="empty-state">
                                 <div className="empty-icon">🕸️</div>
                                 <div className="empty-title">Nothing here yet</div>
@@ -535,6 +535,16 @@ export function FeedScreen({ auth, activeTab, setActiveTab, isImporting, onOpenC
                                 <div className="empty-title">No group subscriptions yet</div>
                                 <div className="empty-hint">
                                     Join groups and subscribe to topics in the Forums screen to see posts here.
+                                </div>
+                            </div>
+                        )}
+
+                        {!isLoading && feedEntries.length === 0 && !feedError && activeTab === 'forums' && (
+                            <div className="empty-state">
+                                <div className="empty-icon">📋</div>
+                                <div className="empty-title">No forums connected</div>
+                                <div className="empty-hint">
+                                    Connect a forum account in Settings to see posts here.
                                 </div>
                             </div>
                         )}

@@ -394,9 +394,40 @@ function FeedEntryCardInner({ entry, resolveMediaPath, mediaDir, onEntryUpdated,
                     >
                         {authorName}
                     </div>
-                    {entry.community_name && (
-                        <div className="community-name" style={{ fontSize: '0.8rem', color: 'var(--accent-purple)', marginTop: 2, fontWeight: 600 }}>
-                            {entry.community_name}
+                    {entry.community_name && ['lemmy', 'mbin', 'piefed'].includes(entry.source?.toLowerCase() || '') && (
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 4 }}>
+                            <div 
+                                className="community-badge" 
+                                onClick={(e) => { e.stopPropagation(); /* TODO: Open community view */ }}
+                                style={{ 
+                                    display: 'inline-flex',
+                                    alignItems: 'center',
+                                    fontSize: '0.75rem', 
+                                    color: 'var(--text-secondary)', 
+                                    backgroundColor: 'var(--bg-tertiary)',
+                                    padding: '2px 8px',
+                                    borderRadius: '12px',
+                                    cursor: 'pointer',
+                                    border: '1px solid var(--border-color)',
+                                }}
+                                title={`View community c/${entry.community_name}`}
+                            >
+                                📋 c/{entry.community_name}
+                            </div>
+                            <button 
+                                className="btn btn-sm" 
+                                style={{ fontSize: '0.65rem', padding: '2px 8px', borderRadius: 12, backgroundColor: 'var(--bg-tertiary)', color: 'var(--text-secondary)' }}
+                                onClick={(e) => {
+                                    e.stopPropagation();
+                                    invoke('subscribe_lemmy_community', { 
+                                        instance: safeHostname(entry.original_url || entry.link_url || '') || 'unknown', 
+                                        communityId: entry.community_id || entry.community_name, 
+                                        jwt: '' 
+                                    }).catch(console.error);
+                                }}
+                            >
+                                Subscribe
+                            </button>
                         </div>
                     )}
                     <div className="post-time">{formatTimestamp(entry.timestamp)}</div>
@@ -471,6 +502,11 @@ function FeedEntryCardInner({ entry, resolveMediaPath, mediaDir, onEntryUpdated,
 
             {/* Content Body */}
             <div className="feed-entry-body">
+                {entry.title && ['lemmy', 'mbin', 'piefed'].includes(entry.source?.toLowerCase() || '') && (
+                    <div className="post-title" style={{ fontWeight: 700, fontSize: '1.05rem', marginBottom: 6 }}>
+                        {entry.title}
+                    </div>
+                )}
                 {displayContent && (
                     <div className="post-text">
                         <RichText text={displayContent} />

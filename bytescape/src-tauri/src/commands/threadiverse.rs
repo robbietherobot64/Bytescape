@@ -50,11 +50,11 @@ pub async fn link_threadiverse_account(
 
     let handle = format!("{}@{}", username, domain);
 
-    // Create LinkedAccount
+    // Create LinkedAccount, storing the JWT in platform_identifier
     let linked = LinkedAccount {
         protocol: protocol.clone(),
         identifier: handle.clone(),
-        platform_identifier: Some(handle.clone()),
+        platform_identifier: Some(jwt.clone()),
         display_handle: handle,
         display_name: Some(username.clone()),
         avatar_url: None,
@@ -82,6 +82,21 @@ pub async fn link_threadiverse_account(
     keychain.list_linked_accounts().map_err(|e| e.to_string())
 }
 
+/// Helper to retrieve the stored JWT for a specific forum account
+pub fn get_forum_jwt(
+    keychain: &crate::keychain_encrypted::EncryptedKeychain,
+    protocol: &str,
+    instance_domain: &str,
+) -> Option<String> {
+    let accounts = keychain.list_linked_accounts().ok()?;
+    for acc in accounts {
+        if acc.protocol == protocol && acc.identifier.ends_with(instance_domain) {
+            return acc.platform_identifier;
+        }
+    }
+    None
+}
+
 /// Fetch posts from a Lemmy instance, returning them as FeedEntry items.
 #[tauri::command]
 pub async fn fetch_lemmy_feed(
@@ -105,4 +120,83 @@ pub async fn login_lemmy(
 ) -> Result<String, String> {
     let client = &state.http_client;
     lemmy::login(client, &instance, req).await
+}
+
+#[tauri::command]
+pub async fn subscribe_lemmy_community(
+    instance: String,
+    community_id: i64,
+    jwt: String,
+    state: State<'_, AppState>,
+) -> Result<(), String> {
+    let url = format!("{}/api/v3/community/follow", instance.trim_end_matches('/'));
+    
+    #[derive(serde::Serialize)]
+    struct FollowReq {
+        community_id: i64,
+        follow: bool,
+    }
+    
+    let req = FollowReq {
+        community_id,
+        follow: true,
+    };
+    
+    let resp = state.http_client.post(&url)
+        .bearer_auth(jwt)
+        .json(&req)
+        .send()
+        .await
+        .map_err(|e| format!("Follow request failed: {}", e))?;
+        
+    if !resp.status().is_success() {
+        let status = resp.status();
+        let body = resp.text().await.unwrap_or_default();
+        return Err(format!("Follow failed ({}): {}", status, body));
+    }
+    
+    Ok(())
+}
+
+#[tauri::command]
+pub async fn fetch_forums_feed(
+    limit: Option<i32>,
+    _cursor: Option<String>,
+    state: State<'_, AppState>,
+) -> Result<Vec<FeedEntry>, String> {
+    let linked_accounts = state.keychain.list_linked_accounts().unwrap_or_default();
+    let mut futures = Vec::new();
+
+    for acc in linked_accounts {
+        if matches!(acc.protocol.as_str(), "lemmy" | "mbin" | "piefed") {
+            let instance = format!("https://{}", acc.identifier.split('@').last().unwrap_or(""));
+            let protocol = acc.protocol.clone();
+            let jwt = acc.platform_identifier.clone();
+            let limit_clone = limit;
+            let client = state.http_client.clone();
+            
+            futures.push(tokio::spawn(async move {
+                match protocol.as_str() {
+                    "lemmy" => crate::connectors::lemmy::fetch_feed(&client, &instance, jwt.as_deref(), "Subscribed", limit_clone, None).await,
+                    "mbin" => crate::connectors::mbin::fetch_feed(&client, &instance, jwt.as_deref(), "Subscribed", limit_clone, None).await,
+                    "piefed" => crate::connectors::piefed::fetch_feed(&client, &instance, jwt.as_deref(), "Subscribed", limit_clone, None).await,
+                    _ => Ok(vec![]),
+                }
+            }));
+        }
+    }
+
+    let mut all_entries = Vec::new();
+    for res in futures::future::join_all(futures).await {
+        if let Ok(Ok(entries)) = res {
+            all_entries.extend(entries);
+        }
+    }
+
+    all_entries.sort_by(|a, b| b.timestamp.cmp(&a.timestamp));
+    if let Some(l) = limit {
+        all_entries.truncate(l as usize);
+    }
+
+    Ok(all_entries)
 }
