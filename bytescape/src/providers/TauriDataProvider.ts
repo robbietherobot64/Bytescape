@@ -196,6 +196,18 @@ export class TauriDataProvider implements DataProvider {
     });
   }
 
+  async getForumsFeed(params: { limit: number; cursor?: string | null }): Promise<FeedPage> {
+    const items: FeedEntry[] = await invoke('fetch_forums_feed', {
+      limit: params.limit,
+      cursor: params.cursor ?? null,
+    });
+    return {
+      items,
+      cursor: null,
+      has_more: items.length >= params.limit,
+    };
+  }
+
   async listSavedFeeds(): Promise<GeneratorView[]> {
     return invoke('list_saved_feeds');
   }

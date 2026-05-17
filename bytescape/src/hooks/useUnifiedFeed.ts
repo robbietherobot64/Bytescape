@@ -470,27 +470,7 @@ export function useUnifiedFeed({
       }
 
       case 'forums': {
-        const page = await provider.getTimelineUnified({
-          tags: [],
-          feedUris: [],
-          limit: lensFetchLimit,
-          cursor,
-          vaultOffset: 0,
-          sourceFilter: null,
-          mediaFilter: mediaFilter === 'all' ? null : mediaFilter,
-        });
-
-        const threadiverseSources = ['lemmy', 'mbin', 'piefed'];
-        const filteredItems = page.items.filter(item => 
-          threadiverseSources.includes(item.source?.toLowerCase() || '') &&
-          matchesMediaFilter(item, mediaFilter)
-        );
-
-        return {
-          items: filteredItems,
-          cursor: page.cursor,
-          has_more: page.has_more,
-        };
+        return provider.getForumsFeed({ limit, cursor });
       }
 
       case 'rss': {

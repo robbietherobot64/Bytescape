@@ -97,6 +97,11 @@ export interface GetGroupsFeedParams {
   cursor?: string | null;
 }
 
+export interface GetForumsFeedParams {
+  limit: number;
+  cursor?: string | null;
+}
+
 export interface GetPostThreadParams {
   uri: string;
 }
@@ -496,6 +501,7 @@ export interface DataProvider {
   getPostThread(params: GetPostThreadParams): Promise<ThreadReply[]>;
   verifySyndications(params: VerifySyndicationsParams): Promise<boolean>;
   getGroupsFeed(params: GetGroupsFeedParams): Promise<FeedPage>;
+  getForumsFeed(params: GetForumsFeedParams): Promise<FeedPage>;
 
   /** Auth — authentication and session management for all linked platforms. */
   // ═══ Auth ═════════════════════════════════════════════════════
