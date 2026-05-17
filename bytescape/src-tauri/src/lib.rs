@@ -677,8 +677,8 @@ pub fn run() {
             commands::groups::remove_group_post,
             commands::groups::get_pending_members,
 
-            // Threadiverse commands (Sprint v26)
-            commands::threadiverse::link_lemmy_account,
+            // Threadiverse commands (Sprint v26+v27)
+            commands::threadiverse::link_threadiverse_account,
             commands::threadiverse::fetch_lemmy_feed,
             commands::threadiverse::login_lemmy,
         ])

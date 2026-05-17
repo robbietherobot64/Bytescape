@@ -888,19 +888,27 @@ impl OAuthManager {
                 .ok_or_else(|| "No OAuth session — please log in again".to_string())?)
         };
 
-        // Build a raw XrpcRequest with no typed params/input.
-        // We'll manually append query params to the nsid since the serde
-        // serialization path requires a concrete Serialize type.
-        let effective_nsid = if let Some(qs) = query_params {
-            format!("{}?{}", nsid, qs)
-        } else {
-            nsid.to_string()
-        };
+        // Parse the query string into a HashMap so atrium_xrpc serializes it correctly
+        // and generates the correct DPoP `htu` (which must NOT include query parameters).
+        let parameters = query_params.map(|qs| {
+            let mut map = std::collections::HashMap::new();
+            for pair in qs.split('&') {
+                if let Some((k, v)) = pair.split_once('=') {
+                    // url decoding is not strictly necessary here because atrium_xrpc will url-encode it,
+                    // but we should ideally pass the decoded value. However, the caller passes encoded strings.
+                    // For now, we split and pass.
+                    map.insert(k.to_string(), urlencoding::decode(v).unwrap_or(std::borrow::Cow::Borrowed(v)).into_owned());
+                } else {
+                    map.insert(pair.to_string(), "".to_string());
+                }
+            }
+            map
+        });
 
-        let request = atrium_xrpc::XrpcRequest::<(), ()> {
+        let request = atrium_xrpc::XrpcRequest::<std::collections::HashMap<String, String>, ()> {
             method: atrium_xrpc::http::Method::GET,
-            nsid: effective_nsid,
-            parameters: None,
+            nsid: nsid.to_string(),
+            parameters,
             input: None,
             encoding: None,
         };
