@@ -46,6 +46,10 @@ fn test_item() -> BytescapeItem {
         reply_parent_uri: None,
         reply_parent_handle: None,
         collab_doc_id: None,
+        community_id: None,
+        community_name: None,
+        downvote_count: None,
+        upvote_count: None,
     }
 }
 
@@ -325,6 +329,10 @@ fn test_feed_entry() -> FeedEntry {
         tagged_people: vec![],
         title: None,
         original_url: None,
+        community_id: None,
+        community_name: None,
+        downvote_count: None,
+        upvote_count: None,
     }
 }
 

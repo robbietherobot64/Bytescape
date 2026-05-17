@@ -15,7 +15,7 @@ use crate::sync::SyncManager;
 /// A single post from `posts/your_posts_1.json`
 /// Facebook exports posts as either a flat array `[...]` or wrapped in `{"status_updates": [...]}`
 /// Supports both old DYI format and new Accounts Center export format.
-#[derive(Debug, Deserialize, Clone)]
+#[derive(Debug, Serialize, Deserialize, Clone)]
 pub struct FacebookPost {
     #[serde(default)]
     pub timestamp: i64,
@@ -38,26 +38,26 @@ pub struct FacebookPost {
     pub backdate_timestamp: Option<i64>,
 }
 
-#[derive(Debug, Deserialize, Clone)]
+#[derive(Debug, Serialize, Deserialize, Clone)]
 pub struct FacebookPostData {
     pub post: Option<String>,
     pub update_timestamp: Option<i64>,
 }
 
-#[derive(Debug, Deserialize, Clone)]
+#[derive(Debug, Serialize, Deserialize, Clone)]
 pub struct FacebookAttachmentGroup {
     #[serde(default)]
     pub data: Vec<FacebookAttachment>,
 }
 
-#[derive(Debug, Deserialize, Clone)]
+#[derive(Debug, Serialize, Deserialize, Clone)]
 pub struct FacebookAttachment {
     pub media: Option<FacebookMedia>,
     pub external_context: Option<FacebookExternalContext>,
     pub place: Option<FacebookPlace>,
 }
 
-#[derive(Debug, Deserialize, Clone)]
+#[derive(Debug, Serialize, Deserialize, Clone)]
 pub struct FacebookMedia {
     pub uri: Option<String>,
     pub creation_timestamp: Option<i64>,
@@ -65,32 +65,32 @@ pub struct FacebookMedia {
     pub description: Option<String>,
 }
 
-#[derive(Debug, Deserialize, Clone)]
+#[derive(Debug, Serialize, Deserialize, Clone)]
 pub struct FacebookExternalContext {
     pub url: Option<String>,
     pub name: Option<String>,
 }
 
-#[derive(Debug, Deserialize, Clone)]
+#[derive(Debug, Serialize, Deserialize, Clone)]
 pub struct FacebookPlace {
     pub name: Option<String>,
     pub coordinate: Option<FacebookCoordinate>,
 }
 
-#[derive(Debug, Deserialize, Clone)]
+#[derive(Debug, Serialize, Deserialize, Clone)]
 pub struct FacebookCoordinate {
     pub latitude: Option<f64>,
     pub longitude: Option<f64>,
 }
 
-#[derive(Debug, Deserialize, Clone)]
+#[derive(Debug, Serialize, Deserialize, Clone)]
 pub struct FacebookTag {
     pub name: Option<String>,
 }
 
 /// Wrapper for old-format Facebook exports (pre-~2019)
 /// Posts wrapped in `{"status_updates": [...]}`
-#[derive(Debug, Deserialize, Clone)]
+#[derive(Debug, Serialize, Deserialize, Clone)]
 pub struct FacebookPostsWrapper {
     #[serde(default)]
     pub status_updates: Option<Vec<FacebookPost>>,
@@ -184,7 +184,7 @@ pub struct ParsedPost {
 /// Facebook exports encode non-ASCII text as escaped UTF-8 byte sequences,
 /// e.g. "café" becomes "\u00c3\u00a9" (each UTF-8 byte as a \u00XX escape).
 /// This function detects and fixes that encoding.
-pub(crate) fn decode_facebook_text(text: &str) -> String {
+pub fn decode_facebook_text(text: &str) -> String {
     // Check if the string contains the characteristic \u00XX pattern
     // by looking for bytes in the 0x80-0xFF range (high bytes from UTF-8)
     let bytes: Vec<u8> = text
@@ -208,7 +208,7 @@ pub(crate) fn decode_facebook_text(text: &str) -> String {
 
 /// Check if a file path within a Facebook export ZIP is known non-post data.
 /// Returns true if this file should be EXCLUDED from post parsing.
-fn is_excluded_path(lower_name: &str) -> bool {
+pub fn is_excluded_path(lower_name: &str) -> bool {
     // Categories of non-post data in Facebook exports
     let excluded_segments = [
         // Messages / conversations
@@ -278,6 +278,9 @@ fn is_excluded_path(lower_name: &str) -> bool {
         "polls/",
         "your_topics/",
         "in_app_messages/",
+        // Trash and edits
+        "trash",
+        "edits_you_made_to_posts",
         // Navigation / index files
         "index.htm",
     ];
@@ -287,7 +290,7 @@ fn is_excluded_path(lower_name: &str) -> bool {
 
 /// Check if a file path looks like it contains actual user posts.
 /// More precise than the previous broad matching.
-fn is_post_file_path(lower_name: &str) -> bool {
+pub fn is_post_file_path(lower_name: &str) -> bool {
     // Must NOT be an excluded path first
     if is_excluded_path(lower_name) {
         return false;
@@ -296,6 +299,7 @@ fn is_post_file_path(lower_name: &str) -> bool {
     // Positive patterns for actual post files
     lower_name.contains("your_posts")
         || lower_name.contains("/posts/")
+        || lower_name.contains("your_photos")
         || lower_name.contains("timeline.")
         || lower_name.contains("/wall.")
         || lower_name.contains("your_uncategorized_photos")
@@ -304,12 +308,12 @@ fn is_post_file_path(lower_name: &str) -> bool {
         || lower_name.contains("check_ins")
         || lower_name.contains("status_updates")
         || lower_name.contains("photos_and_videos")
-        || lower_name.contains("/album/")
+        || lower_name.contains("album")
 }
 
 /// Check if post content looks like noise that shouldn't be shown on the wall.
 /// Returns true if the post should be FILTERED OUT.
-fn is_noise_content(content: &str, title: Option<&str>) -> bool {
+pub fn is_noise_content(content: &str, title: Option<&str>) -> bool {
     let lower_content = content.to_lowercase();
     let combined = if let Some(t) = title {
         format!("{} {}", t.to_lowercase(), lower_content)
@@ -372,6 +376,22 @@ fn is_noise_content(content: &str, title: Option<&str>) -> bool {
         return true;
     }
 
+    // Lifecycle / birth noise
+    let lifecycle_noise = [
+        "born on",
+        "lives in",
+        "started school",
+        "relationship status",
+    ];
+    if lifecycle_noise.iter().any(|n| combined.contains(n)) {
+        return true;
+    }
+
+    // Shared a post without extra content
+    if combined.trim() == "shared a post" {
+        return true;
+    }
+
     // Empty content with no meaningful title
     if content.trim().is_empty() && title.map_or(true, |t| t.trim().is_empty()) {
         return true;
@@ -382,7 +402,7 @@ fn is_noise_content(content: &str, title: Option<&str>) -> bool {
 
 /// Detect if a post is a profile or cover photo change, and return an appropriate label.
 /// Returns Some("Updated profile picture") or Some("Updated cover photo") if detected.
-fn detect_photo_change_label(content: &str, title: Option<&str>) -> Option<String> {
+pub fn detect_photo_change_label(content: &str, title: Option<&str>) -> Option<String> {
     let combined = format!(
         "{} {}",
         title.unwrap_or("").to_lowercase(),

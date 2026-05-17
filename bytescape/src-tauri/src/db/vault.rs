@@ -508,7 +508,15 @@ impl DbManager {
 
         // Optional source filter
         if let Some(src) = source_filter {
-            header_all.retain(|h| h.source.eq_ignore_ascii_case(src));
+            if src.eq_ignore_ascii_case("forums") {
+                header_all.retain(|h| {
+                    h.source.eq_ignore_ascii_case("lemmy")
+                        || h.source.eq_ignore_ascii_case("mbin")
+                        || h.source.eq_ignore_ascii_case("piefed")
+                });
+            } else {
+                header_all.retain(|h| h.source.eq_ignore_ascii_case(src));
+            }
         }
 
         let total = header_all.len();
@@ -539,7 +547,15 @@ impl DbManager {
 
         // Optional source filter
         if let Some(src) = source_filter {
-            headers.retain(|h| h.source.eq_ignore_ascii_case(src));
+            if src.eq_ignore_ascii_case("forums") {
+                headers.retain(|h| {
+                    h.source.eq_ignore_ascii_case("lemmy")
+                        || h.source.eq_ignore_ascii_case("mbin")
+                        || h.source.eq_ignore_ascii_case("piefed")
+                });
+            } else {
+                headers.retain(|h| h.source.eq_ignore_ascii_case(src));
+            }
         }
 
         let total = headers.len();

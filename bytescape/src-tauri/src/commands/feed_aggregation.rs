@@ -636,7 +636,14 @@ async fn build_timeline_unified_page(
     let has_custom = !tags.is_empty() || !feed_uris.is_empty();
     let skip_network = source_filter
         .as_deref()
-        .map(|sf| sf != "bluesky" && sf != "mastodon")
+        .map(|sf| {
+            sf != "bluesky"
+                && sf != "mastodon"
+                && sf != "piefed"
+                && sf != "lemmy"
+                && sf != "mbin"
+                && sf != "forums"
+        })
         .unwrap_or(false);
 
     let cache_key_timeline = format!(
@@ -732,7 +739,15 @@ async fn build_timeline_unified_page(
     };
 
     if let Some(ref sf) = source_filter {
-        feed.retain(|entry| entry.source.eq_ignore_ascii_case(sf));
+        if sf.eq_ignore_ascii_case("forums") {
+            feed.retain(|entry| {
+                entry.source.eq_ignore_ascii_case("lemmy")
+                    || entry.source.eq_ignore_ascii_case("mbin")
+                    || entry.source.eq_ignore_ascii_case("piefed")
+            });
+        } else {
+            feed.retain(|entry| entry.source.eq_ignore_ascii_case(sf));
+        }
     }
 
     // Deterministic ordering (timestamp desc + stable tie-breaker)

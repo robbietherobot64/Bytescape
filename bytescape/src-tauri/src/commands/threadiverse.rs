@@ -178,12 +178,24 @@ pub async fn fetch_forums_feed(
             let client = state.http_client.clone();
             
             futures.push(tokio::spawn(async move {
-                match protocol.as_str() {
-                    "lemmy" => crate::connectors::lemmy::fetch_feed(&client, &instance, jwt.as_deref(), "Subscribed", limit_clone, None).await,
-                    "mbin" => crate::connectors::mbin::fetch_feed(&client, &instance, jwt.as_deref(), "Subscribed", limit_clone, None).await,
-                    "piefed" => crate::connectors::piefed::fetch_feed(&client, &instance, jwt.as_deref(), "Subscribed", limit_clone, None).await,
-                    _ => Ok(vec![]),
+                let mut entries = match protocol.as_str() {
+                    "lemmy" => crate::connectors::lemmy::fetch_feed(&client, &instance, jwt.as_deref(), "Subscribed", limit_clone, None).await.unwrap_or_default(),
+                    "mbin" => crate::connectors::mbin::fetch_feed(&client, &instance, jwt.as_deref(), "Subscribed", limit_clone, None).await.unwrap_or_default(),
+                    "piefed" => crate::connectors::piefed::fetch_feed(&client, &instance, jwt.as_deref(), "Subscribed", limit_clone, None).await.unwrap_or_default(),
+                    _ => vec![],
+                };
+
+                if entries.is_empty() {
+                    if let Ok(fallback) = match protocol.as_str() {
+                        "lemmy" => crate::connectors::lemmy::fetch_feed(&client, &instance, jwt.as_deref(), "All", limit_clone, None).await,
+                        "mbin" => crate::connectors::mbin::fetch_feed(&client, &instance, jwt.as_deref(), "All", limit_clone, None).await,
+                        "piefed" => crate::connectors::piefed::fetch_feed(&client, &instance, jwt.as_deref(), "All", limit_clone, None).await,
+                        _ => Ok(vec![]),
+                    } {
+                        entries = fallback;
+                    }
                 }
+                Ok::<Vec<FeedEntry>, String>(entries)
             }));
         }
     }

@@ -1584,13 +1584,26 @@ pub async fn get_timeline(
         if matches!(acc.protocol.as_str(), "lemmy" | "mbin" | "piefed") {
             let jwt = acc.platform_identifier.as_deref();
             let instance = format!("https://{}", acc.identifier.split('@').last().unwrap_or(""));
-            let forum_res = match acc.protocol.as_str() {
-                "lemmy" => crate::connectors::lemmy::fetch_feed(&state.http_client, &instance, jwt, "Subscribed", Some(limit_val as i32), None).await,
-                "mbin" => crate::connectors::mbin::fetch_feed(&state.http_client, &instance, jwt, "Subscribed", Some(limit_val as i32), None).await,
-                "piefed" => crate::connectors::piefed::fetch_feed(&state.http_client, &instance, jwt, "Subscribed", Some(limit_val as i32), None).await,
+            let mut entries = match acc.protocol.as_str() {
+                "lemmy" => crate::connectors::lemmy::fetch_feed(&state.http_client, &instance, jwt, "Subscribed", Some(limit_val as i32), None).await.unwrap_or_default(),
+                "mbin" => crate::connectors::mbin::fetch_feed(&state.http_client, &instance, jwt, "Subscribed", Some(limit_val as i32), None).await.unwrap_or_default(),
+                "piefed" => crate::connectors::piefed::fetch_feed(&state.http_client, &instance, jwt, "Subscribed", Some(limit_val as i32), None).await.unwrap_or_default(),
                 _ => continue,
             };
-            if let Ok(entries) = forum_res {
+
+            // Fallback to "All" timeline if "Subscribed" timeline is empty (e.g. new accounts)
+            if entries.is_empty() {
+                if let Ok(fallback_entries) = match acc.protocol.as_str() {
+                    "lemmy" => crate::connectors::lemmy::fetch_feed(&state.http_client, &instance, jwt, "All", Some(limit_val as i32), None).await,
+                    "mbin" => crate::connectors::mbin::fetch_feed(&state.http_client, &instance, jwt, "All", Some(limit_val as i32), None).await,
+                    "piefed" => crate::connectors::piefed::fetch_feed(&state.http_client, &instance, jwt, "All", Some(limit_val as i32), None).await,
+                    _ => continue,
+                } {
+                    entries = fallback_entries;
+                }
+            }
+
+            if !entries.is_empty() {
                 all_posts.extend(entries.into_iter().map(|e| crate::connectors::bluesky::BlueskyImportedPost {
                     uri: e.id.clone(),
                     cid: e.cid.unwrap_or(e.id),
