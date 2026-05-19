@@ -426,17 +426,27 @@ impl EncryptedKeychain {
                 }
             }
         }
-        // Compute from stored Iroh key
+        // Compute from stored Iroh key (no lock held)
         let did = self.compute_master_did()?;
         if let Some(ref did_str) = did {
-            let mut cache = self.cache.lock()
-                .map_err(|e| BytescapeError::Keychain(format!("Lock poisoned: {}", e)))?;
-            let mut data = match cache.clone() {
-                Some(d) => d,
-                None => self.load_encrypted()?.unwrap_or_default(),
+            // Load current data WITHOUT holding the lock
+            let mut data = {
+                let cache = self.cache.lock()
+                    .map_err(|e| BytescapeError::Keychain(format!("Lock poisoned: {}", e)))?;
+                match cache.clone() {
+                    Some(d) => d,
+                    None => {
+                        drop(cache);
+                        self.load_encrypted()?.unwrap_or_default()
+                    }
+                }
             };
             data.master_did = Some(did_str.clone());
+            // Save to disk WITHOUT holding the lock
             self.save_encrypted(&data)?;
+            // Reacquire lock briefly to update cache
+            let mut cache = self.cache.lock()
+                .map_err(|e| BytescapeError::Keychain(format!("Lock poisoned: {}", e)))?;
             *cache = Some(data);
         }
         Ok(did)
@@ -461,14 +471,24 @@ impl EncryptedKeychain {
         let username = self.get_local_username()?;
         if let Some(ref name) = username {
             let web_did = format!("did:web:bytescape.social:{}", name);
-            let mut cache = self.cache.lock()
-                .map_err(|e| BytescapeError::Keychain(format!("Lock poisoned: {}", e)))?;
-            let mut data = match cache.clone() {
-                Some(d) => d,
-                None => self.load_encrypted()?.unwrap_or_default(),
+            // Load current data WITHOUT holding the lock
+            let mut data = {
+                let cache = self.cache.lock()
+                    .map_err(|e| BytescapeError::Keychain(format!("Lock poisoned: {}", e)))?;
+                match cache.clone() {
+                    Some(d) => d,
+                    None => {
+                        drop(cache);
+                        self.load_encrypted()?.unwrap_or_default()
+                    }
+                }
             };
             data.web_did = Some(web_did.clone());
+            // Save to disk WITHOUT holding the lock
             self.save_encrypted(&data)?;
+            // Reacquire lock briefly to update cache
+            let mut cache = self.cache.lock()
+                .map_err(|e| BytescapeError::Keychain(format!("Lock poisoned: {}", e)))?;
             *cache = Some(data);
             return Ok(Some(web_did));
         }
@@ -652,12 +672,21 @@ impl EncryptedKeychain {
 
     /// Return current local identity/recovery state.
     pub fn get_identity_recovery_status(&self) -> Result<IdentityRecoveryStatus, BytescapeError> {
-        let mut cache = self.cache.lock()
-            .map_err(|e| BytescapeError::Keychain(format!("Lock poisoned: {}", e)))?;
-        let data = match cache.clone() {
+        // Check cache first (short lock hold)
+        let cached_data = {
+            let cache = self.cache.lock()
+                .map_err(|e| BytescapeError::Keychain(format!("Lock poisoned: {}", e)))?;
+            cache.clone()
+        };
+        
+        let data = match cached_data {
             Some(v) => v,
             None => {
+                // Load from disk WITHOUT holding the lock
                 let loaded = self.load_encrypted()?.unwrap_or_default();
+                // Reacquire lock briefly to update cache
+                let mut cache = self.cache.lock()
+                    .map_err(|e| BytescapeError::Keychain(format!("Lock poisoned: {}", e)))?;
                 *cache = Some(loaded.clone());
                 loaded
             }
@@ -781,13 +810,20 @@ impl EncryptedKeychain {
 
     /// Get the user's Bytescape-local username.
     pub fn get_local_username(&self) -> Result<Option<String>, BytescapeError> {
-        let mut cache = self.cache.lock()
-            .map_err(|e| BytescapeError::Keychain(format!("Lock poisoned: {}", e)))?;
-        if let Some(ref data) = *cache {
-            return Ok(data.local_identity_username.clone());
+        // Check cache first (short lock hold)
+        {
+            let cache = self.cache.lock()
+                .map_err(|e| BytescapeError::Keychain(format!("Lock poisoned: {}", e)))?;
+            if let Some(ref data) = *cache {
+                return Ok(data.local_identity_username.clone());
+            }
         }
+        // Load from disk WITHOUT holding the lock
         let data = self.load_encrypted()?.unwrap_or_default();
         let username = data.local_identity_username.clone();
+        // Reacquire lock briefly to update cache
+        let mut cache = self.cache.lock()
+            .map_err(|e| BytescapeError::Keychain(format!("Lock poisoned: {}", e)))?;
         *cache = Some(data);
         Ok(username)
     }
@@ -825,31 +861,38 @@ impl EncryptedKeychain {
 
     /// Load Iroh secret key
     pub fn load_iroh_secret(&self) -> Result<Option<iroh::SecretKey>, BytescapeError> {
-        let mut cache = self.cache.lock()
-            .map_err(|e| BytescapeError::Keychain(format!("Lock poisoned: {}", e)))?;
-        
-        // Check cache first
-        if let Some(ref data) = *cache {
-            if let Some(ref hex_str) = data.iroh_secret_key {
-                let bytes = hex::decode(hex_str)
-                    .map_err(|e| BytescapeError::KeychainLoad(e.to_string()))?;
-                let key = iroh::SecretKey::try_from(bytes.as_slice())
-                    .map_err(|e| BytescapeError::KeychainLoad(e.to_string()))?;
-                return Ok(Some(key));
+        // Check cache first (short lock hold)
+        {
+            let cache = self.cache.lock()
+                .map_err(|e| BytescapeError::Keychain(format!("Lock poisoned: {}", e)))?;
+            if let Some(ref data) = *cache {
+                if let Some(ref hex_str) = data.iroh_secret_key {
+                    let bytes = hex::decode(hex_str)
+                        .map_err(|e| BytescapeError::KeychainLoad(e.to_string()))?;
+                    let key = iroh::SecretKey::try_from(bytes.as_slice())
+                        .map_err(|e| BytescapeError::KeychainLoad(e.to_string()))?;
+                    return Ok(Some(key));
+                }
             }
         }
         
-        // Load from disk
+        // Load from disk WITHOUT holding the lock
         if let Some(data) = self.load_encrypted()? {
             if let Some(ref hex_str) = data.iroh_secret_key {
                 let bytes = hex::decode(hex_str)
                     .map_err(|e| BytescapeError::KeychainLoad(e.to_string()))?;
                 let key = iroh::SecretKey::try_from(bytes.as_slice())
                     .map_err(|e| BytescapeError::KeychainLoad(e.to_string()))?;
+                // Reacquire lock briefly to update cache
+                let mut cache = self.cache.lock()
+                    .map_err(|e| BytescapeError::Keychain(format!("Lock poisoned: {}", e)))?;
                 *cache = Some(data);
                 println!("EncryptedKeychain: Loaded Iroh secret");
                 return Ok(Some(key));
             }
+            // No iroh_secret_key in loaded data — update cache anyway
+            let mut cache = self.cache.lock()
+                .map_err(|e| BytescapeError::Keychain(format!("Lock poisoned: {}", e)))?;
             *cache = Some(data);
         }
         
@@ -931,19 +974,19 @@ impl EncryptedKeychain {
     /// Load session
     pub fn load_session(&self) -> Result<Option<(String, String)>, BytescapeError> {
         eprintln!("[load_session] START");
-        let mut cache = self.cache.lock()
-            .map_err(|e| BytescapeError::Keychain(format!("Lock poisoned: {}", e)))?;
-        eprintln!("[load_session] Lock acquired, cache has data: {}", cache.is_some());
-        
-        // Check cache first
-        if let Some(ref data) = *cache {
-            if let (Some(ref did), Some(ref handle)) = (&data.did, &data.handle) {
-                eprintln!("[load_session] Cache hit, did={}", did);
-                return Ok(Some((did.clone(), handle.clone())));
+        // Check cache first (short lock hold)
+        {
+            let cache = self.cache.lock()
+                .map_err(|e| BytescapeError::Keychain(format!("Lock poisoned: {}", e)))?;
+            if let Some(ref data) = *cache {
+                if let (Some(ref did), Some(ref handle)) = (&data.did, &data.handle) {
+                    eprintln!("[load_session] Cache hit, did={}", did);
+                    return Ok(Some((did.clone(), handle.clone())));
+                }
             }
         }
         
-        // Load from disk
+        // Cache miss — load from disk WITHOUT holding the lock
         eprintln!("[load_session] Cache miss, loading from disk...");
         if let Some(data) = self.load_encrypted()? {
             eprintln!("[load_session] Disk load OK, did={:?}, handle={:?}", data.did, data.handle);
@@ -952,6 +995,9 @@ impl EncryptedKeychain {
             } else {
                 None
             };
+            // Reacquire lock briefly to update cache
+            let mut cache = self.cache.lock()
+                .map_err(|e| BytescapeError::Keychain(format!("Lock poisoned: {}", e)))?;
             *cache = Some(data);
             return Ok(result);
         }
@@ -1076,10 +1122,14 @@ impl EncryptedKeychain {
     /// Non-DID identifiers (acct: URIs, actor URLs) are stored in `LinkedAccount`
     /// but are NOT returned by this function — they are not DIDs.
     pub fn get_owner_did(&self) -> Result<Option<String>, BytescapeError> {
-        let mut cache = self.cache.lock()
-            .map_err(|e| BytescapeError::Keychain(format!("Lock poisoned: {}", e)))?;
+        // Check cache first (short lock hold)
+        let cached_data = {
+            let cache = self.cache.lock()
+                .map_err(|e| BytescapeError::Keychain(format!("Lock poisoned: {}", e)))?;
+            cache.clone()
+        };
 
-        if let Some(ref data) = *cache {
+        if let Some(ref data) = cached_data {
             // Level 1: did:web (Bytescape username identity)
             if let Some(ref did) = data.web_did {
                 return Ok(Some(did.clone()));
@@ -1100,7 +1150,7 @@ impl EncryptedKeychain {
             return Ok(None);
         }
 
-        // Load from disk
+        // Load from disk WITHOUT holding the lock
         if let Some(data) = self.load_encrypted()? {
             let result = data.web_did.clone()
                 .or_else(|| data.did.as_ref()
@@ -1108,6 +1158,9 @@ impl EncryptedKeychain {
                     .cloned())
                 .or_else(|| data.master_did.clone())
                 .or_else(|| data.local_identity_did.clone());
+            // Reacquire lock briefly to update cache
+            let mut cache = self.cache.lock()
+                .map_err(|e| BytescapeError::Keychain(format!("Lock poisoned: {}", e)))?;
             *cache = Some(data);
             return Ok(result);
         }
