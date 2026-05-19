@@ -25,15 +25,11 @@ The phase breakdown below is still useful as the long-form backlog and architect
 - [x] Sprint v28 frontend: `App.css` theme extraction to `styles/` directory, ChatComposer + ConnectedAccounts component extraction, dead `wouter` removal, `Screen`/`AuthInfo`/`AuthStatus`/`FeedTab` type consolidation, `VaultStats`→`VaultItemStats` rename, `DocTicketInfo` removal.
 - [x] Sprint v28 content (merged into Backend + Frontend): `DataProvider` split into 15 sub-interfaces (Feed, Auth, Profile, Vault, Posting, Interactions, Media, Chat, Browser, Peer, Identity, Import, Sync, Collab, Widget, Relay), 7 `Promise<unknown>` return types fixed, `ImportProgress` store uses structured type, `MockDataProvider` test double created. Content agent decommissioned — frontend-type tasks now owned by Frontend agent, IPC-layer tasks now owned by Backend agent.
 
-### In Progress — Sprint v29: Identity-First Architecture 🔄
-- [-] **🔴 Source enum consolidation**: Reduce 11→5 variants (`Bytescape`, `ActivityPub`, `Bluesky`, `Rss`, `Archive`). Mastodon/Lemmy/PieFed/mbin all become `ActivityPub`.
-- [-] **🔴 Unified AP reader**: New `activitypub/reader.rs` — fetch ANY AP outbox, normalize to `BytescapeItem`. Replaces 5 separate per-platform connectors.
-- [-] **🔴 Local AP actor server**: axum server on localhost serving AP actor document, inbox, outbox, WebFinger. Actor document includes `alsoKnownAs` linking all previous identities.
-- [-] **🔴 Subscription model**: User subscribes to `@user@domain` or `!community@domain` — ONE code path reads all AP content. No per-platform authentication needed for reading.
-- [-] **🔴 Per-platform connectors decommissioned**: `mastodon.rs`, `lemmy.rs`, `mbin.rs`, `piefed.rs` archived. Import utilities preserved for migration flow.
-- [-] **🔴 Frontend: Content-kind filters**: Replace per-platform source dropdown with content-kind chips (Microblog, Forum, Photo, Video). Users filter by what kind of content, not what server it came from.
-- [-] **🟡 Migration import flow**: Import old account posts → convert follows to subscriptions → link old identity via `alsoKnownAs`.
-- [-] **🟡 P2P AP delivery**: Extend `bytescape/1.0` protocol with `AP_DELIVERY` message type for peer-to-peer federation.
+### Done (2026-05-19 Sprint v29 Complete + Loading Screen Fix)
+- [x] Sprint v29: Identity-first architecture landed — Source enum 11→5, AP reader scaffold, local AP actor server (axum), subscription model, content-kind filters, migration import flow.
+- [x] **CRITICAL BUG FIX: App stuck on loading screen.** Root cause: `check_auth_status` held `std::sync::Mutex` during Argon2 key derivation (~100ms). With React StrictMode double-invoking `initApp()`, concurrent calls deadlocked the OS thread. Fix: release lock before `load_encrypted()`/`save_encrypted()` in all 6 startup-path methods. Also added 15s IPC timeout, 20s safety timeout, and fire-and-forget for `setup_iroh_node`/`migrate_willow_paths`.
+- [x] Sprint v29 frontend: SubscriptionsScreen, subscription store, content-kind filter chips, Settings section rewrite (IdentitySection, SubscriptionList, AddSubscription, MigratePlatform).
+- [x] OAuth restore timeout (10s) prevents indefinite network hangs during session restore.
 
 ### Sprint v30 (Queued) — CSS + Component Decomposition 🧹
 - [ ] Complete `App.css` → CSS modules migration (deferred from v28)

@@ -7,38 +7,24 @@ Tracked bugs and feature gaps that are acknowledged but not yet resolved.
 ## ISSUE-002: Client hangs at loading screen after Sprint v29 (2026-05-18) 🔥
 
 **Priority:** Critical  
-**Status:** Fixed — root cause identified and resolved  
-**Track:** Frontend (B) — startup sequencing  
+**Status:** Resolved  
+**Track:** Backend (A) + Frontend (B)  
 **Reported:** 2026-05-18  
 **Fixed:** 2026-05-19  
 
-### Root Cause
+### Root Cause (confirmed via terminal logs)
 
-`initApp()` in `App.tsx` sequentially `await`ed two potentially long-running IPC commands **before** calling `checkAuth()`:
+Three compounding issues:
+1. **`std::sync::Mutex` deadlock**: `check_auth_status` held the keychain lock during Argon2 key derivation (~100ms). React StrictMode double-invoked `initApp()`, causing two concurrent calls to deadlock on the OS thread.
+2. **Blocking startup sequence**: `initApp()` sequentially `await`ed `setup_iroh_node` and `migrate_willow_paths` before calling `checkAuth()`. If either hung, the loading screen persisted indefinitely.
+3. **No timeout on `check_auth_status`**: The IPC invoke had no timeout, so a hung backend command would block the frontend forever.
 
-```typescript
-await invoke('setup_iroh_node');      // Could hang on network bind
-await invoke('migrate_willow_paths'); // Could hang on DB scan
-await checkAuth();                    // Never reached if either hangs
-```
-
-`setLoading(false)` lives at the end of `checkAuth()`. If `setup_iroh_node` or `migrate_willow_paths` hung (even briefly on a slow network or large database), the loading screen would persist indefinitely.
-
-### Fix Applied
-
-1. **Fire-and-forget background tasks** (`App.tsx:220-237`): `setup_iroh_node` and `migrate_willow_paths` now run as unawaited promises. `checkAuth()` is called immediately, unblocking the loading screen.
-
-2. **15-second timeout on `check_auth_status`** (`App.tsx:280-284`): Added `Promise.race` with a 15s timeout as a safety net. If the Rust command hangs for any reason, the app still proceeds.
-
-3. **10-second timeout on OAuth restore** (`commands/auth.rs:132-145`): Added `tokio::time::timeout` around `oauth_manager.restore_session()` to prevent indefinite network hangs.
-
-### Diagnostic Logging Added
-
-`eprintln!` instrumentation throughout the startup path (for future debugging):
-- `lib.rs` setup block: `[lib.rs setup] START` / `COMPLETE`
-- `setup_iroh_node`: `[setup_iroh_node] START` → `Endpoint bound` → `COMPLETE`
-- `load_session`/`load_encrypted`: cache hit/miss, Argon2 timing
-- `check_auth_status`: tier 1/2/3 progress
+### Fixes Applied
+- Release lock before `load_encrypted()`/`save_encrypted()` in 6 startup-path methods
+- Fire-and-forget `setup_iroh_node` and `migrate_willow_paths` so `checkAuth()` runs immediately
+- 15s `Promise.race` timeout on `check_auth_status` IPC invoke
+- 10s `tokio::time::timeout` on OAuth `restore_session()`
+- 20s safety timeout in `initApp` useEffect as last-resort fallback
 
 ---
 
