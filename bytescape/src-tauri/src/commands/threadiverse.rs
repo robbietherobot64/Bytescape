@@ -65,6 +65,8 @@ pub async fn link_threadiverse_account(
             .unwrap()
             .as_secs(),
         active: true,
+            write_capable: true,
+            archived: false,
     };
 
     // Save to keychain

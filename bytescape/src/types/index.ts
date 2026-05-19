@@ -520,7 +520,7 @@ export interface GeneratorView {
 
 // === P2P Sync ===
 
-export type SidebarItem = "feed" | "search" | "profile" | "chat" | "social" | "forums" | "import" | "vault" | "settings";
+export type SidebarItem = "feed" | "search" | "profile" | "chat" | "social" | "forums" | "subscriptions" | "import" | "vault" | "settings";
 
 // ─── Theme ───
 export type ThemeId = 'geocities' | 'win98' | 'midnight' | 'hacker';

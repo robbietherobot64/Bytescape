@@ -288,6 +288,8 @@ async fn handle_mastodon_callback(
                     .unwrap_or_default()
                     .as_secs(),
                 active: true,
+            write_capable: true,
+            archived: false,
             };
             app_state.keychain.add_linked_account(linked)
                 .unwrap_or_else(|e| eprintln!("Failed to store linked account: {}", e));
@@ -435,6 +437,8 @@ pub async fn mastodon_complete_auth(
             .unwrap_or_default()
             .as_secs(),
         active: true,
+            write_capable: true,
+            archived: false,
     };
     state.keychain.add_linked_account(linked)
         .map_err(|e| format!("Failed to store linked account: {}", e))?;

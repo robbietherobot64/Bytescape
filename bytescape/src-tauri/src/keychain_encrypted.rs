@@ -95,6 +95,53 @@ pub struct LinkedAccount {
     pub connected_at: u64,
     /// Whether the account is currently active/connected
     pub active: bool,
+    /// Whether this account has posting credentials (write operations)
+    #[serde(default)]
+    pub write_capable: bool,
+    /// Whether this is a past identity (migration provenance)
+    #[serde(default)]
+    pub archived: bool,
+}
+
+/// Build the `alsoKnownAs` identity provenance list from AuthData.
+///
+/// Assembles identity links from:
+/// 1. `web_did` (if set, future Phase 4.5)
+/// 2. Bluesky `did:plc` (if real did:plc, not fabricated)
+/// 3. All `LinkedAccount` entries marked as `archived` (previous platform identities)
+///
+/// This list is serialized in the AP actor document to prove identity continuity
+/// across platform migrations.
+pub fn build_also_known_as(data: &AuthData) -> Vec<String> {
+    let mut ids = Vec::new();
+
+    // Level 1: web_did (if set, future Phase 4.5)
+    if let Some(ref web_did) = data.web_did {
+        ids.push(web_did.clone());
+    }
+
+    // Level 2: Bluesky DID (if real did:plc)
+    if let Some(ref did) = data.did {
+        if did.starts_with("did:plc:") {
+            ids.push(did.clone());
+        }
+    }
+
+    // Level 3: Linked accounts (archived migration identities)
+    for account in &data.linked_accounts {
+        if account.archived {
+            ids.push(account.identifier.clone());
+        }
+    }
+
+    ids
+}
+
+impl AuthData {
+    /// Returns only the archived linked accounts (migration provenance).
+    pub fn archived_linked_accounts(&self) -> Vec<&LinkedAccount> {
+        self.linked_accounts.iter().filter(|a| a.archived).collect()
+    }
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone)]
@@ -1211,20 +1258,29 @@ impl EncryptedKeychain {
         Ok(())
     }
 
-    /// Add or update a linked account. If an account with the same protocol + identifier
-    /// already exists, it is updated in place; otherwise a new entry is appended.
+    /// Add or update a linked account.
+    ///
+    /// Upsert logic based on `(protocol, archived)`:
+    /// - If `archived = false`: replace the existing non-archived entry for that protocol
+    ///   (one active write-capable account per protocol).
+    /// - If `archived = true`: always push (multiple archived entries allowed for migration provenance).
     pub fn add_linked_account(&self, account: LinkedAccount) -> Result<(), BytescapeError> {
         let mut cache = self.cache.lock()
             .map_err(|e| BytescapeError::Keychain(format!("Lock poisoned: {}", e)))?;
         let mut data = cache.clone().unwrap_or_default();
-        // Upsert: replace existing entry for same protocol (one account per protocol).
-        // Also matches legacy entries that used a different identifier format.
-        if let Some(pos) = data.linked_accounts.iter().position(|a|
-            a.protocol == account.protocol
-        ) {
-            data.linked_accounts[pos] = account;
-        } else {
+
+        if account.archived {
+            // Archived entries: always append (multiple allowed)
             data.linked_accounts.push(account);
+        } else {
+            // Active entries: replace existing non-archived entry for same protocol
+            if let Some(pos) = data.linked_accounts.iter().position(|a|
+                a.protocol == account.protocol && !a.archived
+            ) {
+                data.linked_accounts[pos] = account;
+            } else {
+                data.linked_accounts.push(account);
+            }
         }
         self.save_encrypted(&data)?;
         *cache = Some(data);
@@ -1325,6 +1381,8 @@ mod tests {
             avatar_url: None,
             connected_at: 0,
             active: true,
+            write_capable: true,
+            archived: false,
         }
     }
 

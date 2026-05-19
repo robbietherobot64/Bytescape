@@ -767,6 +767,8 @@ impl OAuthManager {
                         .unwrap_or_default()
                         .as_secs(),
                     active: true,
+            write_capable: true,
+            archived: false,
                 };
                 let _ = app_state.keychain.add_linked_account(linked);
 

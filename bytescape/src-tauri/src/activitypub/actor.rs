@@ -79,6 +79,11 @@ pub struct ApActor {
     pub image: Option<ApMediaLink>,
     pub manually_approves_followers: bool,
     pub owner_did: String,
+    /// Identity provenance — previous account URLs and DIDs linked to this actor.
+    /// Used during migration to prove "this is the same person, now at a new address."
+    /// Serialized as `alsoKnownAs` in the ActivityStreams document.
+    #[serde(default)]
+    pub also_known_as: Vec<String>,
     /// Private key material — must NEVER be serialized in API responses.
     /// Only used internally for HTTP signature generation.
     #[serde(skip_serializing)]
@@ -135,6 +140,7 @@ impl ApActor {
             image: None,
             manually_approves_followers: false,
             owner_did: String::new(),
+            also_known_as: Vec::new(),
             secret_key_hex: hex::encode(secret_key.to_bytes()),
             created_at: chrono::Utc::now().to_rfc3339(),
         }
@@ -179,6 +185,11 @@ impl ApActor {
         }
         if let Some(image) = &self.image {
             doc["image"] = serde_json::to_value(image).unwrap_or_default();
+        }
+        if !self.also_known_as.is_empty() {
+            doc["alsoKnownAs"] = serde_json::Value::Array(
+                self.also_known_as.iter().map(|s| serde_json::Value::String(s.clone())).collect()
+            );
         }
         doc
     }

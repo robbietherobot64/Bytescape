@@ -217,6 +217,8 @@ pub async fn check_auth_status(state: State<'_, AppState>) -> std::result::Resul
                         .unwrap_or_default()
                         .as_secs(),
                     active: true,
+            write_capable: true,
+            archived: false,
                 };
                 let _ = state.keychain.add_linked_account(linked);
 
@@ -299,6 +301,8 @@ pub async fn login(
             .unwrap_or_default()
             .as_secs(),
         active: true,
+            write_capable: true,
+            archived: false,
     };
     let _ = state.keychain.add_linked_account(linked);
 

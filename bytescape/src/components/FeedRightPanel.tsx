@@ -2,6 +2,8 @@ import { useState, useEffect, useCallback } from 'react';
 import { ProfileView, GeneratorView } from '../types';
 import { openProfile } from '../utils/openInApp';
 import { FeedTab } from '../hooks/useUnifiedFeed';
+import { useSubscriptionStore } from '../store/subscription';
+import { useDataProvider } from '../providers';
 
 /**
  * FeedRightPanel
@@ -208,9 +210,10 @@ export function FeedRightPanel({
                 <h3 className="right-panel-title">{panelTitle}</h3>
             </div>
 
-            <div className="right-panel-body sidebar-list">
+            {/* ═══ SUBSCRIPTIONS QUICK VIEW ═══════════════════════════════ */}
+            <SubscriptionQuickView />
 
-                {/* ═══ FOLLOWING ══════════════════════════════════════════ */}
+            {/* ═══ FOLLOWING ══════════════════════════════════════════ */}
                 {activeTab === 'following' && (
                     <FollowingSection followingList={followingList} />
                 )}
@@ -495,6 +498,77 @@ function FollowingSection({ followingList, max, showHeader = true }: { following
                 </div>
             ))}
             {followingList.length === 0 && <div className="empty-state panel-empty">No follows found.</div>}
+        </div>
+    );
+}
+
+/* ─── Subscription quick view for FeedRightPanel (F29-9) ──── */
+const KIND_EMOJI: Record<string, string> = {
+    Microblog: '📝',
+    ForumPost: '📋',
+    ForumComment: '💬',
+    Photo: '📸',
+    Video: '🎬',
+    Event: '📅',
+};
+
+function SubscriptionQuickView() {
+    const dp = useDataProvider();
+    const { subscriptions, loading, fetchSubscriptions } = useSubscriptionStore();
+    const [expanded, setExpanded] = useState(false);
+
+    useEffect(() => {
+        fetchSubscriptions(dp);
+    }, [dp, fetchSubscriptions]);
+
+    if (loading || subscriptions.length === 0) return null;
+
+    const grouped = subscriptions.reduce((acc, sub) => {
+        const kind = sub.ap_kind || 'Microblog';
+        if (!acc[kind]) acc[kind] = [];
+        acc[kind].push(sub);
+        return acc;
+    }, {} as Record<string, typeof subscriptions>);
+
+    return (
+        <div className="sub-panel" style={{ marginTop: 12 }}>
+            <div className="sub-section-header" onClick={() => setExpanded(v => !v)}>
+                <span className="sub-section-label">
+                    Subscriptions ({subscriptions.length})
+                </span>
+                <span className="sub-section-caret">{expanded ? '▾' : '▸'}</span>
+            </div>
+            {expanded && (
+                <div className="sub-section-body">
+                    {Object.entries(grouped).map(([kind, subs]) => (
+                        <div key={kind} style={{ marginBottom: 8 }}>
+                            <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)', fontWeight: 600, marginBottom: 4, textTransform: 'uppercase' }}>
+                                {KIND_EMOJI[kind] || '🌐'} {kind}
+                            </div>
+                            {subs.slice(0, 8).map(sub => (
+                                <div key={sub.id} className="sub-subscription-row" style={{
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    gap: 6,
+                                    padding: '3px 4px',
+                                    fontSize: '0.75rem',
+                                    color: 'var(--text-secondary)',
+                                    whiteSpace: 'nowrap',
+                                    overflow: 'hidden',
+                                    textOverflow: 'ellipsis',
+                                }}>
+                                    <span style={{ opacity: 0.6 }}>{sub.label || sub.address}</span>
+                                </div>
+                            ))}
+                            {subs.length > 8 && (
+                                <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)', paddingLeft: 4 }}>
+                                    +{subs.length - 8} more
+                                </div>
+                            )}
+                        </div>
+                    ))}
+                </div>
+            )}
         </div>
     );
 }
