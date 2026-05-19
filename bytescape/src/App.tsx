@@ -137,7 +137,7 @@ function App() {
   const { auth, setAuth } = useAuthStore();
   const {
     globalError: error, setGlobalError: setError,
-    importProgress: importStatusRaw, setImportProgress: setImportStatus,
+    importProgress, setImportProgress: setImportStatus,
     archiveCount, setArchiveCount
   } = useAppStore();
   const {
@@ -164,7 +164,9 @@ function App() {
     return installLinkInterceptor();
   }, []);
 
-  const importStatus = importStatusRaw || "";
+  const importStatusDisplay = importProgress
+    ? `${importProgress.current_item} (${importProgress.posts_imported} posts)`
+    : "";
   const [loading, setLoading] = useState(true);
   const [showIdentitySetup, setShowIdentitySetup] = useState(false);
   const [showRecoverySetup, setShowRecoverySetup] = useState(false);
@@ -245,7 +247,7 @@ function App() {
   // Listen for import progress events (Bluesky, etc)
   useEffect(() => {
     const unlisten = listen<ImportProgress>("import-progress", (event) => {
-      setImportStatus(`${event.payload.current_item} (${event.payload.posts_imported} posts)`);
+      setImportStatus(event.payload);
     });
     return () => { unlisten.then(fn => fn()); };
   }, []);
@@ -336,7 +338,7 @@ function App() {
     chatStore.setMessageInput("");
     setParseResult(null);
     setProgress(null);
-    setImportStatus("");
+    setImportStatus(null);
     setError("");
   }
 
@@ -400,7 +402,7 @@ function App() {
     if (importGuardRef.current) return;
     importGuardRef.current = true;
     setIsImporting(true);
-    setImportStatus("Connecting to Bluesky...");
+    setImportStatus({ source: "bluesky", stage: "connecting", posts_imported: 0, photos_downloaded: 0, current_item: "Connecting to Bluesky..." });
     setError("");
     let chatPromise: Promise<void> | null = null;
     let mastodonPromise: Promise<void> | null = null;
@@ -437,9 +439,9 @@ function App() {
       console.log(`App: Import finished. Found ${count} new posts.`);
 
       if (count > 0) {
-        setImportStatus(`✅ ${count} new posts imported!`);
+        setImportStatus({ source: "bluesky", stage: "done", posts_imported: count, photos_downloaded: 0, current_item: `${count} new posts imported` });
       } else {
-        setImportStatus(`✅ Up to date — no new posts.`);
+        setImportStatus({ source: "bluesky", stage: "done", posts_imported: 0, photos_downloaded: 0, current_item: "Up to date" });
       }
 
       // Wait for chat + Mastodon imports to finish too (they likely already have)
@@ -454,7 +456,7 @@ function App() {
       const msg = typeof e === "string" ? e : e.message || "Import failed";
       console.error("App: Import failed:", e);
       setError(msg);
-      setImportStatus("");
+    setImportStatus(null);
     } finally {
       // Ensure background promises are settled before releasing the lock to avoid database contention
       if (chatPromise || mastodonPromise) {
@@ -740,7 +742,7 @@ function App() {
           <ImportScreen
             auth={auth}
             isImporting={isImporting}
-            importStatus={importStatus}
+            importStatus={importStatusDisplay}
             archiveCount={archiveCount}
             onImportBluesky={importBluesky}
             onFilePick={() => handleFilePick()}

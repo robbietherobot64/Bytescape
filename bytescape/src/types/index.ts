@@ -783,3 +783,27 @@ export interface ConnectionEntry {
     relationship: string;
     avatar_url?: string;
 }
+
+// ─── DataProvider Result Types ────────────────────────────────────────
+
+export interface WillowMigrationResult {
+    scanned: number;
+    migrated: number;
+}
+
+export interface VaultMessageImportResult {
+    count: number;
+}
+
+export interface ArchiveMessageImportResult {
+    count: number;
+}
+
+export interface P2pChatSendResult {
+    messageId: string;
+}
+
+export interface BskyDmResult {
+    convoId: string;
+    messageId: string;
+}

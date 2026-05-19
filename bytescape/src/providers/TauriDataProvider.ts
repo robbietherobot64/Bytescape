@@ -141,6 +141,11 @@ import type {
   VaultFileStats,
   VaultItemStats,
   VaultMessage,
+  VaultMessageImportResult,
+  P2pChatSendResult,
+  BskyDmResult,
+  ArchiveMessageImportResult,
+  WillowMigrationResult,
 } from '../types';
 
 /**
@@ -300,7 +305,7 @@ export class TauriDataProvider implements DataProvider {
     return invoke('resolve_profile', { ...params });
   }
 
-  async fetchRemoteActor(params: FetchRemoteActorParams): Promise<unknown> {
+  async fetchRemoteActor(params: FetchRemoteActorParams): Promise<ProfileView> {
     return invoke('fetch_remote_actor', { ...params });
   }
 
@@ -486,7 +491,7 @@ export class TauriDataProvider implements DataProvider {
     return invoke('list_vault_messages');
   }
 
-  async importVaultMessages(): Promise<unknown> {
+  async importVaultMessages(): Promise<VaultMessageImportResult> {
     return invoke('import_vault_messages');
   }
 
@@ -494,7 +499,7 @@ export class TauriDataProvider implements DataProvider {
     return invoke('list_p2p_conversations');
   }
 
-  async sendP2pChatMessage(params: SendP2pChatMessageParams): Promise<unknown> {
+  async sendP2pChatMessage(params: SendP2pChatMessageParams): Promise<P2pChatSendResult> {
     return invoke('send_p2p_chat_message', { ...params });
   }
 
@@ -506,7 +511,7 @@ export class TauriDataProvider implements DataProvider {
     return invoke('send_message', { ...params });
   }
 
-  async sendBskyDm(params: SendBskyDmParams): Promise<unknown> {
+  async sendBskyDm(params: SendBskyDmParams): Promise<BskyDmResult> {
     return invoke('send_bsky_dm', { ...params });
   }
 
@@ -648,7 +653,7 @@ export class TauriDataProvider implements DataProvider {
     return invoke('commit_memories');
   }
 
-  async importArchiveMessages(params: ImportArchiveMessagesParams): Promise<unknown> {
+  async importArchiveMessages(params: ImportArchiveMessagesParams): Promise<ArchiveMessageImportResult> {
     return invoke('import_archive_messages', { ...params });
   }
 
@@ -666,7 +671,7 @@ export class TauriDataProvider implements DataProvider {
     return invoke('join_sync_doc', { ...params });
   }
 
-  async migrateWillowPaths(): Promise<unknown> {
+  async migrateWillowPaths(): Promise<WillowMigrationResult> {
     return invoke('migrate_willow_paths');
   }
 

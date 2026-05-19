@@ -101,7 +101,71 @@
 - v28 complete → SEC-8/9/10/12 closed + secondary indexes ✅ → v29 (CSS/component/import decomposition) ✅ → feature sprints resume (Threadiverse → Events → Classifieds).
 
 ---
-## 📋 PM — Roadmap Realignment: Threadiverse → Events → Classifieds (2026-05-16)
+
+## 📋 PM — Sprint v29 Initialization: Identity-First Architecture (2026-05-18)
+
+**Trigger:** user raised concern that the multi-account "linked platform" model is overcomplicating the architecture. Mastodon, Lemmy, PieFed, and mbin all speak ActivityPub — users shouldn't need separate accounts for each. The ideal: one identity, subscribe to content, seamless reading across the entire fediverse.
+
+### Architecture decision
+
+After thorough analysis of the codebase, the decision is to restructure Bytescape from a multi-account wrapper to an identity-first architecture:
+
+**Before (current):**
+- 11 Source variants (Bluesky, Mastodon, Facebook, Instagram, Google, Twitter, ActivityPub, Lemmy, Mbin, PieFed, Manual)
+- 7 live connector files (one per platform, each with separate auth and API code)
+- Users must link N accounts to read content from N platforms
+- Content filtered by platform (Bluesky / Mastodon / Lemmy / etc.)
+- AP module is scaffold-only (no live connection)
+
+**After (target):**
+- 5 Source variants (Bytescape, ActivityPub, Bluesky, Rss, Archive)
+- 2 live connectors (Bluesky + unified AP reader)
+- One AP reader fetches from ANY fediverse server (Mastodon, Lemmy, Pixelfed, PeerTube, etc.)
+- Content filtered by kind (Microblog, Forum, Photo, Video) not platform
+- Local AP actor server with `alsoKnownAs` identity linking
+- Subscription model: user enters `@user@domain` or `!community@domain`
+- Migration import: old posts → vault, follows → subscriptions, identity linked via `alsoKnownAs`
+
+### PM actions
+
+1. Created full architecture design doc: `docs/tech_spec/identity-first-architecture.md`
+
+2. Architected migration path for the user scenario:
+   - User creates ONE Bytescape identity (AP actor)
+   - Imports old posts from Mastodon/Lemmy/PieFed (uses existing connector code once for import, then decommissions)
+   - Old follows become subscriptions to the same AP actors from the new identity
+   - AP actor document shows `alsoKnownAs` proving identity continuity
+   - Lemmy: Move doesn't exist on Lemmy, but `Follow(Group)` from a new AP actor works identically — communities accept any AP actor
+
+3. Issued new active v29 prompts (parallel, 2 agents):
+
+| Agent | Prompt | Focus |
+|-------|--------|-------|
+| **Backend** | `backend-sprint-v29-identity-first.md` | Source enum 11→5, unified AP reader, local AP server, alsoKnownAs, subscription model, P2P AP delivery, migration import |
+| **Content** | `content-sprint-v29-identity-first.md` | New TypeScript types (ContentSource, Subscription, MigrationResult), subscription DataProvider, content-kind filter chips, settings UI rewrite, subscription store |
+
+4. Updated ROADMAP.md:
+   - Moved v28 items to "Done (2026-05-18 Sprint v28 Complete)"
+   - Added "In Progress — Sprint v29: Identity-First Architecture" with 8 items
+   - Renumbered: v30 becomes CSS/Component Decomposition (bumped from v29)
+   - Updated dependency map with v28 complete → v29 active → v30 queued → feature sprints
+   - Noted that Threadiverse integration is now simplified: subscribe `!community@instance`, AP reader fetches outbox, content rendered as ForumPost kind
+
+5. Iroh P2P status check: Verified P2P layer is working (cross-network verified, peer discovery, chat, feed requests all functional). `relay.rs` is stubbed (Phase 4.5 dependency) — confirmed not blocking v29.
+
+### Active prompt set
+- `agent/prompts/backend-sprint-v29-identity-first.md`
+- `agent/prompts/content-sprint-v29-identity-first.md`
+
+### Execution gates
+- v29 complete → Source enum has 5 variants ✅ → unified AP reader live ✅ → local AP actor server running ✅ → subscription model functional ✅ → content-kind filters in feed ✅ → v30 (CSS/Component decomposition) ✅ → feature sprints resume.
+
+### Deferred from v28 to v30
+- `App.css` → CSS modules migration (themes extracted in v28, component modules in v30)
+- `ChatScreen.tsx` / `SettingsScreen.tsx` / `FeedEntryCard.tsx` decomposition (started in v28 with ChatComposer + ConnectedAccounts extraction, remaining decomposition in v30)
+- `import.rs` → submodule decomposition (plan created in v28, implementation deferred to v30)
+
+---
 
 **Trigger:** user requested roadmap alignment for next feature wave after playback/feed stabilization.
 

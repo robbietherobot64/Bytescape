@@ -20,28 +20,29 @@ The phase breakdown below is still useful as the long-form backlog and architect
 - [x] Full codebase audit: ~22,900 lines Rust, ~12,000 lines TypeScript/React, ~5,300 lines CSS, 17 redb tables, 4 Iroh ALPNs, 110+ Tauri commands, 119 DataProvider methods. Rust ✅ clean compile. TypeScript ✅ zero type errors. 25 test files (18 frontend, 7 backend).
 - [x] Prior sprint cycle closed: v24 memory leak closure, v25 feed/video playback stabilization, v27 forums feature parity are landed and verified.
 
-### In Progress — Sprint v28: Post-Audit Code Stabilization 🔧
-- [-] **CRITICAL: Security hardening** — Close four open AP security vulnerabilities (`SEC-8` SSRF in AP Inbox, `SEC-9` AP digest verification, `SEC-10` hand-rolled SHA-256, `SEC-12` SSRF in link unfurl). These gate federation rollout.
-- [-] **CRITICAL: redb secondary indexes** — All 17 tables use `&str → &str` with no secondary indexes. Every non-key query is a full table scan + JSON deserialize + in-memory filter/sort. At 50K+ items this becomes multi-second latency. Add `ITEMS_BY_SOURCE_TABLE` and `ITEMS_BY_DATE_TABLE`.
-- [-] **HIGH: Cross-store consistency** — redb `media_blobs[]` references Iroh blob hashes with no transactional boundary or foreign key constraint. Orphan blobs, broken references, and dangling hashes are possible. Define consistency contract + background verification job.
-- [-] **HIGH: `import.rs` decomposition** — 3,530-line monolith covering Facebook/Instagram/Bluesky import, parse, commit, chat import. Split into `import/facebook.rs`, `import/instagram.rs`, `import/bluesky.rs`.
-- [-] **HIGH: `App.css` decomposition** — 5,346-line monolithic CSS with four complete theme definitions. Split into CSS modules per component + dedicated `themes/` files.
-- [-] **HIGH: `DataProvider` interface split** — 119 methods in a single interface designed for 3 implementations but only 1 exists. 6 methods return `Promise<unknown>`. Split into `FeedProvider`, `AuthProvider`, `VaultProvider`, `PeerProvider`.
-- [-] **MEDIUM: Component decomposition** — `ChatScreen.tsx` (818L), `SettingsScreen.tsx` (759L), `FeedEntryCard.tsx` (697L) are monoliths resisting testing and review.
-- [-] **MEDIUM: Type system cleanup** — `Screen` type duplicated with different values (13 vs 17). `AuthInfo`/`AuthStatus` divergence. `FeedTab` imported from hook not types module. `VaultStats`/`VaultFileStats` naming collision.
-- [-] **MEDIUM: Dead dependencies** — `wouter` installed but never imported. `hls.js` may be dead (HLS resolved in Rust). `DocTicketInfo` appears vestigial.
-- [-] **MEDIUM: `collab.rs` blocking DB in async context** — Calls `blocking_read()`/`blocking_write()` on redb from async Tauri command handlers. Can block Tokio runtime threads under load.
-- [-] **LOW: 27 Cargo warnings** — Unused imports, dead code. Run `cargo clippy --fix`.
-- [-] **LOW: Blob resolution batching** — `useBlobUrl` fires individual IPC calls per blob hash. Batch resolution commands exist but aren't consistently used.
+### Done (2026-05-18 Sprint v28 Complete)
+- [x] Sprint v28: redb secondary indexes landed (`ITEMS_BY_SOURCE_TABLE`, `ITEMS_BY_DATE_TABLE`), `collab.rs` async DB fix, cargo clippy warnings resolved, Systems architecture docs created (cross-store consistency, CSS modules, import decomposition plans).
+- [x] Sprint v28 frontend: `App.css` theme extraction to `styles/` directory, ChatComposer + ConnectedAccounts component extraction, dead `wouter` removal, `Screen`/`AuthInfo`/`AuthStatus`/`FeedTab` type consolidation, `VaultStats`→`VaultItemStats` rename, `DocTicketInfo` removal.
+- [x] Sprint v28 content (merged into Backend + Frontend): `DataProvider` split into 15 sub-interfaces (Feed, Auth, Profile, Vault, Posting, Interactions, Media, Chat, Browser, Peer, Identity, Import, Sync, Collab, Widget, Relay), 7 `Promise<unknown>` return types fixed, `ImportProgress` store uses structured type, `MockDataProvider` test double created. Content agent decommissioned — frontend-type tasks now owned by Frontend agent, IPC-layer tasks now owned by Backend agent.
 
-### Sprint v29 (Queued) — CSS + Component Decomposition 🧹
-- [ ] Complete `App.css` → CSS modules migration (deferred from v28 to keep v28 scope bounded)
+### In Progress — Sprint v29: Identity-First Architecture 🔄
+- [-] **🔴 Source enum consolidation**: Reduce 11→5 variants (`Bytescape`, `ActivityPub`, `Bluesky`, `Rss`, `Archive`). Mastodon/Lemmy/PieFed/mbin all become `ActivityPub`.
+- [-] **🔴 Unified AP reader**: New `activitypub/reader.rs` — fetch ANY AP outbox, normalize to `BytescapeItem`. Replaces 5 separate per-platform connectors.
+- [-] **🔴 Local AP actor server**: axum server on localhost serving AP actor document, inbox, outbox, WebFinger. Actor document includes `alsoKnownAs` linking all previous identities.
+- [-] **🔴 Subscription model**: User subscribes to `@user@domain` or `!community@domain` — ONE code path reads all AP content. No per-platform authentication needed for reading.
+- [-] **🔴 Per-platform connectors decommissioned**: `mastodon.rs`, `lemmy.rs`, `mbin.rs`, `piefed.rs` archived. Import utilities preserved for migration flow.
+- [-] **🔴 Frontend: Content-kind filters**: Replace per-platform source dropdown with content-kind chips (Microblog, Forum, Photo, Video). Users filter by what kind of content, not what server it came from.
+- [-] **🟡 Migration import flow**: Import old account posts → convert follows to subscriptions → link old identity via `alsoKnownAs`.
+- [-] **🟡 P2P AP delivery**: Extend `bytescape/1.0` protocol with `AP_DELIVERY` message type for peer-to-peer federation.
+
+### Sprint v30 (Queued) — CSS + Component Decomposition 🧹
+- [ ] Complete `App.css` → CSS modules migration (deferred from v28)
 - [ ] Complete `ChatScreen.tsx`, `SettingsScreen.tsx`, `FeedEntryCard.tsx` decomposition (deferred from v28)
 - [ ] Complete `import.rs` → submodule decomposition (deferred from v28)
 
-### Next Feature Priorities (Post-Stabilization)
-- [ ] **Execution gate:** v28 stabilization complete + `SEC-8/9/10/12` closed + secondary indexes landed → then begin feature sprints.
-- [ ] **Priority 1: Threadiverse integration** — link Lemmy/PieFed/mbin accounts, ingest subscribed community posts into the unified feed, and fully wire forum browsing to real backend/community data.
+### Next Feature Priorities (Post v29 Identity Architecture)
+- [ ] **Execution gate:** v29 identity-first architecture landed + `SEC-8/9/10/12` (still open) closed → then begin feature sprints.
+- [ ] **Priority 1: Threadiverse integration** — Now simplified: user subscribes to `!community@instance`, AP reader fetches outbox, content appears with ForumPost kind. No separate account needed.
 - [ ] **Priority 2: Events integration** — add create/follow/RSVP event flows using fediverse event semantics, with calendar/feed visibility.
 - [ ] **Priority 3: Classifieds integration** — add federated/local classifieds browsing and posting (flohmarkt-style adapter path plus local marketplace UX).
 
@@ -59,35 +60,36 @@ The phase breakdown below is still useful as the long-form backlog and architect
 ### Dependency Map
 
 ```text
-Sprint v28: Post-Audit Code Stabilization 🔧 (ACTIVE)
-├─> CRITICAL: Security hardening (SEC-8, SEC-9, SEC-10, SEC-12)
+Sprint v28: Post-Audit Code Stabilization ✅ (COMPLETE)
 ├─> CRITICAL: redb secondary indexes (ITEMS_BY_SOURCE, ITEMS_BY_DATE)
-├─> HIGH: Cross-store consistency contract (redb ↔ Iroh)
+├─> HIGH: Cross-store consistency contract (redb ↔ Iroh) — docs created
 ├─> HIGH: DataProvider interface split (119 → sub-interfaces)
-├─> HIGH: import.rs decomposition (3,530L → submodules)
 ├─> MEDIUM: Type system cleanup (Screen, AuthInfo, FeedTab, VaultStats)
-├─> MEDIUM: Dead dependency removal (wouter, hls.js, DocTicketInfo)
-├─> MEDIUM: collab.rs async DB fix (blocking calls → async)
-└─> LOW: Cargo warnings cleanup, blob resolution batching
+├─> MEDIUM: Dead dependency removal (wouter, DocTicketInfo)
+├─> MEDIUM: collab.rs async DB fix
+└─> LOW: Cargo warnings cleanup
     │
-    └─> Sprint v29 (Queued): CSS + Component Decomposition
-        ├─> App.css → CSS modules (5,346L)
-        ├─> ChatScreen/SettingsScreen/FeedEntryCard decomposition
-        └─> import.rs submodule completion
+    └─> Sprint v29: Identity-First Architecture 🔄 (ACTIVE)
+        ├─> Source enum 11→5 (Bytescape, ActivityPub, Bluesky, Rss, Archive)
+        ├─> Unified AP reader replaces 5 per-platform connectors
+        ├─> Local AP actor server with alsoKnownAs identity linking
+        ├─> Subscription model: @user@domain, !community@domain
+        ├─> Content-kind filters replace source-platform dropdown
+        ├─> Migration import flow (old posts → vault, follows → subscriptions)
+        └─> P2P AP delivery (bytescape/1.0 extension)
             │
-            └─> Feature Sprints (Post-Stabilization)
-                ├─> Threadiverse community foundation
-                │   ├─> Lemmy / PieFed / mbin linking + subscribed community feed sync
-                │   ├─> Federated events creation/following (Priority 2)
-                │   └─> Classifieds vertical (Priority 3)
-                ├─> Federation hardening + standards readiness
-                │   └─> Safer portability, moderation exchange, and pilot rollout
-                ├─> Relay / server foundation
-                │   ├─> Multi-device sync
-                │   ├─> Migration flows
-                │   └─> Web portal + self-host packaging
-                └─> Hosted infrastructure maturity
-                    └─> Email engine + broader protocol surface
+            └─> Sprint v30 (Queued): CSS + Component Decomposition
+                ├─> App.css → CSS modules
+                ├─> ChatScreen/SettingsScreen/FeedEntryCard decomposition
+                └─> import.rs submodule completion
+                    │
+                    └─> Feature Sprints (Post-Identity Architecture)
+                        ├─> Threadiverse (simplified: subscribe !community, AP reader fetches)
+                        ├─> Events (create/follow/RSVP via AP)
+                        ├─> Classifieds (flohmarkt adapter)
+                        ├─> bytescape.social hosting (did:web, PDS, relay)
+                        ├─> Federation hardening + standards readiness
+                        └─> Email engine
 ```
 
 ### Reading Guide

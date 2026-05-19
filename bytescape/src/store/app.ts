@@ -1,9 +1,10 @@
 import { create } from 'zustand';
+import type { ImportProgress } from '../types';
 
 /** Global application state: import progress, error banner, archive count. */
 export interface AppState {
-    importProgress: string | null;
-    setImportProgress: (progress: string | null) => void;
+    importProgress: ImportProgress | null;
+    setImportProgress: (progress: ImportProgress | null) => void;
 
     globalError: string | null;
     setGlobalError: (error: string | null) => void;
