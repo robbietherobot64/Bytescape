@@ -747,5 +747,3 @@ export class TauriDataProvider implements DataProvider {
     }
   }
 }
-  }
-}

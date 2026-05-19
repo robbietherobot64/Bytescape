@@ -18,6 +18,7 @@ import type {
   LinkCard,
   LinkedAccount,
   MentionSuggestion,
+  MigrationResult,
   MyPeerInfo,
   P2pConversation,
   ParseResult,
@@ -28,6 +29,7 @@ import type {
   ProfileView,
   PublishResult,
   RepostResult,
+  Subscription,
   ThreadReply,
   VaultFile,
   VaultFileStats,
@@ -569,4 +571,52 @@ export class MockDataProvider implements DataProvider {
   _relaySyncStatus = vi.fn<() => Promise<RelaySyncStatus>>()
     .mockResolvedValue({ status: 'offline' });
   async relaySyncStatus() { return this._relaySyncStatus(); }
+
+  // ─── Subscriptions & Migration (v29) ───────────────────────────────
+
+  _addSubscription = vi.fn<(address: string, label?: string | null) => Promise<Subscription>>()
+    .mockResolvedValue({
+      id: 'mock-sub-1',
+      address: '@test@mastodon.social',
+      resolved_url: 'https://mastodon.social/users/test',
+      protocol: 'activitypub',
+      label: null,
+      ap_kind: 'Microblog',
+      subscribed_at: Date.now() / 1000,
+      last_fetched_at: 0,
+      last_cursor: null,
+      active: true,
+    });
+  async addSubscription(address: string, label?: string | null) { return this._addSubscription(address, label); }
+
+  _removeSubscription = vi.fn<(id: string) => Promise<void>>().mockResolvedValue();
+  async removeSubscription(id: string) { return this._removeSubscription(id); }
+
+  _listSubscriptions = vi.fn<() => Promise<Subscription[]>>().mockResolvedValue([]);
+  async listSubscriptions() { return this._listSubscriptions(); }
+
+  _refreshSubscription = vi.fn<(id: string) => Promise<Subscription>>()
+    .mockResolvedValue({
+      id: 'mock-sub-1',
+      address: '@test@mastodon.social',
+      resolved_url: 'https://mastodon.social/users/test',
+      protocol: 'activitypub',
+      label: null,
+      ap_kind: 'Microblog',
+      subscribed_at: Date.now() / 1000,
+      last_fetched_at: Date.now() / 1000,
+      last_cursor: null,
+      active: true,
+    });
+  async refreshSubscription(id: string) { return this._refreshSubscription(id); }
+
+  _migrateFromPlatform = vi.fn<(platform: string, instance: string, authToken?: string | null) => Promise<MigrationResult>>()
+    .mockResolvedValue({
+      posts_imported: 0,
+      follows_migrated: 0,
+      subscriptions_created: 0,
+      identity_linked: false,
+      imported_identities: [],
+    });
+  async migrateFromPlatform(platform: string, instance: string, authToken?: string | null) { return this._migrateFromPlatform(platform, instance, authToken); }
 }

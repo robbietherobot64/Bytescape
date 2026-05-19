@@ -1,4 +1,5 @@
 import type {
+  ApContentKind,
   BlueskyPost,
   FeedPage,
   GeneratorView,
@@ -16,6 +17,8 @@ export interface GetTimelineUnifiedParams {
   vaultOffset: number;
   sourceFilter?: string | null;
   mediaFilter?: 'all' | 'images' | 'video' | 'short' | 'long' | 'articles' | null;
+  /** Filter by content kind (v29) */
+  kindFilter?: ApContentKind | null;
 }
 export interface GetGroupsFeedParams { limit: number; cursor?: string | null }
 export interface GetForumsFeedParams { limit: number; cursor?: string | null }

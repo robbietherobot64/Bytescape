@@ -100,7 +100,7 @@ pub async fn get_linked_feed_sources(
     }
 
     // Mastodon
-    match crate::connectors::mastodon::get_session_from_keychain(&state.keychain) {
+    match crate::connectors::archived::mastodon::get_session_from_keychain(&state.keychain) {
         Ok(session) => {
             sources.push(LinkedFeedSource {
                 id: "mastodon".into(),

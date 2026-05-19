@@ -1079,7 +1079,7 @@ pub async fn import_bluesky_posts(state: State<'_, AppState>) -> std::result::Re
 /// Count of newly saved posts.
 #[tauri::command]
 pub async fn import_mastodon_posts(state: State<'_, AppState>) -> std::result::Result<usize, String> {
-    let session = crate::connectors::mastodon::get_session_from_keychain(&state.keychain)
+    let session = crate::connectors::archived::mastodon::get_session_from_keychain(&state.keychain)
         .map_err(|e| format!("No Mastodon session: {}", e))?;
 
     println!("lib: Starting import_mastodon_posts...");
@@ -1107,7 +1107,7 @@ pub async fn import_mastodon_posts(state: State<'_, AppState>) -> std::result::R
     };
     drop(db_guard);
 
-    let (mut imported_posts, _cursor) = crate::connectors::mastodon::get_account_statuses_as_bsky(
+    let (mut imported_posts, _cursor) = crate::connectors::archived::mastodon::get_account_statuses_as_bsky(
         &state.http_client,
         &session,
         Some(40),
@@ -1294,7 +1294,7 @@ async fn save_posts(
             syndication_status: SyndicationStatus::Syndicated,
             syndicated_uri: Some(post.uri.clone()),
             audiences: match source {
-                Source::Mastodon => vec![Audience::Local, Audience::Activitypub],
+                Source::ActivityPub => vec![Audience::Local, Audience::Activitypub],
                 _ => vec![Audience::Local, Audience::Bluesky],
             },
             share_history: vec![crate::models::SyndicationEvent {
@@ -1554,8 +1554,8 @@ pub async fn get_timeline(
 
     // ── 2. Try Mastodon (if session exists) ──
     let mastodon_result: Result<(Vec<BlueskyImportedPost>, Option<String>), String> = async {
-        let session = crate::connectors::mastodon::get_session_from_keychain(&state.keychain)?;
-        crate::connectors::mastodon::get_home_timeline_as_bsky(
+        let session = crate::connectors::archived::mastodon::get_session_from_keychain(&state.keychain)?;
+        crate::connectors::archived::mastodon::get_home_timeline_as_bsky(
             &state.http_client,
             &session,
             Some(limit_val as i32),
@@ -1585,18 +1585,18 @@ pub async fn get_timeline(
             let jwt = acc.platform_identifier.as_deref();
             let instance = format!("https://{}", acc.identifier.split('@').next_back().unwrap_or(""));
             let mut entries = match acc.protocol.as_str() {
-                "lemmy" => crate::connectors::lemmy::fetch_feed(&state.http_client, &instance, jwt, "Subscribed", Some(limit_val as i32), None).await.unwrap_or_default(),
-                "mbin" => crate::connectors::mbin::fetch_feed(&state.http_client, &instance, jwt, "Subscribed", Some(limit_val as i32), None).await.unwrap_or_default(),
-                "piefed" => crate::connectors::piefed::fetch_feed(&state.http_client, &instance, jwt, "Subscribed", Some(limit_val as i32), None).await.unwrap_or_default(),
+                "lemmy" => crate::connectors::archived::lemmy::fetch_feed(&state.http_client, &instance, jwt, "Subscribed", Some(limit_val as i32), None).await.unwrap_or_default(),
+                "mbin" => crate::connectors::archived::mbin::fetch_feed(&state.http_client, &instance, jwt, "Subscribed", Some(limit_val as i32), None).await.unwrap_or_default(),
+                "piefed" => crate::connectors::archived::piefed::fetch_feed(&state.http_client, &instance, jwt, "Subscribed", Some(limit_val as i32), None).await.unwrap_or_default(),
                 _ => continue,
             };
 
             // Fallback to "All" timeline if "Subscribed" timeline is empty (e.g. new accounts)
             if entries.is_empty() {
                 if let Ok(fallback_entries) = match acc.protocol.as_str() {
-                    "lemmy" => crate::connectors::lemmy::fetch_feed(&state.http_client, &instance, jwt, "All", Some(limit_val as i32), None).await,
-                    "mbin" => crate::connectors::mbin::fetch_feed(&state.http_client, &instance, jwt, "All", Some(limit_val as i32), None).await,
-                    "piefed" => crate::connectors::piefed::fetch_feed(&state.http_client, &instance, jwt, "All", Some(limit_val as i32), None).await,
+                    "lemmy" => crate::connectors::archived::lemmy::fetch_feed(&state.http_client, &instance, jwt, "All", Some(limit_val as i32), None).await,
+                    "mbin" => crate::connectors::archived::mbin::fetch_feed(&state.http_client, &instance, jwt, "All", Some(limit_val as i32), None).await,
+                    "piefed" => crate::connectors::archived::piefed::fetch_feed(&state.http_client, &instance, jwt, "All", Some(limit_val as i32), None).await,
                     _ => continue,
                 } {
                     entries = fallback_entries;
@@ -1638,7 +1638,7 @@ pub async fn get_timeline(
     // If no posts from either source, return an error only if truly unauthenticated
     if all_posts.is_empty() && next_cursor.is_none() {
         let has_bluesky = state.keychain.load_session().ok().flatten().is_some();
-        let has_mastodon = crate::connectors::mastodon::get_session_from_keychain(&state.keychain).is_ok();
+        let has_mastodon = crate::connectors::archived::mastodon::get_session_from_keychain(&state.keychain).is_ok();
         if !has_bluesky && !has_mastodon {
             return Err("Not authenticated with any service".to_string());
         }
@@ -1752,8 +1752,8 @@ pub async fn get_author_feed(
 
     // ── 2. Try Mastodon author statuses (auto-paginates up to 10 pages) ──
     let mastodon_result: Result<(Vec<BlueskyImportedPost>, Option<String>), String> = async {
-        let session = crate::connectors::mastodon::get_session_from_keychain(&state.keychain)?;
-        crate::connectors::mastodon::get_account_statuses_as_bsky(
+        let session = crate::connectors::archived::mastodon::get_session_from_keychain(&state.keychain)?;
+        crate::connectors::archived::mastodon::get_account_statuses_as_bsky(
             &state.http_client,
             &session,
             Some(40),   // max per page (Mastodon limit)
@@ -2793,11 +2793,11 @@ pub async fn list_follows(state: State<'_, AppState>, actor: String) -> std::res
     }
 
     // Merge Mastodon following if session available
-    if let Ok(session) = crate::connectors::mastodon::get_session_from_keychain(&state.keychain) {
-        match crate::connectors::mastodon::get_following_list(&state.http_client, &session, None).await {
+    if let Ok(session) = crate::connectors::archived::mastodon::get_session_from_keychain(&state.keychain) {
+        match crate::connectors::archived::mastodon::get_following_list(&state.http_client, &session, None).await {
             Ok(accounts) => {
                 let mastodon_profiles: Vec<_> = accounts.iter()
-                    .map(|a| crate::connectors::mastodon::account_to_profile_view(&session.instance, a))
+                    .map(|a| crate::connectors::archived::mastodon::account_to_profile_view(&session.instance, a))
                     .collect();
                 profiles.extend(mastodon_profiles);
             }
@@ -2848,11 +2848,11 @@ pub async fn list_followers(state: State<'_, AppState>, actor: String) -> std::r
     }
 
     // Merge Mastodon followers if session available
-    if let Ok(session) = crate::connectors::mastodon::get_session_from_keychain(&state.keychain) {
-        match crate::connectors::mastodon::get_followers_list(&state.http_client, &session, None).await {
+    if let Ok(session) = crate::connectors::archived::mastodon::get_session_from_keychain(&state.keychain) {
+        match crate::connectors::archived::mastodon::get_followers_list(&state.http_client, &session, None).await {
             Ok(accounts) => {
                 let mastodon_profiles: Vec<_> = accounts.iter()
-                    .map(|a| crate::connectors::mastodon::account_to_profile_view(&session.instance, a))
+                    .map(|a| crate::connectors::archived::mastodon::account_to_profile_view(&session.instance, a))
                     .collect();
                 profiles.extend(mastodon_profiles);
             }
@@ -3033,11 +3033,11 @@ pub async fn get_unified_feed(
 
     // Merge Mastodon hashtag posts into non-OAuth path results too
     if !tags.is_empty() && !skip_mastodon {
-        if let Ok(session) = crate::connectors::mastodon::get_session_from_keychain(&state.keychain) {
+        if let Ok(session) = crate::connectors::archived::mastodon::get_session_from_keychain(&state.keychain) {
             if let Ok((ref mut posts, _)) = result {
                 let per_tag = (limit / tags.len().max(1) as u16).max(20);
                 for tag in &tags {
-                    if let Ok(masto_posts) = crate::connectors::mastodon::get_hashtag_timeline_as_bsky(
+                    if let Ok(masto_posts) = crate::connectors::archived::mastodon::get_hashtag_timeline_as_bsky(
                         &state.http_client, &session, tag, Some(per_tag as i32),
                     ).await {
                         posts.extend(masto_posts);
@@ -3185,11 +3185,11 @@ async fn get_unified_feed_oauth(
 
     // 2b. Mastodon hashtag timelines — fetch each subscribed tag from Mastodon
     if !tags.is_empty() {
-        if let Ok(session) = crate::connectors::mastodon::get_session_from_keychain(&state.keychain) {
+        if let Ok(session) = crate::connectors::archived::mastodon::get_session_from_keychain(&state.keychain) {
             let http = &state.http_client;
             let per_tag_limit = (limit / tags.len().max(1) as u16).max(20);
             for tag in &tags {
-                match crate::connectors::mastodon::get_hashtag_timeline_as_bsky(
+                match crate::connectors::archived::mastodon::get_hashtag_timeline_as_bsky(
                     http, &session, tag, Some(per_tag_limit as i32),
                 ).await {
                     Ok(posts) => {
@@ -3380,8 +3380,8 @@ pub async fn publish_post(
                 original_timestamp: now as i64,
                 content: content.to_string(),
                 media_paths: vec![],
-                source: Source::Manual.as_str().to_string(),
-                path: willow_path_for_item(Source::Manual.as_str(), BytescapeType::Status, now as i64, &item_id),
+                source: Source::Bytescape.as_str().to_string(),
+                path: willow_path_for_item(Source::Bytescape.as_str(), BytescapeType::Status, now as i64, &item_id),
                 imported_at: now,
                 title: None,
                 original_id: None,

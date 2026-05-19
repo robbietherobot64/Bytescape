@@ -13,3 +13,4 @@ export * from './peer';
 export * from './chat';
 export * from './feedCache';
 export * from './theme';
+export * from './subscription';

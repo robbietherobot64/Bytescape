@@ -372,7 +372,7 @@ async fn handle_create(activity: &serde_json::Value) -> Result<InboxResult, Stri
             .to_string();
 
         // Strip HTML from the content
-        let clean_text = crate::connectors::mastodon::strip_html(&text);
+        let clean_text = crate::connectors::archived::mastodon::strip_html(&text);
 
         // Try to get a human-readable name from attributedTo or actor
         let from_name = object

@@ -27,7 +27,7 @@
 //! ## Related Files
 //! - `connectors/facebook.rs` — Provides `ParsedPost` type
 //! - `commands/import.rs` — Provides `ParseResult`, orchestrates import pipeline
-//! - `connectors/mod.rs` — `Source::Instagram` enum variant
+//! - `connectors/mod.rs` — `Source::Archive` enum variant
 
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;

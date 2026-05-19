@@ -1,7 +1,7 @@
 use tauri::State;
 use crate::AppState;
 use crate::keychain_encrypted::LinkedAccount;
-use crate::connectors::lemmy;
+use crate::connectors::archived::lemmy;
 use crate::models::FeedEntry;
 
 /// Unified command for linking any Threadiverse account (Lemmy, mbin, PieFed).
@@ -41,11 +41,11 @@ pub async fn link_threadiverse_account(
             lemmy::login(&state.http_client, &base_url, req).await?
         }
         "mbin" => {
-            crate::connectors::mbin::login(&state.http_client, &base_url, &username, &password).await?
+            crate::connectors::archived::mbin::login(&state.http_client, &base_url, &username, &password).await?
         }
         "piefed" => {
             // PieFed is Lemmy-API-compatible; uses the same JWT login
-            crate::connectors::piefed::login(&state.http_client, &base_url, &username, &password).await?
+            crate::connectors::archived::piefed::login(&state.http_client, &base_url, &username, &password).await?
         }
         other => return Err(format!("Unsupported threadiverse protocol: {}", other)),
     };
@@ -190,9 +190,9 @@ pub async fn fetch_forums_feed(
                 println!("fetch_forums_feed: {} account {} (jwt={})", protocol, acc.identifier, jwt.as_ref().map(|j| j.len()).unwrap_or(0));
                 
                 let result = match protocol.as_str() {
-                    "lemmy" => crate::connectors::lemmy::fetch_feed(&client, &instance, jwt.as_deref(), "Subscribed", limit_clone, None).await,
-                    "mbin" => crate::connectors::mbin::fetch_feed(&client, &instance, jwt.as_deref(), "Subscribed", limit_clone, None).await,
-                    "piefed" => crate::connectors::piefed::fetch_feed(&client, &instance, jwt.as_deref(), "Subscribed", limit_clone, None).await,
+                    "lemmy" => crate::connectors::archived::lemmy::fetch_feed(&client, &instance, jwt.as_deref(), "Subscribed", limit_clone, None).await,
+                    "mbin" => crate::connectors::archived::mbin::fetch_feed(&client, &instance, jwt.as_deref(), "Subscribed", limit_clone, None).await,
+                    "piefed" => crate::connectors::archived::piefed::fetch_feed(&client, &instance, jwt.as_deref(), "Subscribed", limit_clone, None).await,
                     _ => Err("Unknown protocol".to_string()),
                 };
                 
@@ -210,9 +210,9 @@ pub async fn fetch_forums_feed(
                     println!("fetch_forums_feed {}: Subscribed empty, trying All", protocol);
                     
                     let fallback = match protocol.as_str() {
-                        "lemmy" => crate::connectors::lemmy::fetch_feed(&client, &instance, jwt.as_deref(), "All", limit_clone, None).await,
-                        "mbin" => crate::connectors::mbin::fetch_feed(&client, &instance, jwt.as_deref(), "All", limit_clone, None).await,
-                        "piefed" => crate::connectors::piefed::fetch_feed(&client, &instance, jwt.as_deref(), "All", limit_clone, None).await,
+                        "lemmy" => crate::connectors::archived::lemmy::fetch_feed(&client, &instance, jwt.as_deref(), "All", limit_clone, None).await,
+                        "mbin" => crate::connectors::archived::mbin::fetch_feed(&client, &instance, jwt.as_deref(), "All", limit_clone, None).await,
+                        "piefed" => crate::connectors::archived::piefed::fetch_feed(&client, &instance, jwt.as_deref(), "All", limit_clone, None).await,
                         _ => Err("Unknown protocol".to_string()),
                     };
                     

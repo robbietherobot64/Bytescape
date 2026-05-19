@@ -27,7 +27,7 @@
 //!   `BYTESCAPE_ALPN` definitions
 //! - `crate::db::peers` — `PeerInfo` schema and CRUD operations
 //! - `crate::db` — `VaultMessage` storage for chat persistence
-//! - `crate::connectors::mastodon` — `get_session_from_keychain` for `also_known_as`
+//! - `crate::connectors::archived::mastodon` — `get_session_from_keychain` for `also_known_as`
 //! - `crate::commands::vault` — vault-side message storage (`list_vault_messages`)
 //!
 //! # Tech Debt
@@ -86,7 +86,7 @@ pub async fn get_my_peer_info(state: State<'_, AppState>) -> Result<MyPeerInfo, 
         also_known_as.push(format!("at://{}", handle));
     }
     // Add Mastodon acct: URI if connected
-    if let Ok(session) = crate::connectors::mastodon::get_session_from_keychain(&state.keychain) {
+    if let Ok(session) = crate::connectors::archived::mastodon::get_session_from_keychain(&state.keychain) {
         let ih = session.instance.replace("https://", "").replace("http://", "");
         also_known_as.push(format!("acct:{}@{}", session.acct, ih));
     }
@@ -254,7 +254,7 @@ pub async fn check_peer_connectivity(
     if let Ok(Some(handle)) = state.keychain.get_handle() {
         also_known_as.push(format!("at://{}", handle));
     }
-    if let Ok(session) = crate::connectors::mastodon::get_session_from_keychain(&state.keychain) {
+    if let Ok(session) = crate::connectors::archived::mastodon::get_session_from_keychain(&state.keychain) {
         let ih = session.instance.replace("https://", "").replace("http://", "");
         also_known_as.push(format!("acct:{}@{}", session.acct, ih));
     }
@@ -491,7 +491,7 @@ pub async fn send_p2p_chat_message(
     if let Ok(Some(handle)) = state.keychain.get_handle() {
         chat_also_known_as.push(format!("at://{}", handle));
     }
-    if let Ok(session) = crate::connectors::mastodon::get_session_from_keychain(&state.keychain) {
+    if let Ok(session) = crate::connectors::archived::mastodon::get_session_from_keychain(&state.keychain) {
         let ih = session.instance.replace("https://", "").replace("http://", "");
         chat_also_known_as.push(format!("acct:{}@{}", session.acct, ih));
     }
@@ -649,7 +649,7 @@ pub async fn request_peer_feed(
     if let Ok(Some(handle)) = state.keychain.get_handle() {
         also_known_as.push(format!("at://{}", handle));
     }
-    if let Ok(session) = crate::connectors::mastodon::get_session_from_keychain(&state.keychain) {
+    if let Ok(session) = crate::connectors::archived::mastodon::get_session_from_keychain(&state.keychain) {
         let ih = session.instance.replace("https://", "").replace("http://", "");
         also_known_as.push(format!("acct:{}@{}", session.acct, ih));
     }

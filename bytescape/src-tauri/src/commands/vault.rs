@@ -869,11 +869,11 @@ pub async fn list_contacts(state: State<'_, AppState>) -> std::result::Result<Ve
     }
 
     // ── 3. Mastodon follows ──
-    if let Ok(session) = crate::connectors::mastodon::get_session_from_keychain(&state.keychain) {
-        if let Ok(accounts) = crate::connectors::mastodon::get_following_list(&state.http_client, &session, None).await {
+    if let Ok(session) = crate::connectors::archived::mastodon::get_session_from_keychain(&state.keychain) {
+        if let Ok(accounts) = crate::connectors::archived::mastodon::get_following_list(&state.http_client, &session, None).await {
             let instance = &session.instance;
             for a in &accounts {
-                let pv = crate::connectors::mastodon::account_to_profile_view(instance, a);
+                let pv = crate::connectors::archived::mastodon::account_to_profile_view(instance, a);
                 contacts.entry(pv.did.clone()).or_insert_with(|| crate::db::Contact {
                     did: pv.did,
                     handle: pv.handle,
@@ -983,12 +983,12 @@ pub async fn list_contacts_unified(
     }
 
     // ── 3. Mastodon following + followers ──
-    if let Ok(session) = crate::connectors::mastodon::get_session_from_keychain(&state.keychain) {
+    if let Ok(session) = crate::connectors::archived::mastodon::get_session_from_keychain(&state.keychain) {
         // Following
-        if let Ok(accounts) = crate::connectors::mastodon::get_following_list(&state.http_client, &session, None).await {
+        if let Ok(accounts) = crate::connectors::archived::mastodon::get_following_list(&state.http_client, &session, None).await {
             let instance = &session.instance;
             for a in &accounts {
-                let pv = crate::connectors::mastodon::account_to_profile_view(instance, a);
+                let pv = crate::connectors::archived::mastodon::account_to_profile_view(instance, a);
                 contacts.entry(pv.did.clone()).or_insert_with(|| serde_json::json!({
                     "did": pv.did,
                     "handle": pv.handle,
@@ -1000,10 +1000,10 @@ pub async fn list_contacts_unified(
             }
         }
         // Followers
-        if let Ok(accounts) = crate::connectors::mastodon::get_followers_list(&state.http_client, &session, None).await {
+        if let Ok(accounts) = crate::connectors::archived::mastodon::get_followers_list(&state.http_client, &session, None).await {
             let instance = &session.instance;
             for a in &accounts {
-                let pv = crate::connectors::mastodon::account_to_profile_view(instance, a);
+                let pv = crate::connectors::archived::mastodon::account_to_profile_view(instance, a);
                 contacts.entry(pv.did.clone()).or_insert_with(|| serde_json::json!({
                     "did": pv.did,
                     "handle": pv.handle,

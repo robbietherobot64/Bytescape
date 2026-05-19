@@ -438,9 +438,9 @@ pub async fn publish_post_v2(
 
     // 4. Mastodon publish
     if publish_mastodon {
-        match crate::connectors::mastodon::get_session_from_keychain(&state.keychain) {
+        match crate::connectors::archived::mastodon::get_session_from_keychain(&state.keychain) {
             Ok(session) => {
-                match crate::connectors::mastodon::post_status(
+                match crate::connectors::archived::mastodon::post_status(
                     &state.http_client,
                     &session,
                     content,

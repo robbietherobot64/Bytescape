@@ -34,7 +34,7 @@
 //! - `commands/mastodon.rs` — Tauri commands that wrap these functions
 //! - `connectors/bluesky.rs` — `BlueskyImportedPost` type used for unified feeds
 //! - `models.rs` — `BytescapeItem`, `VaultMessage` schemas
-//! - `connectors/mod.rs` — `Source::Mastodon` enum variant
+//! - `connectors/mod.rs` — `Source::ActivityPub` enum variant (consolidated)
 
 use serde::{Deserialize, Serialize};
 

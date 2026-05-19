@@ -497,7 +497,7 @@ impl BytescapeProtocol {
             also_known_as.push(format!("at://{}", handle));
         }
         // Add Mastodon acct: URI if connected
-        if let Ok(session) = crate::connectors::mastodon::get_session_from_keychain(&app_state.keychain) {
+        if let Ok(session) = crate::connectors::archived::mastodon::get_session_from_keychain(&app_state.keychain) {
             let ih = session.instance.replace("https://", "").replace("http://", "");
             also_known_as.push(format!("acct:{}@{}", session.acct, ih));
         }

@@ -46,7 +46,7 @@
 
 use tauri::{State, Emitter, Manager};
 use crate::AppState;
-use crate::connectors::mastodon::{
+use crate::connectors::archived::mastodon::{
     self, MastodonApp, MastodonSession,
 };
 
