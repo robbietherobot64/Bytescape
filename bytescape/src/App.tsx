@@ -204,7 +204,12 @@ function App() {
 
   /** Bootstrap effect — runs once on mount to initialize backend services. */
   useEffect(() => {
-    initApp();
+    // Safety net: force app past loading screen after 20s no matter what
+    const safetyTimeout = setTimeout(() => {
+      console.error('[SAFETY] initApp took >20s, forcing app to proceed');
+      setLoading(false);
+    }, 20_000);
+    initApp().finally(() => clearTimeout(safetyTimeout));
   }, []);
 
   /**
@@ -269,30 +274,38 @@ function App() {
    *
    * @IPC check_auth_status — returns the current AuthStatus or null
    */
-  async function checkAuth() {
+   async function checkAuth() {
+    console.log('[checkAuth] START');
     try {
+      console.log('[checkAuth] Calling check_auth_status...');
       const status = await Promise.race([
         invoke<AuthStatus | null>("check_auth_status"),
         new Promise<null>((_, reject) =>
           setTimeout(() => reject(new Error("check_auth_status timed out")), 15_000)
         ),
       ]);
+      console.log('[checkAuth] Result:', status);
       if (status) {
+        console.log('[checkAuth] Session found, source:', status.source);
         setAuth(status);
-        // Create initial Feed tab on auto-login (same as handleLoginSuccess)
         openTab("feed", "Feed");
         setActiveSidebar("feed");
+        console.log('[checkAuth] Calling loadArchiveStats...');
         await loadArchiveStats();
-        // Show identity setup if the user hasn't chosen a username yet
+        console.log('[checkAuth] loadArchiveStats done');
         if (!status.identity_ready) {
           setShowIdentitySetup(true);
         }
-        // Auto-sync feeds on every boot (Bluesky + Mastodon if connected)
         if (status.source === 'bluesky' || status.source === 'mastodon') {
           importBluesky();
         }
+      } else {
+        console.log('[checkAuth] No session found');
       }
-    } catch { /* not logged in */ }
+    } catch (e) {
+      console.error('[checkAuth] Error:', e);
+    }
+    console.log('[checkAuth] Calling setLoading(false)');
     setLoading(false);
   }
 
@@ -369,19 +382,23 @@ function App() {
    * @IPC vault_get_stats — returns VaultFileStats with total_files
    * @IPC count_archive_posts — legacy fallback returning a plain count
    */
-  async function loadArchiveStats() {
+   async function loadArchiveStats() {
+    console.log('[loadArchiveStats] START');
     try {
       const stats = await invoke<VaultFileStats>("vault_get_stats");
+      console.log('[loadArchiveStats] vault_get_stats OK:', stats.total_files);
       setArchiveCount(stats.total_files);
     } catch (e) {
-      // Fallback to legacy count if vault not initialized yet
+      console.log('[loadArchiveStats] vault_get_stats failed, trying fallback:', e);
       try {
         const count = await invoke<number>("count_archive_posts");
+        console.log('[loadArchiveStats] count_archive_posts OK:', count);
         setArchiveCount(count);
-      } catch {
-        console.error("Failed to load archive count:", e);
+      } catch (e2) {
+        console.error('[loadArchiveStats] Both methods failed:', e2);
       }
     }
+    console.log('[loadArchiveStats] DONE');
   }
 
 
