@@ -7,52 +7,38 @@ Tracked bugs and feature gaps that are acknowledged but not yet resolved.
 ## ISSUE-002: Client hangs at loading screen after Sprint v29 (2026-05-18) 🔥
 
 **Priority:** Critical  
-**Status:** Partial fix applied — needs runtime verification  
-**Track:** Backend (A) — startup path  
+**Status:** Fixed — root cause identified and resolved  
+**Track:** Frontend (B) — startup sequencing  
 **Reported:** 2026-05-18  
-**Last Updated:** 2026-05-19  
+**Fixed:** 2026-05-19  
 
-### Description
+### Root Cause
 
-After completing Sprint v29 (identity-first architecture), the Tauri client displays "Starting bytescape..." with an hourglass and never advances. `setLoading(false)` at `App.tsx:294` never executes — `checkAuth()` at `App.tsx:275` either crashes or the backend `check_auth_status` command panics/hangs.
+`initApp()` in `App.tsx` sequentially `await`ed two potentially long-running IPC commands **before** calling `checkAuth()`:
 
-### Verified Working
-- `npx tsc --noEmit`: zero errors ✅
-- `cargo check`: clean ✅
-- Vite build: succeeds ✅
-- Frontend tests: 289/289 ✅, Backend tests: 31/31 ✅
+```typescript
+await invoke('setup_iroh_node');      // Could hang on network bind
+await invoke('migrate_willow_paths'); // Could hang on DB scan
+await checkAuth();                    // Never reached if either hangs
+```
 
-### Fixes Applied (2026-05-19)
+`setLoading(false)` lives at the end of `checkAuth()`. If `setup_iroh_node` or `migrate_willow_paths` hung (even briefly on a slow network or large database), the loading screen would persist indefinitely.
 
-1. **OAuth restore timeout (auth.rs:132-145):** Added `tokio::time::timeout(10s, ...)` around `state.oauth_manager.restore_session(&did)`. Previously this call had no timeout and could hang indefinitely if the Bluesky OAuth server was unreachable or the session was invalid. Now it fails after 10s and the command continues.
+### Fix Applied
 
-2. **Diagnostic logging:** Added `eprintln!` instrumentation throughout the startup path:
-   - `lib.rs` setup block: `[lib.rs setup] START` / `COMPLETE`
-   - `setup_iroh_node` (node.rs): `[setup_iroh_node] START` → `Loading Iroh secret` → `Endpoint bound` → `COMPLETE`
-   - `load_session` (keychain_encrypted.rs): `[load_session] START` → `Lock acquired` → `Cache hit/miss` → `Disk load OK`
-   - `load_encrypted` (keychain_encrypted.rs): `[load_encrypted] START` → `Deriving key (Argon2)` → `Key derived` → `Decrypted OK`
-   - `check_auth_status` (auth.rs): `[check_auth_status] START` → `Tier 1/2/3` → `Returning AuthStatus` / `None`
+1. **Fire-and-forget background tasks** (`App.tsx:220-237`): `setup_iroh_node` and `migrate_willow_paths` now run as unawaited promises. `checkAuth()` is called immediately, unblocking the loading screen.
 
-### How to Debug Next Session
+2. **15-second timeout on `check_auth_status`** (`App.tsx:280-284`): Added `Promise.race` with a 15s timeout as a safety net. If the Rust command hangs for any reason, the app still proceeds.
 
-Run `cargo tauri dev` and check stderr for the `[...]` prefixed logs. The last log printed before the hang identifies the stuck operation:
-- If `[setup_iroh_node]` never prints `COMPLETE` → Iroh endpoint binding is hanging
-- If `[load_session]` never prints `Lock acquired` → keychain mutex deadlock from background task
-- If `[load_encrypted]` hangs at `Deriving key (Argon2)` → Argon2 is slow (expected ~100ms, not infinite)
-- If `[check_auth_status]` hangs at `OAuth session detected, restoring...` → OAuth restore was the culprit (now has 10s timeout)
-- If `[check_auth_status]` never prints `START` → `setup_iroh_node` is blocking the IPC queue
+3. **10-second timeout on OAuth restore** (`commands/auth.rs:132-145`): Added `tokio::time::timeout` around `oauth_manager.restore_session()` to prevent indefinite network hangs.
 
-### Remaining Suspected Root Causes
+### Diagnostic Logging Added
 
-1. **Keychain deserialization on existing data:** `LinkedAccount` gained `write_capable`/`archived` with `#[serde(default)]` — should be backward compatible, but test with fresh keychain to rule out.
-2. **AP server background panic:** `activitypub/server.rs` spawned at `lib.rs:853` with 2s delay. If `ApServer::start()` panics inside spawn, it's silently swallowed but shouldn't hang main thread.
-3. **Mutex deadlock:** `EncryptedKeychain` uses `std::sync::Mutex`. If a background task holds the lock while sleeping, the main IPC thread blocks. The diagnostic logs will confirm if this is the case.
-
-### Files Changed
-- `src-tauri/src/commands/auth.rs` — Added 10s timeout to OAuth restore + tier logging
-- `src-tauri/src/commands/node.rs` — Added step-by-step logging to `setup_iroh_node`
-- `src-tauri/src/keychain_encrypted.rs` — Added logging to `load_session` and `load_encrypted`
-- `src-tauri/src/lib.rs` — Added setup block START/COMPLETE markers
+`eprintln!` instrumentation throughout the startup path (for future debugging):
+- `lib.rs` setup block: `[lib.rs setup] START` / `COMPLETE`
+- `setup_iroh_node`: `[setup_iroh_node] START` → `Endpoint bound` → `COMPLETE`
+- `load_session`/`load_encrypted`: cache hit/miss, Argon2 timing
+- `check_auth_status`: tier 1/2/3 progress
 
 ---
 

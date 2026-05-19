@@ -210,29 +210,26 @@ function App() {
   /**
    * Initializes backend services required by feed, vault, and sync features.
    *
-   * Sequence: setup Iroh P2P node → run Willow path migration → check auth.
-   * If any step fails, subsequent steps still attempt to run so the app
-   * degrades gracefully (e.g., offline-only mode without P2P).
+   * Runs Iroh node setup and Willow migration as fire-and-forget background
+   * tasks so they cannot block the auth check. The app proceeds to the main
+   * screen even if P2P initialization fails or hangs — those features will
+   * degrade gracefully.
    *
    * @IPC setup_iroh_node — starts the Iroh networking node
    * @IPC migrate_willow_paths — one-time migration from legacy path format
    */
   async function initApp() {
-    // Initialize Iroh node first — vault, blobs, and P2P all depend on it
-    try {
-      await invoke<string>('setup_iroh_node');
-      console.log('Iroh node initialized');
-    } catch (e) {
-      console.error('Failed to initialize Iroh node:', e);
-    }
+    // Fire-and-forget: Iroh node setup (must not block auth check)
+    invoke<string>('setup_iroh_node')
+      .then(() => console.log('Iroh node initialized'))
+      .catch((e) => console.error('Failed to initialize Iroh node:', e));
 
-    try {
-      const migrated = await invoke<{ scanned: number; migrated: number }>('migrate_willow_paths');
-      console.log('Willow migration:', migrated);
-    } catch (e) {
-      console.warn('Willow migration skipped:', e);
-    }
+    // Fire-and-forget: Willow path migration (must not block auth check)
+    invoke<{ scanned: number; migrated: number }>('migrate_willow_paths')
+      .then((migrated) => console.log('Willow migration:', migrated))
+      .catch((e) => console.warn('Willow migration skipped:', e));
 
+    // Auth check runs immediately — this is what unblocks the loading screen
     await checkAuth();
   }
 
@@ -274,7 +271,12 @@ function App() {
    */
   async function checkAuth() {
     try {
-      const status = await invoke<AuthStatus | null>("check_auth_status");
+      const status = await Promise.race([
+        invoke<AuthStatus | null>("check_auth_status"),
+        new Promise<null>((_, reject) =>
+          setTimeout(() => reject(new Error("check_auth_status timed out")), 15_000)
+        ),
+      ]);
       if (status) {
         setAuth(status);
         // Create initial Feed tab on auto-login (same as handleLoginSuccess)
