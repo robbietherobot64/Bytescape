@@ -283,6 +283,7 @@ pub async fn check_peer_connectivity(
                 profile: Some(my_profile),
                 message: None,
                 feed_params: None,
+                activity_json: None,
             };
             let request_json = serde_json::to_vec(&request)
                 .map_err(|e| format!("Failed to serialize request: {}", e))?;
@@ -519,6 +520,7 @@ pub async fn send_p2p_chat_message(
         profile: Some(my_profile),
         message: Some(msg_payload),
         feed_params: None,
+        activity_json: None,
     };
 
     // Try to send over the network (10s timeout)
@@ -672,6 +674,7 @@ pub async fn request_peer_feed(
         profile: Some(my_profile),
         message: None,
         feed_params: Some(feed_params),
+        activity_json: None,
     };
 
     // Fetch cached peer info from DB for fallback profile

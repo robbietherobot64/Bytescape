@@ -932,6 +932,192 @@ pub async fn get_timeline_unified_diagnostics(
     Ok(outcome.diagnostics)
 }
 
+// ═══════════════════════════════════════════════════════════════════════════════
+// Subscription-Backed Feed (B29-10)
+// ═══════════════════════════════════════════════════════════════════════════════
+
+/// Fetch a unified feed from subscriptions instead of per-platform connectors.
+///
+/// This replaces the legacy approach of fetching from each connected platform
+/// separately. Instead, it uses the subscription list to fetch outboxes from
+/// any fediverse server and merges them into a single timeline.
+///
+/// # IPC
+/// Frontend: `invoke('get_subscription_feed')`
+#[tauri::command]
+pub async fn get_subscription_feed(
+    state: State<'_, AppState>,
+    limit: Option<usize>,
+    offset: Option<usize>,
+    source_filter: Option<String>,
+) -> Result<FeedPage, String> {
+    let limit = limit.unwrap_or(50);
+    let offset = offset.unwrap_or(0);
+    
+    // Get active subscriptions
+    let db_guard = state.db_manager.read().await;
+    let subscriptions = if let Some(db) = db_guard.as_ref() {
+        db.list_subscriptions().await?
+    } else {
+        return Err("Database not initialized".to_string());
+    };
+    drop(db_guard);
+    
+    // Filter active subscriptions
+    let active_subs: Vec<_> = subscriptions.iter()
+        .filter(|s| s.active)
+        .cloned()
+        .collect();
+    
+    if active_subs.is_empty() {
+        return Ok(FeedPage {
+            items: Vec::new(),
+            cursor: None,
+            has_more: false,
+        });
+    }
+    
+    // Apply source filter if specified
+    let filtered_subs = if let Some(filter) = &source_filter {
+        active_subs.into_iter()
+            .filter(|s| s.protocol == *filter || s.address.contains(filter))
+            .collect()
+    } else {
+        active_subs
+    };
+    
+    // Fetch outboxes from all subscriptions concurrently
+    let fetch_results = crate::activitypub::reader::fetch_multiple_outboxes(
+        &state.http_client,
+        &filtered_subs,
+    ).await;
+    
+    // Merge all items
+    let mut all_entries = Vec::new();
+    for (_sub_id, result) in fetch_results {
+        if let Ok(fetch_result) = result {
+            for item in fetch_result.items {
+                all_entries.push(FeedEntry::from(item));
+            }
+        }
+    }
+    
+    // Also include vault items
+    let db_guard = state.db_manager.read().await;
+    if let Some(db) = db_guard.as_ref() {
+        let (vault_items, _) = db.list_my_items_paged(&[], None, limit * 2, offset).await.unwrap_or_default();
+        for item in vault_items {
+            all_entries.push(FeedEntry::from(item));
+        }
+    }
+    drop(db_guard);
+    
+    // Sort by timestamp (newest first)
+    all_entries.sort_by(|a, b| b.timestamp.cmp(&a.timestamp));
+    
+    // Deduplicate
+    let mut seen = std::collections::HashSet::new();
+    let mut deduped = Vec::new();
+    for entry in all_entries {
+        let key = format!("{}:{}", entry.id, entry.source);
+        if seen.insert(key) {
+            deduped.push(entry);
+        }
+    }
+    
+    // Apply pagination
+    let total_count = deduped.len();
+    let entries: Vec<_> = deduped.into_iter()
+        .skip(offset)
+        .take(limit)
+        .collect();
+    
+    // Build next cursor
+    let has_more = offset + limit < total_count;
+    let cursor = if has_more {
+        Some((offset + limit).to_string())
+    } else {
+        None
+    };
+    
+    Ok(FeedPage {
+        items: entries,
+        cursor,
+        has_more,
+    })
+}
+
+/// List all subscriptions with their fetch status.
+///
+/// # IPC
+/// Frontend: `invoke('list_subscriptions')`
+#[tauri::command]
+pub async fn list_subscriptions_cmd(
+    state: State<'_, AppState>,
+) -> Result<Vec<crate::models::Subscription>, String> {
+    let db_guard = state.db_manager.read().await;
+    if let Some(db) = db_guard.as_ref() {
+        db.list_subscriptions().await
+    } else {
+        Err("Database not initialized".to_string())
+    }
+}
+
+/// Add a new subscription to follow a person or community.
+///
+/// # IPC
+/// Frontend: `invoke('add_subscription')`
+#[tauri::command]
+pub async fn add_subscription(
+    state: State<'_, AppState>,
+    address: String,
+    protocol: String,
+    label: Option<String>,
+) -> Result<crate::models::Subscription, String> {
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap_or_default()
+        .as_secs();
+    
+    let subscription = crate::models::Subscription {
+        id: uuid::Uuid::new_v4().to_string(),
+        address: address.clone(),
+        resolved_url: String::new(),
+        protocol,
+        label,
+        ap_kind: None,
+        subscribed_at: now,
+        last_fetched_at: 0,
+        last_cursor: None,
+        active: true,
+    };
+    
+    let db_guard = state.db_manager.read().await;
+    if let Some(db) = db_guard.as_ref() {
+        db.save_subscription(&subscription).await?;
+        Ok(subscription)
+    } else {
+        Err("Database not initialized".to_string())
+    }
+}
+
+/// Remove a subscription.
+///
+/// # IPC
+/// Frontend: `invoke('remove_subscription')`
+#[tauri::command]
+pub async fn remove_subscription(
+    state: State<'_, AppState>,
+    subscription_id: String,
+) -> Result<(), String> {
+    let db_guard = state.db_manager.read().await;
+    if let Some(db) = db_guard.as_ref() {
+        db.remove_subscription(&subscription_id).await
+    } else {
+        Err("Database not initialized".to_string())
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

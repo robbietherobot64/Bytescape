@@ -196,7 +196,7 @@ pub struct PeerProfile {
 /// The requester includes their own profile so both sides learn about each other.
 #[derive(Serialize, Deserialize, Debug, Clone)]
 pub struct ProtocolRequest {
-    /// The request type: "PING", "PROFILE_EXCHANGE", "CHAT_MESSAGE", "FEED_REQUEST"
+    /// The request type: "PING", "PROFILE_EXCHANGE", "CHAT_MESSAGE", "FEED_REQUEST", "AP_DELIVERY"
     pub request: String,
     /// The requester's profile (included so the responder learns who we are)
     #[serde(default)]
@@ -207,6 +207,9 @@ pub struct ProtocolRequest {
     /// Feed request parameters (for FEED_REQUEST)
     #[serde(default)]
     pub feed_params: Option<FeedRequestParams>,
+    /// ActivityPub activity JSON (for AP_DELIVERY requests)
+    #[serde(default)]
+    pub activity_json: Option<String>,
 }
 
 /// Parameters for a FEED_REQUEST — ask a peer for their posts.
@@ -344,16 +347,16 @@ impl BytescapeProtocol {
 
         // Single parse — extract all fields at once.
         // Fall back to legacy plaintext commands.
-        let (command, remote_profile, chat_message, feed_params) = match serde_json::from_slice::<ProtocolRequest>(&request_bytes) {
+        let (command, remote_profile, chat_message, feed_params, activity_json) = match serde_json::from_slice::<ProtocolRequest>(&request_bytes) {
             Ok(req) => {
-                println!("[P2P-PROTO] Parsed: command={}, has_profile={}, has_message={}, has_feed_params={}",
-                    req.request, req.profile.is_some(), req.message.is_some(), req.feed_params.is_some());
-                (req.request, req.profile, req.message, req.feed_params)
+                println!("[P2P-PROTO] Parsed: command={}, has_profile={}, has_message={}, has_feed_params={}, has_activity={}",
+                    req.request, req.profile.is_some(), req.message.is_some(), req.feed_params.is_some(), req.activity_json.is_some());
+                (req.request, req.profile, req.message, req.feed_params, req.activity_json)
             }
             Err(_) => {
                 let raw = String::from_utf8_lossy(&request_bytes).trim().to_string();
                 println!("[P2P-PROTO] Legacy plaintext command: {}", raw);
-                (raw, None, None, None)
+                (raw, None, None, None, None)
             }
         };
 
@@ -461,6 +464,53 @@ impl BytescapeProtocol {
                 // Brief sleep to let QUIC flush the response data before
                 // the Connection handle is dropped (which sends CONNECTION_CLOSE).
                 tokio::time::sleep(std::time::Duration::from_secs(3)).await;
+            }
+            "AP_DELIVERY" => {
+                let activity_json = match &activity_json {
+                    Some(json) => json.clone(),
+                    None => {
+                        println!("[P2P-PROTO] AP_DELIVERY from {} missing activity payload!", remote_id);
+                        send.write_all(b"ERROR: Missing activity payload")
+                            .await
+                            .map_err(to_accept_err)?;
+                        let _ = send.finish();
+                        return Ok(());
+                    }
+                };
+
+                println!(
+                    "[P2P-PROTO] AP_DELIVERY from {}: {} bytes",
+                    remote_id, activity_json.len()
+                );
+
+                // Update peer info from requester first
+                self.update_peer_from_incoming(
+                    &remote_id.to_string(),
+                    remote_profile.as_ref(),
+                ).await;
+
+                // Process the incoming ActivityPub activity
+                let app_state = self.app_handle.state::<crate::AppState>();
+                let db_guard = app_state.db_manager.read().await;
+                if let Some(db) = db_guard.as_ref() {
+                    match db.process_activity_from_json(&activity_json, &remote_id.to_string()).await {
+                        Ok(()) => {
+                            println!("[P2P-PROTO] AP_DELIVERY processed successfully from {}", remote_id);
+                            send.write_all(b"OK: Activity processed")
+                                .await
+                                .map_err(to_accept_err)?;
+                        }
+                        Err(e) => {
+                            println!("[P2P-PROTO] AP_DELIVERY processing failed: {}", e);
+                            let error_msg = format!("ERROR: {}", e);
+                            let _ = send.write_all(error_msg.as_bytes()).await;
+                        }
+                    }
+                } else {
+                    println!("[P2P-PROTO] AP_DELIVERY failed: database not initialized");
+                    let _ = send.write_all(b"ERROR: Database not initialized").await;
+                }
+                let _ = send.finish();
             }
             _ => {
                 println!("[P2P-PROTO] Unknown request from {}: {}", remote_id, command);

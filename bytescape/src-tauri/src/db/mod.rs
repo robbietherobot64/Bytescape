@@ -712,4 +712,149 @@ impl DbManager {
         }
         Ok(records)
     }
+
+    /// Process an incoming ActivityPub activity received via P2P delivery.
+    /// Parses the JSON, validates the activity type, and stores or updates
+    /// the corresponding item in the local vault.
+    pub async fn process_activity_from_json(&self, activity_json: &str, _peer_id: &str) -> Result<(), String> {
+        let activity: serde_json::Value = serde_json::from_str(activity_json)
+            .map_err(|e| format!("Failed to parse activity JSON: {}", e))?;
+
+        let activity_type = activity.get("type")
+            .and_then(|v| v.as_str())
+            .unwrap_or("Unknown");
+
+        match activity_type {
+            "Create" => {
+                let object = activity.get("object")
+                    .ok_or_else(|| "Create activity missing object".to_string())?;
+                
+                let object_type = object.get("type")
+                    .and_then(|v| v.as_str())
+                    .unwrap_or("Note");
+
+                if object_type == "Note" || object_type == "Article" || object_type == "Page" {
+                    let content = object.get("content")
+                        .and_then(|v| v.as_str())
+                        .unwrap_or("");
+                    
+                    let id = object.get("id")
+                        .and_then(|v| v.as_str())
+                        .unwrap_or("");
+                    
+                    let actor_id = activity.get("actor")
+                        .and_then(|v| v.as_str())
+                        .unwrap_or("");
+
+                    let domain = actor_id.split('/').nth(2).unwrap_or("unknown").to_string();
+                    let now = std::time::SystemTime::now()
+                        .duration_since(std::time::UNIX_EPOCH)
+                        .unwrap_or_default()
+                        .as_secs();
+
+                    let item = crate::models::BytescapeItem {
+                        id: id.to_string(),
+                        original_timestamp: now as i64,
+                        content: content.to_string(),
+                        media_paths: Vec::new(),
+                        source: "activitypub".to_string(),
+                        path: String::new(),
+                        imported_at: now,
+                        title: object.get("name")
+                            .and_then(|v| v.as_str())
+                            .map(|s| s.to_string()),
+                        original_id: Some(id.to_string()),
+                        author_did: Some(actor_id.to_string()),
+                        author_handle: None,
+                        author_avatar: None,
+                        tagged_people: Vec::new(),
+                        location: None,
+                        is_liked: false,
+                        like_count: None,
+                        reply_count: None,
+                        repost_count: None,
+                        quote_count: None,
+                        item_type: crate::models::BytescapeType::Status,
+                        url: Some(id.to_string()),
+                        link_url: None,
+                        content_html: Some(content.to_string()),
+                        preview_img: None,
+                        media_blobs: Vec::new(),
+                        thumbnail_blobs: Vec::new(),
+                        media_mimes: Vec::new(),
+                        syndication_status: crate::models::SyndicationStatus::LocalOnly,
+                        syndicated_uri: None,
+                        audiences: vec![crate::models::Audience::Activitypub],
+                        syndicated_uris: std::collections::HashMap::new(),
+                        syndicated_at: std::collections::HashMap::new(),
+                        share_history: Vec::new(),
+                        community_id: None,
+                        community_name: None,
+                        upvote_count: None,
+                        downvote_count: None,
+                        reposted_by_did: None,
+                        reposted_by_handle: None,
+                        reply_parent_uri: None,
+                        reply_parent_handle: None,
+                        collab_doc_id: None,
+                        content_source: Some(crate::models::ContentSource {
+                            protocol: "activitypub".to_string(),
+                            domain,
+                            ap_kind: match object_type {
+                                "Article" => Some(crate::models::ApContentKind::Microblog),
+                                "Page" => Some(crate::models::ApContentKind::Microblog),
+                                "Image" => Some(crate::models::ApContentKind::Photo),
+                                "Video" => Some(crate::models::ApContentKind::Video),
+                                _ => Some(crate::models::ApContentKind::Microblog),
+                            },
+                            community: None,
+                        }),
+                    };
+
+                    self.save_item(&item).await?;
+                    println!("[AP-DELIVERY] Stored {} activity from {}", object_type, actor_id);
+                }
+            }
+            "Update" => {
+                let object = activity.get("object")
+                    .ok_or_else(|| "Update activity missing object".to_string())?;
+                
+                let id = object.get("id")
+                    .and_then(|v| v.as_str())
+                    .ok_or_else(|| "Update activity object missing id".to_string())?;
+
+                if let Some(existing) = self.get_item_by_id(id).await? {
+                    let content = object.get("content")
+                        .and_then(|v| v.as_str())
+                        .unwrap_or(&existing.content);
+                    
+                    let mut updated = existing.clone();
+                    updated.content = content.to_string();
+                    if let Some(name) = object.get("name").and_then(|v| v.as_str()) {
+                        updated.title = Some(name.to_string());
+                    }
+                    self.save_item(&updated).await?;
+                    println!("[AP-DELIVERY] Updated item {}", id);
+                }
+            }
+            "Delete" => {
+                let object_id = activity.get("object")
+                    .and_then(|v| v.as_str())
+                    .ok_or_else(|| "Delete activity missing object id".to_string())?;
+                
+                if self.get_item_by_id(object_id).await?.is_some() {
+                    self.delete_item_by_id(object_id).await?;
+                    println!("[AP-DELIVERY] Deleted item {}", object_id);
+                }
+            }
+            "Follow" | "Accept" | "Reject" | "Like" | "Announce" => {
+                println!("[AP-DELIVERY] Received {} activity (handled by inbox)", activity_type);
+            }
+            _ => {
+                println!("[AP-DELIVERY] Unknown activity type: {}", activity_type);
+            }
+        }
+
+        Ok(())
+    }
 }

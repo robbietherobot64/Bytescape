@@ -122,6 +122,8 @@ pub struct AppState {
     /// requests both see an expired access token and both try to refresh, the
     /// second one will fail with an invalid token error.
     pub session_refresh_lock: tokio::sync::Mutex<()>,
+    /// Local ActivityPub actor server (B29-4).
+    pub ap_server: tokio::sync::Mutex<Option<activitypub::server::ApServer>>,
 }
 
 /// Sentinel value stored in keychain when using OAuth instead of app-password.
@@ -501,11 +503,16 @@ pub fn run() {
             commands::import::commit_memories,
             commands::import::import_bluesky_posts,
             commands::import::import_mastodon_posts,
+            commands::import::migrate_from_platform,
             commands::import::migrate_willow_paths,
             commands::import::get_timeline,
             commands::import::get_author_feed,
             commands::feed_aggregation::get_timeline_unified,
             commands::feed_aggregation::get_timeline_unified_diagnostics,
+            commands::feed_aggregation::get_subscription_feed,
+            commands::feed_aggregation::list_subscriptions_cmd,
+            commands::feed_aggregation::add_subscription,
+            commands::feed_aggregation::remove_subscription,
             commands::feed_aggregation::get_linked_feed_sources,
             commands::import::import_vault_messages,
             commands::import::import_archive_messages,
@@ -836,9 +843,43 @@ pub fn run() {
                 feed_cache: FeedCache::new(),
                 active_ffmpeg: tokio::sync::Mutex::new(std::collections::HashMap::new()),
                 session_refresh_lock: tokio::sync::Mutex::new(()),
+                ap_server: tokio::sync::Mutex::new(None),
             };
 
             app.manage(state);
+
+            // Background: start local ActivityPub actor server (B29-4)
+            let ap_server_handle = app.handle().clone();
+            tauri::async_runtime::spawn(async move {
+                tokio::time::sleep(std::time::Duration::from_secs(2)).await;
+                let state = ap_server_handle.state::<AppState>();
+                
+                // Only start AP server if we have an endpoint (iroh node initialized)
+                let endpoint_guard = state.endpoint.lock().await;
+                if let Some(endpoint) = endpoint_guard.as_ref() {
+                    let secret_key = endpoint.secret_key().clone();
+                    let username = state.keychain.get_display_name();
+                    
+                    match crate::activitypub::actor::ApActor::new(
+                        &username,
+                        None,
+                        None,
+                        &secret_key,
+                    ) {
+                        actor => {
+                            match crate::activitypub::server::ApServer::start(actor).await {
+                                Ok(server) => {
+                                    println!("Startup: AP server started on 127.0.0.1:{}", server.port());
+                                    // Store server handle for later shutdown
+                                    let mut guard = state.ap_server.lock().await;
+                                    *guard = Some(server);
+                                }
+                                Err(e) => eprintln!("Startup: AP server failed to start: {}", e),
+                            }
+                        }
+                    }
+                }
+            });
 
             // Background: restore OAuth session if one was active before the app closed
             let restore_handle = app.handle().clone();

@@ -3531,3 +3531,223 @@ pub async fn publish_post(
 
     Ok(result)
 }
+
+/// Migrate data from a legacy platform using archived connectors (B29-8).
+///
+/// This command uses the archived platform connectors to import historical data
+/// into the local vault with proper `ContentSource` metadata. It records a
+/// `MigrationRecord` in the database to track the migration.
+///
+/// # Parameters
+/// - `platform`: The platform to migrate from ("mastodon", "lemmy", "mbin", "piefed")
+/// - `instance_url`: The instance URL (e.g., "https://mastodon.social")
+/// - `username`: The username on that instance
+/// - `access_token`: Optional access token for API authentication
+#[tauri::command]
+pub async fn migrate_from_platform(
+    state: State<'_, AppState>,
+    platform: String,
+    instance_url: String,
+    username: String,
+    _access_token: Option<String>,
+) -> std::result::Result<serde_json::Value, String> {
+    println!("[MIGRATION] Starting migration from {}@{}", username, instance_url);
+    
+    let app_handle = state.app_handle.clone();
+    let app_data_dir = app_handle.path()
+        .app_data_dir()
+        .map_err(|e| format!("App data dir error: {}", e))?;
+    let media_dir = app_data_dir.join("media");
+    let sync_manager = state.sync_manager.lock().await.clone();
+    
+    // Emit progress
+    let _ = app_handle.emit("import-progress", crate::connectors::bluesky::ImportProgress {
+        source: platform.clone(),
+        stage: "starting".to_string(),
+        posts_imported: 0,
+        photos_downloaded: 0,
+        current_item: format!("Starting migration from {}...", platform),
+    });
+    
+    // Get known URIs for deduplication
+    let db_guard = state.db_manager.read().await;
+    let known_uris = if let Some(db) = db_guard.as_ref() {
+        db.get_all_known_uris().await.unwrap_or_default()
+    } else {
+        std::collections::HashSet::new()
+    };
+    drop(db_guard);
+    
+    let mut imported_count: u64 = 0;
+    let mut error_count = 0;
+    let mut errors = Vec::new();
+    
+    match platform.as_str() {
+        "mastodon" => {
+            // Use archived Mastodon connector
+            let session = crate::connectors::archived::mastodon::get_session_from_keychain(&state.keychain)
+                .map_err(|e| format!("No Mastodon session in keychain: {}", e))?;
+            
+            let (mut posts, _) = crate::connectors::archived::mastodon::get_account_statuses_as_bsky(
+                &state.http_client,
+                &session,
+                Some(40),
+                None,
+                Some(10),
+            ).await.map_err(|e| format!("Mastodon fetch failed: {}", e))?;
+            
+            // Download media
+            let _ = std::fs::create_dir_all(&media_dir);
+            for post in posts.iter_mut() {
+                for (i, img_url) in post.image_urls.iter().enumerate() {
+                    let ext = if img_url.contains(".png") { "png" } else { "jpg" };
+                    let filename = format!("migrate_{}_{}.{}", post.cid, i, ext);
+                    let dest = media_dir.join(&filename);
+                    
+                    if let Ok(resp) = state.http_client.get(img_url).send().await {
+                        if resp.status().is_success() {
+                            if let Ok(bytes) = resp.bytes().await {
+                                if let Some(ref sync) = sync_manager {
+                                    if let Ok((media_hash, _)) = sync.store_media_with_thumbnail(bytes.clone(), 256).await {
+                                        post.image_local_paths.push(format!("blob:{}", media_hash));
+                                        continue;
+                                    }
+                                }
+                                if std::fs::write(&dest, &bytes).is_ok() {
+                                    let fname = dest.file_name().unwrap().to_string_lossy().to_string();
+                                    post.image_local_paths.push(format!("media/{}", fname));
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            
+            // Save posts
+            let db_guard = state.db_manager.read().await;
+            if let Some(db) = db_guard.as_ref() {
+                let now = std::time::SystemTime::now()
+                    .duration_since(std::time::UNIX_EPOCH)
+                    .unwrap_or_default()
+                    .as_secs();
+                
+                for post in posts {
+                    let uri = format!("https://{}/users/{}/statuses/{}", 
+                        instance_url.trim_start_matches("https://").trim_start_matches("http://"),
+                        username, post.cid);
+                    
+                    if known_uris.contains(&uri) {
+                        continue;
+                    }
+                    
+                    let item = crate::models::BytescapeItem {
+                        id: post.cid.clone(),
+                        original_timestamp: post.created_at,
+                        content: post.text.clone(),
+                        media_paths: post.image_local_paths.clone(),
+                        source: "activitypub".to_string(),
+                        path: String::new(),
+                        imported_at: now,
+                        title: None,
+                        original_id: Some(post.cid.clone()),
+                        author_did: Some(post.author_did.clone()),
+                        author_handle: Some(post.author_handle.clone()),
+                        author_avatar: post.author_avatar.clone(),
+                        tagged_people: Vec::new(),
+                        location: None,
+                        is_liked: false,
+                        like_count: post.like_count,
+                        reply_count: post.reply_count,
+                        repost_count: post.repost_count,
+                        quote_count: None,
+                        item_type: crate::models::BytescapeType::Status,
+                        url: Some(post.uri.clone()),
+                        link_url: post.external_url.clone(),
+                        content_html: Some(post.text.clone()),
+                        preview_img: post.image_urls.first().cloned(),
+                        media_blobs: Vec::new(),
+                        thumbnail_blobs: Vec::new(),
+                        media_mimes: Vec::new(),
+                        syndication_status: crate::models::SyndicationStatus::LocalOnly,
+                        syndicated_uri: None,
+                        audiences: vec![crate::models::Audience::Activitypub],
+                        syndicated_uris: std::collections::HashMap::new(),
+                        syndicated_at: std::collections::HashMap::new(),
+                        share_history: Vec::new(),
+                        community_id: None,
+                        community_name: None,
+                        upvote_count: None,
+                        downvote_count: None,
+                        reposted_by_did: post.reposted_by.clone(),
+                        reposted_by_handle: post.reposted_by_handle.clone(),
+                        reply_parent_uri: post.reply_parent_uri.clone(),
+                        reply_parent_handle: post.reply_parent_handle.clone(),
+                        collab_doc_id: None,
+                        content_source: Some(crate::models::ContentSource {
+                            protocol: "activitypub".to_string(),
+                            domain: instance_url.trim_start_matches("https://").trim_start_matches("http://").to_string(),
+                            ap_kind: Some(crate::models::ApContentKind::Microblog),
+                            community: None,
+                        }),
+                    };
+                    
+                    if let Err(e) = db.save_item(&item).await {
+                        errors.push(format!("Failed to save item {}: {}", post.cid, e));
+                        error_count += 1;
+                    } else {
+                        imported_count += 1;
+                    }
+                }
+            }
+        }
+        "lemmy" | "mbin" | "piefed" => {
+            // Threadiverse platforms use similar patterns
+            errors.push(format!("Migration from {} is not yet fully implemented. Use the archived connector directly.", platform));
+            error_count += 1;
+        }
+        _ => {
+            return Err(format!("Unknown platform: {}. Supported: mastodon, lemmy, mbin, piefed", platform));
+        }
+    }
+    
+    // Record migration
+    let db_guard = state.db_manager.read().await;
+    if let Some(db) = db_guard.as_ref() {
+        let migration_record = crate::models::MigrationRecord {
+            platform: platform.clone(),
+            instance: instance_url.clone(),
+            username: username.clone(),
+            post_count: imported_count,
+            follow_count: 0,
+            imported_at: std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap_or_default()
+                .as_secs(),
+            identity_linked: false,
+        };
+        
+        if let Err(e) = db.save_migration_record(&migration_record).await {
+            eprintln!("[MIGRATION] Failed to save migration record: {}", e);
+        }
+    }
+    drop(db_guard);
+    
+    // Emit completion
+    let _ = app_handle.emit("import-progress", crate::connectors::bluesky::ImportProgress {
+        source: platform.clone(),
+        stage: "complete".to_string(),
+        posts_imported: imported_count as usize,
+        photos_downloaded: 0,
+        current_item: format!("Migration complete: {} items imported", imported_count),
+    });
+    
+    println!("[MIGRATION] Complete: {} imported, {} errors", imported_count, error_count);
+    
+    Ok(serde_json::json!({
+        "platform": platform,
+        "username": username,
+        "items_imported": imported_count as usize,
+        "errors": errors,
+        "error_count": error_count,
+    }))
+}
