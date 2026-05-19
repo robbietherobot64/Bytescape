@@ -5,17 +5,12 @@
 //! and normalize it into Bytescape's universal `BytescapeItem` format.
 //!
 //! ## Connector Types
-//! - **Live connectors** (Bluesky, Mastodon): Pull data in real-time via API calls.
+//! - **Live connectors** (Bluesky): Pull data in real-time via API calls.
 //!   Require the user to authenticate with their platform credentials.
 //! - **Archive connectors** (Facebook, Instagram): Parse offline data exports (ZIP files)
 //!   that the user has downloaded from the platform's "Download Your Data" feature.
-//!
-//! ## How to Add a New Connector
-//! 1. Create a new file: `connectors/{platform}.rs`
-//! 2. Add `pub mod {platform};` below
-//! 3. Add a new variant to the `Source` enum
-//! 4. Implement the parsing/fetching logic that produces `BytescapeItem` instances
-//! 5. Register any new Tauri commands in `lib.rs`
+//! - **ActivityPub reader** (activitypub/): Unified reader for ANY fediverse server
+//!   (Mastodon, Lemmy, PieFed, mbin, Pixelfed, PeerTube). No per-connector needed.
 //!
 //! ## Related Files
 //! - `models/mod.rs` — The `BytescapeItem` type that all connectors produce
@@ -25,112 +20,79 @@
 pub mod bluesky;
 pub mod facebook;
 pub mod instagram;
-pub mod mastodon;
-pub mod lemmy;
-pub mod mbin;
-pub mod piefed;
+
+// Archived connectors — preserved for migration import only (B29-6)
+// These are no longer used for live feed fetching. The unified AP reader
+// in `activitypub/reader.rs` handles all fediverse content.
+pub mod archived;
 
 use serde::{Deserialize, Serialize};
 
 /// Every platform connector normalizes data into BytescapeItem.
-/// This enum identifies which platform a piece of content came from.
-/// Used for source badges in the UI, for routing API calls to the
-/// right connector, and for tracking data provenance.
+/// This enum identifies which protocol a piece of content came from.
+/// Used for source badges in the UI, for routing API calls, and for tracking data provenance.
+///
+/// Consolidated from 11 variants to 5 in Sprint v29 (identity-first architecture).
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub enum Source {
-    /// Bluesky (AT Protocol) — live API connector
-    Bluesky,
-    /// Mastodon (ActivityPub) — live API connector
-    Mastodon,
-    /// Facebook — archive import connector (parses HTML data exports)
-    Facebook,
-    /// Instagram — archive import connector (parses JSON data exports)
-    Instagram,
-    /// Google Takeout — archive import connector (planned)
-    Google,
-    /// Twitter/X — archive import connector (planned)
-    Twitter,
-    /// Generic ActivityPub federation (non-Mastodon fediverse servers)
+    /// Locally created in Bytescape, published via our AP actor
+    Bytescape,
+    /// ANY fediverse server (Mastodon, Lemmy, Pixelfed, PeerTube, mbin, PieFed, etc.)
     ActivityPub,
-    /// Lemmy — federated link aggregator
-    Lemmy,
-    /// mbin — federated link aggregator/microblogging
-    Mbin,
-    /// PieFed — federated link aggregator
-    PieFed,
-    /// Locally composed in Bytescape (no external platform)
-    Manual,
+    /// Bluesky (AT Protocol) — separate protocol, linked account
+    Bluesky,
+    /// RSS/Atom syndicated feeds
+    Rss,
+    /// Non-federated archive imports (Facebook, Instagram, Google Takeout, Twitter/X)
+    Archive,
 }
 
 impl Source {
     /// Returns the lowercase string identifier used in database storage and IPC.
-    /// This is how source is stored in BytescapeItem.source and sent to the frontend.
     pub fn as_str(&self) -> &'static str {
         match self {
-            Source::Bluesky => "bluesky",
-            Source::Mastodon => "mastodon",
-            Source::Facebook => "facebook",
-            Source::Instagram => "instagram",
-            Source::Google => "google",
-            Source::Twitter => "twitter",
+            Source::Bytescape => "bytescape",
             Source::ActivityPub => "activitypub",
-            Source::Lemmy => "lemmy",
-            Source::Mbin => "mbin",
-            Source::PieFed => "piefed",
-            Source::Manual => "bytescape",
+            Source::Bluesky => "bluesky",
+            Source::Rss => "rss",
+            Source::Archive => "archive",
         }
     }
 
     /// Parses a source string back into a Source enum.
-    /// Unknown strings default to Manual (locally-created content).
+    /// Maps legacy platform names to their consolidated protocol:
+    /// - mastodon, lemmy, mbin, piefed → ActivityPub
+    /// - facebook, instagram, google, twitter → Archive
     pub fn from_name(s: &str) -> Self {
         match s {
+            "bytescape" | "manual" => Source::Bytescape,
+            "activitypub" | "mastodon" | "lemmy" | "mbin" | "piefed" => Source::ActivityPub,
             "bluesky" => Source::Bluesky,
-            "mastodon" => Source::Mastodon,
-            "facebook" => Source::Facebook,
-            "instagram" => Source::Instagram,
-            "google" => Source::Google,
-            "twitter" => Source::Twitter,
-            "activitypub" => Source::ActivityPub,
-            "lemmy" => Source::Lemmy,
-            "mbin" => Source::Mbin,
-            "piefed" => Source::PieFed,
-            "bytescape" => Source::Manual,
-            _ => Source::Manual,
+            "rss" => Source::Rss,
+            "archive" | "facebook" | "instagram" | "google" | "twitter" => Source::Archive,
+            _ => Source::Bytescape,
         }
     }
 
     /// Human-readable display name for the source (shown in UI).
     pub fn label(&self) -> &'static str {
         match self {
-            Source::Bluesky => "Bluesky",
-            Source::Mastodon => "Mastodon",
-            Source::Facebook => "Facebook",
-            Source::Instagram => "Instagram",
-            Source::Google => "Google",
-            Source::Twitter => "Twitter/X",
+            Source::Bytescape => "Bytescape",
             Source::ActivityPub => "ActivityPub",
-            Source::Lemmy => "Lemmy",
-            Source::Mbin => "mbin",
-            Source::PieFed => "PieFed",
-            Source::Manual => "Bytescape",
+            Source::Bluesky => "Bluesky",
+            Source::Rss => "RSS",
+            Source::Archive => "Archives",
         }
     }
 
     /// Emoji icon for the source (shown in source badges and UI labels).
     pub fn emoji(&self) -> &'static str {
         match self {
-            Source::Bluesky => "🦋",
-            Source::Mastodon => "🐘",
-            Source::Facebook => "📘",
-            Source::Instagram => "📸",
-            Source::Google => "🔍",
-            Source::Twitter => "🐦",
+            Source::Bytescape => "✨",
             Source::ActivityPub => "🌐",
-            Source::Lemmy => "🐭",
-            Source::Mbin => "📖",
-            Source::PieFed => "🥧",
-            Source::Manual => "✨",
+            Source::Bluesky => "🦋",
+            Source::Rss => "📡",
+            Source::Archive => "📦",
         }
     }
 }

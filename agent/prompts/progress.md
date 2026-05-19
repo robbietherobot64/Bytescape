@@ -3,6 +3,26 @@
 > This document is a running log of work completed by all agents. Updated after each commit. PM reviews this for status tracking.
 
 ---
+## 🏗️ Systems — Sprint v29: Identity-First Architecture Coordination (2026-05-18)
+
+**Trigger:** v28 complete, v29 prompts issued for Backend and Frontend.
+
+### Systems actions completed
+
+1. Created systems coordination document:
+   - `agent/prompts/systems-sprint-v29-identity-first.md`
+   - Cross-track dependency map (10 backend tasks → 11 frontend tasks)
+   - 4-wave execution sequence with blocking relationships
+   - 5 architectural risks identified with mitigations
+   - 4 Systems-specific tasks: protocol review, cross-store consistency tracking, import.rs decomposition tracking, CSS migration tracking
+   - 16-item verification checklist
+
+### Cross-track coordination notes
+- **Wave 1 dependency:** Frontend F29-1 (TypeScript types) can start immediately by mirroring Rust structs from architecture doc. Backend B29-1/B29-2 commits unblock remaining frontend tasks.
+- **v28 carry-forward:** cross-store-consistency.md, import-decomposition-plan.md, css-module-migration-plan.md — track whether Backend/Frontend implement in v29 or defer to v30.
+- **Risk watch:** Source enum consolidation (B29-1) is highest-risk — breaks every file referencing old Source variants. Backend must run `cargo check` after every edit.
+
+---
 ## 🏗️ Systems — Sprint v28: Post-Audit Architecture Plans (2026-05-18)
 
 **Trigger:** Active `systems-sprint-v28-audit-stabilization.md` execution.

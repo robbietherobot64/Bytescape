@@ -1,5 +1,5 @@
 export interface LinkedAccount {
-    protocol: string;             // "bluesky" | "mastodon" | "activitypub"
+    protocol: string;             // "bluesky" | "activitypub" | "rss"
     identifier: string;           // did:plc:... for ALL platforms (canonical DID)
     platform_identifier?: string; // Platform-native ID: acct:user@instance for Mastodon, did:plc:... for Bluesky
     display_handle: string;       // "@user.bsky.social" | "@user@mastodon.social"
@@ -7,6 +7,8 @@ export interface LinkedAccount {
     avatar_url?: string;
     connected_at: number;         // Unix timestamp
     active: boolean;
+    write_capable?: boolean;      // Whether this account has posting credentials
+    archived?: boolean;           // Whether this is a past identity (migration provenance)
 }
 
 export interface AuthStatus {
@@ -154,6 +156,62 @@ export type BytescapeType = 'Status' | 'Gallery' | 'Article' | 'Link' | 'Video';
 export type SyndicationStatus = 'LocalOnly' | 'PendingSyndication' | 'Syndicated';
 export type Audience = 'Local' | 'Bluesky' | 'P2p' | 'Activitypub';
 
+// ─── Identity-First Architecture (v29) ───
+
+/** 5-variant source enum — protocol-level, not per-platform */
+export type Source = 'bytescape' | 'activitypub' | 'bluesky' | 'rss' | 'archive';
+
+/** Content kind for ActivityPub objects */
+export type ApContentKind =
+    | 'Microblog'
+    | 'ForumPost'
+    | 'ForumComment'
+    | 'Photo'
+    | 'Video'
+    | 'Event';
+
+/** Structured content source — replaces per-platform source strings */
+export interface ContentSource {
+    protocol: string;        // 'activitypub' | 'bluesky' | 'rss' | 'bytescape' | 'archive'
+    domain: string;          // 'mastodon.social', 'lemmy.ml'
+    ap_kind: ApContentKind | null;
+    community: string | null; // '!rust@lemmy.ml'
+}
+
+/** A subscription to a person, community, or feed */
+export interface Subscription {
+    id: string;
+    address: string;         // '@user@domain', '!community@domain', URL
+    resolved_url: string;    // actor URL (resolved via WebFinger)
+    protocol: string;        // 'activitypub' | 'bluesky' | 'rss'
+    label: string | null;    // user-chosen display name
+    ap_kind: ApContentKind | null;
+    subscribed_at: number;
+    last_fetched_at: number;
+    last_cursor: string | null;
+    active: boolean;
+}
+
+/** Result of a platform migration operation */
+export interface MigrationResult {
+    posts_imported: number;
+    follows_migrated: number;
+    subscriptions_created: number;
+    identity_linked: boolean;
+    imported_identities: string[];
+}
+
+/** Record of a past platform migration */
+export interface MigrationRecord {
+    platform: string;
+    instance: string;
+    username: string;
+    post_count: number;
+    follow_count: number;
+    imported_at: number;
+    identity_linked: boolean;
+}
+
 export interface SyndicationEvent {
     platform: string;
     uri: string;
@@ -229,6 +287,8 @@ export interface FeedEntry {
     title?: string | null;
     original_url?: string | null;
     syndicated_uri?: string | null;
+    /** Structured content source — domain, ap_kind, community (v29) */
+    content_source?: ContentSource | null;
 }
 
 export interface BytescapeItem {
@@ -280,6 +340,8 @@ export interface BytescapeItem {
     reply_parent_handle?: string;
     // Collaborative editing (C6.1)
     collab_doc_id?: string | null;
+    /** Structured content source — domain, ap_kind, community (v29) */
+    content_source?: ContentSource | null;
 }
 
 export interface VaultItemStats {
