@@ -282,7 +282,7 @@ export interface BytescapeItem {
     collab_doc_id?: string | null;
 }
 
-export interface VaultStats {
+export interface VaultItemStats {
     total: number;
     by_source: Record<string, number>;
     by_type: Record<string, number>;
@@ -457,11 +457,6 @@ export interface GeneratorView {
 }
 
 // === P2P Sync ===
-
-export interface DocTicketInfo {
-    ticket: string;
-    namespace_id: string;
-}
 
 export type SidebarItem = "feed" | "search" | "profile" | "chat" | "social" | "forums" | "import" | "vault" | "settings";
 

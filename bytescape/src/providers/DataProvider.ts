@@ -57,8 +57,8 @@ import type {
   ThreadReply,
   VaultFile,
   VaultFileStats,
+  VaultItemStats,
   VaultMessage,
-  VaultStats,
 } from '../types';
 
 // ════════════════════════════════════════════════════════════════
@@ -537,7 +537,7 @@ export interface DataProvider {
   listVaultSources(): Promise<string[]>;
   vaultListFiles(): Promise<VaultFile[]>;
   vaultGetStats(): Promise<VaultFileStats>;
-  getVaultStats(): Promise<VaultStats>;
+  getVaultStats(): Promise<VaultItemStats>;
   vaultGetFileData(params: VaultFileDataParams): Promise<number[]>;
   vaultGetThumbnail(params: VaultFileDataParams): Promise<number[]>;
   vaultUploadFilesFromPaths(params: VaultUploadFromPathsParams): Promise<VaultFile[]>;

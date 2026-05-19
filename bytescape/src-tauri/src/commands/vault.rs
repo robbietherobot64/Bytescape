@@ -967,20 +967,17 @@ pub async fn list_contacts_unified(
             }
 
             // Followers — fetch via chat_client
-            match state.chat_client.get_followers(&actor_did).await {
-                Ok(members) => {
-                    for m in members {
-                        contacts.entry(m.did.clone()).or_insert_with(|| serde_json::json!({
-                            "did": m.did,
-                            "handle": m.handle.unwrap_or_default(),
-                            "display_name": m.display_name,
-                            "avatar": null,
-                            "source": "bluesky",
-                            "p2p_capable": false,
-                        }));
-                    }
+            if let Ok(members) = state.chat_client.get_followers(&actor_did).await {
+                for m in members {
+                    contacts.entry(m.did.clone()).or_insert_with(|| serde_json::json!({
+                        "did": m.did,
+                        "handle": m.handle.unwrap_or_default(),
+                        "display_name": m.display_name,
+                        "avatar": null,
+                        "source": "bluesky",
+                        "p2p_capable": false,
+                    }));
                 }
-                Err(_) => {} // Silently skip if followers fetch fails
             }
         }
     }

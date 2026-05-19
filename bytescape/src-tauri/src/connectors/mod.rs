@@ -83,7 +83,7 @@ impl Source {
 
     /// Parses a source string back into a Source enum.
     /// Unknown strings default to Manual (locally-created content).
-    pub fn from_str(s: &str) -> Self {
+    pub fn from_name(s: &str) -> Self {
         match s {
             "bluesky" => Source::Bluesky,
             "mastodon" => Source::Mastodon,

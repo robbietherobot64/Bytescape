@@ -252,7 +252,7 @@ pub struct ChatMessagePayload {
 /// - `PING`              → responds `PONG`
 /// - `PROFILE_REQUEST`   → responds with JSON [`PeerProfile`] (legacy)
 /// - `PROFILE_EXCHANGE`  → bidirectional: requester sends their profile,
-///                         responder sends theirs back. Both sides update.
+///   responder sends theirs back. Both sides update.
 #[derive(Clone)]
 pub struct BytescapeProtocol {
     my_profile: PeerProfile,

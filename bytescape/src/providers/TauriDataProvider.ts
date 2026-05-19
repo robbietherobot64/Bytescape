@@ -139,8 +139,8 @@ import type {
   ThreadReply,
   VaultFile,
   VaultFileStats,
+  VaultItemStats,
   VaultMessage,
-  VaultStats,
 } from '../types';
 
 /**
@@ -346,7 +346,7 @@ export class TauriDataProvider implements DataProvider {
     return invoke('vault_get_stats');
   }
 
-  async getVaultStats(): Promise<VaultStats> {
+  async getVaultStats(): Promise<VaultItemStats> {
     return invoke('get_vault_stats');
   }
 
