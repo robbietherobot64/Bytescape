@@ -1,0 +1,15 @@
+.form {
+    margin-top: 8px;
+}
+
+.row {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+}
+
+.error {
+    margin: 6px 0 0;
+    color: var(--accent-red);
+    font-size: 0.78rem;
+}

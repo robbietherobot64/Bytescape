@@ -3,31 +3,34 @@ import { invoke } from "@tauri-apps/api/core";
 import { save } from "@tauri-apps/plugin-dialog";
 import { AuthStatus } from '../types';
 import { ThemePicker } from '../components/ThemePicker';
-import { ConnectedAccounts } from '../components/settings/ConnectedAccounts';
+import { IdentitySection } from '../components/settings/IdentitySection';
+import { SubscriptionList } from '../components/settings/SubscriptionList';
+import { AddSubscription } from '../components/settings/AddSubscription';
+import { WriteAccounts } from '../components/settings/WriteAccounts';
+import { ImportHistory } from '../components/settings/ImportHistory';
+import { MigratePlatform } from '../components/settings/MigratePlatform';
 
 /**
  * PURPOSE
- * - Centralize account, identity, sync, appearance, and data-management
- *   operations in one settings surface.
+ * - Centralize identity, subscriptions, appearance, sync, and data-management
+ *   operations in one settings surface using the identity-first architecture.
  *
  * HOW IT WORKS
- * - Reads linked account state and auth state from engine commands.
- * - Starts OAuth flows (Bluesky/Mastodon) and listens for callback events.
- * - Exposes sync ticket creation/join actions backed by Tauri commands.
- * - Provides destructive and export actions for local vault lifecycle.
+ * - Identity section shows current AP actor and web_did.
+ * - Subscriptions section manages fediverse/RSS subscriptions.
+ * - Write accounts section shows linked accounts with posting credentials.
+ * - Import history shows archived platform identities.
+ * - Migration wizard imports posts and converts follows to subscriptions.
  *
  * RELATED FILES
- * - src/components/ThemePicker.tsx
- * - src/components/settings/ConnectedAccounts.tsx
- * - src/store/index.ts (feed cache store)
- * - src/types/index.ts (AuthStatus, LinkedAccount)
+ * - src/components/settings/IdentitySection.tsx
+ * - src/components/settings/SubscriptionList.tsx
+ * - src/components/settings/AddSubscription.tsx
+ * - src/components/settings/WriteAccounts.tsx
+ * - src/components/settings/ImportHistory.tsx
+ * - src/components/settings/MigratePlatform.tsx
+ * - src/store/subscription.ts
  * - src-tauri/src/lib.rs (settings/auth/sync/export commands + events)
- *
- * CROSS-SYSTEM NOTES
- * - `invoke()` calls bridge UI actions to engine-side account/sync/export logic.
- * - `listen()` wires backend-emitted OAuth events into UI state transitions.
- * - `useFeedCacheStore` invalidation prevents stale cross-screen data after
- *   account disconnect.
  */
 
 interface SettingsScreenProps {
@@ -39,8 +42,7 @@ interface SettingsScreenProps {
 }
 
 /**
- * Settings screen component for identity, connected protocols, sync, theme,
- * export, and account deletion workflows.
+ * Settings screen component — identity-first architecture (v29).
  */
 export function SettingsScreen({ auth, archiveCount, onLogout, onAuthUpdated }: SettingsScreenProps) {
     const [error, setError] = useState("");
@@ -51,6 +53,7 @@ export function SettingsScreen({ auth, archiveCount, onLogout, onAuthUpdated }: 
     const [createdTicket, setCreatedTicket] = useState<string | null>(null);
     const [joinTicket, setJoinTicket] = useState("");
     const [syncStatus, setSyncStatus] = useState("");
+    const [showMigration, setShowMigration] = useState(false);
 
     async function createSyncDoc() {
         setLoadingSync(true);
@@ -151,31 +154,42 @@ export function SettingsScreen({ auth, archiveCount, onLogout, onAuthUpdated }: 
 
             {/* Identity */}
             <div className="card">
-                <h3>🪪 Identity</h3>
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
-                    <div>
-                        <p className="text-muted text-sm" style={{ margin: 0 }}>
-                            Signed in as <strong>{auth?.local_username || auth?.handle}</strong>
-                        </p>
-                        <p className="text-xs text-muted" style={{ opacity: 0.7 }}>
-                            Master Identity: {(auth?.web_did || auth?.did || '').substring(0, 40)}{(auth?.web_did || auth?.did || '').length > 40 ? '...' : ''}
-                            <button
-                                onClick={() => {
-                                    navigator.clipboard.writeText(auth?.web_did || auth?.did || '');
-                                    alert('DID copied to clipboard');
-                                }}
-                                style={{ background: 'none', border: 'none', color: 'var(--accent-purple)', cursor: 'pointer', marginLeft: 8 }}
-                            >
-                                Copy
-                            </button>
-                        </p>
-                    </div>
-                    <button className="btn btn-danger" onClick={onLogout}>
-                        Sign Out
-                    </button>
-                </div>
+                <IdentitySection auth={auth} onLogout={onLogout} />
+            </div>
 
-                <ConnectedAccounts auth={auth} onAuthUpdated={onAuthUpdated} />
+            {/* Subscriptions */}
+            <div className="card" style={{ marginTop: 16 }}>
+                <h3>📡 Subscriptions</h3>
+                <p className="text-muted text-sm" style={{ marginBottom: 4 }}>
+                    Follow people, communities, and feeds across the fediverse.
+                </p>
+                <SubscriptionList />
+                <AddSubscription />
+            </div>
+
+            {/* Linked Write Accounts */}
+            <div className="card" style={{ marginTop: 16 }}>
+                <h3>🔑 Write Accounts</h3>
+                <p className="text-muted text-sm" style={{ marginBottom: 4 }}>
+                    Accounts with posting credentials. Reading works without these.
+                </p>
+                <WriteAccounts onAuthUpdated={onAuthUpdated} />
+            </div>
+
+            {/* Imported History */}
+            <div className="card" style={{ marginTop: 16 }}>
+                <h3>📦 Imported History</h3>
+                <p className="text-muted text-sm" style={{ marginBottom: 4 }}>
+                    Previous platform identities migrated into your vault.
+                </p>
+                {showMigration ? (
+                    <MigratePlatform
+                        onComplete={() => setShowMigration(false)}
+                        onCancel={() => setShowMigration(false)}
+                    />
+                ) : (
+                    <ImportHistory onShowMigration={() => setShowMigration(true)} />
+                )}
             </div>
 
             {/* Appearance / Theme */}
