@@ -1,15 +1,14 @@
 import "./FeedScreen.css";
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { invoke, convertFileSrc } from '@tauri-apps/api/core';
-import { AuthStatus, PublishResult } from '../types';
+import { ApContentKind, AuthStatus, PublishResult } from '../types';
 import { ComposeBox, Attachment, PublishOptions, PostTarget } from '../components/ComposeBox';
-import { platformAbbrev } from '../utils/platform';
 import { FeedRightPanel } from '../components/FeedRightPanel';
 import { FriendsPanel } from '../components/FriendsPanel';
 import { VirtualizedFeedList } from '../components/feed/VirtualizedFeedList';
 import { useUnifiedFeed, FeedTab, FEED_FILTER_ALL, FEED_TAB_LABELS } from '../hooks/useUnifiedFeed';
 import { appDataDir } from '@tauri-apps/api/path';
-import { BsGlobe } from 'react-icons/bs';
+import { BsChevronDown } from 'react-icons/bs';
 
 /**
  * PURPOSE
@@ -77,6 +76,25 @@ const CONTEXT_LABELS: Record<string, string> = {
     groups: 'Group Subscriptions',
 };
 
+/** Content-kind filter chips — primary filter replacing per-platform source dropdown */
+const KIND_CHIPS: { kind: ApContentKind | null; emoji: string; label: string }[] = [
+    { kind: null, emoji: '🌐', label: 'All' },
+    { kind: 'Microblog', emoji: '📝', label: 'Posts' },
+    { kind: 'ForumPost', emoji: '📋', label: 'Forums' },
+    { kind: 'Photo', emoji: '📸', label: 'Photos' },
+    { kind: 'Video', emoji: '🎬', label: 'Videos' },
+    { kind: 'Event', emoji: '📅', label: 'Events' },
+];
+
+/** Source filter chips — secondary filter, collapsed by default */
+const SOURCE_CHIPS: { source: string; emoji: string; label: string }[] = [
+    { source: '', emoji: '🌐', label: 'All Sources' },
+    { source: 'activitypub', emoji: '🌐', label: 'ActivityPub' },
+    { source: 'bluesky', emoji: '🦋', label: 'Bluesky' },
+    { source: 'archive', emoji: '📦', label: 'Archives' },
+    { source: 'rss', emoji: '📡', label: 'RSS' },
+];
+
 interface FeedScreenProps {
     auth: AuthStatus | null;
     activeTab: FeedTab;
@@ -99,6 +117,8 @@ export function FeedScreen({ auth, activeTab, setActiveTab, isImporting, onOpenC
     const [selectedHashtagsFilter, setSelectedHashtagsFilter] = useState<string[]>([]);
     const [hashtagInput, setHashtagInput] = useState('');
     const [archiveSourceFilter, setArchiveSourceFilter] = useState<string>('');
+    const [kindFilter, setKindFilter] = useState<ApContentKind | null>(null);
+    const [sourceChipsOpen, setSourceChipsOpen] = useState(false);
     const [followsDisabled, setFollowsDisabled] = useState(false);
     const [isPosting, setIsPosting] = useState(false);
     const [postStatus, setPostStatus] = useState<string>('');
@@ -138,6 +158,7 @@ export function FeedScreen({ auth, activeTab, setActiveTab, isImporting, onOpenC
         archiveSourceFilter,
         autoRefreshFeeds,
         followsDisabled,
+        kindFilter,
     });
 
     // ═══ Lifecycle Wiring (media dir, hashtag navigation, import refresh) ═══
@@ -272,9 +293,19 @@ export function FeedScreen({ auth, activeTab, setActiveTab, isImporting, onOpenC
 
     // === Filtered + Deduped entries (memoized for virtualizer stability) ===
     const filteredEntries = useMemo(() => {
-        const deduped = feedEntries;
-        if (mediaFilter === 'all') return deduped;
-        return deduped.filter(entry => {
+        let result = feedEntries;
+
+        // Client-side content-kind filter (server-side if backend supports it)
+        if (kindFilter) {
+            result = result.filter(entry => {
+                const cs = entry.content_source;
+                return cs?.ap_kind === kindFilter;
+            });
+        }
+
+        // Media lens filter
+        if (mediaFilter === 'all') return result;
+        return result.filter(entry => {
             const hasImages = entry.media_urls.length > 0 && (!entry.media_kinds || entry.media_kinds.some(k => k === 'image'));
             const hasVideo = hasVideoMedia(entry);
             const textLen = (entry.content || '').length;
@@ -288,7 +319,7 @@ export function FeedScreen({ auth, activeTab, setActiveTab, isImporting, onOpenC
                 default: return true;
             }
         });
-    }, [feedEntries, mediaFilter]);
+    }, [feedEntries, mediaFilter, kindFilter]);
 
     // ═══ Pull-to-Refresh Interaction State Machine ═══
     // === Pull-to-Refresh via Scroll Wheel Overscroll ===
@@ -400,20 +431,43 @@ export function FeedScreen({ auth, activeTab, setActiveTab, isImporting, onOpenC
                         ))}
                     </div>
 
-                    {/* Platform filter — centered in header (no functionality yet, positioning only) */}
-                    <div className="feed-platform-filter">
-                        <BsGlobe size={13} style={{ opacity: 0.6 }} />
-                        <select
-                            className="platform-filter-select"
-                            value={archiveSourceFilter}
-                            onChange={e => setArchiveSourceFilter(e.target.value)}
+                    {/* Content-kind chips — primary filter replacing per-platform source dropdown */}
+                    <div className="feed-kind-chips">
+                        {KIND_CHIPS.map(chip => (
+                            <button
+                                key={chip.label}
+                                className={`kind-chip ${kindFilter === chip.kind ? 'active' : ''}`}
+                                onClick={() => setKindFilter(chip.kind)}
+                                title={chip.label}
+                            >
+                                {chip.emoji} {chip.label}
+                            </button>
+                        ))}
+                        {/* Secondary source filter toggle */}
+                        <button
+                            className={`kind-chip source-toggle ${sourceChipsOpen ? 'active' : ''}`}
+                            onClick={() => setSourceChipsOpen(v => !v)}
+                            title="Filter by source"
                         >
-                            <option value="">All Platforms</option>
-                            {vaultSources.map(s => (
-                                <option key={s} value={s}>{platformAbbrev(s)}</option>
-                            ))}
-                        </select>
+                            <BsChevronDown size={10} style={{ marginRight: 4 }} />
+                            Source
+                        </button>
                     </div>
+
+                    {/* Source chips — secondary filter, collapsed by default */}
+                    {sourceChipsOpen && (
+                        <div className="feed-source-chips">
+                            {SOURCE_CHIPS.map(chip => (
+                                <button
+                                    key={chip.source || 'all'}
+                                    className={`source-chip ${archiveSourceFilter === chip.source ? 'active' : ''}`}
+                                    onClick={() => setArchiveSourceFilter(chip.source)}
+                                >
+                                    {chip.emoji} {chip.label}
+                                </button>
+                            ))}
+                        </div>
+                    )}
 
                     <div className="feed-lens-toggle">
                         {([

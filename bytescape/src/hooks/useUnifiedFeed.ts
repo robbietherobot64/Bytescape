@@ -28,6 +28,7 @@ import type {
   GeneratorView,
   LinkedFeedSource,
   ProfileView,
+  ApContentKind,
 } from '../types';
 import { LIVE_TABS } from '../types';
 import { adaptBlueskyPost, deduplicateFeedEntries } from '../utils/adapters';
@@ -199,12 +200,12 @@ interface UseUnifiedFeedOptions {
   mediaFilter?: FeedMediaFilter;
   selectedFeedUris: string[];
   pageSize?: number;
-  // Legacy compat — kept for FeedScreen but largely unused in new pipeline
   selectedHashtagsFilter?: string[];
   archiveSourceFilter?: string;
   autoRefreshFeeds?: boolean;
-  /** When true, posts from followed users are excluded unless they match an active hashtag filter */
   followsDisabled?: boolean;
+  /** Filter by content kind (v29) */
+  kindFilter?: ApContentKind | null;
 }
 
 interface UseUnifiedFeedReturn {
@@ -248,6 +249,7 @@ export function useUnifiedFeed({
   archiveSourceFilter,
   autoRefreshFeeds = true,
   followsDisabled = false,
+  kindFilter,
 }: UseUnifiedFeedOptions): UseUnifiedFeedReturn {
   const provider = useDataProvider();
   const feedCache = useFeedCacheStore();
@@ -347,6 +349,7 @@ export function useUnifiedFeed({
           vaultOffset: 0,
           sourceFilter: effectiveSourceFilter ?? null,
           mediaFilter: mediaFilter === 'all' ? null : mediaFilter,
+          kindFilter: kindFilter ?? null,
         });
 
         // Keep a client-side fallback media filter in case backend media-filter
@@ -481,7 +484,7 @@ export function useUnifiedFeed({
       default:
         return { items: [], cursor: null, has_more: false };
     }
-  }, [provider, effectiveFeedUris, effectiveSourceFilter, effectiveTags, hasSelectedHashtagChips, mediaFilter, sourceToggles]);
+  }, [provider, effectiveFeedUris, effectiveSourceFilter, effectiveTags, hasSelectedHashtagChips, mediaFilter, sourceToggles, kindFilter]);
 
   // ── Get cached state for active tab ──
   const getCachedState = useCallback(() => {
