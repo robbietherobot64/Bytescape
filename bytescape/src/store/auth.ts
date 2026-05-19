@@ -1,20 +1,9 @@
 import { create } from 'zustand';
-
-/** Identity info for the currently authenticated user. */
-export interface AuthInfo {
-    handle: string;
-    did: string;
-    /** "bluesky" | "local" */
-    source: string;
-    /** Bytescape-local username */
-    local_username?: string | null;
-    /** Whether the identity setup is complete */
-    identity_ready: boolean;
-}
+import { AuthStatus } from '../types';
 
 export interface AuthState {
-    auth: AuthInfo | null;
-    setAuth: (auth: AuthInfo | null) => void;
+    auth: AuthStatus | null;
+    setAuth: (auth: AuthStatus | null) => void;
 }
 
 /** Zustand store for authentication — holds the current user identity (or null when logged out). */

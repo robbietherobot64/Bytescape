@@ -404,8 +404,8 @@ export const PROTOCOLS: ProtocolOption[] = [
     },
 ];
 
-/** @deprecated - use Screen from store/index.ts */
-export type Screen = "login" | "feed" | "import" | "audit" | "archive" | "profile" | "profile-builder" | "profile-browser" | "settings" | "chat" | "friends" | "vault" | "peer-profile";
+/** All routable screen identifiers in the app — used by NavStore and TabItem. */
+export type Screen = "login" | "feed" | "import" | "audit" | "archive" | "profile" | "profile-builder" | "profile-browser" | "settings" | "chat" | "friends" | "vault" | "peer-profile" | "webview" | "profile-view" | "forum" | "group";
 
 /** Information about a Bluesky post */
 export interface BlueskyPost {

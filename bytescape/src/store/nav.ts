@@ -1,9 +1,7 @@
 import { create } from 'zustand';
-import { SidebarItem } from '../types';
-import { FeedTab } from '../hooks/useUnifiedFeed';
+import { SidebarItem, Screen, FeedTab } from '../types';
 
-/** All routable screen identifiers in the app — used by NavStore and TabItem. */
-export type Screen = "login" | "feed" | "import" | "audit" | "archive" | "profile" | "profile-builder" | "profile-browser" | "settings" | "chat" | "friends" | "vault" | "peer-profile" | "webview" | "profile-view" | "forum" | "group";
+export type { Screen, FeedTab };
 
 /** Browser-style tab descriptor */
 export interface TabItem {
