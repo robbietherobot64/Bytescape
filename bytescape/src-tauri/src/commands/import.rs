@@ -1165,7 +1165,7 @@ pub async fn import_mastodon_posts(state: State<'_, AppState>) -> std::result::R
         .unwrap_or_default()
         .as_secs();
 
-    let saved_posts = save_posts("Mastodon Own", db, &imported_posts, false, now, &sync_manager, Some(&media_dir), &known_uris, Source::Mastodon).await;
+    let saved_posts = save_posts("Mastodon Own", db, &imported_posts, false, now, &sync_manager, Some(&media_dir), &known_uris, Source::ActivityPub).await;
 
     println!("Mastodon import: saved {} own posts", saved_posts);
     Ok(saved_posts)

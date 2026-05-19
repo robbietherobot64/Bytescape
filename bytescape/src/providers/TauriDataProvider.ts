@@ -146,6 +146,8 @@ import type {
   BskyDmResult,
   ArchiveMessageImportResult,
   WillowMigrationResult,
+  Subscription,
+  MigrationResult,
 } from '../types';
 
 /**
@@ -699,8 +701,51 @@ export class TauriDataProvider implements DataProvider {
     try {
       return await invoke('relay_sync_status');
     } catch {
-      // Backend command doesn't exist yet — gracefully degrade
       return { status: 'offline', lastSync: null, error: 'Relay not configured' };
     }
+  }
+
+  // ═══ Subscriptions & Migration (v29) ════════════════════════════
+
+  async addSubscription(address: string, label?: string | null): Promise<Subscription> {
+    try {
+      return await invoke<Subscription>('add_subscription', { address, label });
+    } catch (e) {
+      throw new Error(`add_subscription not yet available: ${e}`);
+    }
+  }
+
+  async removeSubscription(id: string): Promise<void> {
+    try {
+      return await invoke('remove_subscription', { id });
+    } catch (e) {
+      throw new Error(`remove_subscription not yet available: ${e}`);
+    }
+  }
+
+  async listSubscriptions(): Promise<Subscription[]> {
+    try {
+      return await invoke<Subscription[]>('list_subscriptions');
+    } catch (e) {
+      throw new Error(`list_subscriptions not yet available: ${e}`);
+    }
+  }
+
+  async refreshSubscription(id: string): Promise<Subscription> {
+    try {
+      return await invoke<Subscription>('refresh_subscription', { id });
+    } catch (e) {
+      throw new Error(`refresh_subscription not yet available: ${e}`);
+    }
+  }
+
+  async migrateFromPlatform(platform: string, instance: string, authToken?: string | null): Promise<MigrationResult> {
+    try {
+      return await invoke<MigrationResult>('migrate_from_platform', { platform, instance, authToken });
+    } catch (e) {
+      throw new Error(`migrate_from_platform not yet available: ${e}`);
+    }
+  }
+}
   }
 }

@@ -41,6 +41,7 @@ import type { SyncProvider } from './interfaces/SyncProvider';
 import type { CollabProvider } from './interfaces/CollabProvider';
 import type { WidgetProvider } from './interfaces/WidgetProvider';
 import type { RelayProvider } from './interfaces/RelayProvider';
+import type { SubscriptionProvider } from './interfaces/SubscriptionProvider';
 
 export interface DataProvider extends
   FeedProvider,
@@ -58,7 +59,8 @@ export interface DataProvider extends
   SyncProvider,
   CollabProvider,
   WidgetProvider,
-  RelayProvider {}
+  RelayProvider,
+  SubscriptionProvider {}
 
 // Re-export all parameter types from sub-interfaces for backward compatibility
 export type {
