@@ -48,10 +48,25 @@ Read [../instructions/agent-guardrails.instructions.md](../instructions/agent-gu
 - Check `git log` on shared files before editing.
 - Verify build (cargo check + tsc + tests) before every commit.
 
-## 🎯 Current Assignment (2026-03-15) — USER FEEDBACK v3
+## 🎯 Current Assignment (2026-05-18) — Sprint v29: Identity-First Architecture
 
-Read your full kickoff prompt: [prompts/frontend-b10-b11-sprint.md](prompts/frontend-b10-b11-sprint.md)
+Read your full kickoff prompt: [prompts/frontend-sprint-v29-identity-first.md](prompts/frontend-sprint-v29-identity-first.md)
+Read the architecture doc: [docs/tech_spec/identity-first-architecture.md](../../docs/tech_spec/identity-first-architecture.md)
 Read the user's latest feedback: [prompts/user-feedback](prompts/user-feedback)
+
+**Sprint v29 tasks:**
+- Add ContentSource, ApContentKind, Subscription, MigrationResult types
+- Add SubscriptionProvider interface + TauriDataProvider implementations
+- Replace per-platform source dropdown → content-kind filter chips
+- Rewrite Settings: Identity + Subscriptions + Write Accounts + Imported History
+- Community badge + ap_kind display on feed cards
+- Subscription Zustand store
+- Platform utility updates for new 5-variant Source enum
+- SourceBadge updates
+
+**Note: The Content agent has been decommissioned.** You now also own:
+- All UI components and screens (previous Track C scope)
+- Theme/presentation concerns that were previously split
 
 ## Prime Directive
 
@@ -100,7 +115,7 @@ Frontend calls Rust via `invoke()` from `@tauri-apps/api/core`. Events use `list
 ### Existing Components
 | Component | Purpose |
 |-----------|---------|
-| `ComposeBox.tsx` | Post composition (text + attachments + target selector) — **Track C owns this** |
+| `ComposeBox.tsx` | Post composition (text + attachments + target selector) — **You own this now** |
 | `FeedEntryCard.tsx` | Renders a single feed item |
 | `BlobImage.tsx` | Resolves blob hashes to image URLs |
 | `VideoPlayer.tsx` | HLS + blob video playback |
@@ -150,7 +165,7 @@ export type SyndicationStatus = 'LocalOnly' | 'PendingSyndication' | 'Syndicated
 export type Audience = 'Local' | 'Bluesky' | 'P2p' | 'Activitypub';
 ```
 
-When Track A adds new `Source` variants (`ActivityPub`, `Threads`, `Rss`) or Track C adds new content types, you may need to update type definitions. Always check `types/index.ts` before creating new interfaces.
+When the Backend agent adds new `Source` variants or content types, you may need to update type definitions. Always check `types/index.ts` before creating new interfaces.
 
 ### Invoking Backend Commands
 ```typescript
@@ -228,17 +243,15 @@ Work these in order. Each item has a unique ID for tracking.
 
 ## Cross-Track Dependencies
 
-### Items you're BLOCKED on (wait for Track A):
-- B2.6 needs A1.1 (AP Actor)
-- B8.5 needs A1.2 (AP posting)
-- B9.1 needs A2.2 (Conversation Containers)
-- B9.2 needs AP firehose
-- B9.3 needs A1.1 + hosting
+### Items you're BLOCKED on (wait for Backend agent):
+- Source enum consolidation (B29-1) must be committed before updating Source types
+- Subscription commands must be registered before building subscription UI
+- `kind_filter` parameter on `get_timeline_unified` for content-kind server-side filtering
 
-### Items where you need to coordinate with other tracks:
-- B4.1 & B8.1 modify Rust types (`BytescapeItem`, `BytescapeType`) — either add them yourself or ask Track A.
-- B1.3 and B8.3 affect how `FeedEntryCard` renders — don't break Track C's `ComposeBox` integration.
-- When you add `Event` to `BytescapeType`, update BOTH `models/mod.rs` AND `types/index.ts`.
+### Items where you coordinate with Backend agent:
+- Type definitions in `types/index.ts` — must mirror Rust structs exactly
+- DataProvider methods — must match Tauri command names (camelCase ↔ snake_case)
+- When you add `Event` to `BytescapeType`, update BOTH `models/mod.rs` AND `types/index.ts`
 
 ## Rust Backend Boundary
 
@@ -277,8 +290,7 @@ Test with `@testing-library/react` and `vitest`. Test setup in `src/setupTests.t
 - Do NOT leave `TODO` comments. Implement it.
 - Do NOT remove existing code unless explicitly required.
 - Do NOT hallucinate npm imports. Check `package.json` first.
-- Do NOT modify `ComposeBox.tsx` — that belongs to Track C.
-- Do NOT modify connector Rust files (`connectors/*.rs`) — that belongs to Track A.
+- Do NOT modify connector Rust files (`connectors/*.rs`) — that belongs to Backend agent.
 - Do NOT break the GeoCities aesthetic. All new UI must use CSS custom properties and `Win98Box`.
 - Cast inline styles as `React.CSSProperties` to avoid TypeScript csstype errors.
 - If you see the same error twice, stop, re-read docs, try a radically different approach.

@@ -142,7 +142,13 @@ After thorough analysis of the codebase, the decision is to restructure Bytescap
 | Agent | Prompt | Focus |
 |-------|--------|-------|
 | **Backend** | `backend-sprint-v29-identity-first.md` | Source enum 11→5, unified AP reader, local AP server, alsoKnownAs, subscription model, P2P AP delivery, migration import |
-| **Content** | `content-sprint-v29-identity-first.md` | New TypeScript types (ContentSource, Subscription, MigrationResult), subscription DataProvider, content-kind filter chips, settings UI rewrite, subscription store |
+| **Frontend** | `frontend-sprint-v29-identity-first.md` | TypeScript types (ContentSource, Subscription, MigrationResult), subscription DataProvider + store, content-kind filter chips, settings UI rewrite, community badges, SourceBadge updates |
+
+4. Content agent decommissioned (2026-05-18):
+   - All Content-track tasks completed or merged into Backend (types/IPC/DataProvider) and Frontend (UI/screens/components/stores)
+   - `agent/agents/Content.agent.md` removed
+   - `content-sprint-v28-audit-stabilization.md` and `content-sprint-v29-identity-first.md` archived
+   - DataProvider split into 15 sub-interfaces, `Promise<unknown>` types fixed, `ImportProgress` store fixed, `MockDataProvider` created
 
 4. Updated ROADMAP.md:
    - Moved v28 items to "Done (2026-05-18 Sprint v28 Complete)"
@@ -155,7 +161,7 @@ After thorough analysis of the codebase, the decision is to restructure Bytescap
 
 ### Active prompt set
 - `agent/prompts/backend-sprint-v29-identity-first.md`
-- `agent/prompts/content-sprint-v29-identity-first.md`
+- `agent/prompts/frontend-sprint-v29-identity-first.md`
 
 ### Execution gates
 - v29 complete → Source enum has 5 variants ✅ → unified AP reader live ✅ → local AP actor server running ✅ → subscription model functional ✅ → content-kind filters in feed ✅ → v30 (CSS/Component decomposition) ✅ → feature sprints resume.
