@@ -31,13 +31,36 @@ The phase breakdown below is still useful as the long-form backlog and architect
 - [x] Sprint v29 frontend: SubscriptionsScreen, subscription store, content-kind filter chips, Settings section rewrite (IdentitySection, SubscriptionList, AddSubscription, MigratePlatform).
 - [x] OAuth restore timeout (10s) prevents indefinite network hangs during session restore.
 
-### Sprint v30 (Queued) — CSS + Component Decomposition 🧹
-- [ ] Complete `App.css` → CSS modules migration (deferred from v28)
-- [ ] Complete `ChatScreen.tsx`, `SettingsScreen.tsx`, `FeedEntryCard.tsx` decomposition (deferred from v28)
-- [ ] Complete `import.rs` → submodule decomposition (deferred from v28)
+### In Progress — Sprint v30: Stabilization & Debt Paydown 🔄
 
-### Next Feature Priorities (Post v29 Identity Architecture)
-- [ ] **Execution gate:** v29 identity-first architecture landed + `SEC-8/9/10/12` (still open) closed → then begin feature sprints.
+**Context:** v29 landed the identity-first architecture but introduced measurable performance regression (cumulative Argon2 cost on startup, AP server starts unconditionally, dead legacy commands still registered) and left a critical loading-screen bug that required 6 commits to fix. v30 pays down this debt before any new feature work.
+
+**Priority 1: Performance & Security**
+- [ ] **B30-1: Remove live Mastodon/Threadiverse commands** — `lib.rs` still registers `mastodon_get_timeline`, `fetch_lemmy_feed`, etc. Remove them. Keep auth/session commands for migration flow.
+- [ ] **B30-2: Amortize key derivation** — Cache Argon2-derived key per `check_auth_status` invocation instead of re-deriving on every `load_encrypted()` call. Cuts startup crypto cost by ~50%.
+- [ ] **B30-3: Gate AP server on identity** — Don't start the axum AP server for users with no identity (fresh installs, Bluesky-only users).
+- [ ] **B30-4: Close SEC-8/9/10/12** — Four open security findings from the May 17 audit.
+- [ ] **F30-1: useRef guard for initApp** — Prevent React StrictMode from double-invoking `initApp()` in development, halving IPC calls.
+- [ ] **B30-5: Fix commands/mastodon.rs imports** — Remove re-exports papering over archived connector paths.
+- [ ] **B30-6: Replace eprintln! diagnostics** with `tracing::info!/debug!` (verbose startup noise cleanup).
+
+**Priority 2: Frontend Cleanup**
+- [ ] **F30-2: Remove frontend callers of dead commands** — Search and remove `invoke()` calls to commands being deleted in B30-1.
+- [ ] **F30-3: Clean diagnostic console.log spam** — Remove `[checkAuth]`, `[loadArchiveStats]` logs from the loading-screen bugfix.
+- [ ] **F30-4: Optional StrictMode removal** — If F30-1 guard is insufficient, remove `<React.StrictMode>` from `main.tsx`.
+
+**Priority 3: Deferred from v28 (If Time Allows)**
+- [ ] Complete `App.css` → CSS modules migration
+- [ ] `ChatScreen.tsx`, `SettingsScreen.tsx` decomposition
+- [ ] `import.rs` → submodule decomposition
+
+### Sprint v31 (Queued) — Feature Work
+- [ ] **Execution gate:** v30 stabilization landed + security items closed → then begin.
+- [ ] **Threadiverse integration** — Subscribe to `!community@instance`, AP reader fetches outbox, ForumPost content kind.
+- [ ] **Events integration** — Create/follow/RSVP event flows, fediverse event semantics.
+- [ ] **Classifieds integration** — Federated/local classifieds browsing and posting.
+
+### Next Feature Priorities (Post v30 Stabilization)
 - [ ] **Priority 1: Threadiverse integration** — Now simplified: user subscribes to `!community@instance`, AP reader fetches outbox, content appears with ForumPost kind. No separate account needed.
 - [ ] **Priority 2: Events integration** — add create/follow/RSVP event flows using fediverse event semantics, with calendar/feed visibility.
 - [ ] **Priority 3: Classifieds integration** — add federated/local classifieds browsing and posting (flohmarkt-style adapter path plus local marketplace UX).
