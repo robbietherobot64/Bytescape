@@ -467,7 +467,7 @@ export const PROTOCOLS: ProtocolOption[] = [
 ];
 
 /** All routable screen identifiers in the app — used by NavStore and TabItem. */
-export type Screen = "login" | "feed" | "import" | "audit" | "archive" | "profile" | "profile-builder" | "profile-browser" | "settings" | "chat" | "friends" | "vault" | "peer-profile" | "webview" | "profile-view" | "forum" | "group";
+export type Screen = "login" | "feed" | "import" | "audit" | "archive" | "profile" | "profile-builder" | "profile-browser" | "settings" | "chat" | "friends" | "vault" | "peer-profile" | "webview" | "profile-view" | "forum" | "group" | "subscriptions";
 
 /** Information about a Bluesky post */
 export interface BlueskyPost {

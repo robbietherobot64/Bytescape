@@ -381,7 +381,7 @@ function FeedEntryCardInner({ entry, resolveMediaPath, mediaDir, onEntryUpdated,
                         authorName.charAt(0).toUpperCase()
                     )}
                 </div>
-                <div className="author-info">
+                    <div className="author-info">
                     <div
                         className="author-name"
                         onClick={() => {
@@ -394,7 +394,27 @@ function FeedEntryCardInner({ entry, resolveMediaPath, mediaDir, onEntryUpdated,
                     >
                         {authorName}
                     </div>
-                    {entry.community_name && ['lemmy', 'mbin', 'piefed'].includes(entry.source?.toLowerCase() || '') && (
+                    {entry.content_source?.community && (
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 4 }}>
+                            <div
+                                className="community-badge"
+                                style={{
+                                    display: 'inline-flex',
+                                    alignItems: 'center',
+                                    fontSize: '0.75rem',
+                                    color: 'var(--text-secondary)',
+                                    backgroundColor: 'var(--bg-tertiary)',
+                                    padding: '2px 8px',
+                                    borderRadius: '12px',
+                                    border: '1px solid var(--border-color)',
+                                }}
+                                title={`Community: ${entry.content_source.community}`}
+                            >
+                                {entry.content_source.ap_kind === 'ForumPost' ? '📋' : entry.content_source.ap_kind === 'ForumComment' ? '💬' : '🌐'} {entry.content_source.community}
+                            </div>
+                        </div>
+                    )}
+                    {entry.community_name && !entry.content_source?.community && ['lemmy', 'mbin', 'piefed'].includes(entry.source?.toLowerCase() || '') && (
                         <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 4 }}>
                             <div 
                                 className="community-badge" 
@@ -430,7 +450,18 @@ function FeedEntryCardInner({ entry, resolveMediaPath, mediaDir, onEntryUpdated,
                             </button>
                         </div>
                     )}
-                    <div className="post-time">{formatTimestamp(entry.timestamp)}</div>
+                    <div className="post-time">
+                        {entry.content_source?.protocol === 'activitypub' && entry.content_source?.ap_kind && entry.content_source.ap_kind !== 'Microblog' && (
+                            <span style={{ marginRight: 6 }} title={entry.content_source.ap_kind}>
+                                {entry.content_source.ap_kind === 'ForumPost' ? '📋' :
+                                 entry.content_source.ap_kind === 'ForumComment' ? '💬' :
+                                 entry.content_source.ap_kind === 'Photo' ? '📸' :
+                                 entry.content_source.ap_kind === 'Video' ? '🎬' :
+                                 entry.content_source.ap_kind === 'Event' ? '📅' : ''}
+                            </span>
+                        )}
+                        {formatTimestamp(entry.timestamp)}
+                    </div>
                 </div>
                 {!isQuote && (
                     <div className="header-actions">

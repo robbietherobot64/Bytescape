@@ -101,6 +101,7 @@ import { ProfileBrowserScreen } from "./screens/ProfileBrowserScreen";
 import { WebViewScreen } from "./screens/WebViewScreen";
 import { ForumScreen } from "./screens/ForumScreen";
 import { GroupScreen } from "./screens/GroupScreen";
+import { SubscriptionsScreen } from "./screens/SubscriptionsScreen";
 import { CreateGroupModal } from "./components/CreateGroupModal";
 import { IdentitySetupModal } from "./components/IdentitySetupModal";
 import { RecoverySetupModal } from "./components/RecoverySetupModal";
@@ -595,6 +596,7 @@ function App() {
       feed: { screen: 'feed', label: 'Feed' },
       search: { screen: 'feed', label: 'Feed' },
       forums: { screen: 'forum', label: 'Forums' },
+      subscriptions: { screen: 'subscriptions', label: 'Subscriptions' },
       import: { screen: 'import', label: 'Import' },
       profile: { screen: 'profile', label: 'Profile' },
       chat: { screen: 'chat', label: 'Chat' },
@@ -643,6 +645,7 @@ function App() {
     'profile-view': 'suspend',
     forum: 'suspend',
     group: 'suspend',
+    subscriptions: 'suspend',
   };
 
   /** Screens that need full-bleed layout (no padding, flex column, overflow hidden) */
@@ -852,6 +855,15 @@ function App() {
             onLogout={handleLogout}
             onClearVault={() => setArchiveCount(0)}
             onAuthUpdated={(updatedAuth) => setAuth(updatedAuth)}
+          />
+        );
+      case 'subscriptions':
+        return (
+          <SubscriptionsScreen
+            onNavigateSettings={() => {
+              openTab('settings', 'Settings');
+              setActiveSidebar('settings');
+            }}
           />
         );
       default:

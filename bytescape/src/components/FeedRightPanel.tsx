@@ -213,7 +213,9 @@ export function FeedRightPanel({
             {/* ═══ SUBSCRIPTIONS QUICK VIEW ═══════════════════════════════ */}
             <SubscriptionQuickView />
 
-            {/* ═══ FOLLOWING ══════════════════════════════════════════ */}
+            <div className="right-panel-body sidebar-list">
+
+                {/* ═══ FOLLOWING ══════════════════════════════════════════ */}
                 {activeTab === 'following' && (
                     <FollowingSection followingList={followingList} />
                 )}
