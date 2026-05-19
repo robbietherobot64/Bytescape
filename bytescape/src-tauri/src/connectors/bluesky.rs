@@ -2120,7 +2120,7 @@ pub async fn import_bluesky_follows_as_contacts(
             node_id: None,
             last_polled_at: now,
         };
-        if let Ok(_) = db.save_contact(&contact).await {
+        if db.save_contact(&contact).await.is_ok() {
             count += 1;
         }
     }

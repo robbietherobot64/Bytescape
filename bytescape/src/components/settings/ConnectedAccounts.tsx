@@ -23,7 +23,6 @@ const PLATFORMS: { id: Platform; emoji: string; label: string }[] = [
 ];
 
 const PROTOCOL_PLATFORMS: Platform[] = ['mastodon', 'pixelfed', 'peertube'];
-const THREADIVERSE_PLATFORMS: Platform[] = ['lemmy', 'mbin', 'piefed'];
 
 /**
  * Connected Accounts section — lists linked accounts, disconnect, and connect new accounts.

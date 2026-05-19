@@ -1161,7 +1161,7 @@ fn parse_posts_json(contents: &str, file_name: &str) -> Vec<FacebookPost> {
 fn store_media_data(
     data: &[u8],
     file_name: &str,
-    media_dir: &PathBuf,
+    media_dir: &std::path::Path,
     sync_manager: &Option<Arc<SyncManager>>,
     rt_handle: &Option<tokio::runtime::Handle>,
 ) -> Option<String> {

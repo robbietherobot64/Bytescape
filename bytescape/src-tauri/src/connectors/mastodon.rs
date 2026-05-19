@@ -969,9 +969,9 @@ pub fn normalize_instance(instance: &str) -> String {
     let trimmed = instance.trim().trim_end_matches('/');
     if trimmed.starts_with("https://") {
         trimmed.to_string()
-    } else if trimmed.starts_with("http://") {
+    } else if let Some(rest) = trimmed.strip_prefix("http://") {
         // Upgrade http to https — never send auth tokens in plaintext
-        format!("https://{}", &trimmed["http://".len()..])
+        format!("https://{}", rest)
     } else {
         format!("https://{}", trimmed)
     }

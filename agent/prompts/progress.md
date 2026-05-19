@@ -3,6 +3,40 @@
 > This document is a running log of work completed by all agents. Updated after each commit. PM reviews this for status tracking.
 
 ---
+## 🏗️ Systems — Sprint v28: Post-Audit Architecture Plans (2026-05-18)
+
+**Trigger:** Active `systems-sprint-v28-audit-stabilization.md` execution.
+
+### Systems actions completed
+
+1. Created cross-store consistency contract:
+   - `docs/tech_spec/cross-store-consistency.md`
+   - Documents dual-storage model (redb ↔ Iroh), 3 failure modes (orphan blob, broken reference, dangling hash)
+   - Defines `BLOB_REFERENCE_VERIFY` audit table schema and `verify_blob_integrity` Tauri command API contract
+   - Delegates implementation to Backend (Track A)
+
+2. Created redb secondary index schema design:
+   - `docs/tech_spec/redb-secondary-indexes.md`
+   - Defines `ITEMS_BY_SOURCE_TABLE` and `ITEMS_BY_DATE_TABLE` composite key schemas
+   - Documents write pattern (transactional across 3 tables), query patterns, backfill migration
+   - Delegates implementation to Backend (Track A)
+
+3. Created import.rs decomposition plan:
+   - `docs/tech_spec/import-decomposition-plan.md`
+   - Maps all 21 Tauri commands across 3,530 lines to 5 submodules
+   - Defines module structure, import graph, barrel re-export pattern, migration sequence
+   - Delegates implementation to Backend (Track A)
+
+4. Created App.css CSS module migration plan:
+   - `docs/tech_spec/css-module-migration-plan.md`
+   - Phase 1 (v28): extract global.css, variables.css, layout.css
+   - Phase 2 (v29): per-component CSS modules in priority order
+   - Delegates implementation to Frontend (Track B)
+
+### Commit
+- `2f0a073` — `docs(systems): v28 architecture plans for post-audit stabilization`
+
+---
 ## 📋 PM — Sprint v28 Initialization: Post-Audit Code Stabilization (2026-05-18)
 
 **Trigger:** user requested a full code and architectural audit, then asked for sprint prompts to address findings across all four agents in parallel.

@@ -331,9 +331,9 @@ impl SyncManager {
         if file.kind != VaultFileKind::Image {
             return Ok(None);
         }
-        if file.thumbnail_hash.is_some() {
+        if let Some(ref h_str) = file.thumbnail_hash {
             // Already has a thumbnail
-            let h: Hash = file.thumbnail_hash.as_ref().unwrap().parse()
+            let h: Hash = h_str.parse()
                 .map_err(|e| format!("invalid thumbnail hash: {}", e))?;
             return Ok(Some(h));
         }

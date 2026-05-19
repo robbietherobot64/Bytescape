@@ -1448,8 +1448,8 @@ async fn resolve_ap_profile(
     // Fallback: WebFinger + fetch actor document
     let acct = if handle.starts_with("acct:") {
         handle.to_string()
-    } else if handle.starts_with('@') {
-        format!("acct:{}", &handle[1..])
+    } else if let Some(rest) = handle.strip_prefix('@') {
+        format!("acct:{}", rest)
     } else {
         format!("acct:{}", handle)
     };
