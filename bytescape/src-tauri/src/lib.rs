@@ -698,6 +698,7 @@ pub fn run() {
             commands::threadiverse::fetch_forums_feed,
         ])
         .setup(|app| {
+            eprintln!("[lib.rs setup] START");
             // Initialize application state
             let app_handle = app.handle().clone();
 
@@ -1251,6 +1252,7 @@ pub fn run() {
                 let _ = std::fs::write(&marker_path, format!("{}", chrono::Utc::now().timestamp()));
             });
 
+            eprintln!("[lib.rs setup] COMPLETE");
             Ok(())
         })
         .run(tauri::generate_context!())

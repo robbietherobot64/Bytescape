@@ -54,11 +54,14 @@ pub struct DocTicketInfo {
 /// Stores endpoint, sync manager, and router in `AppState`.
 #[tauri::command]
 pub async fn setup_iroh_node(state: State<'_, AppState>) -> std::result::Result<String, String> {
+    eprintln!("[setup_iroh_node] START");
     let mut endpoint_guard = state.endpoint.lock().await;
     if endpoint_guard.is_some() {
+        eprintln!("[setup_iroh_node] Endpoint already exists, returning early");
         return Ok(endpoint_guard.as_ref().unwrap().secret_key().public().to_string());
     }
 
+    eprintln!("[setup_iroh_node] Loading Iroh secret from keychain...");
     let secret_key = match state.keychain.load_iroh_secret() {
         Ok(Some(key)) => key,
         Ok(None) => {
@@ -69,6 +72,7 @@ pub async fn setup_iroh_node(state: State<'_, AppState>) -> std::result::Result<
         },
         Err(e) => return Err(BytescapeError::KeychainLoad(e.to_string()).to_string()),
     };
+    eprintln!("[setup_iroh_node] Iroh secret loaded, binding endpoint...");
 
     let endpoint = Endpoint::builder()
         .secret_key(secret_key.clone())
@@ -76,6 +80,7 @@ pub async fn setup_iroh_node(state: State<'_, AppState>) -> std::result::Result<
         .bind()
         .await
         .map_err(|e| BytescapeError::P2PNetwork(e.to_string()))?;
+    eprintln!("[setup_iroh_node] Endpoint bound, node_id={}", endpoint.secret_key().public());
 
     let node_id = endpoint.secret_key().public();
     *endpoint_guard = Some(endpoint.clone());
@@ -141,6 +146,7 @@ pub async fn setup_iroh_node(state: State<'_, AppState>) -> std::result::Result<
     *state.sync_manager.lock().await = Some(sync_manager);
     *state.router.lock().await = Some(router);
 
+    eprintln!("[setup_iroh_node] COMPLETE");
     Ok(node_id.to_string())
 }
 

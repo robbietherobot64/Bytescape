@@ -305,6 +305,7 @@ impl EncryptedKeychain {
         use chacha20poly1305::{ChaCha20Poly1305, KeyInit, Nonce};
         use chacha20poly1305::aead::Aead;
         
+        eprintln!("[load_encrypted] START");
         // Read file
         let content = match fs::read_to_string(&self.file_path) {
             Ok(c) => c,
@@ -332,7 +333,9 @@ impl EncryptedKeychain {
         let ciphertext = &encrypted_data[SALT_LEN + NONCE_LEN..];
         
         // Derive key
+        eprintln!("[load_encrypted] Deriving key (Argon2)...");
         let key_bytes = self.derive_key(salt)?;
+        eprintln!("[load_encrypted] Key derived OK");
         let cipher = ChaCha20Poly1305::new_from_slice(&key_bytes)
             .map_err(|e| BytescapeError::KeychainLoad(format!("Invalid key: {}", e)))?;
         
@@ -344,6 +347,7 @@ impl EncryptedKeychain {
         // Parse JSON
         let data: AuthData = serde_json::from_slice(&plaintext)
             .map_err(|e| BytescapeError::KeychainLoad(format!("JSON parse failed: {}", e)))?;
+        eprintln!("[load_encrypted] Decrypted OK, did={:?}, web_did={:?}", data.did, data.web_did);
         
         Ok(Some(data))
     }
@@ -926,18 +930,23 @@ impl EncryptedKeychain {
 
     /// Load session
     pub fn load_session(&self) -> Result<Option<(String, String)>, BytescapeError> {
+        eprintln!("[load_session] START");
         let mut cache = self.cache.lock()
             .map_err(|e| BytescapeError::Keychain(format!("Lock poisoned: {}", e)))?;
+        eprintln!("[load_session] Lock acquired, cache has data: {}", cache.is_some());
         
         // Check cache first
         if let Some(ref data) = *cache {
             if let (Some(ref did), Some(ref handle)) = (&data.did, &data.handle) {
+                eprintln!("[load_session] Cache hit, did={}", did);
                 return Ok(Some((did.clone(), handle.clone())));
             }
         }
         
         // Load from disk
+        eprintln!("[load_session] Cache miss, loading from disk...");
         if let Some(data) = self.load_encrypted()? {
+            eprintln!("[load_session] Disk load OK, did={:?}, handle={:?}", data.did, data.handle);
             let result = if let (Some(ref did), Some(ref handle)) = (&data.did, &data.handle) {
                 Some((did.clone(), handle.clone()))
             } else {
@@ -947,6 +956,7 @@ impl EncryptedKeychain {
             return Ok(result);
         }
         
+        eprintln!("[load_session] No data on disk");
         Ok(None)
     }
 
