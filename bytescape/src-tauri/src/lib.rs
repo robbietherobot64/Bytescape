@@ -778,6 +778,21 @@ pub fn run() {
                 }
             });
 
+            // Background: backfill secondary indexes on first run after migration
+            let _index_backfill_handle = app.handle().clone();
+            let index_db = db_manager.clone();
+            tauri::async_runtime::spawn(async move {
+                tokio::time::sleep(std::time::Duration::from_secs(3)).await;
+                let db_guard = index_db.read().await;
+                if let Some(ref db) = *db_guard {
+                    match db.backfill_secondary_indexes().await {
+                        Ok(0) => {} // Already migrated
+                        Ok(n) => println!("Startup: backfilled {} items into secondary indexes", n),
+                        Err(e) => eprintln!("Startup: secondary index backfill failed (non-fatal): {}", e),
+                    }
+                }
+            });
+
             // Initialize auth manager
             let auth_manager = AuthManager::new();
 

@@ -60,7 +60,8 @@ static HLS_CONVERSION_SEMAPHORE: std::sync::LazyLock<tokio::sync::Semaphore> =
 
 /// In-flight blob cache exports keyed by normalized hash.
 /// Concurrent requests for the same blob await the leader's export result.
-static IN_FLIGHT_BLOB_EXPORTS: std::sync::LazyLock<tokio::sync::Mutex<std::collections::HashMap<String, tokio::sync::watch::Sender<Option<Result<String, String>>>>>> =
+type BlobExportWatcher = tokio::sync::watch::Sender<Option<Result<String, String>>>;
+static IN_FLIGHT_BLOB_EXPORTS: std::sync::LazyLock<tokio::sync::Mutex<std::collections::HashMap<String, BlobExportWatcher>>> =
     std::sync::LazyLock::new(|| tokio::sync::Mutex::new(std::collections::HashMap::new()));
 
 /// Timestamps of successful cache exports within the recent diagnostics window.

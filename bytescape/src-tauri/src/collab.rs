@@ -53,7 +53,7 @@ impl DbManager {
 
     /// Create a new empty Yjs document and persist it.
     /// Returns the document ID and initial state vector.
-    pub fn create_collab_doc(
+    pub async fn create_collab_doc(
         &self,
         item_id: Option<String>,
         title: Option<String>,
@@ -85,7 +85,7 @@ impl DbManager {
         let json = serde_json::to_string(&record).map_err(|e| e.to_string())?;
 
         // Persist to redb
-        let db = self.db.blocking_read();
+        let db = self.db.write().await;
         let write_txn = db.begin_write().map_err(|e| e.to_string())?;
         {
             let mut table = write_txn
@@ -102,13 +102,13 @@ impl DbManager {
 
     /// Apply a Yjs update (binary, base64-encoded) to an existing document.
     /// Merges the update into the persisted state and returns the new state vector.
-    pub fn apply_collab_update(
+    pub async fn apply_collab_update(
         &self,
         doc_id: &str,
         update_b64: &str,
     ) -> Result<String, String> {
         // Load existing record
-        let mut record = self.get_collab_record(doc_id)?;
+        let mut record = self.get_collab_record(doc_id).await?;
 
         // Decode existing state
         let existing_state = base64::engine::general_purpose::STANDARD
@@ -155,7 +155,7 @@ impl DbManager {
 
         // Persist
         let json = serde_json::to_string(&record).map_err(|e| e.to_string())?;
-        let db = self.db.blocking_read();
+        let db = self.db.write().await;
         let write_txn = db.begin_write().map_err(|e| e.to_string())?;
         {
             let mut table = write_txn
@@ -172,11 +172,11 @@ impl DbManager {
 
     /// Get the full Yjs state for a document (base64-encoded).
     /// Returns (state_b64, state_vector_b64, metadata).
-    pub fn get_collab_state(
+    pub async fn get_collab_state(
         &self,
         doc_id: &str,
     ) -> Result<(String, String, CollabDocMeta), String> {
-        let record = self.get_collab_record(doc_id)?;
+        let record = self.get_collab_record(doc_id).await?;
 
         // Decode state to compute state vector
         let state_bytes = base64::engine::general_purpose::STANDARD
@@ -206,19 +206,19 @@ impl DbManager {
     /// Snapshot content into the linked BytescapeItem.
     /// Accepts the rendered content from the frontend (since Tiptap uses
     /// Y.XmlFragment which cannot be trivially read as plain text in Rust).
-    pub fn snapshot_collab_to_item(
+    pub async fn snapshot_collab_to_item(
         &self,
         doc_id: &str,
         content: &str,
     ) -> Result<String, String> {
-        let record = self.get_collab_record(doc_id)?;
+        let record = self.get_collab_record(doc_id).await?;
 
         let item_id = record.meta.item_id.as_ref()
             .ok_or_else(|| "Document has no linked item_id".to_string())?
             .clone();
 
-        // Read the linked BytescapeItem directly (blocking, no async)
-        let db = self.db.blocking_read();
+        // Read the linked BytescapeItem directly
+        let db = self.db.read().await;
         let read_txn = db.begin_read().map_err(|e| e.to_string())?;
         let table = read_txn.open_table(ITEMS_TABLE).map_err(|e| e.to_string())?;
 
@@ -245,14 +245,14 @@ impl DbManager {
         let mut item = item.ok_or_else(|| format!("Linked item {} not found", item_id))?;
         item.content = content.to_string();
 
-        // Persist the updated item (blocking write)
+        // Persist the updated item
         let serialized = serde_json::to_string(&item).map_err(|e| e.to_string())?;
         let key = if let Some(ref oid) = item.original_id {
             format!("{}:{}", item.source, oid)
         } else {
             item.id.clone()
         };
-        let db = self.db.blocking_write();
+        let db = self.db.write().await;
         let write_txn = db.begin_write().map_err(|e| e.to_string())?;
         {
             let mut tbl = write_txn.open_table(ITEMS_TABLE).map_err(|e| e.to_string())?;
@@ -266,8 +266,8 @@ impl DbManager {
     // ─── Document Lifecycle ───
 
     /// Delete a collab document.
-    pub fn delete_collab_doc(&self, doc_id: &str) -> Result<(), String> {
-        let db = self.db.blocking_read();
+    pub async fn delete_collab_doc(&self, doc_id: &str) -> Result<(), String> {
+        let db = self.db.write().await;
         let write_txn = db.begin_write().map_err(|e| e.to_string())?;
         {
             let mut table = write_txn
@@ -280,8 +280,8 @@ impl DbManager {
     }
 
     /// List all collab document metadata.
-    pub fn list_collab_docs(&self) -> Result<Vec<CollabDocMeta>, String> {
-        let db = self.db.blocking_read();
+    pub async fn list_collab_docs(&self) -> Result<Vec<CollabDocMeta>, String> {
+        let db = self.db.read().await;
         let read_txn = db.begin_read().map_err(|e| e.to_string())?;
         let table = read_txn
             .open_table(crate::db::COLLAB_DOCS_TABLE)
@@ -302,8 +302,8 @@ impl DbManager {
 
     // ─── Internal Helpers ───
 
-    fn get_collab_record(&self, doc_id: &str) -> Result<CollabDocRecord, String> {
-        let db = self.db.blocking_read();
+    async fn get_collab_record(&self, doc_id: &str) -> Result<CollabDocRecord, String> {
+        let db = self.db.read().await;
         let read_txn = db.begin_read().map_err(|e| e.to_string())?;
         let table = read_txn
             .open_table(crate::db::COLLAB_DOCS_TABLE)

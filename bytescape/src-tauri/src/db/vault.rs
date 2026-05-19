@@ -57,7 +57,7 @@ impl DbManager {
     /// importing the same Bluesky post twice won't create duplicates.
     ///
     /// **Side effects**:
-    /// - Writes to `ITEMS_TABLE`
+    /// - Writes to `ITEMS_TABLE`, `ITEMS_BY_SOURCE_TABLE`, `ITEMS_BY_DATE_TABLE`
     /// - Invalidates the header cache (next feed load will rebuild from disk)
     pub async fn save_item(&self, item: &BytescapeItem) -> Result<bool, String> {
         let serialized = serde_json::to_string(item).map_err(|e| e.to_string())?;
@@ -83,6 +83,16 @@ impl DbManager {
         {
             let mut table = write_txn.open_table(ITEMS_TABLE).map_err(|e| e.to_string())?;
             table.insert(key.as_str(), serialized.as_str()).map_err(|e| e.to_string())?;
+
+            // Write secondary indexes
+            if let Some(ref oid) = item.original_id {
+                let mut source_table = write_txn.open_table(super::ITEMS_BY_SOURCE_TABLE).map_err(|e| e.to_string())?;
+                source_table.insert((item.source.as_str(), oid.as_str()), item.id.as_str()).map_err(|e| e.to_string())?;
+            }
+
+            let ts_micros = (item.original_timestamp as u64).saturating_mul(1_000_000);
+            let mut date_table = write_txn.open_table(super::ITEMS_BY_DATE_TABLE).map_err(|e| e.to_string())?;
+            date_table.insert((ts_micros, item.id.as_str()), item.id.as_str()).map_err(|e| e.to_string())?;
         }
         write_txn.commit().map_err(|e| e.to_string())?;
         self.invalidate_header_cache().await;
@@ -117,6 +127,16 @@ impl DbManager {
         {
             let mut table = write_txn.open_table(ITEMS_TABLE).map_err(|e| e.to_string())?;
             table.insert(key.as_str(), serialized.as_str()).map_err(|e| e.to_string())?;
+
+            // Write secondary indexes (idempotent — overwrites if key exists)
+            if let Some(ref oid) = item.original_id {
+                let mut source_table = write_txn.open_table(super::ITEMS_BY_SOURCE_TABLE).map_err(|e| e.to_string())?;
+                source_table.insert((item.source.as_str(), oid.as_str()), item.id.as_str()).map_err(|e| e.to_string())?;
+            }
+
+            let ts_micros = (item.original_timestamp as u64).saturating_mul(1_000_000);
+            let mut date_table = write_txn.open_table(super::ITEMS_BY_DATE_TABLE).map_err(|e| e.to_string())?;
+            date_table.insert((ts_micros, item.id.as_str()), item.id.as_str()).map_err(|e| e.to_string())?;
         }
         write_txn.commit().map_err(|e| e.to_string())?;
         self.invalidate_header_cache().await;
@@ -181,12 +201,13 @@ impl DbManager {
     ///
     /// First tries a direct key lookup. If the key is `source:original_id`,
     /// falls back to a full table scan to find the matching storage key.
+    /// Also removes entries from secondary indexes.
     /// Invalidates the header cache after deletion.
     ///
     /// Returns `true` if the item was found and deleted, `false` if not found.
     pub async fn delete_item_by_id(&self, item_id: &str) -> Result<bool, String> {
-        // First, find the storage key for this item
-        let storage_key = {
+        // First, find the item and its storage key
+        let item = {
             let db = self.db.read().await;
             let read_txn = db.begin_read().map_err(|e| e.to_string())?;
             let table = read_txn.open_table(ITEMS_TABLE).map_err(|e| e.to_string())?;
@@ -195,35 +216,48 @@ impl DbManager {
             if let Some(val) = table.get(item_id).map_err(|e| e.to_string())? {
                 let item: BytescapeItem = serde_json::from_str(val.value()).map_err(|e| e.to_string())?;
                 if item.id == item_id {
-                    Some(item_id.to_string())
+                    Some(item)
                 } else {
                     None
                 }
             } else {
                 // Fallback: scan for the item
-                let mut found_key = None;
+                let mut found = None;
                 for row in table.iter().map_err(|e| e.to_string())? {
-                    let (key, value) = row.map_err(|e| e.to_string())?;
+                    let (_, value) = row.map_err(|e| e.to_string())?;
                     let item: BytescapeItem = serde_json::from_str(value.value()).map_err(|e| e.to_string())?;
                     if item.id == item_id {
-                        found_key = Some(key.value().to_string());
+                        found = Some(item);
                         break;
                     }
                 }
-                found_key
+                found
             }
         };
 
-        let Some(key) = storage_key else {
+        let Some(item) = item else {
             return Ok(false);
         };
 
-        // Delete the item
+        let key = Self::item_storage_key(&item);
+        let ts_micros = (item.original_timestamp as u64).saturating_mul(1_000_000);
+
+        // Delete the item and secondary index entries
         let db = self.db.write().await;
         let write_txn = db.begin_write().map_err(|e| e.to_string())?;
         {
             let mut table = write_txn.open_table(ITEMS_TABLE).map_err(|e| e.to_string())?;
             table.remove(key.as_str()).map_err(|e| e.to_string())?;
+
+            // Remove from source index
+            if let Some(ref oid) = item.original_id {
+                let mut source_table = write_txn.open_table(super::ITEMS_BY_SOURCE_TABLE).map_err(|e| e.to_string())?;
+                source_table.remove((item.source.as_str(), oid.as_str())).map_err(|e| e.to_string())?;
+            }
+
+            // Remove from date index
+            let mut date_table = write_txn.open_table(super::ITEMS_BY_DATE_TABLE).map_err(|e| e.to_string())?;
+            date_table.remove((ts_micros, item.id.as_str())).map_err(|e| e.to_string())?;
         }
         write_txn.commit().map_err(|e| e.to_string())?;
         self.invalidate_header_cache().await;
@@ -398,7 +432,7 @@ impl DbManager {
             headers.push(item.header());
         }
 
-        headers.sort_by(|a, b| b.effective_timestamp.cmp(&a.effective_timestamp));
+        headers.sort_by(|a, b| b.original_timestamp.cmp(&a.original_timestamp));
         Ok(headers)
     }
 
@@ -703,6 +737,120 @@ impl DbManager {
             }
         }
         Ok(items)
+    }
+
+    // ─── Indexed Queries (Secondary Indexes) ────────────────────────────
+
+    /// Returns items from a specific source using the secondary index.
+    /// Much faster than `list_items_by_source` for large vaults — uses
+    /// a range scan on ITEMS_BY_SOURCE_TABLE instead of a full table scan.
+    ///
+    /// Returns items sorted by date (newest first) with pagination support.
+    pub async fn list_items_by_source_indexed(
+        &self,
+        source: &str,
+        limit: usize,
+        offset: usize,
+    ) -> Result<Vec<BytescapeItem>, String> {
+        let db = self.db.read().await;
+        let read_txn = db.begin_read().map_err(|e| e.to_string())?;
+
+        // Range scan on source index: (source, "") .. (source, "\u{10FFFF}")
+        let source_table = read_txn.open_table(super::ITEMS_BY_SOURCE_TABLE).map_err(|e| e.to_string())?;
+        let start = (source, "");
+        let end = (source, "\u{10FFFF}");
+
+        let mut item_ids = Vec::new();
+        for row in source_table.range::<(&str, &str)>(start..end).map_err(|e| e.to_string())? {
+            let (_, value) = row.map_err(|e| e.to_string())?;
+            item_ids.push(value.value().to_string());
+        }
+
+        // Apply offset and limit
+        let page_ids: Vec<String> = item_ids.into_iter().skip(offset).take(limit).collect();
+        if page_ids.is_empty() {
+            return Ok(vec![]);
+        }
+
+        // Fetch full items from main table
+        let items_table = read_txn.open_table(ITEMS_TABLE).map_err(|e| e.to_string())?;
+        let mut items = Vec::new();
+        for id in &page_ids {
+            // Try direct key lookup first
+            if let Some(val) = items_table.get(id.as_str()).map_err(|e| e.to_string())? {
+                if let Ok(item) = serde_json::from_str::<BytescapeItem>(val.value()) {
+                    items.push(item);
+                }
+            }
+        }
+
+        // Sort by original_timestamp descending (newest first)
+        items.sort_by(|a, b| b.original_timestamp.cmp(&a.original_timestamp));
+        Ok(items)
+    }
+
+    /// Returns items within a timestamp range using the secondary index.
+    /// Much faster than `list_items_by_date_range` for large vaults — uses
+    /// a range scan on ITEMS_BY_DATE_TABLE instead of a full table scan.
+    ///
+    /// `start_ts` and `end_ts` are Unix seconds. Returns items sorted newest-first.
+    pub async fn list_items_by_date_range_indexed(
+        &self,
+        start_ts: i64,
+        end_ts: i64,
+        limit: usize,
+    ) -> Result<Vec<BytescapeItem>, String> {
+        let start_micros = (start_ts as u64).saturating_mul(1_000_000);
+        let end_micros = (end_ts as u64).saturating_mul(1_000_000);
+
+        let db = self.db.read().await;
+        let read_txn = db.begin_read().map_err(|e| e.to_string())?;
+
+        // Range scan on date index: (start_micros, "") .. (end_micros, "\u{10FFFF}")
+        let date_table = read_txn.open_table(super::ITEMS_BY_DATE_TABLE).map_err(|e| e.to_string())?;
+        let start = (start_micros, "");
+        let end = (end_micros, "\u{10FFFF}");
+
+        let mut item_ids = Vec::new();
+        for row in date_table.range::<(u64, &str)>(start..end).map_err(|e| e.to_string())? {
+            let (_, value) = row.map_err(|e| e.to_string())?;
+            item_ids.push(value.value().to_string());
+        }
+
+        // Take limit items in reverse order (newest first)
+        item_ids.reverse();
+        let page_ids: Vec<String> = item_ids.into_iter().take(limit).collect();
+        if page_ids.is_empty() {
+            return Ok(vec![]);
+        }
+
+        // Fetch full items from main table
+        let items_table = read_txn.open_table(ITEMS_TABLE).map_err(|e| e.to_string())?;
+        let mut items = Vec::new();
+        for id in &page_ids {
+            if let Some(val) = items_table.get(id.as_str()).map_err(|e| e.to_string())? {
+                if let Ok(item) = serde_json::from_str::<BytescapeItem>(val.value()) {
+                    items.push(item);
+                }
+            }
+        }
+
+        Ok(items)
+    }
+
+    /// Returns the count of items for a specific source using the secondary index.
+    pub async fn count_items_by_source(&self, source: &str) -> Result<usize, String> {
+        let db = self.db.read().await;
+        let read_txn = db.begin_read().map_err(|e| e.to_string())?;
+        let source_table = read_txn.open_table(super::ITEMS_BY_SOURCE_TABLE).map_err(|e| e.to_string())?;
+
+        let start = (source, "");
+        let end = (source, "\u{10FFFF}");
+        let mut count = 0;
+        for _row in source_table.range::<(&str, &str)>(start..end).map_err(|e| e.to_string())? {
+            count += 1;
+        }
+        Ok(count)
     }
 
     // ─── Vault Statistics ────────────────────────────────────────────────

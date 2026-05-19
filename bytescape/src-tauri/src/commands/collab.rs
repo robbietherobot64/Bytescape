@@ -45,7 +45,7 @@ pub async fn create_collab_doc(
 ) -> Result<CollabDocMeta, String> {
     let db_lock = state.db_manager.read().await;
     let db = db_lock.as_ref().ok_or("Database not initialized")?;
-    db.create_collab_doc(item_id, title)
+    db.create_collab_doc(item_id, title).await
 }
 
 /// Apply a Yjs update to an existing collab document.
@@ -59,7 +59,7 @@ pub async fn apply_collab_update(
 ) -> Result<String, String> {
     let db_lock = state.db_manager.read().await;
     let db = db_lock.as_ref().ok_or("Database not initialized")?;
-    db.apply_collab_update(&doc_id, &update_b64)
+    db.apply_collab_update(&doc_id, &update_b64).await
 }
 
 /// Get the full state of a collab document.
@@ -71,7 +71,7 @@ pub async fn get_collab_state(
 ) -> Result<CollabStateResponse, String> {
     let db_lock = state.db_manager.read().await;
     let db = db_lock.as_ref().ok_or("Database not initialized")?;
-    let (state_b64, state_vector_b64, meta) = db.get_collab_state(&doc_id)?;
+    let (state_b64, state_vector_b64, meta) = db.get_collab_state(&doc_id).await?;
     Ok(CollabStateResponse {
         state_b64,
         state_vector_b64,
@@ -91,7 +91,7 @@ pub async fn snapshot_collab_to_item(
 ) -> Result<String, String> {
     let db_lock = state.db_manager.read().await;
     let db = db_lock.as_ref().ok_or("Database not initialized")?;
-    db.snapshot_collab_to_item(&doc_id, &content)
+    db.snapshot_collab_to_item(&doc_id, &content).await
 }
 
 /// List all collab documents (metadata only, sorted by updated_at desc).
@@ -101,7 +101,7 @@ pub async fn list_collab_docs(
 ) -> Result<Vec<CollabDocMeta>, String> {
     let db_lock = state.db_manager.read().await;
     let db = db_lock.as_ref().ok_or("Database not initialized")?;
-    db.list_collab_docs()
+    db.list_collab_docs().await
 }
 
 /// Delete a collab document.
@@ -112,5 +112,5 @@ pub async fn delete_collab_doc(
 ) -> Result<(), String> {
     let db_lock = state.db_manager.read().await;
     let db = db_lock.as_ref().ok_or("Database not initialized")?;
-    db.delete_collab_doc(&doc_id)
+    db.delete_collab_doc(&doc_id).await
 }

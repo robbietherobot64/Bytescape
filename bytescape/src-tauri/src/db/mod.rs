@@ -24,6 +24,17 @@ pub(crate) const GROUPS_TABLE: TableDefinition<&str, &str> = TableDefinition::ne
 pub(crate) const GROUP_MEMBERS_TABLE: TableDefinition<&str, &str> = TableDefinition::new("group_members");
 pub(crate) const GROUP_POSTS_TABLE: TableDefinition<&str, &str> = TableDefinition::new("group_posts");
 
+// ─── Secondary Indexes (Sprint v28) ───────────────────────────────────
+// Composite key (source, original_id) → item_id for source-filtered queries
+pub(crate) const ITEMS_BY_SOURCE_TABLE: TableDefinition<(&str, &str), &str> =
+    TableDefinition::new("items_by_source");
+// Composite key (timestamp_micros, item_id) → item_id for date-range queries
+pub(crate) const ITEMS_BY_DATE_TABLE: TableDefinition<(u64, &str), &str> =
+    TableDefinition::new("items_by_date");
+// Migration flag — stores "complete" once backfill has run
+pub(crate) const LAST_INDEX_MIGRATION: TableDefinition<&str, &str> =
+    TableDefinition::new("last_index_migration");
+
 pub use crate::models::*;
 
 pub mod contacts;
@@ -64,6 +75,9 @@ impl DbManager {
             let _ = write_txn.open_table(GROUPS_TABLE).map_err(|e| e.to_string())?;
             let _ = write_txn.open_table(GROUP_MEMBERS_TABLE).map_err(|e| e.to_string())?;
             let _ = write_txn.open_table(GROUP_POSTS_TABLE).map_err(|e| e.to_string())?;
+            let _ = write_txn.open_table(ITEMS_BY_SOURCE_TABLE).map_err(|e| e.to_string())?;
+            let _ = write_txn.open_table(ITEMS_BY_DATE_TABLE).map_err(|e| e.to_string())?;
+            let _ = write_txn.open_table(LAST_INDEX_MIGRATION).map_err(|e| e.to_string())?;
         }
         write_txn.commit().map_err(|e| e.to_string())?;
 
@@ -71,6 +85,65 @@ impl DbManager {
             db: Arc::new(RwLock::new(db)),
             header_cache: Arc::new(RwLock::new(None)),
         })
+    }
+
+    /// Backfill secondary indexes from existing ITEMS_TABLE data.
+    /// Runs once on first startup after migration. Safe to call multiple times —
+    /// uses `insert` which is idempotent for the same key.
+    pub async fn backfill_secondary_indexes(&self) -> Result<usize, String> {
+        // Check if migration already completed
+        {
+            let db = self.db.read().await;
+            let read_txn = db.begin_read().map_err(|e| e.to_string())?;
+            let table = read_txn.open_table(LAST_INDEX_MIGRATION).map_err(|e| e.to_string())?;
+            if table.get("complete").map_err(|e| e.to_string())?.is_some() {
+                return Ok(0); // Already migrated
+            }
+        }
+
+        println!("[db] Starting secondary index backfill...");
+        let mut count = 0usize;
+
+        let db = self.db.write().await;
+        let write_txn = db.begin_write().map_err(|e| e.to_string())?;
+        {
+            let items_table = write_txn.open_table(ITEMS_TABLE).map_err(|e| e.to_string())?;
+            let mut source_table = write_txn.open_table(ITEMS_BY_SOURCE_TABLE).map_err(|e| e.to_string())?;
+            let mut date_table = write_txn.open_table(ITEMS_BY_DATE_TABLE).map_err(|e| e.to_string())?;
+
+            for row in items_table.iter().map_err(|e| e.to_string())? {
+                let (_key, value) = row.map_err(|e| e.to_string())?;
+                if let Ok(item) = serde_json::from_str::<BytescapeItem>(value.value()) {
+                    // Index by source
+                    if let Some(ref oid) = item.original_id {
+                        let source_key = (item.source.as_str(), oid.as_str());
+                        source_table.insert(source_key, item.id.as_str()).map_err(|e| e.to_string())?;
+                    }
+
+                    // Index by date (use original_timestamp as microseconds)
+                    let ts_micros = (item.original_timestamp as u64).saturating_mul(1_000_000);
+                    let date_key = (ts_micros, item.id.as_str());
+                    date_table.insert(date_key, item.id.as_str()).map_err(|e| e.to_string())?;
+
+                    count += 1;
+                }
+            }
+        }
+        write_txn.commit().map_err(|e| e.to_string())?;
+
+        // Mark migration as complete
+        {
+            let db = self.db.write().await;
+            let write_txn = db.begin_write().map_err(|e| e.to_string())?;
+            {
+                let mut table = write_txn.open_table(LAST_INDEX_MIGRATION).map_err(|e| e.to_string())?;
+                table.insert("complete", "done").map_err(|e| e.to_string())?;
+            }
+            write_txn.commit().map_err(|e| e.to_string())?;
+        }
+
+        println!("[db] Secondary index backfill complete: {} items indexed", count);
+        Ok(count)
     }
 
     pub async fn create_post(&self, content: String, author_did: String) -> Result<Post, String> {
@@ -129,9 +202,14 @@ impl DbManager {
 
         let write_txn = db.begin_write().map_err(|e| e.to_string())?;
         {
-            // Delete and recreate the table
+            // Delete and recreate the main table
             write_txn.delete_table(ITEMS_TABLE).map_err(|e| e.to_string())?;
             write_txn.open_table(ITEMS_TABLE).map_err(|e| e.to_string())?;
+            // Also clear secondary indexes
+            write_txn.delete_table(ITEMS_BY_SOURCE_TABLE).map_err(|e| e.to_string())?;
+            write_txn.open_table(ITEMS_BY_SOURCE_TABLE).map_err(|e| e.to_string())?;
+            write_txn.delete_table(ITEMS_BY_DATE_TABLE).map_err(|e| e.to_string())?;
+            write_txn.open_table(ITEMS_BY_DATE_TABLE).map_err(|e| e.to_string())?;
         }
         write_txn.commit().map_err(|e| e.to_string())?;
         Ok(count)
@@ -196,6 +274,8 @@ impl DbManager {
             write_txn.delete_table(GROUPS_TABLE).map_err(|e| e.to_string())?;
             write_txn.delete_table(GROUP_MEMBERS_TABLE).map_err(|e| e.to_string())?;
             write_txn.delete_table(GROUP_POSTS_TABLE).map_err(|e| e.to_string())?;
+            write_txn.delete_table(ITEMS_BY_SOURCE_TABLE).map_err(|e| e.to_string())?;
+            write_txn.delete_table(ITEMS_BY_DATE_TABLE).map_err(|e| e.to_string())?;
 
             write_txn.open_table(POSTS_TABLE).map_err(|e| e.to_string())?;
             write_txn.open_table(MESSAGES_TABLE).map_err(|e| e.to_string())?;
@@ -214,6 +294,8 @@ impl DbManager {
             write_txn.open_table(GROUPS_TABLE).map_err(|e| e.to_string())?;
             write_txn.open_table(GROUP_MEMBERS_TABLE).map_err(|e| e.to_string())?;
             write_txn.open_table(GROUP_POSTS_TABLE).map_err(|e| e.to_string())?;
+            write_txn.open_table(ITEMS_BY_SOURCE_TABLE).map_err(|e| e.to_string())?;
+            write_txn.open_table(ITEMS_BY_DATE_TABLE).map_err(|e| e.to_string())?;
         }
         write_txn.commit().map_err(|e| e.to_string())?;
 
