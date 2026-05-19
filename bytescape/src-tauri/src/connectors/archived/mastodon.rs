@@ -1099,6 +1099,7 @@ pub fn status_to_bytescape_item(instance: &str, status: &MastodonStatus) -> Byte
         reply_parent_uri: effective.in_reply_to_id.clone(),
         reply_parent_handle: None,
         collab_doc_id: None,
+            content_source: None,
     }
 }
 

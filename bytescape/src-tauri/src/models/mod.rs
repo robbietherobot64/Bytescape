@@ -332,6 +332,10 @@ pub struct BytescapeItem {
     // Collaborative editing: links to a Yjs CRDT document (C6.1)
     #[serde(default)]
     pub collab_doc_id: Option<String>,
+
+    // Identity-first: structured content source metadata (B29-2)
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub content_source: Option<ContentSource>,
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone)]
@@ -697,3 +701,105 @@ pub struct FeedPage {
     /// Whether more items exist beyond this page.
     pub has_more: bool,
 }
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// Identity-First Architecture Types (Sprint v29)
+// ═══════════════════════════════════════════════════════════════════════════════
+
+/// Content kind detected from an ActivityPub object.
+/// Used to categorize content independently of its source platform.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub enum ApContentKind {
+    /// Note from Mastodon/Pixelfed/misskey/etc.
+    Microblog,
+    /// Page/Note posted to a Group/community
+    ForumPost,
+    /// Note inReplyTo a forum post
+    ForumComment,
+    /// Note with Image attachments (Pixelfed)
+    Photo,
+    /// Video object (PeerTube)
+    Video,
+    /// Event object
+    Event,
+}
+
+/// Describes where a piece of content originated from.
+/// Replaces reliance on the `source` string alone with structured metadata.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ContentSource {
+    /// Protocol identifier: "activitypub" | "bluesky" | "rss" | "bytescape" | "archive"
+    pub protocol: String,
+    /// Domain of the origin server: "mastodon.social", "lemmy.ml", etc.
+    pub domain: String,
+    /// Detected content kind (for ActivityPub sources)
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub ap_kind: Option<ApContentKind>,
+    /// Community identifier for forum content: "!rust@lemmy.ml"
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub community: Option<String>,
+}
+
+/// A subscription to a person, community, or feed.
+/// Replaces per-platform "connected accounts" for content reading.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct Subscription {
+    /// UUID
+    pub id: String,
+    /// Address: "@user@domain", "!community@domain", or URL
+    pub address: String,
+    /// Resolved actor URL (via WebFinger)
+    pub resolved_url: String,
+    /// Protocol: "activitypub" | "bluesky" | "rss"
+    pub protocol: String,
+    /// User-chosen display name
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub label: Option<String>,
+    /// Content kind filter for this subscription
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub ap_kind: Option<ApContentKind>,
+    /// Unix timestamp (seconds) when subscribed
+    pub subscribed_at: u64,
+    /// Unix timestamp (seconds) of last fetch
+    pub last_fetched_at: u64,
+    /// Pagination cursor for outbox fetching
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub last_cursor: Option<String>,
+    /// Whether this subscription is active
+    pub active: bool,
+}
+
+/// Record of a platform migration import.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct MigrationRecord {
+    /// Platform name: "mastodon", "lemmy", "piefed", "mbin"
+    pub platform: String,
+    /// Instance URL: "mastodon.social"
+    pub instance: String,
+    /// Username on the old platform
+    pub username: String,
+    /// Number of posts imported
+    pub post_count: u64,
+    /// Number of follows migrated
+    pub follow_count: u64,
+    /// Unix timestamp (seconds) when imported
+    pub imported_at: u64,
+    /// Whether alsoKnownAs was set
+    pub identity_linked: bool,
+}
+
+/// Result of a platform migration import.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct MigrationResult {
+    /// Number of posts imported
+    pub posts_imported: u64,
+    /// Number of follows migrated to subscriptions
+    pub follows_migrated: u64,
+    /// Number of subscriptions created
+    pub subscriptions_created: u64,
+    /// Whether identity was linked (alsoKnownAs)
+    pub identity_linked: bool,
+    /// Old identity URLs added to alsoKnownAs
+    pub imported_identities: Vec<String>,
+}
+

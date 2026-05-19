@@ -134,6 +134,7 @@ pub fn lemmy_page_to_bytescape_item(page: &Value) -> Result<BytescapeItem, Strin
         reply_parent_uri: None,
         reply_parent_handle: None,
         collab_doc_id: None,
+            content_source: None,
     })
 }
 

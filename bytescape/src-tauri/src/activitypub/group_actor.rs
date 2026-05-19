@@ -337,6 +337,7 @@ mod tests {
             reply_parent_uri: None,
             reply_parent_handle: None,
             collab_doc_id: None,
+            content_source: None,
         }
     }
 

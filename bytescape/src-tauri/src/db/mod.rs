@@ -35,6 +35,12 @@ pub(crate) const ITEMS_BY_DATE_TABLE: TableDefinition<(u64, &str), &str> =
 pub(crate) const LAST_INDEX_MIGRATION: TableDefinition<&str, &str> =
     TableDefinition::new("last_index_migration");
 
+// ─── Identity-First Architecture (Sprint v29) ───────────────────────
+pub(crate) const SUBSCRIPTIONS_TABLE: TableDefinition<&str, &str> =
+    TableDefinition::new("subscriptions");
+pub(crate) const MIGRATION_ARCHIVE_TABLE: TableDefinition<&str, &str> =
+    TableDefinition::new("migration_archive");
+
 pub use crate::models::*;
 
 pub mod contacts;
@@ -78,6 +84,8 @@ impl DbManager {
             let _ = write_txn.open_table(ITEMS_BY_SOURCE_TABLE).map_err(|e| e.to_string())?;
             let _ = write_txn.open_table(ITEMS_BY_DATE_TABLE).map_err(|e| e.to_string())?;
             let _ = write_txn.open_table(LAST_INDEX_MIGRATION).map_err(|e| e.to_string())?;
+            let _ = write_txn.open_table(SUBSCRIPTIONS_TABLE).map_err(|e| e.to_string())?;
+            let _ = write_txn.open_table(MIGRATION_ARCHIVE_TABLE).map_err(|e| e.to_string())?;
         }
         write_txn.commit().map_err(|e| e.to_string())?;
 
@@ -253,6 +261,10 @@ impl DbManager {
             .len().map_err(|e: redb::StorageError| e.to_string())? as usize;
         let group_posts = read_txn.open_table(GROUP_POSTS_TABLE).map_err(|e| e.to_string())?
             .len().map_err(|e: redb::StorageError| e.to_string())? as usize;
+        let subscriptions = read_txn.open_table(SUBSCRIPTIONS_TABLE).map_err(|e| e.to_string())?
+            .len().map_err(|e: redb::StorageError| e.to_string())? as usize;
+        let migrations = read_txn.open_table(MIGRATION_ARCHIVE_TABLE).map_err(|e| e.to_string())?
+            .len().map_err(|e: redb::StorageError| e.to_string())? as usize;
         drop(read_txn);
 
         let write_txn = db.begin_write().map_err(|e| e.to_string())?;
@@ -276,6 +288,8 @@ impl DbManager {
             write_txn.delete_table(GROUP_POSTS_TABLE).map_err(|e| e.to_string())?;
             write_txn.delete_table(ITEMS_BY_SOURCE_TABLE).map_err(|e| e.to_string())?;
             write_txn.delete_table(ITEMS_BY_DATE_TABLE).map_err(|e| e.to_string())?;
+            write_txn.delete_table(SUBSCRIPTIONS_TABLE).map_err(|e| e.to_string())?;
+            write_txn.delete_table(MIGRATION_ARCHIVE_TABLE).map_err(|e| e.to_string())?;
 
             write_txn.open_table(POSTS_TABLE).map_err(|e| e.to_string())?;
             write_txn.open_table(MESSAGES_TABLE).map_err(|e| e.to_string())?;
@@ -296,10 +310,12 @@ impl DbManager {
             write_txn.open_table(GROUP_POSTS_TABLE).map_err(|e| e.to_string())?;
             write_txn.open_table(ITEMS_BY_SOURCE_TABLE).map_err(|e| e.to_string())?;
             write_txn.open_table(ITEMS_BY_DATE_TABLE).map_err(|e| e.to_string())?;
+            write_txn.open_table(SUBSCRIPTIONS_TABLE).map_err(|e| e.to_string())?;
+            write_txn.open_table(MIGRATION_ARCHIVE_TABLE).map_err(|e| e.to_string())?;
         }
         write_txn.commit().map_err(|e| e.to_string())?;
 
-        Ok(posts + messages + contacts + convos + items + vault_messages + hashtags + peers + collab_docs + ap_actors + profile_layouts + guestbook + topics + topic_subs + groups + group_members + group_posts)
+        Ok(posts + messages + contacts + convos + items + vault_messages + hashtags + peers + collab_docs + ap_actors + profile_layouts + guestbook + topics + topic_subs + groups + group_members + group_posts + subscriptions + migrations)
     }
 
     pub async fn count_archive_posts(&self) -> Result<u64, String> {
@@ -617,5 +633,83 @@ impl DbManager {
         }
         write_txn.commit().map_err(|e| e.to_string())?;
         Ok(())
+    }
+
+    // ─── Subscriptions (Sprint v29) ──────────────────────────────────
+
+    pub async fn save_subscription(&self, sub: &crate::models::Subscription) -> Result<(), String> {
+        let serialized = serde_json::to_string(sub).map_err(|e| e.to_string())?;
+        let db = self.db.write().await;
+        let write_txn = db.begin_write().map_err(|e| e.to_string())?;
+        {
+            let mut table = write_txn.open_table(SUBSCRIPTIONS_TABLE).map_err(|e| e.to_string())?;
+            table.insert(sub.id.as_str(), serialized.as_str()).map_err(|e| e.to_string())?;
+        }
+        write_txn.commit().map_err(|e| e.to_string())?;
+        Ok(())
+    }
+
+    pub async fn get_subscription(&self, id: &str) -> Result<Option<crate::models::Subscription>, String> {
+        let db = self.db.read().await;
+        let read_txn = db.begin_read().map_err(|e| e.to_string())?;
+        let table = read_txn.open_table(SUBSCRIPTIONS_TABLE).map_err(|e| e.to_string())?;
+        match table.get(id).map_err(|e| e.to_string())? {
+            Some(val) => Ok(Some(serde_json::from_str(val.value()).map_err(|e| e.to_string())?)),
+            None => Ok(None),
+        }
+    }
+
+    pub async fn list_subscriptions(&self) -> Result<Vec<crate::models::Subscription>, String> {
+        let db = self.db.read().await;
+        let read_txn = db.begin_read().map_err(|e| e.to_string())?;
+        let table = read_txn.open_table(SUBSCRIPTIONS_TABLE).map_err(|e| e.to_string())?;
+        let mut subs = Vec::new();
+        for row in table.iter().map_err(|e| e.to_string())? {
+            let (_, value) = row.map_err(|e| e.to_string())?;
+            if let Ok(sub) = serde_json::from_str::<crate::models::Subscription>(value.value()) {
+                subs.push(sub);
+            }
+        }
+        // Sort by subscribed_at descending (newest first)
+        subs.sort_by(|a, b| b.subscribed_at.cmp(&a.subscribed_at));
+        Ok(subs)
+    }
+
+    pub async fn remove_subscription(&self, id: &str) -> Result<(), String> {
+        let db = self.db.write().await;
+        let write_txn = db.begin_write().map_err(|e| e.to_string())?;
+        {
+            let mut table = write_txn.open_table(SUBSCRIPTIONS_TABLE).map_err(|e| e.to_string())?;
+            let _ = table.remove(id);
+        }
+        write_txn.commit().map_err(|e| e.to_string())?;
+        Ok(())
+    }
+
+    pub async fn save_migration_record(&self, record: &crate::models::MigrationRecord) -> Result<(), String> {
+        let key = format!("{}:{}", record.platform, record.username);
+        let serialized = serde_json::to_string(record).map_err(|e| e.to_string())?;
+        let db = self.db.write().await;
+        let write_txn = db.begin_write().map_err(|e| e.to_string())?;
+        {
+            let mut table = write_txn.open_table(MIGRATION_ARCHIVE_TABLE).map_err(|e| e.to_string())?;
+            table.insert(key.as_str(), serialized.as_str()).map_err(|e| e.to_string())?;
+        }
+        write_txn.commit().map_err(|e| e.to_string())?;
+        Ok(())
+    }
+
+    pub async fn list_migration_records(&self) -> Result<Vec<crate::models::MigrationRecord>, String> {
+        let db = self.db.read().await;
+        let read_txn = db.begin_read().map_err(|e| e.to_string())?;
+        let table = read_txn.open_table(MIGRATION_ARCHIVE_TABLE).map_err(|e| e.to_string())?;
+        let mut records = Vec::new();
+        for row in table.iter().map_err(|e| e.to_string())? {
+            let (_, value) = row.map_err(|e| e.to_string())?;
+            if let Ok(record) = serde_json::from_str::<crate::models::MigrationRecord>(value.value()) {
+                records.push(record);
+            }
+        }
+        Ok(records)
     }
 }

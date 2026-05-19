@@ -852,6 +852,7 @@ pub async fn commit_memories(state: State<'_, AppState>) -> std::result::Result<
             reply_parent_uri: None,
             reply_parent_handle: None,
             collab_doc_id: None,
+            content_source: None,
         };
 
         if let Ok(true) = db.save_item(&item).await {
@@ -1312,6 +1313,7 @@ async fn save_posts(
             reply_parent_uri: post.reply_parent_uri.clone(),
             reply_parent_handle: post.reply_parent_handle.clone(),
             collab_doc_id: None,
+            content_source: None,
         };
 
         if let Ok(true) = db.save_item(&item).await {
@@ -3418,6 +3420,7 @@ pub async fn publish_post(
                 reply_parent_uri: None,
                 reply_parent_handle: None,
                 collab_doc_id: None,
+            content_source: None,
             };
 
             match db.save_item(&item).await {
@@ -3510,6 +3513,7 @@ pub async fn publish_post(
                                 reply_parent_uri: None,
                                 reply_parent_handle: None,
                                 collab_doc_id: None,
+            content_source: None,
                             };
                             let _ = db.save_item(&item).await;
                         }

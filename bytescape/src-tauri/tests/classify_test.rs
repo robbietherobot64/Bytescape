@@ -50,6 +50,7 @@ fn test_item() -> BytescapeItem {
         community_name: None,
         downvote_count: None,
         upvote_count: None,
+        content_source: None,
     }
 }
 
