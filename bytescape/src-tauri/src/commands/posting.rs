@@ -408,7 +408,7 @@ pub async fn publish_post_v2(
                     if let Some(ref id) = local_item_id {
                          let db_guard = state.db_manager.read().await;
                          if let Some(db) = db_guard.as_ref() {
-                             if let Ok(Some(mut item)) = db.get_item_by_id(&id).await {
+                             if let Ok(Some(mut item)) = db.get_item_by_id(id).await {
                                  item.syndication_status = SyndicationStatus::Syndicated;
                                  item.syndicated_uri = Some(uri.to_string());
                                  if !item.audiences.contains(&Audience::Bluesky) {

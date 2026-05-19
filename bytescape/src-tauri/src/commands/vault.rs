@@ -477,11 +477,10 @@ pub async fn vault_get_thumbnail(file_id: String, state: State<'_, AppState>) ->
         .ok_or_else(|| BytescapeError::FileNotFound(file_id.clone()).to_string())?;
     
     // If no thumbnail exists for an image, generate one on demand
-    if file.thumbnail_hash.is_none() {
-        if file.kind == crate::sync::VaultFileKind::Image {
+    if file.thumbnail_hash.is_none()
+        && file.kind == crate::sync::VaultFileKind::Image {
             let _ = sync.generate_thumbnail_for_vault_file(&mut file).await;
         }
-    }
 
     match file.thumbnail_hash {
         Some(thumb_str) => {
@@ -1236,7 +1235,7 @@ async fn resolve_mastodon_parent(
 
     // Extract status ID — it's always the last path segment
     let status_id = parsed.path_segments()
-        .and_then(|segs| segs.last())
+        .and_then(|mut segs| segs.next_back())
         .ok_or("Cannot extract status ID from URI")?;
 
     let api_url = format!("https://{}/api/v1/statuses/{}", host, status_id);

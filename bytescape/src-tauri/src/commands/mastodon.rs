@@ -706,7 +706,7 @@ pub async fn send_ap_dm(
         text: text.clone(),
         sent_at: now.as_millis().to_string(),
         source: "activitypub".to_string(),
-        imported_at: now.as_secs() as u64,
+        imported_at: now.as_secs(),
         peer_did: Some(recipient_actor_url),
         peer_handle: Some(recipient_name),
     };
@@ -817,7 +817,7 @@ pub async fn send_message(
                 text: text.clone(),
                 sent_at: now.as_millis().to_string(),
                 source: "activitypub".to_string(),
-                imported_at: now.as_secs() as u64,
+                imported_at: now.as_secs(),
                 peer_did: Some(convo_id),
                 peer_handle: Some(recipient_name),
             };
@@ -1366,7 +1366,7 @@ async fn send_bluesky_dm_internal(
                 text: content.to_string(),
                 sent_at: now.as_millis().to_string(),
                 source: "bluesky".to_string(),
-                imported_at: now.as_secs() as u64,
+                imported_at: now.as_secs(),
                 peer_did: None,
                 peer_handle: None,
             };
@@ -1394,7 +1394,7 @@ async fn send_bluesky_dm_internal(
             text: content.to_string(),
             sent_at: now.as_millis().to_string(),
             source: "bluesky".to_string(),
-            imported_at: now.as_secs() as u64,
+            imported_at: now.as_secs(),
             peer_did: None,
             peer_handle: None,
         };
@@ -1468,7 +1468,7 @@ async fn resolve_ap_profile(
         "handle": handle,
         "display_name": actor_doc.get("name").and_then(|v| v.as_str()).unwrap_or(""),
         "description": actor_doc.get("summary").and_then(|v| v.as_str())
-            .map(|s| mastodon::strip_html(s)).unwrap_or_default(),
+            .map(mastodon::strip_html).unwrap_or_default(),
         "avatar": actor_doc.get("icon").and_then(|v| v.get("url")).and_then(|v| v.as_str()).unwrap_or(""),
         "banner": actor_doc.get("image").and_then(|v| v.get("url")).and_then(|v| v.as_str()).unwrap_or(""),
         "followers_count": 0,

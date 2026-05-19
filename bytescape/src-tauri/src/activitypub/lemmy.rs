@@ -364,7 +364,7 @@ pub fn remote_community_to_local_group(
 
     let description = actor.get("summary")
         .and_then(|v| v.as_str())
-        .map(|s| strip_html_tags(s))
+        .map(strip_html_tags)
         .unwrap_or_default();
 
     let icon_url = actor.get("icon")

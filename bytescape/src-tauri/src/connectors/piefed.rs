@@ -20,9 +20,43 @@ pub struct PieFedPost {
     pub body: Option<String>,
     pub user_id: i64,
     pub community_id: i64,
-    pub published: String, // timestamp
+    pub published: String,
     pub thumbnail_url: Option<String>,
     pub ap_id: Option<String>,
+    #[serde(default)]
+    pub deleted: Option<bool>,
+    #[serde(default)]
+    pub sticky: Option<bool>,
+    #[serde(default)]
+    pub instance_sticky: Option<bool>,
+    #[serde(default)]
+    pub emoji_reactions: Option<serde_json::Value>,
+    #[serde(default)]
+    pub local: Option<bool>,
+    #[serde(default)]
+    pub language_id: Option<i64>,
+    #[serde(default)]
+    pub removed: Option<bool>,
+    #[serde(default)]
+    pub locked: Option<bool>,
+    #[serde(default)]
+    pub nsfw: Option<bool>,
+    #[serde(default)]
+    pub ai_generated: Option<bool>,
+    #[serde(default)]
+    pub post_type: Option<String>,
+    #[serde(default)]
+    pub small_thumbnail_url: Option<String>,
+    #[serde(default)]
+    pub alt_text: Option<String>,
+    #[serde(default)]
+    pub cross_posts: Option<Vec<serde_json::Value>>,
+    #[serde(default)]
+    pub image_details: Option<serde_json::Value>,
+    #[serde(default)]
+    pub tags: Option<String>,
+    #[serde(default)]
+    pub flair: Option<String>,
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone)]
@@ -30,20 +64,73 @@ pub struct PieFedCommunity {
     pub id: i64,
     pub name: String,
     pub title: String,
+    #[serde(default)]
+    pub nsfw: Option<bool>,
+    #[serde(default)]
+    pub ai_generated: Option<bool>,
+    #[serde(default)]
+    pub question_answer: Option<bool>,
+    #[serde(default)]
+    pub banned: Option<bool>,
+    #[serde(default)]
+    pub restricted_to_mods: Option<bool>,
+    #[serde(default)]
+    pub published: Option<String>,
+    #[serde(default)]
+    pub updated: Option<String>,
+    #[serde(default)]
+    pub deleted: Option<bool>,
+    #[serde(default)]
+    pub removed: Option<bool>,
+    #[serde(default)]
+    pub actor_id: Option<String>,
+    #[serde(default)]
+    pub local: Option<bool>,
+    #[serde(default)]
+    pub hidden: Option<bool>,
+    #[serde(default)]
+    pub instance_id: Option<i64>,
+    #[serde(default)]
+    pub ap_domain: Option<String>,
+    #[serde(default)]
+    pub icon: Option<String>,
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone)]
 pub struct PieFedPerson {
     pub id: i64,
     pub user_name: String,
+    #[serde(default)]
+    pub title: Option<String>,
     pub avatar: Option<String>,
+    #[serde(default)]
+    pub banned: Option<bool>,
+    #[serde(default)]
+    pub deleted: Option<bool>,
+    #[serde(default)]
+    pub bot: Option<bool>,
+    #[serde(default)]
+    pub published: Option<String>,
+    #[serde(default)]
+    pub actor_id: Option<String>,
+    #[serde(default)]
+    pub local: Option<bool>,
+    #[serde(default)]
+    pub instance_id: Option<i64>,
+    #[serde(default)]
+    pub extra_fields: Option<Vec<serde_json::Value>>,
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone)]
 pub struct PieFedPostCounts {
+    pub post_id: i64,
+    pub comments: i64,
+    pub score: i64,
     pub upvotes: i64,
     pub downvotes: i64,
-    pub comments: i64,
+    pub published: String,
+    pub newest_comment_time: String,
+    pub cross_posts: i64,
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone)]
@@ -52,6 +139,36 @@ pub struct PieFedPostView {
     pub creator: PieFedPerson,
     pub community: PieFedCommunity,
     pub counts: PieFedPostCounts,
+    #[serde(default)]
+    pub banned_from_community: Option<bool>,
+    #[serde(default)]
+    pub subscribed: Option<String>,
+    #[serde(default)]
+    pub saved: Option<bool>,
+    #[serde(default)]
+    pub read: Option<bool>,
+    #[serde(default)]
+    pub hidden: Option<bool>,
+    #[serde(default)]
+    pub unread_comments: Option<i64>,
+    #[serde(default)]
+    pub my_vote: Option<i32>,
+    #[serde(default)]
+    pub filtered: Option<bool>,
+    #[serde(default)]
+    pub blurred: Option<bool>,
+    #[serde(default)]
+    pub activity_alert: Option<bool>,
+    #[serde(default)]
+    pub creator_banned_from_community: Option<bool>,
+    #[serde(default)]
+    pub creator_is_moderator: Option<bool>,
+    #[serde(default)]
+    pub creator_is_admin: Option<bool>,
+    #[serde(default)]
+    pub can_auth_user_moderate: Option<bool>,
+    #[serde(default)]
+    pub flair_list: Option<Vec<serde_json::Value>>,
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone)]
@@ -247,9 +364,14 @@ mod tests {
                         "title": "PieFed Meta"
                     },
                     "counts": {
+                        "post_id": 456,
+                        "comments": 3,
+                        "score": 4,
                         "upvotes": 5,
                         "downvotes": 1,
-                        "comments": 3
+                        "published": "2024-05-17T19:00:00.000000Z",
+                        "newest_comment_time": "2024-05-17T19:00:00.000000Z",
+                        "cross_posts": 0
                     }
                 }
             ]

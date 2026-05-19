@@ -94,7 +94,7 @@ pub async fn setup_iroh_node(state: State<'_, AppState>) -> std::result::Result<
     let sync_path = app_data_dir.join("sync");
     let sync_manager = Arc::new(
         SyncManager::new(endpoint.clone(), sync_path).await
-            .map_err(|e| BytescapeError::Sync(e))?
+            .map_err(BytescapeError::Sync)?
     );
 
     // --- Set up protocol Router ---
@@ -113,7 +113,7 @@ pub async fn setup_iroh_node(state: State<'_, AppState>) -> std::result::Result<
     // 4. Bytescape handler: custom protocol for profile exchange & peer comms
     let my_username = state.keychain.get_display_name();
     let my_did = state.keychain.get_owner_did()
-        .unwrap_or_else(|_| None)
+        .unwrap_or(None)
         .unwrap_or_else(|| "local".to_string());
     let my_profile = PeerProfile {
         node_id: node_id.to_string(),
@@ -162,7 +162,7 @@ pub async fn create_sync_doc(state: State<'_, AppState>) -> std::result::Result<
         .ok_or_else(|| BytescapeError::SyncNotInitialized)?;
 
     let ticket = sync.create_doc().await
-        .map_err(|e| BytescapeError::Sync(e))?;
+        .map_err(BytescapeError::Sync)?;
     
     let namespace_id = match &ticket.capability {
         Capability::Write(secret) => secret.id().to_string(),
@@ -252,7 +252,7 @@ pub async fn p2p_create_test_doc(
     let ticket = sync
         .create_doc()
         .await
-        .map_err(|e| BytescapeError::Sync(e))?;
+        .map_err(BytescapeError::Sync)?;
 
     let namespace_id = match &ticket.capability {
         Capability::Write(secret) => secret.id(),
@@ -262,7 +262,7 @@ pub async fn p2p_create_test_doc(
     // Write a test entry using the same pattern as send_message
     sync.send_message(namespace_id, content)
         .await
-        .map_err(|e| BytescapeError::Sync(e))?;
+        .map_err(BytescapeError::Sync)?;
 
     Ok(DocTicketInfo {
         ticket: ticket.to_string(),
@@ -288,7 +288,7 @@ pub async fn p2p_join_and_read_test_doc(
     let namespace_id = sync
         .join_doc(ticket)
         .await
-        .map_err(|e| BytescapeError::Sync(e))?;
+        .map_err(BytescapeError::Sync)?;
 
     // Give the doc a moment to sync before reading
     tokio::time::sleep(std::time::Duration::from_secs(2)).await;

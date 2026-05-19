@@ -346,13 +346,12 @@ pub async fn verify_syndications(
         println!("sync: bsky returned {} posts", returned_uris.len());
 
         for event in &mut item.share_history {
-            if event.platform == "bluesky" && event.active {
-                if !returned_uris.contains(&event.uri) {
+            if event.platform == "bluesky" && event.active
+                && !returned_uris.contains(&event.uri) {
                     println!("sync: Post {} not found upstream. Rolling back active status.", event.uri);
                     event.active = false;
                     changed = true;
                 }
-            }
         }
     } else {
         let err_text = resp.text().await.unwrap_or_default();

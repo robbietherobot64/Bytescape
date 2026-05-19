@@ -197,7 +197,7 @@ pub fn decode_facebook_text(text: &str) -> String {
     if bytes.len() == text.len() {
         // All chars fit in a single byte — try re-interpreting as UTF-8
         if let Ok(decoded) = String::from_utf8(bytes.clone()) {
-            if decoded != text && decoded.chars().any(|c| !c.is_ascii()) {
+            if decoded != text && !decoded.is_ascii() {
                 return decoded;
             }
         }
@@ -393,7 +393,7 @@ pub fn is_noise_content(content: &str, title: Option<&str>) -> bool {
     }
 
     // Empty content with no meaningful title
-    if content.trim().is_empty() && title.map_or(true, |t| t.trim().is_empty()) {
+    if content.trim().is_empty() && title.is_none_or(|t| t.trim().is_empty()) {
         return true;
     }
 
@@ -750,7 +750,7 @@ pub fn parse_facebook_zip(
                         let has_string_map = fb_post
                             .string_map_data
                             .as_ref()
-                            .map_or(false, |v| !v.is_null());
+                            .is_some_and(|v| !v.is_null());
 
                         if !has_timestamp
                             && !has_content
@@ -1052,11 +1052,11 @@ fn detect_top_level_prefix(file_names: &[String]) -> Option<String> {
 fn has_meaningful_posts(posts: &[FacebookPost]) -> bool {
     posts.iter().any(|p| {
         p.timestamp > 0
-            || p.created_timestamp.map_or(false, |t| t > 0)
+            || p.created_timestamp.is_some_and(|t| t > 0)
             || p.data.iter().any(|d| d.post.is_some())
             || p.attachments.iter().any(|ag| !ag.data.is_empty())
             || p.title.is_some()
-            || p.string_map_data.as_ref().map_or(false, |v| !v.is_null())
+            || p.string_map_data.as_ref().is_some_and(|v| !v.is_null())
     })
 }
 
@@ -1359,7 +1359,7 @@ fn parse_html_posts(html: &str, file_name: &str, _top_prefix: &Option<String>) -
         let img_sel = Selector::parse("img").unwrap();
         let all_images: Vec<String> = document
             .select(&img_sel)
-            .filter_map(|el| el.value().attr("src").map(|s| resolve_media_path(s)))
+            .filter_map(|el| el.value().attr("src").map(&resolve_media_path))
             .collect();
 
         // Find text blocks that look like post content
@@ -1600,7 +1600,7 @@ fn parse_html_trackers(html: &str, file_name: &str) -> Vec<TrackerEntry> {
                 {
                     if let Ok(n) = num_str.parse::<usize>() {
                         // Reject year-like numbers and absurdly large counts
-                        if n > 0 && n < 100_000 && !(n >= 1900 && n <= 2099) {
+                        if n > 0 && n < 100_000 && !(1900..=2099).contains(&n) {
                             return n;
                         }
                     }

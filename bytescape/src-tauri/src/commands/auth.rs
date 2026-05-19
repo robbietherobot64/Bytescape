@@ -223,7 +223,7 @@ pub async fn check_auth_status(state: State<'_, AppState>) -> std::result::Resul
                 // get_owner_did returns web_did > bluesky did:plc > did:key
                 let owner_did = state.keychain.get_owner_did()
                     .unwrap_or(None)
-                    .unwrap_or_else(|| acct_uri);
+                    .unwrap_or(acct_uri);
                 let local_username = state.keychain.get_local_username().unwrap_or(None);
                 let identity_ready = local_username.is_some();
                 let web_did = state.keychain.get_web_did().unwrap_or(None)
@@ -276,7 +276,7 @@ pub async fn login(
     state: State<'_, AppState>,
 ) -> std::result::Result<AuthStatus, String> {
     let session = state.auth_manager.login(identifier, password).await
-        .map_err(|e| BytescapeError::AuthFailed(e))?;
+        .map_err(BytescapeError::AuthFailed)?;
 
     state.keychain.save_session(
         session.did.clone(),

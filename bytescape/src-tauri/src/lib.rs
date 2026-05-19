@@ -55,6 +55,12 @@ pub struct FeedCache {
     entries: tokio::sync::RwLock<std::collections::HashMap<String, CachedResponse<serde_json::Value>>>,
 }
 
+impl Default for FeedCache {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl FeedCache {
     pub fn new() -> Self {
         Self { entries: tokio::sync::RwLock::new(std::collections::HashMap::new()) }
@@ -1041,11 +1047,10 @@ pub fn run() {
                 let mut removed = 0usize;
                 for file in &files {
                     if let Some(ref id) = file.item_id {
-                        if excluded.contains(id) {
-                            if sync.vault_delete_file(&file.id).await.is_ok() {
+                        if excluded.contains(id)
+                            && sync.vault_delete_file(&file.id).await.is_ok() {
                                 removed += 1;
                             }
-                        }
                     }
                 }
                 drop(sync_guard);

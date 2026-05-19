@@ -87,7 +87,7 @@ pub struct ReplyAttachment {
 
 /// Extract rkey from an AT URI (at://did/collection/rkey)
 fn rkey_from_uri(uri: &str) -> Option<String> {
-    uri.split('/').last().map(|s| s.to_string())
+    uri.split('/').next_back().map(|s| s.to_string())
 }
 
 // ═══════════════════════════════════════════════════════════════════════════════

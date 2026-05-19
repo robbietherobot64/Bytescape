@@ -265,7 +265,7 @@ pub async fn import_facebook_zip(
     })
     .await
     .map_err(|e| BytescapeError::Internal(format!("Parser task failed: {}", e)))?
-    .map_err(|e| BytescapeError::FacebookImport(e))?;
+    .map_err(BytescapeError::FacebookImport)?;
 
     let parsed_result = ParseResult {
         posts: result.posts,
@@ -312,7 +312,7 @@ pub async fn import_instagram_zip(
     })
     .await
     .map_err(|e| BytescapeError::Internal(format!("Parser task failed: {}", e)))?
-    .map_err(|e| BytescapeError::Import(e))?;
+    .map_err(BytescapeError::Import)?;
 
     let parsed_result = ParseResult {
         posts: result.posts,
@@ -1033,7 +1033,7 @@ pub async fn import_bluesky_posts(state: State<'_, AppState>) -> std::result::Re
             })
     } else {
         let access_jwt = state.get_fresh_access_jwt().await
-            .map_err(|e| BytescapeError::AuthFailed(e))?;
+            .map_err(BytescapeError::AuthFailed)?;
 
         crate::connectors::bluesky::import_bluesky_feed(
             &user_did,
@@ -1525,7 +1525,7 @@ pub async fn get_timeline(
         }
 
         let access_jwt = state.get_fresh_access_jwt().await
-            .map_err(|e| BytescapeError::AuthFailed(e))?;
+            .map_err(BytescapeError::AuthFailed)?;
 
         let app_handle = state.app_handle.clone();
         let (posts, next_cursor) = crate::connectors::bluesky::import_bluesky_timeline(
@@ -1583,7 +1583,7 @@ pub async fn get_timeline(
     for acc in linked_accounts {
         if matches!(acc.protocol.as_str(), "lemmy" | "mbin" | "piefed") {
             let jwt = acc.platform_identifier.as_deref();
-            let instance = format!("https://{}", acc.identifier.split('@').last().unwrap_or(""));
+            let instance = format!("https://{}", acc.identifier.split('@').next_back().unwrap_or(""));
             let mut entries = match acc.protocol.as_str() {
                 "lemmy" => crate::connectors::lemmy::fetch_feed(&state.http_client, &instance, jwt, "Subscribed", Some(limit_val as i32), None).await.unwrap_or_default(),
                 "mbin" => crate::connectors::mbin::fetch_feed(&state.http_client, &instance, jwt, "Subscribed", Some(limit_val as i32), None).await.unwrap_or_default(),
@@ -1693,7 +1693,7 @@ pub async fn get_author_feed(
         }
 
         let access_jwt = state.get_fresh_access_jwt().await
-            .map_err(|e| BytescapeError::AuthFailed(e))?;
+            .map_err(BytescapeError::AuthFailed)?;
 
         let client = reqwest::Client::new();
         let token = access_jwt.trim();
@@ -1984,7 +1984,7 @@ pub async fn import_vault_messages(state: State<'_, AppState>) -> std::result::R
                         imported_at: std::time::SystemTime::now()
                             .duration_since(std::time::UNIX_EPOCH)
                             .unwrap_or_default()
-                            .as_secs() as u64,
+                            .as_secs(),
                         peer_did: peer_did.clone(),
                         peer_handle: peer_handle.clone(),
                     };
@@ -2010,13 +2010,13 @@ pub async fn import_vault_messages(state: State<'_, AppState>) -> std::result::R
 
     // App-password path: use ChatClient with Bearer auth
     let access_jwt = state.get_fresh_access_jwt().await
-        .map_err(|e| BytescapeError::AuthFailed(e))?;
+        .map_err(BytescapeError::AuthFailed)?;
 
     let chat_client = state.chat_client.clone();
     
     // List conversations
     let convos = chat_client.list_convos(&access_jwt, &user_did).await
-        .map_err(|e| BytescapeError::BlueskyApi(e))?;
+        .map_err(BytescapeError::BlueskyApi)?;
     
     let db_guard = db_manager.read().await;
     let db = db_guard.as_ref()
@@ -2027,7 +2027,7 @@ pub async fn import_vault_messages(state: State<'_, AppState>) -> std::result::R
     for convo in &convos {
         // Get messages from this conversation
         let (messages, _cursor) = chat_client.get_messages(&access_jwt, &user_did, &convo.id, None).await
-            .map_err(|e| BytescapeError::BlueskyApi(e))?;
+            .map_err(BytescapeError::BlueskyApi)?;
         
         let peer = convo.members.iter().find(|m| m.did != user_did);
         let peer_did = peer.map(|p| p.did.clone());
@@ -2046,7 +2046,7 @@ pub async fn import_vault_messages(state: State<'_, AppState>) -> std::result::R
                 imported_at: std::time::SystemTime::now()
                     .duration_since(std::time::UNIX_EPOCH)
                     .unwrap_or_default()
-                    .as_secs() as u64,
+                    .as_secs(),
                 peer_did: peer_did.clone(),
                 peer_handle: peer_handle.clone(),
             };
@@ -2112,8 +2112,7 @@ fn archive_message_placeholder(msg: &serde_json::Value) -> Option<String> {
 /// used across different Facebook export vintages.
 fn parse_facebook_html_timestamp_to_rfc3339(raw: &str) -> Option<String> {
     let value = raw
-        .replace('\u{202f}', " ")
-        .replace('\u{00a0}', " ")
+        .replace(['\u{202f}', '\u{00a0}'], " ")
         .trim()
         .to_string();
 
@@ -2249,7 +2248,7 @@ pub async fn import_archive_messages(
     let imported_at = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .unwrap_or_default()
-        .as_secs() as u64;
+        .as_secs();
 
     for (index, file_name) in message_files {
         let mut file = match zip.by_index(index) {
@@ -2444,7 +2443,7 @@ pub async fn send_bsky_dm(
             imported_at: std::time::SystemTime::now()
                 .duration_since(std::time::UNIX_EPOCH)
                 .unwrap_or_default()
-                .as_secs() as u64,
+                .as_secs(),
             peer_did: _recipient_did,
             peer_handle: None,
         };
@@ -2459,14 +2458,14 @@ pub async fn send_bsky_dm(
     }
 
     let access_jwt = state.get_fresh_access_jwt().await
-        .map_err(|e| BytescapeError::AuthFailed(e))?;
+        .map_err(BytescapeError::AuthFailed)?;
 
     let chat_client = state.chat_client.clone();
     let db_manager = state.db_manager.clone();
     
     // Send via chat API
     let msg = chat_client.send_dm(&access_jwt, &user_did, &convo_id, &content).await
-        .map_err(|e| BytescapeError::BlueskyApi(e))?;
+        .map_err(BytescapeError::BlueskyApi)?;
     
     // Save to local DB
     let db_guard = db_manager.read().await;
@@ -2485,7 +2484,7 @@ pub async fn send_bsky_dm(
         imported_at: std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
             .unwrap_or_default()
-            .as_secs() as u64,
+            .as_secs(),
         peer_did: _recipient_did,
         peer_handle: None,
     };

@@ -335,7 +335,7 @@ pub async fn browser_create(
         &label,
         WebviewUrl::External(parsed_url),
     )
-    .on_navigation(|url| is_allowed_navigation(url))
+    .on_navigation(is_allowed_navigation)
     .initialization_script(EXTERNAL_WEBVIEW_INIT_SCRIPT)
     .on_document_title_changed(move |_wv, title| {
         let _ = app_for_title.emit(

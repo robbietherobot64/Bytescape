@@ -4,6 +4,7 @@ import { listen, UnlistenFn } from "@tauri-apps/api/event";
 import { save } from "@tauri-apps/plugin-dialog";
 import { AuthStatus, LinkedAccount } from '../types';
 import { ThemePicker } from '../components/ThemePicker';
+import { ConnectedAccounts } from '../components/settings/ConnectedAccounts';
 import { useFeedCacheStore } from '../store';
 
 /**
@@ -51,26 +52,8 @@ export function SettingsScreen({ auth, archiveCount, onLogout, onAuthUpdated }: 
     const [isExporting, setIsExporting] = useState(false);
     const [exportStatus, setExportStatus] = useState<string | null>(null);
 
-    // Link account state (shared)
-    const [linkIdentifier, setLinkIdentifier] = useState("");
     const [linkLoading, setLinkLoading] = useState(false);
     const [linkError, setLinkError] = useState("");
-
-    // Platform picker state (unified "Connect Account" flow)
-    const [showPlatformPicker, setShowPlatformPicker] = useState(false);
-    const [selectedPlatform, setSelectedPlatform] = useState<'bluesky' | 'mastodon' | 'lemmy' | 'mbin' | 'piefed' | 'pixelfed' | 'peertube' | null>(null);
-
-    // Bluesky OAuth pending state
-    const [blueskyOauthPending, setBlueskyOauthPending] = useState(false);
-
-    // Mastodon OAuth pending state
-    const [mastodonInstance, setMastodonInstance] = useState("");
-    const [mastodonOauthPending, setMastodonOauthPending] = useState(false);
-
-    // Threadiverse auth state
-    const [threadiverseServer, setThreadiverseServer] = useState("");
-    const [threadiverseUsername, setThreadiverseUsername] = useState("");
-    const [threadiversePassword, setThreadiversePassword] = useState("");
 
     // Sync state
     const [loadingSync, setLoadingSync] = useState(false);

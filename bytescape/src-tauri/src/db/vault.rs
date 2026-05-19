@@ -358,12 +358,10 @@ impl DbManager {
                     } else {
                         author_did == did
                     }
+                } else if exclude {
+                    true // Not me
                 } else {
-                    if exclude {
-                        true // Not me
-                    } else {
-                        false // Not me
-                    }
+                    false // Not me
                 }
             }).collect()
         } else {

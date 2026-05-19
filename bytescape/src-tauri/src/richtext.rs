@@ -199,7 +199,7 @@ fn detect_links(text: &str, facets: &mut Vec<DetectedFacet>) {
         let mut uri = url_match.as_str().to_string();
 
         // Strip trailing punctuation that's likely not part of the URL
-        while uri.ends_with(|c: char| matches!(c, '.' | ',' | ';' | '!' | '?')) {
+        while uri.ends_with(['.', ',', ';', '!', '?']) {
             uri.pop();
         }
         // Strip trailing ) only if there's no matching ( in the URL

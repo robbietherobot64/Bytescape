@@ -6,6 +6,7 @@ import { openProfile } from '../utils/openInApp';
 import { VaultMessage, P2pConversation } from '../types';
 import { formatDate } from '../utils/date';
 import { Win98Box } from '../components/Win98Box';
+import { ChatComposer } from '../components/chat/ChatComposer';
 import { BsPersonFill, BsSearch, BsArrowDown, BsChatDotsFill } from 'react-icons/bs';
 import './ChatScreen.css';
 
@@ -649,26 +650,13 @@ export function ChatScreen() {
                             )}
                         </div>
 
-                        {activeIsLive ? (
-                            <div className="chat-input-bar">
-                                <input
-                                    type="text"
-                                    className="chat-input-field"
-                                    placeholder="Type a message…"
-                                    value={messageInput}
-                                    onChange={e => setMessageInput(e.target.value)}
-                                    onKeyDown={e => e.key === 'Enter' && handleSend()}
-                                    disabled={isSending}
-                                />
-                                <button className="chat-send-btn" onClick={handleSend} disabled={!messageInput.trim() || isSending}>
-                                    {isSending ? '…' : 'Send'}
-                                </button>
-                            </div>
-                        ) : (
-                            <div className="chat-input-bar chat-readonly">
-                                📚 Archived conversation — read only
-                            </div>
-                        )}
+                        <ChatComposer
+                            messageInput={messageInput}
+                            onInputChange={setMessageInput}
+                            onSend={handleSend}
+                            isSending={isSending}
+                            activeIsLive={activeIsLive}
+                        />
                     </>
                 ) : (
                     <div className="chat-empty-state">

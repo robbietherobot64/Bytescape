@@ -244,7 +244,7 @@ pub async fn check_peer_connectivity(
     // Build our profile to send to the remote peer
     let my_username = state.keychain.get_display_name();
     let my_did = state.keychain.get_owner_did()
-        .unwrap_or_else(|_| None)
+        .unwrap_or(None)
         .unwrap_or_else(|| "local".to_string());
 
     let mut also_known_as = Vec::new();
@@ -735,7 +735,7 @@ pub async fn request_peer_feed(
                     feed.total_count,
                     attempt + 1
                 );
-                return Ok(serde_json::to_value(&feed).map_err(|e| e.to_string())?);
+                return serde_json::to_value(&feed).map_err(|e| e.to_string());
             }
             Ok(Err(e)) => {
                 println!("[P2P-FEED] Feed request failed for {} (attempt {}): {}",

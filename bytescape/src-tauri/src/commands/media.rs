@@ -390,11 +390,11 @@ pub async fn store_media_blob(
 
     if generate_thumbnail {
         let (hash, thumb_hash) = sync.store_media_with_thumbnail(bytes, 256).await
-            .map_err(|e| BytescapeError::BlobStorage(e))?;
+            .map_err(BytescapeError::BlobStorage)?;
         Ok((hash.to_string(), thumb_hash.map(|h| h.to_string())))
     } else {
         let hash = sync.store_media(bytes).await
-            .map_err(|e| BytescapeError::BlobStorage(e))?;
+            .map_err(BytescapeError::BlobStorage)?;
         Ok((hash.to_string(), None))
     }
 }
@@ -1733,11 +1733,10 @@ pub(crate) fn detect_extension_from_bytes(bytes: &[u8]) -> &'static str {
         return "png";
     }
     // WebP: RIFF....WEBP
-    if bytes[0] == 0x52 && bytes[1] == 0x49 && bytes[2] == 0x46 && bytes[3] == 0x46 && bytes.len() >= 12 {
-        if bytes[8] == 0x57 && bytes[9] == 0x45 && bytes[10] == 0x42 && bytes[11] == 0x50 {
+    if bytes[0] == 0x52 && bytes[1] == 0x49 && bytes[2] == 0x46 && bytes[3] == 0x46 && bytes.len() >= 12
+        && bytes[8] == 0x57 && bytes[9] == 0x45 && bytes[10] == 0x42 && bytes[11] == 0x50 {
             return "webp";
         }
-    }
     // GIF: GIF8
     if bytes[0] == 0x47 && bytes[1] == 0x49 && bytes[2] == 0x46 {
         return "gif";
@@ -1843,8 +1842,7 @@ pub async fn resolve_media_url(src: String, state: State<'_, AppState>) -> std::
     }
 
     // Blob reference: resolve via get_media_blob logic
-    if trimmed.starts_with("blob:") {
-        let after = &trimmed[5..];
+    if let Some(after) = trimmed.strip_prefix("blob:") {
         // Browser Object URLs (blob:http://...) are already resolved
         if after.starts_with("http://") || after.starts_with("https://") || after.starts_with("tauri://") {
             return Ok(trimmed.to_string());
@@ -1938,8 +1936,7 @@ pub async fn resolve_blob_urls_batch(
         }
 
         // Blob reference: check cache first (no Iroh fetch in batch — too slow)
-        if trimmed.starts_with("blob:") {
-            let after = &trimmed[5..];
+        if let Some(after) = trimmed.strip_prefix("blob:") {
             if after.starts_with("http://") || after.starts_with("https://") || after.starts_with("tauri://") {
                 results.insert(src.clone(), trimmed.to_string());
                 continue;

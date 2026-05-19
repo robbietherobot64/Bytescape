@@ -1028,12 +1028,10 @@ pub fn status_to_bytescape_item(instance: &str, status: &MastodonStatus) -> Byte
         } else {
             format!("{}@{}", effective.account.acct, instance_host)
         }
+    } else if effective.account.acct.contains('@') {
+        format!("{} (@{})", effective.account.display_name, effective.account.acct)
     } else {
-        if effective.account.acct.contains('@') {
-            format!("{} (@{})", effective.account.display_name, effective.account.acct)
-        } else {
-            format!("{} (@{}@{})", effective.account.display_name, effective.account.acct, instance_host)
-        }
+        format!("{} (@{}@{})", effective.account.display_name, effective.account.acct, instance_host)
     };
 
     // Build proper acct: URI for the author (handles both local and remote accounts)
@@ -1188,12 +1186,10 @@ pub fn status_to_bsky_post(instance: &str, status: &MastodonStatus) -> crate::co
         } else {
             format!("{}@{}", effective.account.acct, instance_host)
         }
+    } else if effective.account.acct.contains('@') {
+        format!("{} (@{})", effective.account.display_name, effective.account.acct)
     } else {
-        if effective.account.acct.contains('@') {
-            format!("{} (@{})", effective.account.display_name, effective.account.acct)
-        } else {
-            format!("{} (@{}@{})", effective.account.display_name, effective.account.acct, instance_host)
-        }
+        format!("{} (@{}@{})", effective.account.display_name, effective.account.acct, instance_host)
     };
 
     let author_acct = if effective.account.acct.contains('@') {

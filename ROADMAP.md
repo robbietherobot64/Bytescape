@@ -16,17 +16,34 @@ The phase breakdown below is still useful as the long-form backlog and architect
 - [x] Rich content groundwork exists: rich text facets, mentions/hashtags, article editor, link cards, Yjs collaboration base, and initial blog/RSS-style module support.
 - [x] Server and standards planning exists on paper: server-foundation architecture, adapter pattern, and fediverse-standards readiness brief are scoped even if not yet delivered.
 
-### In Progress
-- [-] Media stability and memory regression closure: current active work is on stopping freeze-level memory growth, removing heavy thumbnail fallbacks, and fixing janky image/media viewing.
-- [-] Blog embed behavior polish: inline iframe blog rendering exists, but it still needs to become the default behavior with a cleaner fallback path.
-- [-] Profile/vault regression cleanup: recent work is in stabilization mode rather than new feature mode, especially around media handling and hot-path performance.
-- [-] Track discipline and hot-path cleanup: recent sprint reviews surfaced cases where implementation drifted from prompt boundaries and from intended ownership lines.
+### Done (2026-05-17 Architecture Audit)
+- [x] Full codebase audit: ~22,900 lines Rust, ~12,000 lines TypeScript/React, ~5,300 lines CSS, 17 redb tables, 4 Iroh ALPNs, 110+ Tauri commands, 119 DataProvider methods. Rust ✅ clean compile. TypeScript ✅ zero type errors. 25 test files (18 frontend, 7 backend).
+- [x] Prior sprint cycle closed: v24 memory leak closure, v25 feed/video playback stabilization, v27 forums feature parity are landed and verified.
 
-### Next Feature Priorities (Post-v25 Stabilization)
+### In Progress — Sprint v28: Post-Audit Code Stabilization 🔧
+- [-] **CRITICAL: Security hardening** — Close four open AP security vulnerabilities (`SEC-8` SSRF in AP Inbox, `SEC-9` AP digest verification, `SEC-10` hand-rolled SHA-256, `SEC-12` SSRF in link unfurl). These gate federation rollout.
+- [-] **CRITICAL: redb secondary indexes** — All 17 tables use `&str → &str` with no secondary indexes. Every non-key query is a full table scan + JSON deserialize + in-memory filter/sort. At 50K+ items this becomes multi-second latency. Add `ITEMS_BY_SOURCE_TABLE` and `ITEMS_BY_DATE_TABLE`.
+- [-] **HIGH: Cross-store consistency** — redb `media_blobs[]` references Iroh blob hashes with no transactional boundary or foreign key constraint. Orphan blobs, broken references, and dangling hashes are possible. Define consistency contract + background verification job.
+- [-] **HIGH: `import.rs` decomposition** — 3,530-line monolith covering Facebook/Instagram/Bluesky import, parse, commit, chat import. Split into `import/facebook.rs`, `import/instagram.rs`, `import/bluesky.rs`.
+- [-] **HIGH: `App.css` decomposition** — 5,346-line monolithic CSS with four complete theme definitions. Split into CSS modules per component + dedicated `themes/` files.
+- [-] **HIGH: `DataProvider` interface split** — 119 methods in a single interface designed for 3 implementations but only 1 exists. 6 methods return `Promise<unknown>`. Split into `FeedProvider`, `AuthProvider`, `VaultProvider`, `PeerProvider`.
+- [-] **MEDIUM: Component decomposition** — `ChatScreen.tsx` (818L), `SettingsScreen.tsx` (759L), `FeedEntryCard.tsx` (697L) are monoliths resisting testing and review.
+- [-] **MEDIUM: Type system cleanup** — `Screen` type duplicated with different values (13 vs 17). `AuthInfo`/`AuthStatus` divergence. `FeedTab` imported from hook not types module. `VaultStats`/`VaultFileStats` naming collision.
+- [-] **MEDIUM: Dead dependencies** — `wouter` installed but never imported. `hls.js` may be dead (HLS resolved in Rust). `DocTicketInfo` appears vestigial.
+- [-] **MEDIUM: `collab.rs` blocking DB in async context** — Calls `blocking_read()`/`blocking_write()` on redb from async Tauri command handlers. Can block Tokio runtime threads under load.
+- [-] **LOW: 27 Cargo warnings** — Unused imports, dead code. Run `cargo clippy --fix`.
+- [-] **LOW: Blob resolution batching** — `useBlobUrl` fires individual IPC calls per blob hash. Batch resolution commands exist but aren't consistently used.
+
+### Sprint v29 (Queued) — CSS + Component Decomposition 🧹
+- [ ] Complete `App.css` → CSS modules migration (deferred from v28 to keep v28 scope bounded)
+- [ ] Complete `ChatScreen.tsx`, `SettingsScreen.tsx`, `FeedEntryCard.tsx` decomposition (deferred from v28)
+- [ ] Complete `import.rs` → submodule decomposition (deferred from v28)
+
+### Next Feature Priorities (Post-Stabilization)
+- [ ] **Execution gate:** v28 stabilization complete + `SEC-8/9/10/12` closed + secondary indexes landed → then begin feature sprints.
 - [ ] **Priority 1: Threadiverse integration** — link Lemmy/PieFed/mbin accounts, ingest subscribed community posts into the unified feed, and fully wire forum browsing to real backend/community data.
 - [ ] **Priority 2: Events integration** — add create/follow/RSVP event flows using fediverse event semantics, with calendar/feed visibility.
 - [ ] **Priority 3: Classifieds integration** — add federated/local classifieds browsing and posting (flohmarkt-style adapter path plus local marketplace UX).
-- [ ] **Execution gate:** finish playback/feed stabilization and close critical AP security hardening items (`SEC-8`, `SEC-9`, `SEC-10`, `SEC-12`) before broad federation rollout.
 
 ### To Do
 - [ ] Top feature wave after stabilization: Threadiverse → Events → Classifieds.
@@ -42,22 +59,35 @@ The phase breakdown below is still useful as the long-form backlog and architect
 ### Dependency Map
 
 ```text
-Stable local vault + media pipeline
-├─> Smooth profile / vault UX
-│   ├─> Public profile hosting + hosted identity
-│   └─> Reliable blog, RSS, and remote media presentation
-├─> Threadiverse community foundation
-│   ├─> Lemmy / PieFed / mbin linking + subscribed community feed sync
-│   ├─> Federated events creation/following (Priority 2)
-│   └─> Classifieds vertical (Priority 3)
-├─> Federation hardening + standards readiness
-│   └─> Safer portability, moderation exchange, and pilot rollout
-├─> Relay / server foundation
-│   ├─> Multi-device sync
-│   ├─> Migration flows
-│   └─> Web portal + self-host packaging
-└─> Hosted infrastructure maturity
-  └─> Email engine + broader protocol surface
+Sprint v28: Post-Audit Code Stabilization 🔧 (ACTIVE)
+├─> CRITICAL: Security hardening (SEC-8, SEC-9, SEC-10, SEC-12)
+├─> CRITICAL: redb secondary indexes (ITEMS_BY_SOURCE, ITEMS_BY_DATE)
+├─> HIGH: Cross-store consistency contract (redb ↔ Iroh)
+├─> HIGH: DataProvider interface split (119 → sub-interfaces)
+├─> HIGH: import.rs decomposition (3,530L → submodules)
+├─> MEDIUM: Type system cleanup (Screen, AuthInfo, FeedTab, VaultStats)
+├─> MEDIUM: Dead dependency removal (wouter, hls.js, DocTicketInfo)
+├─> MEDIUM: collab.rs async DB fix (blocking calls → async)
+└─> LOW: Cargo warnings cleanup, blob resolution batching
+    │
+    └─> Sprint v29 (Queued): CSS + Component Decomposition
+        ├─> App.css → CSS modules (5,346L)
+        ├─> ChatScreen/SettingsScreen/FeedEntryCard decomposition
+        └─> import.rs submodule completion
+            │
+            └─> Feature Sprints (Post-Stabilization)
+                ├─> Threadiverse community foundation
+                │   ├─> Lemmy / PieFed / mbin linking + subscribed community feed sync
+                │   ├─> Federated events creation/following (Priority 2)
+                │   └─> Classifieds vertical (Priority 3)
+                ├─> Federation hardening + standards readiness
+                │   └─> Safer portability, moderation exchange, and pilot rollout
+                ├─> Relay / server foundation
+                │   ├─> Multi-device sync
+                │   ├─> Migration flows
+                │   └─> Web portal + self-host packaging
+                └─> Hosted infrastructure maturity
+                    └─> Email engine + broader protocol surface
 ```
 
 ### Reading Guide

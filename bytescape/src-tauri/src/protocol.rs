@@ -105,6 +105,12 @@ pub struct PeerRateLimiter {
     peers: Arc<tokio::sync::Mutex<HashMap<iroh::PublicKey, PeerRateState>>>,
 }
 
+impl Default for PeerRateLimiter {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl PeerRateLimiter {
     pub fn new() -> Self {
         Self {
@@ -738,7 +744,7 @@ impl ProtocolHandler for DocsHandler {
         self.engine
             .handle_connection(connection)
             .await
-            .map_err(|err| to_accept_err(err))?;
+            .map_err(to_accept_err)?;
         Ok(())
     }
 

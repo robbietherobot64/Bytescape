@@ -730,7 +730,7 @@ impl OAuthManager {
                 let recovery_status = app_state
                     .keychain
                     .get_identity_recovery_status()
-                    .unwrap_or_else(|_| crate::keychain_encrypted::IdentityRecoveryStatus {
+                    .unwrap_or(crate::keychain_encrypted::IdentityRecoveryStatus {
                         has_local_identity: false,
                         has_escrow: false,
                         recovery_pending: false,

@@ -167,32 +167,61 @@ pub async fn fetch_forums_feed(
     state: State<'_, AppState>,
 ) -> Result<Vec<FeedEntry>, String> {
     let linked_accounts = state.keychain.list_linked_accounts().unwrap_or_default();
+    
+    #[cfg(debug_assertions)]
+    println!("fetch_forums_feed: found {} linked accounts", linked_accounts.len());
+    
     let mut futures = Vec::new();
 
     for acc in linked_accounts {
         if matches!(acc.protocol.as_str(), "lemmy" | "mbin" | "piefed") {
-            let instance = format!("https://{}", acc.identifier.split('@').last().unwrap_or(""));
+            let instance = format!("https://{}", acc.identifier.split('@').next_back().unwrap_or(""));
             let protocol = acc.protocol.clone();
             let jwt = acc.platform_identifier.clone();
             let limit_clone = limit;
             let client = state.http_client.clone();
             
+            #[cfg(debug_assertions)]
+            println!("fetch_forums_feed: spawning {} task for {} (instance={}, jwt_len={})", 
+                protocol, acc.identifier, instance, jwt.as_ref().map(|j| j.len()).unwrap_or(0));
+            
             futures.push(tokio::spawn(async move {
-                let mut entries = match protocol.as_str() {
-                    "lemmy" => crate::connectors::lemmy::fetch_feed(&client, &instance, jwt.as_deref(), "Subscribed", limit_clone, None).await.unwrap_or_default(),
-                    "mbin" => crate::connectors::mbin::fetch_feed(&client, &instance, jwt.as_deref(), "Subscribed", limit_clone, None).await.unwrap_or_default(),
-                    "piefed" => crate::connectors::piefed::fetch_feed(&client, &instance, jwt.as_deref(), "Subscribed", limit_clone, None).await.unwrap_or_default(),
-                    _ => vec![],
+                #[cfg(debug_assertions)]
+                println!("fetch_forums_feed: {} account {} (jwt={})", protocol, acc.identifier, jwt.as_ref().map(|j| j.len()).unwrap_or(0));
+                
+                let result = match protocol.as_str() {
+                    "lemmy" => crate::connectors::lemmy::fetch_feed(&client, &instance, jwt.as_deref(), "Subscribed", limit_clone, None).await,
+                    "mbin" => crate::connectors::mbin::fetch_feed(&client, &instance, jwt.as_deref(), "Subscribed", limit_clone, None).await,
+                    "piefed" => crate::connectors::piefed::fetch_feed(&client, &instance, jwt.as_deref(), "Subscribed", limit_clone, None).await,
+                    _ => Err("Unknown protocol".to_string()),
+                };
+                
+                let mut entries = match result {
+                    Ok(e) => e,
+                    Err(err) => {
+                        #[cfg(debug_assertions)]
+                        eprintln!("fetch_forums_feed {} error (Subscribed): {}", protocol, err);
+                        vec![]
+                    }
                 };
 
                 if entries.is_empty() {
-                    if let Ok(fallback) = match protocol.as_str() {
+                    #[cfg(debug_assertions)]
+                    println!("fetch_forums_feed {}: Subscribed empty, trying All", protocol);
+                    
+                    let fallback = match protocol.as_str() {
                         "lemmy" => crate::connectors::lemmy::fetch_feed(&client, &instance, jwt.as_deref(), "All", limit_clone, None).await,
                         "mbin" => crate::connectors::mbin::fetch_feed(&client, &instance, jwt.as_deref(), "All", limit_clone, None).await,
                         "piefed" => crate::connectors::piefed::fetch_feed(&client, &instance, jwt.as_deref(), "All", limit_clone, None).await,
-                        _ => Ok(vec![]),
-                    } {
-                        entries = fallback;
+                        _ => Err("Unknown protocol".to_string()),
+                    };
+                    
+                    match fallback {
+                        Ok(e) => entries = e,
+                        Err(err) => {
+                            #[cfg(debug_assertions)]
+                            eprintln!("fetch_forums_feed {} error (All): {}", protocol, err);
+                        }
                     }
                 }
                 Ok::<Vec<FeedEntry>, String>(entries)

@@ -256,10 +256,8 @@ impl DbManager {
         let table = read_txn.open_table(FOLLOWED_HASHTAGS_TABLE).map_err(|e| e.to_string())?;
         
         let mut tags = Vec::new();
-        for item in table.iter().map_err(|e| e.to_string())? {
-            if let Ok((k, _)) = item {
-                tags.push(k.value().to_string());
-            }
+        for (k, _) in table.iter().map_err(|e| e.to_string())?.flatten() {
+            tags.push(k.value().to_string());
         }
         Ok(tags)
     }
