@@ -248,123 +248,98 @@ struct ImportSession {
 
 ### 4.1 Full Browser — Web-First Launch
 
-**Decision:** Full browser vision, but **web-first launch**. Ship bytescape.social as a web app first. The desktop browser app wraps the same web app with additional native capabilities. This lets us iterate on functionality fast, then add browser chrome in the Tauri wrapper.
+**Decision:** Full browser vision, but **web-first launch**. Ship bytescape.social as a web app first. The desktop browser app wraps the same web app with additional native capabilities.
 
-- **Phase 0:** Web app (React SPA) at bytescape.social — feed, profile, vault, import
-- **Phase 1:** Tauri wrapper around the web app with browser chrome (tabs, URL bar, bookmarks)
-- **Phase 2:** Browser becomes a full general-purpose web browser with deep social integration
-
-_Impact: The React SPA from the current codebase is mostly reusable. Tauri is already set up for this — it's a webview wrapper._
+- **Phase 0:** Web app at bytescape.social — feed, profile, vault, import. Iterate fast on features.
+- **Phase 1:** Tauri wrapper with browser chrome (tabs, URL bar, bookmarks, history).
+- **Phase 2:** Full general-purpose browser with deep social integration.
 
 ### 4.2 Client-Side Key Generation
 
-**Decision:** Worth doing if it doesn't add massive complexity. We need to investigate whether `Web Crypto API` + WASM can generate Ed25519 keys in-browser and store the encrypted secret in local storage (for web) or the OS keychain (for desktop).
-
-- **Web:** Generate keypair in browser on signup → send public key to server → server serves DID Document pointing to public key → server never holds the private key
-- **Desktop:** OS keychain via Tauri plugin (already exists)
-- **Trade-off:** Lost private key = lost identity. Recovery via escrow bundle (like the current system's recovery code flow).
-
-_Impact: The current codebase already implements this pattern — `identity_init_full_recovery` with blind escrow. The concept ports directly._
+**Decision:** Worth doing if complexity is acceptable. Web Crypto API + WASM for Ed25519 key generation in-browser. Public key sent to server, private key stays client-side (localStorage for web, OS keychain for desktop). Recovery via escrow bundle (existing pattern ports directly).
 
 ### 4.3 Sign Up with Bluesky — Day One
 
-**Decision:** Users can sign up with their Bluesky account as a friction eliminator. This means:
-
-- **Bluesky-logged-in users** get a generated `@user@bytescape.social` AP identity automatically
-- Their Bluesky `did:plc` goes in `alsoKnownAs`
-- They can use Bluesky credentials for auth, with a Bytescape-native AP identity underneath
-- The AT Protocol PDS is **not** needed day one — we use Bluesky's public API for feed/post operations, and our AP server for fediverse interaction
-- Full PDS hosting comes later
-
-_Note from architect: This is essentially the v29 model (Bluesky as linked write-account, AP as primary identity). The difference is that signup flow surfaces the Bluesky option first, not as an afterthought. The current codebase already supports this pattern._
+**Decision:** Users sign up with Bluesky credentials → automatically get a `@user@bytescape.social` AP identity. Bluesky `did:plc` goes in `alsoKnownAs`. Bluesky used for auth + AT Protocol operations; AP server handles fediverse interaction. **Full AP actor (inbox/outbox) created on signup — not optional infrastructure.** AT Protocol PDS not needed day one.
 
 ### 4.4 Import Sources — As Many as Possible
 
-**Decision:** Every import source reduces friction and increases adoption. Priority:
+**Decision:** All sources in priority order. RSS is a force multiplier — YouTube, Reddit, blogs all have RSS feeds. One adapter covers many sources.
 
-1. Facebook JSON export (most complete archive: posts, photos, comments, reactions, friends list)
-2. Bluesky AT Protocol (API-based, fetch all posts + media) 
-3. Instagram JSON export (photos, captions, comments)
+1. Facebook JSON export
+2. Bluesky AT Protocol (API)
+3. Instagram JSON export
 4. Mastodon / fediverse (export or API)
 5. Twitter JSON export
-6. **RSS** — subscribe to YouTube channels, Reddit user profiles/subreddits, blogs, newsletters
-7. **Generic AP outbox** — subscribe to any AP actor's outbox as import
-8. Reddit API (limited, post history only after certain point)
-
-_Note: RSS is powerful here — a YouTube channel has an RSS feed. A Reddit user has an RSS feed for their posts. Blog has RSS. This lets us claim "import from anywhere with a feed" without custom parsers for every source._
+6. RSS (YouTube, Reddit, blogs, newsletters)
+7. Generic AP outbox
+8. Reddit API
 
 ### 4.5 Profile Customization — Theme Picker First
 
-**Decision:** Start with CSS theme picker. Expand to widget system, custom pages, and full HTML/CSS/JS customization incrementally.
-
-- **MVP:** Theme picker (6-8 curated themes + custom CSS overrides)
-- **Phase 2:** Widget system (drag-and-drop modules: bio, gallery, recent posts, music player, guestbook)
-- **Phase 3:** Custom pages (band profiles, business pages, portfolio)
-- **Phase 4:** Full custom HTML/CSS/JS (sandboxed, MySpace-style)
-
-_Impact: Theme system can reuse the existing theme engine (Cozy/Desktop/Midnight/Hacker) with minimal adaptation._
+**Decision:** CSS theme picker MVP (6-8 themes + custom CSS overrides). Widget builder, custom pages, full sandboxed HTML/CSS/JS in later phases.
 
 ---
 
-## 5. Remaining Gaps (Need Your Input)
+## 5. Confirmed Decisions (from second review)
 
-### 5.1 Frontend Stack for Web-First Launch
+### 5.1 Frontend Stack
 
-The current codebase uses **React + TypeScript + Vite** with **Tauri** as the desktop wrapper. If we're going web-first:
+**User's take:** "The frontend has become clunky. Open to a full rewrite."
 
-- **Option A:** Keep React + Vite, deploy the current SPA as a web app. The Tauri app wraps the same SPA with browser chrome. This is zero-rewrite for the frontend.
-- **Option B:** Switch to a different frontend framework (Svelte, Solid, etc.) for the web app. The Tauri app wraps whatever the web app is.
+**My response (below). Decision pending.**
 
-**My recommendation is A** — the frontend is already built and works. We need to refactor it (remove dependency on Tauri IPC for the web target, add server API calls via `fetch`), but the component tree, types, stores, and screens are all reusable. The `DataProvider` abstraction from v28 already anticipates this (TauriDataProvider vs RestDataProvider).
+### 5.2 Bluesky Signup → Full AP Actor
 
-**Do you have any objection to keeping React + TypeScript for the web app?**
+**Decision:** Yes. Signing up with Bluesky creates a full AP actor with inbox/outbox. The server is centralized infrastructure that makes this possible. Acceptable trade-off — decentralized AP server technology doesn't exist yet. We can explore dispersing infrastructure later.
 
-### 5.2 Sign-up Flow Architecture
+### 5.3 Server Language
 
-When a user signs up with Bluesky:
+**Decision:** Rust (axum). No objection. Single stack, existing codebase reuse.
 
-1. They click "Sign up with Bluesky" → OAuth flow
-2. The server creates a `@username@bytescape.social` identity
-3. Their Bluesky `did:plc` is linked via `alsoKnownAs`
-4. **Now what?** 
+### 5.4 Media Storage
 
-Do they get a full AP actor immediately (inbox/outbox reachable from the fediverse)? Or does the Bluesky-linked identity only use AP for reading (subscriptions, outbox fetches) while posting goes through Bluesky's API?
+**Decision:** S3-compatible (MinIO initially, DigitalOcean Spaces or similar for scale). Confirmed.
 
-**I think the answer is: they get a full AP actor day one** — the server needs an inbox to receive follows from fediverse users, and an outbox to publish. The Bluesky link is for auth and for AT Protocol operations. But this means the AP server is a core component from launch, not optional infrastructure. **Is that consistent with your vision?**
+### 5.5 Import Processing
 
-### 5.3 Server Language Confirmation
+**Decision:** Async background processing. Multiple workflows:
+- **API-based** (Bluesky, Mastodon, Reddit): Background job fetches posts. User can browse the site while it runs. Notification on completion.
+- **Upload-based** (Facebook, Instagram, Twitter): User uploads archive → server parses in background → progress UI → notification when done.
+- Facebook doesn't allow live API import of history — only via GDPR data export ZIP. That's fine, the ZIP upload flow covers it.
+- **RSS-based** (YouTube, Reddit, blogs): Subscribe to feed URL → periodic background fetch. Ongoing, not one-time.
 
-I proposed Rust (axum) because the heavy lifting is already in Rust. But for rapid web-first iteration:
+---
 
-- **Rust:** Great performance, great for AP/AT protocol work, existing codebase. Slower iteration.
-- **JS/TS (Node/Bun):** Faster iteration on the web app. Protocol work would need to be rewritten or called as a subprocess.
-- **Hybrid:** Rust server for AP/import/crypto, JS frontend server for the web app.
+## 6. Frontend Framework Question
 
-**My recommendation is Rust-only** to keep a single stack and reuse the existing AP server, import parsers, and crypto code. The axum server from v29 is already a workable foundation — it just needs to be extended from single-user to multi-user and connected to Postgres instead of redb.
+User asked: *"What would the benefit of a rewrite from first principles be, and are there any front end frameworks out there that could be better than what we are using?"*
 
-**Do you want to commit to Rust for the server, or explore other options?**
+### Current state: React + TypeScript + Vite + Tauri
 
-### 5.4 File / Media Storage
+**Problems with the current frontend:**
+- 57 components, 25 screens, 5,346 lines of CSS in a single file (before v28 extraction started)
+- `DataProvider` with 119 methods — monolithic, hard to reason about
+- State spread across Zustand stores, local state, and some legacy patterns
+- The feed rebuild in §6.2 was necessary because the old implementation had 30+ GB memory issues
 
-For the vault (imported media, profile images, post attachments):
+**Benefits of a rewrite from first principles:**
+- You own the architecture from the ground up — no "this was built before we knew what we were doing" cruft
+- The component tree, data flow, and routing can be designed for the actual use cases (profile-first, import-first, browser-as-overlay) rather than the evolved mess of 17 sprints
+- You can drop dead code paths (old Mastodon/Threadiverse connectors, per-platform source filters, unused screens)
 
-- **S3-compatible object storage** (MinIO, DigitalOcean Spaces, AWS S3) — scalable, reliable, standard
-- **Local filesystem** — simpler, but doesn't scale
-- **Iroh blobs** — P2P native, but adds complexity and Iroh isn't battle-tested as a primary storage backend
+### Options worth considering
 
-**My recommendation is S3-compatible** (self-hosted MinIO initially, migrate to DO Spaces for scale). The Iroh blob system can be layered on later for P2P vault sync.
+**Stay with React + TypeScript + Vite** if you want to keep the existing component tree mostly intact. The 25 screens, stores, and types are all reusable — they just need a new server API layer instead of Tauri IPC. Vite builds fast, React has the biggest ecosystem, and Tauri wraps it natively.
 
-**Does S3-based storage feel right, or do you have another preference?**
+**Solid.js** — same Reactive paradigm as React but with finer-grained reactivity (no virtual DOM, no re-render overhead). Smaller, faster, simpler. Components are just functions, not classes with lifecycle. JSX compatible so much of the existing markup could be ported. But smaller ecosystem, fewer libraries.
 
-### 5.5 Import Processing Model
+**Svelte** — compiler-based, ships minimal JS, truly reactive. Great DX, fast builds, no virtual DOM. Learning curve is shallow if you know HTML/CSS/JS. But ecosystem is smaller than React, and porting 25 screens of React would be a rewrite (not a refactor).
 
-Importing a Facebook archive (multiple GB of JSON + photos + videos) is compute-intensive. Process:
+**Vue** — similar capability to React but with templates instead of JSX. Easier for designers to contribute. Growing ecosystem. But same rewrite cost as Svelte.
 
-1. User uploads ZIP or connects API
-2. Server parses and normalizes
-3. Server processes media (thumbnails, dedup)
-4. Server stores posts + media
-5. Server updates user's `alsoKnownAs`
+**My take:** If you're open to a rewrite and want the cleanest possible foundation for the browser vision, **Solid.js** is the most interesting option. It shares React's mental model (components, props, signals instead of state/setters), so porting is easier than Svelte or Vue, but it's genuinely smaller and faster. If you want to ship faster, **React + Vite** is fine — the current frontend works, it just needs API layer refactoring.
 
-**Is synchronous processing acceptable (user waits for import to complete), or should this be async (upload → background job → notification when done)?** Facebook archives can take minutes to process.
+**But this decision can wait.** The next document should be the server implementation plan (Rust, axum, Postgres, S3), since the server is what everything depends on. The frontend can be iterated on after. **Do you want me to draft the server implementation plan next?**
+
 
