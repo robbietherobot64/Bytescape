@@ -1,5 +1,4 @@
 //! REST API for the frontend — routes registered here.
-//! Implementation modules added incrementally.
 
 use axum::{Router, routing::get};
 use crate::AppState;
@@ -8,6 +7,7 @@ pub mod auth;
 pub mod profile;
 pub mod feed;
 pub mod vault;
+pub mod identity;
 
 pub fn routes() -> Router<AppState> {
     Router::new()
@@ -16,4 +16,5 @@ pub fn routes() -> Router<AppState> {
         .merge(profile::routes())
         .merge(feed::routes())
         .merge(vault::routes())
+        .merge(identity::routes())
 }

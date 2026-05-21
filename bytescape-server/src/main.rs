@@ -6,6 +6,7 @@ pub mod auth;
 mod config;
 mod db;
 mod error;
+pub mod identity;
 
 use axum::Router;
 use config::AppConfig;

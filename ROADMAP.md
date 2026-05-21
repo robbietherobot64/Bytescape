@@ -2,86 +2,89 @@
 
 ## Current State (2026-05-21)
 
-The project has undergone a reboot: the old Tauri desktop-first architecture has been restructured into a web-first server architecture. The core AP protocol layer is extracted and working. The frontend SPA is intact but needs reconnection to the server API.
-
-The old codebase (80+ tech spec files, 110+ Tauri commands, per-platform connectors) has been archived for reference. The new project structure is clean and navigable.
+The project has been restructured from a Tauri desktop app to a web-first server architecture. The core ActivityPub protocol layer, Postgres schema, auth/signup, and DID identity module are built and tested. Next priority is AP federation (inbox/outbox), then import pipeline, then frontend reconnection.
 
 ## Project Structure
 
 | Directory | Purpose |
 |-----------|---------|
 | `bytescape-server/` | Rust server (axum, Postgres, S3, ActivityPub) |
-| `bytescape-web/` | React SPA (intact from v29, needs RestDataProvider) |
+| `bytescape-web/` | React SPA (intact, needs RestDataProvider) |
 | `tauri-browser/` | Archived old Tauri desktop app (future Browser build) |
-| `escape-hatch/` | Reboot planning docs (design decisions, architecture, server plan) |
+| `escape-hatch/` | Reboot planning docs |
 | `archive-*` | Archived old documentation, prompts, agents |
 
 ---
 
-## Done — Server Foundation (May 2026)
+## Done
 
+### Server Foundation
 - [x] Project reorganization: `bytescape` → `bytescape-web` + `bytescape-server` + `tauri-browser/`
 - [x] Server crate: Cargo.toml, axum skeleton, Postgres schema (8 tables), config, error types
 - [x] DB layer: Full CRUD for users, ap_actors, posts, media, follows, followers, import_sessions, delivery_queue
 - [x] AP types: ActivityStreams protocol types (ApObject, ApActivity, ApCollection, ApMediaLink, ApTag, ApPublicKey, ApSource)
-- [x] AP actor: `ApActor` struct, `to_activitystreams()` JSON-LD serialization, PEM key encoding
-- [x] AP signatures: HTTP Signature signing (POST + GET), verification, header parsing, signing string reconstruction
-- [x] AP WebFinger: JRD generation, axum handler for `/.well-known/webfinger?resource=acct:user@domain`
-- [x] AP activities: Builder functions (Create, Follow, Accept, Like, Announce), NoteContent adapter replacing old BytescapeItem
-- [x] Ed25519 key operations: generate, hex store, sign, verify, PEM encode/decode (ed25519-dalek, no Iroh dependency)
-- [x] Axum endpoints: GET /@{username} (actor document), /.well-known/webfinger
-- [x] 11 server tests passing (actor creation, serialization, PEM structure, PEM roundtrip, signature sign+verify)
-- [x] Frontend compiles clean (`npx tsc --noEmit` passes, 31 tests pass)
-- [x] Old "Dipper" reference removed from index.html
-- [x] Temp patch scripts and build caches cleaned
+- [x] AP actor: `ApActor`, `to_activitystreams()` JSON-LD serialization, PEM key encoding
+- [x] AP signatures: HTTP Signature signing (POST + GET), verification, header parsing
+- [x] AP WebFinger: JRD generation, axum handler for `/.well-known/webfinger`
+- [x] AP activities: Builder functions (Create, Follow, Accept, Like, Announce), NoteContent adapter
+- [x] Ed25519 key operations: generate, hex store, sign, verify, PEM encode/decode (no Iroh)
+- [x] Axum endpoints: GET /@{username}, /.well-known/webfinger, /api/health
+
+### Auth & Signup
+- [x] Auth module: password hashing (Argon2id), JWT creation/validation (30-day expiry)
+- [x] REST API: POST /api/auth/signup (email+password+public key → user + AP actor atomically)
+- [x] REST API: POST /api/auth/login (email+password → JWT)
+- [x] 11 server tests passing
+
+### Identity & DID
+- [x] `did:web:{username}.bytescape.social` DID Document generation
+- [x] Subdomain model for multi-user DIDs
+- [x] DID Document includes Ed25519 Multikey, ActivityPub service endpoint, `alsoKnownAs`
+- [x] API endpoint: GET /api/identity/did?username={user}
+- [x] `alsoKnownAs` loaded from DB, integrated into AP actor document
+- [x] `hex_to_did_key()` converts hex keys to `did:key:z...` multibase format
+- [x] 14 server tests passing
+
+### Cleanup
+- [x] Archived old `docs/` (80+ files), `agent/` (v4-v32 prompts), old patch scripts, build caches
+- [x] New README.md, ROADMAP.md, KNOWN_ISSUES.md
+- [x] Updated .gitignore
 
 ---
 
-## In Progress — Next Tasks
+## Current Sprint — AP Federation
 
-### Priority 1: Auth & Signup
-- [ ] Email signup flow: password hashing (Argon2), JWT session, email verification
-- [ ] Client-side Ed25519 key generation on signup (Web Crypto API)
-- [ ] REST API: POST /api/auth/signup, POST /api/auth/login
-- [ ] Bluesky OAuth signup option
+### Inbox Handler
+- [ ] POST /@{username}/inbox — receive activities from remote servers
+- [ ] HTTP signature verification on incoming requests
+- [ ] Activity routing: Follow → accept, Create → store post, Like → record
 
-### Priority 2: Identity & DID
-- [ ] `did:web:bytescape.social:{username}` DID Document generation
-- [ ] Per-user subdomain routing (`{username}.bytescape.social`)
-- [ ] `alsoKnownAs` storage and AP actor document integration
-- [ ] Recovery escrow system (port from old keychain_encrypted.rs)
+### Outbox Handler
+- [ ] GET /@{username}/outbox — paginated published activities from Postgres
+- [ ] Activity creation on post/follow/like
 
-### Priority 3: AP Federation
-- [ ] Inbox handler: POST /@{username}/inbox (HTTP signature verification, activity routing)
-- [ ] Outbox handler: GET /@{username}/outbox (paginated, from Postgres)
-- [ ] Outbound delivery: background worker queue, HTTP signature signing, retry logic
-- [ ] Follow/Followers collections
-- [ ] Integration tests with Mastodon test suite
+### Outbound Delivery
+- [ ] POST signed activities to remote inboxes
+- [ ] Worker queue with retry + exponential backoff
+- [ ] Follow/Followers collection endpoints
 
-### Priority 4: Import Pipeline
-- [ ] Facebook JSON export parser (port from old connector)
-- [ ] Bluesky AT Protocol fetcher (port from old connector)
-- [ ] Import session tracking (status, progress, completion)
-- [ ] Async background job processing
-
-### Priority 5: Frontend Reconnection
-- [ ] Implement `RestDataProvider` (fetch() to server REST API)
-- [ ] Wire up auth flow (signup/login → JWT storage → API calls)
-- [ ] Wire up profile page (GET /api/profile/{username})
+### Verification
+- [ ] Integration tests with external AP servers (Mastodon test suite)
 
 ---
 
-## Future Milestones
+## Upcoming Sprints
 
-| Milestone | Depends On | Description |
-|-----------|------------|-------------|
-| **MVP Launch** | Priorities 1-5 | User can sign up, import Facebook/Bluesky history, see their profile, follow fediverse accounts |
-| **Federation Live** | Priority 3 | Inbox/outbox working with external AP servers. Follows, likes, posts federate correctly. |
-| **Custom Profiles** | MVP | Theme picker, widget system, custom pages |
-| **Import Expansion** | MVP | Instagram, Twitter, Mastodon, RSS import sources |
-| **Bytescape Browser** | All of the above | Tauri desktop app with browser chrome + deep social integration |
-| **AT Protocol Bridge** | Federation | Bluesky PDS hosting, cross-protocol identity |
+| Sprint | Priority | Description |
+|--------|----------|-------------|
+| Import Pipeline | Next | Facebook JSON parser, Bluesky AT fetcher, async background jobs |
+| Frontend Reconnection | Next | RestDataProvider, wire up auth + profile to server API |
+| Recovery Escrow | Next | Port from old keychain_encrypted.rs |
+| Bluesky OAuth Signup | Next | Sign up with Bluesky as alternative to email |
+| Custom Profiles | Future | Theme picker, widget system, custom pages |
+| Bytescape Browser | Future | Tauri desktop app with browser chrome |
+| AT Protocol Bridge | Future | Bluesky PDS hosting, cross-protocol identity |
 
 ## Past Sprint History (Archived)
 
-Old sprint prompts (v28-v32) and the full technical spec (120KB) are archived in `archive-*` directories. The identity-first architecture design doc is in `docs/tech_spec/identity-first-architecture.md` within `archive-docs/`.
+Old sprint prompts (v28-v32) and the full technical spec (120KB) are in `archive-*` directories. The identity-first architecture design doc is in `archive-docs/tech_spec/identity-first-architecture.md`.

@@ -153,12 +153,17 @@ pub async fn actor_json(
         .await?
         .ok_or_else(|| crate::error::AppError::NotFound("AP actor".to_string()))?;
 
-    let actor = ApActor::from_hex(
+    let mut actor = ApActor::from_hex(
         &username,
         Some(user.display_name),
         Some(user.bio),
         &actor_row.public_key,
     ).map_err(crate::error::AppError::Internal)?;
+
+    // Inject alsoKnownAs from the database
+    let aka: Vec<String> = serde_json::from_value(actor_row.also_known_as.clone())
+        .unwrap_or_default();
+    actor.also_known_as = aka;
 
     Ok(axum::Json(actor.to_activitystreams()))
 }
