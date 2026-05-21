@@ -1,7 +1,7 @@
 //! API — Profile routes.
 //! (Stub — implementation built incrementally.)
 
-use axum::{Router, routing::{get, put}};
+use axum::{Router, routing::get};
 use crate::AppState;
 
 pub fn routes() -> Router<AppState> {

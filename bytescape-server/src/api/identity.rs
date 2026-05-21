@@ -1,6 +1,6 @@
 //! API — Identity routes.
 
-use axum::{Router, routing::{get, post}};
+use axum::{Router, routing::get};
 use crate::AppState;
 
 pub fn routes() -> Router<AppState> {

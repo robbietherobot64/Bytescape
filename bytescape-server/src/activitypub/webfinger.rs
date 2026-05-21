@@ -1,10 +1,8 @@
 //! WebFinger for AP actor discovery (RFC 7033).
 
-use axum::extract::{Query, State};
+use axum::extract::Query;
 use axum::Json;
 use serde::{Deserialize, Serialize};
-use serde_json::json;
-use std::collections::HashMap;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct WebFingerResponse {

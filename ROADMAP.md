@@ -1,25 +1,24 @@
 # Bytescape Roadmap
 
-## Current State (2026-05-21)
+## Current State
 
-The project has been restructured from a Tauri desktop app to a web-first server architecture. The core ActivityPub protocol layer, Postgres schema, auth/signup, and DID identity module are built and tested. Next priority is AP federation (inbox/outbox), then import pipeline, then frontend reconnection.
+Bytescape is a federated social network where imported digital history becomes part of your living presence on the web. The server is built and tested. Next: federation endpoints.
 
 ## Project Structure
 
 | Directory | Purpose |
 |-----------|---------|
-| `bytescape-server/` | Rust server (axum, Postgres, S3, ActivityPub) |
-| `bytescape-web/` | React SPA (intact, needs RestDataProvider) |
-| `tauri-browser/` | Archived old Tauri desktop app (future Browser build) |
-| `escape-hatch/` | Reboot planning docs |
-| `archive-*` | Archived old documentation, prompts, agents |
+| `bytescape-server/` | Rust server (axum, Postgres, ActivityPub) |
+| `bytescape-web/` | Frontend React SPA |
+| `tauri-browser/` | Desktop app (future Browser build) |
+| `escape-hatch/` | Planning documents |
+| `archive/` | Reference documentation |
 
 ---
 
 ## Done
 
 ### Server Foundation
-- [x] Project reorganization: `bytescape` → `bytescape-web` + `bytescape-server` + `tauri-browser/`
 - [x] Server crate: Cargo.toml, axum skeleton, Postgres schema (8 tables), config, error types
 - [x] DB layer: Full CRUD for users, ap_actors, posts, media, follows, followers, import_sessions, delivery_queue
 - [x] AP types: ActivityStreams protocol types (ApObject, ApActivity, ApCollection, ApMediaLink, ApTag, ApPublicKey, ApSource)
@@ -27,64 +26,57 @@ The project has been restructured from a Tauri desktop app to a web-first server
 - [x] AP signatures: HTTP Signature signing (POST + GET), verification, header parsing
 - [x] AP WebFinger: JRD generation, axum handler for `/.well-known/webfinger`
 - [x] AP activities: Builder functions (Create, Follow, Accept, Like, Announce), NoteContent adapter
-- [x] Ed25519 key operations: generate, hex store, sign, verify, PEM encode/decode (no Iroh)
+- [x] Ed25519 key operations: generate, hex store, sign, verify, PEM encode/decode
 - [x] Axum endpoints: GET /@{username}, /.well-known/webfinger, /api/health
+- [x] 14 server tests passing
 
 ### Auth & Signup
 - [x] Auth module: password hashing (Argon2id), JWT creation/validation (30-day expiry)
-- [x] REST API: POST /api/auth/signup (email+password+public key → user + AP actor atomically)
+- [x] REST API: POST /api/auth/signup (email+password+public key → user + AP actor)
 - [x] REST API: POST /api/auth/login (email+password → JWT)
-- [x] 11 server tests passing
 
 ### Identity & DID
 - [x] `did:web:{username}.bytescape.social` DID Document generation
-- [x] Subdomain model for multi-user DIDs
-- [x] DID Document includes Ed25519 Multikey, ActivityPub service endpoint, `alsoKnownAs`
+- [x] DID Document with Ed25519 Multikey, ActivityPub service endpoint, `alsoKnownAs`
 - [x] API endpoint: GET /api/identity/did?username={user}
-- [x] `alsoKnownAs` loaded from DB, integrated into AP actor document
-- [x] `hex_to_did_key()` converts hex keys to `did:key:z...` multibase format
-- [x] 14 server tests passing
+- [x] `alsoKnownAs` loaded from DB, injected into AP actor output
+- [x] `hex_to_did_key()` converts hex keys to `did:key:z...` multibase
 
-### Cleanup
-- [x] Archived old `docs/` (80+ files), `agent/` (v4-v32 prompts), old patch scripts, build caches
-- [x] New README.md, ROADMAP.md, KNOWN_ISSUES.md
-- [x] Updated .gitignore
+### Project
+- [x] Clean project structure: server, web, tauri-browser, archive
+- [x] README, ROADMAP, KNOWN_ISSUES up to date
 
 ---
 
-## Current Sprint — AP Federation
+## Done — AP Federation
 
-### Inbox Handler
-- [ ] POST /@{username}/inbox — receive activities from remote servers
-- [ ] HTTP signature verification on incoming requests
-- [ ] Activity routing: Follow → accept, Create → store post, Like → record
-
-### Outbox Handler
-- [ ] GET /@{username}/outbox — paginated published activities from Postgres
-- [ ] Activity creation on post/follow/like
-
-### Outbound Delivery
-- [ ] POST signed activities to remote inboxes
-- [ ] Worker queue with retry + exponential backoff
-- [ ] Follow/Followers collection endpoints
-
-### Verification
-- [ ] Integration tests with external AP servers (Mastodon test suite)
+- [x] POST /@{username}/inbox — receives activities from remote servers
+- [x] HTTP signature verification on incoming requests
+- [x] Activity routing: Follow → accept + store follower, Create → store post, Undo(Follow) → remove follower
+- [x] GET /@{username}/outbox — paginated published activities from Postgres
+- [x] GET /@{username}/followers — returns follower actor IDs
+- [x] GET /@{username}/following — returns followed actor URLs
+- [x] Remote actor public key fetching for signature verification
+- [x] Remote actor inbox fetching for Follow Accept responses
+- [x] Outbound delivery stub (accept Follow → send Accept, not yet implemented)
+- [x] 14 server tests passing
 
 ---
 
 ## Upcoming Sprints
 
-| Sprint | Priority | Description |
-|--------|----------|-------------|
-| Import Pipeline | Next | Facebook JSON parser, Bluesky AT fetcher, async background jobs |
-| Frontend Reconnection | Next | RestDataProvider, wire up auth + profile to server API |
-| Recovery Escrow | Next | Port from old keychain_encrypted.rs |
-| Bluesky OAuth Signup | Next | Sign up with Bluesky as alternative to email |
-| Custom Profiles | Future | Theme picker, widget system, custom pages |
-| Bytescape Browser | Future | Tauri desktop app with browser chrome |
-| AT Protocol Bridge | Future | Bluesky PDS hosting, cross-protocol identity |
+| Sprint | Description |
+|--------|-------------|
+| Import Pipeline | Facebook JSON parser, Bluesky AT fetcher, async import jobs |
+| Frontend Reconnection | RestDataProvider, wire up auth + profile to server API |
+| Recovery Escrow | Port key recovery from existing code |
+| Bluesky OAuth Signup | Sign up with Bluesky as alternative to email |
+| Custom Profiles | Theme picker, widget system, custom pages |
+| Bytescape Browser | Tauri desktop app with browser chrome |
+| AT Protocol Bridge | Bluesky PDS hosting, cross-protocol identity |
 
-## Past Sprint History (Archived)
+---
 
-Old sprint prompts (v28-v32) and the full technical spec (120KB) are in `archive-*` directories. The identity-first architecture design doc is in `archive-docs/tech_spec/identity-first-architecture.md`.
+## Verification
+
+All server code compiles (`cargo check`) and 14 tests pass. Frontend compiles (`npx tsc --noEmit`) and 31 tests pass.

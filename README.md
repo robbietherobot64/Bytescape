@@ -11,17 +11,16 @@ Bytescape is a federated social network that lets you import your history from a
 ```
 bytescape.social (server)
 ├── Rust / Axum ActivityPub server
-├── Postgres (all persistent data)
-└── S3-compatible object storage (media)
+├── Postgres (persistent data)
+└── S3-compatible storage (media)
 
 bytescape-web/ (React SPA)
 ├── 25 screens, stores, components
-├── Vite + TypeScript
-└── Connects to server via REST API
+└── Vite + TypeScript
 
-tauri-browser/ (archived — future desktop app)
+tauri-browser/ (future Tauri wrapper)
 ├── Full web browser with social integration
-└── Wraps the same SPA with browser chrome
+└── Wraps the same SPA
 ```
 
 ## Project Structure
@@ -30,20 +29,20 @@ tauri-browser/ (archived — future desktop app)
 |-----------|---------|
 | `bytescape-server/` | Server crate (axum, Postgres, ActivityPub) |
 | `bytescape-web/` | Frontend React SPA |
-| `tauri-browser/` | Archived Tauri desktop app (for future Browser build) |
-| `escape-hatch/` | Reboot planning documents (architecture, server plan, scavenging) |
-| `archive-*` | Archived old documentation (preserved for reference) |
+| `tauri-browser/` | Tauri desktop app (future Browser build) |
+| `escape-hatch/` | Planning documents |
+| `archive/` | Reference documentation (preserved for continuity) |
 
 ## Status
 
-Server: Core AP protocol layer (actor documents, signatures, WebFinger, activities). Postgres schema with 8 tables. Route stubs for auth, profile, feed, vault.
+Server: AP protocol layer, Postgres schema, auth/signup, DID identity, AP WebFinger, HTTP signatures. Ready for federation endpoints.
 
-Frontend: Intact from v29. Needs `RestDataProvider` to connect to server API instead of Tauri IPC.
+Frontend: React SPA intact. Needs `RestDataProvider` to connect to server REST API.
 
 ## Running
 
 ```bash
-# Server (requires Postgres + MinIO)
+# Server (requires Postgres)
 cd bytescape-server && cargo run
 
 # Frontend (development)

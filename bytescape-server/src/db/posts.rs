@@ -126,6 +126,20 @@ impl PostRow {
         .await
     }
 
+    /// Count public posts for a user (for outbox totalItems).
+    pub async fn public_feed_count(
+        pool: &PgPool,
+        user_id: Uuid,
+        _source_filter: Option<&str>,
+    ) -> Result<i64, sqlx::Error> {
+        sqlx::query_scalar(
+            r#"SELECT COUNT(*) FROM posts WHERE user_id = $1 AND visibility = 'public'"#,
+        )
+        .bind(user_id)
+        .fetch_one(pool)
+        .await
+    }
+
     pub async fn delete(
         pool: &PgPool,
         id: Uuid,

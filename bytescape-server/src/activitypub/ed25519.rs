@@ -4,7 +4,7 @@
 //! key model but without pulling in the full Iroh dependency tree (QUIC,
 //! P2P, relays, etc.).
 
-use ed25519_dalek::{SigningKey, VerifyingKey, Signature, SecretKey as DalekSecret};
+use ed25519_dalek::{SigningKey, VerifyingKey, Signature};
 use rand::RngCore;
 
 /// Size of an Ed25519 private key in bytes (seed only, not expanded).

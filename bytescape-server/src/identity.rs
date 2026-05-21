@@ -9,9 +9,7 @@
 //!     ├── alsoKnownAs: previous platform identities
 //!     └── publicKey: the user's Ed25519 key
 
-use serde::Serialize;
 use serde_json::json;
-use crate::db;
 
 /// Generate a DID Document for a user.
 ///
