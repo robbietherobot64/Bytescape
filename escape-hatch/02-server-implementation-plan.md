@@ -595,12 +595,31 @@ volumes:
 
 ---
 
-## 10. Open Questions for Review
+## 10. Answered Decisions
 
-1. **Client-side keys on web:** Web Crypto API can generate Ed25519 keys in modern browsers. But localStorage is not encrypted by default on all browsers. Should we encrypt the private key with the user's password before storing it in localStorage? (Similar to how SSH keys are passphrase-protected.)
+### 10.1 Client-Side Keys + Recovery
 
-2. **DID Document serving:** `did:web:bytescape.social:{username}` requires the DID Document to be served at `/.well-known/did.json`. But `did:web` only supports ONE DID Document per domain. For multi-user `did:web`, each user needs `{username}.bytescape.social/.well-known/did.json` (a subdomain per user). This means wildcard subdomains. Caddy supports this. Acceptable?
+**Decision:** Encrypt private key with user's password before localStorage. Create a blind escrow recovery bundle (encrypted with recovery code) stored on the server. If user loses their device, they can recover via:
+- Recovery code (like the existing v29 escrow system)
+- Email-based recovery (send recovery link)
+- Bluesky OAuth as fallback identity proof
 
-3. **Bluesky OAuth vs Email/Password:** For MVP, which is the PRIMARY signup path? Both should exist, but one should be front and center. I'd recommend Bluesky OAuth as primary (lowest friction, users already have an account), with email/password as secondary.
+This mirrors the existing `identity_init_full_recovery` pattern from the codebase.
 
-4. **Post HTML storage:** Should we store content as HTML (pre-rendered) or as structured JSON (facets, mentions, hashtags) and render on read? HTML is simpler but loses semantic information. Structured JSON is more flexible but requires rendering on every read. Given we want to filter by content-kind and source, structured JSON is more useful long-term.
+### 10.2 `did:web` Multi-User via Subdomains
+
+**Decision:** Each user gets `{username}.bytescape.social` as a wildcard subdomain. Caddy handles this. Example:
+- `alice.bytescape.social/.well-known/did.json` → Alice's DID Document
+- `bob.bytescape.social/.well-known/did.json` → Bob's DID Document
+
+The DID identifier becomes `did:web:bytescape.social:alice` which resolves to `alice.bytescape.social/.well-known/did.json` per the `did:web` spec.
+
+### 10.3 Primary Signup Path
+
+**Decision:** Email/password is the PRIMARY signup path. This puts users in a fresh slate state by default, with import/connect as an explicit opt-in step. Bluesky and Mastodon signup options appear prominently below the email option and automatically import history from whichever service was used.
+
+### 10.4 Post Content Format
+
+**Decision:** Structured JSON with facets/mentions/hashtags. Maximum flexibility for rendering, filtering, and future features. The content field stores content blocks (text runs, media embeds, link cards, polls) as structured data, not pre-rendered HTML. Rendering happens on read.
+
+This aligns with AT Protocol's approach (Bluesky facets) and the existing v29 rich text pipeline.
