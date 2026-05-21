@@ -60,22 +60,20 @@ Read [../instructions/agent-guardrails.instructions.md](../instructions/agent-gu
 - Check `git log` on shared files before editing.
 - Verify build (cargo check + tsc + tests) before every commit.
 
-## 🎯 Current Assignment (2026-05-18) — Sprint v29: Identity-First Architecture
+## 🎯 Current Assignment (2026-05-19) — Sprint v31: Threadiverse Integration
 
-Read your full kickoff prompt: [prompts/backend-sprint-v29-identity-first.md](prompts/backend-sprint-v29-identity-first.md)
+Read your full kickoff prompt: [prompts/backend-sprint-v31-threadiverse.md](prompts/backend-sprint-v31-threadiverse.md)
 Read the architecture doc: [docs/tech_spec/identity-first-architecture.md](../../docs/tech_spec/identity-first-architecture.md)
 Read the user's latest feedback: [prompts/user-feedback](prompts/user-feedback)
 
-**Sprint v29 tasks:**
-- Source enum consolidation 11→5 (Bytescape, ActivityPub, Bluesky, Rss, Archive)
-- Unified AP reader (`activitypub/reader.rs`)
-- Local AP actor server (axum on localhost, alsoKnownAs)
-- Subscription data model + SUBSCRIPTIONS_TABLE
-- Decommission per-platform AP connectors (archive mastodon/lemmy/mbin/piefed)
-- LinkedAccount restructure (write_capable, archived fields)
-- Migration import flow (reuse old connector code for one-time import)
-- P2P AP delivery (AP_DELIVERY message type)
-- Update feed aggregation for subscription-backed fetching
+**Sprint v31 tasks:**
+- B31-1: Subscription-based community outbox fetch (AP reader fetches community outbox → ForumPost items)
+- B31-2: ForumPost feed aggregation (extend feed_aggregation.rs for community posts)
+- B31-3: Upvote/downvote support (AP Like/Dislike activities for ForumPost items)
+- B31-4: Community subscription list Tauri command
+- B31-5: Community discovery via WebFinger (`!community@instance` resolution)
+
+**v30 is complete.** All eprintln!→tracing conversions, dead command cleanup, key derivation amortization, AP server gating, and security items are closed.
 
 **Note: The Content agent has been decommissioned.** You now also own:
 - TypeScript type definitions in `src/types/index.ts` that mirror Rust structs

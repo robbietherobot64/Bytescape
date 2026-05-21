@@ -76,6 +76,10 @@ atrium-identity = "0.1"
 atrium-xrpc = "0.12"
 feed-rs = "2.3.1"
 
+# Structured logging
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+
 # GTK overlay support for browser webviews on Linux
 [target.'cfg(target_os = "linux")'.dependencies]
 gtk = "0.18"

@@ -77,8 +77,6 @@ export function ConnectionsModule({ allConnections, setAllConnections, following
         try {
             if (c.source === 'Bluesky') {
                 await invoke('bluesky_follow', { targetDid: c.did });
-            } else if (c.source === 'Mastodon') {
-                await invoke('mastodon_follow', { accountId: c.did });
             }
             setAllConnections(prev => prev.map(conn =>
                 conn.did === c.did ? { ...conn, relation: conn.relation === 'follower' ? 'mutual' : 'following' } : conn
@@ -93,8 +91,6 @@ export function ConnectionsModule({ allConnections, setAllConnections, following
         try {
             if (c.source === 'Bluesky') {
                 await invoke('bluesky_unfollow', { followUri: `at://${authDid}/app.bsky.graph.follow/${c.did}` });
-            } else if (c.source === 'Mastodon') {
-                await invoke('mastodon_unfollow', { accountId: c.did });
             }
             setAllConnections(prev => prev.map(conn =>
                 conn.did === c.did ? { ...conn, relation: conn.relation === 'mutual' ? 'follower' : 'follower' } : conn

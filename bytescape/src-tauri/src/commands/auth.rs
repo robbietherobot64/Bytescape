@@ -108,23 +108,17 @@ fn default_source() -> String { "bluesky".to_string() }
 /// `invoke('check_auth_status')`.
 #[tauri::command]
 pub async fn check_auth_status(state: State<'_, AppState>) -> std::result::Result<Option<AuthStatus>, String> {
-    eprintln!("[check_auth_status] START");
-
     // 1. Check for Bluesky session first
-    eprintln!("[check_auth_status] Tier 1: Checking Bluesky session...");
     let session = state.keychain.load_session()
         .map_err(|e| BytescapeError::Keychain(e.to_string()))?;
-    eprintln!("[check_auth_status] load_session returned: {:?}", session.as_ref().map(|(d, h)| (d, h)));
 
     if let Some((did, handle)) = session {
-        eprintln!("[check_auth_status] Bluesky session found, did={}", did);
         // Eagerly restore the OAuth session so that authenticated API calls
         // (getTimeline, getAuthorFeed, etc.) work immediately after the
         // frontend receives this auth status. Without this, the background
         // restore task may not have completed yet, causing "No OAuth session"
         // errors on the first feed fetch.
         if state.is_oauth_session() {
-            eprintln!("[check_auth_status] OAuth session detected, restoring...");
             // Guard: only restore once per app lifetime. The background task
             // in lib.rs also calls restore_session; this prevents redundant
             // (and potentially racy) duplicate restores.
@@ -133,15 +127,13 @@ pub async fn check_auth_status(state: State<'_, AppState>) -> std::result::Resul
                     std::time::Duration::from_secs(10),
                     state.oauth_manager.restore_session(&did),
                 ).await {
-                    Ok(Ok(())) => eprintln!("[check_auth_status] OAuth restore OK"),
-                    Ok(Err(e)) => {
-                        eprintln!("[check_auth_status] OAuth restore failed (will retry in background): {}", e);
+                    Ok(Err(_e)) => {
                         state.session_restored.store(false, std::sync::atomic::Ordering::SeqCst);
                     }
                     Err(_) => {
-                        eprintln!("[check_auth_status] OAuth restore TIMED OUT after 10s");
                         state.session_restored.store(false, std::sync::atomic::Ordering::SeqCst);
                     }
+                    _ => {}
                 }
             }
         }
@@ -149,11 +141,8 @@ pub async fn check_auth_status(state: State<'_, AppState>) -> std::result::Resul
         let local_username = state.keychain.get_local_username()
             .unwrap_or(None);
         let identity_ready = local_username.is_some();
-        eprintln!("[check_auth_status] local_username={:?}, identity_ready={}", local_username, identity_ready);
         let web_did = state.keychain.get_web_did().unwrap_or(None)
             .or_else(|| state.keychain.ensure_web_did().ok().flatten());
-        eprintln!("[check_auth_status] web_did={:?}", web_did);
-        eprintln!("[check_auth_status] Returning Bluesky AuthStatus");
         return Ok(Some(AuthStatus {
             handle,
             did,
@@ -165,26 +154,17 @@ pub async fn check_auth_status(state: State<'_, AppState>) -> std::result::Resul
     }
 
     // 2. Check for local-only identity
-    eprintln!("[check_auth_status] Tier 2: Checking local identity...");
-    eprintln!("[check_auth_status] Tier 2a: calling get_identity_recovery_status...");
     let recovery_status = state.keychain.get_identity_recovery_status()
         .map_err(|e| BytescapeError::Keychain(e.to_string()))?;
-    eprintln!("[check_auth_status] Tier 2b: recovery_status.has_local_identity={}", recovery_status.has_local_identity);
 
     if recovery_status.has_local_identity {
-        eprintln!("[check_auth_status] Tier 2c: has_local_identity=true, checking did...");
         if let Some(did) = recovery_status.did {
-            eprintln!("[check_auth_status] Tier 2d: did={}", did);
-            eprintln!("[check_auth_status] Tier 2e: calling get_local_username...");
             let local_username = state.keychain.get_local_username()
                 .unwrap_or(None);
-            eprintln!("[check_auth_status] Tier 2f: local_username={:?}", local_username);
             // Only auto-login if the user explicitly set a local username
             if local_username.is_some() {
-                eprintln!("[check_auth_status] Tier 2g: calling get_web_did...");
                 let web_did = state.keychain.get_web_did().unwrap_or(None)
                     .or_else(|| state.keychain.ensure_web_did().ok().flatten());
-                eprintln!("[check_auth_status] Tier 2h: web_did={:?}", web_did);
                 let handle = local_username.clone()
                     .unwrap_or_else(|| format!("local:{}", &did[did.len().saturating_sub(8)..]));                return Ok(Some(AuthStatus {
                     handle,
@@ -199,7 +179,6 @@ pub async fn check_auth_status(state: State<'_, AppState>) -> std::result::Resul
     }
 
     // 3. Check for Mastodon-only session
-    eprintln!("[check_auth_status] Tier 3: Checking Mastodon session...");
     if let Ok(Some(json_str)) = state.keychain.get_mastodon_session() {
         if let Ok(blob) = serde_json::from_str::<serde_json::Value>(&json_str) {
             if let Some(session_val) = blob.get("session") {
@@ -260,7 +239,6 @@ pub async fn check_auth_status(state: State<'_, AppState>) -> std::result::Resul
         }
     }
 
-    eprintln!("[check_auth_status] No session found, returning None");
     Ok(None)
 }
 

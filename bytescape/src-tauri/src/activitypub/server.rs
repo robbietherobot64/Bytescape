@@ -28,6 +28,8 @@ use tokio::sync::Mutex;
 
 use crate::activitypub::actor::ApActor;
 use crate::activitypub::actor::AP_DOMAIN;
+// Structured logging (B30-6)
+use tracing;
 
 /// Local AP server state shared across route handlers.
 #[derive(Clone)]
@@ -85,7 +87,7 @@ impl ApServer {
                 })
                 .await
             {
-                eprintln!("[AP server] Error: {}", e);
+                tracing::error!("[AP server] Error: {}", e);
             }
         });
 

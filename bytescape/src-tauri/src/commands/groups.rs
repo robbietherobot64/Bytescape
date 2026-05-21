@@ -36,6 +36,8 @@ use crate::AppState;
 use crate::models::groups::*;
 use crate::models::{FeedEntry, FeedPage};
 use crate::db::DbManager;
+// Structured logging (B30-6)
+use tracing;
 
 // ═══════════════════════════════════════════════════════════════════
 // Helpers
@@ -1589,11 +1591,11 @@ pub async fn follow_remote_community(
         &actor,
     )?;
 
-    eprintln!(
+    tracing::warn!(
         "Follow activity built for {} → inbox: {} (delivery pending relay deployment)",
         community_actor_url, inbox_url
     );
-    eprintln!("Activity: {}", serde_json::to_string_pretty(&follow_activity).unwrap_or_default());
+    tracing::debug!("Activity: {}", serde_json::to_string_pretty(&follow_activity).unwrap_or_default());
 
     Ok(())
 }

@@ -244,51 +244,127 @@ struct ImportSession {
 
 ---
 
-## 4. Gaps / Open Questions for Discussion
+## 4. Answered Decisions (from user review)
 
-### 4.1 Full Browser — How Full?
+### 4.1 Full Browser — Web-First Launch
 
-Building a real web browser is a massive undertaking. The Tauri app is a webview wrapper — adding tabs, URL bar, bookmarks, history, downloads manager, settings — that's weeks or months of UI work before any social features.
+**Decision:** Full browser vision, but **web-first launch**. Ship bytescape.social as a web app first. The desktop browser app wraps the same web app with additional native capabilities. This lets us iterate on functionality fast, then add browser chrome in the Tauri wrapper.
 
-**Options:**
-- A) **Full browser from day one** — tabs, URL bar, bookmarks, history, the works. The social features are an overlay on the browser. This is the vision but the longest path to shipping.
-- B) **Browser shell MVP** — URL bar + single-window navigation. Open links from feed in new "tabs" that are more like panels. Add full browser chrome incrementally.
-- C) **Social-first, browser later** — Ship the social app first (feed, profile, vault). Add browser chrome in v2.
+- **Phase 0:** Web app (React SPA) at bytescape.social — feed, profile, vault, import
+- **Phase 1:** Tauri wrapper around the web app with browser chrome (tabs, URL bar, bookmarks)
+- **Phase 2:** Browser becomes a full general-purpose web browser with deep social integration
 
-**Which direction?** A, B, or C? Or something else entirely?
+_Impact: The React SPA from the current codebase is mostly reusable. Tauri is already set up for this — it's a webview wrapper._
 
-### 4.2 Identity Key Management
+### 4.2 Client-Side Key Generation
 
-`did:web` is a *did method* — it relies on the domain serving the DID Document at `/.well-known/did.json`. The private keys are managed by the server. This means:
+**Decision:** Worth doing if it doesn't add massive complexity. We need to investigate whether `Web Crypto API` + WASM can generate Ed25519 keys in-browser and store the encrypted secret in local storage (for web) or the OS keychain (for desktop).
 
-- **The server holds signing keys** for both AP and AT Protocol identities
-- Users trust bytescape.social with their keys (same as any hosted service)
-- Power users can export their keys and self-host later
+- **Web:** Generate keypair in browser on signup → send public key to server → server serves DID Document pointing to public key → server never holds the private key
+- **Desktop:** OS keychain via Tauri plugin (already exists)
+- **Trade-off:** Lost private key = lost identity. Recovery via escrow bundle (like the current system's recovery code flow).
 
-**Is server-held key management acceptable for MVP?** Or do we need client-side key generation from day one?
+_Impact: The current codebase already implements this pattern — `identity_init_full_recovery` with blind escrow. The concept ports directly._
 
-### 4.3 AT Protocol PDS — When?
+### 4.3 Sign Up with Bluesky — Day One
 
-The AT Protocol PDS is a separate server that must:
-- Host user repositories (AT Protocol data)
-- Serve XRPC endpoints
-- Firehose to Bluesky Relay
-- Manage `did:plc` rotation
+**Decision:** Users can sign up with their Bluesky account as a friction eliminator. This means:
 
-**Are we implementing this in-house (fork/write our own PDS) or using an existing implementation (Tranquil PDS)?** And are we shipping it day one, or is it a post-MVP milestone?
+- **Bluesky-logged-in users** get a generated `@user@bytescape.social` AP identity automatically
+- Their Bluesky `did:plc` goes in `alsoKnownAs`
+- They can use Bluesky credentials for auth, with a Bytescape-native AP identity underneath
+- The AT Protocol PDS is **not** needed day one — we use Bluesky's public API for feed/post operations, and our AP server for fediverse interaction
+- Full PDS hosting comes later
 
-### 4.4 Import vs Fetch
+_Note from architect: This is essentially the v29 model (Bluesky as linked write-account, AP as primary identity). The difference is that signup flow surfaces the Bluesky option first, not as an afterthought. The current codebase already supports this pattern._
 
-For imported archives (Facebook, Instagram, Twitter), the user uploads a file. For Bluesky and fediverse content, the user authenticates and we fetch their history via API.
+### 4.4 Import Sources — As Many as Possible
 
-**Does the MVP need all import sources, or do we prioritize one (Facebook JSON) for launch and add others iteratively?**
+**Decision:** Every import source reduces friction and increases adoption. Priority:
 
-### 4.5 Profile Customization — How Deep MVP?
+1. Facebook JSON export (most complete archive: posts, photos, comments, reactions, friends list)
+2. Bluesky AT Protocol (API-based, fetch all posts + media) 
+3. Instagram JSON export (photos, captions, comments)
+4. Mastodon / fediverse (export or API)
+5. Twitter JSON export
+6. **RSS** — subscribe to YouTube channels, Reddit user profiles/subreddits, blogs, newsletters
+7. **Generic AP outbox** — subscribe to any AP actor's outbox as import
+8. Reddit API (limited, post history only after certain point)
 
-"High customizability" means different things:
-- Custom CSS/themes
-- Widget system (drag-and-drop modules)
-- Custom HTML/CSS/JS (sandboxed)
-- Multiple page types (personal, band, business)
+_Note: RSS is powerful here — a YouTube channel has an RSS feed. A Reddit user has an RSS feed for their posts. Blog has RSS. This lets us claim "import from anywhere with a feed" without custom parsers for every source._
 
-**What's the MVP profile customization level?** A CSS theme picker and a bio field? A widget drag-and-drop builder? Full custom HTML?
+### 4.5 Profile Customization — Theme Picker First
+
+**Decision:** Start with CSS theme picker. Expand to widget system, custom pages, and full HTML/CSS/JS customization incrementally.
+
+- **MVP:** Theme picker (6-8 curated themes + custom CSS overrides)
+- **Phase 2:** Widget system (drag-and-drop modules: bio, gallery, recent posts, music player, guestbook)
+- **Phase 3:** Custom pages (band profiles, business pages, portfolio)
+- **Phase 4:** Full custom HTML/CSS/JS (sandboxed, MySpace-style)
+
+_Impact: Theme system can reuse the existing theme engine (Cozy/Desktop/Midnight/Hacker) with minimal adaptation._
+
+---
+
+## 5. Remaining Gaps (Need Your Input)
+
+### 5.1 Frontend Stack for Web-First Launch
+
+The current codebase uses **React + TypeScript + Vite** with **Tauri** as the desktop wrapper. If we're going web-first:
+
+- **Option A:** Keep React + Vite, deploy the current SPA as a web app. The Tauri app wraps the same SPA with browser chrome. This is zero-rewrite for the frontend.
+- **Option B:** Switch to a different frontend framework (Svelte, Solid, etc.) for the web app. The Tauri app wraps whatever the web app is.
+
+**My recommendation is A** — the frontend is already built and works. We need to refactor it (remove dependency on Tauri IPC for the web target, add server API calls via `fetch`), but the component tree, types, stores, and screens are all reusable. The `DataProvider` abstraction from v28 already anticipates this (TauriDataProvider vs RestDataProvider).
+
+**Do you have any objection to keeping React + TypeScript for the web app?**
+
+### 5.2 Sign-up Flow Architecture
+
+When a user signs up with Bluesky:
+
+1. They click "Sign up with Bluesky" → OAuth flow
+2. The server creates a `@username@bytescape.social` identity
+3. Their Bluesky `did:plc` is linked via `alsoKnownAs`
+4. **Now what?** 
+
+Do they get a full AP actor immediately (inbox/outbox reachable from the fediverse)? Or does the Bluesky-linked identity only use AP for reading (subscriptions, outbox fetches) while posting goes through Bluesky's API?
+
+**I think the answer is: they get a full AP actor day one** — the server needs an inbox to receive follows from fediverse users, and an outbox to publish. The Bluesky link is for auth and for AT Protocol operations. But this means the AP server is a core component from launch, not optional infrastructure. **Is that consistent with your vision?**
+
+### 5.3 Server Language Confirmation
+
+I proposed Rust (axum) because the heavy lifting is already in Rust. But for rapid web-first iteration:
+
+- **Rust:** Great performance, great for AP/AT protocol work, existing codebase. Slower iteration.
+- **JS/TS (Node/Bun):** Faster iteration on the web app. Protocol work would need to be rewritten or called as a subprocess.
+- **Hybrid:** Rust server for AP/import/crypto, JS frontend server for the web app.
+
+**My recommendation is Rust-only** to keep a single stack and reuse the existing AP server, import parsers, and crypto code. The axum server from v29 is already a workable foundation — it just needs to be extended from single-user to multi-user and connected to Postgres instead of redb.
+
+**Do you want to commit to Rust for the server, or explore other options?**
+
+### 5.4 File / Media Storage
+
+For the vault (imported media, profile images, post attachments):
+
+- **S3-compatible object storage** (MinIO, DigitalOcean Spaces, AWS S3) — scalable, reliable, standard
+- **Local filesystem** — simpler, but doesn't scale
+- **Iroh blobs** — P2P native, but adds complexity and Iroh isn't battle-tested as a primary storage backend
+
+**My recommendation is S3-compatible** (self-hosted MinIO initially, migrate to DO Spaces for scale). The Iroh blob system can be layered on later for P2P vault sync.
+
+**Does S3-based storage feel right, or do you have another preference?**
+
+### 5.5 Import Processing Model
+
+Importing a Facebook archive (multiple GB of JSON + photos + videos) is compute-intensive. Process:
+
+1. User uploads ZIP or connects API
+2. Server parses and normalizes
+3. Server processes media (thumbnails, dedup)
+4. Server stores posts + media
+5. Server updates user's `alsoKnownAs`
+
+**Is synchronous processing acceptable (user waits for import to complete), or should this be async (upload → background job → notification when done)?** Facebook archives can take minutes to process.
+

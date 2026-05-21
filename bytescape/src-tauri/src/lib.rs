@@ -32,6 +32,8 @@ mod contacts;
 pub mod oauth;
 mod traffic;
 use traffic::TrafficController;
+// Structured logging (B30-6)
+use tracing;
 
 /// Cached API response with TTL.
 #[derive(Clone)]
@@ -136,12 +138,22 @@ impl AppState {
     /// Returns `true` if the keychain contains the OAuth sentinel value
     /// instead of a real app-password JWT.
     pub fn is_oauth_session(&self) -> bool {
-        self.keychain
-            .get_access_jwt()
-            .ok()
-            .flatten()
-            .map(|jwt| jwt == OAUTH_SESSION_SENTINEL)
-            .unwrap_or(false)
+        let result = match self.keychain.get_access_jwt() {
+            Ok(Some(jwt)) => {
+                let is_oauth = jwt == OAUTH_SESSION_SENTINEL;
+                println!("is_oauth_session: access_jwt first 20 chars='{}', is_oauth={}", &jwt[..jwt.len().min(20)], is_oauth);
+                is_oauth
+            }
+            Ok(None) => {
+                println!("is_oauth_session: no access_jwt in cache or disk");
+                false
+            }
+            Err(e) => {
+                println!("is_oauth_session: keychain error: {}", e);
+                false
+            }
+        };
+        result
     }
 
     /// Get a valid (non-expired) access JWT, automatically refreshing if needed.
@@ -305,27 +317,30 @@ impl AppState {
 
     /// Make an authenticated GET request.
     ///
-    /// Returns the parsed JSON response.
+    /// Returns the parsed JSON response. Times out after 15 seconds.
     pub async fn xrpc_get(&self, endpoint: &str) -> Result<serde_json::Value, String> {
         let pds = self.get_pds_base().await?;
         let url = format!("{}/{}", pds.trim_end_matches('/'), endpoint);
 
-        if self.is_oauth_session() {
-            let resp_str = self.oauth_manager.authenticated_get(&url).await?;
-            serde_json::from_str(&resp_str)
-                .map_err(|e| format!("Failed to parse response: {}", e))
-        } else {
-            let jwt = self.get_fresh_access_jwt().await?;
-            let client = connectors::bluesky::BlueskyClient::with_jwt(&jwt);
-            let resp = client.get_resource(&url).await?;
-            if !resp.status().is_success() {
-                let status = resp.status();
-                let err_body = resp.text().await.unwrap_or_default();
-                return Err(format!("XRPC GET {} failed ({}): {}", endpoint, status, err_body));
+        tokio::time::timeout(std::time::Duration::from_secs(15), async {
+            if self.is_oauth_session() {
+                let resp_str = self.oauth_manager.authenticated_get(&url).await?;
+                serde_json::from_str(&resp_str)
+                    .map_err(|e| format!("Failed to parse response: {}", e))
+            } else {
+                let jwt = self.get_fresh_access_jwt().await?;
+                let client = connectors::bluesky::BlueskyClient::with_jwt(&jwt);
+                let resp = client.get_resource(&url).await?;
+                if !resp.status().is_success() {
+                    let status = resp.status();
+                    let err_body = resp.text().await.unwrap_or_default();
+                    return Err(format!("XRPC GET {} failed ({}): {}", endpoint, status, err_body));
+                }
+                resp.json::<serde_json::Value>().await
+                    .map_err(|e| format!("Failed to parse response: {}", e))
             }
-            resp.json::<serde_json::Value>().await
-                .map_err(|e| format!("Failed to parse response: {}", e))
-        }
+        }).await
+        .map_err(|_| format!("XRPC GET {} timed out (15s)", endpoint))?
     }
 
     /// Make an authenticated GET request routed through the Bluesky chat proxy.
@@ -430,6 +445,11 @@ impl AppState {
 /// This is the main entry point called from main.rs
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    // Initialize structured logging (B30-6)
+    tracing_subscriber::fmt()
+        .with_env_filter(tracing_subscriber::EnvFilter::from_default_env())
+        .with_target(true)
+        .init();
 
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
@@ -514,6 +534,7 @@ pub fn run() {
             commands::feed_aggregation::add_subscription,
             commands::feed_aggregation::remove_subscription,
             commands::feed_aggregation::get_linked_feed_sources,
+            commands::feed_aggregation::list_community_subscriptions,
             commands::import::import_vault_messages,
             commands::import::import_archive_messages,
             commands::import::send_bsky_dm,
@@ -552,6 +573,7 @@ pub fn run() {
             commands::interactions::quote_post_to_bluesky,
             commands::interactions::reply_to_post,
             commands::interactions::get_post_thread,
+            commands::interactions::vote_forum_post,
             
             // Peer commands
             commands::peers::get_my_peer_info,
@@ -619,32 +641,16 @@ pub fn run() {
             commands::ap::send_ap_activity,
             commands::ap::fetch_remote_actor,
             commands::ap::resolve_webfinger,
+            commands::ap::resolve_community_handle,
             
-            // Mastodon & AP commands (A1.2)
+            // Mastodon auth/session commands (migration-only, B30-1)
             commands::mastodon::mastodon_register_app,
             commands::mastodon::mastodon_complete_auth,
             commands::mastodon::mastodon_get_session,
             commands::mastodon::mastodon_disconnect,
-            commands::mastodon::mastodon_get_timeline,
-            commands::mastodon::send_mastodon_dm,
-            commands::mastodon::send_ap_dm,
-            commands::mastodon::send_message,
-            commands::mastodon::mastodon_follow,
-            commands::mastodon::mastodon_unfollow,
-            commands::mastodon::mastodon_follow_hashtag,
-            commands::mastodon::mastodon_unfollow_hashtag,
-            commands::mastodon::mastodon_get_followed_tags,
-            commands::mastodon::mastodon_get_hashtag_timeline,
-            commands::mastodon::mastodon_get_following,
-            commands::mastodon::mastodon_get_followers,
-            commands::mastodon::mastodon_favourite,
-            commands::mastodon::mastodon_unfavourite,
-            commands::mastodon::mastodon_reblog,
-            commands::mastodon::mastodon_unreblog,
-            commands::mastodon::mastodon_reply,
-            commands::mastodon::send_ap_follow,
-            commands::mastodon::send_ap_unfollow,
-            commands::mastodon::resolve_profile,
+
+            // Threadiverse account linking (JWT-based login for Lemmy/PieFed/mbin)
+            commands::threadiverse::link_threadiverse_account,
 
             // Relay & server provisioning stubs (Phase 4.5)
             commands::relay::relay_connect,
@@ -689,16 +695,8 @@ pub fn run() {
             commands::groups::unpin_group_post,
             commands::groups::remove_group_post,
             commands::groups::get_pending_members,
-
-            // Threadiverse commands (Sprint v26+v27)
-            commands::threadiverse::link_threadiverse_account,
-            commands::threadiverse::fetch_lemmy_feed,
-            commands::threadiverse::login_lemmy,
-            commands::threadiverse::subscribe_lemmy_community,
-            commands::threadiverse::fetch_forums_feed,
         ])
         .setup(|app| {
-            eprintln!("[lib.rs setup] START");
             // Initialize application state
             let app_handle = app.handle().clone();
 
@@ -738,7 +736,7 @@ pub fn run() {
                     .encode(key_bytes);
                 // Persist the key so sessions survive app restarts
                 if let Err(e) = std::fs::write(&master_key_file, &key_str) {
-                    eprintln!("WARN: Could not persist master key to {:?}: {}. \
+                    tracing::warn!("Could not persist master key to {:?}: {}. \
                               Sessions will not survive restarts.", master_key_file, e);
                 }
                 // Restrict file permissions on Unix
@@ -762,7 +760,7 @@ pub fn run() {
             match keychain.migrate_fabricated_plc_identifiers() {
                 Ok(0) => {},
                 Ok(n) => println!("Startup: migrated {} linked account(s) from fabricated did:plc to native identifiers", n),
-                Err(e) => eprintln!("Startup: identity migration failed (non-fatal): {}", e),
+                Err(e) => tracing::info!("Startup: identity migration failed (non-fatal): {}", e),
             }
 
             // Initialize database
@@ -781,7 +779,7 @@ pub fn run() {
                 let db_guard = topic_db.read().await;
                 if let Some(ref db) = *db_guard {
                     if let Err(e) = commands::groups::seed_default_topics(db).await {
-                        eprintln!("Startup: topic seeding failed (non-fatal): {}", e);
+                        tracing::info!("Startup: topic seeding failed (non-fatal): {}", e);
                     }
                 }
             });
@@ -796,7 +794,7 @@ pub fn run() {
                     match db.backfill_secondary_indexes().await {
                         Ok(0) => {} // Already migrated
                         Ok(n) => println!("Startup: backfilled {} items into secondary indexes", n),
-                        Err(e) => eprintln!("Startup: secondary index backfill failed (non-fatal): {}", e),
+                        Err(e) => tracing::info!("Startup: secondary index backfill failed (non-fatal): {}", e),
                     }
                 }
             });
@@ -849,35 +847,45 @@ pub fn run() {
 
             app.manage(state);
 
-            // Background: start local ActivityPub actor server (B29-4)
+            // Background: start local ActivityPub actor server (B29-4, B30-3)
             let ap_server_handle = app.handle().clone();
             tauri::async_runtime::spawn(async move {
                 tokio::time::sleep(std::time::Duration::from_secs(2)).await;
                 let state = ap_server_handle.state::<AppState>();
                 
-                // Only start AP server if we have an endpoint (iroh node initialized)
+                // B30-3: Only start AP server if user has an identity
+                let has_identity = match state.keychain.get_local_username() {
+                    Ok(Some(_)) => true,
+                    Ok(None) => false,
+                    Err(_) => false,
+                };
+                
+                if !has_identity {
+                    println!("Startup: AP server skipped (no identity)");
+                    return;
+                }
+                
+                // Also need an endpoint (iroh node initialized)
                 let endpoint_guard = state.endpoint.lock().await;
                 if let Some(endpoint) = endpoint_guard.as_ref() {
                     let secret_key = endpoint.secret_key().clone();
                     let username = state.keychain.get_display_name();
                     
-                    match crate::activitypub::actor::ApActor::new(
+                    let actor = crate::activitypub::actor::ApActor::new(
                         &username,
                         None,
                         None,
                         &secret_key,
-                    ) {
-                        actor => {
-                            match crate::activitypub::server::ApServer::start(actor).await {
-                                Ok(server) => {
-                                    println!("Startup: AP server started on 127.0.0.1:{}", server.port());
-                                    // Store server handle for later shutdown
-                                    let mut guard = state.ap_server.lock().await;
-                                    *guard = Some(server);
-                                }
-                                Err(e) => eprintln!("Startup: AP server failed to start: {}", e),
-                            }
+                    );
+                    
+                    match crate::activitypub::server::ApServer::start(actor).await {
+                        Ok(server) => {
+                            println!("Startup: AP server started on 127.0.0.1:{}", server.port());
+                            // Store server handle for later shutdown
+                            let mut guard = state.ap_server.lock().await;
+                            *guard = Some(server);
                         }
+                        Err(e) => tracing::info!("Startup: AP server failed to start: {}", e),
                     }
                 }
             });
@@ -897,15 +905,15 @@ pub fn run() {
                             match state.oauth_manager.restore_session(&did).await {
                                 Ok(()) => println!("Startup: OAuth session restored successfully"),
                                 Err(e) => {
-                                    eprintln!("Startup: OAuth session restore failed: {}", e);
-                                    eprintln!("Startup: User will need to re-authenticate");
+                                    tracing::info!("Startup: OAuth session restore failed: {}", e);
+                                    tracing::info!("Startup: User will need to re-authenticate");
                                     // Reset guard so check_auth_status can retry
                                     state.session_restored.store(false, Ordering::SeqCst);
                                 }
                             }
                         }
                         Err(e) => {
-                            eprintln!("Startup: Cannot restore OAuth — no DID in keychain: {}", e);
+                            tracing::info!("Startup: Cannot restore OAuth — no DID in keychain: {}", e);
                             state.session_restored.store(false, Ordering::SeqCst);
                         }
                     }
@@ -1164,7 +1172,7 @@ pub fn run() {
                 let headers = match db.list_all_item_headers().await {
                     Ok(h) => h,
                     Err(e) => {
-                        eprintln!("consistency_check: failed to list items: {}", e);
+                        tracing::error!("consistency_check: failed to list items: {}", e);
                         return;
                     }
                 };
@@ -1252,7 +1260,6 @@ pub fn run() {
                 let _ = std::fs::write(&marker_path, format!("{}", chrono::Utc::now().timestamp()));
             });
 
-            eprintln!("[lib.rs setup] COMPLETE");
             Ok(())
         })
         .run(tauri::generate_context!())

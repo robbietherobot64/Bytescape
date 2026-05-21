@@ -275,6 +275,10 @@ export interface FeedEntry {
     viewer_repost?: string;
     viewer_downvote?: string;
 
+    // Threadiverse / ForumPost (B31)
+    upvote_count?: number;
+    downvote_count?: number;
+
     // Vault specific
     item_type?: BytescapeType;
     community_name?: string;
@@ -608,6 +612,14 @@ export interface ThreadReply {
     viewer_like?: string;
     viewer_repost?: string;
     image_urls: string[];
+    /** Nested children of this reply (F31-5) */
+    thread_children?: ThreadReply[];
+}
+
+/** Result from vote_forum_post backend command (B31-3) */
+export interface VoteForumPostResult {
+    success: boolean;
+    new_score: number;
 }
 
 // ─── Rich Text Facet Types (C1.1b) ───

@@ -8,7 +8,7 @@ import { FriendsPanel } from '../components/FriendsPanel';
 import { VirtualizedFeedList } from '../components/feed/VirtualizedFeedList';
 import { useUnifiedFeed, FeedTab, FEED_FILTER_ALL, FEED_TAB_LABELS } from '../hooks/useUnifiedFeed';
 import { appDataDir } from '@tauri-apps/api/path';
-import { BsChevronDown } from 'react-icons/bs';
+
 
 /**
  * PURPOSE
@@ -76,24 +76,7 @@ const CONTEXT_LABELS: Record<string, string> = {
     groups: 'Group Subscriptions',
 };
 
-/** Content-kind filter chips — primary filter replacing per-platform source dropdown */
-const KIND_CHIPS: { kind: ApContentKind | null; emoji: string; label: string }[] = [
-    { kind: null, emoji: '🌐', label: 'All' },
-    { kind: 'Microblog', emoji: '📝', label: 'Posts' },
-    { kind: 'ForumPost', emoji: '📋', label: 'Forums' },
-    { kind: 'Photo', emoji: '📸', label: 'Photos' },
-    { kind: 'Video', emoji: '🎬', label: 'Videos' },
-    { kind: 'Event', emoji: '📅', label: 'Events' },
-];
 
-/** Source filter chips — secondary filter, collapsed by default */
-const SOURCE_CHIPS: { source: string; emoji: string; label: string }[] = [
-    { source: '', emoji: '🌐', label: 'All Sources' },
-    { source: 'activitypub', emoji: '🌐', label: 'ActivityPub' },
-    { source: 'bluesky', emoji: '🦋', label: 'Bluesky' },
-    { source: 'archive', emoji: '📦', label: 'Archives' },
-    { source: 'rss', emoji: '📡', label: 'RSS' },
-];
 
 interface FeedScreenProps {
     auth: AuthStatus | null;
@@ -118,7 +101,7 @@ export function FeedScreen({ auth, activeTab, setActiveTab, isImporting, onOpenC
     const [hashtagInput, setHashtagInput] = useState('');
     const [archiveSourceFilter, setArchiveSourceFilter] = useState<string>('');
     const [kindFilter, setKindFilter] = useState<ApContentKind | null>(null);
-    const [sourceChipsOpen, setSourceChipsOpen] = useState(false);
+
     const [followsDisabled, setFollowsDisabled] = useState(false);
     const [isPosting, setIsPosting] = useState(false);
     const [postStatus, setPostStatus] = useState<string>('');
@@ -211,8 +194,6 @@ export function FeedScreen({ auth, activeTab, setActiveTab, isImporting, onOpenC
             if (!current.includes(tag)) {
                 const refreshed = await invoke<string[]>('add_followed_hashtag', { hashtag: tag });
                 setFollowedHashtags(refreshed);
-                // Also follow on Mastodon if a session is active (silent — no-ops if not connected)
-                invoke('mastodon_follow_hashtag', { hashtag: tag }).catch(() => {});
             }
             setHashtagInput('');
         } catch (e) {
@@ -224,8 +205,6 @@ export function FeedScreen({ auth, activeTab, setActiveTab, isImporting, onOpenC
         try {
             const refreshed = await invoke<string[]>('remove_followed_hashtag', { hashtag: tag });
             setFollowedHashtags(refreshed);
-            // Also unfollow on Mastodon if connected (silent)
-            invoke('mastodon_unfollow_hashtag', { hashtag: tag }).catch(() => {});
         } catch (e) {
             console.error('Failed to remove hashtag:', e);
         }
@@ -431,64 +410,34 @@ export function FeedScreen({ auth, activeTab, setActiveTab, isImporting, onOpenC
                         ))}
                     </div>
 
-                    {/* Content-kind chips — primary filter replacing per-platform source dropdown */}
-                    <div className="feed-kind-chips">
-                        {KIND_CHIPS.map(chip => (
-                            <button
-                                key={chip.label}
-                                className={`kind-chip ${kindFilter === chip.kind ? 'active' : ''}`}
-                                onClick={() => setKindFilter(chip.kind)}
-                                title={chip.label}
-                            >
-                                {chip.emoji} {chip.label}
-                            </button>
-                        ))}
-                        {/* Secondary source filter toggle */}
-                        <button
-                            className={`kind-chip source-toggle ${sourceChipsOpen ? 'active' : ''}`}
-                            onClick={() => setSourceChipsOpen(v => !v)}
-                            title="Filter by source"
+                    {/* Filter dropdowns row */}
+                    <div className="feed-filter-row">
+                        <select
+                            className="feed-filter-select"
+                            value={kindFilter ?? ''}
+                            onChange={e => setKindFilter(e.target.value ? (e.target.value as ApContentKind) : null)}
                         >
-                            <BsChevronDown size={10} style={{ marginRight: 4 }} />
-                            Source
-                        </button>
+                            <option value="">🌐 All Posts</option>
+                            <option value="Microblog">📝 Posts</option>
+                            <option value="ForumPost">📋 Forums</option>
+                            <option value="Photo">📸 Photos</option>
+                            <option value="Video">🎬 Videos</option>
+                            <option value="Event">📅 Events</option>
+                            <option value="RSS">📡 RSS</option>
+                        </select>
+                        <select
+                            className="feed-filter-select"
+                            value={mediaFilter}
+                            onChange={e => setMediaFilter(e.target.value as MediaFilter)}
+                        >
+                            <option value="all">⊞ All Media</option>
+                            <option value="images">🖼️ Images</option>
+                            <option value="video">▶ Video</option>
+                            <option value="short">💬 Text</option>
+                            <option value="long">📝 Long</option>
+                            <option value="articles">📰 Articles</option>
+                        </select>
                     </div>
-
-                    {/* Source chips — secondary filter, collapsed by default */}
-                    {sourceChipsOpen && (
-                        <div className="feed-source-chips">
-                            {SOURCE_CHIPS.map(chip => (
-                                <button
-                                    key={chip.source || 'all'}
-                                    className={`source-chip ${archiveSourceFilter === chip.source ? 'active' : ''}`}
-                                    onClick={() => setArchiveSourceFilter(chip.source)}
-                                >
-                                    {chip.emoji} {chip.label}
-                                </button>
-                            ))}
-                        </div>
-                    )}
-
-                    <div className="feed-lens-toggle">
-                        {([
-                            ['all', '⊞', 'All'],
-                            ['images', '🖼️', 'Images'],
-                            ['video', '▶', 'Video'],
-                            ['short', '💬', 'Short'],
-                            ['long', '📝', 'Long'],
-                            ['articles', '📰', 'Articles'],
-                        ] as [MediaFilter, string, string][]).map(([key, icon, label]) => (
-                            <button
-                                key={key}
-                                className={`lens-btn ${mediaFilter === key ? 'active' : ''}`}
-                                onClick={() => setMediaFilter(key)}
-                                title={label}
-                            >
-                                {icon}
-                            </button>
-                        ))}
-                    </div>
-                    {isLoading && <div className="status-pill"><div className="dot online"></div> Syncing</div>}
                 </div>
 
                 {/* Mobile collapsible context drawer */}

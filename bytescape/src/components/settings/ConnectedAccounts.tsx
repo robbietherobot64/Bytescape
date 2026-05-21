@@ -10,19 +10,19 @@ interface ConnectedAccountsProps {
     onAuthUpdated?: (auth: AuthStatus) => void;
 }
 
-type Platform = 'bluesky' | 'mastodon' | 'lemmy' | 'mbin' | 'piefed' | 'pixelfed' | 'peertube';
+type Platform = 'bluesky' | 'mastodon' | 'pixelfed' | 'peertube' | 'piefed' | 'lemmy';
 
 const PLATFORMS: { id: Platform; emoji: string; label: string }[] = [
     { id: 'bluesky', emoji: '🦋', label: 'Bluesky' },
     { id: 'mastodon', emoji: '🐘', label: 'Mastodon' },
-    { id: 'lemmy', emoji: '👽', label: 'Lemmy' },
-    { id: 'mbin', emoji: '📚', label: 'mbin' },
-    { id: 'piefed', emoji: '🥧', label: 'PieFed' },
     { id: 'pixelfed', emoji: '📷', label: 'Pixelfed' },
     { id: 'peertube', emoji: '📺', label: 'PeerTube' },
+    { id: 'piefed', emoji: '🥧', label: 'PieFed' },
+    { id: 'lemmy', emoji: '👽', label: 'Lemmy' },
 ];
 
 const PROTOCOL_PLATFORMS: Platform[] = ['mastodon', 'pixelfed', 'peertube'];
+const THREADIVERSE_PLATFORMS: Platform[] = ['piefed', 'lemmy'];
 
 /**
  * Connected Accounts section — lists linked accounts, disconnect, and connect new accounts.
@@ -38,9 +38,10 @@ export function ConnectedAccounts({ auth, onAuthUpdated }: ConnectedAccountsProp
     const [blueskyOauthPending, setBlueskyOauthPending] = useState(false);
     const [mastodonInstance, setMastodonInstance] = useState('');
     const [mastodonOauthPending, setMastodonOauthPending] = useState(false);
-    const [threadiverseServer, setThreadiverseServer] = useState('');
-    const [threadiverseUsername, setThreadiverseUsername] = useState('');
-    const [threadiversePassword, setThreadiversePassword] = useState('');
+    const [tviServerUrl, setTviServerUrl] = useState('');
+    const [tviUsername, setTviUsername] = useState('');
+    const [tviPassword, setTviPassword] = useState('');
+    const [tviLinkLoading, setTviLinkLoading] = useState(false);
 
     const { clearAllCaches } = useFeedCacheStore();
 
@@ -221,37 +222,6 @@ export function ConnectedAccounts({ auth, onAuthUpdated }: ConnectedAccountsProp
         }
     }
 
-    async function handleLinkThreadiverse() {
-        if (!threadiverseServer.trim() || !threadiverseUsername.trim() || !threadiversePassword.trim()) {
-            setLinkError('All fields are required');
-            return;
-        }
-        setLinkLoading(true);
-        setLinkError('');
-        try {
-            await invoke('link_threadiverse_account', {
-                protocol: selectedPlatform,
-                serverUrl: threadiverseServer.trim(),
-                username: threadiverseUsername.trim(),
-                password: threadiversePassword.trim(),
-            });
-            setSelectedPlatform(null);
-            setThreadiverseServer('');
-            setThreadiverseUsername('');
-            setThreadiversePassword('');
-            setLinkLoading(false);
-            loadLinkedAccounts();
-            if (onAuthUpdated) {
-                invoke<AuthStatus | null>('check_auth_status').then(status => {
-                    if (status) onAuthUpdated(status);
-                }).catch(() => {});
-            }
-        } catch (e: any) {
-            setLinkLoading(false);
-            setLinkError(typeof e === 'string' ? e : e.message || 'Failed to link account');
-        }
-    }
-
     function getProtocolEmoji(protocol: string) {
         switch (protocol) {
             case 'bluesky': return '🦋';
@@ -265,13 +235,45 @@ export function ConnectedAccounts({ auth, onAuthUpdated }: ConnectedAccountsProp
         }
     }
 
+    async function linkThreadiverseAccount() {
+        if (!tviServerUrl.trim() || !tviUsername.trim() || !tviPassword.trim()) {
+            setLinkError('Instance URL, username, and password are required');
+            return;
+        }
+        setTviLinkLoading(true);
+        setLinkError('');
+        try {
+            const protocol = selectedPlatform as string;
+            await invoke('link_threadiverse_account', {
+                protocol,
+                serverUrl: tviServerUrl.trim(),
+                username: tviUsername.trim(),
+                password: tviPassword,
+            });
+            setSelectedPlatform(null);
+            setTviServerUrl('');
+            setTviUsername('');
+            setTviPassword('');
+            await loadLinkedAccounts();
+            if (onAuthUpdated) {
+                try {
+                    const status = await invoke<AuthStatus | null>('check_auth_status');
+                    if (status) onAuthUpdated(status);
+                } catch {}
+            }
+        } catch (e: any) {
+            setLinkError(typeof e === 'string' ? e : 'Failed to link account: ' + (e.message || e));
+        } finally {
+            setTviLinkLoading(false);
+        }
+    }
+
     function getPlatformLabel(platform: Platform) {
-        return platform === 'lemmy' ? '👽 Link Lemmy'
-            : platform === 'mbin' ? '📚 Link mbin'
-            : platform === 'piefed' ? '🥧 Link PieFed'
-            : platform === 'pixelfed' ? '📷 Link Pixelfed'
+        return platform === 'pixelfed' ? '📷 Link Pixelfed'
             : platform === 'peertube' ? '📺 Link PeerTube'
             : platform === 'mastodon' ? '🐘 Link Mastodon'
+            : platform === 'piefed' ? '🥧 Link PieFed'
+            : platform === 'lemmy' ? '👽 Link Lemmy'
             : '🦋 Link Bluesky';
     }
 
@@ -396,49 +398,51 @@ export function ConnectedAccounts({ auth, onAuthUpdated }: ConnectedAccountsProp
                     )}
                     {linkError && <p className={styles.errorText}>{linkError}</p>}
                 </div>
-            ) : (
+            ) : THREADIVERSE_PLATFORMS.includes(selectedPlatform) ? (
                 <div className={styles.linkForm}>
                     <div className={styles.linkFormHeader}>
                         <strong>{getPlatformLabel(selectedPlatform)}</strong>
                         <button
                             className={styles.cancelBtn}
-                            onClick={() => { setSelectedPlatform(null); setLinkLoading(false); setLinkError(''); setThreadiverseServer(''); setThreadiverseUsername(''); setThreadiversePassword(''); }}
+                            onClick={() => { setSelectedPlatform(null); setTviServerUrl(''); setTviUsername(''); setTviPassword(''); setLinkError(''); }}
                         >
                             Cancel
                         </button>
                     </div>
-                    <input
-                        className="input-field"
-                        type="text"
-                        placeholder="Server URL (e.g. lemmy.ml)"
-                        value={threadiverseServer}
-                        onChange={e => setThreadiverseServer(e.target.value)}
-                    />
-                    <input
-                        className="input-field"
-                        type="text"
-                        placeholder="Username"
-                        value={threadiverseUsername}
-                        onChange={e => setThreadiverseUsername(e.target.value)}
-                    />
-                    <input
-                        className="input-field"
-                        type="password"
-                        placeholder="Password or Token"
-                        value={threadiversePassword}
-                        onChange={e => setThreadiversePassword(e.target.value)}
-                        onKeyDown={e => e.key === 'Enter' && handleLinkThreadiverse()}
-                    />
-                    <button
-                        className="btn btn-primary"
-                        onClick={handleLinkThreadiverse}
-                        disabled={linkLoading}
-                    >
-                        {linkLoading ? 'Linking...' : 'Link Account'}
-                    </button>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 8, padding: '12px 0' } as React.CSSProperties}>
+                        <input
+                            className="input-field"
+                            type="text"
+                            placeholder="Instance (e.g. lemmy.world)"
+                            value={tviServerUrl}
+                            onChange={e => setTviServerUrl(e.target.value)}
+                        />
+                        <input
+                            className="input-field"
+                            type="text"
+                            placeholder="Username"
+                            value={tviUsername}
+                            onChange={e => setTviUsername(e.target.value)}
+                        />
+                        <input
+                            className="input-field"
+                            type="password"
+                            placeholder="Password"
+                            value={tviPassword}
+                            onChange={e => setTviPassword(e.target.value)}
+                            onKeyDown={e => e.key === 'Enter' && linkThreadiverseAccount()}
+                        />
+                        <button
+                            className="btn btn-primary"
+                            onClick={linkThreadiverseAccount}
+                            disabled={tviLinkLoading}
+                        >
+                            {tviLinkLoading ? 'Linking...' : `Link ${selectedPlatform === 'lemmy' ? 'Lemmy' : 'PieFed'} Account`}
+                        </button>
+                    </div>
                     {linkError && <p className={styles.errorText}>{linkError}</p>}
                 </div>
-            )}
+            ) : null}
         </div>
     );
 }

@@ -56,6 +56,7 @@ vi.mock('../hooks/useUnifiedFeed', () => ({
     following: 'Following',
     subscribed: 'Subscribed',
     groups: 'Groups',
+    forums: 'Forums',
     rss: 'RSS',
   },
   useUnifiedFeed: useUnifiedFeedMock,
@@ -76,7 +77,7 @@ describe('FeedScreen media lens switching', () => {
       }),
     );
 
-    fireEvent.click(screen.getByTitle('Video'));
+    fireEvent.change(screen.getByDisplayValue('⊞ All Media'), { target: { value: 'video' } });
 
     expect(querySelectorAllSpy).not.toHaveBeenCalledWith('video');
   });
@@ -121,7 +122,7 @@ describe('FeedScreen media lens switching', () => {
       }),
     );
 
-    fireEvent.click(screen.getByTitle('Video'));
+    fireEvent.change(screen.getByDisplayValue('⊞ All Media'), { target: { value: 'video' } });
 
     expect(screen.getByTestId('virtualized-feed-list').textContent).toBe('2');
   });

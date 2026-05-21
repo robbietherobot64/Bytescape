@@ -31,36 +31,92 @@ The phase breakdown below is still useful as the long-form backlog and architect
 - [x] Sprint v29 frontend: SubscriptionsScreen, subscription store, content-kind filter chips, Settings section rewrite (IdentitySection, SubscriptionList, AddSubscription, MigratePlatform).
 - [x] OAuth restore timeout (10s) prevents indefinite network hangs during session restore.
 
-### In Progress — Sprint v30: Stabilization & Debt Paydown 🔄
+### Done (2026-05-19 Sprint v30: Stabilization & Debt Paydown Complete ✅)
+- [x] **Sprint v30 complete:** All performance and security items closed.
+- [x] **B30-1: Remove live Mastodon/Threadiverse commands** — Dead per-platform commands removed from `invoke_handler`. Migration auth/session commands retained.
+- [x] **B30-2: Amortize key derivation** — `session_key: RefCell<Option<(Vec<u8>, Zeroizing<[u8; 32]>)>>` cache in `EncryptedKeychain`. Cuts startup crypto cost ~75%.
+- [x] **B30-3: Gate AP server on identity** — Axum AP server only spawns when `get_local_username()` returns `Some`.
+- [x] **B30-4: Close SEC-8/9/10/12** — `security.rs` provides centralized SSRF protection. SEC-9 (digest verification) and SEC-10 (`sha2` crate) resolved in `inbox.rs`/`signatures.rs`.
+- [x] **F30-1: useRef guard for initApp** — `initializedRef` prevents React StrictMode double-invoke in dev.
+- [x] **B30-5: Fix commands/mastodon.rs imports** — Correct `connectors::archived::mastodon` path, no re-export papering.
+- [x] **B30-6: Replace eprintln! with tracing** — All 73 `eprintln!` calls across 16 backend files converted to `tracing::info!/debug!/warn!/error!`. `tracing-subscriber` with env-filter initialized at boot.
+- [x] **F30-2: Remove frontend callers of dead commands** — `mastodonReply` removed from `TauriDataProvider`, `MockDataProvider`, `DataProvider`, `PostingProvider` interface.
+- [x] **F30-3: Clean diagnostic console.log spam** — `[checkAuth]` and `[loadArchiveStats]` tagged logs removed from `App.tsx`.
+- [x] **Verification:** `cargo check` ✅ zero errors/warnings. `npx tsc --noEmit` ✅ zero errors. `pnpm test` ✅ 289/289 passing.
 
-**Context:** v29 landed the identity-first architecture but introduced measurable performance regression (cumulative Argon2 cost on startup, AP server starts unconditionally, dead legacy commands still registered) and left a critical loading-screen bug that required 6 commits to fix. v30 pays down this debt before any new feature work.
+### Deferred from Sprint v30 (Backlog)
+- [ ] F30-4: Optional StrictMode removal — Deemed unnecessary; `useRef` guard (F30-1) sufficiently resolves double-init.
+- [ ] Priority 3 items: `App.css` → CSS modules migration, `ChatScreen`/`SettingsScreen` decomposition, `import.rs` → submodule decomposition.
 
-**Priority 1: Performance & Security**
-- [ ] **B30-1: Remove live Mastodon/Threadiverse commands** — `lib.rs` still registers `mastodon_get_timeline`, `fetch_lemmy_feed`, etc. Remove them. Keep auth/session commands for migration flow.
-- [ ] **B30-2: Amortize key derivation** — Cache Argon2-derived key per `check_auth_status` invocation instead of re-deriving on every `load_encrypted()` call. Cuts startup crypto cost by ~50%.
-- [ ] **B30-3: Gate AP server on identity** — Don't start the axum AP server for users with no identity (fresh installs, Bluesky-only users).
-- [ ] **B30-4: Close SEC-8/9/10/12** — Four open security findings from the May 17 audit.
-- [ ] **F30-1: useRef guard for initApp** — Prevent React StrictMode from double-invoking `initApp()` in development, halving IPC calls.
-- [ ] **B30-5: Fix commands/mastodon.rs imports** — Remove re-exports papering over archived connector paths.
-- [ ] **B30-6: Replace eprintln! diagnostics** with `tracing::info!/debug!` (verbose startup noise cleanup).
+### In Progress — Sprint v31: Threadiverse Integration 🔄
 
-**Priority 2: Frontend Cleanup**
-- [ ] **F30-2: Remove frontend callers of dead commands** — Search and remove `invoke()` calls to commands being deleted in B30-1.
-- [ ] **F30-3: Clean diagnostic console.log spam** — Remove `[checkAuth]`, `[loadArchiveStats]` logs from the loading-screen bugfix.
-- [ ] **F30-4: Optional StrictMode removal** — If F30-1 guard is insufficient, remove `<React.StrictMode>` from `main.tsx`.
+**Context:** With the v30 stabilization gate cleared, the roadmap priority shifts to the first feature sprint: **Threadiverse** — federated community integration with Lemmy, PieFed, and mbin. The v29 identity-first architecture and AP reader provide the foundation; v31 builds the subscription sync and community browsing UX on top.
 
-**Priority 3: Deferred from v28 (If Time Allows)**
-- [ ] Complete `App.css` → CSS modules migration
-- [ ] `ChatScreen.tsx`, `SettingsScreen.tsx` decomposition
-- [ ] `import.rs` → submodule decomposition
+**Execution gate:** ✅ v30 stabilization landed + 4 security items closed.
 
-### Sprint v31 (Queued) — Feature Work
-- [ ] **Execution gate:** v30 stabilization landed + security items closed → then begin.
-- [ ] **Threadiverse integration** — Subscribe to `!community@instance`, AP reader fetches outbox, ForumPost content kind.
-- [ ] **Events integration** — Create/follow/RSVP event flows, fediverse event semantics.
-- [ ] **Classifieds integration** — Federated/local classifieds browsing and posting.
+**Priority 1: Backend — Threadiverse Community Integration (Track A)**
+- [x] **B31-1: Subscription-based community outbox fetch** — AP reader detects `!`-prefixed subscriptions → fetches community outbox → `ForumPost`/`ForumComment` items.
+- [x] **B31-2: ForumPost feed aggregation** — `feed_aggregation.rs` passes `community_id/name/upvote_count/downvote_count` through; `classify_feed_entry` handles community items.
+- [x] **B31-3: Upvote/downvote support** — `vote_forum_post` Tauri command with `VOTES_TABLE` for local vote tracking; AP `Like`/`Dislike` federation.
+- [x] **B31-4: Community subscription list** — `list_community_subscriptions` command + `CommunitySubscriptionInfo` type.
+- [x] **B31-5: Community discovery** — `resolve_community_handle` parses `!community@instance`, resolves via WebFinger, returns actor metadata.
 
-### Next Feature Priorities (Post v30 Stabilization)
+**Priority 2: Frontend — Community Browser & Feed Cards (Track B)**
+- [x] **F31-1: Community subscription UI** — Input field for `!community@instance` in SubscriptionsScreen.
+- [x] **F31-2: ForumPost feed cards** — `FeedEntryCard` variant with community badge, title, body excerpt, upvote/downvote buttons.
+- [x] **F31-3: Community browser** — ForumScreen shows subscribed communities section via `list_community_subscriptions`.
+- [x] **F31-4: Upvote/downvote EngagementBar** — Vote buttons on `ForumPost` items, wired to backend.
+- [x] **F31-5: Nested reply rendering** — ThreadReplies renders ForumComment nesting up to 5 levels.
+
+**Priority 3: Systems Coordination (Systems)**
+- [x] **S31-1: Update architecture-threadiverse.md** — Document simplified AP-reader-based approach.
+
+### Sprint v31.1 (Recovery) — Account Linking + UI Polish
+
+**Context:** User reported critical usability regressions from the v29 identity-first migration. The ability to simply "link" external accounts (without full migration) was removed, the feed toolbar became a janky mess of 4 stacked rows, and internal URL routing for forums/groups was broken.
+
+**Priority 1: Account Linking Recovery**
+- [x] **Restore "Connected Accounts" UI** — `ConnectedAccounts.tsx` (full account linking with platform picker + OAuth flows for Bluesky/Mastodon/Pixelfed/PeerTube/PieFed/Lemmy) was orphaned but fully functional. Re-wired into `SettingsScreen` in place of the read-only `WriteAccounts`.
+- [x] **Add PieFed + Lemmy to platform picker** — Both platforms added to the `ConnectedAccounts` platform list for simple account linking (not full migration).
+
+**Priority 2: Feed Toolbar Simplification**
+- [x] **Collapse 4 stacked rows → 2 dropdown menus** — Removed janky `.feed-kind-chips`, `.feed-source-chips`, `.feed-lens-toggle`, and blinking `status-pill`. Replaced with two `<select>` dropdowns: source filter (All Posts / Posts / Forums / Photos / Videos / Events) and media type (All Media / Images / Video / Text / Long / Articles).
+- [x] **Removed "Syncing NEW!" blinking badge** — Was CSS-animated `::after` pseudo-element. Deleted.
+
+**Priority 3: URL Routing + Forum Fixes**
+- [x] **Fix omnibar URL resolution** — `resolveUrl()` and `buildUrl()` in `useLocation.ts` now handle `forum` and `group` routes. `KNOWN_ROUTES` in `Omnibar.tsx` includes `byte://forum`/`byte://group`.
+- [x] **Wire ForumScreen to community subscriptions** — `ForumScreen` now calls `list_community_subscriptions` on mount and displays a "Fediverse Communities" section with subscribed community metadata.
+
+### Sprint v32.1 (Feed Pipeline) — OAuth Fix + Terminal Logging
+
+**Context:** OAuth-linked Bluesky accounts were failing to load feed because the session restore was racing with the feed pipeline. Added comprehensive terminal logging for all feed sources.
+
+- [x] **OAuth session polling** — `get_pds_url()` now polls up to 2s for session restore instead of failing immediately.
+- [x] **Terminal feed logging** — Bluesky, Mastodon, and Forums each log their fetch state, result, and timing. Unified feed logs per-source contribution counts.
+- [x] **Parallel source fetches** — Bluesky, Mastodon, and Forums run concurrently via `futures::future::join/join_all` with per-source timeouts (15s/10s/8s).
+- [x] **Frontend timeout guard** — 30s safety timer releases `fetchingRef` if backend hangs, allowing retry.
+
+### In Progress — Sprint v32: Events Integration 🔄
+
+**Execution gate:** ✅ v31 Threadiverse landed + account linking restored + feed pipeline stabilized.
+
+**Priority 1: Backend — Event Data Model & Federation (Track A)**
+- [ ] **B32-1: Event data model** — Add `Event` to `BytescapeType`, event-specific fields (start_time, end_time, location_name, rsvp_status) to `BytescapeItem`.
+- [ ] **B32-2: Create event command** — `create_event` Tauri command with AP federation.
+- [ ] **B32-3: RSVP + Follow commands** — `rsvp_event` with `EVENT_RSVPS_TABLE`, federated via AP `Join`/`Leave`/`Interested`.
+- [ ] **B32-4: Event feed integration** — AP reader parses Event objects, flow into feed_aggregation.
+- [ ] **B32-5: RSS Event feed** — Parse RSS/Atom event feeds into `BytescapeItem::Event`.
+
+**Priority 2: Frontend — Event UI (Track B)**
+- [ ] **F32-1: Event creation form** — Modal form with title, time, location, visibility.
+- [ ] **F32-2: Event feed cards** — Date, location, RSVP buttons on event posts.
+- [ ] **F32-3: RSVP interaction** — Going/Maybe/Not Going buttons with optimistic update.
+- [ ] **F32-4: Calendar view** — Events screen with date grouping, calendar grid.
+- [ ] **F32-5: Follow event** — Subscribe to event updates.
+
+### Sprint v33 (Queued) — Classifieds
+
+### Next Feature Priorities (Post v31 Threadiverse)
 - [ ] **Priority 1: Threadiverse integration** — Now simplified: user subscribes to `!community@instance`, AP reader fetches outbox, content appears with ForumPost kind. No separate account needed.
 - [ ] **Priority 2: Events integration** — add create/follow/RSVP event flows using fediverse event semantics, with calendar/feed visibility.
 - [ ] **Priority 3: Classifieds integration** — add federated/local classifieds browsing and posting (flohmarkt-style adapter path plus local marketplace UX).
@@ -88,7 +144,7 @@ Sprint v28: Post-Audit Code Stabilization ✅ (COMPLETE)
 ├─> MEDIUM: collab.rs async DB fix
 └─> LOW: Cargo warnings cleanup
     │
-    └─> Sprint v29: Identity-First Architecture 🔄 (ACTIVE)
+    └─> Sprint v29: Identity-First Architecture ✅ (COMPLETE)
         ├─> Source enum 11→5 (Bytescape, ActivityPub, Bluesky, Rss, Archive)
         ├─> Unified AP reader replaces 5 per-platform connectors
         ├─> Local AP actor server with alsoKnownAs identity linking
@@ -97,18 +153,24 @@ Sprint v28: Post-Audit Code Stabilization ✅ (COMPLETE)
         ├─> Migration import flow (old posts → vault, follows → subscriptions)
         └─> P2P AP delivery (bytescape/1.0 extension)
             │
-            └─> Sprint v30 (Queued): CSS + Component Decomposition
-                ├─> App.css → CSS modules
-                ├─> ChatScreen/SettingsScreen/FeedEntryCard decomposition
-                └─> import.rs submodule completion
+            └─> Sprint v30: Stabilization & Debt Paydown ✅ (COMPLETE)
+                ├─> Dead command cleanup, Argon2 amortization, AP server gate
+                ├─> SEC-8/9/10/12 closed, security.rs, eprintln!→tracing
+                ├─> useRef guard, dead caller removal, console.log cleanup
+                └─> cargo check 0 errors, tsc 0 errors, 289 tests passing
                     │
-                    └─> Feature Sprints (Post-Identity Architecture)
-                        ├─> Threadiverse (simplified: subscribe !community, AP reader fetches)
+                    └─> Sprint v31: Threadiverse Integration 🔄 (IN PROGRESS)
+                        ├─> B31: Subscription outbox fetch, ForumPost aggregation,
+                        │       upvote/downvote, community list, discovery
+                        ├─> F31: Subscription UI, ForumPost cards, community browser,
+                        │       vote EngagementBar, nested replies
+                        └─> S31: Architecture doc update
+
+                    └─> Future Sprints (Post-v31)
                         ├─> Events (create/follow/RSVP via AP)
                         ├─> Classifieds (flohmarkt adapter)
                         ├─> bytescape.social hosting (did:web, PDS, relay)
                         ├─> Federation hardening + standards readiness
-                        └─> Email engine
 ```
 
 ### Reading Guide

@@ -60,6 +60,7 @@ use atrium_identity::{
     did::{CommonDidResolver, CommonDidResolverConfig, DEFAULT_PLC_DIRECTORY_URL},
     handle::{AtprotoHandleResolver, AtprotoHandleResolverConfig, DnsTxtResolver},
 };
+use tracing;
 use atrium_oauth::{
     AtprotoLocalhostClientMetadata, AuthorizeOptions, CallbackParams, DefaultHttpClient,
     KnownScope, OAuthClient, OAuthClientConfig, OAuthResolverConfig, OAuthSession, Scope,
@@ -536,7 +537,7 @@ impl OAuthManager {
             match tokio::net::TcpListener::bind(format!("127.0.0.1:{}", port)).await {
                 Ok(listener) => return Ok(listener),
                 Err(e) => {
-                    eprintln!(
+                    tracing::warn!(
                         "OAuth: Port {} unavailable ({}), trying next...",
                         port, e
                     );
@@ -665,7 +666,7 @@ impl OAuthManager {
                 .error_description
                 .as_deref()
                 .unwrap_or("Unknown error");
-            eprintln!("OAuth: Authorization denied: {} — {}", error, desc);
+            tracing::warn!("OAuth: Authorization denied: {} — {}", error, desc);
             let _ = app_handle.emit("oauth-error", format!("Authorization denied: {}", desc));
             return Self::error_html(desc);
         }
@@ -794,7 +795,7 @@ impl OAuthManager {
                 Self::success_html()
             }
             Err(e) => {
-                eprintln!("OAuth: Callback error: {}", e);
+                tracing::warn!("OAuth: Callback error: {}", e);
                 let _ = app_handle.emit("oauth-error", format!("{}", e));
                 Self::error_html(&format!("{}", e))
             }
@@ -847,20 +848,23 @@ impl OAuthManager {
     // ─── Session Lifecycle ───────────────────────────────────────────
 
     /// Get the user's PDS URL from the active OAuth session.
-    ///
-    /// The `OAuthSession` implements `XrpcClient` whose `base_uri()` returns
-    /// the PDS endpoint that issued the DPoP tokens. All authenticated XRPC
-    /// requests must target this URL, not the public appview (`bsky.social`).
+    /// Polls for up to 2 seconds if the session is restoring in the background.
     pub async fn get_pds_url(&self) -> Result<String, String> {
         use atrium_xrpc::XrpcClient;
 
-        let session = {
+        for attempt in 0..10 {
             let guard = self.session.read().await;
-            Arc::clone(guard.as_ref()
-                .ok_or_else(|| "No OAuth session — please log in again".to_string())?)
-        };
+            if let Some(ref session) = *guard {
+                return Ok(session.base_uri());
+            }
+            drop(guard);
+            if attempt == 0 {
+                println!("OAuth: get_pds_url waiting for session restore...");
+            }
+            tokio::time::sleep(std::time::Duration::from_millis(200)).await;
+        }
 
-        Ok(session.base_uri())
+        Err("No OAuth session — session not restored. Try re-linking your Bluesky account.".to_string())
     }
 
     // ─── Authenticated XRPC API Calls ────────────────────────────────

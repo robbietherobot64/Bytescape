@@ -3,6 +3,8 @@ use crate::AppState;
 use crate::keychain_encrypted::LinkedAccount;
 use crate::connectors::archived::lemmy;
 use crate::models::FeedEntry;
+// Structured logging (B30-6)
+use tracing;
 
 /// Unified command for linking any Threadiverse account (Lemmy, mbin, PieFed).
 ///
@@ -202,7 +204,7 @@ pub async fn fetch_forums_feed(
                     Ok(e) => e,
                     Err(err) => {
                         #[cfg(debug_assertions)]
-                        eprintln!("fetch_forums_feed {} error (Subscribed): {}", protocol, err);
+                        tracing::debug!("fetch_forums_feed {} error (Subscribed): {}", protocol, err);
                         vec![]
                     }
                 };
@@ -222,7 +224,7 @@ pub async fn fetch_forums_feed(
                         Ok(e) => entries = e,
                         Err(err) => {
                             #[cfg(debug_assertions)]
-                            eprintln!("fetch_forums_feed {} error (All): {}", protocol, err);
+                            tracing::debug!("fetch_forums_feed {} error (All): {}", protocol, err);
                         }
                     }
                 }

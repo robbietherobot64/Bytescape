@@ -47,6 +47,8 @@ use tauri::State;
 use crate::error::BytescapeError;
 use crate::sync::{VaultFile, VaultFileStats, NamespaceId};
 use crate::AppState;
+// Structured logging (B30-6)
+use tracing;
 
 /// Provenance metadata for a single media blob — returned by `get_media_provenance`.
 #[derive(Debug, Serialize)]
@@ -143,7 +145,7 @@ pub async fn vault_upload_files_from_paths(
             tags.clone(),
         ).await {
             Ok(file) => results.push(file),
-            Err(e) => eprintln!("Failed to upload '{}': {}", name, e),
+            Err(e) => tracing::error!("Failed to upload '{}': {}", name, e),
         }
     }
 
@@ -322,7 +324,7 @@ pub async fn vault_cleanup_repost_media(state: State<'_, AppState>) -> std::resu
                     file.id, file.name, file.source, item_id,
                 );
                 if let Err(e) = sync.vault_delete_file(&file.id).await {
-                    eprintln!("vault_cleanup_repost_media: failed to delete {}: {}", file.id, e);
+                    tracing::error!("vault_cleanup_repost_media: failed to delete {}: {}", file.id, e);
                 } else {
                     removed += 1;
                 }

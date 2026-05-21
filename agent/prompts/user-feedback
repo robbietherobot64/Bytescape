@@ -15,18 +15,8 @@ Feedback:
 
 **Outstanding issues**
 
-Critical priorities:
-
-- Nothing related to the connected piefed account I have linked is showing up.  No vault files for images I have uploaded to piefed, no post history on my wall or even a filter button to filter by piefed, no option to filter by piefed in the main feed screen, no piefed posts showing up to anything I'm subscribed to, no communities showing up as followed in my connections or an option to filter by piefed in connections, no ability to visit communities in the forums section....just overall, zero functionality outside of linking the piefed account in settings.
-Lower priority: 
-
-
-- Blogs should be expanded in iframes by default when you put a link.  If the user wants it to just be a link, there can be a check box, but adding a link as a post to a blog should default to a rich display of the page as a blog post in full size post view.
-
-Design and style guide:
-- Desktop mode (default first option): Windows 98, DOS, and general 8-bit retro vibe; greys with rainbow CRT-style background.
-- Desktop mode CRT background reference: https://wallpaperaccess.com/download/crt-6911464
-- Cozy mode (second option): earthy brown and green tones, naturalistic mood.
-- Cozy mode animated background references: fireplace and rainy observatory https://tenor.com/view/cozy-gif-23216355
-- Hacker mode background reference: https://wallpaperaccess.com/full/6911464.jpg
-- Midnight mode background reference: https://wallpaperaccess.com/full/22801798.gif
+- It appears that I somehow have my previous mastodon account linked, as it shows the follows/followers for that account, but the actual function to link accounts has been completely changed now, so I am unsure how to link/unlink accounts.  It says that I have a piefed/masotodon account linked on my profile, but for "linkwed write accounts" under settings it says nothing, and there is no option I see to actually link an account under that section.  I don't really understand why this reconfiguration was made, the original set up was fine as it was, and now it's both less functional and more confusing.
+- Subscriptions from the allegedly linked accounts are not showing up at all.  I can add subscriptions, but I'd rather just link an account.  We should be able to link accounts still and just see the subscriptions, and if a user wants to fully migrate they can, but let's not throw the baby out with the bath water.  Migration should be just one option along side linking or logging in on an account hosted elsewhere. Let's make it flexible.
+- The top bar of the feed is a disaster. We have a horizontal filter bar, then an always expanded drop down filter bar that looks janky as hell, then a filter bar for media type, then an always blinking "Syncing NEW!" icon.  It looks like shit, let's simplify this down to 2 drop down menus - One for post source (microblog, forums, events, classifieds, rss), and one for media type (photos, videos, text, audio).  We can leave the left side bar is for further detailed filtering, and populate it with any follows, feeds, hashtags, or subscriptions the user has imported from other accounts, then populate the feed with that content.
+- URL doesn't accurately populate when you have opened a new tab, it uses whatever the real URL you clicked last was, and if it's an internal site it populates with that URL, rather than something like "byte://forums", which will later be replaced with "https://bytescape.social/forums"
+- Speaking of forums, they are not loading at all, despite having a piefed account linked.  They should populate with the names of forums you are subscribed to, and we will later populate this with a native forum file structure that organizes the threadiverse and lets you browse your content like an old school forum.  That's the goal, but for now, just make a static forum listing for communities the user is subscribed to.

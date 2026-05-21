@@ -42,13 +42,11 @@ import type {
   MastodonRegisterAppParams,
   MastodonCompleteAuthParams,
   UnlinkAccountParams,
-  LinkThreadiverseAccountParams,
+  LinkThreadiverseParams,
   ResolveProfileParams,
   FetchRemoteActorParams,
   ListFollowsParams,
   ListFollowersParams,
-  MastodonGetTimelineParams,
-  MastodonGetHashtagTimelineParams,
   ListVaultPostsPagedParams,
   VaultFileDataParams,
   VaultUploadFromPathsParams,
@@ -62,13 +60,10 @@ import type {
   UnfurlLinkParams,
   GetFileSizeParams,
   ReplyToPostParams,
-  MastodonReplyParams,
   LikePostParams,
   UnlikePostParams,
   RepostPostParams,
   UnrepostPostParams,
-  MastodonInteractionParams,
-  MastodonHashtagParams,
   GetMediaBlobParams,
   ResolveHlsVideoParams,
   CancelVideoResolveParams,
@@ -114,7 +109,6 @@ import type {
   BlueskyPost,
   CollabDocMeta,
   CollabStateResponse,
-  FeedEntry,
   FeedPage,
   GeneratorView,
   GuestbookEntry,
@@ -203,18 +197,6 @@ export class TauriDataProvider implements DataProvider {
     });
   }
 
-  async getForumsFeed(params: { limit: number; cursor?: string | null }): Promise<FeedPage> {
-    const items: FeedEntry[] = await invoke('fetch_forums_feed', {
-      limit: params.limit,
-      cursor: params.cursor ?? null,
-    });
-    return {
-      items,
-      cursor: null,
-      has_more: items.length >= params.limit,
-    };
-  }
-
   async listSavedFeeds(): Promise<GeneratorView[]> {
     return invoke('list_saved_feeds');
   }
@@ -229,10 +211,6 @@ export class TauriDataProvider implements DataProvider {
 
   async removeFollowedHashtag(params: FollowedHashtagParams): Promise<string[]> {
     return invoke('remove_followed_hashtag', { ...params });
-  }
-
-  async mastodonGetFollowedTags(): Promise<string[]> {
-    return invoke('mastodon_get_followed_tags');
   }
 
   async getPostThread(params: GetPostThreadParams): Promise<ThreadReply[]> {
@@ -293,12 +271,12 @@ export class TauriDataProvider implements DataProvider {
     return invoke('unlink_account', { ...params });
   }
 
-  async linkThreadiverseAccount(params: LinkThreadiverseAccountParams): Promise<void> {
-    return invoke('link_threadiverse_account', { ...params });
-  }
-
   async deleteAccount(): Promise<void> {
     return invoke('delete_account');
+  }
+
+  async linkThreadiverseAccount(params: LinkThreadiverseParams): Promise<LinkedAccount[]> {
+    return invoke('link_threadiverse_account', { ...params });
   }
 
   // ═══ Profile ════════════════════════════════════════════════════
@@ -319,23 +297,9 @@ export class TauriDataProvider implements DataProvider {
     return invoke('list_followers', { ...params });
   }
 
-  async mastodonGetFollowing(): Promise<ProfileView[]> {
-    return invoke('mastodon_get_following');
-  }
-
   async listContacts(): Promise<ProfileView[]> {
     return invoke('list_contacts');
   }
-
-  async mastodonGetTimeline(params: MastodonGetTimelineParams): Promise<FeedEntry[]> {
-    return invoke('mastodon_get_timeline', { ...params });
-  }
-
-  async mastodonGetHashtagTimeline(params: MastodonGetHashtagTimelineParams): Promise<BlueskyPost[]> {
-    return invoke('mastodon_get_hashtag_timeline', { ...params });
-  }
-
-  // ═══ Vault ══════════════════════════════════════════════════════
 
   async listVaultPostsPaged(params: ListVaultPostsPagedParams): Promise<PagedVaultResult> {
     return invoke('list_vault_posts_paged', { ...params });
@@ -419,10 +383,6 @@ export class TauriDataProvider implements DataProvider {
     return invoke('reply_to_post', { ...params });
   }
 
-  async mastodonReply(params: MastodonReplyParams): Promise<void> {
-    return invoke('mastodon_reply', { ...params });
-  }
-
   // ═══ Interactions ═══════════════════════════════════════════════
 
   async likePost(params: LikePostParams): Promise<LikeResult> {
@@ -439,30 +399,6 @@ export class TauriDataProvider implements DataProvider {
 
   async unrepostPost(params: UnrepostPostParams): Promise<boolean> {
     return invoke('unrepost_post', { ...params });
-  }
-
-  async mastodonFavourite(params: MastodonInteractionParams): Promise<void> {
-    return invoke('mastodon_favourite', { ...params });
-  }
-
-  async mastodonUnfavourite(params: MastodonInteractionParams): Promise<void> {
-    return invoke('mastodon_unfavourite', { ...params });
-  }
-
-  async mastodonReblog(params: MastodonInteractionParams): Promise<void> {
-    return invoke('mastodon_reblog', { ...params });
-  }
-
-  async mastodonUnreblog(params: MastodonInteractionParams): Promise<void> {
-    return invoke('mastodon_unreblog', { ...params });
-  }
-
-  async mastodonFollowHashtag(params: MastodonHashtagParams): Promise<void> {
-    return invoke('mastodon_follow_hashtag', { ...params });
-  }
-
-  async mastodonUnfollowHashtag(params: MastodonHashtagParams): Promise<void> {
-    return invoke('mastodon_unfollow_hashtag', { ...params });
   }
 
   // ═══ Media ══════════════════════════════════════════════════════

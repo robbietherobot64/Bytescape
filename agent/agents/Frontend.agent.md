@@ -48,21 +48,20 @@ Read [../instructions/agent-guardrails.instructions.md](../instructions/agent-gu
 - Check `git log` on shared files before editing.
 - Verify build (cargo check + tsc + tests) before every commit.
 
-## 🎯 Current Assignment (2026-05-18) — Sprint v29: Identity-First Architecture
+## 🎯 Current Assignment (2026-05-19) — Sprint v31: Threadiverse Integration
 
-Read your full kickoff prompt: [prompts/frontend-sprint-v29-identity-first.md](prompts/frontend-sprint-v29-identity-first.md)
+Read your full kickoff prompt: [prompts/frontend-sprint-v31-threadiverse.md](prompts/frontend-sprint-v31-threadiverse.md)
 Read the architecture doc: [docs/tech_spec/identity-first-architecture.md](../../docs/tech_spec/identity-first-architecture.md)
 Read the user's latest feedback: [prompts/user-feedback](prompts/user-feedback)
 
-**Sprint v29 tasks:**
-- Add ContentSource, ApContentKind, Subscription, MigrationResult types
-- Add SubscriptionProvider interface + TauriDataProvider implementations
-- Replace per-platform source dropdown → content-kind filter chips
-- Rewrite Settings: Identity + Subscriptions + Write Accounts + Imported History
-- Community badge + ap_kind display on feed cards
-- Subscription Zustand store
-- Platform utility updates for new 5-variant Source enum
-- SourceBadge updates
+**Sprint v31 tasks:**
+- F31-1: Community subscription UI (SubscriptionsScreen input for `!community@instance`)
+- F31-2: ForumPost feed cards (FeedEntryCard variant with community badge, title, vote buttons)
+- F31-3: Community browser (extend ForumScreen/GroupsScreen for subscribed communities)
+- F31-4: Upvote/downvote EngagementBar (vote buttons for ForumPost items)
+- F31-5: Nested reply rendering (ThreadReplies up to 5 levels)
+
+**v30 is complete.** useRef guard, dead command caller removal, console.log cleanup all verified.
 
 **Note: The Content agent has been decommissioned.** You now also own:
 - All UI components and screens (previous Track C scope)

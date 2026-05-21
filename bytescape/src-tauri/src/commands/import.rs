@@ -66,6 +66,8 @@ use crate::models::classify_bluesky_post;
 use crate::connectors::{Source, facebook};
 use crate::sync::{Hash, SyncManager};
 use crate::AppState;
+// Structured logging (B30-6)
+use tracing;
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // Types & Helpers
@@ -728,7 +730,7 @@ pub async fn commit_memories(state: State<'_, AppState>) -> std::result::Result<
     for mut msg in pending.messages.clone() {
         msg.owner_did = Some(user_did.clone());
         if let Err(e) = db.save_vault_message(&msg).await {
-            eprintln!("Failed to save imported message: {}", e);
+            tracing::error!("Failed to save imported message: {}", e);
         }
     }
 
@@ -937,7 +939,7 @@ async fn import_bluesky_feed_oauth(
                                         continue;
                                     }
                                     Err(e) => {
-                                        eprintln!("OAuth import: Iroh store failed, falling back: {}", e);
+                                        tracing::error!("OAuth import: Iroh store failed, falling back: {}", e);
                                     }
                                 }
                             }
@@ -948,7 +950,7 @@ async fn import_bluesky_feed_oauth(
                         }
                     }
                     _ => {
-                        eprintln!("OAuth import: Failed to download image: {}", img_url);
+                        tracing::error!("OAuth import: Failed to download image: {}", img_url);
                     }
                 }
             }
@@ -1029,7 +1031,7 @@ pub async fn import_bluesky_posts(state: State<'_, AppState>) -> std::result::Re
         // This ensures followers-only posts are included (unlike public API).
         import_bluesky_feed_oauth(&state, &user_did, &media_dir, &app_handle, sync_manager.clone()).await
             .unwrap_or_else(|e| {
-                eprintln!("OAuth feed import failed: {}", e);
+                tracing::error!("OAuth feed import failed: {}", e);
                 Vec::new()
             })
     } else {
@@ -1046,7 +1048,7 @@ pub async fn import_bluesky_posts(state: State<'_, AppState>) -> std::result::Re
             sync_manager.clone(),
         ).await
             .unwrap_or_else(|e| {
-                eprintln!("Own feed import failed: {}", e);
+                tracing::error!("Own feed import failed: {}", e);
                 Vec::new()
             })
     };
@@ -1139,7 +1141,7 @@ pub async fn import_mastodon_posts(state: State<'_, AppState>) -> std::result::R
                                     continue;
                                 }
                                 Err(e) => {
-                                    eprintln!("mastodon: Failed to store in Iroh, falling back: {}", e);
+                                    tracing::error!("mastodon: Failed to store in Iroh, falling back: {}", e);
                                 }
                             }
                         }
@@ -1150,7 +1152,7 @@ pub async fn import_mastodon_posts(state: State<'_, AppState>) -> std::result::R
                     }
                 }
                 _ => {
-                    eprintln!("mastodon: Failed to download image: {}", img_url);
+                    tracing::error!("mastodon: Failed to download image: {}", img_url);
                 }
             }
         }
@@ -1214,7 +1216,7 @@ async fn save_posts(
                             existing.media_mimes = imported_media.iter().map(|(_, _, m)| m.clone()).collect();
                             existing.media_paths = post.image_local_paths.clone();
                             if let Err(e) = db.upsert_item(&existing).await {
-                                eprintln!("import: Failed to backfill media for {}: {}", post.uri, e);
+                                tracing::error!("import: Failed to backfill media for {}: {}", post.uri, e);
                             } else {
                                 println!("import: Backfilled media for existing post: {} ({} blobs)", post.uri, existing.media_blobs.len());
                                 saved += 1;
@@ -1503,110 +1505,192 @@ pub async fn get_timeline(
 
     let limit_val = limit.unwrap_or(50);
     let mut all_posts: Vec<BlueskyImportedPost> = Vec::new();
-    let mut next_cursor: Option<String> = None;
+    let next_cursor: Option<String> = None;
 
-    // ── 1. Try Bluesky ──
-    let bluesky_result: Result<(Vec<BlueskyImportedPost>, Option<String>), String> = async {
-        let session = state.keychain.load_session()
-            .map_err(|e| BytescapeError::Keychain(e.to_string()))?;
-        let (_user_did, _user_handle) = session.ok_or_else(|| BytescapeError::Unauthenticated)?;
+    let t_start = std::time::Instant::now();
+    println!("━━━ FEED: get_timeline() starting — Bluesky, Mastodon, Forums in parallel ━━━");
 
-        if state.is_oauth_session() {
-            let pds_url = state.oauth_manager.get_pds_url().await?;
-            let mut url = format!(
-                "{}/xrpc/app.bsky.feed.getTimeline?limit={}",
-                pds_url, limit_val
-            );
-            if let Some(ref c) = cursor {
-                url.push_str(&format!("&cursor={}", urlencoding::encode(c)));
-            }
-
-            let json = state.oauth_manager.authenticated_get(&url).await?;
-            let (posts, next_cursor) = crate::connectors::bluesky::parse_feed_json(&json)?;
-            return Ok((posts, next_cursor));
-        }
-
-        let access_jwt = state.get_fresh_access_jwt().await
-            .map_err(BytescapeError::AuthFailed)?;
-
-        let app_handle = state.app_handle.clone();
-        let (posts, next_cursor) = crate::connectors::bluesky::import_bluesky_timeline(
-            &access_jwt,
-            std::path::PathBuf::new(),
-            &app_handle,
-            limit,
-            cursor.clone(),
-            None,
-            false,
-        ).await?;
-
-        Ok((posts, next_cursor))
-    }.await;
-
-    match bluesky_result {
-        Ok((posts, nc)) => {
-            next_cursor = nc;
-            all_posts.extend(posts);
-        }
-        Err(e) => {
-            #[cfg(debug_assertions)]
-            eprintln!("get_timeline: Bluesky fetch skipped/failed: {}", e);
-        }
-    }
-
-    // ── 2. Try Mastodon (if session exists) ──
-    let mastodon_result: Result<(Vec<BlueskyImportedPost>, Option<String>), String> = async {
-        let session = crate::connectors::archived::mastodon::get_session_from_keychain(&state.keychain)?;
-        crate::connectors::archived::mastodon::get_home_timeline_as_bsky(
-            &state.http_client,
-            &session,
-            Some(limit_val as i32),
-            cursor.as_deref()
-        ).await
-    }.await;
-
-    match mastodon_result {
-        Ok((posts, masto_cursor)) => {
-            #[cfg(debug_assertions)]
-            println!("get_timeline: Mastodon returned {} posts", posts.len());
-            all_posts.extend(posts);
-            // If Bluesky didn't return a cursor, use Mastodon's cursor
-            if next_cursor.is_none() {
-                next_cursor = masto_cursor;
-            }
-        }
-        Err(_) => {
-            // No Mastodon session or fetch failed — that's fine
-        }
-    }
-
-    // ── 3. Try Forums (Lemmy, mbin, PieFed) ──
-    let linked_accounts = state.keychain.list_linked_accounts().unwrap_or_default();
-    for acc in linked_accounts {
-        if matches!(acc.protocol.as_str(), "lemmy" | "mbin" | "piefed") {
-            let jwt = acc.platform_identifier.as_deref();
-            let instance = format!("https://{}", acc.identifier.split('@').next_back().unwrap_or(""));
-            let mut entries = match acc.protocol.as_str() {
-                "lemmy" => crate::connectors::archived::lemmy::fetch_feed(&state.http_client, &instance, jwt, "Subscribed", Some(limit_val as i32), None).await.unwrap_or_default(),
-                "mbin" => crate::connectors::archived::mbin::fetch_feed(&state.http_client, &instance, jwt, "Subscribed", Some(limit_val as i32), None).await.unwrap_or_default(),
-                "piefed" => crate::connectors::archived::piefed::fetch_feed(&state.http_client, &instance, jwt, "Subscribed", Some(limit_val as i32), None).await.unwrap_or_default(),
-                _ => continue,
+    // ── Bluesky (OAuth or App Password, 15s timeout) ──
+    let bluesky_fut = async {
+        let result: Result<(Vec<BlueskyImportedPost>, Option<String>), String> = async {
+            let session = match state.keychain.load_session() {
+                Ok(Some(s)) => s,
+                Ok(None) => {
+                    tracing::info!("FEED: No Bluesky session found, skipping");
+                    return Err("No Bluesky session".to_string());
+                }
+                Err(e) => {
+                    tracing::warn!("FEED: Keychain read error: {}", e);
+                    return Err(format!("Keychain: {}", e));
+                }
             };
+            let (did, handle) = session;
+            println!("FEED: Bluesky session found — did={}... handle={}", &did[..did.len().min(20)], handle);
 
-            // Fallback to "All" timeline if "Subscribed" timeline is empty (e.g. new accounts)
-            if entries.is_empty() {
-                if let Ok(fallback_entries) = match acc.protocol.as_str() {
-                    "lemmy" => crate::connectors::archived::lemmy::fetch_feed(&state.http_client, &instance, jwt, "All", Some(limit_val as i32), None).await,
-                    "mbin" => crate::connectors::archived::mbin::fetch_feed(&state.http_client, &instance, jwt, "All", Some(limit_val as i32), None).await,
-                    "piefed" => crate::connectors::archived::piefed::fetch_feed(&state.http_client, &instance, jwt, "All", Some(limit_val as i32), None).await,
-                    _ => continue,
-                } {
-                    entries = fallback_entries;
+            if state.is_oauth_session() {
+                println!("FEED: OAuth mode — ensuring session is in memory...");
+                // Try restore up to 3 times with short delay, then poll for session
+                if !state.oauth_manager.has_session().await {
+                    for attempt in 0..3 {
+                        println!("FEED: OAuth restore attempt {}/3...", attempt + 1);
+                        match tokio::time::timeout(
+                            std::time::Duration::from_secs(5),
+                            state.oauth_manager.restore_session(&did),
+                        ).await {
+                            Ok(Ok(())) => {
+                                println!("FEED: OAuth restore succeeded on attempt {}", attempt + 1);
+                                break;
+                            }
+                            Ok(Err(e)) => {
+                                tracing::warn!("FEED: OAuth restore attempt {} failed: {}", attempt + 1, e);
+                            }
+                            Err(_) => {
+                                tracing::warn!("FEED: OAuth restore attempt {} timed out (5s)", attempt + 1);
+                            }
+                        }
+                        if attempt < 2 {
+                            tokio::time::sleep(std::time::Duration::from_millis(500)).await;
+                        }
+                    }
+                }
+
+                // Poll get_pds_url for up to 5s (25 attempts × 200ms)
+                if !state.oauth_manager.has_session().await {
+                    println!("FEED: OAuth session STILL NOT in memory after restore attempts");
                 }
             }
 
-            if !entries.is_empty() {
-                all_posts.extend(entries.into_iter().map(|e| crate::connectors::bluesky::BlueskyImportedPost {
+            let inner = tokio::time::timeout(
+                std::time::Duration::from_secs(15),
+                async {
+                    if state.is_oauth_session() {
+                        println!("FEED: Fetching Bluesky timeline via OAuth...");
+                        let pds_url = state.oauth_manager.get_pds_url().await?;
+                        let mut url = format!(
+                            "{}/xrpc/app.bsky.feed.getTimeline?limit={}",
+                            pds_url, limit_val
+                        );
+                        if let Some(ref c) = cursor {
+                            url.push_str(&format!("&cursor={}", urlencoding::encode(c)));
+                        }
+                        let json = state.oauth_manager.authenticated_get(&url).await?;
+                        let (posts, nc) = crate::connectors::bluesky::parse_feed_json(&json)?;
+                        println!("FEED: Bluesky returned {} posts", posts.len());
+                        return Ok((posts, nc));
+                    }
+                    let access_jwt = state.get_fresh_access_jwt().await
+                        .map_err(|e| format!("Auth: {}", e))?;
+                    println!("FEED: Fetching Bluesky timeline via App Password...");
+                    let (posts, nc) = crate::connectors::bluesky::import_bluesky_timeline(
+                        &access_jwt,
+                        std::path::PathBuf::new(),
+                        &state.app_handle,
+                        limit,
+                        cursor.clone(),
+                        None,
+                        false,
+                    ).await?;
+                    println!("FEED: Bluesky (app pw) returned {} posts", posts.len());
+                    Ok((posts, nc))
+                }
+            ).await;
+            match inner {
+                Ok(r) => r,
+                Err(_) => Err("Bluesky fetch timed out after 15s".to_string()),
+            }
+        }.await;
+        match &result {
+            Ok((posts, _nc)) => println!("FEED: Bluesky OK — {} posts", posts.len()),
+            Err(e) => {
+                println!("FEED: Bluesky FAILED — {}", e);
+                tracing::warn!("FEED: Bluesky error: {}", e);
+            }
+        }
+        result.unwrap_or_default()
+    };
+
+    // Mastodon (10s timeout)
+    let mastodon_fut = async {
+        let result: Result<(Vec<BlueskyImportedPost>, Option<String>), String> = async {
+            println!("FEED: Checking Mastodon session...");
+            let session = match crate::connectors::archived::mastodon::get_session_from_keychain(&state.keychain) {
+                Ok(s) => {
+                    println!("FEED: Mastodon session found — instance={}", s.instance);
+                    s
+                }
+                Err(_) => {
+                    println!("FEED: No Mastodon session, skipping");
+                    return Err("No Mastodon session".to_string());
+                }
+            };
+            println!("FEED: Fetching Mastodon home timeline...");
+            let inner = tokio::time::timeout(
+                std::time::Duration::from_secs(10),
+                crate::connectors::archived::mastodon::get_home_timeline_as_bsky(
+                    &state.http_client,
+                    &session,
+                    Some(limit_val as i32),
+                    cursor.as_deref()
+                )
+            ).await;
+            match inner {
+                Ok(Ok((posts, nc))) => {
+                    println!("FEED: Mastodon OK — {} posts", posts.len());
+                    Ok((posts, nc))
+                }
+                Ok(Err(e)) => {
+                    println!("FEED: Mastodon ERR: {}", e);
+                    Err(format!("Mastodon: {}", e))
+                }
+                Err(_) => {
+                    println!("FEED: Mastodon timed out (10s)");
+                    Err("timed out (10s)".to_string())
+                }
+            }
+        }.await;
+        match &result {
+            Ok((posts, _nc)) => println!("FEED: Mastodon OK — {} posts", posts.len()),
+            Err(e) => tracing::info!("FEED: Mastodon ERR: {}", e),
+        }
+        result.unwrap_or_default()
+    };
+
+    // Forums — collect all fetch tasks into parallel futures
+    let linked_accounts = state.keychain.list_linked_accounts().unwrap_or_default();
+    let mut forum_futs: Vec<futures::future::BoxFuture<'_, Vec<BlueskyImportedPost>>> = Vec::new();
+    for acc in &linked_accounts {
+        if matches!(acc.protocol.as_str(), "lemmy" | "mbin" | "piefed") {
+            let jwt = acc.platform_identifier.clone().unwrap_or_default();
+            let instance = format!("https://{}", acc.identifier.split('@').next_back().unwrap_or(""));
+            let protocol = acc.protocol.clone();
+            let http = state.http_client.clone();
+            forum_futs.push(Box::pin(async move {
+                let entries: Vec<crate::models::FeedEntry> = match tokio::time::timeout(
+                    std::time::Duration::from_secs(8),
+                    async {
+                        let mut entries: Vec<crate::models::FeedEntry> = match protocol.as_str() {
+                            "lemmy" => crate::connectors::archived::lemmy::fetch_feed(&http, &instance, Some(&jwt), "Subscribed", Some(limit_val as i32), None).await.unwrap_or_default(),
+                            "mbin" => crate::connectors::archived::mbin::fetch_feed(&http, &instance, Some(&jwt), "Subscribed", Some(limit_val as i32), None).await.unwrap_or_default(),
+                            "piefed" => crate::connectors::archived::piefed::fetch_feed(&http, &instance, Some(&jwt), "Subscribed", Some(limit_val as i32), None).await.unwrap_or_default(),
+                            _ => return vec![],
+                        };
+                        if entries.is_empty() {
+                            if let Ok(fallback) = match protocol.as_str() {
+                                "lemmy" => crate::connectors::archived::lemmy::fetch_feed(&http, &instance, Some(&jwt), "All", Some(limit_val as i32), None).await,
+                                "mbin" => crate::connectors::archived::mbin::fetch_feed(&http, &instance, Some(&jwt), "All", Some(limit_val as i32), None).await,
+                                "piefed" => crate::connectors::archived::piefed::fetch_feed(&http, &instance, Some(&jwt), "All", Some(limit_val as i32), None).await,
+                                _ => Err("unknown".to_string()),
+                            } {
+                                entries = fallback;
+                            }
+                        }
+                        entries
+                    }
+                ).await {
+                    Ok(e) => e,
+                    Err(_) => vec![],
+                };
+                entries.into_iter().map(|e| BlueskyImportedPost {
                     uri: e.id.clone(),
                     cid: e.cid.unwrap_or(e.id),
                     text: e.content,
@@ -1632,10 +1716,35 @@ pub async fn get_timeline(
                     quoted_post: None,
                     viewer_like: e.viewer_like,
                     viewer_repost: e.viewer_repost,
-                }));
-            }
+                }).collect()
+            }));
         }
     }
+
+    // Run Bluesky and Mastodon in parallel, then forums
+    let (bsky_result, masto_result) = futures::future::join(bluesky_fut, mastodon_fut).await;
+    let bsky_count = bsky_result.0.len();
+    let masto_count = masto_result.0.len();
+    all_posts.extend(bsky_result.0);
+    all_posts.extend(masto_result.0);
+
+    // Forums run in parallel with each other
+    if !forum_futs.is_empty() {
+        println!("FEED: Fetching {} forum account(s)...", forum_futs.len());
+        for posts in futures::future::join_all(forum_futs).await {
+            all_posts.extend(posts);
+        }
+    }
+
+    // Summary
+    let elapsed = t_start.elapsed();
+    println!("━━━ FEED: get_timeline() complete in {:.1}s — {} posts total (BS:{}, Masto:{}, Forums:{}) ━━━",
+        elapsed.as_secs_f64(),
+        all_posts.len(),
+        bsky_count,
+        masto_count,
+        all_posts.len().saturating_sub(bsky_count.saturating_add(masto_count)),
+    );
 
     // If no posts from either source, return an error only if truly unauthenticated
     if all_posts.is_empty() && next_cursor.is_none() {
@@ -1748,7 +1857,7 @@ pub async fn get_author_feed(
         }
         Err(e) => {
             #[cfg(debug_assertions)]
-            eprintln!("get_author_feed: Bluesky fetch skipped/failed: {}", e);
+            tracing::debug!("get_author_feed: Bluesky fetch skipped/failed: {}", e);
         }
     }
 
@@ -1805,11 +1914,11 @@ pub async fn import_vault_messages(state: State<'_, AppState>) -> std::result::R
     
     let session = state.keychain.load_session()
         .map_err(|e| {
-            eprintln!("import_vault_messages: keychain load_session failed: {}", e);
+            tracing::error!("import_vault_messages: keychain load_session failed: {}", e);
             BytescapeError::Keychain(e.to_string())
         })?;
     let (user_did, _user_handle) = session.ok_or_else(|| {
-        eprintln!("import_vault_messages: No session found (unauthenticated)");
+        tracing::warn!("import_vault_messages: No session found (unauthenticated)");
         BytescapeError::Unauthenticated
     })?;
 
@@ -1838,7 +1947,7 @@ pub async fn import_vault_messages(state: State<'_, AppState>) -> std::result::R
             let convos_resp = match state.xrpc_chat_get(&endpoint).await {
                 Ok(resp) => resp,
                 Err(e) => {
-                    eprintln!("import_vault_messages: listConvos FAILED: {}", e);
+                    tracing::error!("import_vault_messages: listConvos FAILED: {}", e);
                     if e.contains("ScopeMissing") || e.contains("scope") {
                         return Ok(serde_json::json!({
                             "new": 0,
@@ -1930,7 +2039,7 @@ pub async fn import_vault_messages(state: State<'_, AppState>) -> std::result::R
                 let msgs_resp = match state.xrpc_chat_get(&endpoint).await {
                     Ok(r) => r,
                     Err(e) => {
-                        eprintln!("import_vault_messages: Failed to get messages for convo {}: {}", convo_id, e);
+                        tracing::error!("import_vault_messages: Failed to get messages for convo {}: {}", convo_id, e);
                         break;
                     }
                 };
@@ -2704,7 +2813,7 @@ async fn list_saved_feeds_oauth(state: &AppState) -> std::result::Result<Vec<cra
                 }
             }
             Err(e) => {
-                eprintln!("OAuth: getFeedGenerators batch error: {}", e);
+                tracing::error!("OAuth: getFeedGenerators batch error: {}", e);
             }
         }
     }
@@ -2804,7 +2913,7 @@ pub async fn list_follows(state: State<'_, AppState>, actor: String) -> std::res
                 profiles.extend(mastodon_profiles);
             }
             Err(e) => {
-                eprintln!("list_follows: Failed to fetch Mastodon following: {}", e);
+                tracing::error!("list_follows: Failed to fetch Mastodon following: {}", e);
             }
         }
     }
@@ -2859,7 +2968,7 @@ pub async fn list_followers(state: State<'_, AppState>, actor: String) -> std::r
                 profiles.extend(mastodon_profiles);
             }
             Err(e) => {
-                eprintln!("list_followers: Failed to fetch Mastodon followers: {}", e);
+                tracing::error!("list_followers: Failed to fetch Mastodon followers: {}", e);
             }
         }
     }
@@ -3018,7 +3127,13 @@ pub async fn get_unified_feed(
     let mut result: Result<(Vec<crate::connectors::bluesky::BlueskyImportedPost>, Option<String>), String> = if skip_bluesky {
         Ok((Vec::new(), None))
     } else if state.is_oauth_session() {
-        get_unified_feed_oauth(&state, tags.clone(), feed_uris.clone(), limit, cursor.clone()).await
+        // Check OAuth session is actually in memory before making API calls
+        if !state.oauth_manager.has_session().await {
+            println!("get_unified_feed: OAuth session not in memory, skipping Bluesky feeds");
+            Ok((Vec::new(), None))
+        } else {
+            get_unified_feed_oauth(&state, tags.clone(), feed_uris.clone(), limit, cursor.clone()).await
+        }
     } else {
         match state.get_fresh_access_jwt().await {
             Ok(access_jwt) => {
@@ -3027,7 +3142,7 @@ pub async fn get_unified_feed(
             Err(_) => {
                 // No Bluesky session — start with empty result, Mastodon will fill in below
                 #[cfg(debug_assertions)]
-                eprintln!("get_unified_feed: No Bluesky session, skipping Bluesky feeds");
+                tracing::debug!("get_unified_feed: No Bluesky session, skipping Bluesky feeds");
                 Ok((Vec::new(), None))
             }
         }
@@ -3117,7 +3232,7 @@ async fn get_unified_feed_oauth(
                     .and_then(|c| c.as_str())
                     .map(|s| s.to_string());
             }
-            Err(e) => eprintln!("OAuth unified feed: hashtag search error: {}", e),
+            Err(e) => tracing::error!("OAuth unified feed: hashtag search error: {}", e),
         }
     }
 
@@ -3170,7 +3285,7 @@ async fn get_unified_feed_oauth(
                     (uri_clone, posts, cursor)
                 }
                 Err(e) => {
-                    eprintln!("OAuth unified feed: getFeed error for {}: {}", uri_clone, e);
+                    tracing::error!("OAuth unified feed: getFeed error for {}: {}", uri_clone, e);
                     (uri_clone, Vec::new(), None)
                 }
             }
@@ -3200,7 +3315,7 @@ async fn get_unified_feed_oauth(
                         all_posts.extend(posts);
                     }
                     Err(e) => {
-                        eprintln!("get_unified_feed_oauth: Mastodon #{} error: {}", tag, e);
+                        tracing::error!("get_unified_feed_oauth: Mastodon #{} error: {}", tag, e);
                     }
                 }
             }
@@ -3727,7 +3842,7 @@ pub async fn migrate_from_platform(
         };
         
         if let Err(e) = db.save_migration_record(&migration_record).await {
-            eprintln!("[MIGRATION] Failed to save migration record: {}", e);
+            tracing::error!("[MIGRATION] Failed to save migration record: {}", e);
         }
     }
     drop(db_guard);

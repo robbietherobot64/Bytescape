@@ -30,6 +30,8 @@
 //! - `commands/mod.rs` — command registration in the Tauri invoke handler
 
 use tauri::{AppHandle, Manager, WebviewUrl, LogicalPosition, LogicalSize, Emitter};
+// Structured logging (B30-6)
+use tracing;
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // Linux GTK Overlay — platform-specific widget tree surgery
@@ -260,7 +262,7 @@ fn browser_data_dir(app: &AppHandle) -> Option<std::path::PathBuf> {
 fn get_main_window(app: &AppHandle) -> Result<tauri::Window, String> {
     app.get_window("main")
         .or_else(|| {
-            eprintln!("[browser] WARN: get_window(\"main\") returned None, trying fallback");
+            tracing::warn!("[browser] get_window(\"main\") returned None, trying fallback");
             app.windows().into_values().next()
         })
         .ok_or_else(|| {

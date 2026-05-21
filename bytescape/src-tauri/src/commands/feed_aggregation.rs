@@ -333,10 +333,10 @@ impl From<BytescapeItem> for FeedEntry {
             reply_count: item.reply_count,
             repost_count: item.repost_count,
             reposted_by: item.reposted_by_did,
-            community_id: None,
-            community_name: None,
-            upvote_count: None,
-            downvote_count: None,
+            community_id: item.community_id,
+            community_name: item.community_name,
+            upvote_count: item.upvote_count,
+            downvote_count: item.downvote_count,
             reposted_by_handle: item.reposted_by_handle,
             reply_parent_handle: item.reply_parent_handle.clone(),
             reply_parent_uri: item.reply_parent_uri.clone(),
@@ -597,7 +597,7 @@ async fn build_timeline_unified_page(
 
     let owner_dids = state.keychain.all_owner_dids().unwrap_or_default();
 
-    // Prepare vault future (runs in parallel with network futures)
+    // Prepare vault future (runs in parallel with network futures, with timeout)
     let db_manager_clone = state.db_manager.clone();
     let owner_dids_clone = owner_dids.clone();
     let vault_source_filter = source_filter.clone();
@@ -606,7 +606,13 @@ async fn build_timeline_unified_page(
         if owner_dids_clone.is_empty() {
             return (Vec::new(), 0usize, false);
         }
-        let db_guard = db_manager_clone.read().await;
+        let db_guard = match tokio::time::timeout(
+            std::time::Duration::from_secs(5),
+            db_manager_clone.read(),
+        ).await {
+            Ok(guard) => guard,
+            Err(_) => return (Vec::new(), 0usize, false),
+        };
         let Some(db) = db_guard.as_ref() else {
             return (Vec::new(), 0usize, false);
         };
@@ -695,13 +701,17 @@ async fn build_timeline_unified_page(
     let mut next_timeline_cursor: Option<String> = None;
     let (vault_page_fetched, vault_has_more) = if has_custom && !skip_network {
         let custom_source_filter = source_filter.clone();
-        let custom_fut = crate::commands::import::get_unified_feed(
-            state.clone(),
-            tags,
-            feed_uris,
-            page_limit as u16,
-            None,
-            custom_source_filter,
+        // Wrap custom feed fetch with 20s timeout so it can't block the entire pipeline
+        let custom_fut = tokio::time::timeout(
+            std::time::Duration::from_secs(8),
+            crate::commands::import::get_unified_feed(
+                state.clone(),
+                tags,
+                feed_uris,
+                page_limit as u16,
+                None,
+                custom_source_filter,
+            ),
         );
 
         let (timeline_result, custom_result, vault_result) = tokio::join!(timeline_fut, custom_fut, vault_fut);
@@ -712,7 +722,8 @@ async fn build_timeline_unified_page(
             feed.extend(posts.into_iter().map(FeedEntry::from));
         }
 
-        if let Ok((posts, _)) = custom_result {
+        // custom_result is Result<Result<...>, Elapsed>
+        if let Ok(Ok((posts, _))) = custom_result {
             source_contrib.custom_count = posts.len();
             feed.extend(posts.into_iter().map(FeedEntry::from));
         }
@@ -812,11 +823,13 @@ async fn build_timeline_unified_page(
         None
     };
 
-    #[cfg(debug_assertions)]
     println!(
-        "get_timeline_unified: total pipeline took {:?}, returning {} items",
+        "━━━ FEED_UNIFIED: Pipeline complete in {:?} — {} items (timeline:{}, custom:{}, vault:{}) ━━━",
         t_start.elapsed(),
-        feed.len()
+        feed.len(),
+        source_contrib.timeline_count,
+        source_contrib.custom_count,
+        source_contrib.vault_count,
     );
 
     let page = FeedPage {
@@ -889,18 +902,32 @@ pub async fn get_timeline_unified(
     source_filter: Option<String>,
     media_filter: Option<String>,
 ) -> Result<FeedPage, String> {
-    let outcome = build_timeline_unified_page(
-        state,
-        tags,
-        feed_uris,
-        limit,
-        cursor,
-        vault_offset,
-        source_filter,
-        media_filter,
-    )
-    .await?;
-    Ok(outcome.page)
+    // Top-level safety timeout: if any sub-source hangs past 25s, return empty feed
+    let outcome = tokio::time::timeout(
+        std::time::Duration::from_secs(25),
+        build_timeline_unified_page(
+            state,
+            tags,
+            feed_uris,
+            limit,
+            cursor,
+            vault_offset,
+            source_filter,
+            media_filter,
+        ),
+    ).await;
+
+    match outcome {
+        Ok(Ok(page_outcome)) => Ok(page_outcome.page),
+        Ok(Err(e)) => {
+            println!("━━━ FEED_UNIFIED: Pipeline error — {} ━━━", e);
+            Err(e)
+        }
+        Err(_) => {
+            println!("━━━ FEED_UNIFIED: Pipeline timed out after 25s ━━━");
+            Err("Feed timed out. Tap Retry to try again.".to_string())
+        }
+    }
 }
 
 /// Explicit diagnostics sampler for unified feed cursor/source behavior.
@@ -1116,6 +1143,52 @@ pub async fn remove_subscription(
     } else {
         Err("Database not initialized".to_string())
     }
+}
+
+/// Community subscription info returned by list_community_subscriptions.
+#[derive(Debug, Serialize, Clone)]
+pub struct CommunitySubscriptionInfo {
+    pub id: String,
+    pub name: String,
+    pub instance_domain: String,
+    pub post_count: u64,
+    pub last_fetched_at: u64,
+}
+
+/// List all community subscriptions (!community@domain).
+///
+/// Queries the SUBSCRIPTIONS_TABLE for subscriptions whose `address`
+/// starts with `!`, and returns structured metadata per community.
+///
+/// # IPC
+/// Frontend: `invoke('list_community_subscriptions')`
+#[tauri::command]
+pub async fn list_community_subscriptions(
+    state: State<'_, AppState>,
+) -> Result<Vec<CommunitySubscriptionInfo>, String> {
+    let db_guard = state.db_manager.read().await;
+    let db = db_guard.as_ref().ok_or("Database not initialized")?;
+
+    let all = db.list_subscriptions().await?;
+    let mut communities = Vec::new();
+    for sub in all {
+        if !sub.address.starts_with('!') {
+            continue;
+        }
+        // Parse !name@instance
+        let inner = sub.address.trim_start_matches('!');
+        let parts: Vec<&str> = inner.split('@').collect();
+        let name = parts.first().unwrap_or(&"").to_string();
+        let instance_domain = parts.get(1).unwrap_or(&"unknown").to_string();
+        communities.push(CommunitySubscriptionInfo {
+            id: sub.id,
+            name,
+            instance_domain,
+            post_count: 0,
+            last_fetched_at: sub.last_fetched_at,
+        });
+    }
+    Ok(communities)
 }
 
 #[cfg(test)]

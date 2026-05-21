@@ -71,7 +71,6 @@ interface PublishResult {
 
 const PLATFORM_META: Record<string, { emoji: string; label: string; supportsQuote: boolean }> = {
     bluesky: { emoji: '🦋', label: 'Bluesky', supportsQuote: true },
-    mastodon: { emoji: '🐘', label: 'Mastodon', supportsQuote: false },
 };
 
 /** Link card metadata to pass to publish_post_v2 for rich embeds */
@@ -162,21 +161,6 @@ async function buildLinkCard(entry: FeedEntry, fallbackUrl: string): Promise<Lin
     return { url: unfurlTarget, title: unfurlTarget };
 }
 
-/**
- * Extract the Mastodon numeric status ID from a FeedEntry.
- * Tries entry.cid first, then parses from original_url.
- */
-function getMastodonStatusId(entry: FeedEntry): string {
-    // If cid looks like a numeric Mastodon status ID, use it directly
-    if (entry.cid && /^\d+$/.test(entry.cid)) return entry.cid;
-    // Try to extract from Mastodon URL pattern: https://instance/users/acct/statuses/ID
-    // or https://instance/@user/ID
-    const url = entry.original_url || entry.id;
-    const match = url.match(/\/(?:statuses|@[^/]+)\/(\d+)/);
-    if (match) return match[1];
-    return entry.cid || '';
-}
-
 // ═══════════════════════════════════════════════════════════════════════════════
 // Component
 // ═══════════════════════════════════════════════════════════════════════════════
@@ -209,20 +193,6 @@ export function RepostModal({ entry, onClose, onReposted }: RepostModalProps) {
                         connected_at: Date.now() / 1000,
                         active: true,
                     });
-                }
-                try {
-                    const mastodonSession = await invoke<{ acct?: string }>('mastodon_get_session');
-                    if (mastodonSession) {
-                        accounts.push({
-                            protocol: 'mastodon',
-                            identifier: `acct:${mastodonSession.acct || 'unknown'}`,
-                            display_handle: `@${mastodonSession.acct || 'unknown'}`,
-                            connected_at: Date.now() / 1000,
-                            active: true,
-                        });
-                    }
-                } catch {
-                    /* Mastodon not connected */
                 }
             }
 
@@ -342,15 +312,6 @@ export function RepostModal({ entry, onClose, onReposted }: RepostModalProps) {
                         });
                         firstUri = result.uri;
                         outcomes.push('🦋 Reposted on Bluesky');
-                    }
-                } else if (platformId === 'mastodon') {
-                    const statusId = getMastodonStatusId(entry);
-                    if (!statusId) {
-                        // No Mastodon status ID — can't boost
-                        outcomes.push('❌ Mastodon: Cannot boost — no Mastodon status ID');
-                    } else {
-                        await invoke('mastodon_reblog', { statusId });
-                        outcomes.push('🐘 Boosted on Mastodon');
                     }
                 }
             } catch (err: any) {

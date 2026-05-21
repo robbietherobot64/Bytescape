@@ -45,6 +45,8 @@ use std::collections::HashMap;
 use bytes::Bytes;
 use uuid::Uuid;
 use image::ImageFormat;
+// Structured logging (B30-6)
+use tracing;
 
 // ─── Vault File Types ───
 
@@ -289,13 +291,13 @@ impl SyncManager {
                 match self.store_media(Bytes::from(thumb_bytes)).await {
                     Ok(h) => Some(h),
                     Err(e) => {
-                        eprintln!("SyncManager: Failed to store thumbnail: {}", e);
+                        tracing::error!("SyncManager: Failed to store thumbnail: {}", e);
                         None
                     }
                 }
             }
             Err(e) => {
-                eprintln!("SyncManager: Failed to generate thumbnail: {}", e);
+                tracing::error!("SyncManager: Failed to generate thumbnail: {}", e);
                 None
             }
         };
@@ -349,7 +351,7 @@ impl SyncManager {
             let mut buf = Vec::new();
             reader.read_to_end(&mut buf).await.map_err(|e| e.to_string())?;
             if buf.len() > 20 * 1024 * 1024 {
-                eprintln!("generate_thumbnail_for_vault_file: skipping {} — blob too large ({}B)", file.id, buf.len());
+                tracing::warn!("generate_thumbnail_for_vault_file: skipping {} — blob too large ({}B)", file.id, buf.len());
                 return Ok(None);
             }
             buf
@@ -363,7 +365,7 @@ impl SyncManager {
                 Ok(Some(thumb_hash))
             }
             Err(e) => {
-                eprintln!("generate_thumbnail_for_vault_file: decode failed for {}: {}", file.id, e);
+                tracing::error!("generate_thumbnail_for_vault_file: decode failed for {}: {}", file.id, e);
                 Ok(None)
             }
         }
@@ -624,13 +626,13 @@ impl SyncManager {
                         Ok(content) => {
                             match serde_json::from_slice::<VaultFile>(&content) {
                                 Ok(file) => files.push(file),
-                                Err(e) => eprintln!("Vault: Failed to parse file entry: {}", e),
+                                Err(e) => tracing::error!("Vault: Failed to parse file entry: {}", e),
                             }
                         }
-                        Err(e) => eprintln!("Vault: Failed to read entry content: {}", e),
+                        Err(e) => tracing::error!("Vault: Failed to read entry content: {}", e),
                     }
                 }
-                Err(e) => eprintln!("Vault: Entry read error: {}", e),
+                Err(e) => tracing::error!("Vault: Entry read error: {}", e),
             }
         }
 
@@ -716,7 +718,7 @@ impl SyncManager {
         let count = files.len();
         for file in &files {
             if let Err(e) = self.vault_delete_file(&file.id).await {
-                eprintln!("Vault: Failed to delete file {}: {}", file.id, e);
+                tracing::error!("Vault: Failed to delete file {}: {}", file.id, e);
             }
         }
         println!("Vault: Cleared {} files", count);
@@ -773,7 +775,7 @@ impl SyncManager {
                         tombstone_keys.push(entry.key().to_vec().into());
                     }
                 }
-                Err(e) => eprintln!("vault_gc: entry read error: {}", e),
+                Err(e) => tracing::error!("vault_gc: entry read error: {}", e),
             }
         }
 
@@ -799,7 +801,7 @@ impl SyncManager {
                 gc_tag.hash,
                 gc_marker.len() as u64,
             ).await {
-                eprintln!("vault_gc: Failed to GC tombstone: {}", e);
+                tracing::error!("vault_gc: Failed to GC tombstone: {}", e);
             }
         }
 
@@ -839,7 +841,7 @@ impl SyncManager {
                         author,
                     });
                 }
-                Err(e) => eprintln!("read_doc_entries: entry error: {}", e),
+                Err(e) => tracing::error!("read_doc_entries: entry error: {}", e),
             }
         }
 

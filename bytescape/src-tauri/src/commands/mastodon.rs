@@ -46,6 +46,7 @@
 
 use tauri::{State, Emitter, Manager};
 use crate::AppState;
+use tracing;
 use crate::connectors::archived::mastodon::{
     self, MastodonApp, MastodonSession,
 };
@@ -292,7 +293,7 @@ async fn handle_mastodon_callback(
             archived: false,
             };
             app_state.keychain.add_linked_account(linked)
-                .unwrap_or_else(|e| eprintln!("Failed to store linked account: {}", e));
+                .unwrap_or_else(|e| tracing::error!("Failed to store linked account: {}", e));
 
             // Get owner DID — priority: web_did > bluesky did:plc > did:key
             let owner_did = app_state.keychain.get_owner_did()
@@ -322,7 +323,7 @@ async fn handle_mastodon_callback(
             mastodon_success_html()
         }
         Err(e) => {
-            eprintln!("Mastodon OAuth callback error: {}", e);
+            tracing::error!("Mastodon OAuth callback error: {}", e);
             let _ = app_handle.emit("mastodon-auth-error", e.clone());
             mastodon_error_html(&e)
         }

@@ -18,6 +18,8 @@ use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 
 use crate::error::BytescapeError;
+// Structured logging (B30-6)
+use tracing;
 
 /// Salt for key derivation (stored in plaintext with encrypted data)
 const SALT_LEN: usize = 16;
@@ -207,6 +209,9 @@ pub struct EncryptedKeychain {
     file_path: PathBuf,
     cache: Arc<Mutex<Option<AuthData>>>,
     master_password: zeroize::Zeroizing<String>,
+    /// Cached Argon2-derived key to avoid re-derivation on every load_encrypted call.
+    /// Stores (salt, key) pair - key is only valid if salt matches. B30-2 performance optimization.
+    session_key: std::sync::Mutex<Option<(Vec<u8>, zeroize::Zeroizing<[u8; 32]>)>>,
 }
 
 impl EncryptedKeychain {
@@ -222,22 +227,40 @@ impl EncryptedKeychain {
             file_path: path,
             cache: Arc::new(Mutex::new(None)),
             master_password: zeroize::Zeroizing::new(master_password),
+            session_key: std::sync::Mutex::new(None),
         }
     }
 
-    /// Derive encryption key from master password and salt
+    /// Derive encryption key from master password and salt.
+    /// B30-2: Caches the derived key to avoid repeated Argon2 derivation.
     fn derive_key(&self, salt: &[u8]) -> Result<[u8; 32], BytescapeError> {
-        // Use Argon2id to derive a 256-bit key
+        // Check session cache first - only use cached key if salt matches
+        {
+            let guard = self.session_key.lock().unwrap();
+            if let Some((ref cached_salt, ref cached_key)) = *guard {
+                if cached_salt.as_slice() == salt {
+                    return Ok(*cached_key.clone());
+                }
+            }
+        }
+        
+        // Derive key via Argon2id (~100ms)
         let argon2 = Argon2::default();
-        let mut key_material = [0u8; 32];
+        let mut key_material = zeroize::Zeroizing::new([0u8; 32]);
         
         argon2.hash_password_into(
             self.master_password.as_bytes(),
             salt,
-            &mut key_material,
+            &mut key_material[..],
         ).map_err(|e| BytescapeError::Keychain(format!("Key derivation failed: {}", e)))?;
         
-        Ok(key_material)
+        // Cache salt + key for subsequent calls within this session
+        {
+            let mut guard = self.session_key.lock().unwrap();
+            *guard = Some((salt.to_vec(), key_material.clone()));
+        }
+        
+        Ok(*key_material)
     }
 
     /// Generate a new random salt
@@ -297,6 +320,9 @@ impl EncryptedKeychain {
                 .map_err(|e| BytescapeError::KeychainSave(format!("chmod 600 failed: {}", e)))?;
         }
         
+        // B30-2: Clear session key cache since salt changed
+        *self.session_key.lock().unwrap() = None;
+        
         Ok(())
     }
 
@@ -305,7 +331,6 @@ impl EncryptedKeychain {
         use chacha20poly1305::{ChaCha20Poly1305, KeyInit, Nonce};
         use chacha20poly1305::aead::Aead;
         
-        eprintln!("[load_encrypted] START");
         // Read file
         let content = match fs::read_to_string(&self.file_path) {
             Ok(c) => c,
@@ -332,10 +357,8 @@ impl EncryptedKeychain {
         let nonce_bytes = &encrypted_data[SALT_LEN..SALT_LEN + NONCE_LEN];
         let ciphertext = &encrypted_data[SALT_LEN + NONCE_LEN..];
         
-        // Derive key
-        eprintln!("[load_encrypted] Deriving key (Argon2)...");
+        // Derive key (cached after first call, B30-2)
         let key_bytes = self.derive_key(salt)?;
-        eprintln!("[load_encrypted] Key derived OK");
         let cipher = ChaCha20Poly1305::new_from_slice(&key_bytes)
             .map_err(|e| BytescapeError::KeychainLoad(format!("Invalid key: {}", e)))?;
         
@@ -347,7 +370,6 @@ impl EncryptedKeychain {
         // Parse JSON
         let data: AuthData = serde_json::from_slice(&plaintext)
             .map_err(|e| BytescapeError::KeychainLoad(format!("JSON parse failed: {}", e)))?;
-        eprintln!("[load_encrypted] Decrypted OK, did={:?}, web_did={:?}", data.did, data.web_did);
         
         Ok(Some(data))
     }
@@ -973,23 +995,19 @@ impl EncryptedKeychain {
 
     /// Load session
     pub fn load_session(&self) -> Result<Option<(String, String)>, BytescapeError> {
-        eprintln!("[load_session] START");
         // Check cache first (short lock hold)
         {
             let cache = self.cache.lock()
                 .map_err(|e| BytescapeError::Keychain(format!("Lock poisoned: {}", e)))?;
             if let Some(ref data) = *cache {
                 if let (Some(ref did), Some(ref handle)) = (&data.did, &data.handle) {
-                    eprintln!("[load_session] Cache hit, did={}", did);
                     return Ok(Some((did.clone(), handle.clone())));
                 }
             }
         }
         
         // Cache miss — load from disk WITHOUT holding the lock
-        eprintln!("[load_session] Cache miss, loading from disk...");
         if let Some(data) = self.load_encrypted()? {
-            eprintln!("[load_session] Disk load OK, did={:?}, handle={:?}", data.did, data.handle);
             let result = if let (Some(ref did), Some(ref handle)) = (&data.did, &data.handle) {
                 Some((did.clone(), handle.clone()))
             } else {
@@ -1002,31 +1020,56 @@ impl EncryptedKeychain {
             return Ok(result);
         }
         
-        eprintln!("[load_session] No data on disk");
         Ok(None)
     }
 
-    /// Get access JWT
+    /// Get access JWT from cache or disk.
     pub fn get_access_jwt(&self) -> Result<Option<String>, BytescapeError> {
-        let cache = self.cache.lock()
-            .map_err(|e| BytescapeError::Keychain(format!("Lock poisoned: {}", e)))?;
-        
-        if let Some(ref data) = *cache {
-            return Ok(data.access_jwt.clone());
+        // Check cache first
+        {
+            let cache = self.cache.lock()
+                .map_err(|e| BytescapeError::Keychain(format!("Lock poisoned: {}", e)))?;
+            if let Some(ref data) = *cache {
+                return Ok(data.access_jwt.clone());
+            }
         }
-        
+
+        // Cache miss — load from disk
+        if let Some(data) = self.load_encrypted()
+            .map_err(|e| BytescapeError::Keychain(format!("Read error: {}", e)))?
+        {
+            let result = data.access_jwt.clone();
+            let mut cache = self.cache.lock()
+                .map_err(|e| BytescapeError::Keychain(format!("Lock poisoned: {}", e)))?;
+            *cache = Some(data);
+            return Ok(result);
+        }
+
         Ok(None)
     }
 
-    /// Get refresh JWT
+    /// Get refresh JWT from cache or disk.
     pub fn get_refresh_jwt(&self) -> Result<Option<String>, BytescapeError> {
-        let cache = self.cache.lock()
-            .map_err(|e| BytescapeError::Keychain(format!("Lock poisoned: {}", e)))?;
-        
-        if let Some(ref data) = *cache {
-            return Ok(data.refresh_jwt.clone());
+        // Check cache first
+        {
+            let cache = self.cache.lock()
+                .map_err(|e| BytescapeError::Keychain(format!("Lock poisoned: {}", e)))?;
+            if let Some(ref data) = *cache {
+                return Ok(data.refresh_jwt.clone());
+            }
         }
-        
+
+        // Cache miss — load from disk
+        if let Some(data) = self.load_encrypted()
+            .map_err(|e| BytescapeError::Keychain(format!("Read error: {}", e)))?
+        {
+            let result = data.refresh_jwt.clone();
+            let mut cache = self.cache.lock()
+                .map_err(|e| BytescapeError::Keychain(format!("Lock poisoned: {}", e)))?;
+            *cache = Some(data);
+            return Ok(result);
+        }
+
         Ok(None)
     }
 
@@ -1088,7 +1131,7 @@ impl EncryptedKeychain {
 
             // Migrate to platform-native identifier
             if let Some(ref native_id) = account.platform_identifier {
-                eprintln!(
+                tracing::debug!(
                     "[identity-migration] {} account: {} → {}",
                     account.protocol, account.identifier, native_id
                 );
@@ -1096,8 +1139,8 @@ impl EncryptedKeychain {
                 migrated += 1;
             } else {
                 // No platform_identifier available — cannot auto-migrate
-                eprintln!(
-                    "[identity-migration] WARNING: {} account has fabricated did:plc '{}' \
+                tracing::warn!(
+                    "[identity-migration] {} account has fabricated did:plc '{}' \
                      but no platform_identifier — manual fix needed",
                     account.protocol, account.identifier
                 );
@@ -1107,7 +1150,7 @@ impl EncryptedKeychain {
         if migrated > 0 {
             self.save_encrypted(&data)?;
             *cache = Some(data);
-            eprintln!("[identity-migration] migrated {} linked account(s)", migrated);
+            tracing::debug!("[identity-migration] migrated {} linked account(s)", migrated);
         }
 
         Ok(migrated)

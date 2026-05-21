@@ -93,9 +93,8 @@ export function FriendsPanel({ onOpenChat, onViewProfile }: FriendsPanelProps) {
     const auth = useAuthStore(s => s.auth);
     const [peers, setPeers] = useState<PeerInfo[]>([]);
     const [blueskyFollows, setBlueskyFollows] = useState<ProfileView[]>([]);
-    const [mastodonFollows, setMastodonFollows] = useState<ProfileView[]>([]);
     const [loading, setLoading] = useState(true);
-    const [activeSection, setActiveSection] = useState<'all' | 'p2p' | 'bluesky' | 'mastodon'>('all');
+    const [activeSection, setActiveSection] = useState<'all' | 'p2p' | 'bluesky'>('all');
 
     // Load P2P peers
     const loadPeers = useCallback(async () => {
@@ -118,28 +117,17 @@ export function FriendsPanel({ onOpenChat, onViewProfile }: FriendsPanelProps) {
         }
     }, [auth?.did]);
 
-    // Load Mastodon follows
-    const loadMastodonFollows = useCallback(async () => {
-        try {
-            const follows = await invoke<ProfileView[]>('mastodon_get_following');
-            setMastodonFollows(follows);
-        } catch {
-            // Mastodon not connected — leave empty
-        }
-    }, []);
-
     useEffect(() => {
-        Promise.all([loadPeers(), loadBlueskyFollows(), loadMastodonFollows()]).finally(() => setLoading(false));
+        Promise.all([loadPeers(), loadBlueskyFollows()]).finally(() => setLoading(false));
         const interval = setInterval(() => {
             loadPeers();
         }, 60_000);
         // Refresh social follows less frequently (every 5 min)
         const socialInterval = setInterval(() => {
             loadBlueskyFollows();
-            loadMastodonFollows();
         }, 300_000);
         return () => { clearInterval(interval); clearInterval(socialInterval); };
-    }, [loadPeers, loadBlueskyFollows, loadMastodonFollows]);
+    }, [loadPeers, loadBlueskyFollows]);
 
     // Build unified friend list
     const p2pFriends: UnifiedFriend[] = peers.map(peer => ({
@@ -153,11 +141,9 @@ export function FriendsPanel({ onOpenChat, onViewProfile }: FriendsPanelProps) {
 
     // Filter out Bluesky follows that are also P2P peers (by DID match)
     const p2pDids = new Set(peers.map(p => p.did).filter(Boolean));
-    // Also build a set of Mastodon DIDs so we can exclude them from Bluesky
-    const mastodonDids = new Set(mastodonFollows.map(f => f.did));
 
     const bskyFriends: UnifiedFriend[] = blueskyFollows
-        .filter(f => !p2pDids.has(f.did) && !mastodonDids.has(f.did)) // Don't duplicate
+        .filter(f => !p2pDids.has(f.did)) // Don't duplicate
         .map(f => ({
             id: `bsky:${f.did}`,
             displayName: f.displayName || f.handle,
@@ -168,21 +154,9 @@ export function FriendsPanel({ onOpenChat, onViewProfile }: FriendsPanelProps) {
             did: f.did,
         }));
 
-    const mastoFriends: UnifiedFriend[] = mastodonFollows
-        .filter(f => !p2pDids.has(f.did)) // Don't duplicate P2P peers
-        .map(f => ({
-            id: `masto:${f.did}`,
-            displayName: f.displayName || f.handle,
-            source: 'mastodon' as const,
-            status: 'cloud' as const,
-            avatar: f.avatar,
-            handle: f.handle,
-            did: f.did,
-        }));
-
     const onlineP2p = p2pFriends.filter(f => f.status === 'online');
     const offlineP2p = p2pFriends.filter(f => f.status !== 'online');
-    const totalCount = p2pFriends.length + bskyFriends.length + mastoFriends.length;
+    const totalCount = p2pFriends.length + bskyFriends.length;
 
     return (
         <div className="friends-panel">
@@ -197,7 +171,7 @@ export function FriendsPanel({ onOpenChat, onViewProfile }: FriendsPanelProps) {
             </div>
 
             {/* Source filter tabs */}
-            {(p2pFriends.length > 0 || bskyFriends.length > 0 || mastoFriends.length > 0) && (
+            {(p2pFriends.length > 0 || bskyFriends.length > 0) && (
                 <div className="friends-source-tabs">
                     <button
                         className={`friends-source-tab ${activeSection === 'all' ? 'active' : ''}`}
@@ -219,14 +193,6 @@ export function FriendsPanel({ onOpenChat, onViewProfile }: FriendsPanelProps) {
                             onClick={() => setActiveSection('bluesky')}
                         >
                             {platformEmoji('bluesky')} {platformAbbrev('bluesky')}
-                        </button>
-                    )}
-                    {mastoFriends.length > 0 && (
-                        <button
-                            className={`friends-source-tab ${activeSection === 'mastodon' ? 'active' : ''}`}
-                            onClick={() => setActiveSection('mastodon')}
-                        >
-                            {platformEmoji('mastodon')} {platformAbbrev('mastodon')}
                         </button>
                     )}
                 </div>
@@ -300,24 +266,6 @@ export function FriendsPanel({ onOpenChat, onViewProfile }: FriendsPanelProps) {
                         ))}
                     </div>
                 )}
-
-                {/* Mastodon follows */}
-                {(activeSection === 'all' || activeSection === 'mastodon') && mastoFriends.length > 0 && (
-                    <div className="friends-panel-group">
-                        <div className="friends-panel-group-label">
-                            <span className="friends-group-source-icon">🐘</span>
-                            Mastodon ({mastoFriends.length})
-                        </div>
-                        {mastoFriends.map(friend => (
-                            <FriendItem
-                                key={friend.id}
-                                friend={friend}
-                                onChat={onOpenChat}
-                                onProfile={onViewProfile}
-                            />
-                        ))}
-                    </div>
-                )}
             </div>
         </div>
     );
@@ -334,17 +282,19 @@ interface FriendItemProps {
    ═══════════════════════════════════════════════════════════════════════ */
 
 /**
- * Render one normalized friend row with profile + chat actions.
+ * FriendsPanel — unified list of P2P peers and Bluesky follows.
  *
- * Cross-system behavior:
- * - P2P rows call parent callbacks (in-app profile/chat route).
- * - Bluesky/Mastodon rows open network-native profiles via `openProfile()`.
+ * Displays three sections:
+ * - P2P peers: online/offline status based on connectivity
+ * - Bluesky follows: social graph from Bluesky API
+ *
+ * RELATED FILES:
+ * - src-tauri/src/lib.rs (Tauri command registration used by list_peers/list_follows)
  */
 function FriendItem({ friend, onChat, onProfile }: FriendItemProps) {
     const initial = friend.displayName[0]?.toUpperCase() || '?';
     const isP2p = friend.source === 'p2p';
     const isBsky = friend.source === 'bluesky';
-    const isMasto = friend.source === 'mastodon';
 
     // Status display
     let statusText: string;
@@ -356,15 +306,9 @@ function FriendItem({ friend, onChat, onProfile }: FriendItemProps) {
         statusClass = 'online';
         dotColor = '#50fa7b';
     } else if (friend.status === 'cloud') {
-        if (isMasto) {
-            statusText = friend.handle ? `@${friend.handle}` : 'Mastodon';
-            statusClass = 'cloud';
-            dotColor = '#6364FF'; // Mastodon purple
-        } else {
-            statusText = friend.handle ? `@${friend.handle}` : 'Bluesky';
-            statusClass = 'cloud';
-            dotColor = '#1185fe'; // Bluesky blue
-        }
+        statusText = friend.handle ? `@${friend.handle}` : 'Bluesky';
+        statusClass = 'cloud';
+        dotColor = '#1185fe'; // Bluesky blue
     } else {
         const indicator = getStatusIndicator('offline', friend.lastSeen ?? null);
         statusText = getAwayMessage(friend.lastSeen ?? null);
@@ -375,7 +319,7 @@ function FriendItem({ friend, onChat, onProfile }: FriendItemProps) {
     const handleClick = () => {
         if (isP2p && friend.nodeId && onProfile) {
             onProfile(friend.nodeId, friend.displayName);
-        } else if ((isBsky || isMasto) && friend.handle) {
+        } else if (isBsky && friend.handle) {
             // Open profile in-app
             openProfile(friend.handle, friend.source as any);
         }
@@ -384,7 +328,7 @@ function FriendItem({ friend, onChat, onProfile }: FriendItemProps) {
     const handleChat = () => {
         if (isP2p && friend.nodeId && onChat) {
             onChat(friend.nodeId, friend.displayName);
-        } else if ((isBsky || isMasto) && friend.did && onChat) {
+        } else if (isBsky && friend.did && onChat) {
             onChat(friend.did, friend.displayName);
         }
     };
@@ -394,7 +338,7 @@ function FriendItem({ friend, onChat, onProfile }: FriendItemProps) {
             <button
                 className="friend-item-main"
                 onClick={handleClick}
-                title={isP2p ? `View ${friend.displayName}'s profile` : isBsky ? `View @${friend.handle || friend.displayName} on Bluesky` : isMasto ? `View @${friend.handle || friend.displayName} on Mastodon` : friend.displayName}
+                title={isP2p ? `View ${friend.displayName}'s profile` : isBsky ? `View @${friend.handle || friend.displayName} on Bluesky` : friend.displayName}
                 style={{ cursor: 'pointer' } as React.CSSProperties}
             >
                 <div className="friend-item-avatar">

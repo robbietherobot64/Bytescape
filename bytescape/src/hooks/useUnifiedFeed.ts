@@ -366,7 +366,7 @@ export function useUnifiedFeed({
       }
 
       case 'following': {
-        // Bluesky timeline + Mastodon home timeline, merged
+        // Bluesky timeline, merged
         const results: FeedEntry[] = [];
         let nextTimelineCursor: string | null = null;
         const enabledSources = Object.entries(sourceToggles)
@@ -375,7 +375,6 @@ export function useUnifiedFeed({
 
         // If no toggles loaded yet, fetch all; otherwise respect toggles
         const fetchBluesky = enabledSources.length === 0 || enabledSources.includes('bluesky');
-        const fetchMastodon = enabledSources.length === 0 || enabledSources.includes('mastodon');
 
         const promises: Promise<void>[] = [];
 
@@ -387,16 +386,6 @@ export function useUnifiedFeed({
                 results.push(...posts.map(adaptBlueskyPost));
               })
               .catch(() => {}) // non-critical — Bluesky may not be connected
-          );
-        }
-
-        if (fetchMastodon) {
-          promises.push(
-            provider.mastodonGetTimeline({ limit: lensFetchLimit, maxId: cursor ?? undefined })
-              .then(entries => {
-                results.push(...entries);
-              })
-              .catch(() => {}) // non-critical — Mastodon may not be connected
           );
         }
 
@@ -417,13 +406,10 @@ export function useUnifiedFeed({
       }
 
       case 'subscribed': {
-        // Bluesky custom feeds + Mastodon hashtag timelines, merged
+        // Bluesky custom feeds
         const results: FeedEntry[] = [];
         let nextUnifiedCursor: string | null = null;
         const promises: Promise<void>[] = [];
-        const hashtagFetchLimit = mediaFilter === 'video'
-          ? Math.max(Math.min(lensFetchLimit, 120), 40)
-          : Math.min(lensFetchLimit, 20);
 
         // Bluesky custom feeds (if any feed URIs exist)
         if (effectiveFeedUris.length > 0) {
@@ -440,16 +426,7 @@ export function useUnifiedFeed({
           );
         }
 
-        // Mastodon hashtag timelines — fetch for each followed hashtag
-        for (const tag of effectiveTags) {
-          promises.push(
-            provider.mastodonGetHashtagTimeline({ hashtag: tag, limit: hashtagFetchLimit })
-              .then(posts => {
-                results.push(...posts.map(adaptBlueskyPost));
-              })
-              .catch(() => {}) // Mastodon may not be connected
-          );
-        }
+        // Mastodon hashtag timelines removed - backend command no longer available
 
         await Promise.all(promises);
 
@@ -470,10 +447,6 @@ export function useUnifiedFeed({
       case 'groups': {
         // Backend returns FeedPage directly
         return provider.getGroupsFeed({ limit, cursor });
-      }
-
-      case 'forums': {
-        return provider.getForumsFeed({ limit, cursor });
       }
 
       case 'rss': {
@@ -500,9 +473,20 @@ export function useUnifiedFeed({
     setIsLoading(true);
     setFeedError(null);
 
+    // Safety timeout: if backend hangs for 30s, release fetchingRef
+    // so the user can retry instead of seeing "Loading..." forever.
+    const safetyTimer = setTimeout(() => {
+      fetchingRef.current = false;
+      if (mountedRef.current) {
+        setIsLoading(false);
+        setFeedError('Feed timed out. Tap Retry to try again.');
+      }
+    }, 30_000);
+
     try {
       const page = await fetchPage(activeTab, null, pageSize);
       if (!mountedRef.current) return;
+      clearTimeout(safetyTimer);
 
       // Merge with existing cache — prepend new items, deduplicate
       const existing = feedCache.getCache(queryKey, Infinity)?.entries ?? [];
@@ -512,11 +496,16 @@ export function useUnifiedFeed({
       const capped = capNewestFirstEntries(nested, MAX_ENTRIES);
 
       feedCache.setCache(queryKey, capped, page.cursor ?? feedCache.getCache(queryKey, Infinity)?.cursor ?? null);
+
+      // Clear any timeout-induced error — fetch succeeded even if safety timer already fired
+      if (mountedRef.current) setFeedError(null);
     } catch (err) {
+      clearTimeout(safetyTimer);
       if (mountedRef.current) {
         setFeedError(err instanceof Error ? err.message : String(err));
       }
     } finally {
+      clearTimeout(safetyTimer);
       if (mountedRef.current) setIsLoading(false);
       fetchingRef.current = false;
     }
@@ -582,27 +571,10 @@ export function useUnifiedFeed({
         .catch(() => {}); // non-critical
     });
 
-    // Load followed hashtags from local DB, then sync from Mastodon
+    // Load followed hashtags from local DB
     provider.listFollowedHashtags()
       .then(localTags => {
         if (mountedRef.current) setFollowedHashtags(localTags);
-        // Sync followed tags from Mastodon instance → merge into local DB
-        return provider.mastodonGetFollowedTags()
-          .then(async remoteTags => {
-            if (!mountedRef.current || remoteTags.length === 0) return;
-            // Add any remote tags not already in local DB
-            const localSet = new Set(localTags.map(t => t.toLowerCase()));
-            const newTags = remoteTags.filter(t => !localSet.has(t.toLowerCase()));
-            for (const tag of newTags) {
-              await provider.addFollowedHashtag({ hashtag: tag }).catch(() => {});
-            }
-            // Re-read the full list after sync
-            if (mountedRef.current && newTags.length > 0) {
-              const refreshed = await provider.listFollowedHashtags().catch(() => localTags);
-              if (mountedRef.current) setFollowedHashtags(refreshed);
-            }
-          })
-          .catch(() => {}); // Mastodon may not be connected
       })
       .catch(() => {});
 
@@ -627,12 +599,15 @@ export function useUnifiedFeed({
   useEffect(() => {
     if (savedFeeds.length > 0 && !savedFeedsLoadedRef.current) {
       savedFeedsLoadedRef.current = true;
-      // Saved feeds just loaded — re-fetch subscribed/all tabs if active
-      if (activeTab === 'subscribed' || activeTab === 'all') {
-        fetchFeed();
+      // Only re-fetch if we don't already have cached data from the initial mount fetch
+      const cached = getCachedState();
+      if (!cached || cached.entries.length === 0) {
+        if (activeTab === 'subscribed' || activeTab === 'all') {
+          fetchFeed();
+        }
       }
     }
-  }, [savedFeeds, activeTab, fetchFeed]);
+  }, [savedFeeds, activeTab, fetchFeed, getCachedState]);
 
   // ── Re-fetch when query identity changes (tab + source + chips + media lens) ──
   const lastQueryKeyRef = useRef<string | null>(null);

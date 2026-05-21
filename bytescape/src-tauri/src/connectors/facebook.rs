@@ -7,6 +7,8 @@ use std::sync::Arc;
 use tauri::{AppHandle, Emitter};
 
 use crate::sync::SyncManager;
+// Structured logging (B30-6)
+use tracing;
 
 // =============================================================
 // Facebook Export JSON Schema Structs
@@ -1176,7 +1178,7 @@ fn store_media_data(
                 return Some(format!("blob:{}", media_hash));
             }
             Err(e) => {
-                eprintln!("facebook: Failed to store in Iroh, falling back: {}", e);
+                tracing::error!("facebook: Failed to store in Iroh, falling back: {}", e);
             }
         }
     }

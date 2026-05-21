@@ -2,7 +2,7 @@ import React, { useState, useMemo } from 'react';
 import { openProfile } from '../utils/openInApp';
 import { createPortal } from 'react-dom';
 import { invoke } from '@tauri-apps/api/core';
-import { FeedEntry, Audience, LikeResult, ThreadReply } from '../types';
+import { FeedEntry, Audience, LikeResult, ThreadReply, VoteForumPostResult } from '../types';
 import { AudiencePills } from './AudiencePills';
 import { AudienceDrawer } from './AudienceDrawer';
 import { ReplyCompose } from './ReplyCompose';
@@ -120,13 +120,11 @@ function FeedEntryCardInner({ entry, resolveMediaPath, mediaDir, onEntryUpdated,
     const [quoteModalOpen, setQuoteModalOpen] = useState(false);
     const [repostMenuOpen, setRepostMenuOpen] = useState(false);
     const [repostModalOpen, setRepostModalOpen] = useState(false);
+    const [excerptExpanded, setExcerptExpanded] = useState(false);
 
     const isBluesky = entry.source === 'bluesky';
-    const isMastodon = entry.source === 'mastodon';
-    const isInteractive = isBluesky || isMastodon;
-
-    /** Get the Mastodon numeric status ID from the entry's cid field */
-    const getMastodonId = (): string => entry.cid || '';
+    const isForumPost = entry.content_source?.ap_kind === 'ForumPost';
+    const isInteractive = isBluesky || isForumPost;
 
     const mediaSources = entry.media_urls.map(src => resolveMediaPath ? resolveMediaPath(src) : src);
     const thumbnailSources = entry.media_thumbnails.map(src => resolveMediaPath ? resolveMediaPath(src) : src);
@@ -172,9 +170,7 @@ function FeedEntryCardInner({ entry, resolveMediaPath, mediaDir, onEntryUpdated,
             setLiked(false);
             setLikeCount(c => Math.max(0, c - 1));
             try {
-                if (isMastodon) {
-                    await invoke('mastodon_unfavourite', { statusId: getMastodonId() });
-                } else if (likeUri) {
+                if (likeUri) {
                     await invoke<boolean>('unlike_post', { likeUri });
                 }
                 setLikeUri(undefined);
@@ -188,13 +184,8 @@ function FeedEntryCardInner({ entry, resolveMediaPath, mediaDir, onEntryUpdated,
             setLiked(true);
             setLikeCount(c => c + 1);
             try {
-                if (isMastodon) {
-                    await invoke('mastodon_favourite', { statusId: getMastodonId() });
-                    setLikeUri('mastodon-liked');
-                } else {
-                    const result = await invoke<LikeResult>('like_post', { uri: resolveAtUri(entry), cid: getCid() });
-                    setLikeUri(result.uri);
-                }
+                const result = await invoke<LikeResult>('like_post', { uri: resolveAtUri(entry), cid: getCid() });
+                setLikeUri(result.uri);
             } catch (err) {
                 console.error('Like failed:', err);
                 setLiked(false);
@@ -210,10 +201,12 @@ function FeedEntryCardInner({ entry, resolveMediaPath, mediaDir, onEntryUpdated,
 
         if (downvoted) {
             setDownvoted(false);
-            try {
-                // invoke('remove_downvote', { uri: ... })
-            } catch (err) {
-                setDownvoted(true);
+            if (isForumPost) {
+                try {
+                    await invoke<VoteForumPostResult>('vote_forum_post', { postId: entry.id, vote: 0 });
+                } catch { setDownvoted(true); }
+            } else {
+                try { /* invoke('remove_downvote', { uri: ... }) */ } catch { setDownvoted(true); }
             }
         } else {
             setDownvoted(true);
@@ -221,11 +214,40 @@ function FeedEntryCardInner({ entry, resolveMediaPath, mediaDir, onEntryUpdated,
                 setLiked(false);
                 setLikeCount(c => Math.max(0, c - 1));
             }
-            try {
-                // invoke('downvote_post', { uri: ... })
-            } catch (err) {
-                setDownvoted(false);
+            if (isForumPost) {
+                try {
+                    await invoke<VoteForumPostResult>('vote_forum_post', { postId: entry.id, vote: -1 });
+                } catch { setDownvoted(false); }
+            } else {
+                try { /* invoke('downvote_post', { uri: ... }) */ } catch { setDownvoted(false); }
             }
+        }
+    }
+
+    // ─── ForumPost upvote/downvote counts (F31-4) ───
+    const [upvoteCount, setUpvoteCount] = useState(entry.upvote_count ?? 0);
+    const [downvoteCount, setDownvoteCount] = useState(entry.downvote_count ?? 0);
+
+    // Override handleLike for ForumPost to use vote_forum_post with +1
+    const handleForumPostVote = async (e: React.MouseEvent) => {
+        e.stopPropagation();
+        if (!isForumPost) {
+            handleLike(e);
+            return;
+        }
+        if (liked) {
+            setLiked(false);
+            setUpvoteCount(c => Math.max(0, c - 1));
+            try {
+                await invoke<VoteForumPostResult>('vote_forum_post', { postId: entry.id, vote: 0 });
+            } catch { setLiked(true); setUpvoteCount(c => c + 1); }
+        } else {
+            setLiked(true);
+            setUpvoteCount(c => c + 1);
+            if (downvoted) { setDownvoted(false); setDownvoteCount(c => Math.max(0, c - 1)); }
+            try {
+                await invoke<VoteForumPostResult>('vote_forum_post', { postId: entry.id, vote: 1 });
+            } catch { setLiked(false); setUpvoteCount(c => Math.max(0, c - 1)); }
         }
     };
 
@@ -234,7 +256,7 @@ function FeedEntryCardInner({ entry, resolveMediaPath, mediaDir, onEntryUpdated,
         e.stopPropagation();
         if (!isInteractive) return;
 
-        if (reposted && (repostUri || isMastodon)) {
+        if (reposted && repostUri) {
             // Undo repost directly — immediate, no modal
             handleDirectRepost(e);
         } else {
@@ -252,9 +274,7 @@ function FeedEntryCardInner({ entry, resolveMediaPath, mediaDir, onEntryUpdated,
             setReposted(false);
             setRepostCount(c => Math.max(0, c - 1));
             try {
-                if (isMastodon) {
-                    await invoke('mastodon_unreblog', { statusId: getMastodonId() });
-                } else if (repostUri) {
+                if (repostUri) {
                     await invoke<boolean>('unrepost_post', { repostUri });
                 }
                 setRepostUri(undefined);
@@ -267,13 +287,8 @@ function FeedEntryCardInner({ entry, resolveMediaPath, mediaDir, onEntryUpdated,
             setReposted(true);
             setRepostCount(c => c + 1);
             try {
-                if (isMastodon) {
-                    await invoke('mastodon_reblog', { statusId: getMastodonId() });
-                    setRepostUri('mastodon-reblogged');
-                } else {
-                    const result = await invoke<{ uri: string; cid: string }>('repost_post', { uri: resolveAtUri(entry), cid: getCid() });
-                    setRepostUri(result.uri);
-                }
+                const result = await invoke<{ uri: string; cid: string }>('repost_post', { uri: resolveAtUri(entry), cid: getCid() });
+                setRepostUri(result.uri);
             } catch (err) {
                 console.error('Repost failed:', err);
                 setReposted(false);
@@ -434,20 +449,6 @@ function FeedEntryCardInner({ entry, resolveMediaPath, mediaDir, onEntryUpdated,
                             >
                                 📋 c/{entry.community_name}
                             </div>
-                            <button 
-                                className="btn btn-sm" 
-                                style={{ fontSize: '0.65rem', padding: '2px 8px', borderRadius: 12, backgroundColor: 'var(--bg-tertiary)', color: 'var(--text-secondary)' }}
-                                onClick={(e) => {
-                                    e.stopPropagation();
-                                    invoke('subscribe_lemmy_community', { 
-                                        instance: safeHostname(entry.original_url || entry.link_url || '') || 'unknown', 
-                                        communityId: entry.community_id || entry.community_name, 
-                                        jwt: '' 
-                                    }).catch(console.error);
-                                }}
-                            >
-                                Subscribe
-                            </button>
                         </div>
                     )}
                     <div className="post-time">
@@ -458,6 +459,11 @@ function FeedEntryCardInner({ entry, resolveMediaPath, mediaDir, onEntryUpdated,
                                  entry.content_source.ap_kind === 'Photo' ? '📸' :
                                  entry.content_source.ap_kind === 'Video' ? '🎬' :
                                  entry.content_source.ap_kind === 'Event' ? '📅' : ''}
+                            </span>
+                        )}
+                        {isForumPost && entry.upvote_count != null && (
+                            <span style={{ marginRight: 8, fontSize: '0.75rem', color: 'var(--text-muted)' }}>
+                                ▲ {entry.upvote_count} ▼ {entry.downvote_count ?? 0}
                             </span>
                         )}
                         {formatTimestamp(entry.timestamp)}
@@ -533,14 +539,30 @@ function FeedEntryCardInner({ entry, resolveMediaPath, mediaDir, onEntryUpdated,
 
             {/* Content Body */}
             <div className="feed-entry-body">
-                {entry.title && ['lemmy', 'mbin', 'piefed'].includes(entry.source?.toLowerCase() || '') && (
+                {entry.title && (isForumPost || ['lemmy', 'mbin', 'piefed'].includes(entry.source?.toLowerCase() || '')) && (
                     <div className="post-title" style={{ fontWeight: 700, fontSize: '1.05rem', marginBottom: 6 }}>
                         {entry.title}
                     </div>
                 )}
                 {displayContent && (
                     <div className="post-text">
-                        <RichText text={displayContent} />
+                        {isForumPost && displayContent.length > 200 && !excerptExpanded ? (
+                            <>
+                                <RichText text={displayContent.substring(0, 200) + '…'} />
+                                <button
+                                    className="btn-show-more"
+                                    onClick={(e) => { e.stopPropagation(); setExcerptExpanded(true); }}
+                                    style={{
+                                        background: 'none', border: 'none', color: 'var(--accent-blue)',
+                                        cursor: 'pointer', fontSize: '0.8rem', padding: 0, fontFamily: 'inherit',
+                                    }}
+                                >
+                                    Show more
+                                </button>
+                            </>
+                        ) : (
+                            <RichText text={displayContent} />
+                        )}
                         {tagLine && <span className="post-context-chip"> — {tagLine}</span>}
                     </div>
                 )}
@@ -605,14 +627,14 @@ function FeedEntryCardInner({ entry, resolveMediaPath, mediaDir, onEntryUpdated,
                     isInteractive={isInteractive}
                     source={entry.source}
                     liked={liked}
-                    likeCount={likeCount}
+                    likeCount={isForumPost ? upvoteCount : likeCount}
                     replyOpen={replyOpen}
                     replyCount={entry.reply_count}
                     reposted={reposted}
                     repostCount={repostCount}
                     repostMenuOpen={repostMenuOpen}
                     threadOpen={threadOpen}
-                    onLike={handleLike}
+                    onLike={isForumPost ? handleForumPostVote : handleLike}
                     downvoted={downvoted}
                     onDownvote={handleDownvote}
                     onReplyToggle={handleReplyToggle}
@@ -621,6 +643,8 @@ function FeedEntryCardInner({ entry, resolveMediaPath, mediaDir, onEntryUpdated,
                     onQuoteRepost={handleQuoteRepost}
                     onThreadToggle={handleThreadToggle}
                     onShareClick={handleShareClick}
+                    upvoteCount={isForumPost ? upvoteCount : undefined}
+                    downvoteCount={isForumPost ? downvoteCount : undefined}
                 />
             )}
 
@@ -632,8 +656,6 @@ function FeedEntryCardInner({ entry, resolveMediaPath, mediaDir, onEntryUpdated,
                     rootUri={resolveAtUri(entry)}
                     rootCid={getCid()}
                     replyToHandle={entry.author_handle || 'unknown'}
-                    source={entry.source}
-                    mastodonStatusId={isMastodon ? getMastodonId() : undefined}
                     onReplySent={handleReplySent}
                     onCancel={() => setReplyOpen(false)}
                 />

@@ -69,7 +69,6 @@ export type {
   GetUnifiedFeedParams,
   GetTimelineUnifiedParams,
   GetGroupsFeedParams,
-  GetForumsFeedParams,
   GetPostThreadParams,
   FollowedHashtagParams,
   VerifySyndicationsParams,
@@ -81,7 +80,7 @@ export type {
   MastodonRegisterAppParams,
   MastodonCompleteAuthParams,
   UnlinkAccountParams,
-  LinkThreadiverseAccountParams,
+  LinkThreadiverseParams,
 } from './interfaces/AuthProvider';
 
 export type {
@@ -89,8 +88,6 @@ export type {
   FetchRemoteActorParams,
   ListFollowsParams,
   ListFollowersParams,
-  MastodonGetTimelineParams,
-  MastodonGetHashtagTimelineParams,
 } from './interfaces/ProfileProvider';
 
 export type {
@@ -111,7 +108,6 @@ export type {
   SearchHashtagsParams,
   UnfurlLinkParams,
   GetFileSizeParams,
-  MastodonReplyParams,
   ReplyToPostParams,
 } from './interfaces/PostingProvider';
 
@@ -120,8 +116,6 @@ export type {
   UnlikePostParams,
   RepostPostParams,
   UnrepostPostParams,
-  MastodonInteractionParams,
-  MastodonHashtagParams,
 } from './interfaces/InteractionsProvider';
 
 export type {

@@ -15,7 +15,6 @@ export interface SearchMentionsParams { query: string }
 export interface SearchHashtagsParams { prefix: string }
 export interface UnfurlLinkParams { url: string }
 export interface GetFileSizeParams { path: string }
-export interface MastodonReplyParams { inReplyToId: string; text: string }
 export interface ReplyToPostParams { parentUri: string; parentCid: string; text: string }
 
 export interface PostingProvider {
@@ -26,5 +25,4 @@ export interface PostingProvider {
   unfurlLink(params: UnfurlLinkParams): Promise<LinkCard>;
   getFileSize(params: GetFileSizeParams): Promise<number>;
   replyToPost(params: ReplyToPostParams): Promise<void>;
-  mastodonReply(params: MastodonReplyParams): Promise<void>;
 }

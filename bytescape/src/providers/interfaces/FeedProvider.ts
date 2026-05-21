@@ -21,7 +21,6 @@ export interface GetTimelineUnifiedParams {
   kindFilter?: ApContentKind | null;
 }
 export interface GetGroupsFeedParams { limit: number; cursor?: string | null }
-export interface GetForumsFeedParams { limit: number; cursor?: string | null }
 export interface GetPostThreadParams { uri: string }
 export interface FollowedHashtagParams { hashtag: string }
 export interface VerifySyndicationsParams { itemId: string }
@@ -35,9 +34,7 @@ export interface FeedProvider {
   listFollowedHashtags(): Promise<string[]>;
   addFollowedHashtag(params: FollowedHashtagParams): Promise<string[]>;
   removeFollowedHashtag(params: FollowedHashtagParams): Promise<string[]>;
-  mastodonGetFollowedTags(): Promise<string[]>;
   getPostThread(params: GetPostThreadParams): Promise<ThreadReply[]>;
   verifySyndications(params: VerifySyndicationsParams): Promise<boolean>;
   getGroupsFeed(params: GetGroupsFeedParams): Promise<FeedPage>;
-  getForumsFeed(params: GetForumsFeedParams): Promise<FeedPage>;
 }

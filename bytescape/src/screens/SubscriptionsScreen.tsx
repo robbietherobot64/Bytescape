@@ -1,5 +1,7 @@
 import { useState, useEffect } from 'react';
+import { invoke } from '@tauri-apps/api/core';
 import { useDataProvider } from '../providers';
+import type { DataProvider } from '../providers/DataProvider';
 import { useSubscriptionStore } from '../store/subscription';
 import { Subscription, ApContentKind } from '../types';
 import { AddSubscription } from '../components/settings/AddSubscription';
@@ -96,6 +98,12 @@ export function SubscriptionsScreen({ onNavigateSettings }: SubscriptionsScreenP
                 ))}
             </div>
 
+            {/* Community subscription quick-add (F31-1) */}
+            <div className="card">
+                <h3>! Join Community</h3>
+                <CommunitySubscribeForm dp={dp} />
+            </div>
+
             {/* Add subscription */}
             <div className="card">
                 <h3>+ Add Subscription</h3>
@@ -182,5 +190,65 @@ export function SubscriptionsScreen({ onNavigateSettings }: SubscriptionsScreenP
                 </div>
             )}
         </div>
+    );
+}
+
+// ─── CommunitySubscribeForm (F31-1) ───
+
+interface CommunitySubscribeFormProps {
+    dp: DataProvider;
+}
+
+/**
+ * Quick-add form for ActivityPub community subscriptions.
+ * Detects `!` prefix, calls resolve_community_handle then subscribe_to.
+ */
+function CommunitySubscribeForm({ dp }: CommunitySubscribeFormProps) {
+    const { addSubscription, fetchSubscriptions } = useSubscriptionStore();
+    const [address, setAddress] = useState('');
+    const [submitting, setSubmitting] = useState(false);
+    const [error, setError] = useState<string | null>(null);
+
+    const handleSubmit = async (e: React.FormEvent) => {
+        e.preventDefault();
+        const trimmed = address.trim();
+        if (!trimmed.startsWith('!')) {
+            setError('Community addresses must start with `!` (e.g. !rust@lemmy.ml)');
+            return;
+        }
+        setError(null);
+        setSubmitting(true);
+        try {
+            const resolved = await invoke<string>('resolve_community_handle', { handle: trimmed });
+            await addSubscription(dp, resolved || trimmed, trimmed);
+            setAddress('');
+            await fetchSubscriptions(dp);
+        } catch (err) {
+            setError(`Failed: ${err}`);
+        } finally {
+            setSubmitting(false);
+        }
+    };
+
+    return (
+        <form onSubmit={handleSubmit} style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+            <input
+                className="input-field"
+                type="text"
+                placeholder="!community@instance"
+                value={address}
+                onChange={e => setAddress(e.target.value)}
+                style={{ flex: 1 }}
+                disabled={submitting}
+            />
+            <button
+                className="btn btn-primary"
+                type="submit"
+                disabled={submitting || !address.trim().startsWith('!')}
+            >
+                {submitting ? '…' : 'Subscribe'}
+            </button>
+            {error && <span style={{ color: 'var(--accent-red)', fontSize: '0.75rem' }}>{error}</span>}
+        </form>
     );
 }

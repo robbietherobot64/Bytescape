@@ -32,7 +32,7 @@
 // ═══════════════════════════════════════════════════════════════
 // IMPORTS
 // ═══════════════════════════════════════════════════════════════
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useRef } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { open } from "@tauri-apps/plugin-dialog";
@@ -172,6 +172,7 @@ function App() {
   const [showIdentitySetup, setShowIdentitySetup] = useState(false);
   const [showRecoverySetup, setShowRecoverySetup] = useState(false);
   const [showCreateGroup, setShowCreateGroup] = useState(false);
+  const initializedRef = useRef(false);
 
   // Import / Audit
   const [progress, setProgress] = useState<ParseProgress | null>(null);
@@ -204,12 +205,15 @@ function App() {
 
   /** Bootstrap effect — runs once on mount to initialize backend services. */
   useEffect(() => {
-    // Safety net: force app past loading screen after 20s no matter what
-    const safetyTimeout = setTimeout(() => {
-      console.error('[SAFETY] initApp took >20s, forcing app to proceed');
-      setLoading(false);
-    }, 20_000);
-    initApp().finally(() => clearTimeout(safetyTimeout));
+    if (!initializedRef.current) {
+      initializedRef.current = true;
+      // Safety net: force app past loading screen after 20s no matter what
+      const safetyTimeout = setTimeout(() => {
+        console.error('[SAFETY] initApp took >20s, forcing app to proceed');
+        setLoading(false);
+      }, 20_000);
+      initApp().finally(() => clearTimeout(safetyTimeout));
+    }
   }, []);
 
   /**
@@ -274,40 +278,33 @@ function App() {
    *
    * @IPC check_auth_status — returns the current AuthStatus or null
    */
-   async function checkAuth() {
-    console.log('[checkAuth] START');
-    try {
-      console.log('[checkAuth] Calling check_auth_status...');
-      const status = await Promise.race([
-        invoke<AuthStatus | null>("check_auth_status"),
-        new Promise<null>((_, reject) =>
-          setTimeout(() => reject(new Error("check_auth_status timed out")), 15_000)
-        ),
-      ]);
-      console.log('[checkAuth] Result:', status);
-      if (status) {
-        console.log('[checkAuth] Session found, source:', status.source);
-        setAuth(status);
-        openTab("feed", "Feed");
-        setActiveSidebar("feed");
-        console.log('[checkAuth] Calling loadArchiveStats...');
-        await loadArchiveStats();
-        console.log('[checkAuth] loadArchiveStats done');
-        if (!status.identity_ready) {
-          setShowIdentitySetup(true);
-        }
-        if (status.source === 'bluesky' || status.source === 'mastodon') {
-          importBluesky();
-        }
-      } else {
-        console.log('[checkAuth] No session found');
-      }
-    } catch (e) {
-      console.error('[checkAuth] Error:', e);
-    }
-    console.log('[checkAuth] Calling setLoading(false)');
-    setLoading(false);
-  }
+    async function checkAuth() {
+     try {
+       const status = await Promise.race([
+         invoke<AuthStatus | null>("check_auth_status"),
+         new Promise<null>((_, reject) =>
+           setTimeout(() => reject(new Error("check_auth_status timed out")), 15_000)
+         ),
+       ]);
+       if (status) {
+          setAuth(status);
+          openTab("feed", "Feed");
+          setActiveSidebar("feed");
+          // Fire-and-forget: archive stats load in background so they don't
+          // block the auth check (vault may not be initialized yet).
+          loadArchiveStats().catch(() => {});
+         if (!status.identity_ready) {
+           setShowIdentitySetup(true);
+         }
+         if (status.source === 'bluesky' || status.source === 'mastodon') {
+           importBluesky();
+         }
+       }
+     } catch (e) {
+       // Error silently ignored - app proceeds without auth
+     }
+     setLoading(false);
+   }
 
   /**
    * Callback passed to LoginScreen after successful authentication.
@@ -383,23 +380,18 @@ function App() {
    * @IPC count_archive_posts — legacy fallback returning a plain count
    */
    async function loadArchiveStats() {
-    console.log('[loadArchiveStats] START');
-    try {
-      const stats = await invoke<VaultFileStats>("vault_get_stats");
-      console.log('[loadArchiveStats] vault_get_stats OK:', stats.total_files);
-      setArchiveCount(stats.total_files);
-    } catch (e) {
-      console.log('[loadArchiveStats] vault_get_stats failed, trying fallback:', e);
-      try {
-        const count = await invoke<number>("count_archive_posts");
-        console.log('[loadArchiveStats] count_archive_posts OK:', count);
-        setArchiveCount(count);
-      } catch (e2) {
-        console.error('[loadArchiveStats] Both methods failed:', e2);
-      }
-    }
-    console.log('[loadArchiveStats] DONE');
-  }
+     try {
+       const stats = await invoke<VaultFileStats>("vault_get_stats");
+       setArchiveCount(stats.total_files);
+     } catch (e) {
+       try {
+         const count = await invoke<number>("count_archive_posts");
+         setArchiveCount(count);
+       } catch (e2) {
+         // Both methods failed - archive stats unavailable
+       }
+     }
+   }
 
 
 
@@ -854,6 +846,10 @@ function App() {
           <ForumScreen
             onOpenGroup={handleOpenGroup}
             onCreateGroup={() => setShowCreateGroup(true)}
+            onOpenCommunity={(address) => {
+              openTab('group', 'Community', { groupId: address });
+              setActiveSidebar('forums');
+            }}
           />
         );
       case 'group':

@@ -5,7 +5,7 @@ export interface StartBlueskyOauthParams { handle: string }
 export interface MastodonRegisterAppParams { instance: string }
 export interface MastodonCompleteAuthParams { code: string }
 export interface UnlinkAccountParams { protocol: string; identifier: string }
-export interface LinkThreadiverseAccountParams { protocol: string; serverUrl: string; username: string; password?: string }
+export interface LinkThreadiverseParams { protocol: string; serverUrl: string; username: string; password: string }
 
 export interface AuthProvider {
   checkAuthStatus(): Promise<AuthStatus | null>;
@@ -20,6 +20,6 @@ export interface AuthProvider {
   mastodonDisconnect(): Promise<void>;
   listLinkedAccounts(): Promise<LinkedAccount[]>;
   unlinkAccount(params: UnlinkAccountParams): Promise<void>;
-  linkThreadiverseAccount(params: LinkThreadiverseAccountParams): Promise<void>;
+  linkThreadiverseAccount(params: LinkThreadiverseParams): Promise<LinkedAccount[]>;
   deleteAccount(): Promise<void>;
 }

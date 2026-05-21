@@ -42,6 +42,8 @@ use crate::error::BytescapeError;
 use crate::sync::Hash;
 use crate::blob_hash;
 use crate::AppState;
+// Structured logging (B30-6)
+use tracing;
 
 const BLOB_CACHE_EXTENSIONS: &[&str] = &["mp4", "mov", "webm", "mkv", "jpg", "png", "webp", "gif", "bin"];
 const RECENT_EXPORT_WINDOW_SECS: u64 = 60;
@@ -775,7 +777,7 @@ pub async fn backfill_media_mimes(state: State<'_, AppState>) -> std::result::Re
 
         item.media_mimes = mimes;
         if let Err(e) = db.upsert_item(&item).await {
-            eprintln!("backfill_media_mimes: failed to update item {}: {}", item.id, e);
+            tracing::error!("backfill_media_mimes: failed to update item {}: {}", item.id, e);
             continue;
         }
         updated += 1;

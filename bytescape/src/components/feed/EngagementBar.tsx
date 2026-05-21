@@ -39,6 +39,9 @@ interface EngagementBarProps {
     onShareToGroup?: (e: React.MouseEvent) => void;
     onThreadToggle: (e: React.MouseEvent) => void;
     onShareClick: (e: React.MouseEvent) => void;
+    /** F31-4: ForumPost upvote/downvote counts for display */
+    upvoteCount?: number;
+    downvoteCount?: number;
 }
 
 /**
@@ -69,13 +72,16 @@ export function EngagementBar({
     onShareToGroup,
     onThreadToggle,
     onShareClick,
+    upvoteCount,
+    downvoteCount,
 }: EngagementBarProps) {
     const isThreadiverse = ['lemmy', 'mbin', 'piefed'].includes(source.toLowerCase());
+    const showUpvoteDownvote = isThreadiverse || upvoteCount !== undefined;
 
     return (
         <div className="engagement-bar">
             {/* ── Like / Upvote ───────────────────────────────────────────────────────── */}
-            {isThreadiverse ? (
+            {showUpvoteDownvote ? (
                 <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
                     <button
                         className={`engagement-btn btn-upvote ${liked ? 'active' : ''}`}
@@ -87,7 +93,7 @@ export function EngagementBar({
                         <UpvoteIcon />
                     </button>
                     <span className="count" style={{ minWidth: '2ch', textAlign: 'center', fontSize: '0.85rem' }}>
-                        {formatCount(likeCount)}
+                        {formatCount(likeCount || upvoteCount || 0)}
                     </span>
                     <button
                         className={`engagement-btn btn-downvote ${downvoted ? 'active' : ''}`}
@@ -98,6 +104,11 @@ export function EngagementBar({
                     >
                         <DownvoteIcon />
                     </button>
+                    {downvoteCount !== undefined && (
+                        <span className="count" style={{ minWidth: '2ch', textAlign: 'center', fontSize: '0.7rem', color: 'var(--text-muted)' }}>
+                            {formatCount(downvoteCount)}
+                        </span>
+                    )}
                 </div>
             ) : (
                 <button

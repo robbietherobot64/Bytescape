@@ -53,6 +53,8 @@ const KNOWN_ROUTES = [
     { url: 'byte://import', label: 'Import Archives', icon: '🏠' },
     { url: 'byte://settings', label: 'Settings', icon: '🏠' },
     { url: 'byte://friends', label: 'Social / Friends', icon: '🏠' },
+    { url: 'byte://forum', label: 'Forums', icon: '🏠' },
+    { url: 'byte://group', label: 'Group', icon: '🏠' },
 ];
 
 /**

@@ -130,9 +130,6 @@ export function ProfileViewScreen({ handle, protocol = 'bluesky' }: ProfileViewP
                 if (profile?.source === 'bluesky') {
                     const res = await invoke<FeedEntry[]>('get_author_feed', { actor: profile.did, limit: 20 });
                     if (isMounted) setPosts(res || []);
-                } else if (profile?.source === 'activitypub' || profile?.source === 'mastodon') {
-                    const res = await invoke<FeedEntry[]>('mastodon_get_timeline', { actor: profile.did, limit: 20 });
-                    if (isMounted) setPosts(res || []);
                 }
             } catch (e) {
                 console.error("Failed to load posts", e);

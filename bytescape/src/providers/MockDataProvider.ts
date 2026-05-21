@@ -6,7 +6,6 @@ import type {
   BytescapeItem,
   CollabDocMeta,
   CollabStateResponse,
-  FeedEntry,
   FeedPage,
   GeneratorView,
   GuestbookEntry,
@@ -47,7 +46,6 @@ import type {
   GetUnifiedFeedParams,
   GetTimelineUnifiedParams,
   GetGroupsFeedParams,
-  GetForumsFeedParams,
   GetPostThreadParams,
   FollowedHashtagParams,
   VerifySyndicationsParams,
@@ -56,13 +54,11 @@ import type {
   MastodonRegisterAppParams,
   MastodonCompleteAuthParams,
   UnlinkAccountParams,
-  LinkThreadiverseAccountParams,
+  LinkThreadiverseParams,
   ResolveProfileParams,
   FetchRemoteActorParams,
   ListFollowsParams,
   ListFollowersParams,
-  MastodonGetTimelineParams,
-  MastodonGetHashtagTimelineParams,
   ListVaultPostsPagedParams,
   VaultFileDataParams,
   VaultUploadFromPathsParams,
@@ -76,13 +72,10 @@ import type {
   UnfurlLinkParams,
   GetFileSizeParams,
   ReplyToPostParams,
-  MastodonReplyParams,
   LikePostParams,
   UnlikePostParams,
   RepostPostParams,
   UnrepostPostParams,
-  MastodonInteractionParams,
-  MastodonHashtagParams,
   GetMediaBlobParams,
   ResolveHlsVideoParams,
   CancelVideoResolveParams,
@@ -164,9 +157,6 @@ export class MockDataProvider implements DataProvider {
   _removeFollowedHashtag = vi.fn<(params: FollowedHashtagParams) => Promise<string[]>>().mockResolvedValue([]);
   async removeFollowedHashtag(params: FollowedHashtagParams) { return this._removeFollowedHashtag(params); }
 
-  _mastodonGetFollowedTags = vi.fn<() => Promise<string[]>>().mockResolvedValue([]);
-  async mastodonGetFollowedTags() { return this._mastodonGetFollowedTags(); }
-
   _getPostThread = vi.fn<(params: GetPostThreadParams) => Promise<ThreadReply[]>>().mockResolvedValue([]);
   async getPostThread(params: GetPostThreadParams) { return this._getPostThread(params); }
 
@@ -176,10 +166,6 @@ export class MockDataProvider implements DataProvider {
   _getGroupsFeed = vi.fn<(params: GetGroupsFeedParams) => Promise<FeedPage>>()
     .mockResolvedValue({ items: [], cursor: null, has_more: false });
   async getGroupsFeed(params: GetGroupsFeedParams) { return this._getGroupsFeed(params); }
-
-  _getForumsFeed = vi.fn<(params: GetForumsFeedParams) => Promise<FeedPage>>()
-    .mockResolvedValue({ items: [], cursor: null, has_more: false });
-  async getForumsFeed(params: GetForumsFeedParams) { return this._getForumsFeed(params); }
 
   // ─── Auth ──────────────────────────────────────────────────────────
 
@@ -223,12 +209,11 @@ export class MockDataProvider implements DataProvider {
   _unlinkAccount = vi.fn<(params: UnlinkAccountParams) => Promise<void>>().mockResolvedValue();
   async unlinkAccount(params: UnlinkAccountParams) { return this._unlinkAccount(params); }
 
-  _linkThreadiverseAccount = vi.fn<(params: LinkThreadiverseAccountParams) => Promise<void>>()
-    .mockRejectedValue(new Error('Not implemented in mock'));
-  async linkThreadiverseAccount(params: LinkThreadiverseAccountParams) { return this._linkThreadiverseAccount(params); }
-
   _deleteAccount = vi.fn<() => Promise<void>>().mockResolvedValue();
   async deleteAccount() { return this._deleteAccount(); }
+
+  _linkThreadiverseAccount = vi.fn<(params: LinkThreadiverseParams) => Promise<LinkedAccount[]>>().mockResolvedValue([]);
+  async linkThreadiverseAccount(params: LinkThreadiverseParams) { return this._linkThreadiverseAccount(params); }
 
   // ─── Profile ───────────────────────────────────────────────────────
 
@@ -246,17 +231,8 @@ export class MockDataProvider implements DataProvider {
   _listFollowers = vi.fn<(params: ListFollowersParams) => Promise<ProfileView[]>>().mockResolvedValue([]);
   async listFollowers(params: ListFollowersParams) { return this._listFollowers(params); }
 
-  _mastodonGetFollowing = vi.fn<() => Promise<ProfileView[]>>().mockResolvedValue([]);
-  async mastodonGetFollowing() { return this._mastodonGetFollowing(); }
-
   _listContacts = vi.fn<() => Promise<ProfileView[]>>().mockResolvedValue([]);
   async listContacts() { return this._listContacts(); }
-
-  _mastodonGetTimeline = vi.fn<(params: MastodonGetTimelineParams) => Promise<FeedEntry[]>>().mockResolvedValue([]);
-  async mastodonGetTimeline(params: MastodonGetTimelineParams) { return this._mastodonGetTimeline(params); }
-
-  _mastodonGetHashtagTimeline = vi.fn<(params: MastodonGetHashtagTimelineParams) => Promise<BlueskyPost[]>>().mockResolvedValue([]);
-  async mastodonGetHashtagTimeline(params: MastodonGetHashtagTimelineParams) { return this._mastodonGetHashtagTimeline(params); }
 
   // ─── Vault ─────────────────────────────────────────────────────────
 
@@ -328,9 +304,6 @@ export class MockDataProvider implements DataProvider {
   _replyToPost = vi.fn<(params: ReplyToPostParams) => Promise<void>>().mockResolvedValue();
   async replyToPost(params: ReplyToPostParams) { return this._replyToPost(params); }
 
-  _mastodonReply = vi.fn<(params: MastodonReplyParams) => Promise<void>>().mockResolvedValue();
-  async mastodonReply(params: MastodonReplyParams) { return this._mastodonReply(params); }
-
   // ─── Interactions ──────────────────────────────────────────────────
 
   _likePost = vi.fn<(params: LikePostParams) => Promise<LikeResult>>()
@@ -346,24 +319,6 @@ export class MockDataProvider implements DataProvider {
 
   _unrepostPost = vi.fn<(params: UnrepostPostParams) => Promise<boolean>>().mockResolvedValue(true);
   async unrepostPost(params: UnrepostPostParams) { return this._unrepostPost(params); }
-
-  _mastodonFavourite = vi.fn<(params: MastodonInteractionParams) => Promise<void>>().mockResolvedValue();
-  async mastodonFavourite(params: MastodonInteractionParams) { return this._mastodonFavourite(params); }
-
-  _mastodonUnfavourite = vi.fn<(params: MastodonInteractionParams) => Promise<void>>().mockResolvedValue();
-  async mastodonUnfavourite(params: MastodonInteractionParams) { return this._mastodonUnfavourite(params); }
-
-  _mastodonReblog = vi.fn<(params: MastodonInteractionParams) => Promise<void>>().mockResolvedValue();
-  async mastodonReblog(params: MastodonInteractionParams) { return this._mastodonReblog(params); }
-
-  _mastodonUnreblog = vi.fn<(params: MastodonInteractionParams) => Promise<void>>().mockResolvedValue();
-  async mastodonUnreblog(params: MastodonInteractionParams) { return this._mastodonUnreblog(params); }
-
-  _mastodonFollowHashtag = vi.fn<(params: MastodonHashtagParams) => Promise<void>>().mockResolvedValue();
-  async mastodonFollowHashtag(params: MastodonHashtagParams) { return this._mastodonFollowHashtag(params); }
-
-  _mastodonUnfollowHashtag = vi.fn<(params: MastodonHashtagParams) => Promise<void>>().mockResolvedValue();
-  async mastodonUnfollowHashtag(params: MastodonHashtagParams) { return this._mastodonUnfollowHashtag(params); }
 
   // ─── Media ─────────────────────────────────────────────────────────
 

@@ -40,6 +40,8 @@ pub(crate) const SUBSCRIPTIONS_TABLE: TableDefinition<&str, &str> =
     TableDefinition::new("subscriptions");
 pub(crate) const MIGRATION_ARCHIVE_TABLE: TableDefinition<&str, &str> =
     TableDefinition::new("migration_archive");
+pub(crate) const VOTES_TABLE: TableDefinition<&str, &str> =
+    TableDefinition::new("votes");
 
 pub use crate::models::*;
 
@@ -86,6 +88,7 @@ impl DbManager {
             let _ = write_txn.open_table(LAST_INDEX_MIGRATION).map_err(|e| e.to_string())?;
             let _ = write_txn.open_table(SUBSCRIPTIONS_TABLE).map_err(|e| e.to_string())?;
             let _ = write_txn.open_table(MIGRATION_ARCHIVE_TABLE).map_err(|e| e.to_string())?;
+            let _ = write_txn.open_table(VOTES_TABLE).map_err(|e| e.to_string())?;
         }
         write_txn.commit().map_err(|e| e.to_string())?;
 
@@ -684,6 +687,66 @@ impl DbManager {
         }
         write_txn.commit().map_err(|e| e.to_string())?;
         Ok(())
+    }
+
+    pub async fn update_subscription(&self, sub: &crate::models::Subscription) -> Result<(), String> {
+        self.save_subscription(sub).await
+    }
+
+    // ─── Votes (B31-3) ───────────────────────────────────────────
+
+    pub async fn get_vote(&self, user_did: &str, item_id: &str) -> Result<Option<String>, String> {
+        let key = format!("{}:{}", user_did, item_id);
+        let db = self.db.read().await;
+        let read_txn = db.begin_read().map_err(|e| e.to_string())?;
+        let table = read_txn.open_table(VOTES_TABLE).map_err(|e| e.to_string())?;
+        match table.get(key.as_str()).map_err(|e| e.to_string())? {
+            Some(val) => Ok(Some(val.value().to_string())),
+            None => Ok(None),
+        }
+    }
+
+    pub async fn set_vote(&self, user_did: &str, item_id: &str, vote_type: &str) -> Result<(), String> {
+        let key = format!("{}:{}", user_did, item_id);
+        let db = self.db.write().await;
+        let write_txn = db.begin_write().map_err(|e| e.to_string())?;
+        {
+            let mut table = write_txn.open_table(VOTES_TABLE).map_err(|e| e.to_string())?;
+            table.insert(key.as_str(), vote_type).map_err(|e| e.to_string())?;
+        }
+        write_txn.commit().map_err(|e| e.to_string())?;
+        Ok(())
+    }
+
+    pub async fn remove_vote(&self, user_did: &str, item_id: &str) -> Result<(), String> {
+        let key = format!("{}:{}", user_did, item_id);
+        let db = self.db.write().await;
+        let write_txn = db.begin_write().map_err(|e| e.to_string())?;
+        {
+            let mut table = write_txn.open_table(VOTES_TABLE).map_err(|e| e.to_string())?;
+            let _ = table.remove(key.as_str());
+        }
+        write_txn.commit().map_err(|e| e.to_string())?;
+        Ok(())
+    }
+
+    pub async fn list_all_votes(&self) -> Result<Vec<(String, String)>, String> {
+        let db = self.db.read().await;
+        let read_txn = db.begin_read().map_err(|e| e.to_string())?;
+        let table = read_txn.open_table(VOTES_TABLE).map_err(|e| e.to_string())?;
+        let mut votes = Vec::new();
+        for row in table.iter().map_err(|e| e.to_string())? {
+            let (key, value) = row.map_err(|e| e.to_string())?;
+            votes.push((key.value().to_string(), value.value().to_string()));
+        }
+        Ok(votes)
+    }
+
+    // ─── Community subscriptions (B31-4) ─────────────────────────
+
+    pub async fn list_community_subscriptions(&self) -> Result<Vec<crate::models::Subscription>, String> {
+        let all = self.list_subscriptions().await?;
+        Ok(all.into_iter().filter(|s| s.address.starts_with('!')).collect())
     }
 
     pub async fn save_migration_record(&self, record: &crate::models::MigrationRecord) -> Result<(), String> {

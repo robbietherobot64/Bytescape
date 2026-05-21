@@ -46,6 +46,8 @@ use iroh::protocol::{AcceptError, ProtocolHandler};
 use iroh_docs::engine::Engine as DocsEngine;
 use serde::{Deserialize, Serialize};
 use tauri::{Emitter, Manager};
+// Structured logging (B30-6)
+use tracing;
 
 /// ALPN identifier for the Bytescape custom protocol.
 pub const BYTESCAPE_ALPN: &[u8] = b"bytescape/1.0";
@@ -800,7 +802,7 @@ impl ProtocolHandler for DocsHandler {
 
     async fn shutdown(&self) {
         if let Err(e) = self.engine.shutdown().await {
-            eprintln!("DocsHandler shutdown error: {:?}", e);
+            tracing::error!("DocsHandler shutdown error: {:?}", e);
         }
     }
 }

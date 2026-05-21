@@ -50,6 +50,8 @@ use std::sync::Arc;
 
 use crate::connectors::Source;
 use crate::sync::SyncManager;
+// Structured logging (B30-6)
+use tracing;
 
 // ═══════════════════════════════════════════════════════════════════
 // SECTION 1: SHARED HTTP CLIENT & API CONSTANTS
@@ -789,7 +791,7 @@ pub async fn import_bluesky_feed(
                                         continue;
                                     }
                                     Err(e) => {
-                                        eprintln!("bluesky: Failed to store in Iroh, falling back: {}", e);
+                                        tracing::error!("bluesky: Failed to store in Iroh, falling back: {}", e);
                                     }
                                 }
                             }
@@ -801,7 +803,7 @@ pub async fn import_bluesky_feed(
                         }
                     }
                     _ => {
-                        eprintln!("bluesky: Failed to download image: {}", img_url);
+                        tracing::error!("bluesky: Failed to download image: {}", img_url);
                     }
                 }
             }
@@ -927,7 +929,7 @@ async fn download_media_from_embed_with_sync(
                                 continue;
                             }
                             Err(e) => {
-                                eprintln!("bluesky: Failed to store in Iroh, falling back to filesystem: {}", e);
+                                tracing::error!("bluesky: Failed to store in Iroh, falling back to filesystem: {}", e);
                             }
                         }
                     }
@@ -940,7 +942,7 @@ async fn download_media_from_embed_with_sync(
                 }
             }
             _ => {
-                eprintln!("bluesky: Failed to download image: {}", img_url);
+                tracing::error!("bluesky: Failed to download image: {}", img_url);
             }
         }
     }
@@ -1899,7 +1901,7 @@ pub async fn import_bluesky_likes(
                                          continue;
                                      }
                                      Err(e) => {
-                                         eprintln!("bluesky: Iroh store failed, falling back: {}", e);
+                                         tracing::error!("bluesky: Iroh store failed, falling back: {}", e);
                                      }
                                  }
                              }
@@ -2086,7 +2088,7 @@ pub async fn import_follows_posts(
                 println!("bluesky: Found {} posts for {}", posts.len(), follow.handle);
                 all_posts.append(&mut posts);
             },
-            Err(e) => eprintln!("Failed to import feed for {}: {}", follow.handle, e),
+            Err(e) => tracing::error!("Failed to import feed for {}: {}", follow.handle, e),
         }
     }
 

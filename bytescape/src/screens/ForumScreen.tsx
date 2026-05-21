@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
-import { BsSearch, BsPlusCircle, BsChevronRight, BsChevronDown, BsLock } from 'react-icons/bs';
+import { BsSearch, BsPlusCircle, BsChevronRight, BsChevronDown, BsLock, BsGlobe } from 'react-icons/bs';
+import { invoke } from '@tauri-apps/api/core';
 import { useTopicTree, useGroupSearch, isGroupJoined, isGroupPending } from '../hooks/useGroupsData';
 import { TopicNode, GroupSummary } from '../types';
 import './ForumScreen.css';
@@ -28,18 +29,26 @@ import './ForumScreen.css';
 interface ForumScreenProps {
     onOpenGroup: (groupId: string) => void;
     onCreateGroup: () => void;
+    onOpenCommunity?: (communityAddress: string) => void;
 }
 
 /**
  * Top-level forum browser entry screen.
  */
-export function ForumScreen({ onOpenGroup, onCreateGroup }: ForumScreenProps) {
+export function ForumScreen({ onOpenGroup, onCreateGroup, onOpenCommunity }: ForumScreenProps) {
     // ═══════════════════════════════════════════════════════════════════════
     // Data hooks and persisted UI state
     // ═══════════════════════════════════════════════════════════════════════
     const { topics, loading, subscribeTopic, unsubscribeTopic } = useTopicTree();
     const { results: searchResults, searching, search } = useGroupSearch();
     const [searchQuery, setSearchQuery] = useState('');
+    const [communities, setCommunities] = useState<any[]>([]);
+
+    useEffect(() => {
+        invoke<any[]>('list_community_subscriptions')
+            .then(setCommunities)
+            .catch(() => setCommunities([]));
+    }, []);
     const [expandedTopics, setExpandedTopics] = useState<Set<string>>(() => {
         try {
             const stored = localStorage.getItem('bytescape:forum-expanded');
@@ -115,6 +124,32 @@ export function ForumScreen({ onOpenGroup, onCreateGroup }: ForumScreenProps) {
                             onOpen={onOpenGroup}
                         />
                     ))}
+                </div>
+            )}
+
+            {/* Fediverse Communities section */}
+            {communities.length > 0 && (
+                <div className="forum-communities">
+                    <h3 className="forum-communities-title">
+                        <BsGlobe style={{ marginRight: 6 }} />
+                        🌐 Fediverse Communities
+                    </h3>
+                    <div className="forum-communities-list">
+                        {communities.map((c, i) => (
+                            <button
+                                key={c.address || i}
+                                className="forum-community-item"
+                                onClick={() => onOpenCommunity?.(c.address)}
+                            >
+                                <span className="community-name">{c.name || c.address}</span>
+                                <span className="community-instance">{c.instance_domain}</span>
+                                <span className="community-meta">
+                                    {c.post_count !== undefined && `${c.post_count} posts`}
+                                    {c.last_fetched && ` · ${new Date(c.last_fetched).toLocaleString()}`}
+                                </span>
+                            </button>
+                        ))}
+                    </div>
                 </div>
             )}
 

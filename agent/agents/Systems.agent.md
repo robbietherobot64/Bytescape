@@ -41,9 +41,14 @@ Read [../instructions/agent-guardrails.instructions.md](../instructions/agent-gu
 - Do NOT modify files outside your scope without PM coordination.
 - Check `git log` on shared files before editing.
 
-## 🎯 Current Assignment
+## 🎯 Current Assignment (2026-05-19) — Sprint v31: Threadiverse Integration
 
+Read your full kickoff prompt: [prompts/systems-sprint-v31-threadiverse.md](prompts/systems-sprint-v31-threadiverse.md)
+Read the architecture doc: [docs/tech_spec/identity-first-architecture.md](../../docs/tech_spec/identity-first-architecture.md)
 Read the user's latest feedback: [prompts/user-feedback](prompts/user-feedback)
+
+**Sprint v31 tasks:**
+- S31-1: Update architecture-threadiverse.md to reflect simplified v29+v30 architecture
 
 Key architectural concerns from user feedback and ongoing sprints:
 - **Memory leak** — causing full system crash and freeze (critical, coordinate with Backend/Frontend agents)

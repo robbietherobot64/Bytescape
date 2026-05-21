@@ -168,6 +168,18 @@ export function resolveUrl(url: string): ResolvedRoute | null {
                 sidebar: 'social',
             };
 
+        case 'forum':
+            return {
+                screen: 'forum',
+                sidebar: 'feed',
+            };
+
+        case 'group':
+            return {
+                screen: 'group',
+                sidebar: 'feed',
+            };
+
         case 'login':
             return {
                 screen: 'login',
@@ -229,6 +241,10 @@ export function buildUrl(screen: Screen, params?: {
             return 'byte://settings';
         case 'friends':
             return 'byte://friends';
+        case 'forum':
+            return 'byte://forum';
+        case 'group':
+            return 'byte://group';
         case 'login':
             return 'byte://login';
         case 'archive':

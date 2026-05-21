@@ -491,6 +491,11 @@ pub fn classify_feed_entry(entry: &FeedEntry) -> BytescapeType {
         return BytescapeType::Gallery;
     }
 
+    // Forum posts/comments from community subscriptions
+    if entry.community_name.is_some() {
+        return BytescapeType::Article;
+    }
+
     BytescapeType::Status
 }
 

@@ -33,6 +33,7 @@
 //! - `keychain_encrypted.rs`    — `did_key_from_ed25519_bytes` DID derivation
 
 use tauri::State;
+use serde::Serialize;
 use crate::AppState;
 use crate::keychain_encrypted::EncryptedKeychain;
 use crate::activitypub::ApActor;
@@ -256,4 +257,97 @@ pub async fn resolve_webfinger(
     };
 
     crate::activitypub::webfinger::resolve_webfinger(&state.http_client, &acct).await
+}
+
+/// Community metadata returned by resolve_community_handle.
+#[derive(Debug, Serialize)]
+pub struct CommunityMetadata {
+    pub name: String,
+    pub instance_domain: String,
+    pub actor_url: String,
+    pub display_name: Option<String>,
+    pub summary: Option<String>,
+    pub icon_url: Option<String>,
+    pub inbox_url: Option<String>,
+    pub outbox_url: Option<String>,
+    pub followers_count: Option<i64>,
+    pub posts_count: Option<i64>,
+}
+
+/// Resolve a community handle (!community@instance) to structured metadata.
+///
+/// Parses the `!community@instance` format, resolves the actor URL via
+/// WebFinger, fetches the actor document, and returns community metadata.
+///
+/// # Parameters
+/// - `handle` — Community handle, e.g. `"!rust@lemmy.ml"`.
+///
+/// # Returns
+/// `CommunityMetadata` with name, instance, actor URL, display name,
+/// summary, icon, inbox/outbox URLs, and follower/post counts.
+///
+/// # IPC
+/// Frontend invokes: `invoke('resolve_community_handle', { handle })`
+#[tauri::command]
+pub async fn resolve_community_handle(
+    state: State<'_, AppState>,
+    handle: String,
+) -> Result<CommunityMetadata, String> {
+    // Parse !community@instance
+    if !handle.starts_with('!') {
+        return Err("Handle must start with '!' (e.g. !rust@lemmy.ml)".to_string());
+    }
+    let inner = handle.trim_start_matches('!');
+    let parts: Vec<&str> = inner.split('@').collect();
+    if parts.len() != 2 || parts[0].is_empty() || parts[1].is_empty() {
+        return Err(format!("Invalid community handle '{}'. Expected format: !community@instance", handle));
+    }
+    let community_name = parts[0].to_string();
+    let instance_domain = parts[1].to_string();
+
+    // Resolve via WebFinger (acct:community@instance)
+    let acct = format!("acct:{}@{}", community_name, instance_domain);
+    let wf = crate::activitypub::webfinger::resolve_webfinger(&state.http_client, &acct).await?;
+
+    // Find the self link (application/activity+json)
+    let actor_url = wf.links.iter()
+        .find(|l| l.rel == "self")
+        .and_then(|l| l.href.as_ref())
+        .ok_or_else(|| format!("No ActivityPub actor URL found for {}", handle))?;
+
+    // Fetch the actor document
+    let actor_doc = state.http_client.get(actor_url)
+        .header("Accept", "application/activity+json, application/ld+json")
+        .send()
+        .await
+        .map_err(|e| format!("Failed to fetch actor: {}", e))?
+        .json::<serde_json::Value>()
+        .await
+        .map_err(|e| format!("Failed to parse actor document: {}", e))?;
+
+    Ok(CommunityMetadata {
+        name: community_name,
+        instance_domain,
+        actor_url: actor_url.clone(),
+        display_name: actor_doc.get("name")
+            .or_else(|| actor_doc.get("preferredUsername"))
+            .and_then(|v| v.as_str())
+            .map(|s| s.to_string()),
+        summary: actor_doc.get("summary").and_then(|v| v.as_str()).map(|s| s.to_string()),
+        icon_url: actor_doc.get("icon")
+            .and_then(|v| {
+                v.get("url")
+                    .or_else(|| v.as_str().map(|_| v))
+                    .and_then(|x| x.as_str())
+            })
+            .map(|s| s.to_string()),
+        inbox_url: actor_doc.get("inbox").and_then(|v| v.as_str()).map(|s| s.to_string()),
+        outbox_url: actor_doc.get("outbox").and_then(|v| v.as_str()).map(|s| s.to_string()),
+        followers_count: actor_doc.get("followers")
+            .and_then(|v| v.as_object())
+            .and_then(|_| Some(0))
+            .or_else(|| actor_doc.get("followersCount").and_then(|v| v.as_i64())),
+        posts_count: actor_doc.get("postsCount").and_then(|v| v.as_i64())
+            .or_else(|| actor_doc.get("statusesCount").and_then(|v| v.as_i64())),
+    })
 }

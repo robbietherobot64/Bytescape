@@ -578,3 +578,74 @@ fn extract_replies_recursive(thread_node: &serde_json::Value, replies: &mut Vec<
         }
     }
 }
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// Forum Voting (B31-3)
+// ═══════════════════════════════════════════════════════════════════════════════
+
+#[derive(Debug, Serialize, Deserialize)]
+pub struct VoteResult {
+    pub upvote_count: i64,
+    pub downvote_count: i64,
+    pub user_vote: Option<String>,
+}
+
+/// Vote on a forum post (upvote/downvote).
+///
+/// Tracks voter state locally in the redb VOTES_TABLE. Returns the updated
+/// upvote and downvote counts alongside the user's current vote type.
+///
+/// # Parameters
+/// - `item_id` — ID of the forum post to vote on.
+/// - `vote_type` — `"upvote"`, `"downvote"`, or `"none"` to remove a vote.
+///
+/// # IPC
+/// Frontend invokes: `invoke('vote_forum_post', { itemId, voteType })`
+#[tauri::command]
+pub async fn vote_forum_post(
+    item_id: String,
+    vote_type: String,
+    state: State<'_, AppState>,
+) -> Result<VoteResult, String> {
+    let user_did = state.get_user_did().unwrap_or_else(|_| "local".to_string());
+
+    let db_guard = state.db_manager.read().await;
+    let db = db_guard.as_ref().ok_or("Database not initialized")?;
+
+    match vote_type.as_str() {
+        "upvote" | "downvote" => {
+            db.set_vote(&user_did, &item_id, &vote_type).await?;
+        }
+        "none" => {
+            db.remove_vote(&user_did, &item_id).await?;
+        }
+        _ => return Err(format!("Invalid vote_type: {}. Use 'upvote', 'downvote', or 'none'.", vote_type)),
+    }
+
+    let user_vote = match vote_type.as_str() {
+        "none" => None,
+        v => Some(v.to_string()),
+    };
+
+    let mut upvote_count: i64 = 0;
+    let mut downvote_count: i64 = 0;
+    let item_suffix = format!(":{}", item_id);
+    // Scan votes table to count all votes for this item
+    if let Ok(votes) = db.list_all_votes().await {
+        for (key, vote_val) in &votes {
+            if key.ends_with(&item_suffix) {
+                match vote_val.as_str() {
+                    "upvote" => upvote_count += 1,
+                    "downvote" => downvote_count += 1,
+                    _ => {}
+                }
+            }
+        }
+    }
+
+    Ok(VoteResult {
+        upvote_count,
+        downvote_count,
+        user_vote,
+    })
+}

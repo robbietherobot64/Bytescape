@@ -6,7 +6,7 @@ import { ThemePicker } from '../components/ThemePicker';
 import { IdentitySection } from '../components/settings/IdentitySection';
 import { SubscriptionList } from '../components/settings/SubscriptionList';
 import { AddSubscription } from '../components/settings/AddSubscription';
-import { WriteAccounts } from '../components/settings/WriteAccounts';
+import { ConnectedAccounts } from '../components/settings/ConnectedAccounts';
 import { ImportHistory } from '../components/settings/ImportHistory';
 import { MigratePlatform } from '../components/settings/MigratePlatform';
 
@@ -173,7 +173,7 @@ export function SettingsScreen({ auth, archiveCount, onLogout, onAuthUpdated }: 
                 <p className="text-muted text-sm" style={{ marginBottom: 4 }}>
                     Accounts with posting credentials. Reading works without these.
                 </p>
-                <WriteAccounts onAuthUpdated={onAuthUpdated} />
+                <ConnectedAccounts auth={auth} onAuthUpdated={onAuthUpdated} />
             </div>
 
             {/* Imported History */}

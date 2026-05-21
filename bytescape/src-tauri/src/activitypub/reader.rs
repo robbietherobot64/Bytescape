@@ -316,10 +316,17 @@ fn parse_activity(
         .unwrap_or_default()
         .as_secs();
     
-    // Determine content kind
+    // Determine content kind (B31-1: community-aware detection)
+    let is_community = subscription.address.starts_with('!');
+    let has_in_reply_to = object.get("inReplyTo").is_some();
+    
     let ap_kind = match object_type {
+        "Note" if is_community && has_in_reply_to => Some(ApContentKind::ForumComment),
+        "Note" if is_community => Some(ApContentKind::ForumPost),
         "Note" => Some(ApContentKind::Microblog),
         "Article" => Some(ApContentKind::Microblog),
+        "Page" if is_community && has_in_reply_to => Some(ApContentKind::ForumComment),
+        "Page" if is_community => Some(ApContentKind::ForumPost),
         "Page" => Some(ApContentKind::Microblog),
         "Image" => Some(ApContentKind::Photo),
         "Video" => Some(ApContentKind::Video),
