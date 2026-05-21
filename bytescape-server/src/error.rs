@@ -27,7 +27,6 @@ pub enum AppError {
     Internal(String),
 }
 
-/// Convenience alias for Results in the app.
 pub type AppResult<T> = Result<T, AppError>;
 
 impl IntoResponse for AppError {
@@ -39,20 +38,12 @@ impl IntoResponse for AppError {
             AppError::Conflict(msg) => (StatusCode::CONFLICT, "conflict", msg.clone()),
             AppError::Database(e) => {
                 tracing::error!("Database error: {}", e);
-                (
-                    StatusCode::INTERNAL_SERVER_ERROR,
-                    "internal_error",
-                    "A database error occurred".to_string(),
-                )
+                (StatusCode::INTERNAL_SERVER_ERROR, "internal_error", "A database error occurred".to_string())
             }
             AppError::Internal(msg) => (StatusCode::INTERNAL_SERVER_ERROR, "internal_error", msg.clone()),
         };
 
-        let body = json!({
-            "error": code,
-            "message": message,
-        });
-
+        let body = json!({ "error": code, "message": message });
         (status, Json(body)).into_response()
     }
 }
@@ -78,5 +69,11 @@ impl From<serde_json::Error> for AppError {
 impl From<reqwest::Error> for AppError {
     fn from(e: reqwest::Error) -> Self {
         AppError::Internal(format!("HTTP client error: {}", e))
+    }
+}
+
+impl From<String> for AppError {
+    fn from(s: String) -> Self {
+        AppError::Internal(s)
     }
 }

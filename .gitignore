@@ -15,10 +15,12 @@ build/
 .idea/
 
 # Bytescape specific
-bytescape/src-tauri/target/
-bytescape/test-peer/target/
+bytescape-server/target/
+bytescape-web/dist/
+tauri-browser/target/
 instagram-gostaticband-*/
 facebook-*/
 .agent/
 fix_summary.md
 .vite/
+*.log

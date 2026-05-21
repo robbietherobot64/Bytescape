@@ -5,7 +5,7 @@
 //! P2P, relays, etc.).
 
 use ed25519_dalek::{SigningKey, VerifyingKey, Signature, SecretKey as DalekSecret};
-use rand::rngs::OsRng;
+use rand::RngCore;
 
 /// Size of an Ed25519 private key in bytes (seed only, not expanded).
 pub const SECRET_KEY_LENGTH: usize = 32;

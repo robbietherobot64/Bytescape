@@ -2,6 +2,7 @@
 
 mod api;
 mod activitypub;
+pub mod auth;
 mod config;
 mod db;
 mod error;
