@@ -27,9 +27,9 @@ impl AppConfig {
             s3_endpoint: env::var("S3_ENDPOINT")
                 .unwrap_or_else(|_| "http://localhost:9000".to_string()),
             s3_access_key: env::var("S3_ACCESS_KEY")
-                .map_err(|_| "S3_ACCESS_KEY must be set".to_string())?,
+                .unwrap_or_else(|_| "minioadmin".to_string()),
             s3_secret_key: env::var("S3_SECRET_KEY")
-                .map_err(|_| "S3_SECRET_KEY must be set".to_string())?,
+                .unwrap_or_else(|_| "minioadmin".to_string()),
             s3_bucket: env::var("S3_BUCKET")
                 .unwrap_or_else(|_| "bytescape-media".to_string()),
             domain: env::var("DOMAIN")

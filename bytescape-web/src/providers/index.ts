@@ -14,6 +14,7 @@
 
 export type { DataProvider, RelayStatus, RelaySyncStatus } from './DataProvider';
 export { TauriDataProvider } from './TauriDataProvider';
+export { createRestProvider } from './RestDataProvider';
 export { useDataProvider, DataProviderRoot } from './DataProviderContext';
 
 // Re-export commonly used param/result types

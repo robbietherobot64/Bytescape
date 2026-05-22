@@ -33,10 +33,9 @@
 // IMPORTS
 // ═══════════════════════════════════════════════════════════════
 import React, { useState, useEffect, useCallback, useRef } from "react";
-import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
-import { open } from "@tauri-apps/plugin-dialog";
 import { useAuthStore, useAppStore, useNavStore, useChatStore, TabItem, Screen } from "./store";
+import { api } from "./utils/api";
 
 import "./themes/geocities.css";
 import "./themes/win98.css";
@@ -229,12 +228,12 @@ function App() {
    */
   async function initApp() {
     // Fire-and-forget: Iroh node setup (must not block auth check)
-    invoke<string>('setup_iroh_node')
+    api<string>('setup_iroh_node')
       .then(() => console.log('Iroh node initialized'))
       .catch((e) => console.error('Failed to initialize Iroh node:', e));
 
     // Fire-and-forget: Willow path migration (must not block auth check)
-    invoke<{ scanned: number; migrated: number }>('migrate_willow_paths')
+    api<{ scanned: number; migrated: number }>('migrate_willow_paths')
       .then((migrated) => console.log('Willow migration:', migrated))
       .catch((e) => console.warn('Willow migration skipped:', e));
 
@@ -278,33 +277,31 @@ function App() {
    *
    * @IPC check_auth_status — returns the current AuthStatus or null
    */
-    async function checkAuth() {
-     try {
-       const status = await Promise.race([
-         invoke<AuthStatus | null>("check_auth_status"),
-         new Promise<null>((_, reject) =>
-           setTimeout(() => reject(new Error("check_auth_status timed out")), 15_000)
-         ),
-       ]);
-       if (status) {
-          setAuth(status);
-          openTab("feed", "Feed");
-          setActiveSidebar("feed");
-          // Fire-and-forget: archive stats load in background so they don't
-          // block the auth check (vault may not be initialized yet).
-          loadArchiveStats().catch(() => {});
-         if (!status.identity_ready) {
-           setShowIdentitySetup(true);
-         }
-         if (status.source === 'bluesky' || status.source === 'mastodon') {
-           importBluesky();
-         }
-       }
-     } catch (e) {
-       // Error silently ignored - app proceeds without auth
-     }
-     setLoading(false);
-   }
+  async function checkAuth() {
+    try {
+      const status = await Promise.race([
+        api<AuthStatus | null>("check_auth_status"),
+        new Promise<null>((_, reject) =>
+          setTimeout(() => reject(new Error("check_auth_status timed out")), 15_000)
+        ),
+      ]);
+      if (status) {
+        setAuth(status);
+        openTab("feed", "Feed");
+        setActiveSidebar("feed");
+        loadArchiveStats().catch(() => {});
+        if (!status.identity_ready) {
+          setShowIdentitySetup(true);
+        }
+        if (status.source === 'bluesky' || status.source === 'mastodon') {
+          importBluesky();
+        }
+      }
+    } catch (e) {
+      console.log('[checkAuth] No session or error:', e);
+    }
+    setLoading(false);
+  }
 
   /**
    * Callback passed to LoginScreen after successful authentication.
@@ -339,7 +336,7 @@ function App() {
    */
   async function handleLogout() {
     try {
-      await invoke("logout");
+      await api("logout");
     } catch { /* ignore */ }
     setAuth(null);
     setScreen("login");
@@ -380,12 +377,14 @@ function App() {
    * @IPC count_archive_posts — legacy fallback returning a plain count
    */
    async function loadArchiveStats() {
-     try {
-       const stats = await invoke<VaultFileStats>("vault_get_stats");
-       setArchiveCount(stats.total_files);
-     } catch (e) {
        try {
-         const count = await invoke<number>("count_archive_posts");
+        const stats = await api<VaultFileStats>("vault_get_stats");
+        console.log('[loadArchiveStats] vault_get_stats OK:', stats.total_files);
+        setArchiveCount(stats.total_files);
+      } catch (e) {
+        console.log('[loadArchiveStats] vault_get_stats failed, trying fallback:', e);
+        try {
+          const count = await api<number>("count_archive_posts");
          setArchiveCount(count);
        } catch (e2) {
          // Both methods failed - archive stats unavailable
@@ -424,8 +423,8 @@ function App() {
 
       // Launch chat import in parallel — don't block on feed import
       // (feed import can take minutes downloading media for many posts)
-      chatPromise = invoke<any>("import_vault_messages")
-        .then((chatResult) => {
+      chatPromise = api<any>("import_vault_messages")
+        .then((chatResult: any) => {
           console.log("App: Chat import result:", chatResult);
           if (chatResult?.error === "chat_scope_missing") {
             console.warn("App: Chat scope missing — user needs to re-login for chat support");
@@ -436,7 +435,7 @@ function App() {
         });
 
       // Import Mastodon posts in parallel if a Mastodon session exists
-      mastodonPromise = invoke<number>("import_mastodon_posts")
+      mastodonPromise = api<number>("import_mastodon_posts")
         .then((mCount) => {
           if (mCount > 0) console.log(`App: Imported ${mCount} Mastodon posts.`);
         })
@@ -447,7 +446,7 @@ function App() {
           }
         });
 
-      const count = await invoke<number>("import_bluesky_posts");
+      const count = await api<number>("import_bluesky_posts");
       console.log(`App: Import finished. Found ${count} new posts.`);
 
       if (count > 0) {
@@ -498,10 +497,7 @@ function App() {
    */
   async function handleFilePick(pathOverride?: string) {
     try {
-      const rawSelected = pathOverride || await open({
-        multiple: false,
-        filters: [{ name: "ZIP Archive", extensions: ["zip"] }],
-      });
+      const rawSelected = pathOverride;
       // Ensure we have a valid string path (guard against non-string values)
       const selected = typeof rawSelected === 'string' ? rawSelected : null;
       if (!selected) return;
@@ -521,7 +517,7 @@ function App() {
 
       // Capture archive structure in logs to aid parser diagnostics.
       try {
-        const zipInfo = await invoke<string[]>("debug_zip_contents", { path: selected });
+        const zipInfo = await api<string[]>("debug_zip_contents", { path: selected });
         addLog(`[debug] ZIP structure (${zipInfo.length} lines):`);
         // Show all directory structure, but limit JSON files to 50
         let jsonCount = 0;
@@ -543,7 +539,7 @@ function App() {
           ? "facebook"
           : null;
 
-      const result = await invoke<ParseResult>("import_archive_auto", {
+      const result = await api<ParseResult>("import_archive_auto", {
         path: selected,
         sourceHint,
       });
@@ -569,11 +565,11 @@ function App() {
     setIsShredding(true);
     addLog("[shred] Committing memories...");
     try {
-      const saved = await invoke<number>("commit_memories");
+      const saved = await api<number>("commit_memories");
       if (selectedArchivePath && parseResult?.source) {
         addLog("[chat] Importing archived conversations...");
         try {
-          const chatResult = await invoke<{ new: number; threads: number; parsed: number }>("import_archive_messages", {
+          const chatResult = await api<{ new: number; threads: number; parsed: number }>("import_archive_messages", {
             path: selectedArchivePath,
             source: parseResult.source,
           });

@@ -2,7 +2,7 @@
 
 ## Current State
 
-Bytescape is a federated social network where imported digital history becomes part of your living presence on the web. The server is built and tested. Next: federation endpoints.
+Bytescape is a federated social network where imported digital history becomes part of your living presence on the web. The server is built with auth, identity, and AP federation. The frontend SPA needs to be reconnected to the server REST API.
 
 ## Project Structure
 
@@ -19,64 +19,54 @@ Bytescape is a federated social network where imported digital history becomes p
 ## Done
 
 ### Server Foundation
-- [x] Server crate: Cargo.toml, axum skeleton, Postgres schema (8 tables), config, error types
-- [x] DB layer: Full CRUD for users, ap_actors, posts, media, follows, followers, import_sessions, delivery_queue
-- [x] AP types: ActivityStreams protocol types (ApObject, ApActivity, ApCollection, ApMediaLink, ApTag, ApPublicKey, ApSource)
-- [x] AP actor: `ApActor`, `to_activitystreams()` JSON-LD serialization, PEM key encoding
-- [x] AP signatures: HTTP Signature signing (POST + GET), verification, header parsing
-- [x] AP WebFinger: JRD generation, axum handler for `/.well-known/webfinger`
-- [x] AP activities: Builder functions (Create, Follow, Accept, Like, Announce), NoteContent adapter
-- [x] Ed25519 key operations: generate, hex store, sign, verify, PEM encode/decode
-- [x] Axum endpoints: GET /@{username}, /.well-known/webfinger, /api/health
-- [x] 14 server tests passing
+- Axum server skeleton, Postgres schema (8 tables), config, error types
+- DB CRUD: users, ap_actors, posts, media, follows, followers, import_sessions, delivery_queue
+- AP types, actor, signatures, WebFinger, activities, ed25519 key ops
+- Axum endpoints: GET /@{username}, /.well-known/webfinger, /api/health
+- 14 server tests
 
 ### Auth & Signup
-- [x] Auth module: password hashing (Argon2id), JWT creation/validation (30-day expiry)
-- [x] REST API: POST /api/auth/signup (email+password+public key → user + AP actor)
-- [x] REST API: POST /api/auth/login (email+password → JWT)
+- Password hashing (Argon2id), JWT creation/validation (30-day expiry)
+- POST /api/auth/signup (email+password+public key → user + AP actor)
+- POST /api/auth/login (email+password → JWT)
 
 ### Identity & DID
-- [x] `did:web:{username}.bytescape.social` DID Document generation
-- [x] DID Document with Ed25519 Multikey, ActivityPub service endpoint, `alsoKnownAs`
-- [x] API endpoint: GET /api/identity/did?username={user}
-- [x] `alsoKnownAs` loaded from DB, injected into AP actor output
-- [x] `hex_to_did_key()` converts hex keys to `did:key:z...` multibase
+- `did:web:{username}.bytescape.social` DID Document generation
+- DID Document with Ed25519 Multikey, ActivityPub service endpoint, `alsoKnownAs`
+- GET /api/identity/did?username={user}
+- `alsoKnownAs` loaded from DB, injected into AP actor output
+
+### AP Federation
+- POST /@{username}/inbox — receives activities, HTTP signature verification
+- Activity routing: Follow → auto-accept + store follower, Create → store post, Undo(Follow) → remove follower
+- GET /@{username}/outbox — paginated OrderedCollection from Postgres
+- GET /@{username}/followers — follower actor IDs
+- GET /@{username}/following — followed actor URLs
+- Remote actor public key + inbox fetching for verification and Accept responses
 
 ### Project
-- [x] Clean project structure: server, web, tauri-browser, archive
-- [x] README, ROADMAP, KNOWN_ISSUES up to date
+- Clean structure: server, web, tauri-browser, archive
+- README, ROADMAP, KNOWN_ISSUES
 
----
+## Current Sprint — Frontend Reconnection
 
-## Done — AP Federation
+The frontend SPA now connects to the server REST API. Both run on localhost in development.
 
-- [x] POST /@{username}/inbox — receives activities from remote servers
-- [x] HTTP signature verification on incoming requests
-- [x] Activity routing: Follow → accept + store follower, Create → store post, Undo(Follow) → remove follower
-- [x] GET /@{username}/outbox — paginated published activities from Postgres
-- [x] GET /@{username}/followers — returns follower actor IDs
-- [x] GET /@{username}/following — returns followed actor URLs
-- [x] Remote actor public key fetching for signature verification
-- [x] Remote actor inbox fetching for Follow Accept responses
-- [x] Outbound delivery stub (accept Follow → send Accept, not yet implemented)
-- [x] 14 server tests passing
+- [x] Implement api.ts — universal bridge (Tauri IPC fallback, server fetch for web)
+- [x] Wire up checkAuth() startup path to use server JWT auth
+- [x] Wire up login/logout to server REST API
+- [x] Replace all direct invoke() calls in App.tsx with api() wrapper
+- [x] Proxy-based RestDataProvider with 170+ method fallbacks
+- [x] Server S3 vars made optional for local development
 
----
-
-## Upcoming Sprints
+## Upcoming
 
 | Sprint | Description |
 |--------|-------------|
-| Import Pipeline | Facebook JSON parser, Bluesky AT fetcher, async import jobs |
-| Frontend Reconnection | RestDataProvider, wire up auth + profile to server API |
+| Outbound Delivery | Signed POST activities to remote inboxes, retry queue |
+| Import Pipeline | Facebook JSON parser, Bluesky AT fetcher |
 | Recovery Escrow | Port key recovery from existing code |
-| Bluesky OAuth Signup | Sign up with Bluesky as alternative to email |
-| Custom Profiles | Theme picker, widget system, custom pages |
-| Bytescape Browser | Tauri desktop app with browser chrome |
-| AT Protocol Bridge | Bluesky PDS hosting, cross-protocol identity |
-
----
-
-## Verification
-
-All server code compiles (`cargo check`) and 14 tests pass. Frontend compiles (`npx tsc --noEmit`) and 31 tests pass.
+| Bluesky OAuth Signup | Sign up with Bluesky as alternative |
+| Custom Profiles | Theme picker, widget system |
+| Bytescape Browser | Tauri desktop app |
+| AT Protocol Bridge | Bluesky PDS hosting |
