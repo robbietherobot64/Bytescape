@@ -1,0 +1,369 @@
+import { useState, useEffect, useCallback } from 'react';
+import { accountApi, apiRaw, type LinkedAccount } from '../utils/api';
+
+type AddMethod = 'none' | 'bluesky' | 'fediverse';
+
+export default function AccountsScreen() {
+  const [accounts, setAccounts] = useState<LinkedAccount[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [addMethod, setAddMethod] = useState<AddMethod>('none');
+
+  // Bluesky credential form
+  const [bsHandle, setBsHandle] = useState('');
+  const [bsPassword, setBsPassword] = useState('');
+
+  // Fediverse credential form
+  const [fedInstance, setFedInstance] = useState('');
+  const [fedEmail, setFedEmail] = useState('');
+  const [fedPassword, setFedPassword] = useState('');
+  const [fedPlatform, setFedPlatform] = useState('');
+  const [fedPlatformDetected, setFedPlatformDetected] = useState(false);
+
+  const [submitting, setSubmitting] = useState(false);
+  const [formError, setFormError] = useState('');
+  const [formSuccess, setFormSuccess] = useState('');
+  const [deleting, setDeleting] = useState(false);
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+
+  const loadAccounts = useCallback(async () => {
+    setLoading(true);
+    setError('');
+    try {
+      const accts = await accountApi.list();
+      setAccounts(accts);
+    } catch (e: any) {
+      setError(e.message || 'Failed to load accounts');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => { loadAccounts(); }, [loadAccounts]);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('provider') && params.get('success') === 'true') {
+      window.history.replaceState({}, '', '/');
+      setFormSuccess(`${params.get('provider')} account linked successfully!`);
+      loadAccounts();
+      window.dispatchEvent(new CustomEvent('bytescape:accountLinked'));
+    }
+    if (sessionStorage.getItem('oauth_pending') === 'true') {
+      sessionStorage.removeItem('oauth_pending');
+      sessionStorage.removeItem('oauth_method');
+      sessionStorage.removeItem('oauth_instance');
+      loadAccounts();
+    }
+  }, [loadAccounts]);
+
+  const handleBlueskyLink = async () => {
+    if (!bsHandle || !bsPassword) { setFormError('Handle and app password are required.'); return; }
+    setSubmitting(true);
+    setFormError('');
+    setFormSuccess('');
+    try {
+      const result = await accountApi.linkWithCredentials({
+        provider: 'bluesky',
+        identifier: bsHandle,
+        password: bsPassword,
+      });
+      setFormSuccess(`Linked @${result.external_username}`);
+      setBsHandle('');
+      setBsPassword('');
+      setAddMethod('none');
+      try { await accountApi.refreshFollows(); } catch {}
+      loadAccounts();
+      localStorage.setItem('last_linked_provider', 'Bluesky');
+      window.dispatchEvent(new CustomEvent('bytescape:accountLinked'));
+    } catch (e: any) {
+      setFormError(e.message || 'Failed to link Bluesky account');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleFediverseLink = async () => {
+    if (!fedInstance || !fedEmail || !fedPassword) {
+      setFormError('Instance URL, email, and password are required.');
+      return;
+    }
+    setSubmitting(true);
+    setFormError('');
+    setFormSuccess('');
+    try {
+      const result = await accountApi.linkWithCredentials({
+        provider: 'fediverse',
+        identifier: fedEmail,
+        password: fedPassword,
+        instance: fedInstance,
+      });
+      setFormSuccess(`Linked @${result.external_username} on ${fedInstance}`);
+      setFedInstance('');
+      setFedEmail('');
+      setFedPassword('');
+      setAddMethod('none');
+      try { await accountApi.refreshFollows(); } catch {}
+      loadAccounts();
+      localStorage.setItem('last_linked_provider', fedPlatform === 'lemmy' ? 'Lemmy' : 'Mastodon');
+      window.dispatchEvent(new CustomEvent('bytescape:accountLinked'));
+    } catch (e: any) {
+      setFormError(e.message || 'Failed to link account');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleFediverseDetect = async () => {
+    if (!fedInstance) {
+      setFormError('Instance URL is required.');
+      return;
+    }
+    setSubmitting(true);
+    setFormError('');
+    try {
+      console.log('[fediverse_detect] Calling fediverseAuthorize for:', fedInstance);
+      const result = await accountApi.fediverseAuthorize(fedInstance);
+      console.log('[fediverse_detect] Result:', result);
+      if (result.auth_url) {
+        console.log('[fediverse_detect] Redirecting to OAuth URL');
+        sessionStorage.setItem('oauth_pending', 'true');
+        sessionStorage.setItem('oauth_method', 'fediverse');
+        sessionStorage.setItem('oauth_instance', fedInstance);
+        window.location.href = result.auth_url;
+      } else if (result.requires_credentials) {
+        console.log('[fediverse_detect] Requires credentials, platform:', result.platform);
+        setFedPlatform(result.platform);
+        setFedPlatformDetected(true);
+      } else {
+        console.log('[fediverse_detect] Unsupported platform');
+        setFormError('Unsupported platform. Try a different instance.');
+      }
+    } catch (e: any) {
+      console.error('[fediverse_detect] Error:', e);
+      let msg = e.message || 'Failed to detect platform';
+      msg = msg.replace(/<[^>]*>/g, '').trim();
+      if (msg.length > 200) msg = msg.substring(0, 200) + '...';
+      setFormError(msg);
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleUnlink = async (id: string) => {
+    if (!confirm('Unlink this account?')) return;
+    try {
+      await accountApi.unlink(id);
+      loadAccounts();
+    } catch (e: any) {
+      setError(e.message || 'Failed to unlink');
+    }
+  };
+
+  return (
+    <div className="screen accounts-screen">
+      <div className="accounts-header">
+        <h1 className="accounts-title">Linked Accounts</h1>
+        <p className="accounts-sub">Connect your external social accounts to unify your timeline.</p>
+      </div>
+
+      {error && <div className="error-text" style={{ margin: '8px 20px' }}>{error}</div>}
+      {formError && <div className="error-text" style={{ margin: '8px 20px' }}>{formError}</div>}
+      {formSuccess && <div className="success-text" style={{ margin: '8px 20px' }}>{formSuccess}</div>}
+
+      <div className="accounts-scroll">
+        {loading ? (
+          <div className="empty-feed"><p>Loading...</p></div>
+        ) : accounts.length === 0 ? (
+          <div className="empty-feed">
+            <p>No accounts linked yet. Add one below.</p>
+          </div>
+        ) : (
+          <div className="accounts-list">
+            {accounts.map(acct => (
+              <div key={acct.id} className="account-card">
+                <div className="account-card-top">
+                  <div className="account-provider">
+                    <span className={`provider-badge ${acct.provider}`}>
+                      {acct.provider === 'bluesky' ? '🦋' : '🐘'} {acct.provider}
+                    </span>
+                  </div>
+                  <div className="account-info">
+                    <span className="account-handle">{acct.external_username}</span>
+                    <span className="account-date">Linked {formatDate(acct.created_at)}</span>
+                  </div>
+                  <button className="btn" onClick={() => handleUnlink(acct.id)} style={{ padding: '4px 12px', fontSize: 11, flexShrink: 0 }}>UNLINK</button>
+                </div>
+                <div className="account-card-stats">
+                  <div className="account-stat">
+                    <span className="stat-value">{acct.posts}</span>
+                    <span className="stat-label">Posts</span>
+                  </div>
+                  <div className="account-stat">
+                    <span className="stat-value">{acct.following}</span>
+                    <span className="stat-label">Following</span>
+                  </div>
+                  <div className="account-stat">
+                    <span className="stat-value">{acct.followers}</span>
+                    <span className="stat-label">Followers</span>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+
+        <div className="accounts-add-section">
+          <h2 className="section-title">Add Account</h2>
+
+          {addMethod === 'none' && (
+            <div className="add-methods">
+              <div className="link-card" onClick={() => setAddMethod('bluesky')}>
+                <span className="link-card-icon">🦋</span>
+                <div className="link-card-info">
+                  <span className="link-card-title">Bluesky</span>
+                  <span className="link-card-desc">Link with handle + app password</span>
+                </div>
+              </div>
+              <div className="link-card" onClick={() => setAddMethod('fediverse')}>
+                <span className="link-card-icon">🐘</span>
+                <div className="link-card-info">
+                  <span className="link-card-title">Fediverse Account</span>
+                  <span className="link-card-desc">Mastodon, Pixelfed, Lemmy — auto-detected</span>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {addMethod === 'bluesky' && (
+            <div className="link-form">
+              <h3 className="link-form-title">🦋 Link Bluesky Account</h3>
+              <p className="link-form-help">
+                Create an <strong>app password</strong> in your Bluesky settings (Settings → App Passwords).
+                Enter your handle and that password below.
+              </p>
+              <div className="form-group">
+                <label>Handle</label>
+                <input className="input-field" placeholder="you.bsky.social" value={bsHandle} onChange={e => setBsHandle(e.target.value)} onKeyDown={e => e.key === 'Enter' && handleBlueskyLink()} />
+              </div>
+              <div className="form-group">
+                <label>App Password</label>
+                <input className="input-field" type="password" placeholder="xxxx-xxxx-xxxx-xxxx" value={bsPassword} onChange={e => setBsPassword(e.target.value)} onKeyDown={e => e.key === 'Enter' && handleBlueskyLink()} />
+              </div>
+              <div style={{ display: 'flex', gap: 8, marginTop: 12 }}>
+                <button className="btn" onClick={handleBlueskyLink} disabled={submitting}>
+                  {submitting ? 'Linking...' : 'Link Bluesky'}
+                </button>
+                <button className="btn" onClick={() => { setAddMethod('none'); setFormError(''); setBsHandle(''); setBsPassword(''); }}>Cancel</button>
+              </div>
+            </div>
+          )}
+
+          {addMethod === 'fediverse' && !fedPlatformDetected && (
+            <div className="link-form">
+              <h3 className="link-form-title">🐘 Link Fediverse Account</h3>
+              <p className="link-form-help">
+                Enter your instance URL. We'll detect the platform and show the right login method.
+              </p>
+              <div className="form-group">
+                <label>Instance URL</label>
+                <input className="input-field" placeholder="mastodon.social, lemmy.world, etc." value={fedInstance} onChange={e => setFedInstance(e.target.value)} onKeyDown={e => e.key === 'Enter' && handleFediverseDetect()} />
+              </div>
+              <div style={{ display: 'flex', gap: 8, marginTop: 12 }}>
+                <button className="btn" onClick={handleFediverseDetect} disabled={submitting}>
+                  {submitting ? 'Detecting...' : 'Continue'}
+                </button>
+                <button className="btn" onClick={() => { setAddMethod('none'); setFormError(''); setFedInstance(''); }}>Cancel</button>
+              </div>
+            </div>
+          )}
+
+          {addMethod === 'fediverse' && fedPlatformDetected && fedPlatform === 'lemmy' && (
+            <div className="link-form">
+              <h3 className="link-form-title">🦊 Link Lemmy Account</h3>
+              <p className="link-form-help">
+                Enter your Lemmy credentials to import your communities.
+              </p>
+              <div className="form-group">
+                <label>Username or Email</label>
+                <input className="input-field" placeholder="your_username or you@example.com" value={fedEmail} onChange={e => setFedEmail(e.target.value)} onKeyDown={e => e.key === 'Enter' && handleFediverseLink()} />
+              </div>
+              <div className="form-group">
+                <label>Password</label>
+                <input className="input-field" type="password" placeholder="Your Lemmy password" value={fedPassword} onChange={e => setFedPassword(e.target.value)} onKeyDown={e => e.key === 'Enter' && handleFediverseLink()} />
+              </div>
+              <div style={{ display: 'flex', gap: 8, marginTop: 12 }}>
+                <button className="btn" onClick={handleFediverseLink} disabled={submitting}>
+                  {submitting ? 'Linking...' : 'Link Account'}
+                </button>
+                <button className="btn" onClick={() => { setFedPlatformDetected(false); setFedEmail(''); setFedPassword(''); }}>Back</button>
+              </div>
+            </div>
+          )}
+        </div>
+
+        <div className="accounts-import-section">
+          <h2 className="section-title">Import / Export</h2>
+          <div className="import-export-grid">
+            <button className="btn btn-block" disabled title="Coming soon">
+              📥 Import Archive (Bluesky / Mastodon / Twitter / Instagram)
+            </button>
+            <button className="btn btn-block" disabled title="Coming soon" style={{ marginTop: 8 }}>
+              📤 Export Bytescape Archive
+            </button>
+          </div>
+        </div>
+
+        <div className="accounts-import-section" style={{ marginTop: 24, border: '1px solid var(--danger)', padding: 16, borderRadius: 4 }}>
+          <h2 className="section-title" style={{ color: 'var(--danger)' }}>Danger Zone</h2>
+          <p style={{ color: 'var(--text-muted)', fontSize: 13, marginBottom: 12 }}>
+            Delete your account and all associated data. This cannot be undone.
+          </p>
+          {!showDeleteConfirm ? (
+            <button className="btn" style={{ background: 'var(--danger)', color: '#fff', border: 'none' }} onClick={() => setShowDeleteConfirm(true)}>
+              🗑️ Delete Account
+            </button>
+          ) : (
+            <div>
+              <p style={{ color: 'var(--danger)', fontWeight: 'bold', marginBottom: 8 }}>
+                Are you sure? This will permanently delete your account, all posts, follows, and linked accounts.
+              </p>
+              <button
+                className="btn"
+                style={{ background: 'var(--danger)', color: '#fff', border: 'none', marginRight: 8 }}
+                disabled={deleting}
+                onClick={async () => {
+                  setDeleting(true);
+                  try {
+                    const res = await apiRaw('/api/account', { method: 'DELETE' });
+                    if (res.ok) {
+                      localStorage.clear();
+                      window.location.reload();
+                    } else {
+                      const text = await res.text();
+                      alert('Delete failed: ' + text);
+                    }
+                  } catch (e: any) {
+                    alert('Delete failed: ' + (e.message || 'Unknown error'));
+                  } finally {
+                    setDeleting(false);
+                  }
+                }}
+              >
+                {deleting ? 'Deleting...' : 'Yes, permanently delete my account'}
+              </button>
+              <button className="btn" onClick={() => setShowDeleteConfirm(false)}>Cancel</button>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function formatDate(iso: string): string {
+  try {
+    const d = new Date(iso);
+    return d.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
+  } catch { return iso; }
+}

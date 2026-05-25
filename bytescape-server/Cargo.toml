@@ -6,14 +6,15 @@ description = "bytescape.social — federated social server"
 
 [dependencies]
 # Web framework
-axum = { version = "0.8", features = ["macros"] }
+axum = { version = "0.8", features = ["macros", "multipart"] }
+regex = "1"
 tower = "0.5"
-tower-http = { version = "0.6", features = ["cors", "trace"] }
+tower-http = { version = "0.6", features = ["cors", "trace", "fs"] }
 tokio = { version = "1", features = ["full"] }
 
 # Database
 sea-orm = { version = "1", features = ["sqlx-postgres", "runtime-tokio", "macros"] }
-sqlx = { version = "0.8", features = ["runtime-tokio", "postgres"] }
+sqlx = { version = "0.8", features = ["runtime-tokio", "postgres", "json", "chrono", "uuid"] }
 
 # Serialization
 serde = { version = "1", features = ["derive"] }
@@ -52,6 +53,9 @@ mime_guess = "2"
 # Object storage
 aws-sdk-s3 = "1"
 aws-config = "1"
+
+# Upload utilities
+tokio-util = { version = "0.7", features = ["io"] }
 
 [dev-dependencies]
 tower-http = { version = "0.6", features = ["validate-request"] }

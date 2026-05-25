@@ -1,0 +1,400 @@
+import { useState } from 'react';
+import type { FeedPost } from '../utils/api';
+
+const API = 'http://localhost:8080';
+
+interface CommentItem {
+  id: string;
+  author_handle: string;
+  author_avatar: string | null;
+  content: string;
+  created_at: string;
+  parent_id: string | null;
+  likes_count: number;
+}
+
+export default function PostCard({ post }: { post: FeedPost }) {
+  const time = formatTime(post.created_at);
+  const isLong = post.content_type === 'long';
+  const hasYouTube = post.embeds.some(e => e.kind === 'youtube' || isYouTubeUrl(e.url));
+  const hasSoundCloud = post.embeds.some(e => e.kind === 'soundcloud' || isSoundCloudUrl(e.url));
+  const hasBandcamp = post.embeds.some(e => e.kind === 'bandcamp' || isBandcampUrl(e.url));
+  const hasLinkEmbeds = post.embeds.some(e => !['youtube', 'soundcloud', 'bandcamp'].includes(e.kind));
+  const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
+  const [expanded, setExpanded] = useState(false);
+  const [comments, setComments] = useState<CommentItem[] | null>(null);
+  const [loadingComments, setLoadingComments] = useState(false);
+  const [reacting, setReacting] = useState(false);
+  const [selectedEmoji, setSelectedEmoji] = useState(post.user_reaction || '');
+  const [localCounts, setLocalCounts] = useState<Record<string, number>>(post.reaction_counts || {});
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const EMOJIS = ['❤️', '👍', '🔥', '😄', '😂', '😮', '😢', '😡', '👎'];
+
+  const isLemmy = post.source.startsWith('lemmy');
+  // Extract instance base from the post's URL (always a valid absolute URL)
+  let lemmyBase = '';
+  if (isLemmy && post.url) {
+    try {
+      const u = new URL(post.url);
+      lemmyBase = `${u.protocol}//${u.host}`;
+    } catch {}
+  }
+  if (!lemmyBase) lemmyBase = post.source.split('|')[1] || '';
+  if (lemmyBase && !lemmyBase.startsWith('http')) lemmyBase = `https://${lemmyBase}`;
+
+
+  let lemmyTitle = '';
+  let communityName = '';
+  let communityActorId = '';
+  let bodyContent = post.content;
+  if (isLemmy) {
+    const lines = post.content.split('\n');
+    lemmyTitle = lines[0] || '';
+    const metaLine = lines[1] || '';
+    communityName = metaLine.match(/c\/(\S+)/)?.[1] || '';
+    bodyContent = lines.slice(2).join('\n');
+    // Parse actor_id from thread_id for proper cross-instance links
+    if (post.thread_id) {
+      const parts = post.thread_id.split('|');
+      if (parts.length > 3) communityActorId = parts[3];
+    }
+  }
+  const communityUrl = communityActorId || (communityName ? `${lemmyBase}/c/${communityName}` : '#');
+  const cleanHandle = (post.author.handle || 'unknown').replace(/^@+/, '').trim();
+  const userUrl = cleanHandle ? `${lemmyBase}/u/${cleanHandle}` : '#';
+
+  const handleReaction = async (emoji: string) => {
+    if (reacting) return;
+    setReacting(true);
+    try {
+      const token = localStorage.getItem('bytescape_token');
+      const source = isLemmy ? 'lemmy' : post.source;
+
+      // Toggle off if already selected
+      if (selectedEmoji === emoji) {
+        const res = await fetch(`${API}/api/feed/reaction`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+          body: JSON.stringify({ post_id: post.id, source, reaction: emoji, url: post.url, cid: post.cid }),
+        });
+        if (res.ok) {
+          setSelectedEmoji('');
+          setLocalCounts(prev => {
+            const next = { ...prev };
+            next[emoji] = (next[emoji] || 1) - 1;
+            if (next[emoji] <= 0) delete next[emoji];
+            return next;
+          });
+        }
+        return;
+      }
+
+      const res = await fetch(`${API}/api/feed/reaction`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ post_id: post.id, source, reaction: emoji, url: post.url, cid: post.cid }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setSelectedEmoji(emoji);
+        if (data.reaction_counts) {
+          setLocalCounts(data.reaction_counts);
+        } else {
+          // Optimistic update
+          setLocalCounts(prev => {
+            const next = { ...prev };
+            if (selectedEmoji && next[selectedEmoji]) {
+              next[selectedEmoji] -= 1;
+              if (next[selectedEmoji] <= 0) delete next[selectedEmoji];
+            }
+            next[emoji] = (next[emoji] || 0) + 1;
+            return next;
+          });
+        }
+      }
+    } catch { /* silent */ }
+    finally { setReacting(false); }
+  };
+
+  const handleExpand = async () => {
+    if (expanded) { setExpanded(false); return; }
+    setExpanded(true);
+    if (!isLemmy || comments !== null) return;
+    setLoadingComments(true);
+    try {
+      const token = localStorage.getItem('bytescape_token');
+      const postId = post.id.replace('lemmy:', '');
+      const res = await fetch(`${API}/api/feed/comments?post_id=${postId}&source=lemmy`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (res.ok) {
+        setComments(await res.json());
+      } else {
+        setComments([]);
+      }
+    } catch {
+      setComments([]);
+    } finally {
+      setLoadingComments(false);
+    }
+  };
+
+  return (
+    <article className={`post-card ${expanded ? 'post-card-expanded' : ''}`} onClick={handleExpand}>
+      {isLemmy ? (
+        <div className="post-header-lemmy">
+          <div className="lemmy-title">{lemmyTitle}</div>
+          <div className="lemmy-meta">
+            <a className="lemmy-user-chip"
+               href={userUrl}
+               target="_blank" rel="noopener noreferrer"
+               onClick={e => e.stopPropagation()}>
+              @{cleanHandle}
+            </a>
+            {communityName && (
+              <a className="lemmy-community-chip"
+                 href={communityUrl}
+                 target="_blank" rel="noopener noreferrer"
+                 onClick={e => e.stopPropagation()}>
+                in c/{communityName}
+              </a>
+            )}
+            <span className="post-time">{time}</span>
+          </div>
+        </div>
+      ) : (
+        <div className="post-header">
+          <div className="post-avatar">
+            {post.author.avatar ? (
+              <img src={post.author.avatar} alt="" className="post-avatar-img" />
+            ) : (
+              <span className="post-avatar-fallback">{post.author.handle[1]?.toUpperCase() || '?'}</span>
+            )}
+          </div>
+          <div className="post-author-info post-author-clickable"
+               onClick={(e) => {
+                 e.stopPropagation();
+                 if (post.author_url) {
+                   window.open(post.author_url, '_blank');
+                 } else {
+                   window.dispatchEvent(new CustomEvent('bytescape:viewProfile', {
+                     detail: { handle: post.author.handle, source: post.source }
+                   }));
+                 }
+               }}
+               style={{ cursor: 'pointer' }}>
+            <span className="post-author-name">
+              {post.author.display_name || post.author.handle}
+            </span>
+            <span className="post-author-handle">{post.author.handle}</span>
+            <span className="post-source-badge">{post.source}</span>
+          </div>
+          <span className="post-time">{time}</span>
+        </div>
+      )}
+
+      <div className={`post-body ${isLong ? 'post-body-long' : ''}`}>
+        {bodyContent}
+      </div>
+
+      {post.media.length > 0 && (
+        <div className={`post-media ${post.media.length === 1 ? 'single' : 'gallery'}`}>
+          {post.media.map((m, i) => (
+            <div key={i} className="post-media-item">
+              {m.mime_type?.startsWith('video') ? (
+                <video src={m.url} className="post-media-video" autoPlay muted loop playsInline />
+              ) : (
+                <img src={m.url} alt={m.alt_text || ''} className="post-media-img" loading="lazy"
+                     onClick={e => { e.stopPropagation(); setLightboxIndex(i); }} />
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+
+      {lightboxIndex !== null && post.media[lightboxIndex] && !post.media[lightboxIndex].mime_type?.startsWith('video') && (
+        <div className="lightbox" onClick={() => setLightboxIndex(null)}>
+          <button className="lightbox-close" onClick={() => setLightboxIndex(null)}>×</button>
+          <img src={post.media[lightboxIndex].url} alt={post.media[lightboxIndex].alt_text || ''} className="lightbox-img" />
+          {post.media.length > 1 && (
+            <div className="lightbox-nav">
+              <button onClick={e => { e.stopPropagation(); setLightboxIndex(i => Math.max(0, (i ?? 0) - 1)); }}>‹</button>
+              <span>{lightboxIndex + 1} / {post.media.length}</span>
+              <button onClick={e => { e.stopPropagation(); setLightboxIndex(i => Math.min(post.media.length - 1, (i ?? 0) + 1)); }}>›</button>
+            </div>
+          )}
+        </div>
+      )}
+
+      {post.embeds.filter(e => e.kind === 'youtube' || isYouTubeUrl(e.url)).map((e, i) => (
+        <div key={i} className="post-embed">
+          <YouTubeEmbed url={e.url} />
+        </div>
+      ))}
+
+      {hasSoundCloud && post.embeds.filter(e => e.kind === 'soundcloud' || isSoundCloudUrl(e.url)).map((e, i) => (
+        <div key={i} className="post-embed">
+          <iframe src={`https://w.soundcloud.com/player/?url=${encodeURIComponent(e.url)}&color=%2300ff41&auto_play=false`}
+                  className="soundcloud-embed" allow="autoplay" loading="lazy" />
+        </div>
+      ))}
+
+      {hasBandcamp && post.embeds.filter(e => e.kind === 'bandcamp' || isBandcampUrl(e.url)).map((e, i) => (
+        <div key={i} className="post-embed">
+          <BandcampEmbed url={e.url} />
+        </div>
+      ))}
+
+      {hasLinkEmbeds && post.embeds.filter(e => !['youtube', 'soundcloud', 'bandcamp'].includes(e.kind)).map((e, i) => (
+        <a key={i} href={e.url} target="_blank" rel="noopener noreferrer" className="post-link-card" onClick={e => e.stopPropagation()}>
+          {e.thumbnail && <img src={e.thumbnail} alt="" className="link-card-thumb" />}
+          <div className="link-card-body">
+            {e.title && <strong className="link-card-title">{e.title}</strong>}
+            {e.description && <p className="link-card-desc">{e.description}</p>}
+            <span className="link-card-url">{e.url}</span>
+          </div>
+        </a>
+      ))}
+
+      <div className="post-actions">
+        <div className="reaction-picker" style={{ position: 'relative' }} onClick={e => e.stopPropagation()}>
+          <button
+            className={`action-btn reaction-main ${selectedEmoji ? 'has-reaction' : ''}`}
+            onClick={() => setPickerOpen(!pickerOpen)}
+            disabled={reacting}
+            title="React"
+          >
+            {selectedEmoji || '❤️'}
+            {selectedEmoji && localCounts[selectedEmoji] ? (
+              <span className="action-count">{localCounts[selectedEmoji]}</span>
+            ) : (
+              <span className="action-count">{post.likes_count}</span>
+            )}
+          </button>
+          {/* Show other reacted emojis inline next to the main button */}
+          {Object.entries(localCounts)
+            .filter(([emoji]) => emoji !== selectedEmoji)
+            .sort((a, b) => b[1] - a[1])
+            .map(([emoji, count]) => (
+              <button
+                key={emoji}
+                className="action-btn reaction-badge"
+                onClick={() => setPickerOpen(!pickerOpen)}
+                disabled={reacting}
+                title={`${emoji} reactions`}
+              >
+                {emoji} <span className="action-count">{count}</span>
+              </button>
+            ))}
+          {pickerOpen && (
+            <div className="reaction-popover">
+              {EMOJIS.map(emoji => {
+                const count = localCounts[emoji] || 0;
+                return (
+                  <button
+                    key={emoji}
+                    className={`reaction-popover-btn ${selectedEmoji === emoji ? 'selected' : ''}`}
+                    onClick={() => { setPickerOpen(false); handleReaction(emoji); }}
+                    disabled={reacting}
+                    title={emoji}
+                  >
+                    <span className="popover-emoji">{emoji}</span>
+                    {count > 0 && <span className="popover-count">{count}</span>}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </div>
+        <span className="action-btn">↻ <span className="action-count">{post.shares_count}</span></span>
+        <span className="action-btn" style={{ cursor: 'pointer' }} title="Click post to view comments">↩ <span className="action-count">{post.replies_count}</span></span>
+      </div>
+
+      {expanded && isLemmy && (
+        <div className="post-comments" onClick={e => e.stopPropagation()}>
+          <h4 className="comments-title">Comments ({post.replies_count})</h4>
+          {loadingComments ? (
+            <p className="comments-loading">Loading...</p>
+          ) : comments && comments.length > 0 ? (
+            comments.map(c => (
+              <div key={c.id} className="comment-item">
+                <div className="comment-header">
+                  <strong>{c.author_handle}</strong>
+                  <span className="comment-time">{formatTime(c.created_at)}</span>
+                  <span className="comment-likes">♡ {c.likes_count}</span>
+                </div>
+                <div className="comment-body">{c.content}</div>
+              </div>
+            ))
+          ) : (
+            <p className="comments-empty">No comments yet.</p>
+          )}
+        </div>
+      )}
+    </article>
+  );
+}
+
+// ... (keep existing helper functions: YouTubeEmbed, BandcampEmbed, extractYouTubeId, etc.)
+function YouTubeEmbed({ url }: { url: string }) {
+  const id = extractYouTubeId(url);
+  if (!id) return <a href={url} target="_blank" rel="noopener noreferrer">{url}</a>;
+  return (
+    <div className="youtube-wrapper">
+      <iframe src={`https://www.youtube.com/embed/${id}`} className="youtube-embed"
+        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+        allowFullScreen loading="lazy" />
+    </div>
+  );
+}
+
+function BandcampEmbed({ url }: { url: string }) {
+  const isTrack = url.includes('/track/');
+  const isAlbum = url.includes('/album/');
+  if (!isTrack && !isAlbum) return <a href={url} target="_blank" rel="noopener noreferrer">{url}</a>;
+  return (
+    <iframe src={`https://bandcamp.com/EmbeddedPlayer/${isTrack ? 'track' : 'album'}/size=large/bgcol=0a0a0a/linkcol=00ff41/tracklist=false/artwork=small/transparent=true/`}
+      className="bandcamp-embed" seamless loading="lazy" />
+  );
+}
+
+function extractYouTubeId(url: string): string | null {
+  const patterns = [
+    /(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/|music\.youtube\.com\/watch\?v=)([a-zA-Z0-9_-]{11})/,
+    /youtube\.com\/shorts\/([a-zA-Z0-9_-]{11})/,
+  ];
+  for (const p of patterns) {
+    const m = url.match(p);
+    if (m) return m[1];
+  }
+  return null;
+}
+
+function isYouTubeUrl(url: string): boolean {
+  return /youtube\.com|youtu\.be|music\.youtube\.com/.test(url);
+}
+
+function isSoundCloudUrl(url: string): boolean {
+  return /soundcloud\.com/.test(url);
+}
+
+function isBandcampUrl(url: string): boolean {
+  return /bandcamp\.com/.test(url);
+}
+
+function formatTime(iso: string): string {
+  if (!iso) return '';
+  try {
+    const d = new Date(iso);
+    const now = Date.now();
+    const diff = now - d.getTime();
+    const mins = Math.floor(diff / 60000);
+    if (mins < 1) return 'now';
+    if (mins < 60) return `${mins}m`;
+    const hours = Math.floor(mins / 60);
+    if (hours < 24) return `${hours}h`;
+    const days = Math.floor(hours / 24);
+    if (days < 7) return `${days}d`;
+    return d.toLocaleDateString();
+  } catch { return ''; }
+}

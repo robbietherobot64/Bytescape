@@ -185,6 +185,79 @@ async fn handle_create(
         .map(|dt| dt.with_timezone(&chrono::Utc))
         .unwrap_or_else(chrono::Utc::now);
 
+    if object_type == "Event" {
+        let name = obj.get("name")
+            .and_then(|v| v.as_str())
+            .unwrap_or("Untitled Event");
+        let event_content = obj.get("content").and_then(|v| v.as_str());
+        let content_html = event_content;  // same HTML content
+        let start_time = obj.get("startTime")
+            .and_then(|v| v.as_str())
+            .and_then(|s| chrono::DateTime::parse_from_rfc3339(s).ok())
+            .map(|dt| dt.with_timezone(&chrono::Utc));
+        let end_time = obj.get("endTime")
+            .and_then(|v| v.as_str())
+            .and_then(|s| chrono::DateTime::parse_from_rfc3339(s).ok())
+            .map(|dt| dt.with_timezone(&chrono::Utc));
+        let location = obj.get("location").cloned();
+        let attributed_to = obj.get("attributedTo")
+            .and_then(|v| v.as_str())
+            .unwrap_or("unknown");
+        let picture_url = obj.get("image")
+            .and_then(|v| v.get("url").or(Some(v)))
+            .and_then(|v| v.as_str())
+            .or_else(|| {
+                obj.get("attachment")
+                    .and_then(|a| a.as_array())
+                    .and_then(|arr| {
+                        arr.iter().find(|a| {
+                            let t = a.get("type").and_then(|t| t.as_str());
+                            let mt = a.get("mediaType").and_then(|m| m.as_str());
+                            t == Some("Image") || t == Some("Document")
+                                || mt.map(|x| x.starts_with("image/")).unwrap_or(false)
+                        })
+                    })
+                    .and_then(|img| img.get("url").and_then(|u| u.as_str()))
+            });
+        let source_url = obj.get("id")
+            .or(obj.get("url"))
+            .and_then(|v| v.as_str());
+
+        let normalized_location = match &location {
+            Some(loc) => {
+                if loc.is_string() {
+                    Some(serde_json::json!({ "name": loc }))
+                } else if loc.get("name").is_some() {
+                    Some(loc.clone())
+                } else {
+                    None
+                }
+            }
+            None => None,
+        };
+
+        if let Some(st) = start_time {
+            db::events::EventRow::upsert(
+                &state.db,
+                object_id,
+                attributed_to,
+                name,
+                event_content,
+                content_html,
+                st,
+                end_time,
+                normalized_location,
+                source_url,
+                picture_url,
+                "activitypub",
+                user.id,
+            ).await?;
+        }
+
+        tracing::info!("inbox: stored Event '{}' for @{}", object_id, user.username);
+        return Ok(());
+    }
+
     let source = "activitypub";
     let content_type = match object_type {
         "Page" => "article",

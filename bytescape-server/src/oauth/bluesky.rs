@@ -1,0 +1,853 @@
+use crate::oauth;
+use ed25519_dalek::{Signer, SigningKey};
+use serde::{Deserialize, Serialize};
+use serde_json::Value;
+use std::collections::HashMap;
+use std::sync::LazyLock;
+use std::sync::Mutex;
+
+// ---------------------------------------------------------------------------
+// Bluesky AT Protocol URLs
+// ---------------------------------------------------------------------------
+pub const BSKY_AUTH: &str = "https://bsky.social";
+const BSKY_PUBLIC_API: &str = "https://public.api.bsky.app";
+
+// ---------------------------------------------------------------------------
+// Pending OAuth sessions (in-memory, keyed by state)
+// ---------------------------------------------------------------------------
+#[derive(Debug)]
+pub struct PendingAuth {
+    pub user_id: uuid::Uuid,
+    pub code_verifier: String,
+    pub dpop_private_key: Vec<u8>, // seed bytes
+    pub created_at: chrono::DateTime<chrono::Utc>,
+}
+
+static PENDING_AUTHS: LazyLock<Mutex<HashMap<String, PendingAuth>>> =
+    LazyLock::new(|| Mutex::new(HashMap::new()));
+
+/// Register a pending OAuth session, return the state token.
+pub fn register_pending(user_id: uuid::Uuid) -> (String, SigningKey, String) {
+    let state = uuid::Uuid::new_v4().to_string();
+    let code_verifier = uuid::Uuid::new_v4().to_string().replace('-', "") + uuid::Uuid::new_v4().to_string().replace('-', "").as_str();
+    let (sk, _) = oauth::generate_dpop_keypair();
+
+    let pending = PendingAuth {
+        user_id,
+        code_verifier: code_verifier.clone(),
+        dpop_private_key: sk.to_bytes().to_vec(),
+        created_at: chrono::Utc::now(),
+    };
+
+    let mut store = PENDING_AUTHS.lock().unwrap();
+    // Clean expired entries (> 10 min)
+    store.retain(|_, v| (chrono::Utc::now() - v.created_at).num_minutes() < 10);
+    store.insert(state.clone(), pending);
+
+    (state, sk, code_verifier)
+}
+
+/// Consume a pending auth by state.
+pub fn consume_pending(state: &str) -> Option<PendingAuth> {
+    let mut store = PENDING_AUTHS.lock().unwrap();
+    store.remove(state)
+}
+
+// ---------------------------------------------------------------------------
+// Bluesky OAuth URL builder
+// ---------------------------------------------------------------------------
+pub fn authorize_url(
+    client_id: &str,
+    redirect_uri: &str,
+    state: &str,
+    code_challenge: &str,
+) -> String {
+    format!(
+        "{}/oauth/authorize?client_id={}&redirect_uri={}&response_type=code&scope=atproto+transition:generic:basic&state={}&code_challenge={}&code_challenge_method=S256&login_hint=",
+        BSKY_AUTH,
+        urlencoding(&client_id),
+        urlencoding(&redirect_uri),
+        urlencoding(&state),
+        urlencoding(&code_challenge),
+    )
+}
+
+fn urlencoding(s: &str) -> String {
+    url::form_urlencoded::byte_serialize(s.as_bytes()).collect()
+}
+
+// ---------------------------------------------------------------------------
+// Token response from Bluesky OAuth
+// ---------------------------------------------------------------------------
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct BlueskyTokenResponse {
+    pub access_token: String,
+    pub token_type: String,
+    pub expires_in: Option<i64>,
+    pub refresh_token: Option<String>,
+    pub scope: Option<String>,
+    pub sub: Option<String>, // DID
+}
+
+// ---------------------------------------------------------------------------
+// Exchange authorization code for tokens (with DPoP)
+// ---------------------------------------------------------------------------
+pub async fn exchange_code(
+    http: &reqwest::Client,
+    token_url: &str,
+    code: &str,
+    code_verifier: &str,
+    redirect_uri: &str,
+    client_id: &str,
+    dpop_sk: &SigningKey,
+) -> Result<BlueskyTokenResponse, String> {
+    let params = [
+        ("grant_type", "authorization_code"),
+        ("code", code),
+        ("code_verifier", code_verifier),
+        ("redirect_uri", redirect_uri),
+        ("client_id", client_id),
+    ];
+
+    let body = url::form_urlencoded::Serializer::new(String::new())
+        .extend_pairs(params)
+        .finish();
+
+    let dpop_proof = oauth::create_dpop_proof(dpop_sk, "POST", token_url, None)?;
+
+    let resp = http
+        .post(token_url)
+        .header("Content-Type", "application/x-www-form-urlencoded")
+        .header("DPoP", &dpop_proof)
+        .body(body)
+        .send()
+        .await
+        .map_err(|e| format!("Token request failed: {}", e))?;
+
+    let status = resp.status();
+    let text = resp.text().await.map_err(|e| format!("Read response failed: {}", e))?;
+
+    if !status.is_success() {
+        return Err(format!("Token exchange failed ({}): {}", status.as_u16(), text));
+    }
+
+    serde_json::from_str::<BlueskyTokenResponse>(&text)
+        .map_err(|e| format!("Failed to parse token response: {} — body: {}", e, text))
+}
+
+// ---------------------------------------------------------------------------
+// Refresh an access token
+// ---------------------------------------------------------------------------
+pub async fn refresh_token(
+    http: &reqwest::Client,
+    token_url: &str,
+    refresh_token: &str,
+    client_id: &str,
+    dpop_sk: &SigningKey,
+) -> Result<BlueskyTokenResponse, String> {
+    let params = [
+        ("grant_type", "refresh_token"),
+        ("refresh_token", refresh_token),
+        ("client_id", client_id),
+    ];
+
+    let body = url::form_urlencoded::Serializer::new(String::new())
+        .extend_pairs(params)
+        .finish();
+
+    let dpop_proof = oauth::create_dpop_proof(dpop_sk, "POST", token_url, None)?;
+
+    let resp = http
+        .post(token_url)
+        .header("Content-Type", "application/x-www-form-urlencoded")
+        .header("DPoP", &dpop_proof)
+        .body(body)
+        .send()
+        .await
+        .map_err(|e| format!("Token refresh failed: {}", e))?;
+
+    let status = resp.status();
+    let text = resp.text().await.map_err(|e| format!("Read response failed: {}", e))?;
+
+    if !status.is_success() {
+        return Err(format!("Token refresh failed ({}): {}", status.as_u16(), text));
+    }
+
+    serde_json::from_str::<BlueskyTokenResponse>(&text)
+        .map_err(|e| format!("Failed to parse refresh response: {} — body: {}", e, text))
+}
+
+// ---------------------------------------------------------------------------
+// Bluesky AT Protocol API client (authenticated with DPoP)
+// ---------------------------------------------------------------------------
+pub struct BlueskyApiClient {
+    http: reqwest::Client,
+    access_token: String,
+    dpop_sk: Option<SigningKey>,
+    pds_url: String,
+}
+
+impl BlueskyApiClient {
+    pub fn new(
+        access_token: &str,
+        dpop_seed: &[u8],
+        pds_url: &str,
+    ) -> Result<Self, String> {
+        let dpop_sk = SigningKey::from_bytes(
+            &dpop_seed.try_into().map_err(|_| "Invalid DPoP key seed (need 32 bytes)")?,
+        );
+        Ok(Self {
+            http: reqwest::Client::new(),
+            access_token: access_token.to_string(),
+            dpop_sk: Some(dpop_sk),
+            pds_url: pds_url.to_string(),
+        })
+    }
+
+    pub fn new_bearer(access_token: &str, pds_url: &str) -> Self {
+        Self {
+            http: reqwest::Client::new(),
+            access_token: access_token.to_string(),
+            dpop_sk: None,
+            pds_url: pds_url.to_string(),
+        }
+    }
+
+    /// Make an authenticated AT Protocol XRPC GET call.
+    async fn xrpc_call(&self,
+        nsid: &str,
+        params: Vec<(&str, &str)>,
+    ) -> Result<Value, String> {
+        let url = format!("{}/xrpc/{}", self.pds_url, nsid);
+        let mut full_url = url.clone();
+        if !params.is_empty() {
+            let qs: Vec<String> = params.iter().map(|(k, v)| format!("{}={}", k, urlencoding(v))).collect();
+            full_url = format!("{}?{}", url, qs.join("&"));
+        }
+
+        let resp = match &self.dpop_sk {
+            Some(sk) => {
+                let ath = oauth::dpop_ath(&self.access_token);
+                let dpop_proof = oauth::create_dpop_proof(sk, "GET", &url, Some(&ath))?;
+                self.http
+                    .get(&full_url)
+                    .header("Authorization", format!("DPoP {}", self.access_token))
+                    .header("DPoP", &dpop_proof)
+                    .send()
+                    .await
+            }
+            None => {
+                self.http
+                    .get(&full_url)
+                    .header("Authorization", format!("Bearer {}", self.access_token))
+                    .send()
+                    .await
+            }
+        }
+        .map_err(|e| format!("XRPC call failed: {}", e))?;
+
+        let status = resp.status();
+        let text = resp.text().await.map_err(|e| format!("Read failed: {}", e))?;
+
+        if !status.is_success() {
+            return Err(format!("XRPC error ({}): {}", status.as_u16(), text));
+        }
+
+        serde_json::from_str(&text).map_err(|e| format!("JSON parse failed: {} — body: {}", e, text))
+    }
+
+    /// Make an authenticated AT Protocol XRPC POST call.
+    async fn xrpc_post(&self, nsid: &str, body: &Value) -> Result<Value, String> {
+        let url = format!("{}/xrpc/{}", self.pds_url, nsid);
+
+        let resp = match &self.dpop_sk {
+            Some(sk) => {
+                let ath = oauth::dpop_ath(&self.access_token);
+                let dpop_proof = oauth::create_dpop_proof(sk, "POST", &url, Some(&ath))?;
+                self.http
+                    .post(&url)
+                    .header("Authorization", format!("DPoP {}", self.access_token))
+                    .header("DPoP", &dpop_proof)
+                    .header("Content-Type", "application/json")
+                    .json(body)
+                    .send()
+                    .await
+            }
+            None => {
+                self.http
+                    .post(&url)
+                    .header("Authorization", format!("Bearer {}", self.access_token))
+                    .header("Content-Type", "application/json")
+                    .json(body)
+                    .send()
+                    .await
+            }
+        }
+        .map_err(|e| format!("XRPC POST failed: {}", e))?;
+
+        let status = resp.status();
+        let text = resp.text().await.map_err(|e| format!("Read failed: {}", e))?;
+
+        if !status.is_success() {
+            return Err(format!("XRPC POST error ({}): {}", status.as_u16(), text));
+        }
+
+        serde_json::from_str(&text).map_err(|e| format!("JSON parse failed: {} — body: {}", e, text))
+    }
+
+    /// Make an authenticated XRPC GET call *to the chat proxy*.
+    async fn xrpc_call_chat(
+        &self,
+        nsid: &str,
+        params: Vec<(&str, &str)>,
+    ) -> Result<Value, String> {
+        let url = format!("{}/xrpc/{}", self.pds_url, nsid);
+        let mut full_url = url.clone();
+        if !params.is_empty() {
+            let qs: Vec<String> = params.iter().map(|(k, v)| format!("{}={}", k, urlencoding(v))).collect();
+            full_url = format!("{}?{}", url, qs.join("&"));
+        }
+
+        let resp = match &self.dpop_sk {
+            Some(sk) => {
+                let ath = oauth::dpop_ath(&self.access_token);
+                let dpop_proof = oauth::create_dpop_proof(sk, "GET", &url, Some(&ath))?;
+                self.http
+                    .get(&full_url)
+                    .header("Authorization", format!("DPoP {}", self.access_token))
+                    .header("DPoP", &dpop_proof)
+                    .header("atproto-proxy", "did:web:api.bsky.chat#bsky_chat")
+                    .send()
+                    .await
+            }
+            None => {
+                self.http
+                    .get(&full_url)
+                    .header("Authorization", format!("Bearer {}", self.access_token))
+                    .header("atproto-proxy", "did:web:api.bsky.chat#bsky_chat")
+                    .send()
+                    .await
+            }
+        }
+        .map_err(|e| format!("XRPC chat call failed: {}", e))?;
+
+        let status = resp.status();
+        let text = resp.text().await.map_err(|e| format!("Read failed: {}", e))?;
+
+        if !status.is_success() {
+            return Err(format!("XRPC chat error ({}): {}", status.as_u16(), text));
+        }
+
+        serde_json::from_str(&text).map_err(|e| format!("JSON parse failed: {} — body: {}", e, text))
+    }
+
+    /// Make an authenticated XRPC POST call *to the chat proxy*.
+    async fn xrpc_post_chat(&self, nsid: &str, body: &Value) -> Result<Value, String> {
+        let url = format!("{}/xrpc/{}", self.pds_url, nsid);
+
+        let resp = match &self.dpop_sk {
+            Some(sk) => {
+                let ath = oauth::dpop_ath(&self.access_token);
+                let dpop_proof = oauth::create_dpop_proof(sk, "POST", &url, Some(&ath))?;
+                self.http
+                    .post(&url)
+                    .header("Authorization", format!("DPoP {}", self.access_token))
+                    .header("DPoP", &dpop_proof)
+                    .header("atproto-proxy", "did:web:api.bsky.chat#bsky_chat")
+                    .header("Content-Type", "application/json")
+                    .json(body)
+                    .send()
+                    .await
+            }
+            None => {
+                self.http
+                    .post(&url)
+                    .header("Authorization", format!("Bearer {}", self.access_token))
+                    .header("atproto-proxy", "did:web:api.bsky.chat#bsky_chat")
+                    .header("Content-Type", "application/json")
+                    .json(body)
+                    .send()
+                    .await
+            }
+        }
+        .map_err(|e| format!("XRPC chat POST failed: {}", e))?;
+
+        let status = resp.status();
+        let text = resp.text().await.map_err(|e| format!("Read failed: {}", e))?;
+
+        if !status.is_success() {
+            return Err(format!("XRPC chat POST error ({}): {}", status.as_u16(), text));
+        }
+
+        serde_json::from_str(&text).map_err(|e| format!("JSON parse failed: {} — body: {}", e, text))
+    }
+
+    /// Fetch the home timeline.
+    pub async fn get_timeline(&self, limit: u32, cursor: Option<&str>) -> Result<Value, String> {
+        let limit_str = limit.to_string();
+        let mut params: Vec<(&str, &str)> = vec![("limit", &limit_str)];
+        if let Some(c) = cursor {
+            params.push(("cursor", c));
+        }
+        self.xrpc_call("app.bsky.feed.getTimeline", params).await
+    }
+
+    /// Search posts by query.
+    pub async fn search_posts(&self, query: &str, limit: u32) -> Result<Value, String> {
+        self.xrpc_call(
+            "app.bsky.feed.searchPosts",
+            vec![("q", query), ("limit", &limit.to_string())],
+        )
+        .await
+    }
+
+    /// Get a custom feed by feed URI.
+    pub async fn get_feed(&self, feed_uri: &str, limit: u32) -> Result<Value, String> {
+        self.xrpc_call(
+            "app.bsky.feed.getFeed",
+            vec![("feed", feed_uri), ("limit", &limit.to_string())],
+        )
+        .await
+    }
+
+    /// Get an author's posts.
+    pub async fn get_author_feed(&self, actor: &str, limit: u32) -> Result<Value, String> {
+        self.xrpc_call(
+            "app.bsky.feed.getAuthorFeed",
+            vec![("actor", actor), ("limit", &limit.to_string())],
+        )
+        .await
+    }
+
+    /// Get user preferences (includes saved feeds, muted words, etc).
+    pub async fn get_preferences(&self) -> Result<Value, String> {
+        self.xrpc_call("app.bsky.actor.getPreferences", vec![]).await
+    }
+
+    /// List Bluesky conversations (DMs).
+    pub async fn list_convos(&self, limit: u32, cursor: Option<&str>) -> Result<Value, String> {
+        let limit_str = limit.to_string();
+        let mut params: Vec<(&str, &str)> = vec![("limit", &limit_str)];
+        if let Some(c) = cursor {
+            params.push(("cursor", c));
+        }
+        self.xrpc_call_chat("chat.bsky.convo.listConvos", params).await
+    }
+
+    /// Get messages for a conversation.
+    pub async fn get_messages(&self, convo_id: &str, limit: u32, cursor: Option<&str>) -> Result<Value, String> {
+        let limit_str = limit.to_string();
+        let mut params: Vec<(&str, &str)> = vec![("convoId", convo_id), ("limit", &limit_str)];
+        if let Some(c) = cursor {
+            params.push(("cursor", c));
+        }
+        self.xrpc_call_chat("chat.bsky.convo.getMessages", params).await
+    }
+
+    /// Send a message to a conversation.
+    pub async fn send_message(&self, convo_id: &str, text: &str) -> Result<Value, String> {
+        let body = serde_json::json!({
+            "convoId": convo_id,
+            "message": {
+                "text": text
+            }
+        });
+        self.xrpc_post_chat("chat.bsky.convo.sendMessage", &body).await
+    }
+
+    /// Get the chat log (recent events/messages).
+    pub async fn get_log(&self, cursor: Option<&str>) -> Result<Value, String> {
+        let mut params: Vec<(&str, &str)> = vec![];
+        if let Some(c) = cursor {
+            params.push(("cursor", c));
+        }
+        self.xrpc_call_chat("chat.bsky.convo.getLog", params).await
+    }
+
+    /// Resolve a handle to a DID.
+    pub async fn resolve_handle(&self, handle: &str) -> Result<String, String> {
+        let params = vec![("handle", handle)];
+        let res = self.xrpc_call("com.atproto.identity.resolveHandle", params).await?;
+        res["did"].as_str().map(|s| s.to_string()).ok_or_else(|| "No did in resolveHandle response".into())
+    }
+
+    /// Get or create a 1-on-1 conversation by member DIDs.
+    pub async fn get_convo_for_members(&self, members: &[&str]) -> Result<Value, String> {
+        let body = serde_json::json!({ "members": members });
+        self.xrpc_post_chat("chat.bsky.convo.getConvoForMembers", &body).await
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Public (unauthorized) Bluesky API — no DPoP needed
+// Uses the public API gateway at public.api.bsky.app
+// ---------------------------------------------------------------------------
+pub struct BlueskyPublicApi;
+
+impl BlueskyPublicApi {
+    /// Fetch the Bluesky discover feed (what's trending on the network).
+    pub async fn get_discover_feed(limit: u32) -> Result<Value, String> {
+        Self::get_feed("at://did:plc:z72i7hdynmb6y22adngq24og/app.bsky.feed.generator/whale", limit).await
+    }
+
+    /// Fetch a custom feed by URI via the public API.
+    pub async fn get_feed(feed_uri: &str, limit: u32) -> Result<Value, String> {
+        let url = format!(
+            "{}/xrpc/app.bsky.feed.getFeed?feed={}&limit={}",
+            BSKY_PUBLIC_API,
+            urlencoding(feed_uri),
+            limit
+        );
+
+        let resp = reqwest::get(&url)
+            .await
+            .map_err(|e| format!("Public feed request failed: {}", e))?;
+
+        let status = resp.status();
+        let text = resp.text().await.map_err(|e| format!("Read failed: {}", e))?;
+
+        if !status.is_success() {
+            return Err(format!("Public feed error ({}): {}", status.as_u16(), text));
+        }
+
+        serde_json::from_str(&text).map_err(|e| format!("JSON parse failed: {} — body: {}", e, text))
+    }
+
+    /// Search posts on the network.
+    pub async fn search_posts(query: &str, limit: u32) -> Result<Value, String> {
+        let url = format!(
+            "{}/xrpc/app.bsky.feed.searchPosts?q={}&limit={}",
+            BSKY_PUBLIC_API,
+            urlencoding(query),
+            limit
+        );
+
+        let resp = reqwest::get(&url)
+            .await
+            .map_err(|e| format!("Search request failed: {}", e))?;
+
+        let status = resp.status();
+        let text = resp.text().await.map_err(|e| format!("Read failed: {}", e))?;
+
+        if !status.is_success() {
+            return Err(format!("Search error ({}): {}", status.as_u16(), text));
+        }
+
+        serde_json::from_str(&text).map_err(|e| format!("JSON parse failed: {} — body: {}", e, text))
+    }
+
+    /// Get timeline-like feed from the network (not user-specific, just public).
+    pub async fn get_timeline(limit: u32) -> Result<Value, String> {
+        // Use the what's hot feed as a public timeline alternative
+        Self::get_discover_feed(limit).await
+    }
+
+    /// Get feed generator info (display name, description, etc).
+    pub async fn get_feed_generator(feed_uri: &str) -> Result<Value, String> {
+        let url = format!(
+            "{}/xrpc/app.bsky.feed.getFeedGenerator?feed={}",
+            BSKY_PUBLIC_API,
+            urlencoding(feed_uri)
+        );
+        let resp = reqwest::get(&url).await.map_err(|e| format!("Feed generator request failed: {}", e))?;
+        let status = resp.status();
+        let text = resp.text().await.map_err(|e| format!("Read failed: {}", e))?;
+        if !status.is_success() {
+            return Err(format!("Feed generator error ({}): {}", status.as_u16(), text));
+        }
+        serde_json::from_str(&text).map_err(|e| format!("JSON parse failed: {} — body: {}", e, text))
+    }
+}
+
+/// Login with Bluesky app password (not OAuth). Returns (accessJwt, did, handle, refreshJwt).
+pub async fn create_session(
+    http: &reqwest::Client,
+    identifier: &str,
+    password: &str,
+    pds_url: &str,
+) -> Result<(String, String, String, String), String> {
+    let url = format!("{}/xrpc/com.atproto.server.createSession", pds_url);
+    let body = serde_json::json!({
+        "identifier": identifier,
+        "password": password,
+    });
+
+    let resp = http
+        .post(&url)
+        .header("Content-Type", "application/json")
+        .json(&body)
+        .send()
+        .await
+        .map_err(|e| format!("Bluesky session creation failed: {}", e))?;
+
+    let status = resp.status();
+    let text = resp.text().await.map_err(|e| format!("Read failed: {}", e))?;
+
+    if !status.is_success() {
+        return Err(format!("Bluesky login failed ({}): {}", status.as_u16(), text));
+    }
+
+    let json: Value = serde_json::from_str(&text)
+        .map_err(|e| format!("JSON parse failed: {} — body: {}", e, text))?;
+
+    let access_jwt = json["accessJwt"].as_str().ok_or("No accessJwt in session response")?;
+    let refresh_jwt = json["refreshJwt"].as_str().unwrap_or("").to_string();
+    let did = json["did"].as_str().ok_or("No DID in session response")?;
+    let handle = json["handle"].as_str().ok_or("No handle in session response")?;
+
+    Ok((access_jwt.to_string(), did.to_string(), handle.to_string(), refresh_jwt))
+}
+
+/// Fetch profile info using Bearer auth. Returns (followers, follows, posts).
+pub async fn get_profile(http: &reqwest::Client, did: &str, access_token: &str, pds_url: &str) -> Result<(u32, u32, u32, String), String> {
+    let url = format!("{}/xrpc/app.bsky.actor.getProfile?actor={}", pds_url, did);
+    let resp = http
+        .get(&url)
+        .header("Authorization", format!("Bearer {}", access_token))
+        .send()
+        .await
+        .map_err(|e| format!("Profile fetch failed: {}", e))?;
+    let status = resp.status();
+    let text = resp.text().await.map_err(|e| format!("Read failed: {}", e))?;
+    if !status.is_success() {
+        return Err(format!("Profile error ({}): {}", status.as_u16(), truncate(&text)));
+    }
+    let json: Value = serde_json::from_str(&text).map_err(|e| format!("JSON parse: {}", e))?;
+    let followers = json["followersCount"].as_u64().unwrap_or(0) as u32;
+    let follows = json["followsCount"].as_u64().unwrap_or(0) as u32;
+    let posts = json["postsCount"].as_u64().unwrap_or(0) as u32;
+    let display_name = json["displayName"].as_str().unwrap_or("").to_string();
+    Ok((followers, follows, posts, display_name))
+}
+
+/// Fetch follows list (paginated). Returns Vec<(did, handle, display_name)>.
+pub async fn get_follows(http: &reqwest::Client, did: &str, access_token: &str, pds_url: &str) -> Result<Vec<(String, String, String)>, String> {
+    let mut all: Vec<(String, String, String)> = Vec::new();
+    let mut cursor: Option<String> = None;
+    let mut page = 0u32;
+    loop {
+        page += 1;
+        let mut url = format!("{}/xrpc/app.bsky.graph.getFollows?actor={}&limit=100", pds_url, did);
+        if let Some(ref c) = cursor { url = format!("{}&cursor={}", url, urlencoding(c)); }
+        eprintln!("[get_follows] page {} URL: {}", page, url);
+        let resp = http.get(&url).header("Authorization", format!("Bearer {}", access_token)).send().await.map_err(|e| format!("Follows failed: {}", e))?;
+        let status = resp.status();
+        let text = resp.text().await.map_err(|e| format!("Read: {}", e))?;
+        if !status.is_success() { return Err(format!("Follows error (page {}, {}): {}", page, status.as_u16(), truncate(&text))); }
+        let json: Value = serde_json::from_str(&text).map_err(|e| format!("JSON parse (page {}): {}", page, e))?;
+        let raw_cursor = json["cursor"].clone();
+        let page_count = json["follows"].as_array().map_or(0, |a| a.len());
+        eprintln!("[get_follows] page {} returned {} follows, raw_cursor={:?}", page, page_count, raw_cursor);
+        if let Some(arr) = json["follows"].as_array() {
+            for f in arr {
+                let follow_did = f["did"].as_str().unwrap_or("").to_string();
+                let handle = f["handle"].as_str().unwrap_or("").to_string();
+                let display = f["displayName"].as_str().unwrap_or("").to_string();
+                all.push((follow_did, handle, display));
+            }
+        }
+        cursor = raw_cursor.as_str().map(|s| s.to_string())
+            .or_else(|| raw_cursor.as_i64().map(|n| n.to_string()));
+        eprintln!("[get_follows] page {} cursor parsed as: {:?}", page, cursor);
+        if cursor.is_none() { break; }
+    }
+    eprintln!("[get_follows] FINAL: {} total follows across {} pages", all.len(), page);
+    Ok(all)
+}
+
+/// Count follow records via com.atproto.repo.listRecords — the authoritative count
+/// from the user's repository. Returns Vec of followed DIDs.
+pub async fn count_follow_records(http: &reqwest::Client, repo: &str, pds_url: &str, access_token: &str) -> Result<Vec<String>, String> {
+    let mut all_dids: Vec<String> = Vec::new();
+    let mut cursor: Option<String> = None;
+    let mut page = 0u32;
+    loop {
+        page += 1;
+        let mut url = format!("{}/xrpc/com.atproto.repo.listRecords?repo={}&collection=app.bsky.graph.follow&limit=100", pds_url, urlencoding(repo));
+        if let Some(ref c) = cursor { url = format!("{}&cursor={}", url, urlencoding(c)); }
+        let resp = http.get(&url).header("Authorization", format!("Bearer {}", access_token)).send().await
+            .map_err(|e| format!("listRecords failed: {}", e))?;
+        let status = resp.status();
+        let text = resp.text().await.map_err(|e| format!("Read: {}", e))?;
+        if !status.is_success() { return Err(format!("listRecords error (page {}, {}): {}", page, status.as_u16(), truncate(&text))); }
+        let json: Value = serde_json::from_str(&text).map_err(|e| format!("JSON parse (page {}): {}", page, e))?;
+        let page_count = json["records"].as_array().map_or(0, |a| a.len());
+        eprintln!("[count_follow_records] page {} returned {} records", page, page_count);
+        if let Some(records) = json["records"].as_array() {
+            for rec in records {
+                if let Some(subject) = rec["value"]["subject"].as_str() {
+                    all_dids.push(subject.to_string());
+                }
+            }
+        }
+        cursor = json["cursor"].as_str().map(|s| s.to_string());
+        if cursor.is_none() { break; }
+    }
+    eprintln!("[count_follow_records] FINAL: {} total follow records across {} pages", all_dids.len(), page);
+    Ok(all_dids)
+}
+
+/// Fetch saved Bluesky feeds from user preferences. Returns Vec of feed AT-URIs.
+pub async fn get_saved_feeds(http: &reqwest::Client, pds_url: &str, access_token: &str) -> Result<Vec<String>, String> {
+    let url = format!("{}/xrpc/app.bsky.actor.getPreferences", pds_url);
+    let resp = http.get(&url).header("Authorization", format!("Bearer {}", access_token)).send().await
+        .map_err(|e| format!("Preferences fetch failed: {}", e))?;
+    let status = resp.status();
+    let text = resp.text().await.map_err(|e| format!("Read: {}", e))?;
+    if !status.is_success() { return Err(format!("Preferences error: {}", truncate(&text))); }
+    let json: Value = serde_json::from_str(&text).map_err(|e| format!("JSON: {}", e))?;
+
+    let mut feeds = Vec::new();
+    if let Some(arr) = json["preferences"].as_array() {
+        for pref in arr {
+            let t = pref["$type"].as_str().unwrap_or("");
+            if t.contains("savedFeedsPref") {
+                // V2 format: items array with type/value/id/pinned
+                if let Some(items) = pref["items"].as_array() {
+                    for item in items {
+                        if item["type"].as_str() == Some("feed") {
+                            if let Some(val) = item["value"].as_str() {
+                                feeds.push(val.to_string());
+                            }
+                        }
+                    }
+                }
+                // V1 format: pinned/saved string arrays
+                for key in &["pinned", "saved"] {
+                    if let Some(arr2) = pref[key].as_array() {
+                        for v in arr2 {
+                            if let Some(s) = v.as_str() {
+                                feeds.push(s.to_string());
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    feeds.sort();
+    feeds.dedup();
+    tracing::info!("Bluesky get_saved_feeds found {} saved feeds", feeds.len());
+    Ok(feeds)
+}
+
+/// Batch-resolve profiles by DID. Returns JSON profile objects.
+pub async fn get_profiles(http: &reqwest::Client, pds_url: &str, access_token: &str, dids: &[String]) -> Result<Vec<Value>, String> {
+    if dids.is_empty() { return Ok(Vec::new()); }
+    let params: Vec<String> = dids.iter().map(|d| format!("actors={}", urlencoding(d))).collect();
+    let url = format!("{}/xrpc/app.bsky.actor.getProfiles?{}", pds_url, params.join("&"));
+    let resp = http.get(&url).header("Authorization", format!("Bearer {}", access_token)).send().await
+        .map_err(|e| format!("getProfiles failed: {}", e))?;
+    let status = resp.status();
+    let text = resp.text().await.map_err(|e| format!("Read: {}", e))?;
+    if !status.is_success() { return Err(format!("getProfiles error ({}): {}", status.as_u16(), truncate(&text))); }
+    let json: Value = serde_json::from_str(&text).map_err(|e| format!("JSON: {}", e))?;
+    Ok(json["profiles"].as_array().cloned().unwrap_or_default())
+}
+
+/// Fetch followers list (paginated). Returns Vec<(did, handle, display_name, avatar)>.
+pub async fn get_followers(http: &reqwest::Client, did: &str, access_token: &str, pds_url: &str) -> Result<Vec<(String, String, String, Option<String>)>, String> {
+    let mut all: Vec<(String, String, String, Option<String>)> = Vec::new();
+    let mut cursor: Option<String> = None;
+    let mut page = 0u32;
+    loop {
+        page += 1;
+        let mut url = format!("{}/xrpc/app.bsky.graph.getFollowers?actor={}&limit=100", pds_url, did);
+        if let Some(ref c) = cursor { url = format!("{}&cursor={}", url, urlencoding(c)); }
+        let resp = http.get(&url).header("Authorization", format!("Bearer {}", access_token)).send().await.map_err(|e| format!("Followers failed: {}", e))?;
+        let status = resp.status();
+        let text = resp.text().await.map_err(|e| format!("Read: {}", e))?;
+        if !status.is_success() { return Err(format!("Followers error (page {}, {}): {}", page, status.as_u16(), truncate(&text))); }
+        let json: Value = serde_json::from_str(&text).map_err(|e| format!("JSON parse (page {}): {}", page, e))?;
+        let page_count = json["followers"].as_array().map_or(0, |a| a.len());
+        tracing::info!("Bluesky get_followers page {} returned {} followers", page, page_count);
+        if let Some(arr) = json["followers"].as_array() {
+            for f in arr {
+                let did = f["did"].as_str().unwrap_or("").to_string();
+                let handle = f["handle"].as_str().unwrap_or("").to_string();
+                let display = f["displayName"].as_str().unwrap_or("").to_string();
+                let avatar = f["avatar"].as_str().map(|s| s.to_string());
+                all.push((did, handle, display, avatar));
+            }
+        }
+        cursor = json["cursor"].as_str().map(|s| s.to_string())
+            .or_else(|| json["cursor"].as_i64().map(|n| n.to_string()));
+        if cursor.is_none() { break; }
+    }
+    tracing::info!("Bluesky get_followers: {} total followers across {} pages", all.len(), page);
+    Ok(all)
+}
+
+fn truncate(s: &str) -> String {
+    let end = s.len().min(300);
+    s[..end].to_string()
+}
+
+/// Like a Bluesky post. `post_uri` should be the AT-URI (e.g., at://did:plc:.../app.bsky.feed.post/...).
+/// Returns the rkey of the created like record.
+pub async fn like_post(
+    http: &reqwest::Client,
+    pds_url: &str,
+    access_token: &str,
+    did: &str,
+    post_uri: &str,
+    post_cid: &str,
+) -> Result<String, String> {
+    let url = format!("{}/xrpc/com.atproto.repo.createRecord", pds_url);
+    let body = serde_json::json!({
+        "repo": did,
+        "collection": "app.bsky.feed.like",
+        "record": {
+            "subject": {
+                "uri": post_uri,
+                "cid": post_cid,
+            },
+            "createdAt": chrono::Utc::now().to_rfc3339(),
+        }
+    });
+    let resp = http.post(&url)
+        .header("Authorization", format!("Bearer {}", access_token))
+        .json(&body)
+        .send().await
+        .map_err(|e| format!("Bluesky like failed: {}", e))?;
+    let status = resp.status();
+    if !status.is_success() {
+        let text = resp.text().await.unwrap_or_default();
+        return Err(format!("Like failed ({}): {}", status.as_u16(), &text[..text.len().min(200)]));
+    }
+    let json: serde_json::Value = resp.json().await
+        .map_err(|e| format!("Like response parse failed: {}", e))?;
+    let rkey = json["uri"].as_str()
+        .and_then(|uri| uri.rsplit('/').next())
+        .unwrap_or("")
+        .to_string();
+    Ok(rkey)
+}
+
+/// Delete a Bluesky like record by rkey.
+pub async fn delete_like(
+    http: &reqwest::Client,
+    pds_url: &str,
+    access_token: &str,
+    did: &str,
+    rkey: &str,
+) -> Result<(), String> {
+    let url = format!("{}/xrpc/com.atproto.repo.deleteRecord", pds_url);
+    let body = serde_json::json!({
+        "repo": did,
+        "collection": "app.bsky.feed.like",
+        "rkey": rkey,
+    });
+    let resp = http.post(&url)
+        .header("Authorization", format!("Bearer {}", access_token))
+        .json(&body)
+        .send().await
+        .map_err(|e| format!("Bluesky unlike failed: {}", e))?;
+    let status = resp.status();
+    if !status.is_success() {
+        let text = resp.text().await.unwrap_or_default();
+        return Err(format!("Unlike failed ({}): {}", status.as_u16(), &text[..text.len().min(200)]));
+    }
+    Ok(())
+}
+

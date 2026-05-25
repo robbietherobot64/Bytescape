@@ -30,7 +30,7 @@ tauri-browser/ (future Tauri wrapper)
 | `bytescape-server/` | Server crate (axum, Postgres, ActivityPub) |
 | `bytescape-web/` | Frontend React SPA |
 | `tauri-browser/` | Tauri desktop app (future Browser build) |
-| `escape-hatch/` | Planning documents |
+| `sprints/` | Planning documents |
 | `archive/` | Reference documentation (preserved for continuity) |
 
 ## Status

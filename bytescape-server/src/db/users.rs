@@ -19,6 +19,15 @@ pub struct UserRow {
     pub header_url: Option<String>,
     pub theme: String,
     pub custom_css: String,
+    pub location: Option<String>,
+    pub website: Option<String>,
+    pub pronouns: Option<String>,
+    pub relationship_status: Option<String>,
+    pub birthday: Option<chrono::NaiveDate>,
+    pub occupation: Option<String>,
+    pub interests: Vec<String>,
+    pub widget_layout: serde_json::Value,
+    pub widget_themes: serde_json::Value,
     pub created_at: chrono::DateTime<chrono::Utc>,
     pub updated_at: chrono::DateTime<chrono::Utc>,
 }
@@ -80,11 +89,34 @@ impl UserRow {
         bio: &str,
         theme: &str,
         custom_css: &str,
+        avatar_url: Option<&str>,
+        header_url: Option<&str>,
+        location: Option<&str>,
+        website: Option<&str>,
+        pronouns: Option<&str>,
+        relationship_status: Option<&str>,
+        birthday: Option<chrono::NaiveDate>,
+        occupation: Option<&str>,
+        interests: Option<&[String]>,
+        widget_layout: Option<&serde_json::Value>,
+        widget_themes: Option<&serde_json::Value>,
     ) -> Result<Self, sqlx::Error> {
         sqlx::query_as(
             r#"
             UPDATE users
-            SET display_name = $1, bio = $2, theme = $3, custom_css = $4, updated_at = NOW()
+            SET display_name = $1, bio = $2, theme = $3, custom_css = $4,
+                avatar_url = COALESCE($6, avatar_url),
+                header_url = COALESCE($7, header_url),
+                location = $8,
+                website = $9,
+                pronouns = $10,
+                relationship_status = $11,
+                birthday = $12,
+                occupation = $13,
+                interests = COALESCE($14, interests),
+                widget_layout = COALESCE($15, widget_layout),
+                widget_themes = COALESCE($16, widget_themes),
+                updated_at = NOW()
             WHERE id = $5
             RETURNING *
             "#,
@@ -94,6 +126,17 @@ impl UserRow {
         .bind(theme)
         .bind(custom_css)
         .bind(id)
+        .bind(avatar_url)
+        .bind(header_url)
+        .bind(location)
+        .bind(website)
+        .bind(pronouns)
+        .bind(relationship_status)
+        .bind(birthday)
+        .bind(occupation)
+        .bind(interests)
+        .bind(widget_layout)
+        .bind(widget_themes)
         .fetch_one(pool)
         .await
     }
@@ -133,6 +176,20 @@ impl UserRow {
         url: &str,
     ) -> Result<(), sqlx::Error> {
         sqlx::query("UPDATE users SET avatar_url = $1 WHERE id = $2")
+            .bind(url)
+            .bind(id)
+            .execute(pool)
+            .await?;
+        Ok(())
+    }
+
+    /// Set the header URL.
+    pub async fn set_header_url(
+        pool: &PgPool,
+        id: Uuid,
+        url: &str,
+    ) -> Result<(), sqlx::Error> {
+        sqlx::query("UPDATE users SET header_url = $1 WHERE id = $2")
             .bind(url)
             .bind(id)
             .execute(pool)

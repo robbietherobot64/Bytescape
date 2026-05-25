@@ -1,0 +1,71 @@
+import { useState } from 'react';
+
+export type TabName = 'Feed' | 'Forums' | 'Exchange' | 'Events' | 'Accounts' | 'Profile' | 'Chat';
+
+const TAB_ICONS: Record<TabName, string> = {
+  'Feed': '📰',
+  'Forums': '💬',
+  'Exchange': '🔁',
+  'Events': '📅',
+  'Accounts': '🔗',
+  'Profile': '👤',
+  'Chat': '💬',
+};
+
+const HAMBURGER_TABS: TabName[] = ['Events', 'Exchange', 'Forums', 'Profile', 'Accounts', 'Chat'];
+
+interface Props {
+  openTabs: TabName[];
+  activeTab: TabName;
+  onSelectTab: (tab: TabName) => void;
+  onCloseTab: (tab: TabName) => void;
+  onOpenTab: (tab: TabName) => void;
+  onLogout?: () => void;
+  onInterests?: () => void;
+  viewedProfile?: string | null;
+}
+
+export default function TabBar({ openTabs, activeTab, onSelectTab, onCloseTab, onOpenTab, onLogout, onInterests, viewedProfile }: Props) {
+  const [menuOpen, setMenuOpen] = useState(false);
+
+  const availableHamburgerTabs = HAMBURGER_TABS.filter(t => !openTabs.includes(t));
+
+  return (
+    <div className="tab-bar">
+      <button className="tab-bar-hamburger" onClick={() => setMenuOpen(!menuOpen)}>☰</button>
+
+      {openTabs.map(t => (
+        <button
+          key={t}
+          className={`tab ${activeTab === t ? 'active' : ''}`}
+          onClick={() => onSelectTab(t)}
+        >
+          <span className="tab-icon">{TAB_ICONS[t]}</span>
+          <span className="tab-label">{t === 'Profile' && viewedProfile ? `@${viewedProfile}` : t}</span>
+          {t !== 'Feed' && (
+            <span className="tab-close" onClick={e => { e.stopPropagation(); onCloseTab(t); }}>×</span>
+          )}
+        </button>
+      ))}
+
+      {menuOpen && (
+        <>
+          <div className="hamburger-overlay" onClick={() => setMenuOpen(false)} />
+          <div className="hamburger-dropdown">
+            {availableHamburgerTabs.map(t => (
+              <button
+                key={t}
+                className="sidebar-dropdown-item"
+                onClick={() => { onOpenTab(t); setMenuOpen(false); }}
+              >
+                {TAB_ICONS[t]} {t}
+              </button>
+            ))}
+            <div className="sidebar-dropdown-divider" />
+            <button className="sidebar-dropdown-item logout" onClick={() => { onLogout?.(); setMenuOpen(false); }}>🚪 Logout</button>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}

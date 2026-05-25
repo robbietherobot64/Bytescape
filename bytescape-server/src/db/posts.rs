@@ -24,6 +24,9 @@ pub struct PostRow {
     pub shares_count: i32,
     pub replies_count: i32,
     pub created_at: chrono::DateTime<chrono::Utc>,
+    pub start_time: Option<chrono::DateTime<chrono::Utc>>,
+    pub end_time: Option<chrono::DateTime<chrono::Utc>>,
+    pub location: Option<String>,
 }
 
 impl PostRow {

@@ -1,0 +1,16 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "instructions": ["AGENTS.md"],
+  "agent": {
+    "backend-executor": {
+      "mode": "subagent",
+      "model": "opencode/deepseek-v4-flash-free",
+      "description": "Executes backend Rust/axum sprint work for Bytescape."
+    },
+    "frontend-executor": {
+      "mode": "subagent",
+      "model": "opencode/deepseek-v4-flash-free",
+      "description": "Executes frontend TSX/React/CSS sprint work for Bytescape."
+    }
+  }
+}

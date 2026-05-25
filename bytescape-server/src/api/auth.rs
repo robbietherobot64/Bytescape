@@ -1,8 +1,9 @@
 //! REST API — Authentication routes.
-//! POST /api/auth/signup — Create account
-//! POST /api/auth/login  — Authenticate and receive JWT
+//! POST /api/auth/signup   — Create account with email + password (client-side key)
+//! POST /api/auth/login    — Authenticate and receive JWT
+//! POST /api/auth/google   — Sign in / sign up with Google OAuth
 
-use axum::{Json, Router, extract::State, routing::post};
+use axum::{Json, Router, extract::State, http::HeaderMap, routing::{post, delete}};
 use serde::{Deserialize, Serialize};
 use crate::{AppState, auth, error::AppError};
 
@@ -10,6 +11,8 @@ pub fn routes() -> Router<AppState> {
     Router::new()
         .route("/api/auth/signup", post(signup))
         .route("/api/auth/login", post(login))
+        .route("/api/auth/google", post(google_auth))
+        .route("/api/account", delete(delete_account))
 }
 
 #[derive(Deserialize)]
@@ -52,6 +55,7 @@ async fn signup(
     }
 
     let password_hash = auth::hash_password(&req.password)?;
+    tracing::error!("[AUTH DEBUG] Signup hash for {}: prefix={:?}, email={:?}", req.username, &password_hash[..20.min(password_hash.len())], req.email);
 
     let user = crate::db::users::UserRow::create(
         &state.db,
@@ -60,6 +64,7 @@ async fn signup(
         &password_hash,
         &req.public_key,
     ).await?;
+    tracing::error!("[AUTH DEBUG] User created: id={}, stored_hash_prefix={:?}", user.id, &user.password_hash[..20.min(user.password_hash.len())]);
 
     // Create AP actor for the user
     let domain = &state.config.domain;
@@ -99,11 +104,25 @@ async fn login(
     State(state): State<AppState>,
     Json(req): Json<LoginRequest>,
 ) -> Result<Json<LoginResponse>, AppError> {
-    let user = crate::db::users::UserRow::find_by_email(&state.db, &req.email)
-        .await?
-        .ok_or_else(|| AppError::Auth("Invalid email or password".into()))?;
+    tracing::error!("[AUTH DEBUG] Login attempt for email: {:?}", req.email);
+
+    let user = match crate::db::users::UserRow::find_by_email(&state.db, &req.email).await {
+        Ok(Some(u)) => {
+            tracing::error!("[AUTH DEBUG] User found: id={}, hash_prefix={:?}", u.id, &u.password_hash[..20.min(u.password_hash.len())]);
+            u
+        }
+        Ok(None) => {
+            tracing::error!("[AUTH DEBUG] User not found for email: {:?}", req.email);
+            return Err(AppError::Auth("Invalid email or password".into()));
+        }
+        Err(e) => {
+            tracing::error!("[AUTH DEBUG] DB error looking up email: {:?}", e);
+            return Err(AppError::Auth("Invalid email or password".into()));
+        }
+    };
 
     let valid = auth::verify_password(&req.password, &user.password_hash)?;
+    tracing::error!("[AUTH DEBUG] Password verify result: {}", valid);
     if !valid {
         return Err(AppError::Auth("Invalid email or password".into()));
     }
@@ -116,4 +135,117 @@ async fn login(
         username: user.username.clone(),
         actor_url: format!("https://{}/@{}", state.config.domain, user.username),
     }))
+}
+
+#[derive(Deserialize)]
+pub struct GoogleAuthRequest {
+    /// Google ID token from the client-side Google Sign-In flow
+    pub id_token: String,
+}
+
+#[derive(Serialize)]
+pub struct GoogleAuthResponse {
+    pub token: String,
+    pub user_id: String,
+    pub username: String,
+    pub actor_url: String,
+    pub is_new_user: bool,
+}
+
+/// POST /api/auth/google — Sign in or sign up with Google OAuth.
+///
+/// Verifies the Google ID token by calling Google's tokeninfo endpoint
+/// (simpler than JWKS parsing — Google certs change and we'd need to
+/// handle rotation). If the token is valid, logs in or creates account.
+async fn google_auth(
+    State(state): State<AppState>,
+    Json(req): Json<GoogleAuthRequest>,
+) -> Result<Json<GoogleAuthResponse>, AppError> {
+    if state.config.google_client_id.is_empty() {
+        return Err(AppError::Auth("Google sign-in is not configured on this server".into()));
+    }
+
+    // Verify the ID token with Google's tokeninfo endpoint
+    let verify_url = format!(
+        "https://oauth2.googleapis.com/tokeninfo?id_token={}",
+        req.id_token
+    );
+    let resp = reqwest::get(&verify_url).await
+        .map_err(|e| AppError::Internal(format!("Google token verification failed: {}", e)))?;
+
+    if !resp.status().is_success() {
+        return Err(AppError::Auth("Invalid Google token".into()));
+    }
+
+    let info: serde_json::Value = resp.json().await
+        .map_err(|e| AppError::Internal(format!("Failed to parse Google response: {}", e)))?;
+
+    // Verify the audience matches our client ID
+    let aud = info.get("aud").and_then(|v| v.as_str()).unwrap_or("");
+    if aud != state.config.google_client_id {
+        return Err(AppError::Auth("Google token audience mismatch".into()));
+    }
+
+    let email = info.get("email")
+        .and_then(|v| v.as_str())
+        .ok_or_else(|| AppError::Auth("Google token missing email".into()))?;
+
+    let base_username = email.split('@').next()
+        .unwrap_or("user").to_lowercase()
+        .chars().filter(|c| c.is_alphanumeric() || *c == '_' || *c == '-').collect::<String>();
+    let username = if base_username.len() < 2 { "user".to_string() } else { base_username };
+
+    // Check if user already exists
+    if let Some(user) = crate::db::users::UserRow::find_by_email(&state.db, email).await? {
+        let token = auth::create_token(user.id, &user.username, &state.config.jwt_secret)?;
+        return Ok(Json(GoogleAuthResponse {
+            token, user_id: user.id.to_string(), username: user.username.clone(),
+            actor_url: format!("https://{}/@{}", state.config.domain, user.username),
+            is_new_user: false,
+        }));
+    }
+
+    // New user — generate keypair server-side for now (client-side key gen is future)
+    let sk = crate::activitypub::ed25519::generate_secret();
+    let pk = crate::activitypub::ed25519::secret_to_public(&sk);
+    let public_key_hex = hex::encode(pk.to_bytes());
+    let random_password = uuid::Uuid::new_v4().to_string();
+    let password_hash = auth::hash_password(&random_password)?;
+
+    let user = crate::db::users::UserRow::create(&state.db, &username, email, &password_hash, &public_key_hex).await?;
+    crate::db::actors::ActorRow::create(&state.db, user.id, &username, &state.config.domain, &public_key_hex).await?;
+
+    let token = auth::create_token(user.id, &user.username, &state.config.jwt_secret)?;
+    Ok(Json(GoogleAuthResponse {
+        token, user_id: user.id.to_string(), username: user.username.clone(),
+        actor_url: format!("https://{}/@{}", state.config.domain, user.username),
+        is_new_user: true,
+    }))
+}
+
+async fn delete_account(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+) -> Result<Json<serde_json::Value>, AppError> {
+    let auth = headers
+        .get("Authorization")
+        .and_then(|v| v.to_str().ok())
+        .and_then(|v| v.strip_prefix("Bearer "))
+        .ok_or_else(|| AppError::Auth("Missing or invalid Authorization header".into()))?;
+    let claims = crate::auth::validate_token(auth, &state.config.jwt_secret)?;
+    let user_id = uuid::Uuid::parse_str(&claims.sub)
+        .map_err(|_| AppError::Auth("Invalid user ID in token".into()))?;
+
+    // All child tables have ON DELETE CASCADE, so this single delete cleans up everything
+    let result = sqlx::query("DELETE FROM users WHERE id = $1")
+        .bind(user_id)
+        .execute(&state.db)
+        .await
+        .map_err(|e| AppError::Internal(format!("Failed to delete account: {}", e)))?;
+
+    if result.rows_affected() == 0 {
+        return Err(AppError::NotFound("User not found".into()));
+    }
+
+    Ok(Json(serde_json::json!({ "ok": true, "message": "Account deleted" })))
 }

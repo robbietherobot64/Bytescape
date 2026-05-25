@@ -72,4 +72,51 @@ impl FollowRow {
             .await?;
         Ok(())
     }
+
+    pub async fn find_by_follower_and_actor(
+        pool: &PgPool,
+        follower_id: Uuid,
+        followed_actor: &str,
+    ) -> Result<Option<Self>, sqlx::Error> {
+        sqlx::query_as(
+            "SELECT * FROM follows WHERE follower_id = $1 AND followed_actor = $2",
+        )
+        .bind(follower_id)
+        .bind(followed_actor)
+        .fetch_optional(pool)
+        .await
+    }
+
+    pub async fn delete_by_actor(
+        pool: &PgPool,
+        follower_id: Uuid,
+        followed_actor: &str,
+    ) -> Result<bool, sqlx::Error> {
+        let r = sqlx::query(
+            "DELETE FROM follows WHERE follower_id = $1 AND followed_actor = $2",
+        )
+        .bind(follower_id)
+        .bind(followed_actor)
+        .execute(pool)
+        .await?;
+        Ok(r.rows_affected() > 0)
+    }
+
+    pub async fn find_followed_actors(
+        pool: &PgPool,
+        follower_id: Uuid,
+        actor_urls: &[String],
+    ) -> Result<Vec<String>, sqlx::Error> {
+        if actor_urls.is_empty() {
+            return Ok(Vec::new());
+        }
+        let rows: Vec<(String,)> = sqlx::query_as(
+            "SELECT followed_actor FROM follows WHERE follower_id = $1 AND followed_actor = ANY($2)",
+        )
+        .bind(follower_id)
+        .bind(actor_urls)
+        .fetch_all(pool)
+        .await?;
+        Ok(rows.into_iter().map(|r| r.0).collect())
+    }
 }

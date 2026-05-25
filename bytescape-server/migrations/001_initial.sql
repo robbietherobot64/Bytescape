@@ -42,6 +42,24 @@ CREATE TABLE IF NOT EXISTS ap_actors (
 );
 
 -- =============================================================================
+-- Import sessions (tracks migration progress)
+-- =============================================================================
+CREATE TABLE IF NOT EXISTS import_sessions (
+    id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id         UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    source          TEXT NOT NULL,
+    status          TEXT NOT NULL DEFAULT 'pending',
+    total_posts     INTEGER NOT NULL DEFAULT 0,
+    imported_posts  INTEGER NOT NULL DEFAULT 0,
+    total_media     INTEGER NOT NULL DEFAULT 0,
+    imported_media  INTEGER NOT NULL DEFAULT 0,
+    error_message   TEXT,
+    started_at      TIMESTAMPTZ,
+    completed_at    TIMESTAMPTZ,
+    created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- =============================================================================
 -- Posts (unified — both imported and native)
 -- =============================================================================
 CREATE TABLE IF NOT EXISTS posts (

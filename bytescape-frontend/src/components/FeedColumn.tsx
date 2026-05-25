@@ -1,0 +1,222 @@
+import { useState } from 'react';
+import PostCard from './PostCard';
+import { INTEREST_CATEGORIES, getTotalInterestCount } from '../utils/interests';
+import type { FeedPost } from '../utils/api';
+
+interface Props {
+  posts: FeedPost[];
+  loading: boolean;
+  error: string;
+  feedMode: 'aggregated' | 'discover' | 'interests' | 'combined';
+  viewMode?: 'feed' | 'interests';
+  hasLinkedAccounts?: boolean;
+  onRetry: () => void;
+  onInterestsSelected?: (ids: string[]) => Promise<void>;
+  onOpenInterests?: () => void;
+}
+
+export function loadSavedInterests(): string[] {
+  try {
+    const raw = localStorage.getItem('bytescape_interests');
+    return raw ? JSON.parse(raw) : [];
+  } catch { return []; }
+}
+
+export function hasConfiguredInterests(): boolean {
+  return localStorage.getItem('bytescape_interests_configured') === 'true';
+}
+
+export function saveInterests(ids: string[]) {
+  localStorage.setItem('bytescape_interests', JSON.stringify(ids));
+  localStorage.setItem('bytescape_interests_configured', 'true');
+}
+
+export default function FeedColumn({ posts, loading, error, feedMode, viewMode, hasLinkedAccounts, onRetry, onInterestsSelected, onOpenInterests }: Props) {
+  const [configured] = useState(hasConfiguredInterests);
+  const [savedIds, setSavedIds] = useState<string[]>(loadSavedInterests);
+  const [expandedCat, setExpandedCat] = useState<string | null>(INTEREST_CATEGORIES[0]?.id || null);
+  const [draftIds, setDraftIds] = useState<string[]>(savedIds);
+  const [bootstrapping, setBootstrapping] = useState(false);
+
+  // Show picker only if:
+  // - User explicitly opened it (gear icon), OR
+  // - User has no interests AND no linked accounts AND no posts loaded yet
+  // Posts always take priority over the picker (prevents flash for returning users)
+  const showInterestsPicker = viewMode === 'interests' || (!configured && !hasLinkedAccounts && posts.length === 0);
+
+  if (bootstrapping) {
+    return (
+      <div className="feed-column">
+        <div className="feed-column-header"><h1>FEED</h1><p>Setting up your feed...</p></div>
+        <div className="feed-column-scroll">
+          <div className="empty-feed">
+            <h2>SETTING UP YOUR FEED</h2>
+            <p>Subscribing to hashtags and feeds for your selected interests...</p>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (loading) {
+    return (
+      <div className="feed-column">
+        <div className="feed-column-header"><h1>FEED</h1><p>Loading...</p></div>
+        <div className="feed-column-scroll">
+          <div className="empty-feed"><h2>LOADING...</h2><p>Fetching content from your connected sources.</p></div>
+        </div>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="feed-column">
+        <div className="feed-column-header"><h1>FEED</h1><p>Connection error</p></div>
+        <div className="feed-column-scroll">
+          <div className="empty-feed">
+            <h2>CONNECTION ERROR</h2><p>{error}</p>
+            <button className="btn" onClick={onRetry} style={{ marginTop: 12 }}>{'>'} RETRY</button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // Interest picker (initial onboarding or explicit edit mode)
+  if (showInterestsPicker) {
+    const editing = configured;
+    return (
+      <div className="feed-column">
+        <div className="feed-column-header">
+          <h1>{editing ? 'EDIT INTERESTS' : 'WELCOME'}</h1>
+          <p>{editing ? 'Modify your interests to change your feed.' : 'Pick some interests to populate your feed. You can change these anytime.'}</p>
+        </div>
+        <div className="feed-column-scroll">
+          <div className="inline-interest-picker">
+            {INTEREST_CATEGORIES.map(cat => (
+              <div key={cat.id} className="onboarding-cat">
+                <div
+                  className={`onboarding-cat-header ${expandedCat === cat.id ? 'expanded' : ''}`}
+                  onClick={() => setExpandedCat(expandedCat === cat.id ? null : cat.id)}
+                >
+                  <span className="onboarding-cat-label">{cat.label}</span>
+                  <span className="onboarding-cat-count">
+                    {draftIds.filter(id => cat.interests.some(i => i.id === id)).length}/{cat.interests.length}
+                  </span>
+                  <span className={`onboarding-cat-arrow ${expandedCat === cat.id ? 'expanded' : ''}`}>▶</span>
+                </div>
+                {expandedCat === cat.id && (
+                  <div className="onboarding-cat-interests">
+                    {cat.interests.map(interest => {
+                      const sel = draftIds.includes(interest.id);
+                      return (
+                        <span
+                          key={interest.id}
+                          className={`chip ${sel ? 'selected' : ''}`}
+                          onClick={() => setDraftIds(prev =>
+                            sel ? prev.filter(id => id !== interest.id) : [...prev, interest.id]
+                          )}
+                        >
+                          {interest.emoji} {interest.label}
+                        </span>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+          <div className="onboarding-footer">
+            <span style={{ color: 'var(--text-muted)', fontSize: 12 }}>
+              {draftIds.length} of {getTotalInterestCount()} selected
+            </span>
+            <button
+              className="btn"
+              disabled={bootstrapping}
+              onClick={async () => {
+                if (!onInterestsSelected) return;
+                setBootstrapping(true);
+                saveInterests(draftIds);
+                setSavedIds(draftIds);
+                try {
+                  await onInterestsSelected(draftIds);
+                  setBootstrapping(false);
+                } catch {
+                  setBootstrapping(false);
+                }
+              }}
+              style={{ marginLeft: 16 }}
+            >
+              {draftIds.length > 0 ? `> FOLLOW ${draftIds.length} INTERESTS` : '> SAVE'}
+            </button>
+            {editing && (
+              <button
+                className="btn"
+                onClick={() => { onOpenInterests?.(); setDraftIds([...savedIds]); }}
+                style={{ marginLeft: 8 }}
+              >
+                CANCEL
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // Has interests but no posts yet
+  if (posts.length === 0) {
+    const emptyMsg = feedMode === 'combined'
+      ? 'Connect more accounts or add interests to populate your feed.'
+      : 'Content matching your interests will appear here once we connect to sources.';
+    return (
+      <div className="feed-column">
+        <div className="feed-column-header">
+          <div className="feed-header-row">
+            <div>
+              <h1>FEED</h1>
+              <p>Your unified timeline</p>
+            </div>
+            <button className="feed-gear-btn" onClick={onOpenInterests} title="Edit Interests">⚙</button>
+          </div>
+        </div>
+        <div className="feed-column-scroll">
+          <div className="empty-feed">
+            <h2>NO CONTENT YET</h2>
+            <p>{emptyMsg}</p>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  const headerText = feedMode === 'discover'
+    ? 'Discover — trending across the network'
+    : feedMode === 'interests'
+    ? 'Your interest feed'
+    : feedMode === 'combined'
+    ? 'Your unified feed'
+    : 'Your unified timeline';
+
+  return (
+    <div className="feed-column">
+      <div className="feed-column-header">
+        <div className="feed-header-row">
+          <div>
+            <h1>FEED</h1>
+            <p>{headerText}</p>
+          </div>
+          <button className="feed-gear-btn" onClick={onOpenInterests} title="Edit Interests">⚙</button>
+        </div>
+      </div>
+      <div className="feed-column-scroll">
+        <div className="post-list">
+          {posts.map(post => (
+            <PostCard key={post.id} post={post} />
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
