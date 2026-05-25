@@ -1,0 +1,532 @@
+//! API — Post composer routes.
+//!
+//! POST /api/posts/create    — Create a new post with optional cross-posting
+//! POST /api/media/upload    — Upload media file (image or video)
+
+use axum::{
+    extract::{Multipart, State},
+    http::HeaderMap,
+    routing::post,
+    Json, Router,
+};
+use serde::{Deserialize, Serialize};
+use uuid::Uuid;
+
+use crate::db;
+use crate::error::AppError;
+use crate::{auth, oauth, AppState};
+
+pub fn routes() -> Router<AppState> {
+    Router::new()
+        .route("/api/posts/create", post(create_post_handler))
+        .route("/api/media/upload", post(media_upload_handler))
+}
+
+fn extract_user_id(headers: &HeaderMap, secret: &str) -> Result<Uuid, AppError> {
+    let auth = headers
+        .get("Authorization")
+        .and_then(|v| v.to_str().ok())
+        .and_then(|v| v.strip_prefix("Bearer "))
+        .ok_or_else(|| AppError::Auth("Missing or invalid Authorization header".into()))?;
+
+    let claims = auth::validate_token(auth, secret)?;
+    Uuid::parse_str(&claims.sub).map_err(|_| AppError::Auth("Invalid user ID in token".into()))
+}
+
+// ---------------------------------------------------------------------------
+// POST /api/posts/create
+// ---------------------------------------------------------------------------
+
+#[derive(Deserialize)]
+struct CreatePostRequest {
+    content: String,
+    visibility: String,
+    platforms: Vec<String>,
+    media_urls: Vec<String>,
+    link_url: Option<String>,
+}
+
+#[derive(Serialize)]
+struct CreatePostResponse {
+    ok: bool,
+    post: PostResult,
+    cross_posts: Vec<CrossPostResult>,
+    errors: Vec<String>,
+}
+
+#[derive(Serialize)]
+struct PostResult {
+    id: String,
+    url: Option<String>,
+    content: String,
+    visibility: String,
+    created_at: String,
+}
+
+#[derive(Serialize)]
+struct CrossPostResult {
+    platform: String,
+    ok: bool,
+    url: Option<String>,
+    error: Option<String>,
+}
+
+async fn create_post_handler(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Json(req): Json<CreatePostRequest>,
+) -> Result<Json<CreatePostResponse>, AppError> {
+    let user_id = extract_user_id(&headers, &state.config.jwt_secret)?;
+
+    // Validate content length (max 300 chars — Bluesky's limit)
+    if req.content.len() > 300 {
+        return Err(AppError::BadRequest(
+            "Content exceeds 300 character limit".into(),
+        ));
+    }
+
+    if req.content.trim().is_empty() {
+        return Err(AppError::BadRequest("Content cannot be empty".into()));
+    }
+
+    // Validate visibility
+    let visibility = match req.visibility.as_str() {
+        "public" | "followers" | "friends" => req.visibility.clone(),
+        _ => return Err(AppError::BadRequest("Invalid visibility. Must be: public, followers, or friends".into())),
+    };
+
+    let http = reqwest::Client::new();
+
+    // Get user info for the author display
+    let user = db::users::UserRow::find_by_id(&state.db, user_id)
+        .await?
+        .ok_or_else(|| AppError::NotFound("User not found".into()))?;
+
+    // Build content JSON
+    let content_json = serde_json::json!({
+        "text": req.content,
+        "mentions": [],
+        "hashtags": [],
+        "links": [],
+        "media_urls": req.media_urls,
+    });
+
+    // Store post in Bytescape DB
+    let post = db::posts::PostRow::create(
+        &state.db,
+        user_id,
+        "bytescape",
+        None,
+        None,
+        &content_json,
+        "short",
+        None,
+        None,
+        chrono::Utc::now(),
+        false,
+        None,
+        &visibility,
+    )
+    .await?;
+
+    // Get linked accounts for cross-posting
+    let accounts = db::accounts::LinkedAccountRow::find_by_user(&state.db, user_id)
+        .await
+        .map_err(|e| AppError::Database(e))?;
+
+    // Cross-post results
+    let mut cross_posts: Vec<CrossPostResult> = Vec::new();
+    let mut errors: Vec<String> = Vec::new();
+
+    // Cross-post to Bluesky
+    if req.platforms.iter().any(|p| p == "bluesky") {
+        if let Some(acct) = accounts.iter().find(|a| a.provider == "bluesky") {
+            let pds = acct.metadata["instance"]
+                .as_str()
+                .unwrap_or("https://bsky.social");
+            let did = acct.metadata["did"]
+                .as_str()
+                .unwrap_or(&acct.external_id);
+
+            match oauth::bluesky::create_post(
+                &http,
+                pds,
+                &acct.access_token,
+                did,
+                &req.content,
+                &req.media_urls,
+                req.link_url.as_deref(),
+            )
+            .await
+            {
+                Ok(uri) => {
+                    cross_posts.push(CrossPostResult {
+                        platform: "bluesky".into(),
+                        ok: true,
+                        url: Some(uri),
+                        error: None,
+                    });
+                }
+                Err(e) => {
+                    let err_msg = format!("Bluesky cross-post failed: {}", e);
+                    errors.push(err_msg.clone());
+                    cross_posts.push(CrossPostResult {
+                        platform: "bluesky".into(),
+                        ok: false,
+                        url: None,
+                        error: Some(e),
+                    });
+                }
+            }
+        } else {
+            errors.push("No Bluesky account linked".into());
+            cross_posts.push(CrossPostResult {
+                platform: "bluesky".into(),
+                ok: false,
+                url: None,
+                error: Some("No Bluesky account linked".into()),
+            });
+        }
+    }
+
+    // Cross-post to Mastodon
+    if req.platforms.iter().any(|p| p == "mastodon") {
+        if let Some(acct) = accounts.iter().find(|a| a.provider == "mastodon") {
+            let instance = acct.metadata["instance"]
+                .as_str()
+                .unwrap_or("mastodon.social");
+
+            let client = oauth::mastodon::MastodonApiClient::new(&acct.access_token, instance);
+
+            // Upload media to Mastodon first if there are media URLs
+            let mut media_ids: Vec<String> = Vec::new();
+            for media_url in &req.media_urls {
+                match http.get(media_url).send().await {
+                    Ok(resp) => {
+                        let mime = resp
+                            .headers()
+                            .get("content-type")
+                            .and_then(|v| v.to_str().ok())
+                            .unwrap_or("image/jpeg")
+                            .to_string();
+                        match resp.bytes().await {
+                            Ok(bytes) => {
+                                match client.upload_media(bytes.to_vec(), &mime, None).await {
+                                    Ok(mid) => media_ids.push(mid),
+                                    Err(e) => {
+                                        errors.push(format!("Mastodon media upload failed: {}", e));
+                                    }
+                                }
+                            }
+                            Err(e) => {
+                                errors.push(format!("Failed to read media: {}", e));
+                            }
+                        }
+                    }
+                    Err(e) => {
+                        errors.push(format!("Failed to download media: {}", e));
+                    }
+                }
+            }
+
+            // Map visibility
+            let mastodon_visibility = match visibility.as_str() {
+                "public" => "public",
+                "followers" | "friends" => "private",
+                _ => "public",
+            };
+
+            match client.post_status(&req.content, media_ids, mastodon_visibility).await {
+                Ok(status_url) => {
+                    cross_posts.push(CrossPostResult {
+                        platform: "mastodon".into(),
+                        ok: true,
+                        url: Some(status_url),
+                        error: None,
+                    });
+                }
+                Err(e) => {
+                    let err_msg = format!("Mastodon cross-post failed: {}", e);
+                    errors.push(err_msg.clone());
+                    cross_posts.push(CrossPostResult {
+                        platform: "mastodon".into(),
+                        ok: false,
+                        url: None,
+                        error: Some(e),
+                    });
+                }
+            }
+        } else {
+            errors.push("No Mastodon account linked".into());
+            cross_posts.push(CrossPostResult {
+                platform: "mastodon".into(),
+                ok: false,
+                url: None,
+                error: Some("No Mastodon account linked".into()),
+            });
+        }
+    }
+
+    let post_url = Some(format!("/@{}/{}", user.username, post.id));
+
+    Ok(Json(CreatePostResponse {
+        ok: true,
+        post: PostResult {
+            id: post.id.to_string(),
+            url: post_url,
+            content: req.content,
+            visibility,
+            created_at: post.created_at.to_rfc3339(),
+        },
+        cross_posts,
+        errors,
+    }))
+}
+
+// ---------------------------------------------------------------------------
+// POST /api/media/upload
+// ---------------------------------------------------------------------------
+
+#[derive(Serialize)]
+struct MediaUploadResponse {
+    url: String,
+    mime_type: String,
+    width: Option<i32>,
+    height: Option<i32>,
+}
+
+async fn media_upload_handler(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    mut multipart: Multipart,
+) -> Result<Json<MediaUploadResponse>, AppError> {
+    let user_id = extract_user_id(&headers, &state.config.jwt_secret)?;
+
+    let mut file_bytes: Vec<u8> = Vec::new();
+    let mut filename: Option<String> = None;
+    let mut content_type: Option<String> = None;
+
+    while let Some(field) = multipart
+        .next_field()
+        .await
+        .map_err(|e| AppError::BadRequest(format!("Multipart error: {}", e)))?
+    {
+        let name = field.name().unwrap_or("").to_string();
+        if name == "file" {
+            filename = field.file_name().map(|s| s.to_string());
+            content_type = field.content_type().map(|s| s.to_string());
+            file_bytes = field
+                .bytes()
+                .await
+                .map_err(|e| AppError::BadRequest(format!("Read error: {}", e)))?
+                .to_vec();
+            break;
+        }
+    }
+
+    if file_bytes.is_empty() {
+        return Err(AppError::BadRequest("No file provided".into()));
+    }
+
+    let detected_mime = content_type
+        .as_deref()
+        .or_else(|| {
+            filename
+                .as_deref()
+                .and_then(|f| mime_guess::from_path(f).first_raw())
+        })
+        .unwrap_or("application/octet-stream")
+        .to_string();
+
+    // Determine if image or video + size limits
+    let is_video = detected_mime.starts_with("video/");
+    let max_bytes = if is_video {
+        100 * 1024 * 1024 // 100MB for video
+    } else {
+        10 * 1024 * 1024 // 10MB for images
+    };
+
+    if file_bytes.len() > max_bytes {
+        return Err(AppError::BadRequest(format!(
+            "File too large: {} bytes (max {} for {})",
+            file_bytes.len(),
+            max_bytes,
+            if is_video { "video" } else { "images" },
+        )));
+    }
+
+    // Validate content type
+    let valid_types = [
+        "image/jpeg",
+        "image/png",
+        "image/gif",
+        "image/webp",
+        "video/mp4",
+        "video/webm",
+        "video/quicktime",
+        "video/x-matroska",
+        "video/ogg",
+    ];
+
+    if !valid_types.contains(&detected_mime.as_str()) {
+        return Err(AppError::BadRequest(format!(
+            "Invalid content type: {}. Allowed: jpeg, png, gif, webp, mp4, webm, mov, mkv, ogg",
+            detected_mime
+        )));
+    }
+
+    let ext = if is_video {
+        detected_mime
+            .strip_prefix("video/")
+            .and_then(|s| match s {
+                "mp4" => Some("mp4"),
+                "webm" => Some("webm"),
+                "quicktime" => Some("mov"),
+                "x-matroska" => Some("mkv"),
+                "ogg" => Some("ogg"),
+                _ => Some("mp4"),
+            })
+            .unwrap_or("mp4")
+            .to_string()
+    } else {
+        detected_mime
+            .strip_prefix("image/")
+            .unwrap_or("jpg")
+            .replace("jpeg", "jpg")
+    };
+
+    let object_key = format!(
+        "media/{}/{}.{}",
+        state.config.domain,
+        Uuid::new_v4(),
+        ext
+    );
+
+    let url = if state.config.s3_bucket.is_empty() {
+        let file_path = format!("./uploads/{}", object_key);
+        if let Some(parent) = std::path::Path::new(&file_path).parent() {
+            std::fs::create_dir_all(parent).ok();
+        }
+        std::fs::write(&file_path, &file_bytes)
+            .map_err(|e| AppError::Internal(format!("Failed to save file: {}", e)))?;
+        if state.config.s3_public_base_url.is_empty() {
+            format!("/uploads/{}", object_key)
+        } else {
+            format!("{}/{}", state.config.s3_public_base_url, object_key)
+        }
+    } else {
+        let credentials = aws_sdk_s3::config::Credentials::new(
+            &state.config.s3_access_key,
+            &state.config.s3_secret_key,
+            None,
+            None,
+            "static",
+        );
+        let s3_config = aws_sdk_s3::Config::builder()
+            .endpoint_url(&state.config.s3_endpoint)
+            .region(aws_sdk_s3::config::Region::new("us-east-1"))
+            .credentials_provider(credentials)
+            .force_path_style(true)
+            .build();
+        let client = aws_sdk_s3::Client::from_conf(s3_config);
+
+        let body = aws_sdk_s3::primitives::ByteStream::from(file_bytes.clone());
+        client
+            .put_object()
+            .bucket(&state.config.s3_bucket)
+            .key(&object_key)
+            .body(body)
+            .content_type(&detected_mime)
+            .send()
+            .await
+            .map_err(|e| AppError::Internal(format!("S3 upload failed: {}", e)))?;
+
+        let base = if state.config.s3_public_base_url.is_empty() {
+            state.config.s3_endpoint.trim_end_matches('/').to_string()
+        } else {
+            state.config.s3_public_base_url.trim_end_matches('/').to_string()
+        };
+        format!("{}/{}/{}", base, state.config.s3_bucket, object_key)
+    };
+
+    // Detect dimensions for images
+    let (width, height) = if !is_video {
+        detect_image_dimensions(&file_bytes, &detected_mime)
+    } else {
+        (None, None)
+    };
+
+    // Store media metadata in DB linked to user
+    let _ = db::media::MediaRow::create_for_user(
+        &state.db,
+        user_id,
+        &url,
+        None,
+        &detected_mime,
+        width,
+        height,
+        None,
+        Some(file_bytes.len() as i64),
+    )
+    .await;
+
+    Ok(Json(MediaUploadResponse {
+        url,
+        mime_type: detected_mime,
+        width,
+        height,
+    }))
+}
+
+/// Rudimentary image dimension detection from file bytes.
+fn detect_image_dimensions(data: &[u8], mime: &str) -> (Option<i32>, Option<i32>) {
+    match mime {
+        "image/png" => {
+            if data.len() >= 24 {
+                let w = u32::from_be_bytes([data[16], data[17], data[18], data[19]]);
+                let h = u32::from_be_bytes([data[20], data[21], data[22], data[23]]);
+                (Some(w as i32), Some(h as i32))
+            } else {
+                (None, None)
+            }
+        }
+        "image/jpeg" => {
+            // Skip JPEG markers to find SOF segment
+            let mut i = 2;
+            while i + 9 < data.len() {
+                if data[i] == 0xFF {
+                    let marker = data[i + 1];
+                    if marker == 0xC0 || marker == 0xC1 || marker == 0xC2 {
+                        let h = u16::from_be_bytes([data[i + 5], data[i + 6]]);
+                        let w = u16::from_be_bytes([data[i + 7], data[i + 8]]);
+                        return (Some(w as i32), Some(h as i32));
+                    }
+                    let seg_len = u16::from_be_bytes([data[i + 2], data[i + 3]]);
+                    i += seg_len as usize + 2;
+                } else {
+                    i += 1;
+                }
+            }
+            (None, None)
+        }
+        "image/gif" => {
+            if data.len() >= 10 {
+                let w = u16::from_le_bytes([data[6], data[7]]);
+                let h = u16::from_le_bytes([data[8], data[9]]);
+                (Some(w as i32), Some(h as i32))
+            } else {
+                (None, None)
+            }
+        }
+        "image/webp" => {
+            if data.len() >= 32 {
+                let w = u32::from_le_bytes([data[24], data[25], data[26], data[27]]) & 0x3FFF;
+                let h = u32::from_le_bytes([data[28], data[29], data[30], data[31]]) & 0x3FFF;
+                (Some(w as i32), Some(h as i32))
+            } else {
+                (None, None)
+            }
+        }
+        _ => (None, None),
+    }
+}

@@ -1,16 +1,17 @@
+import { useCallback } from 'react';
+import { Responsive as ResponsiveGridLayout, WidthProvider } from 'react-grid-layout/legacy';
+import type { Layout } from 'react-grid-layout/legacy';
 import type { ProfileData, Widget, WidgetTheme } from '../../utils/api';
-import WidgetBanner from './widgets/WidgetBanner';
-import WidgetAvatarName from './widgets/WidgetAvatarName';
-import WidgetAbout from './widgets/WidgetAbout';
-import WidgetStats from './widgets/WidgetStats';
-import WidgetPosts from './widgets/WidgetPosts';
+import WidgetProfileHeader from './widgets/WidgetProfileHeader';
+import WidgetNavigation from './widgets/WidgetNavigation';
 import WidgetFriends from './widgets/WidgetFriends';
 import WidgetFollowing from './widgets/WidgetFollowing';
-import WidgetWall from './widgets/WidgetWall';
 import WidgetMusicPlayer from './widgets/WidgetMusicPlayer';
 import WidgetPhotoGallery from './widgets/WidgetPhotoGallery';
 import WidgetCustomLinks from './widgets/WidgetCustomLinks';
 import WidgetStatus from './widgets/WidgetStatus';
+
+const GridLayout = WidthProvider(ResponsiveGridLayout);
 
 interface Props {
   widgets: Widget[];
@@ -24,6 +25,7 @@ interface Props {
   onWidgetDataChange?: (widgetId: string, data: Record<string, unknown>) => void;
   editForm?: Record<string, unknown>;
   onEditFormChange?: (form: Record<string, unknown>) => void;
+  onLayoutChange?: (newLayout: Widget[]) => void;
 }
 
 function resolveTheme(themeId: string, themes: WidgetTheme[]): WidgetTheme | undefined {
@@ -42,14 +44,47 @@ export default function ProfileGrid({
   onWidgetDataChange,
   editForm,
   onEditFormChange,
+  onLayoutChange,
 }: Props) {
+  const layouts = {
+    lg: widgets.map(w => ({ i: w.id, x: w.x, y: w.y, w: w.w, h: w.h })),
+    md: widgets.map(w => ({ i: w.id, x: w.x, y: w.y, w: w.w, h: w.h })),
+    sm: widgets.map(w => ({ i: w.id, x: 0, y: w.y, w: 1, h: w.h })),
+    xs: widgets.map(w => ({ i: w.id, x: 0, y: w.y, w: 1, h: w.h })),
+    xxs: widgets.map(w => ({ i: w.id, x: 0, y: w.y, w: 1, h: w.h })),
+  };
+
+  const handleLayoutChange = useCallback(
+    (currentLayout: Layout) => {
+      if (!onLayoutChange) return;
+      const updated = widgets.map(w => {
+        const found = currentLayout.find(l => l.i === w.id);
+        if (found) {
+          return { ...w, x: found.x, y: found.y, w: found.w, h: found.h };
+        }
+        return w;
+      });
+      onLayoutChange(updated);
+    },
+    [widgets, onLayoutChange]
+  );
+
   return (
-    <div className="profile-grid">
+    <GridLayout
+      className="profile-grid"
+      layouts={layouts}
+      cols={{ lg: 20, md: 20, sm: 1, xs: 1, xxs: 1 }}
+      rowHeight={10}
+      compactType={null}
+      preventCollision={true}
+      margin={[16, 16]}
+      isDraggable={editing}
+      isResizable={editing}
+      onLayoutChange={handleLayoutChange}
+    >
       {widgets.map((widget, idx) => {
         const theme = resolveTheme(widget.theme_id, themes);
-        const style: Record<string, string> = {
-          gridColumn: `span ${widget.col_span}`,
-        };
+        const style: Record<string, string> = {};
         if (theme?.background) style['--widget-bg' as string] = theme.background;
         if (theme?.border_color) style['--widget-border' as string] = `1px solid ${theme.border_color}`;
         if (theme?.border_radius) style['--widget-radius' as string] = theme.border_radius;
@@ -111,7 +146,7 @@ export default function ProfileGrid({
           </div>
         );
       })}
-    </div>
+    </GridLayout>
   );
 }
 
@@ -127,22 +162,14 @@ function renderWidget(
   }
 ) {
   switch (widget.widget_type) {
-    case 'banner':
-      return <WidgetBanner widget={widget} profile={profile} editing={editing} editForm={opts.editForm} onEditFormChange={opts.onEditFormChange} />;
-    case 'avatar_name':
-      return <WidgetAvatarName widget={widget} profile={profile} editing={editing} editForm={opts.editForm} onEditFormChange={opts.onEditFormChange} />;
-    case 'about':
-      return <WidgetAbout widget={widget} profile={profile} editing={editing} editForm={opts.editForm} onEditFormChange={opts.onEditFormChange} />;
-    case 'stats':
-      return <WidgetStats widget={widget} profile={profile} />;
-    case 'posts':
-      return <WidgetPosts username={profile.username} />;
+    case 'profile_header':
+      return <WidgetProfileHeader widget={widget} profile={profile} editing={editing} editForm={opts.editForm} onEditFormChange={opts.onEditFormChange} />;
+    case 'navigation':
+      return <WidgetNavigation profile={profile} isOwnProfile={profile.is_own_profile} isFollowing={profile.is_following} />;
     case 'friends':
       return <WidgetFriends username={profile.username} onViewProfile={opts.onViewProfile} />;
     case 'following':
       return <WidgetFollowing username={profile.username} onViewProfile={opts.onViewProfile} />;
-    case 'wall':
-      return <WidgetWall username={profile.username} isOwn={profile.is_own_profile} isFollowing={profile.is_following} />;
     case 'music_player':
       return <WidgetMusicPlayer widget={widget} editing={editing} onDataChange={(data) => opts.onWidgetDataChange?.(widget.id, data)} />;
     case 'photo_gallery':

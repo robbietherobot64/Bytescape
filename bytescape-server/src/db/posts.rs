@@ -43,13 +43,15 @@ impl PostRow {
         original_ts: chrono::DateTime<chrono::Utc>,
         is_imported: bool,
         import_session_id: Option<Uuid>,
+        visibility: &str,
     ) -> Result<Self, sqlx::Error> {
         sqlx::query_as(
             r#"
             INSERT INTO posts
                 (user_id, source, source_url, ap_object_id, content, content_type,
-                 community, reply_parent_id, original_ts, is_imported, import_session_id)
-            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+                 community, reply_parent_id, original_ts, is_imported, import_session_id,
+                 visibility)
+            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
             RETURNING *
             "#,
         )
@@ -64,6 +66,7 @@ impl PostRow {
         .bind(original_ts)
         .bind(is_imported)
         .bind(import_session_id)
+        .bind(visibility)
         .fetch_one(pool)
         .await
     }

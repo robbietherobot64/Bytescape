@@ -2680,35 +2680,43 @@ body {
   }
 }
 
-/* ═══ NEW PROFILE WIDGET GRID ═══ */
+/* ═══ NEW PROFILE WIDGET GRID (react-grid-layout) ═══ */
 .profile-screen-widgets {
   overflow-y: auto !important;
 }
 
 .profile-grid {
-  display: grid;
-  grid-template-columns: repeat(12, 1fr);
-  gap: 16px;
-  padding: 16px;
-  max-width: 1000px;
-  margin: 0 auto;
+  position: relative;
+  width: 100%;
+  min-height: 100vh;
 }
 
-.widget-card {
+.react-grid-item {
   background: var(--widget-bg, var(--bg-secondary));
   border: var(--widget-border, 1px solid var(--border-color));
   border-radius: var(--widget-radius, 4px);
   color: var(--widget-text, var(--text-primary));
   font-family: var(--widget-font, inherit);
-  padding: var(--widget-padding, 16px);
-  box-shadow: var(--widget-shadow, none);
-  position: relative;
-  min-height: 40px;
+  overflow: hidden;
+  transition: none;
 }
 
-.widget-editing {
-  outline: 2px dashed var(--accent);
-  outline-offset: 2px;
+.react-grid-item.react-grid-placeholder {
+  background: rgba(0, 255, 65, 0.1) !important;
+  border: 2px dashed var(--accent) !important;
+}
+
+.react-resizable-handle {
+  filter: brightness(1.5);
+}
+
+.widget-card {
+  width: 100%;
+  height: 100%;
+  position: relative;
+  padding: var(--widget-padding, 16px);
+  box-shadow: var(--widget-shadow, none);
+  overflow: auto;
 }
 
 .widget-controls {
@@ -2900,13 +2908,10 @@ body {
   color: var(--text-primary);
 }
 
-/* Mobile responsive: single-column collapse */
-@media (max-width: 900px) {
-  .profile-grid {
-    grid-template-columns: 1fr;
-  }
-  .profile-grid > .widget-card {
-    grid-column: span 1 !important;
+/* Mobile responsive: react-grid-layout handles via cols prop */
+@media (max-width: 768px) {
+  .react-grid-item {
+    overflow: visible;
   }
   .widget-controls {
     display: none;
@@ -3161,19 +3166,34 @@ button.action-btn {
 }
 .event-card-banner-wrapper {
   width: 100%;
-  height: 160px;
+  max-height: 320px;
   overflow: hidden;
   background-color: var(--bg-tertiary);
   border-bottom: 1px solid var(--border-dim);
 }
 .event-card-banner-img {
   width: 100%;
-  height: 100%;
-  object-fit: cover;
+  max-height: 320px;
+  object-fit: contain;
   display: block;
+  background: var(--bg-primary);
+  cursor: pointer;
+}
+.event-card-banner-img:hover {
+  opacity: 0.9;
 }
 .event-card-body {
   padding: 14px;
+}
+.rsvp-btn.rsvp-active {
+  background: var(--accent);
+  color: var(--bg-primary);
+  border-color: var(--accent);
+}
+.rsvp-btn.rsvp-maybe.rsvp-active {
+  background: var(--accent-dim);
+  color: var(--bg-primary);
+  border-color: var(--accent-dim);
 }
 .event-card-source {
   font-size: 11px;
@@ -3296,4 +3316,196 @@ button.action-btn {
 .post-event-link a:hover {
   color: var(--accent);
   text-decoration: underline;
+}
+
+/* ═══ Post Composer ═══ */
+.composer-fab {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: #fff;
+  border: none;
+  font-size: 24px;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+  z-index: 100;
+}
+.composer-fab-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+}
+.composer-modal-overlay {
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(0,0,0,0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 200;
+}
+.composer-modal {
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  padding: 24px;
+  width: 90%;
+  max-width: 600px;
+  max-height: 90vh;
+  overflow-y: auto;
+}
+.composer-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+.composer-header h3 {
+  font-family: var(--font-retro);
+  font-size: 20px;
+  color: var(--text-primary);
+}
+.composer-close {
+  background: none;
+  border: 1px solid var(--border-dim);
+  color: var(--text-muted);
+  font-size: 20px;
+  padding: 0 8px;
+  cursor: pointer;
+  font-family: var(--font-mono);
+  line-height: 1.4;
+}
+.composer-close:hover {
+  color: var(--text-primary);
+  border-color: var(--accent);
+}
+.composer-textarea {
+  width: 100%;
+  border: 1px solid var(--border-dim);
+  border-radius: 8px;
+  padding: 12px;
+  background: var(--bg-tertiary);
+  color: var(--text-primary);
+  resize: vertical;
+  font-family: inherit;
+  font-size: 14px;
+}
+.composer-textarea:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 6px var(--accent-dim);
+}
+.composer-textarea::placeholder {
+  color: var(--text-muted);
+}
+.composer-meta {
+  display: flex;
+  justify-content: flex-end;
+  margin: 8px 0;
+}
+.composer-media-preview {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 12px 0;
+}
+.media-thumb {
+  position: relative;
+  width: 100px;
+  height: 100px;
+}
+.media-thumb img, .media-thumb video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 8px;
+}
+.media-remove {
+  position: absolute;
+  top: -8px;
+  right: -8px;
+  background: #ff4444;
+  color: #fff;
+  border: none;
+  border-radius: 50%;
+  width: 24px;
+  height: 24px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  line-height: 1;
+}
+.composer-platforms {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 12px 0;
+  flex-wrap: wrap;
+}
+.composer-platforms > label {
+  font-size: 13px;
+  color: var(--text-muted);
+}
+.platform-checkbox {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+.platform-checkbox input {
+  accent-color: var(--accent);
+}
+.composer-visibility {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 12px 0;
+}
+.composer-visibility label {
+  font-size: 13px;
+  color: var(--text-muted);
+}
+.composer-visibility select {
+  padding: 6px 10px;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-dim);
+  color: var(--text-primary);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  cursor: pointer;
+}
+.composer-visibility select:focus {
+  border-color: var(--accent);
+}
+.composer-actions {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 8px;
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border-dim);
+}
+.composer-actions .btn {
+  padding: 8px 20px;
+  font-size: 13px;
+}
+.composer-actions label.btn {
+  cursor: pointer;
+}
+.char-count {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.char-count.over-limit {
+  color: #ff4444;
 }

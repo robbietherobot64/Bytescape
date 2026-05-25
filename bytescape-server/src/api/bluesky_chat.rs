@@ -51,30 +51,30 @@ async fn list_conversations(
         &state.db, user_id, "bluesky"
     ).await.map_err(AppError::Database)?;
 
-    tracing::error!("[list_conversations] found {} Bluesky accounts for user {}", accounts.len(), user_id);
+    eprintln!("[list_conversations] found {} Bluesky accounts for user {}", accounts.len(), user_id);
 
     let mut conversations = vec![];
 
     for account in accounts {
-        let client = match build_bluesky_client(&account) {
+        let client = match build_bluesky_client(&account).await {
             Some(c) => {
-                tracing::error!("[list_conversations] built client for account {}", account.external_id);
+                eprintln!("[list_conversations] built client for account {}", account.external_id);
                 c
             }
             None => {
-                tracing::error!("[list_conversations] Failed to build Bluesky client for account {}", account.external_id);
+                eprintln!("[list_conversations] Failed to build Bluesky client for account {}", account.external_id);
                 continue;
             }
         };
 
         let convos = match client.list_convos(50, None::<&str>).await {
             Ok(c) => {
-                tracing::error!("[list_conversations] list_convos success for {}: {} convos", account.external_id,
+                eprintln!("[list_conversations] list_convos success for {}: {} convos", account.external_id,
                     c["convos"].as_array().map_or(0, |a| a.len()));
                 c
             }
             Err(e) => {
-                tracing::error!("[list_conversations] list_convos ERROR for {}: {}", account.external_id, e);
+                eprintln!("[list_conversations] list_convos ERROR for {}: {}", account.external_id, e);
                 continue;
             }
         };
@@ -89,6 +89,7 @@ async fn list_conversations(
         }).cloned().unwrap_or_else(|| members_arr.first().cloned().unwrap_or(empty_obj));
 
                 let name = other["displayName"].as_str()
+                    .filter(|s| !s.is_empty())
                     .or(other["handle"].as_str())
                     .unwrap_or("Unknown")
                     .to_string();
@@ -132,38 +133,75 @@ async fn start_conversation(
     AxumJson(body): AxumJson<StartConversationReq>,
 ) -> Result<AxumJson<ConversationView>, AppError> {
     let user_id = extract_user_id(&headers, &state.config.jwt_secret)?;
+    eprintln!("[start_conversation] user_id={} handle={}", user_id, body.handle);
 
     let accounts = db::accounts::LinkedAccountRow::find_by_provider(
         &state.db, user_id, "bluesky"
     ).await.map_err(AppError::Database)?;
+    eprintln!("[start_conversation] found {} Bluesky accounts", accounts.len());
 
     for account in accounts {
-        let client = build_bluesky_client(&account)
-            .ok_or_else(|| AppError::Internal("Bluesky client failed".into()))?;
-
-        // Resolve handle to DID
-        let did = match client.resolve_handle(&body.handle).await {
-            Ok(d) => d,
-            Err(_) => {
-                // Fallback: try with .bsky.social suffix
-                let with_suffix = format!("{}.bsky.social", body.handle);
-                client.resolve_handle(&with_suffix).await
-                    .map_err(|e| AppError::Internal(format!("Failed to resolve handle: {}", e)))?
+        let client = match build_bluesky_client(&account).await {
+            Some(c) => c,
+            None => {
+                eprintln!("[start_conversation] failed to build client for {}", account.external_id);
+                continue;
             }
         };
 
-        let result = client.get_convo_for_members(&[&account.external_id, &did,
-        ]).await
-            .map_err(|e| AppError::Internal(format!("Bluesky getConvoForMembers failed: {}", e)))?;
+        // Resolve handle to DID
+        let did = match client.resolve_handle(&body.handle).await {
+            Ok(d) => {
+                eprintln!("[start_conversation] resolved {} -> {}", body.handle, d);
+                d
+            }
+            Err(e1) => {
+                eprintln!("[start_conversation] resolve_handle error: {}. Trying fallback.", e1);
+                let with_suffix = format!("{}.bsky.social", body.handle);
+                match client.resolve_handle(&with_suffix).await {
+                    Ok(d) => {
+                        eprintln!("[start_conversation] fallback resolved {} -> {}", with_suffix, d);
+                        d
+                    }
+                    Err(e2) => {
+                        eprintln!("[start_conversation] fallback resolve error: {}", e2);
+                        return Err(AppError::Internal(format!("Failed to resolve handle: {}", e2)));
+                    }
+                }
+            }
+        };
+
+        eprintln!("[start_conversation] calling get_convo_for_members with members=[{}, {}]", account.external_id, did);
+        let result = match client.get_convo_for_members(&[&account.external_id, &did]).await {
+            Ok(r) => {
+                eprintln!("[start_conversation] get_convo_for_members success: {}", r["convo"]["id"].as_str().unwrap_or("(no id)"));
+                r
+            }
+            Err(e) => {
+                eprintln!("[start_conversation] get_convo_for_members ERROR: {}", e);
+                return Err(AppError::Internal(format!("Bluesky getConvoForMembers failed: {}", e)));
+            }
+        };
 
         let convo = &result["convo"];
         let members_arr = convo["members"].as_array().cloned().unwrap_or_default();
+        eprintln!("[start_conversation] convo members count: {}", members_arr.len());
+        for (i, m) in members_arr.iter().enumerate() {
+            eprintln!("[start_conversation] member[{}]: did={} handle={} displayName={}",
+                i,
+                m["did"].as_str().unwrap_or("(none)"),
+                m["handle"].as_str().unwrap_or("(none)"),
+                m["displayName"].as_str().unwrap_or("(none)")
+            );
+        }
+
         let empty_obj = serde_json::json!({});
         let other = members_arr.iter().find(|m| {
             m["did"].as_str() != Some(account.external_id.as_str())
         }).cloned().unwrap_or_else(|| members_arr.first().cloned().unwrap_or(empty_obj));
 
         let name = other["displayName"].as_str()
+            .filter(|s| !s.is_empty())
             .or(other["handle"].as_str())
             .unwrap_or("Unknown")
             .to_string();
@@ -172,6 +210,7 @@ async fn start_conversation(
         let last_msg: Option<String> = convo["lastMessage"]["text"].as_str().map(|s: &str| s.to_string());
         let last_sent: Option<String> = convo["lastMessage"]["sentAt"].as_str().map(|s: &str| s.to_string());
 
+        eprintln!("[start_conversation] returning convo id={} name={}", convo["id"].as_str().unwrap_or(""), name);
         return Ok(AxumJson(ConversationView {
             id: convo["id"].as_str().unwrap_or("").to_string(),
             platform: "bluesky".to_string(),
@@ -220,7 +259,7 @@ async fn get_messages(
     ).await.map_err(AppError::Database)?;
 
     for account in accounts {
-        let client = build_bluesky_client(&account)
+        let client = build_bluesky_client(&account).await
             .ok_or_else(|| AppError::Internal("Bluesky client failed".into()))?;
 
         let cached = db::chat::ChatMessageRow::list_for_conversation(
@@ -320,7 +359,7 @@ async fn send_message(
     ).await.map_err(AppError::Database)?;
 
     for account in accounts {
-        let client = build_bluesky_client(&account)
+        let client = build_bluesky_client(&account).await
             .ok_or_else(|| AppError::Internal("Bluesky client failed".into()))?;
 
         let result: serde_json::Value = client.send_message(&convo_id, &body.text).await
@@ -358,7 +397,7 @@ async fn sync_chat(
     ).await.map_err(AppError::Database)?;
 
     for account in accounts {
-        let client = build_bluesky_client(&account)
+        let client = build_bluesky_client(&account).await
             .ok_or_else(|| AppError::Internal("Bluesky client failed".into()))?;
 
         let log: serde_json::Value = client.get_log(None::<&str>).await
@@ -400,25 +439,44 @@ async fn sync_chat(
 
 // === Helpers ===
 
-fn build_bluesky_client(account: &db::accounts::LinkedAccountRow) -> Option<crate::oauth::bluesky::BlueskyApiClient> {
-    tracing::info!("[build_bluesky_client] account id={} provider={} token_len={} refresh_present={} dpop_present={}",
+async fn build_bluesky_client(account: &db::accounts::LinkedAccountRow) -> Option<crate::oauth::bluesky::BlueskyApiClient> {
+    eprintln!("[build_bluesky_client] account id={} provider={} token_len={} refresh_present={} dpop_present={}",
         account.id, account.provider, account.access_token.len(),
         account.refresh_token.is_some(), account.dpop_private_key.is_some());
     let pds_url = account.metadata["instance"].as_str()
         .unwrap_or("https://bsky.social");
-    if let Some(dpop_hex) = &account.dpop_private_key {
+    let mut client = if let Some(dpop_hex) = &account.dpop_private_key {
         if !dpop_hex.is_empty() {
             let dpop_seed = hex::decode(dpop_hex).ok()?;
-            tracing::info!("[build_bluesky_client] Using DPoP auth for {}", account.external_id);
-            return crate::oauth::bluesky::BlueskyApiClient::new(
+            eprintln!("[build_bluesky_client] Using DPoP auth for {}", account.external_id);
+            crate::oauth::bluesky::BlueskyApiClient::new(
                 &account.access_token, &dpop_seed, pds_url
-            ).ok();
+            ).ok()?
+        } else {
+            eprintln!("[build_bluesky_client] Using Bearer auth for {}", account.external_id);
+            crate::oauth::bluesky::BlueskyApiClient::new_bearer(
+                &account.access_token, pds_url
+            )
+        }
+    } else {
+        eprintln!("[build_bluesky_client] Using Bearer auth for {}", account.external_id);
+        crate::oauth::bluesky::BlueskyApiClient::new_bearer(
+            &account.access_token, pds_url
+        )
+    };
+
+    // Resolve the per-user chat service endpoint from their DID document
+    match crate::oauth::bluesky::resolve_chat_endpoint(&reqwest::Client::new(), &account.external_id).await {
+        Ok(url) => {
+            eprintln!("[build_bluesky_client] resolved chat endpoint for {}: {}", account.external_id, url);
+            client.set_chat_url(&url);
+        }
+        Err(e) => {
+            eprintln!("[build_bluesky_client] failed to resolve chat endpoint for {}: {}. Falling back to default.", account.external_id, e);
         }
     }
-    tracing::info!("[build_bluesky_client] Using Bearer auth for {}", account.external_id);
-    Some(crate::oauth::bluesky::BlueskyApiClient::new_bearer(
-        &account.access_token, pds_url
-    ))
+
+    Some(client)
 }
 
 fn get_sender_name(msgs: &Value, did: &str) -> String {
@@ -426,11 +484,25 @@ fn get_sender_name(msgs: &Value, did: &str) -> String {
         .and_then(|arr| arr.iter()
             .find(|p| p["did"].as_str() == Some(did))
             .and_then(|p| p["displayName"].as_str())
+            .filter(|s| !s.is_empty())
         )
         .or_else(|| msgs["members"].as_array()
             .and_then(|arr| arr.iter()
                 .find(|p| p["did"].as_str() == Some(did))
                 .and_then(|p| p["displayName"].as_str())
+                .filter(|s| !s.is_empty())
+            )
+        )
+        .or_else(|| msgs["relatedProfiles"].as_array()
+            .and_then(|arr| arr.iter()
+                .find(|p| p["did"].as_str() == Some(did))
+                .and_then(|p| p["handle"].as_str())
+            )
+        )
+        .or_else(|| msgs["members"].as_array()
+            .and_then(|arr| arr.iter()
+                .find(|p| p["did"].as_str() == Some(did))
+                .and_then(|p| p["handle"].as_str())
             )
         )
         .unwrap_or(did)

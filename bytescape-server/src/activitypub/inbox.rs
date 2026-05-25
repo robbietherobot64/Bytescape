@@ -286,6 +286,7 @@ async fn handle_create(
         published,
         true,      // is_imported
         None,       // import_session_id
+        "public",
     ).await?;
 
     tracing::info!("inbox: stored {} post '{}' for @{}", object_type, object_id, user.username);

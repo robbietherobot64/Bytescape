@@ -83,8 +83,15 @@ export default function FeedLayout({ onExpandChat }: Props) {
       loadSubscriptions();
       loadFeed();
     };
+    const refreshHandler = () => {
+      loadFeed();
+    };
     window.addEventListener('bytescape:accountLinked', handler);
-    return () => window.removeEventListener('bytescape:accountLinked', handler);
+    window.addEventListener('bytescape:refreshFeed', refreshHandler);
+    return () => {
+      window.removeEventListener('bytescape:accountLinked', handler);
+      window.removeEventListener('bytescape:refreshFeed', refreshHandler);
+    };
   }, [loadSubscriptions, loadFeed]);
 
   useEffect(() => {

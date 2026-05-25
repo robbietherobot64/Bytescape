@@ -102,11 +102,89 @@ async fn bootstrap_event_follows(pool: &DbPool, config: &AppConfig) {
         None => return,
     };
 
+    let actor = match db::actors::ActorRow::find_by_user_id(pool, user.id).await {
+        Ok(Some(a)) => Some(a),
+        Ok(None) => {
+            tracing::warn!("event_bootstrap: user {} has no AP actor, skipping", user.username);
+            return;
+        }
+        Err(e) => {
+            tracing::warn!("event_bootstrap: failed to find actor: {}", e);
+            return;
+        }
+    };
+
+    let actor = match actor {
+        Some(a) => a,
+        None => return,
+    };
+
+    let our_actor_url = format!("https://{}/@{}", config.domain, actor.username);
+
     for source in event_sources::get_event_sources() {
-        // AP follows require a publicly reachable inbox — skip for now,
-        // events are discovered via GraphQL instead.
-        let _ = source;
+        let target_url = match &source.actor_url {
+            Some(u) => u.clone(),
+            None => {
+                tracing::info!("event_bootstrap: no AP actor for {} ({}), skipping",
+                    source.platform, source.instance);
+                continue;
+            }
+        };
+
+        // Check if we already queued a follow for this actor
+        let already = sqlx::query_scalar::<_, i64>(
+            "SELECT COUNT(*) FROM delivery_queue WHERE inbox_url = $1"
+        )
+        .bind(&target_url)
+        .fetch_one(pool)
+        .await
+        .unwrap_or(0);
+
+        if already > 0 {
+            tracing::info!("event_bootstrap: already following {}, skipping", target_url);
+            continue;
+        }
+
+        // Fetch the remote actor's inbox
+        let inbox_url = match fetch_remote_actor_inbox(&target_url).await {
+            Ok(url) => url,
+            Err(e) => {
+                tracing::warn!("event_bootstrap: failed to fetch inbox for {} ({}): {}", 
+                    source.platform, source.instance, e);
+                continue;
+            }
+        };
+
+        // Build and enqueue the Follow activity
+        let follow_activity = crate::activitypub::activities::follow(&our_actor_url, &target_url);
+        let activity_json = match serde_json::to_value(&follow_activity) {
+            Ok(v) => v,
+            Err(e) => {
+                tracing::warn!("event_bootstrap: failed to serialize follow: {}", e);
+                continue;
+            }
+        };
+
+        match db::delivery::DeliveryRow::enqueue(pool, user.id, &activity_json, &inbox_url).await {
+            Ok(_) => {
+                tracing::info!("event_bootstrap: queued Follow for {} -> {} ({})", 
+                    our_actor_url, target_url, source.platform);
+            }
+            Err(e) => {
+                tracing::warn!("event_bootstrap: failed to queue follow for {}: {}", source.instance, e);
+            }
+        }
     }
+}
+
+async fn fetch_remote_actor_inbox(actor_url: &str) -> Result<String, String> {
+    let resp = reqwest::get(actor_url).await
+        .map_err(|e| format!("HTTP error: {}", e))?;
+    let doc: serde_json::Value = resp.json().await
+        .map_err(|e| format!("JSON parse error: {}", e))?;
+    doc.get("inbox").and_then(|v| v.as_str())
+        .map(|s| s.to_string())
+        .ok_or_else(|| "No inbox field in remote actor".into())
 }
 
 async fn clear_seed_events(pool: &DbPool) {

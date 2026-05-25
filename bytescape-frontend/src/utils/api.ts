@@ -35,6 +35,12 @@ export function userFromToken(): { username: string; sub: string } | null {
 }
 
 // ── Types ──
+export interface NewPostData {
+  content: string;
+  visibility: 'public' | 'followers' | 'friends';
+  platforms: string[];
+  media_urls: string[];
+}
 export interface AuthorInfo {
   handle: string;
   display_name?: string;
@@ -119,7 +125,10 @@ export interface AccountStats {
 export interface Widget {
   id: string;
   widget_type: string;
-  col_span: number;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
   data: Record<string, unknown>;
   theme_id: string;
 }

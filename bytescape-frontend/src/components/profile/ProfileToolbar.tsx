@@ -11,17 +11,14 @@ interface Props {
   onSave: () => void;
   onCancel: () => void;
   onAddWidget: (type: WidgetType) => void;
+  onResetLayout: () => void;
 }
 
 const WIDGET_PALETTE: { type: WidgetType; label: string }[] = [
-  { type: 'banner', label: 'Banner' },
-  { type: 'avatar_name', label: 'Avatar & Name' },
-  { type: 'about', label: 'About' },
-  { type: 'stats', label: 'Stats' },
-  { type: 'posts', label: 'Posts' },
+  { type: 'profile_header', label: 'Profile Header' },
+  { type: 'navigation', label: 'Navigation' },
   { type: 'friends', label: 'Friends' },
   { type: 'following', label: 'Following' },
-  { type: 'wall', label: 'Wall' },
   { type: 'music_player', label: 'Music Player' },
   { type: 'photo_gallery', label: 'Photo Gallery' },
   { type: 'custom_links', label: 'Custom Links' },
@@ -38,6 +35,7 @@ export default function ProfileToolbar({
   onSave,
   onCancel,
   onAddWidget,
+  onResetLayout,
 }: Props) {
   const [showPalette, setShowPalette] = useState(false);
 
@@ -82,6 +80,9 @@ export default function ProfileToolbar({
             </div>
           )}
         </div>
+        <button className="btn profile-toolbar-btn" onClick={onResetLayout} disabled={saving || previewMode}>
+          🔄 Reset
+        </button>
         <button className="btn profile-toolbar-btn" onClick={onSave} disabled={saving || previewMode}>
           {saving ? 'Saving...' : '💾 Save'}
         </button>

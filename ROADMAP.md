@@ -150,6 +150,7 @@ Bytescape is a federated social network where imported digital history becomes p
 | Bluesky like/unlike | Fixed CID usage in `like_post`, implemented `deleteRecord` for toggle-off, stored like rkey in DB metadata |
 | Bluesky profile links | Clicking Bluesky author opens `https://bsky.app/profile/{handle}` in new tab |
 | Mastodon profile links | Clicking Mastodon author opens instance profile in new tab (author_url) |
+| Post Composer (Sprint 22) | Text/media/link composer with floating FAB, modal overlay, cross-posting to Bluesky + Mastodon |
 
 ---
 

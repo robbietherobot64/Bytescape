@@ -37,7 +37,10 @@ pub fn routes() -> Router<AppState> {
 struct WidgetConfig {
     id: String,
     widget_type: String,
-    col_span: u8,
+    x: u8,
+    y: u8,
+    w: u8,
+    h: u8,
     data: serde_json::Value,
     theme_id: String,
 }
@@ -254,9 +257,15 @@ async fn build_profile_response(
     };
 
     let widget_layout: Vec<WidgetConfig> = serde_json::from_value(user.widget_layout.clone())
-        .unwrap_or_default();
+        .unwrap_or_else(|e| {
+            tracing::warn!("Failed to parse widget_layout for {}: {}", user.username, e);
+            vec![]
+        });
     let widget_themes: Vec<WidgetTheme> = serde_json::from_value(user.widget_themes.clone())
-        .unwrap_or_default();
+        .unwrap_or_else(|e| {
+            tracing::warn!("Failed to parse widget_themes for {}: {}", user.username, e);
+            vec![]
+        });
 
     Ok(ProfileResponse {
         id: user.id.to_string(),
@@ -293,7 +302,7 @@ fn parse_local_username_from_actor_url(domain: &str, actor_url: &str) -> Option<
     actor_url.strip_prefix(&prefix).map(|s| s.to_string())
 }
 
-async fn handle_image_upload(
+pub(crate) async fn handle_image_upload(
     state: &AppState,
     multipart: &mut Multipart,
     folder: &str,

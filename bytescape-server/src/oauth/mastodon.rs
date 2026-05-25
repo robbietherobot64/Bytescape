@@ -390,6 +390,77 @@ impl MastodonApiClient {
             Err("Status not found via search".to_string())
         }
     }
+
+    /// Make a POST with a JSON body.
+    async fn post_json(&self, path: &str, body: &serde_json::Value) -> Result<serde_json::Value, String> {
+        let url = format!("{}{}", self.instance, path);
+        let resp = self.http
+            .post(&url)
+            .header("Authorization", format!("Bearer {}", self.access_token))
+            .header("Content-Type", "application/json")
+            .json(body)
+            .send()
+            .await
+            .map_err(|e| format!("Mastodon POST failed: {}", e))?;
+        let status = resp.status();
+        let text = resp.text().await.map_err(|e| format!("Read failed: {}", e))?;
+        if !status.is_success() {
+            return Err(format!("Mastodon POST error ({}): {}", status.as_u16(), text));
+        }
+        serde_json::from_str(&text).map_err(|e| format!("JSON parse failed: {} — body: {}", e, text))
+    }
+
+    /// Post a new status to Mastodon. Returns the status URL.
+    pub async fn post_status(
+        &self,
+        text: &str,
+        media_ids: Vec<String>,
+        visibility: &str,
+    ) -> Result<String, String> {
+        let body = serde_json::json!({
+            "status": text,
+            "media_ids": media_ids,
+            "visibility": visibility,
+        });
+        let result = self.post_json("/api/v1/statuses", &body).await?;
+        Ok(result["url"].as_str().unwrap_or("").to_string())
+    }
+
+    /// Upload media to Mastodon. Returns the media ID.
+    pub async fn upload_media(
+        &self,
+        file_bytes: Vec<u8>,
+        mime_type: &str,
+        description: Option<&str>,
+    ) -> Result<String, String> {
+        let url = format!("{}/api/v1/media", self.instance);
+
+        let desc = description.unwrap_or("").to_string();
+        let form = reqwest::multipart::Form::new()
+            .part("file", reqwest::multipart::Part::bytes(file_bytes)
+                .mime_str(mime_type)
+                .map_err(|e| format!("Invalid mime type: {}", e))?)
+            .text("description", desc);
+
+        let resp = self.http
+            .post(&url)
+            .header("Authorization", format!("Bearer {}", self.access_token))
+            .multipart(form)
+            .send()
+            .await
+            .map_err(|e| format!("Mastodon media upload failed: {}", e))?;
+
+        let status = resp.status();
+        let text = resp.text().await.map_err(|e| format!("Read failed: {}", e))?;
+        if !status.is_success() {
+            return Err(format!("Media upload failed ({}): {}", status.as_u16(), &text[..text.len().min(200)]));
+        }
+
+        let json: serde_json::Value = serde_json::from_str(&text)
+            .map_err(|e| format!("JSON parse failed: {} — body: {}", e, text))?;
+
+        Ok(json["id"].as_str().unwrap_or("").to_string())
+    }
 }
 
 /// Login with Mastodon email + password. Returns access token + handle.

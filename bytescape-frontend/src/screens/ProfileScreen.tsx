@@ -17,14 +17,10 @@ interface Props {
 }
 
 const DEFAULT_LAYOUT: Widget[] = [
-  { id: 'banner', widget_type: 'banner', col_span: 12, data: {}, theme_id: 'default' },
-  { id: 'avatar_name', widget_type: 'avatar_name', col_span: 4, data: {}, theme_id: 'default' },
-  { id: 'about', widget_type: 'about', col_span: 4, data: {}, theme_id: 'default' },
-  { id: 'stats', widget_type: 'stats', col_span: 4, data: {}, theme_id: 'default' },
-  { id: 'posts', widget_type: 'posts', col_span: 8, data: {}, theme_id: 'default' },
-  { id: 'wall', widget_type: 'wall', col_span: 4, data: {}, theme_id: 'default' },
-  { id: 'friends', widget_type: 'friends', col_span: 6, data: {}, theme_id: 'default' },
-  { id: 'following', widget_type: 'following', col_span: 6, data: {}, theme_id: 'default' },
+  { id: 'header', widget_type: 'profile_header', x: 3, y: 0, w: 8, h: 15, data: {}, theme_id: 'default' },
+  { id: 'friends', widget_type: 'friends', x: 0, y: 0, w: 3, h: 40, data: {}, theme_id: 'default' },
+  { id: 'following', widget_type: 'following', x: 11, y: 0, w: 3, h: 40, data: {}, theme_id: 'default' },
+  { id: 'navigation', widget_type: 'navigation', x: 3, y: 15, w: 8, h: 60, data: {}, theme_id: 'default' },
 ];
 
 const DEFAULT_THEMES: WidgetTheme[] = [
@@ -142,11 +138,19 @@ export default function ProfileScreen({ username, onViewProfile }: Props) {
     setEditForm({});
   };
 
+  const handleResetLayout = () => {
+    setLayout(DEFAULT_LAYOUT.map(w => ({ ...w })));
+    setThemes(DEFAULT_THEMES.map(t => ({ ...t })));
+  };
+
   const handleAddWidget = (type: WidgetType) => {
     const newWidget: Widget = {
       id: `${type}_${Date.now()}`,
       widget_type: type,
-      col_span: 4,
+      x: 0,
+      y: 0,
+      w: 4,
+      h: 15,
       data: {},
       theme_id: 'default',
     };
@@ -157,16 +161,8 @@ export default function ProfileScreen({ username, onViewProfile }: Props) {
     setLayout(prev => prev.filter(w => w.id !== id));
   };
 
-  const handleMoveWidget = (id: string, direction: 'up' | 'down') => {
-    setLayout(prev => {
-      const idx = prev.findIndex(w => w.id === id);
-      if (idx === -1) return prev;
-      const targetIdx = direction === 'up' ? idx - 1 : idx + 1;
-      if (targetIdx < 0 || targetIdx >= prev.length) return prev;
-      const next = [...prev];
-      [next[idx], next[targetIdx]] = [next[targetIdx], next[idx]];
-      return next;
-    });
+  const handleLayoutChange = (newLayout: Widget[]) => {
+    setLayout(newLayout);
   };
 
   const handleWidgetDataChange = (widgetId: string, data: Record<string, unknown>) => {
@@ -236,6 +232,7 @@ export default function ProfileScreen({ username, onViewProfile }: Props) {
         onSave={handleSave}
         onCancel={handleCancel}
         onAddWidget={handleAddWidget}
+        onResetLayout={handleResetLayout}
       />
 
       {!isOwn && !editMode && (
@@ -254,7 +251,7 @@ export default function ProfileScreen({ username, onViewProfile }: Props) {
         onViewProfile={onViewProfile}
         onDeleteWidget={handleDeleteWidget}
         onOpenThemeEditor={handleOpenThemeEditor}
-        onMoveWidget={handleMoveWidget}
+        onLayoutChange={handleLayoutChange}
         onWidgetDataChange={handleWidgetDataChange}
         editForm={editForm}
         onEditFormChange={setEditForm}

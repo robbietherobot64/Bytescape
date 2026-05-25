@@ -38,6 +38,7 @@ const MIGRATIONS_011: &str = include_str!("../../migrations/011_matrix.sql");
 const MIGRATIONS_012: &str = include_str!("../../migrations/012_reactions_metadata.sql");
 const MIGRATIONS_013: &str = include_str!("../../migrations/013_chat_cache.sql");
 const MIGRATIONS_014: &str = include_str!("../../migrations/014_widget_layout.sql");
+const MIGRATIONS_015: &str = include_str!("../../migrations/015_media_user_id.sql");
 
 /// Connect to Postgres and run migrations.
 pub async fn connect(database_url: &str) -> DbPool {
@@ -124,6 +125,11 @@ pub async fn run_migrations(pool: &DbPool) {
         .execute(pool)
         .await
         .expect("Migration 014 failed");
+
+    sqlx::raw_sql(MIGRATIONS_015)
+        .execute(pool)
+        .await
+        .expect("Migration 015 failed");
 
     tracing::info!("Migrations applied successfully");
 }

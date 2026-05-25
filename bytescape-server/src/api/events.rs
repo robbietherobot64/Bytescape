@@ -1,5 +1,5 @@
 use axum::{
-    extract::{Path, Query, State},
+    extract::{Multipart, Path, Query, State},
     http::HeaderMap,
     routing::{delete, get, post},
     Json, Router,
@@ -9,6 +9,8 @@ use std::collections::HashMap;
 use std::sync::{LazyLock, Mutex};
 use std::time::{Duration, SystemTime};
 use uuid::Uuid;
+
+use sqlx::PgPool;
 
 use crate::api::event_sources;
 use crate::db;
@@ -97,9 +99,22 @@ pub struct CommentsQuery {
     offset: Option<i64>,
 }
 
+#[derive(Debug, Deserialize)]
+pub struct CreateEventRequest {
+    name: String,
+    content: Option<String>,
+    start_time: String,
+    end_time: Option<String>,
+    location: Option<String>,
+    picture_url: Option<String>,
+    visibility: Option<String>,
+    links: Option<String>,
+}
+
 pub fn routes() -> Router<AppState> {
     Router::new()
-        .route("/api/events", get(list_events))
+        .route("/api/events", get(list_events).post(create_event))
+        .route("/api/events/upload-image", post(upload_event_image))
         .route("/api/events/discover", get(discover_events))
         .route("/api/events/my-rsvps", get(my_rsvps))
         .route("/api/events/{event_id}/rsvp", post(rsvp_event).delete(remove_rsvp))
@@ -178,6 +193,96 @@ fn event_to_response(
         reaction_counts: counts_map,
         user_reaction,
     }
+}
+
+async fn create_event(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Json(body): Json<CreateEventRequest>,
+) -> Result<Json<EventResponse>, AppError> {
+    let user_id = extract_user_id(&headers, &state.config.jwt_secret)?;
+
+    let start_time = chrono::DateTime::parse_from_rfc3339(&body.start_time)
+        .map(|dt| dt.with_timezone(&chrono::Utc))
+        .map_err(|_| AppError::BadRequest("Invalid start_time format (use RFC3339)".into()))?;
+
+    let end_time = body.end_time
+        .as_deref()
+        .and_then(|s| chrono::DateTime::parse_from_rfc3339(s).ok())
+        .map(|dt| dt.with_timezone(&chrono::Utc));
+
+    let event_uuid = uuid::Uuid::new_v4();
+    let actor = db::actors::ActorRow::find_by_user_id(&state.db, user_id)
+        .await?
+        .ok_or_else(|| AppError::NotFound("No AP actor for user".into()))?;
+
+    let location_json = body.location.clone().map(|s| serde_json::json!({"name": s}));
+
+    let ap_object_id = format!("https://{}/events/{}", state.config.domain, event_uuid);
+    let attributed_to = format!("https://{}/@{}", state.config.domain, actor.username);
+
+    let row = db::events::EventRow::upsert(
+        &state.db,
+        &ap_object_id,
+        &attributed_to,
+        &body.name,
+        body.content.as_deref(),
+        body.content.as_deref(),
+        start_time,
+        end_time,
+        location_json.clone(),
+        None, // source_url
+        body.picture_url.as_deref(),
+        "bytescape",
+        user_id,
+    ).await.map_err(AppError::from)?;
+
+    // Build AP Create(Event) activity and enqueue delivery to followers
+    let event_json = serde_json::json!({
+        "@context": "https://www.w3.org/ns/activitystreams",
+        "type": "Event",
+        "id": ap_object_id,
+        "attributedTo": attributed_to,
+        "name": body.name,
+        "content": body.content.unwrap_or_default(),
+        "startTime": start_time.to_rfc3339(),
+        "endTime": end_time.map(|t| t.to_rfc3339()),
+        "location": location_json,
+        "image": body.picture_url.clone().map(|u| serde_json::json!({"url": u, "type": "Image"})),
+    });
+
+    let create_activity = serde_json::json!({
+        "type": "Create",
+        "actor": attributed_to,
+        "object": event_json,
+        "to": ["https://www.w3.org/ns/activitystreams#Public"],
+        "cc": [format!("https://{}/@{}/followers", state.config.domain, actor.username)],
+        "published": chrono::Utc::now().to_rfc3339(),
+    });
+
+    // Enqueue delivery to each follower's inbox
+    if let Ok(followers) = db::followers::FollowerRow::list_by_user(&state.db, user_id).await {
+        for f in followers {
+            if f.inbox_url.is_empty() { continue; }
+            let _ = db::delivery::DeliveryRow::enqueue(
+                &state.db, user_id, &create_activity, &f.inbox_url,
+            ).await;
+        }
+    }
+
+    let now = chrono::Utc::now();
+    let resp = event_to_response(&row, now, &HashMap::new(), None, 0);
+    Ok(Json(resp))
+}
+
+async fn upload_event_image(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    mut multipart: Multipart,
+) -> Result<Json<serde_json::Value>, AppError> {
+    let _user_id = extract_user_id(&headers, &state.config.jwt_secret)?;
+    let url = crate::api::profile::handle_image_upload(&state, &mut multipart, "events", 10 * 1024 * 1024).await?;
+    Ok(Json(serde_json::json!({"url": url})))
 }
 
 async fn list_events(
@@ -282,34 +387,32 @@ async fn discover_events(
                 .unwrap_or_default();
 
             for source in event_sources::get_event_sources() {
-                let result = fetch_mobilizon_events(&http, &source.instance, &source.platform).await;
-                match result {
-                    Ok(events) => {
-                        let count = events.len();
-                        for ev in events {
-                            let _ = db::events::EventRow::upsert(
-                                &state.db,
-                                &ev.ap_object_id,
-                                &ev.attributed_to,
-                                &ev.name,
-                                ev.content.as_deref(),
-                                ev.content.as_deref(),
-                                ev.start_time,
-                                ev.end_time,
-                                ev.location,
-                                ev.source_url.as_deref(),
-                                ev.picture_url.as_deref(),
-                                &ev.source,
-                                user_id,
-                            ).await;
-                        }
-                        if count > 0 {
-                            tracing::info!("discover: fetched {} events from {}", count, source.instance);
+                match source.platform.as_str() {
+                    "mobilizon" => {
+                        let result = fetch_mobilizon_events(&http, &source.instance, &source.platform).await;
+                        match result {
+                            Ok(events) => {
+                                let count = events.len();
+                                for ev in events { insert_event(&state.db, &ev, user_id).await; }
+                                if count > 0 { tracing::info!("discover: fetched {} events from {} ({})", count, source.instance, source.platform); }
+                            }
+                            Err(e) => { tracing::warn!("discover: failed to fetch from {}: {}", source.instance, e); }
                         }
                     }
-                    Err(e) => {
-                        tracing::warn!("discover: failed to fetch from {}: {}", source.instance, e);
+                    "gancio" => {
+                        if let Some(actor) = &source.actor_url {
+                            let result = fetch_ap_outbox_events(&http, actor, &source.instance, "gancio").await;
+                            match result {
+                                Ok(events) => {
+                                    let count = events.len();
+                                    for ev in events { insert_event(&state.db, &ev, user_id).await; }
+                                    if count > 0 { tracing::info!("discover: fetched {} events from {} (gancio)", count, source.instance); }
+                                }
+                                Err(e) => { tracing::warn!("discover: failed to fetch outbox from {}: {}", source.instance, e); }
+                            }
+                        }
                     }
+                    _ => {}
                 }
             }
         }
@@ -559,6 +662,114 @@ async fn delete_comment(
     Ok(Json(serde_json::json!({ "deleted": true })))
 }
 
+async fn insert_event(pool: &PgPool, ev: &ApEventItem, user_id: Uuid) {
+    let _ = db::events::EventRow::upsert(
+        pool,
+        &ev.ap_object_id,
+        &ev.attributed_to,
+        &ev.name,
+        ev.content.as_deref(),
+        ev.content.as_deref(),
+        ev.start_time,
+        ev.end_time,
+        ev.location.clone(),
+        ev.source_url.as_deref(),
+        ev.picture_url.as_deref(),
+        &ev.source,
+        user_id,
+    ).await;
+}
+
+/// Fetch events from an ActivityPub outbox (e.g. Gancio, Mobilizon).
+/// Parses OrderedCollectionPage, extracts Create(Event) activities.
+async fn fetch_ap_outbox_events(
+    http: &reqwest::Client,
+    actor_url: &str,
+    instance: &str,
+    source: &str,
+) -> Result<Vec<ApEventItem>, String> {
+    let outbox_url = format!("{}/outbox?page=1", actor_url.trim_end_matches('/'));
+    let resp = http
+        .get(&outbox_url)
+        .header("Accept", "application/activity+json")
+        .send()
+        .await
+        .map_err(|e| format!("HTTP error: {}", e))?;
+
+    let page: serde_json::Value = resp
+        .json()
+        .await
+        .map_err(|e| format!("JSON parse error: {}", e))?;
+
+    let items = page["orderedItems"]
+        .as_array()
+        .ok_or_else(|| "No orderedItems in outbox page".to_string())?;
+
+    let mut events = Vec::new();
+    for item in items {
+        if item["type"].as_str() != Some("Create") {
+            continue;
+        }
+        let obj = &item["object"];
+        if obj["type"].as_str() != Some("Event") {
+            continue;
+        }
+
+        let name = obj["name"].as_str().unwrap_or("Untitled Event");
+        let content = obj["content"].as_str();
+        let object_id = obj["id"].as_str().unwrap_or("");
+        let attributed_to = obj["attributedTo"].as_str().unwrap_or(actor_url);
+
+        let start_time = obj["startTime"].as_str()
+            .and_then(|s| chrono::DateTime::parse_from_rfc3339(s).ok())
+            .map(|dt| dt.with_timezone(&chrono::Utc))
+            .unwrap_or_else(|| chrono::Utc::now());
+
+        let end_time = obj["endTime"].as_str()
+            .and_then(|s| chrono::DateTime::parse_from_rfc3339(s).ok())
+            .map(|dt| dt.with_timezone(&chrono::Utc));
+
+        let location = obj["location"].as_object().map(|loc| {
+            let name = loc.get("name").and_then(|v| v.as_str());
+            let addr = loc.get("address").and_then(|v| v.as_str()).or(
+                loc.get("streetAddress").and_then(|v| v.as_str())
+            );
+            serde_json::json!({"name": name.unwrap_or(""), "address": addr.unwrap_or("")})
+        }).or_else(|| {
+            obj["location"].as_str().map(|s| serde_json::json!({"name": s}))
+        });
+
+        let picture_url = obj["image"].get("url").and_then(|v| v.as_str())
+            .or_else(|| obj["image"].as_str())
+            .or_else(|| obj["icon"].get("url").and_then(|v| v.as_str()))
+            .map(|s| {
+                if s.starts_with("http") { s.to_string() }
+                else { format!("https://{}/media/{}", instance, s.trim_start_matches('/')) }
+            });
+
+        let source_url = obj["url"].as_str()
+            .or_else(|| obj["id"].as_str())
+            .map(|s| s.to_string());
+
+        if object_id.is_empty() { continue; }
+
+        events.push(ApEventItem {
+            ap_object_id: object_id.to_string(),
+            attributed_to: attributed_to.to_string(),
+            name: name.to_string(),
+            content: content.map(|s| s.to_string()),
+            start_time,
+            end_time,
+            location,
+            source_url,
+            picture_url,
+            source: source.to_string(),
+        });
+    }
+
+    Ok(events)
+}
+
 async fn fetch_mobilizon_events(
     http: &reqwest::Client,
     instance: &str,
@@ -587,7 +798,7 @@ async fn fetch_mobilizon_events(
         .as_array()
         .ok_or_else(|| format!("Mobilizon {} returned no events array", instance))?;
 
-    let events: Vec<ApEventItem> = elements
+    let mut events: Vec<ApEventItem> = elements
         .iter()
         .filter_map(|el| {
             let uuid = el["uuid"].as_str()?;
@@ -595,7 +806,6 @@ async fn fetch_mobilizon_events(
             let begins = el["beginsOn"].as_str()?;
             let ends = el["endsOn"].as_str();
             let url = el["url"].as_str();
-            let desc = el["description"].as_str();
             let pic = el["picture"]["url"].as_str();
             let addr = el["physicalAddress"]["description"].as_str();
 
@@ -614,7 +824,7 @@ async fn fetch_mobilizon_events(
                 ap_object_id: format!("https://{}/events/{}", instance, uuid),
                 attributed_to,
                 name: title.to_string(),
-                content: desc.map(|s| s.to_string()),
+                content: None,
                 start_time,
                 end_time,
                 location,
@@ -624,6 +834,50 @@ async fn fetch_mobilizon_events(
             })
         })
         .collect();
+
+    // Fetch individual event descriptions in a single batch query using GraphQL aliases
+    // (searchEvents returns EventSearchResult, which lacks description)
+    if !events.is_empty() {
+        let mut aliases = String::new();
+        let mut uuid_map: Vec<(usize, String)> = Vec::new();
+        for (i, evt) in events.iter().enumerate() {
+            let uuid = evt.ap_object_id.rsplit('/').next().unwrap_or(&evt.ap_object_id).to_string();
+            aliases.push_str(&format!("e{}: event(uuid: \"{}\") {{ description }}\n", i, uuid));
+            uuid_map.push((i, uuid));
+        }
+        let batch_query = serde_json::json!({
+            "query": format!("query {{ {} }}", aliases),
+        });
+
+        let url = format!("https://{}/api", instance);
+        match http.post(&url)
+            .header("Content-Type", "application/json")
+            .json(&batch_query)
+            .send()
+            .await
+        {
+            Ok(resp) => {
+                match resp.json::<serde_json::Value>().await {
+                    Ok(json) => {
+                        if let Some(data) = json["data"].as_object() {
+                            for (i, uuid) in &uuid_map {
+                                let key = format!("e{}", i);
+                                if let Some(desc) = data[&key]["description"].as_str() {
+                                    events[*i].content = Some(desc.to_string());
+                                }
+                            }
+                        }
+                    }
+                    Err(e) => {
+                        tracing::warn!("fetch_mobilizon: batch description parse failed: {}", e);
+                    }
+                }
+            }
+            Err(e) => {
+                tracing::warn!("fetch_mobilizon: batch description fetch failed: {}", e);
+            }
+        }
+    }
 
     Ok(events)
 }

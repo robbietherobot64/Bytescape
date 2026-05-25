@@ -1,5 +1,5 @@
 use crate::oauth;
-use ed25519_dalek::{Signer, SigningKey};
+use ed25519_dalek::SigningKey;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::collections::HashMap;
@@ -11,6 +11,7 @@ use std::sync::Mutex;
 // ---------------------------------------------------------------------------
 pub const BSKY_AUTH: &str = "https://bsky.social";
 const BSKY_PUBLIC_API: &str = "https://public.api.bsky.app";
+const BSKY_CHAT: &str = "https://api.bsky.chat";
 
 // ---------------------------------------------------------------------------
 // Pending OAuth sessions (in-memory, keyed by state)
@@ -87,6 +88,45 @@ pub struct BlueskyTokenResponse {
     pub refresh_token: Option<String>,
     pub scope: Option<String>,
     pub sub: Option<String>, // DID
+}
+
+// ---------------------------------------------------------------------------
+// Resolve a DID to its DID document and extract the #bsky_chat service endpoint
+// ---------------------------------------------------------------------------
+pub async fn resolve_chat_endpoint(http: &reqwest::Client, did: &str) -> Result<String, String> {
+    let doc_url = if did.starts_with("did:plc:") {
+        format!("https://plc.directory/{}", did)
+    } else if did.starts_with("did:web:") {
+        let domain = did.strip_prefix("did:web:").unwrap();
+        format!("https://{}/.well-known/did.json", domain)
+    } else {
+        return Err(format!("Unsupported DID method for chat resolution: {}", did));
+    };
+
+    let resp = http
+        .get(&doc_url)
+        .send()
+        .await
+        .map_err(|e| format!("DID resolve request failed: {}", e))?;
+    let status = resp.status();
+    let text = resp.text().await.map_err(|e| format!("Read DID doc failed: {}", e))?;
+    if !status.is_success() {
+        return Err(format!("DID resolve error ({}): {}", status.as_u16(), text));
+    }
+
+    let doc: Value = serde_json::from_str(&text).map_err(|e| format!("Parse DID doc failed: {}", e))?;
+    let services = doc["service"].as_array().ok_or("No service array in DID doc")?;
+    for svc in services {
+        let id = svc["id"].as_str().unwrap_or("");
+        let ty = svc["type"].as_str().unwrap_or("");
+        if id.ends_with("#bsky_chat") || ty == "BskyChat" {
+            return svc["serviceEndpoint"]
+                .as_str()
+                .map(|s| s.to_string())
+                .ok_or_else(|| "No serviceEndpoint for #bsky_chat".into());
+        }
+    }
+    Err("No #bsky_chat service found in DID doc".into())
 }
 
 // ---------------------------------------------------------------------------
@@ -185,6 +225,7 @@ pub struct BlueskyApiClient {
     access_token: String,
     dpop_sk: Option<SigningKey>,
     pds_url: String,
+    chat_url: String,
 }
 
 impl BlueskyApiClient {
@@ -201,6 +242,7 @@ impl BlueskyApiClient {
             access_token: access_token.to_string(),
             dpop_sk: Some(dpop_sk),
             pds_url: pds_url.to_string(),
+            chat_url: BSKY_CHAT.to_string(),
         })
     }
 
@@ -210,7 +252,12 @@ impl BlueskyApiClient {
             access_token: access_token.to_string(),
             dpop_sk: None,
             pds_url: pds_url.to_string(),
+            chat_url: BSKY_CHAT.to_string(),
         }
+    }
+
+    pub fn set_chat_url(&mut self, url: &str) {
+        self.chat_url = url.to_string();
     }
 
     /// Make an authenticated AT Protocol XRPC GET call.
@@ -227,7 +274,7 @@ impl BlueskyApiClient {
 
         let resp = match &self.dpop_sk {
             Some(sk) => {
-                let ath = oauth::dpop_ath(&self.access_token);
+            let ath = oauth::dpop_ath(&self.access_token);
                 let dpop_proof = oauth::create_dpop_proof(sk, "GET", &url, Some(&ath))?;
                 self.http
                     .get(&full_url)
@@ -262,7 +309,7 @@ impl BlueskyApiClient {
 
         let resp = match &self.dpop_sk {
             Some(sk) => {
-                let ath = oauth::dpop_ath(&self.access_token);
+            let ath = oauth::dpop_ath(&self.access_token);
                 let dpop_proof = oauth::create_dpop_proof(sk, "POST", &url, Some(&ath))?;
                 self.http
                     .post(&url)
@@ -301,7 +348,7 @@ impl BlueskyApiClient {
         nsid: &str,
         params: Vec<(&str, &str)>,
     ) -> Result<Value, String> {
-        let url = format!("{}/xrpc/{}", self.pds_url, nsid);
+        let url = format!("{}/xrpc/{}", self.chat_url, nsid);
         let mut full_url = url.clone();
         if !params.is_empty() {
             let qs: Vec<String> = params.iter().map(|(k, v)| format!("{}={}", k, urlencoding(v))).collect();
@@ -316,7 +363,6 @@ impl BlueskyApiClient {
                     .get(&full_url)
                     .header("Authorization", format!("DPoP {}", self.access_token))
                     .header("DPoP", &dpop_proof)
-                    .header("atproto-proxy", "did:web:api.bsky.chat#bsky_chat")
                     .send()
                     .await
             }
@@ -324,7 +370,6 @@ impl BlueskyApiClient {
                 self.http
                     .get(&full_url)
                     .header("Authorization", format!("Bearer {}", self.access_token))
-                    .header("atproto-proxy", "did:web:api.bsky.chat#bsky_chat")
                     .send()
                     .await
             }
@@ -343,7 +388,7 @@ impl BlueskyApiClient {
 
     /// Make an authenticated XRPC POST call *to the chat proxy*.
     async fn xrpc_post_chat(&self, nsid: &str, body: &Value) -> Result<Value, String> {
-        let url = format!("{}/xrpc/{}", self.pds_url, nsid);
+        let url = format!("{}/xrpc/{}", self.chat_url, nsid);
 
         let resp = match &self.dpop_sk {
             Some(sk) => {
@@ -353,7 +398,6 @@ impl BlueskyApiClient {
                     .post(&url)
                     .header("Authorization", format!("DPoP {}", self.access_token))
                     .header("DPoP", &dpop_proof)
-                    .header("atproto-proxy", "did:web:api.bsky.chat#bsky_chat")
                     .header("Content-Type", "application/json")
                     .json(body)
                     .send()
@@ -363,7 +407,6 @@ impl BlueskyApiClient {
                 self.http
                     .post(&url)
                     .header("Authorization", format!("Bearer {}", self.access_token))
-                    .header("atproto-proxy", "did:web:api.bsky.chat#bsky_chat")
                     .header("Content-Type", "application/json")
                     .json(body)
                     .send()
@@ -473,8 +516,8 @@ impl BlueskyApiClient {
 
     /// Get or create a 1-on-1 conversation by member DIDs.
     pub async fn get_convo_for_members(&self, members: &[&str]) -> Result<Value, String> {
-        let body = serde_json::json!({ "members": members });
-        self.xrpc_post_chat("chat.bsky.convo.getConvoForMembers", &body).await
+        let params: Vec<(&str, &str)> = members.iter().map(|m| ("members", *m)).collect();
+        self.xrpc_call_chat("chat.bsky.convo.getConvoForMembers", params).await
     }
 }
 
@@ -849,5 +892,222 @@ pub async fn delete_like(
         return Err(format!("Unlike failed ({}): {}", status.as_u16(), &text[..text.len().min(200)]));
     }
     Ok(())
+}
+
+// ---------------------------------------------------------------------------
+// Post composer — create a Bluesky post
+// ---------------------------------------------------------------------------
+
+/// Upload a blob (image/video) to Bluesky PDS. Returns the blob reference.
+pub async fn upload_blob_to_bluesky(
+    http: &reqwest::Client,
+    pds_url: &str,
+    access_token: &str,
+    data: Vec<u8>,
+    mime_type: &str,
+) -> Result<serde_json::Value, String> {
+    let url = format!("{}/xrpc/com.atproto.repo.uploadBlob", pds_url);
+    let resp = http
+        .post(&url)
+        .header("Authorization", format!("Bearer {}", access_token))
+        .header("Content-Type", mime_type)
+        .body(data)
+        .send()
+        .await
+        .map_err(|e| format!("Bluesky blob upload failed: {}", e))?;
+    let status = resp.status();
+    let text = resp.text().await.map_err(|e| format!("Read failed: {}", e))?;
+    if !status.is_success() {
+        return Err(format!("Blob upload failed ({}): {}", status.as_u16(), &text[..text.len().min(200)]));
+    }
+    let json: serde_json::Value = serde_json::from_str(&text)
+        .map_err(|e| format!("JSON parse failed: {} — body: {}", e, text))?;
+    Ok(json)
+}
+
+/// Build an image embed for Bluesky from media URLs (downloads + uploads blobs).
+pub async fn build_image_embed(
+    http: &reqwest::Client,
+    pds_url: &str,
+    access_token: &str,
+    media_urls: &[String],
+) -> Result<serde_json::Value, String> {
+    let mut images = Vec::new();
+    for url in media_urls {
+        let resp = http.get(url).send().await
+            .map_err(|e| format!("Failed to download media: {}", e))?;
+        let mime = resp.headers()
+            .get("content-type")
+            .and_then(|v| v.to_str().ok())
+            .unwrap_or("image/jpeg")
+            .to_string();
+        let bytes = resp.bytes().await
+            .map_err(|e| format!("Failed to read media bytes: {}", e))?;
+        let blob = upload_blob_to_bluesky(http, pds_url, access_token, bytes.to_vec(), &mime).await?;
+        images.push(serde_json::json!({
+            "image": blob["blob"],
+            "alt": "",
+        }));
+    }
+    Ok(serde_json::json!({
+        "$type": "app.bsky.embed.images",
+        "images": images,
+    }))
+}
+
+/// Build a link card (external embed) for Bluesky.
+pub async fn build_link_embed(
+    url: &str,
+) -> Result<serde_json::Value, String> {
+    // Fetch the page to get Open Graph metadata
+    let resp = reqwest::get(url).await
+        .map_err(|e| format!("Failed to fetch link: {}", e))?;
+    let html = resp.text().await.unwrap_or_default();
+
+    let title = extract_meta(&html, "og:title")
+        .or_else(|| extract_title(&html))
+        .unwrap_or_default();
+    let description = extract_meta(&html, "og:description").unwrap_or_default();
+    let image = extract_meta(&html, "og:image").unwrap_or_default();
+
+    Ok(serde_json::json!({
+        "$type": "app.bsky.embed.external",
+        "external": {
+            "uri": url,
+            "title": title,
+            "description": description,
+            "thumb": if image.is_empty() { serde_json::Value::Null } else {
+                serde_json::Value::String(image)
+            },
+        }
+    }))
+}
+
+/// Extract a meta property from HTML.
+fn extract_meta(html: &str, property: &str) -> Option<String> {
+    let pattern = format!("property=\"{}\"", property);
+    if let Some(pos) = html.find(&pattern) {
+        let after = &html[pos..];
+        if let Some(content_start) = after.find("content=\"") {
+            let start = content_start + 9;
+            let remaining = &after[start..];
+            if let Some(end) = remaining.find('"') {
+                return Some(remaining[..end].to_string());
+            }
+        }
+    }
+    // Also try without quotes around property
+    let pattern2 = format!("property='{}'", property);
+    if let Some(pos) = html.find(&pattern2) {
+        let after = &html[pos..];
+        if let Some(content_start) = after.find("content='") {
+            let start = content_start + 9;
+            let remaining = &after[start..];
+            if let Some(end) = remaining.find('\'') {
+                return Some(remaining[..end].to_string());
+            }
+        }
+    }
+    None
+}
+
+/// Extract the <title> tag from HTML.
+fn extract_title(html: &str) -> Option<String> {
+    if let Some(start) = html.find("<title>") {
+        let after = &html[start + 7..];
+        if let Some(end) = after.find("</title>") {
+            return Some(after[..end].to_string());
+        }
+    }
+    None
+}
+
+/// Build Bluesky facets from text (detect @mentions and #hashtags).
+fn build_bluesky_facets(text: &str) -> Vec<serde_json::Value> {
+    let mut facets = Vec::new();
+    // Simple hashtag detection
+    for (i, word) in text.split_whitespace().enumerate() {
+        if word.starts_with('#') && word.len() > 1 {
+            let tag = &word[1..];
+            // Find the byte position
+            let byte_start = text.split_whitespace()
+                .take(i)
+                .map(|w| w.len() + 1)
+                .sum::<usize>();
+            let byte_end = byte_start + word.len();
+            facets.push(serde_json::json!({
+                "index": {
+                    "byteStart": byte_start,
+                    "byteEnd": byte_end,
+                },
+                "features": [{
+                    "$type": "app.bsky.richtext.facet#tag",
+                    "tag": tag,
+                }]
+            }));
+        }
+    }
+    facets
+}
+
+/// Create a Bluesky post (app.bsky.feed.post). Returns the AT URI.
+pub async fn create_post(
+    http: &reqwest::Client,
+    pds_url: &str,
+    access_token: &str,
+    did: &str,
+    text: &str,
+    media_urls: &[String],
+    link_url: Option<&str>,
+) -> Result<String, String> {
+    let url = format!("{}/xrpc/com.atproto.repo.createRecord", pds_url);
+
+    let facets = build_bluesky_facets(text);
+
+    let embed = if !media_urls.is_empty() {
+        Some(build_image_embed(http, pds_url, access_token, media_urls).await?)
+    } else if let Some(link) = link_url {
+        let link_embed = build_link_embed(link).await?;
+        Some(link_embed)
+    } else {
+        None
+    };
+
+    let mut record = serde_json::json!({
+        "$type": "app.bsky.feed.post",
+        "text": text,
+        "createdAt": chrono::Utc::now().to_rfc3339(),
+    });
+
+    if !facets.is_empty() {
+        record["facets"] = serde_json::json!(facets);
+    }
+
+    if let Some(emb) = embed {
+        record["embed"] = emb;
+    }
+
+    let body = serde_json::json!({
+        "repo": did,
+        "collection": "app.bsky.feed.post",
+        "record": record,
+    });
+
+    let resp = http.post(&url)
+        .header("Authorization", format!("Bearer {}", access_token))
+        .json(&body)
+        .send().await
+        .map_err(|e| format!("Bluesky post failed: {}", e))?;
+
+    let status = resp.status();
+    if !status.is_success() {
+        let text = resp.text().await.unwrap_or_default();
+        return Err(format!("Post failed ({}): {}", status.as_u16(), &text[..text.len().min(200)]));
+    }
+
+    let json: serde_json::Value = resp.json().await
+        .map_err(|e| format!("Post response parse failed: {}", e))?;
+
+    Ok(json["uri"].as_str().unwrap_or("").to_string())
 }
 

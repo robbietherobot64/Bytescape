@@ -16,6 +16,7 @@ pub mod subscriptions;
 pub mod interest_sources;
 pub mod events;
 pub mod event_sources;
+pub mod posts;
 
 pub fn routes() -> Router<AppState> {
     Router::new()
@@ -31,4 +32,5 @@ pub fn routes() -> Router<AppState> {
         .merge(subscriptions::routes())
         .merge(events::routes())
         .merge(bluesky_chat::routes())
+        .merge(posts::routes())
 }
