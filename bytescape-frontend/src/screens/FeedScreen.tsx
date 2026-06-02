@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import FeedLayout from '../components/FeedLayout';
 import ComposerModal from '../components/ComposerModal';
 
@@ -9,6 +9,12 @@ interface Props {
 export default function FeedScreen({ onExpandChat }: Props) {
   const [composerOpen, setComposerOpen] = useState(false);
 
+  useEffect(() => {
+    const handler = () => setComposerOpen(true);
+    window.addEventListener('bytescape:openComposer', handler);
+    return () => window.removeEventListener('bytescape:openComposer', handler);
+  }, []);
+
   const handleNewPost = () => {
     window.dispatchEvent(new CustomEvent('bytescape:refreshFeed'));
   };
@@ -16,13 +22,6 @@ export default function FeedScreen({ onExpandChat }: Props) {
   return (
     <>
       <FeedLayout onExpandChat={onExpandChat} />
-      <button
-        className="composer-fab"
-        onClick={() => setComposerOpen(true)}
-        aria-label="Compose post"
-      >
-        <span className="composer-fab-icon">+</span>
-      </button>
       {composerOpen && (
         <ComposerModal
           onClose={() => setComposerOpen(false)}

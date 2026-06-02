@@ -1,6 +1,6 @@
 import { useState, useCallback } from 'react';
 import TerminalBoot from '../components/TerminalBoot';
-import { api, setToken, userFromToken } from '../utils/api';
+import { api, setTokens, userFromToken } from '../utils/api';
 import { generateSigningKey } from '../utils/crypto';
 
 interface Props {
@@ -23,11 +23,11 @@ export default function LoginScreen({ onLogin }: Props) {
     if (!email.trim() || !password.trim()) { setError('Email and password required.'); return; }
     setLoading(true); setError('');
     try {
-      const r = await api<{ token: string; username: string }>('/api/auth/login', {
+      const r = await api<{ access_token: string; refresh_token: string }>('/api/auth/login', {
         method: 'POST',
         body: JSON.stringify({ email: email.trim(), password: password.trim() }),
       });
-      setToken(r.token);
+      setTokens(r.access_token, r.refresh_token);
       onLogin();
     } catch (e: any) {
       setError(typeof e === 'string' ? e : e.message || 'Login failed');
@@ -41,7 +41,7 @@ export default function LoginScreen({ onLogin }: Props) {
     try {
       const { publicKeyHex } = await generateSigningKey(password);
       const username = email.split('@')[0].toLowerCase().replace(/[^a-z0-9_-]/g, '') || 'user';
-      const r = await api<{ token: string }>('/api/auth/signup', {
+      const r = await api<{ access_token: string; refresh_token: string }>('/api/auth/signup', {
         method: 'POST',
         body: JSON.stringify({
           username: username + Math.floor(Math.random() * 1000),
@@ -50,7 +50,7 @@ export default function LoginScreen({ onLogin }: Props) {
           public_key: publicKeyHex,
         }),
       });
-      setToken(r.token);
+      setTokens(r.access_token, r.refresh_token);
       onLogin();
     } catch (e: any) {
       setError(typeof e === 'string' ? e : e.message || 'Signup failed');

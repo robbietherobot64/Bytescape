@@ -73,6 +73,77 @@ pub fn authorize_url(
     )
 }
 
+/// Send a Pushed Authorization Request (PAR) to Bluesky's OAuth server.
+/// Bluesky requires PAR per the AT Protocol OAuth spec.
+/// Returns the `request_uri` on success.
+pub async fn send_par_request(
+    http: &reqwest::Client,
+    client_id: &str,
+    redirect_uri: &str,
+    state: &str,
+    code_challenge: &str,
+    dpop_sk: &ed25519_dalek::SigningKey,
+) -> Result<String, String> {
+    let par_url = format!("{}/oauth/par", BSKY_AUTH);
+
+    let params = [
+        ("client_id", client_id),
+        ("redirect_uri", redirect_uri),
+        ("response_type", "code"),
+        ("scope", "atproto transition:generic:basic"),
+        ("state", state),
+        ("code_challenge", code_challenge),
+        ("code_challenge_method", "S256"),
+    ];
+
+    let body = url::form_urlencoded::Serializer::new(String::new())
+        .extend_pairs(params)
+        .finish();
+
+    let resp = crate::oauth::send_dpop_request(
+        dpop_sk,
+        "POST",
+        &par_url,
+        None,
+        |dpop| {
+            http.post(&par_url)
+                .header("Content-Type", "application/x-www-form-urlencoded")
+                .header("DPoP", dpop)
+                .body(body.clone())
+        },
+    )
+    .await
+    .map_err(|e| format!("PAR request failed: {}", e))?;
+
+    let status = resp.status();
+    let text = resp.text().await.map_err(|e| format!("Read PAR response failed: {}", e))?;
+
+    if !status.is_success() {
+        return Err(format!("PAR request failed ({}): {}", status.as_u16(), text));
+    }
+
+    let json: serde_json::Value = serde_json::from_str(&text)
+        .map_err(|e| format!("PAR response parse failed: {} — body: {}", e, text))?;
+
+    json["request_uri"]
+        .as_str()
+        .map(|s| s.to_string())
+        .ok_or_else(|| format!("No request_uri in PAR response: {}", text))
+}
+
+/// Build the Bluesky OAuth authorize URL using a PAR-obtained request_uri.
+pub fn authorize_url_par(
+    client_id: &str,
+    request_uri: &str,
+) -> String {
+    format!(
+        "{}/oauth/authorize?client_id={}&request_uri={}",
+        BSKY_AUTH,
+        urlencoding(client_id),
+        urlencoding(request_uri),
+    )
+}
+
 fn urlencoding(s: &str) -> String {
     url::form_urlencoded::byte_serialize(s.as_bytes()).collect()
 }
@@ -153,16 +224,20 @@ pub async fn exchange_code(
         .extend_pairs(params)
         .finish();
 
-    let dpop_proof = oauth::create_dpop_proof(dpop_sk, "POST", token_url, None)?;
-
-    let resp = http
-        .post(token_url)
-        .header("Content-Type", "application/x-www-form-urlencoded")
-        .header("DPoP", &dpop_proof)
-        .body(body)
-        .send()
-        .await
-        .map_err(|e| format!("Token request failed: {}", e))?;
+    let resp = crate::oauth::send_dpop_request(
+        dpop_sk,
+        "POST",
+        token_url,
+        None,
+        |dpop| {
+            http.post(token_url)
+                .header("Content-Type", "application/x-www-form-urlencoded")
+                .header("DPoP", dpop)
+                .body(body.clone())
+        },
+    )
+    .await
+    .map_err(|e| format!("Token request failed: {}", e))?;
 
     let status = resp.status();
     let text = resp.text().await.map_err(|e| format!("Read response failed: {}", e))?;
@@ -195,16 +270,20 @@ pub async fn refresh_token(
         .extend_pairs(params)
         .finish();
 
-    let dpop_proof = oauth::create_dpop_proof(dpop_sk, "POST", token_url, None)?;
-
-    let resp = http
-        .post(token_url)
-        .header("Content-Type", "application/x-www-form-urlencoded")
-        .header("DPoP", &dpop_proof)
-        .body(body)
-        .send()
-        .await
-        .map_err(|e| format!("Token refresh failed: {}", e))?;
+    let resp = crate::oauth::send_dpop_request(
+        dpop_sk,
+        "POST",
+        token_url,
+        None,
+        |dpop| {
+            http.post(token_url)
+                .header("Content-Type", "application/x-www-form-urlencoded")
+                .header("DPoP", dpop)
+                .body(body.clone())
+        },
+    )
+    .await
+    .map_err(|e| format!("Token refresh failed: {}", e))?;
 
     let status = resp.status();
     let text = resp.text().await.map_err(|e| format!("Read response failed: {}", e))?;
@@ -215,6 +294,65 @@ pub async fn refresh_token(
 
     serde_json::from_str::<BlueskyTokenResponse>(&text)
         .map_err(|e| format!("Failed to parse refresh response: {} — body: {}", e, text))
+}
+
+/// Refresh a Bluesky OAuth session. Updates the account tokens in the database.
+/// Returns the new access token on success.
+pub async fn refresh_session(
+    http: &reqwest::Client,
+    pool: &crate::db::DbPool,
+    account: &crate::db::accounts::LinkedAccountRow,
+) -> Result<String, String> {
+    // Lock the row to prevent concurrent refresh races
+    let _lock: crate::db::accounts::LinkedAccountRow = sqlx::query_as(
+        "SELECT * FROM linked_accounts WHERE id = $1 FOR UPDATE"
+    )
+    .bind(account.id)
+    .fetch_one(pool)
+    .await
+    .map_err(|e| format!("Failed to lock account row: {}", e))?;
+
+    let refresh = _lock
+        .refresh_token
+        .as_ref()
+        .ok_or_else(|| "No refresh token available".to_string())?;
+
+    let token_url = format!("{}/oauth/token", BSKY_AUTH);
+    let client_id = _lock.metadata.get("client_id")
+        .and_then(|v| v.as_str())
+        .unwrap_or("https://bytescape.social/oauth/client-metadata.json");
+
+    let dpop_sk = if let Some(hex_key) = &_lock.dpop_private_key {
+        if hex_key.is_empty() {
+            return Err("Empty DPoP key".to_string());
+        }
+        let seed = hex::decode(hex_key).map_err(|e| format!("Bad DPoP key: {}", e))?;
+        let arr: [u8; 32] = seed
+            .try_into()
+            .map_err(|_| "Invalid DPoP key length".to_string())?;
+        SigningKey::from_bytes(&arr)
+    } else {
+        return Err("No DPoP key for refresh".to_string());
+    };
+
+    let resp = refresh_token(http, &token_url, refresh, client_id, &dpop_sk).await?;
+
+    let new_access = resp.access_token;
+    let new_refresh = resp
+        .refresh_token
+        .unwrap_or_else(|| refresh.clone());
+
+    sqlx::query(
+        "UPDATE linked_accounts SET access_token = $1, refresh_token = $2, updated_at = NOW() WHERE id = $3",
+    )
+    .bind(&new_access)
+    .bind(&new_refresh)
+    .bind(account.id)
+    .execute(pool)
+    .await
+    .map_err(|e| format!("DB update failed: {}", e))?;
+
+    Ok(new_access)
 }
 
 // ---------------------------------------------------------------------------
@@ -275,7 +413,7 @@ impl BlueskyApiClient {
         let resp = match &self.dpop_sk {
             Some(sk) => {
             let ath = oauth::dpop_ath(&self.access_token);
-                let dpop_proof = oauth::create_dpop_proof(sk, "GET", &url, Some(&ath))?;
+                let dpop_proof = oauth::create_dpop_proof(sk, "GET", &url, Some(&ath), None)?;
                 self.http
                     .get(&full_url)
                     .header("Authorization", format!("DPoP {}", self.access_token))
@@ -310,7 +448,7 @@ impl BlueskyApiClient {
         let resp = match &self.dpop_sk {
             Some(sk) => {
             let ath = oauth::dpop_ath(&self.access_token);
-                let dpop_proof = oauth::create_dpop_proof(sk, "POST", &url, Some(&ath))?;
+                let dpop_proof = oauth::create_dpop_proof(sk, "POST", &url, Some(&ath), None)?;
                 self.http
                     .post(&url)
                     .header("Authorization", format!("DPoP {}", self.access_token))
@@ -358,7 +496,7 @@ impl BlueskyApiClient {
         let resp = match &self.dpop_sk {
             Some(sk) => {
                 let ath = oauth::dpop_ath(&self.access_token);
-                let dpop_proof = oauth::create_dpop_proof(sk, "GET", &url, Some(&ath))?;
+                let dpop_proof = oauth::create_dpop_proof(sk, "GET", &url, Some(&ath), None)?;
                 self.http
                     .get(&full_url)
                     .header("Authorization", format!("DPoP {}", self.access_token))
@@ -393,7 +531,7 @@ impl BlueskyApiClient {
         let resp = match &self.dpop_sk {
             Some(sk) => {
                 let ath = oauth::dpop_ath(&self.access_token);
-                let dpop_proof = oauth::create_dpop_proof(sk, "POST", &url, Some(&ath))?;
+                let dpop_proof = oauth::create_dpop_proof(sk, "POST", &url, Some(&ath), None)?;
                 self.http
                     .post(&url)
                     .header("Authorization", format!("DPoP {}", self.access_token))
@@ -505,6 +643,35 @@ impl BlueskyApiClient {
             params.push(("cursor", c));
         }
         self.xrpc_call_chat("chat.bsky.convo.getLog", params).await
+    }
+
+    /// Check if a feed item is a reply post.
+    pub fn is_reply_item(item: &serde_json::Value) -> bool {
+        item.pointer("/post/record/reply").is_some()
+    }
+
+    /// Extract the reposter handle from a feed item's reason field.
+    /// Returns `None` if the item is not a repost.
+    pub fn repost_handle(item: &serde_json::Value) -> Option<String> {
+        item.get("reason")
+            .and_then(|r| r.get("$type").and_then(|t| t.as_str()))
+            .filter(|t| *t == "app.bsky.feed.defs#reasonRepost")
+            .and_then(|_| item.pointer("/reason/by/handle"))
+            .and_then(|h| h.as_str())
+            .map(|h| format!("@{}", h))
+    }
+
+    /// Extract the quoted post URI from a post's embed (app.bsky.embed.record).
+    pub fn quoted_post_uri(post: &serde_json::Value) -> Option<String> {
+        post.get("embed")
+            .and_then(|e| {
+                let t = e.get("$type").and_then(|v| v.as_str())?;
+                if t == "app.bsky.embed.record" || t == "app.bsky.embed.recordWithMedia" {
+                    e.pointer("/record/uri").and_then(|v| v.as_str()).map(|s| s.to_string())
+                } else {
+                    None
+                }
+            })
     }
 
     /// Resolve a handle to a DID.

@@ -50,6 +50,9 @@ async fn main() {
     bootstrap_event_follows(&db, &config).await;
     clear_seed_events(&db).await;
 
+    api::bluesky_chat::start_background_sync(state.clone());
+    activitypub::delivery::start_delivery_worker(state.clone());
+
     let mut app = Router::new()
         .nest("/_matrix", api::matrix::routes())
         .merge(api::routes())

@@ -1,5 +1,5 @@
 import { useCallback } from 'react';
-import { Responsive as ResponsiveGridLayout, WidthProvider } from 'react-grid-layout/legacy';
+import { Responsive, WidthProvider } from 'react-grid-layout/legacy';
 import type { Layout } from 'react-grid-layout/legacy';
 import type { ProfileData, Widget, WidgetTheme } from '../../utils/api';
 import WidgetProfileHeader from './widgets/WidgetProfileHeader';
@@ -11,7 +11,7 @@ import WidgetPhotoGallery from './widgets/WidgetPhotoGallery';
 import WidgetCustomLinks from './widgets/WidgetCustomLinks';
 import WidgetStatus from './widgets/WidgetStatus';
 
-const GridLayout = WidthProvider(ResponsiveGridLayout);
+const GridLayout = WidthProvider(Responsive);
 
 interface Props {
   widgets: Widget[];
@@ -21,7 +21,6 @@ interface Props {
   onViewProfile?: (username: string) => void;
   onDeleteWidget?: (id: string) => void;
   onOpenThemeEditor?: (widgetId: string) => void;
-  onMoveWidget?: (id: string, direction: 'up' | 'down') => void;
   onWidgetDataChange?: (widgetId: string, data: Record<string, unknown>) => void;
   editForm?: Record<string, unknown>;
   onEditFormChange?: (form: Record<string, unknown>) => void;
@@ -40,7 +39,6 @@ export default function ProfileGrid({
   onViewProfile,
   onDeleteWidget,
   onOpenThemeEditor,
-  onMoveWidget,
   onWidgetDataChange,
   editForm,
   onEditFormChange,
@@ -93,9 +91,6 @@ export default function ProfileGrid({
         if (theme?.padding) style['--widget-padding' as string] = theme.padding;
         if (theme?.shadow) style['--widget-shadow' as string] = theme.shadow;
 
-        const canMoveUp = idx > 0;
-        const canMoveDown = idx < widgets.length - 1;
-
         return (
           <div
             key={widget.id}
@@ -104,22 +99,18 @@ export default function ProfileGrid({
           >
             {editing && (
               <div className="widget-controls">
-                <button
-                  className="widget-control-btn"
-                  onClick={() => onMoveWidget?.(widget.id, 'up')}
-                  disabled={!canMoveUp}
-                  title="Move up"
-                >
-                  ▲
-                </button>
-                <button
-                  className="widget-control-btn"
-                  onClick={() => onMoveWidget?.(widget.id, 'down')}
-                  disabled={!canMoveDown}
-                  title="Move down"
-                >
-                  ▼
-                </button>
+                {widget.widget_type === 'profile_header' && profile.is_own_profile && (
+                  <button
+                    className="widget-control-btn widget-control-config"
+                    onClick={(e) => {
+                      const rect = e.currentTarget.getBoundingClientRect();
+                      window.dispatchEvent(new CustomEvent('profile:toggle-config', { detail: { widgetId: widget.id, btnRect: rect } }));
+                    }}
+                    title="Configure sections"
+                  >
+                    📝
+                  </button>
+                )}
                 <button
                   className="widget-control-btn"
                   onClick={() => onOpenThemeEditor?.(widget.id)}
@@ -163,7 +154,7 @@ function renderWidget(
 ) {
   switch (widget.widget_type) {
     case 'profile_header':
-      return <WidgetProfileHeader widget={widget} profile={profile} editing={editing} editForm={opts.editForm} onEditFormChange={opts.onEditFormChange} />;
+      return <WidgetProfileHeader widget={widget} profile={profile} editing={editing} editForm={opts.editForm} onEditFormChange={opts.onEditFormChange} onDataChange={(data) => opts.onWidgetDataChange?.(widget.id, data)} />;
     case 'navigation':
       return <WidgetNavigation profile={profile} isOwnProfile={profile.is_own_profile} isFollowing={profile.is_following} />;
     case 'friends':

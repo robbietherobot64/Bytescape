@@ -36,5 +36,17 @@ pub fn get_event_sources() -> Vec<EventSource> {
             instance: "mastodon.social".into(),
             actor_url: None, // Mastodon accounts post events individually — no global actor
         },
+        // Additional Gancio instances
+        EventSource {
+            platform: "gancio".into(),
+            instance: "gancio.radar.squat.net".into(),
+            actor_url: Some("https://gancio.radar.squat.net/federation/u/gancio".into()),
+        },
+        // Additional Mastodon instances focused on events
+        EventSource {
+            platform: "mastodon".into(),
+            instance: "fosstodon.org".into(),
+            actor_url: None,
+        },
     ]
 }

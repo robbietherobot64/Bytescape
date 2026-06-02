@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-export type TabName = 'Feed' | 'Forums' | 'Exchange' | 'Events' | 'Accounts' | 'Profile' | 'Chat';
+export type TabName = 'Feed' | 'Forums' | 'Exchange' | 'Events' | 'Accounts' | 'Profile' | 'Chat' | 'Vault';
 
 const TAB_ICONS: Record<TabName, string> = {
   'Feed': '📰',
@@ -10,9 +10,10 @@ const TAB_ICONS: Record<TabName, string> = {
   'Accounts': '🔗',
   'Profile': '👤',
   'Chat': '💬',
+  'Vault': '🖼️',
 };
 
-const HAMBURGER_TABS: TabName[] = ['Events', 'Exchange', 'Forums', 'Profile', 'Accounts', 'Chat'];
+const HAMBURGER_TABS: TabName[] = ['Events', 'Exchange', 'Forums', 'Profile', 'Accounts', 'Chat', 'Vault'];
 
 interface Props {
   openTabs: TabName[];

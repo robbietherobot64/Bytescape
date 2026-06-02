@@ -1,16 +1,52 @@
 {
   "$schema": "https://opencode.ai/config.json",
   "instructions": ["AGENTS.md"],
+  "plugin": [
+    "@cortexkit/opencode-magic-context",
+    "opencode-codebase-index",
+    "opencode-plan-manager",
+    "opencode-skill-creator"
+  ],
+  "compaction": {
+    "auto": false,
+    "prune": false
+  },
+  "mcp": {
+    "kanban": {
+      "type": "local",
+      "command": ["kanban-mcp", ".kanban/data.json"],
+      "enabled": true
+    },
+    "sequential-thinking": {
+      "type": "local",
+      "command": ["npx", "-y", "@modelcontextprotocol/server-sequential-thinking"],
+      "enabled": true
+    },
+  },
   "agent": {
     "backend-executor": {
       "mode": "subagent",
       "model": "opencode/deepseek-v4-flash-free",
-      "description": "Executes backend Rust/axum sprint work for Bytescape."
+      "description": "Executes backend Rust/axum sprint work for Bytescape.",
+      "permission": {
+        "write": {
+          ".opencode/plans/*": "allow",
+          ".kanban/*": "allow",
+          ".vibe-kanban/*": "allow"
+        }
+      }
     },
     "frontend-executor": {
       "mode": "subagent",
       "model": "opencode/deepseek-v4-flash-free",
-      "description": "Executes frontend TSX/React/CSS sprint work for Bytescape."
+      "description": "Executes frontend TSX/React/CSS sprint work for Bytescape.",
+      "permission": {
+        "write": {
+          ".opencode/plans/*": "allow",
+          ".kanban/*": "allow",
+          ".vibe-kanban/*": "allow"
+        }
+      }
     }
   }
 }

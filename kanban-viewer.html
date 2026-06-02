@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bytescape Kanban</title>
+<style>
+:root {
+  --bg: #0d1117;
+  --bg-surface: #161b22;
+  --bg-card: #1c2128;
+  --border: #30363d;
+  --text: #e6edf3;
+  --text-muted: #8b949e;
+  --accent: #58a6ff;
+  --priority-critical: #da3633;
+  --priority-high: #e3b341;
+  --priority-medium: #8b949e;
+  --priority-low: #6e7681;
+  --status-todo: #58a6ff;
+  --status-progress: #238636;
+  --status-done: #8957e5;
+  --status-blocked: #da3633;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+header {
+  padding: 1rem 1.5rem;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-shrink: 0;
+  background: var(--bg-surface);
+  gap: 1rem;
+}
+
+header h1 {
+  font-size: 1.25rem;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  white-space: nowrap;
+}
+
+header h1::before { content: "◆"; color: var(--accent); }
+
+.header-meta { display: flex; gap: 1.5rem; font-size: 0.875rem; color: var(--text-muted); }
+.header-meta span { display: flex; align-items: center; gap: 0.35rem; }
+
+.header-actions { display: flex; gap: 0.5rem; align-items: center; }
+
+.refresh-btn, .toggle-btn {
+  background: var(--accent);
+  color: white;
+  border: none;
+  padding: 0.5rem 1rem;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 0.875rem;
+  font-weight: 500;
+  transition: opacity 0.15s;
+  white-space: nowrap;
+}
+
+.toggle-btn { background: var(--bg-card); border: 1px solid var(--border); color: var(--text-muted); }
+.toggle-btn:hover { border-color: var(--text-muted); color: var(--text); }
+.toggle-btn.active { background: rgba(88,166,255,0.15); color: var(--accent); border-color: var(--accent); }
+
+#board {
+  display: flex;
+  gap: 1rem;
+  padding: 1rem;
+  overflow-x: auto;
+  flex: 1;
+  align-items: flex-start;
+  min-height: 0;
+}
+
+.column {
+  min-width: 300px;
+  max-width: 340px;
+  background: var(--bg-surface);
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  max-height: 100%;
+  flex-shrink: 0;
+}
+
+.column-header {
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-weight: 600;
+  font-size: 0.875rem;
+  flex-shrink: 0;
+}
+
+.column-count { font-weight: 400; font-size: 0.8rem; color: var(--text-muted); }
+
+.column-body {
+  padding: 0.75rem;
+  overflow-y: auto;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-height: 0;
+}
+
+.section-header {
+  font-size: 0.65rem;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--text-muted);
+  padding: 0.25rem 0.5rem;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 0.25rem;
+  font-weight: 600;
+}
+
+.card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 0.75rem;
+  cursor: pointer;
+  transition: transform 0.1s, box-shadow 0.1s;
+  position: relative;
+}
+
+.card:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+  border-color: #30363d;
+}
+
+.card.archived { opacity: 0.5; }
+
+.card-id {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  font-weight: 500;
+  margin-bottom: 0.25rem;
+  display: flex;
+  justify-content: space-between;
+}
+
+.card-title { font-size: 0.875rem; font-weight: 500; line-height: 1.4; margin-bottom: 0.5rem; word-break: break-word; }
+
+.card-badges { display: flex; gap: 0.4rem; flex-wrap: wrap; }
+
+.badge {
+  font-size: 0.65rem;
+  padding: 0.15rem 0.5rem;
+  border-radius: 4px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+}
+
+.badge-priority-critical { background: rgba(218,54,51,0.15); color: var(--priority-critical); }
+.badge-priority-high { background: rgba(227,179,65,0.15); color: var(--priority-high); }
+.badge-priority-medium { background: rgba(139,148,158,0.15); color: var(--priority-medium); }
+.badge-priority-low { background: rgba(110,118,129,0.15); color: var(--priority-low); }
+
+.badge-status-todo { background: rgba(88,166,255,0.15); color: var(--status-todo); }
+.badge-status-in_progress { background: rgba(35,134,54,0.15); color: var(--status-progress); }
+.badge-status-done { background: rgba(137,87,229,0.15); color: var(--status-done); }
+.badge-status-blocked { background: rgba(218,54,51,0.15); color: var(--status-blocked); }
+
+.badge-points { background: rgba(88,166,255,0.1); color: var(--accent); }
+.badge-archived { background: rgba(139,148,158,0.1); color: var(--text-muted); border: 1px dashed var(--border); }
+
+.loading, .error {
+  padding: 1.5rem;
+  font-size: 0.875rem;
+}
+.loading { color: var(--text-muted); }
+.error { color: var(--priority-critical); background: rgba(218,54,51,0.05); border-radius: 6px; }
+
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+::-webkit-scrollbar-thumb:hover { background: #484f58; }
+
+@media (max-width: 768px) {
+  .column { min-width: 260px; }
+  .header-meta { display: none; }
+}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Bytescape</h1>
+  <div class="header-meta">
+    <span id="total-cards">0 cards</span>
+    <span id="last-updated">Updated: --</span>
+  </div>
+  <div class="header-actions">
+    <button class="toggle-btn" id="show-archived-btn" onclick="toggleArchived()">Show Archived</button>
+    <button class="refresh-btn" onclick="loadBoard()">Refresh</button>
+  </div>
+</header>
+
+<div id="board">
+  <div class="loading">Loading kanban data...</div>
+</div>
+
+<script>
+let showArchived = false;
+
+function priorityClass(p) {
+  const s = String(p || 'Medium').toLowerCase();
+  if (s.includes('critical')) return 'badge-priority-critical';
+  if (s.includes('high')) return 'badge-priority-high';
+  if (s.includes('low')) return 'badge-priority-low';
+  return 'badge-priority-medium';
+}
+
+function statusClass(s) {
+  const st = String(s || 'todo').toLowerCase().replace(/\s/g, '_');
+  if (st.includes('in_progress')) return 'badge-status-in_progress';
+  if (st.includes('done')) return 'badge-status-done';
+  if (st.includes('blocked')) return 'badge-status-blocked';
+  return 'badge-status-todo';
+}
+
+function escapeHtml(text) {
+  const d = document.createElement('div');
+  d.textContent = text || '';
+  return d.innerHTML;
+}
+
+function renderCard(c, isArchived) {
+  const archivedBadge = isArchived ? '<span class="badge badge-archived">Archived</span>' : '';
+  const points = c.points ? `<span class="badge badge-points">${c.points}pts</span>` : '';
+  return `
+    <div class="card ${isArchived ? 'archived' : ''}" data-id="${escapeHtml(c.id)}">
+      <div class="card-id">BS-${c.card_number} ${archivedBadge}</div>
+      <div class="card-title">${escapeHtml(c.title)}</div>
+      <div class="card-badges">
+        <span class="badge ${priorityClass(c.priority)}">${escapeHtml(c.priority || 'Medium')}</span>
+        <span class="badge ${statusClass(c.status)}">${escapeHtml(c.status || 'todo')}</span>
+        ${points}
+      </div>
+    </div>
+  `;
+}
+
+function renderColumn(name, activeCards, archivedCards, colId) {
+  const actHtml = activeCards.map(c => renderCard(c, false)).join('');
+  const arcHtml = showArchived ? archivedCards.map(c => renderCard(c, true)).join('') : '';
+  
+  const countLabel = archivedCards.length > 0
+    ? `${activeCards.length} active / ${archivedCards.length} archived`
+    : `${activeCards.length} active`;
+  
+  const col = document.createElement('div');
+  col.className = 'column';
+  col.innerHTML = `
+    <div class="column-header">
+      <span>${escapeHtml(name)}</span>
+      <span class="column-count">${countLabel}</span>
+    </div>
+    <div class="column-body" data-column="${escapeHtml(colId)}">
+      ${actHtml ? actHtml : '<div style="color:var(--text-muted);font-size:0.8rem;padding:0.5rem">No active cards</div>'}
+      ${showArchived && arcHtml ? `<div class="section-header">Archived</div>${arcHtml}` : ''}
+    </div>
+  `;
+  return col;
+}
+
+function toggleArchived() {
+  showArchived = !showArchived;
+  const btn = document.getElementById('show-archived-btn');
+  btn.textContent = showArchived ? 'Hide Archived' : 'Show Archived';
+  btn.classList.toggle('active', showArchived);
+  loadBoard();
+}
+
+async function loadBoard() {
+  const board = document.getElementById('board');
+  board.innerHTML = '<div class="loading">Loading kanban data...</div>';
+
+  try {
+    const res = await fetch('.kanban/data.json?_=' + Date.now());
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+
+    const data = await res.json();
+    if (!data.data || !data.data.columns) throw new Error('Invalid kanban format');
+
+    board.innerHTML = '';
+
+    const cols = data.data.columns.sort((a,b) => a.position - b.position);
+    const colMap = {};
+    for (const c of cols) colMap[c.id] = { active: [], archived: [] };
+
+    // Active cards
+    for (const c of (data.data.cards || [])) {
+      if (colMap[c.column_id]) colMap[c.column_id].active.push(c);
+    }
+    // Archived cards
+    for (const a of (data.data.archived_cards || [])) {
+      const c = a.card;
+      if (colMap[c.column_id]) colMap[c.column_id].archived.push(c);
+    }
+
+    // Sort by position
+    for (const cid in colMap) {
+      colMap[cid].active.sort((a,b) => a.position - b.position);
+      colMap[cid].archived.sort((a,b) => a.position - b.position);
+    }
+
+    let totalActive = 0;
+    let totalArchived = 0;
+    for (const col of cols) {
+      const group = colMap[col.id];
+      totalActive += group.active.length;
+      totalArchived += group.archived.length;
+      board.appendChild(renderColumn(col.name, group.active, group.archived, col.id));
+    }
+
+    document.getElementById('total-cards').textContent =
+      `${totalActive} active` + (totalArchived > 0 ? `, ${totalArchived} archived` : '');
+    document.getElementById('last-updated').textContent = `Updated: ${new Date().toLocaleTimeString()}`;
+
+  } catch (err) {
+    board.innerHTML = `<div class="error">Error: ${escapeHtml(err.message)}</div>`;
+  }
+}
+
+setInterval(loadBoard, 30000);
+loadBoard();
+</script>
+
+</body>
+</html>

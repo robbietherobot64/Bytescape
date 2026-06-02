@@ -8,6 +8,7 @@
 use sha2::{Sha256, Digest};
 use base64::Engine;
 use super::ed25519;
+use crate::db::actors::ActorRow;
 
 /// Sign an outgoing POST request body with the actor's Ed25519 key.
 pub fn sign_post_request(
@@ -42,6 +43,35 @@ pub fn sign_post_request(
     );
 
     Ok((signature_header, date))
+}
+
+/// Send a signed HTTP POST request to a remote inbox using the actor's key.
+/// Combines sign_post_request with reqwest to create and send the request.
+pub async fn signed_post(
+    http: &reqwest::Client,
+    inbox_url: &str,
+    body: &str,
+    actor: &ActorRow,
+) -> Result<reqwest::Response, Box<dyn std::error::Error + Send + Sync>> {
+    let domain = &actor.domain;
+    let key_id = format!("https://{}/@{}#main-key", domain, actor.username);
+
+    let (signature, date) = sign_post_request(inbox_url, body.as_bytes(), &key_id, &actor.public_key)?;
+
+    let resp = http
+        .post(inbox_url)
+        .header("Content-Type", "application/activity+json")
+        .header("Signature", &signature)
+        .header("Date", &date)
+        .header("Digest", format!("SHA-256={}", {
+            let digest = Sha256::digest(body.as_bytes());
+            base64::engine::general_purpose::STANDARD.encode(digest)
+        }))
+        .body(body.to_string())
+        .send()
+        .await?;
+
+    Ok(resp)
 }
 
 /// Sign an outgoing GET request.

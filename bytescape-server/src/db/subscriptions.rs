@@ -65,6 +65,16 @@ impl SubscriptionRow {
         .await
     }
 
+    pub async fn find_by_source(pool: &PgPool, user_id: Uuid, source: &str) -> Result<Vec<Self>, sqlx::Error> {
+        sqlx::query_as(
+            "SELECT * FROM subscriptions WHERE user_id = $1 AND source = $2 ORDER BY label",
+        )
+        .bind(user_id)
+        .bind(source)
+        .fetch_all(pool)
+        .await
+    }
+
     pub async fn find_by_category(
         pool: &PgPool,
         user_id: Uuid,

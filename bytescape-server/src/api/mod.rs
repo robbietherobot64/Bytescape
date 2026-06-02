@@ -17,6 +17,12 @@ pub mod interest_sources;
 pub mod events;
 pub mod event_sources;
 pub mod posts;
+pub mod rss;
+pub mod rss_sync;
+pub mod forums;
+pub mod import;
+pub mod google_import;
+pub mod exchange;
 
 pub fn routes() -> Router<AppState> {
     Router::new()
@@ -33,4 +39,9 @@ pub fn routes() -> Router<AppState> {
         .merge(events::routes())
         .merge(bluesky_chat::routes())
         .merge(posts::routes())
+        .merge(rss::routes())
+        .merge(import::routes())
+        .merge(google_import::routes())
+        .merge(forums::routes())
+        .merge(exchange::routes())
 }

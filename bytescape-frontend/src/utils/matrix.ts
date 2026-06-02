@@ -8,7 +8,7 @@ export async function getMatrixClient(): Promise<sdk.MatrixClient> {
   const token = localStorage.getItem('bytescape_token');
   if (!token) throw new Error('Not authenticated');
 
-  const baseUrl = import.meta.env.VITE_API_URL || 'http://localhost:8080';
+  const baseUrl = import.meta.env.VITE_API_URL || (window.location.hostname === 'localhost' ? 'http://localhost:8080' : '');
   const client = sdk.createClient({
     baseUrl,
   });

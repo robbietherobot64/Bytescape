@@ -1,0 +1,8 @@
+{
+  "id": "bug_sprint-32a-auth-feed-backend-fixes_20260527_f7be",
+  "type": "bug",
+  "status": "pending",
+  "created_at": "2026-05-27T04:22:06.109Z",
+  "updated_at": "2026-05-27T04:22:06.109Z",
+  "description": "Fix Bluesky OAuth signup, Mastodon OAuth port redirect, interest bootstrap hashtag wipe, and media upload backend"
+}

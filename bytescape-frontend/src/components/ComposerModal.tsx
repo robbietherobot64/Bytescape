@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { NewPostData } from '../utils/api';
 
-const API = 'http://localhost:8080';
+const API = window.location.hostname === 'localhost' ? 'http://localhost:8080' : '';
 
 interface ComposerModalProps {
   onClose: () => void;
@@ -15,6 +15,7 @@ export default function ComposerModal({ onClose, onPost }: ComposerModalProps) {
   const [mediaFiles, setMediaFiles] = useState<File[]>([]);
   const [charCount, setCharCount] = useState(0);
   const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState('');
   const maxChars = 300;
 
   const handleSubmit = async () => {
@@ -25,20 +26,24 @@ export default function ComposerModal({ onClose, onPost }: ComposerModalProps) {
     try {
       const token = localStorage.getItem('bytescape_token');
 
-      const mediaUrls: string[] = [];
-      for (const file of mediaFiles) {
-        const formData = new FormData();
-        formData.append('file', file);
-        const res = await fetch(`${API}/api/media/upload`, {
-          method: 'POST',
-          headers: { Authorization: `Bearer ${token}` },
-          body: formData,
-        });
-        if (res.ok) {
-          const data = await res.json();
-          mediaUrls.push(data.url);
+        const mediaUrls: string[] = [];
+        for (const file of mediaFiles) {
+          const formData = new FormData();
+          formData.append('file', file);
+          const res = await fetch(`${API}/api/media/upload`, {
+            method: 'POST',
+            headers: { Authorization: `Bearer ${token}` },
+            body: formData,
+          });
+          if (res.ok) {
+            const data = await res.json();
+            mediaUrls.push(data.url);
+          } else {
+            const text = await res.text();
+            console.error('Media upload failed:', res.status, text);
+            throw new Error(`Upload failed (${res.status}): ${text}`);
+          }
         }
-      }
 
       const res = await fetch(`${API}/api/posts/create`, {
         method: 'POST',
@@ -58,7 +63,14 @@ export default function ComposerModal({ onClose, onPost }: ComposerModalProps) {
         const created = await res.json();
         onClose();
         onPost(created);
+      } else {
+        const text = await res.text();
+        console.error('Post creation failed:', res.status, text);
+        setError(`Post failed (${res.status}): ${text}`);
       }
+    } catch (e: any) {
+      console.error('Submit error:', e);
+      setError(typeof e === 'string' ? e : e.message || 'Post failed');
     } finally {
       setSubmitting(false);
     }

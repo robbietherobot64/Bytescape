@@ -412,6 +412,17 @@ async fn discover_events(
                             }
                         }
                     }
+                    "mastodon" => {
+                        let result = fetch_mastodon_events(&http, &source.instance, &source.platform).await;
+                        match result {
+                            Ok(events) => {
+                                let count = events.len();
+                                for ev in events { insert_event(&state.db, &ev, user_id).await; }
+                                if count > 0 { tracing::info!("discover: fetched {} events from {} (mastodon)", count, source.instance); }
+                            }
+                            Err(e) => { tracing::warn!("discover: failed to fetch from {}: {}", source.instance, e); }
+                        }
+                    }
                     _ => {}
                 }
             }
@@ -848,6 +859,7 @@ async fn fetch_mobilizon_events(
         let batch_query = serde_json::json!({
             "query": format!("query {{ {} }}", aliases),
         });
+        tracing::debug!("mobilizon batch query: {}", batch_query["query"]);
 
         let url = format!("https://{}/api", instance);
         match http.post(&url)
@@ -857,15 +869,26 @@ async fn fetch_mobilizon_events(
             .await
         {
             Ok(resp) => {
+                let status = resp.status();
+                if !status.is_success() {
+                    tracing::warn!("fetch_mobilizon: batch query HTTP {}", status);
+                    return Ok(events);
+                }
                 match resp.json::<serde_json::Value>().await {
                     Ok(json) => {
-                        if let Some(data) = json["data"].as_object() {
+                        if let Some(errors) = json.get("errors") {
+                            tracing::warn!("fetch_mobilizon: GraphQL errors in batch: {:?}", errors);
+                        }
+                        if let Some(data) = json.get("data").and_then(|d| d.as_object()) {
+                            let mut filled = 0;
                             for (i, uuid) in &uuid_map {
                                 let key = format!("e{}", i);
-                                if let Some(desc) = data[&key]["description"].as_str() {
+                                if let Some(desc) = data.get(&key).and_then(|d| d.get("description")).and_then(|v| v.as_str()) {
                                     events[*i].content = Some(desc.to_string());
+                                    filled += 1;
                                 }
                             }
+                            tracing::info!("fetch_mobilizon: filled {}/{} descriptions", filled, uuid_map.len());
                         }
                     }
                     Err(e) => {
@@ -877,6 +900,66 @@ async fn fetch_mobilizon_events(
                 tracing::warn!("fetch_mobilizon: batch description fetch failed: {}", e);
             }
         }
+    }
+
+    Ok(events)
+}
+
+async fn fetch_mastodon_events(
+    http: &reqwest::Client,
+    instance: &str,
+    source: &str,
+) -> Result<Vec<ApEventItem>, String> {
+    // Search Mastodon public timeline for posts with #event or Event type activity
+    // Mastodon doesn't have a native event object type, so we use hashtag search
+    let url = format!("https://{}/api/v1/timelines/tag/event?limit=40", instance);
+    let resp = http
+        .get(&url)
+        .header("Accept", "application/json")
+        .send()
+        .await
+        .map_err(|e| format!("Mastodon {} fetch failed: {}", instance, e))?;
+
+    if !resp.status().is_success() {
+        return Err(format!("Mastodon {} returned {}", instance, resp.status()));
+    }
+
+    let posts: Vec<serde_json::Value> = resp.json().await
+        .map_err(|e| format!("Mastodon {} JSON parse failed: {}", instance, e))?;
+
+    let mut events = Vec::new();
+    for post in &posts {
+        let id = post["id"].as_str().unwrap_or("");
+        let uri = post["uri"].as_str().unwrap_or(id);
+        let content = post["content"].as_str().unwrap_or("").to_string();
+        let account = &post["account"];
+        let username = account["acct"].as_str().unwrap_or("unknown");
+        let created = post["created_at"].as_str().unwrap_or("");
+
+        let start_time = chrono::DateTime::parse_from_rfc3339(created)
+            .ok()
+            .map(|dt| dt.with_timezone(&chrono::Utc))
+            .unwrap_or_else(chrono::Utc::now);
+
+        let tags: Vec<String> = post["tags"].as_array()
+            .map(|arr| arr.iter().filter_map(|t| t["name"].as_str().map(|s| s.to_string())).collect())
+            .unwrap_or_default();
+
+        events.push(ApEventItem {
+            ap_object_id: uri.to_string(),
+            attributed_to: format!("https://{}/@{}", instance, username),
+            name: format!("Post by @{}", username),
+            content: Some(content),
+            start_time,
+            end_time: None,
+            location: None,
+            source_url: Some(post["url"].as_str().unwrap_or(uri).to_string()),
+            picture_url: post["media_attachments"].as_array()
+                .and_then(|arr| arr.first())
+                .and_then(|m| m["url"].as_str())
+                .map(|s| s.to_string()),
+            source: source.to_string(),
+        });
     }
 
     Ok(events)

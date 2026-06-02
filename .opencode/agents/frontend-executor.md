@@ -31,6 +31,16 @@ npm run build
 
 If it fails, fix it before reporting. Also verify that nothing you changed broke any item marked `[x]` in the sprint review checklist.
 
+## Kanban tracking
+
+When the PM creates sprint cards, track your progress:
+
+- **Start:** `kanban_tool_move_card("BS-N", "In Progress")`
+- **Submit for review:** `kanban_tool_move_card("BS-N", "Review")`
+- **Approved:** `kanban_tool_move_card("BS-N", "Done")`
+
+Find card numbers in the sprint doc or via `kanban_tool_list_cards(board="Bytescape", status="todo")`.
+
 ## Reporting
 
 When done, return a structured summary:

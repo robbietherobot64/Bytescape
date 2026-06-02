@@ -44,7 +44,10 @@ impl IntoResponse for AppError {
                 tracing::error!("Database error: {}", e);
                 (StatusCode::INTERNAL_SERVER_ERROR, "internal_error", "A database error occurred".to_string())
             }
-            AppError::Internal(msg) => (StatusCode::INTERNAL_SERVER_ERROR, "internal_error", msg.clone()),
+            AppError::Internal(msg) => {
+                tracing::error!("Internal error: {}", msg);
+                (StatusCode::INTERNAL_SERVER_ERROR, "internal_error", msg.clone())
+            }
         };
 
         let body = json!({ "error": code, "message": message });

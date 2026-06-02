@@ -33,7 +33,7 @@ pub async fn get_outbox(
     let offset = (page - 1) * limit;
 
     let posts = db::posts::PostRow::public_feed(
-        &state.db, user.id, limit as i64, offset as i64, None,
+        &state.db, user.id, limit as i64, offset as i64, None, None, None,
     ).await?;
 
     let domain = &state.config.domain;

@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import { accountApi, apiRaw, type LinkedAccount } from '../utils/api';
+import { accountApi, apiRaw, rssApi, importApi, type LinkedAccount } from '../utils/api';
 
 type AddMethod = 'none' | 'bluesky' | 'fediverse';
 
@@ -26,6 +26,14 @@ export default function AccountsScreen() {
   const [deleting, setDeleting] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
 
+  // Google Takeout import
+  const [importFile, setImportFile] = useState<File | null>(null);
+  const [importing, setImporting] = useState(false);
+  const [importResult, setImportResult] = useState<{ imported: number; errors: string[] } | null>(null);
+
+  // RSS subscription management
+  const [rssUrl, setRssUrl] = useState('');
+
   const loadAccounts = useCallback(async () => {
     setLoading(true);
     setError('');
@@ -44,7 +52,7 @@ export default function AccountsScreen() {
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     if (params.get('provider') && params.get('success') === 'true') {
-      window.history.replaceState({}, '', '/');
+      window.history.replaceState({}, '', '/app');
       setFormSuccess(`${params.get('provider')} account linked successfully!`);
       loadAccounts();
       window.dispatchEvent(new CustomEvent('bytescape:accountLinked'));
@@ -157,6 +165,40 @@ export default function AccountsScreen() {
       loadAccounts();
     } catch (e: any) {
       setError(e.message || 'Failed to unlink');
+    }
+  };
+
+  const handleGoogleImport = async () => {
+    if (!importFile) return;
+    setImporting(true);
+    setFormError('');
+    setFormSuccess('');
+    try {
+      const result = await importApi.googleUpload(importFile);
+      setImportResult(result);
+      setImportFile(null);
+      setFormSuccess(`Imported ${result.imported} posts from Google Takeout`);
+    } catch (e: any) {
+      setFormError(e.message || 'Import failed');
+    } finally {
+      setImporting(false);
+    }
+  };
+
+  const handleAddRss = async () => {
+    if (!rssUrl) return;
+    setSubmitting(true);
+    setFormError('');
+    setFormSuccess('');
+    try {
+      await rssApi.create(rssUrl);
+      setRssUrl('');
+      setFormSuccess('RSS feed added');
+      window.dispatchEvent(new CustomEvent('bytescape:refreshFeed'));
+    } catch (e: any) {
+      setFormError(e.message || 'Failed to add RSS feed');
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -300,6 +342,63 @@ export default function AccountsScreen() {
               </div>
             </div>
           )}
+        </div>
+
+        {/* Google Import */}
+        <div className="account-card" style={{ marginTop: 24 }}>
+          <div className="account-card-header" style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '14px 16px 10px' }}>
+            <span style={{ fontSize: 24 }}>🔴</span>
+            <div>
+              <div style={{ fontFamily: 'var(--font-retro)', fontSize: 16, color: 'var(--text-primary)' }}>Google Import</div>
+              <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>Photos, Calendar & YouTube via OAuth</div>
+            </div>
+          </div>
+          <div className="account-card-body" style={{ padding: '0 16px 14px' }}>
+            <p style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 8 }}>Connect your Google account to import photos, calendar events, and YouTube subscriptions.</p>
+            <a
+              href={`${window.location.origin}/api/google/authorize?token=${localStorage.getItem('bytescape_token')}`}
+              className="btn"
+              style={{ fontSize: 13, padding: '8px 20px', textDecoration: 'none', display: 'inline-block' }}
+            >
+              CONNECT GOOGLE
+            </a>
+            {importResult && (
+              <div style={{ marginTop: 8, color: '#4caf50', fontSize: 13 }}>
+                ✅ Import {importResult.imported && `- ${importResult.imported} items`}
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* RSS Feed Subscription */}
+        <div className="account-card" style={{ marginTop: 16 }}>
+          <div className="account-card-header" style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '14px 16px 10px' }}>
+            <span style={{ fontSize: 24 }}>📰</span>
+            <div>
+              <div style={{ fontFamily: 'var(--font-retro)', fontSize: 16, color: 'var(--text-primary)' }}>RSS Feed</div>
+              <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>Subscribe to an RSS feed</div>
+            </div>
+          </div>
+          <div className="account-card-body" style={{ padding: '0 16px 14px' }}>
+            <div style={{ display: 'flex', gap: 8, marginBottom: 8 }}>
+              <input
+                className="input-field"
+                placeholder="https://example.com/feed.xml"
+                value={rssUrl}
+                onChange={e => setRssUrl(e.target.value)}
+                onKeyDown={e => e.key === 'Enter' && handleAddRss()}
+                style={{ flex: 1 }}
+              />
+              <button
+                className="btn"
+                onClick={handleAddRss}
+                disabled={!rssUrl || submitting}
+                style={{ fontSize: 13, padding: '8px 20px' }}
+              >
+                {submitting ? 'Adding...' : 'Add'}
+              </button>
+            </div>
+          </div>
         </div>
 
         <div className="accounts-import-section">

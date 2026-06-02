@@ -1,7 +1,8 @@
 //! REST API — Authentication routes.
 //! POST /api/auth/signup   — Create account with email + password (client-side key)
-//! POST /api/auth/login    — Authenticate and receive JWT
+//! POST /api/auth/login    — Authenticate and receive JWT + refresh token
 //! POST /api/auth/google   — Sign in / sign up with Google OAuth
+//! POST /api/auth/refresh  — Refresh access token using refresh token
 
 use axum::{Json, Router, extract::State, http::HeaderMap, routing::{post, delete}};
 use serde::{Deserialize, Serialize};
@@ -12,6 +13,7 @@ pub fn routes() -> Router<AppState> {
         .route("/api/auth/signup", post(signup))
         .route("/api/auth/login", post(login))
         .route("/api/auth/google", post(google_auth))
+        .route("/api/auth/refresh", post(refresh))
         .route("/api/account", delete(delete_account))
 }
 
@@ -25,10 +27,26 @@ pub struct SignupRequest {
 
 #[derive(Serialize)]
 pub struct SignupResponse {
-    pub token: String,
+    pub access_token: String,
+    pub refresh_token: String,
+    pub expires_in: u64,
+    pub token_type: &'static str,
     pub user_id: String,
     pub username: String,
     pub actor_url: String,
+}
+
+#[derive(Serialize)]
+pub struct AuthTokenResponse {
+    pub access_token: String,
+    pub refresh_token: String,
+    pub expires_in: u64,
+    pub token_type: &'static str,
+}
+
+#[derive(Deserialize)]
+pub struct RefreshRequest {
+    pub refresh_token: String,
 }
 
 #[axum::debug_handler]
@@ -76,10 +94,15 @@ async fn signup(
         &req.public_key,
     ).await?;
 
-    let token = auth::create_token(user.id, &req.username, &state.config.jwt_secret)?;
+    let manager = auth::RefreshTokenManager { db: state.db.clone() };
+    let access_token = auth::create_token(user.id, &req.username, &state.config.jwt_secret)?;
+    let (refresh_token, _family) = manager.create(user.id).await?;
 
     Ok(Json(SignupResponse {
-        token,
+        access_token,
+        refresh_token,
+        expires_in: 900,
+        token_type: "Bearer",
         user_id: user.id.to_string(),
         username: user.username,
         actor_url: format!("https://{}/@{}", domain, req.username),
@@ -94,7 +117,10 @@ pub struct LoginRequest {
 
 #[derive(Serialize)]
 pub struct LoginResponse {
-    pub token: String,
+    pub access_token: String,
+    pub refresh_token: String,
+    pub expires_in: u64,
+    pub token_type: &'static str,
     pub user_id: String,
     pub username: String,
     pub actor_url: String,
@@ -127,10 +153,15 @@ async fn login(
         return Err(AppError::Auth("Invalid email or password".into()));
     }
 
-    let token = auth::create_token(user.id, &user.username, &state.config.jwt_secret)?;
+    let manager = auth::RefreshTokenManager { db: state.db.clone() };
+    let access_token = auth::create_token(user.id, &user.username, &state.config.jwt_secret)?;
+    let (refresh_token, _family) = manager.create(user.id).await?;
 
     Ok(Json(LoginResponse {
-        token,
+        access_token,
+        refresh_token,
+        expires_in: 900,
+        token_type: "Bearer",
         user_id: user.id.to_string(),
         username: user.username.clone(),
         actor_url: format!("https://{}/@{}", state.config.domain, user.username),
@@ -145,7 +176,10 @@ pub struct GoogleAuthRequest {
 
 #[derive(Serialize)]
 pub struct GoogleAuthResponse {
-    pub token: String,
+    pub access_token: String,
+    pub refresh_token: String,
+    pub expires_in: u64,
+    pub token_type: &'static str,
     pub user_id: String,
     pub username: String,
     pub actor_url: String,
@@ -195,11 +229,15 @@ async fn google_auth(
         .chars().filter(|c| c.is_alphanumeric() || *c == '_' || *c == '-').collect::<String>();
     let username = if base_username.len() < 2 { "user".to_string() } else { base_username };
 
+    let manager = auth::RefreshTokenManager { db: state.db.clone() };
+
     // Check if user already exists
     if let Some(user) = crate::db::users::UserRow::find_by_email(&state.db, email).await? {
-        let token = auth::create_token(user.id, &user.username, &state.config.jwt_secret)?;
+        let access_token = auth::create_token(user.id, &user.username, &state.config.jwt_secret)?;
+        let (refresh_token, _family) = manager.create(user.id).await?;
         return Ok(Json(GoogleAuthResponse {
-            token, user_id: user.id.to_string(), username: user.username.clone(),
+            access_token, refresh_token, expires_in: 900, token_type: "Bearer",
+            user_id: user.id.to_string(), username: user.username.clone(),
             actor_url: format!("https://{}/@{}", state.config.domain, user.username),
             is_new_user: false,
         }));
@@ -215,11 +253,32 @@ async fn google_auth(
     let user = crate::db::users::UserRow::create(&state.db, &username, email, &password_hash, &public_key_hex).await?;
     crate::db::actors::ActorRow::create(&state.db, user.id, &username, &state.config.domain, &public_key_hex).await?;
 
-    let token = auth::create_token(user.id, &user.username, &state.config.jwt_secret)?;
+    let access_token = auth::create_token(user.id, &user.username, &state.config.jwt_secret)?;
+    let (refresh_token, _family) = manager.create(user.id).await?;
     Ok(Json(GoogleAuthResponse {
-        token, user_id: user.id.to_string(), username: user.username.clone(),
+        access_token, refresh_token, expires_in: 900, token_type: "Bearer",
+        user_id: user.id.to_string(), username: user.username.clone(),
         actor_url: format!("https://{}/@{}", state.config.domain, user.username),
         is_new_user: true,
+    }))
+}
+
+/// POST /api/auth/refresh — Refresh an expired access token using a refresh token.
+async fn refresh(
+    State(state): State<AppState>,
+    Json(req): Json<RefreshRequest>,
+) -> Result<Json<AuthTokenResponse>, AppError> {
+    let manager = auth::RefreshTokenManager { db: state.db.clone() };
+    let record = manager.validate(&req.refresh_token).await?;
+    let username = manager.get_username(record.user_id).await?;
+    let new_access = auth::create_token(record.user_id, &username, &state.config.jwt_secret)?;
+    let (new_refresh, _family) = manager.rotate(&req.refresh_token).await?;
+
+    Ok(Json(AuthTokenResponse {
+        access_token: new_access,
+        refresh_token: new_refresh,
+        expires_in: 900,
+        token_type: "Bearer",
     }))
 }
 

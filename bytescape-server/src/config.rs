@@ -49,9 +49,8 @@ impl AppConfig {
 
             mastodon_redirect_uri: env::var("MASTODON_REDIRECT_URI")
                 .unwrap_or_else(|_| "http://localhost:8080/api/auth/mastodon/callback".to_string()),
-
             frontend_url: env::var("FRONTEND_URL")
-                .unwrap_or_else(|_| "http://localhost:5173".to_string()),
+                .unwrap_or_else(|_| "http://localhost:1420".to_string()),
         })
     }
 }

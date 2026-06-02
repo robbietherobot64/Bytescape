@@ -392,7 +392,7 @@ impl MastodonApiClient {
     }
 
     /// Make a POST with a JSON body.
-    async fn post_json(&self, path: &str, body: &serde_json::Value) -> Result<serde_json::Value, String> {
+    pub async fn post_json(&self, path: &str, body: &serde_json::Value) -> Result<serde_json::Value, String> {
         let url = format!("{}{}", self.instance, path);
         let resp = self.http
             .post(&url)

@@ -48,6 +48,12 @@ pub struct FeedPost {
     pub cid: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub author_url: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub reposted_by: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub boosted_by: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub quoted_post_uri: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -96,7 +102,7 @@ pub fn routes() -> Router<AppState> {
         .route("/api/feed/interests", get(interest_feed))
         .route("/api/feed/combined", get(combined_feed))
         .route("/api/discover", get(discover_feed))
-        .route("/api/feed/comments", get(post_comments))
+        .route("/api/feed/comments", get(post_comments).post(create_reply))
         .route("/api/feed/reaction", post(post_reaction))
 }
 
@@ -132,6 +138,31 @@ fn format_handle(raw_handle: &str, source: &str) -> String {
 // ---------------------------------------------------------------------------
 pub(crate) fn normalize_bluesky_post(item: &serde_json::Value) -> Option<FeedPost> {
     let post = item.get("post").unwrap_or(item);
+
+    // Skip reply posts — they have post.record.reply
+    if post.pointer("/record/reply").is_some() {
+        return None;
+    }
+
+    // Extract repost info from reason field
+    let reposted_by = item.get("reason")
+        .and_then(|r| r.get("$type").and_then(|t| t.as_str()))
+        .filter(|t| *t == "app.bsky.feed.defs#reasonRepost")
+        .and_then(|_| item.pointer("/reason/by/handle"))
+        .and_then(|h| h.as_str())
+        .map(|h| format!("@{}", h));
+
+    // Extract quote post URI from embed
+    let quoted_post_uri = post.get("embed")
+        .and_then(|e| {
+            let t = e.get("$type").and_then(|v| v.as_str())?;
+            if t == "app.bsky.embed.record" || t == "app.bsky.embed.recordWithMedia" {
+                e.pointer("/record/uri").and_then(|v| v.as_str()).map(|s| s.to_string())
+            } else {
+                None
+            }
+        });
+
     let author = post.get("author")?;
     let record = post.get("record")?;
 
@@ -237,13 +268,33 @@ pub(crate) fn normalize_bluesky_post(item: &serde_json::Value) -> Option<FeedPos
         user_reaction: None,
         cid: Some(cid.to_string()),
         author_url: Some(author_url),
+        reposted_by,
+        boosted_by: None,
+        quoted_post_uri,
     })
 }
 
 // ---------------------------------------------------------------------------
 // Normalization: Mastodon → FeedPost
 // ---------------------------------------------------------------------------
-pub(crate) fn normalize_mastodon_post(status: &serde_json::Value) -> Option<FeedPost> {
+pub(crate) fn normalize_mastodon_post(raw: &serde_json::Value) -> Option<FeedPost> {
+    // Skip reply statuses
+    let in_reply_to = raw["in_reply_to_id"].as_str();
+    if in_reply_to.map_or(false, |s| !s.is_empty()) {
+        return None;
+    }
+
+    // Handle boost/reblog: if status has a reblog field, use the reblog's content
+    // but keep the top-level status's account as the booster
+    let (boosted_by, status) = if raw.get("reblog").map_or(true, |v| v.is_null()) {
+        (None, raw)
+    } else {
+        let reblog = raw.get("reblog").unwrap();
+        let booster = raw["account"]["acct"].as_str()
+            .map(|s| format!("@{}", s));
+        (booster, reblog)
+    };
+
     let id = status["id"].as_str().or_else(|| status["uri"].as_str())?;
     let content_html = status["content"].as_str().unwrap_or("");
     // Strip HTML for plain text
@@ -309,7 +360,22 @@ pub(crate) fn normalize_mastodon_post(status: &serde_json::Value) -> Option<Feed
         }
     }
 
-    let thread_parent = status["in_reply_to_id"].as_str();
+    // Quote post (Mastodon 4.x+ / some instances)
+    let quoted_post_uri = status.get("quote_id")
+        .and_then(|v| v.as_str())
+        .filter(|s| !s.is_empty())
+        .map(|s| s.to_string())
+        .or_else(|| status.get("quote").and_then(|v| v.as_str()).filter(|s| !s.is_empty()).map(|s| s.to_string()));
+
+    // If boosted, the status ID is from the original status (reblog), store the raw
+    // top-level status url as the url so the boost interaction works
+    let effective_url = if boosted_by.is_some() {
+        raw["url"].as_str().or_else(|| status["url"].as_str())
+    } else {
+        url
+    };
+
+    let thread_parent = raw["in_reply_to_id"].as_str();
     let author_url = account["url"].as_str().map(|s| s.to_string());
 
     Some(FeedPost {
@@ -328,7 +394,7 @@ pub(crate) fn normalize_mastodon_post(status: &serde_json::Value) -> Option<Feed
         shares_count: boosts,
         replies_count: replies,
         created_at: created_at.to_string(),
-        url: url.map(|s| s.to_string()),
+        url: effective_url.map(|s| s.to_string()),
         thread_id: thread_parent.map(|s| format!("mastodon:{}", s)),
         start_time: None,
         end_time: None,
@@ -337,6 +403,9 @@ pub(crate) fn normalize_mastodon_post(status: &serde_json::Value) -> Option<Feed
         user_reaction: None,
         cid: None,
         author_url,
+        reposted_by: None,
+        boosted_by,
+        quoted_post_uri,
     })
 }
 
@@ -452,6 +521,9 @@ fn normalize_lemmy_post(item: &serde_json::Value) -> Option<FeedPost> {
         user_reaction: None,
         cid: None,
         author_url: None,
+        reposted_by: None,
+        boosted_by: None,
+        quoted_post_uri: None,
     })
 }
 
@@ -1173,48 +1245,217 @@ async fn post_comments(
     headers: HeaderMap,
     Query(query): Query<CommentsQuery>,
 ) -> Result<Json<Vec<CommentItem>>, AppError> {
-    if query.source != "lemmy" {
-        return Ok(Json(vec![]));
-    }
-
     let user_id = extract_user_id(&headers, &state.config.jwt_secret)?;
     let accounts = crate::db::accounts::LinkedAccountRow::find_by_user(&state.db, user_id)
         .await.map_err(|e| AppError::Database(e))?;
-    
-    let lemmy_acct = accounts.iter().find(|a| a.provider == "lemmy")
-        .ok_or_else(|| AppError::NotFound("No Lemmy account linked".into()))?;
 
-    let instance = lemmy_acct.metadata["instance"].as_str().unwrap_or("lemmy.world");
-    let jwt = lemmy_acct.metadata["jwt"].as_str().unwrap_or(&lemmy_acct.access_token);
+    match query.source.as_str() {
+        "bluesky" => {
+            let at_uri = query.post_id.trim_start_matches("bluesky:");
+            let encoded: String = url::form_urlencoded::byte_serialize(at_uri.as_bytes()).collect();
+            let url = format!("https://public.api.bsky.app/xrpc/app.bsky.feed.getPostThread?uri={}", encoded);
 
-    let numeric_id: i64 = query.post_id.trim_start_matches("lemmy:").parse()
-        .map_err(|_| AppError::BadRequest("Invalid post ID".into()))?;
+            let http = reqwest::Client::new();
+            let resp = http.get(&url)
+                .send().await
+                .map_err(|e| AppError::Internal(format!("Failed to fetch Bluesky comments: {}", e)))?;
+            let status = resp.status();
+            let text = resp.text().await
+                .map_err(|e| AppError::Internal(format!("Failed to read response: {}", e)))?;
+            if !status.is_success() {
+                return Err(AppError::Internal(format!("Bluesky API error ({}): {}", status.as_u16(), &text[..text.len().min(300)])));
+            }
+            let result: serde_json::Value = serde_json::from_str(&text)
+                .map_err(|e| AppError::Internal(format!("JSON parse failed: {}", e)))?;
 
-    let http = reqwest::Client::new();
-    let result = oauth::lemmy::get_post_comments(&http, instance, jwt, numeric_id).await
-        .map_err(|e| AppError::Internal(format!("Failed to fetch comments: {}", e)))?;
+            let mut comments = Vec::new();
+            if let Some(replies) = result["thread"]["replies"].as_array() {
+                for reply in replies {
+                    let post = &reply["post"];
+                    let uri = post["uri"].as_str().unwrap_or("").to_string();
+                    if uri.is_empty() { continue; }
+                    comments.push(CommentItem {
+                        id: uri,
+                        author_handle: post["author"]["handle"].as_str().unwrap_or("unknown").to_string(),
+                        author_avatar: post["author"]["avatar"].as_str().map(|s| s.to_string()),
+                        content: post["record"]["text"].as_str().unwrap_or("").to_string(),
+                        created_at: post["record"]["createdAt"].as_str().unwrap_or("").to_string(),
+                        parent_id: None,
+                        likes_count: post["likeCount"].as_u64().unwrap_or(0) as u32,
+                    });
+                }
+            }
+            Ok(Json(comments))
+        }
+        "mastodon" => {
+            let mastodon_acct = match accounts.iter().find(|a| a.provider == "mastodon") {
+                Some(a) => a,
+                None => return Ok(Json(vec![])),
+            };
+            let instance = mastodon_acct.metadata["instance"].as_str().unwrap_or("mastodon.social");
+            let status_id = query.post_id.trim_start_matches("mastodon:");
+            let url = format!("https://{}/api/v1/statuses/{}/context", instance, status_id);
 
-    let mut comments = Vec::new();
-    if let Some(arr) = result["comments"].as_array() {
-        for c in arr {
-            let comment = &c["comment"];
-            let creator = &c["creator"];
-            let counts = &c["counts"];
-            let cid = comment["id"].as_i64().map(|i| i.to_string()).unwrap_or_default();
-            if cid.is_empty() { continue; }
-            comments.push(CommentItem {
-                id: cid,
-                author_handle: creator["name"].as_str().unwrap_or("unknown").to_string(),
-                author_avatar: creator["avatar"].as_str().map(|s| s.to_string()),
-                content: strip_html(comment["content"].as_str().unwrap_or("")),
-                created_at: comment["published"].as_str().unwrap_or("").to_string(),
-                parent_id: comment["parent_id"].as_i64().map(|i| i.to_string()),
-                likes_count: counts["score"].as_u64().unwrap_or(0) as u32,
-            });
+            let http = reqwest::Client::new();
+            let resp = http.get(&url)
+                .send().await
+                .map_err(|e| AppError::Internal(format!("Failed to fetch Mastodon comments: {}", e)))?;
+            let status = resp.status();
+            let text = resp.text().await
+                .map_err(|e| AppError::Internal(format!("Failed to read response: {}", e)))?;
+            if !status.is_success() {
+                return Err(AppError::Internal(format!("Mastodon API error ({}): {}", status.as_u16(), &text[..text.len().min(300)])));
+            }
+            let result: serde_json::Value = serde_json::from_str(&text)
+                .map_err(|e| AppError::Internal(format!("JSON parse failed: {}", e)))?;
+
+            let mut comments = Vec::new();
+            if let Some(descendants) = result["descendants"].as_array() {
+                for c in descendants {
+                    let id = c["id"].as_str().unwrap_or("").to_string();
+                    if id.is_empty() { continue; }
+                    comments.push(CommentItem {
+                        id,
+                        author_handle: c["account"]["acct"].as_str().unwrap_or("unknown").to_string(),
+                        author_avatar: c["account"]["avatar"].as_str().map(|s| s.to_string()),
+                        content: strip_html(c["content"].as_str().unwrap_or("")),
+                        created_at: c["created_at"].as_str().unwrap_or("").to_string(),
+                        parent_id: c["in_reply_to_id"].as_str().map(|s| s.to_string()),
+                        likes_count: c["favourites_count"].as_u64().unwrap_or(0) as u32,
+                    });
+                }
+            }
+            Ok(Json(comments))
+        }
+        "lemmy" => {
+            let lemmy_acct = accounts.iter().find(|a| a.provider == "lemmy")
+                .ok_or_else(|| AppError::NotFound("No Lemmy account linked".into()))?;
+
+            let instance = lemmy_acct.metadata["instance"].as_str().unwrap_or("lemmy.world");
+            let jwt = lemmy_acct.metadata["jwt"].as_str().unwrap_or(&lemmy_acct.access_token);
+
+            let numeric_id: i64 = query.post_id.trim_start_matches("lemmy:").parse()
+                .map_err(|_| AppError::BadRequest("Invalid post ID".into()))?;
+
+            let http = reqwest::Client::new();
+            let result = oauth::lemmy::get_post_comments(&http, instance, jwt, numeric_id).await
+                .map_err(|e| AppError::Internal(format!("Failed to fetch comments: {}", e)))?;
+
+            let mut comments = Vec::new();
+            if let Some(arr) = result["comments"].as_array() {
+                for c in arr {
+                    let comment = &c["comment"];
+                    let creator = &c["creator"];
+                    let counts = &c["counts"];
+                    let cid = comment["id"].as_i64().map(|i| i.to_string()).unwrap_or_default();
+                    if cid.is_empty() { continue; }
+                    comments.push(CommentItem {
+                        id: cid,
+                        author_handle: creator["name"].as_str().unwrap_or("unknown").to_string(),
+                        author_avatar: creator["avatar"].as_str().map(|s| s.to_string()),
+                        content: strip_html(comment["content"].as_str().unwrap_or("")),
+                        created_at: comment["published"].as_str().unwrap_or("").to_string(),
+                        parent_id: comment["parent_id"].as_i64().map(|i| i.to_string()),
+                        likes_count: counts["score"].as_u64().unwrap_or(0) as u32,
+                    });
+                }
+            }
+
+            Ok(Json(comments))
+        }
+        _ => {
+            Ok(Json(vec![]))
         }
     }
+}
 
-    Ok(Json(comments))
+// ---------------------------------------------------------------------------
+// Create reply (POST /api/feed/comments)
+// ───────────────────────────────────────────────────────────────────────────
+
+#[derive(Deserialize)]
+struct CreateReplyReq {
+    post_id: String,
+    source: String,
+    content: String,
+    parent_reply_id: Option<String>,
+}
+
+async fn create_reply(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Json(req): Json<CreateReplyReq>,
+) -> Result<Json<serde_json::Value>, AppError> {
+    let user_id = extract_user_id(&headers, &state.config.jwt_secret)?;
+    let accounts = crate::db::accounts::LinkedAccountRow::find_by_user(&state.db, user_id)
+        .await.map_err(|e| AppError::Database(e))?;
+
+    match req.source.as_str() {
+        "bluesky" => {
+            let acct = accounts.iter().find(|a| a.provider == "bluesky")
+                .ok_or_else(|| AppError::NotFound("No Bluesky account linked".into()))?;
+            let pds = acct.metadata["instance"].as_str().unwrap_or("https://bsky.social");
+            let did = acct.metadata["did"].as_str().unwrap_or(&acct.external_id);
+            let http = reqwest::Client::new();
+
+            let root_uri = req.post_id.trim_start_matches("bluesky:");
+            let parent_uri = req.parent_reply_id.as_deref().unwrap_or(root_uri);
+
+            let record = serde_json::json!({
+                "$type": "app.bsky.feed.post",
+                "text": req.content,
+                "reply": {
+                    "root": { "uri": root_uri, "cid": "" },
+                    "parent": { "uri": parent_uri, "cid": "" }
+                },
+                "createdAt": chrono::Utc::now().to_rfc3339()
+            });
+
+            let body = serde_json::json!({
+                "repo": did,
+                "collection": "app.bsky.feed.post",
+                "record": record,
+            });
+
+            let url = format!("{}/xrpc/com.atproto.repo.createRecord", pds);
+            let resp = http.post(&url)
+                .header("Authorization", format!("Bearer {}", acct.access_token))
+                .header("Content-Type", "application/json")
+                .json(&body)
+                .send()
+                .await
+                .map_err(|e| AppError::Internal(format!("Failed to post Bluesky reply: {}", e)))?;
+
+            let status = resp.status();
+            let text = resp.text().await.map_err(|e| AppError::Internal(format!("Read failed: {}", e)))?;
+            if !status.is_success() {
+                return Err(AppError::Internal(format!("Bluesky reply failed ({}): {}", status.as_u16(), &text[..text.len().min(300)])));
+            }
+
+            Ok(Json(serde_json::json!({ "ok": true, "source": "bluesky", "uri": text })))
+        }
+        "mastodon" => {
+            let acct = accounts.iter().find(|a| a.provider == "mastodon")
+                .ok_or_else(|| AppError::NotFound("No Mastodon account linked".into()))?;
+            let instance = acct.metadata["instance"].as_str().unwrap_or("mastodon.social");
+            let client = oauth::mastodon::MastodonApiClient::new(&acct.access_token, instance);
+
+            let status_id = req.post_id.trim_start_matches("mastodon:");
+            let in_reply_to_id = req.parent_reply_id.as_deref().unwrap_or(status_id);
+
+            let body = serde_json::json!({
+                "status": req.content,
+                "in_reply_to_id": in_reply_to_id,
+                "visibility": "public",
+            });
+
+            let result = client.post_json("/api/v1/statuses", &body).await
+                .map_err(|e| AppError::Internal(format!("Failed to post Mastodon reply: {}", e)))?;
+
+            Ok(Json(serde_json::json!({ "ok": true, "source": "mastodon", "id": result["id"] })))
+        }
+        _ => Err(AppError::BadRequest(format!("Unsupported source: {}", req.source))),
+    }
 }
 
 // ---------------------------------------------------------------------------

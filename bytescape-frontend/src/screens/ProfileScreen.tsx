@@ -143,12 +143,23 @@ export default function ProfileScreen({ username, onViewProfile }: Props) {
     setThemes(DEFAULT_THEMES.map(t => ({ ...t })));
   };
 
+  function findNextAvailableY(widgets: Widget[]): number {
+    if (widgets.length === 0) return 0;
+    let maxBottom = 0;
+    for (const w of widgets) {
+      const bottom = w.y + w.h;
+      if (bottom > maxBottom) maxBottom = bottom;
+    }
+    return maxBottom;
+  }
+
   const handleAddWidget = (type: WidgetType) => {
+    const nextY = findNextAvailableY(layout);
     const newWidget: Widget = {
       id: `${type}_${Date.now()}`,
       widget_type: type,
       x: 0,
-      y: 0,
+      y: nextY,
       w: 4,
       h: 15,
       data: {},

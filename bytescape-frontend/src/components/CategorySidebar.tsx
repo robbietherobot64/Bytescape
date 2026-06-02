@@ -20,9 +20,10 @@ interface Props {
   onToggleCategory: (id: string) => void;
   onToggleItem: (categoryId: string, itemId: string) => void;
   onToggleExpand: (id: string) => void;
+  onDelete?: (categoryId: string, itemId: string) => void;
 }
 
-export default function CategorySidebar({ categories, onToggleCategory, onToggleItem, onToggleExpand }: Props) {
+export default function CategorySidebar({ categories, onToggleCategory, onToggleItem, onToggleExpand, onDelete }: Props) {
   const [searchText, setSearchText] = useState('');
 
   return (
@@ -68,7 +69,7 @@ export default function CategorySidebar({ categories, onToggleCategory, onToggle
                         onClick={() => onToggleItem(cat.id, item.id)}
                       >
                         {item.label}
-                        <span className="chip-x" onClick={e => { e.stopPropagation(); }}>×</span>
+                        <span className="chip-x" onClick={e => { e.stopPropagation(); onDelete?.(cat.id, item.id); }}>×</span>
                       </span>
                     ))}
                   </div>

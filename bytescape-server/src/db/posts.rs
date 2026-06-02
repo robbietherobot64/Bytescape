@@ -27,6 +27,8 @@ pub struct PostRow {
     pub start_time: Option<chrono::DateTime<chrono::Utc>>,
     pub end_time: Option<chrono::DateTime<chrono::Utc>>,
     pub location: Option<String>,
+    pub original_platform: String,
+    pub import_batch_id: Option<Uuid>,
 }
 
 impl PostRow {
@@ -91,22 +93,31 @@ impl PostRow {
         user_id: Uuid,
         limit: i64,
         offset: i64,
-        _content_type: Option<&str>,
-        _source: Option<&str>,
+        content_type: Option<&str>,
+        source: Option<&str>,
     ) -> Result<Vec<Self>, sqlx::Error> {
-        sqlx::query_as(
-            r#"
-            SELECT p.* FROM posts p
-            WHERE p.user_id = $1 AND p.visibility = 'public'
-            ORDER BY p.original_ts DESC
-            LIMIT $2 OFFSET $3
-            "#,
-        )
-        .bind(user_id)
-        .bind(limit)
-        .bind(offset)
-        .fetch_all(pool)
-        .await
+        let mut sql = String::from(
+            "SELECT p.* FROM posts p WHERE p.user_id = $1 AND p.visibility = 'public' "
+        );
+        let mut param_idx = 2;
+        if let Some(ct) = content_type {
+            sql.push_str(&format!(" AND p.content_type = ${} ", param_idx));
+            param_idx += 1;
+        }
+        if let Some(s) = source {
+            sql.push_str(&format!(" AND p.source = ${} ", param_idx));
+            param_idx += 1;
+        }
+        sql.push_str(&format!("ORDER BY p.original_ts DESC LIMIT ${} OFFSET ${}", param_idx, param_idx + 1));
+
+        let mut q = sqlx::query_as::<_, Self>(&sql).bind(user_id);
+        if let Some(ct) = content_type {
+            q = q.bind(ct);
+        }
+        if let Some(s) = source {
+            q = q.bind(s);
+        }
+        q.bind(limit).bind(offset).fetch_all(pool).await
     }
 
     /// Public feed for a user's profile page.
@@ -115,35 +126,61 @@ impl PostRow {
         user_id: Uuid,
         limit: i64,
         offset: i64,
-        _source_filter: Option<&str>,
+        source_filter: Option<&str>,
+        date_from: Option<chrono::DateTime<chrono::Utc>>,
+        date_to: Option<chrono::DateTime<chrono::Utc>>,
     ) -> Result<Vec<Self>, sqlx::Error> {
-        sqlx::query_as(
-            r#"
-            SELECT * FROM posts
-            WHERE user_id = $1 AND visibility = 'public'
-            ORDER BY original_ts DESC
-            LIMIT $2 OFFSET $3
-            "#,
-        )
-        .bind(user_id)
-        .bind(limit)
-        .bind(offset)
-        .fetch_all(pool)
-        .await
+        let mut sql = String::from(
+            "SELECT * FROM posts WHERE user_id = $1 AND visibility = 'public' "
+        );
+        let mut param_idx = 2;
+        if let Some(s) = source_filter {
+            sql.push_str(&format!(" AND source = ${} ", param_idx));
+            param_idx += 1;
+        }
+        if date_from.is_some() {
+            sql.push_str(&format!(" AND original_ts >= ${} ", param_idx));
+            param_idx += 1;
+        }
+        if date_to.is_some() {
+            sql.push_str(&format!(" AND original_ts <= ${} ", param_idx));
+            param_idx += 1;
+        }
+        sql.push_str(&format!("ORDER BY original_ts DESC LIMIT ${} OFFSET ${}", param_idx, param_idx + 1));
+
+        let mut q = sqlx::query_as::<_, Self>(&sql).bind(user_id);
+        if let Some(s) = source_filter {
+            q = q.bind(s);
+        }
+        if let Some(df) = date_from {
+            q = q.bind(df);
+        }
+        if let Some(dt) = date_to {
+            q = q.bind(dt);
+        }
+        q.bind(limit).bind(offset).fetch_all(pool).await
     }
 
     /// Count public posts for a user (for outbox totalItems).
     pub async fn public_feed_count(
         pool: &PgPool,
         user_id: Uuid,
-        _source_filter: Option<&str>,
+        source_filter: Option<&str>,
     ) -> Result<i64, sqlx::Error> {
-        sqlx::query_scalar(
-            r#"SELECT COUNT(*) FROM posts WHERE user_id = $1 AND visibility = 'public'"#,
-        )
-        .bind(user_id)
-        .fetch_one(pool)
-        .await
+        let mut sql = String::from(
+            "SELECT COUNT(*) FROM posts WHERE user_id = $1 AND visibility = 'public' "
+        );
+        let mut param_idx = 2;
+        if let Some(s) = source_filter {
+            sql.push_str(&format!(" AND source = ${} ", param_idx));
+            param_idx += 1;
+        }
+
+        let mut q = sqlx::query_scalar::<_, i64>(&sql).bind(user_id);
+        if let Some(s) = source_filter {
+            q = q.bind(s);
+        }
+        q.fetch_one(pool).await
     }
 
     pub async fn delete(

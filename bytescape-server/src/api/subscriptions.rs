@@ -172,11 +172,8 @@ async fn bootstrap_subscriptions(
 ) -> Result<(StatusCode, Json<Vec<SubscriptionView>>), AppError> {
     let user_id = extract_user_id(&headers, &state.config.jwt_secret)?;
 
-    // Delete all bootstrap-generated subscriptions so the DB matches the current interest set
-    crate::db::subscriptions::SubscriptionRow::delete_bootstrap_subscriptions(&state.db, user_id)
-        .await
-        .map_err(|e| AppError::Database(e))?;
-
+    // The create function uses ON CONFLICT ... DO UPDATE SET enabled = true,
+    // so existing subscriptions (e.g. Mastodon-imported hashtags) are preserved.
     let sources = interest_sources::get_all_sources_for_interests(&req.interest_ids);
     let mut created = Vec::new();
 

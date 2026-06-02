@@ -22,5 +22,11 @@ instagram-gostaticband-*/
 facebook-*/
 .agent/
 fix_summary.md
+
+# Sprint board state
+.kanban/
 .vite/
 *.log
+
+# GitNexus index
+.gitnexus/

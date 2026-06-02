@@ -1,10 +1,39 @@
-const API = 'http://localhost:8080';
+const API = window.location.hostname === 'localhost' ? 'http://localhost:8080' : '';
+
+async function refreshAccessToken(): Promise<string | null> {
+  const refresh = localStorage.getItem('bytescape_refresh_token');
+  if (!refresh) return null;
+  try {
+    const res = await fetch(`${API}/api/auth/refresh`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ refresh_token: refresh }),
+    });
+    if (!res.ok) return null;
+    const data = await res.json();
+    localStorage.setItem('bytescape_token', data.access_token);
+    localStorage.setItem('bytescape_refresh_token', data.refresh_token);
+    return data.access_token;
+  } catch {
+    return null;
+  }
+}
 
 export async function api<T>(path: string, opts?: RequestInit): Promise<T> {
   const h: Record<string, string> = { 'Content-Type': 'application/json' };
   const t = localStorage.getItem('bytescape_token');
   if (t) h['Authorization'] = `Bearer ${t}`;
-  const res = await fetch(`${API}${path}`, { ...opts, headers: { ...h, ...(opts?.headers as Record<string, string> || {}) } });
+  let res = await fetch(`${API}${path}`, { ...opts, headers: { ...h, ...(opts?.headers as Record<string, string> || {}) } });
+
+  // Auto-refresh on 401
+  if (res.status === 401) {
+    const newToken = await refreshAccessToken();
+    if (newToken) {
+      h['Authorization'] = `Bearer ${newToken}`;
+      res = await fetch(`${API}${path}`, { ...opts, headers: { ...h, ...(opts?.headers as Record<string, string> || {}) } });
+    }
+  }
+
   if (!res.ok) {
     let msg = await res.text();
     try { const j = JSON.parse(msg); msg = j.message || j.error || msg; } catch {}
@@ -23,9 +52,15 @@ export async function apiRaw(path: string, opts?: RequestInit): Promise<Response
   return fetch(`${API}${path}`, { ...opts, headers: { ...h, ...(opts?.headers as Record<string, string> || {}) } });
 }
 
-export function setToken(token: string) { localStorage.setItem('bytescape_token', token); }
+export function setTokens(access: string, refresh: string) {
+  localStorage.setItem('bytescape_token', access);
+  localStorage.setItem('bytescape_refresh_token', refresh);
+}
 export function getToken(): string | null { return localStorage.getItem('bytescape_token'); }
-export function clearToken() { localStorage.removeItem('bytescape_token'); }
+export function clearToken() {
+  localStorage.removeItem('bytescape_token');
+  localStorage.removeItem('bytescape_refresh_token');
+}
 
 export function userFromToken(): { username: string; sub: string } | null {
   try {
@@ -82,6 +117,9 @@ export interface FeedPost {
   reaction_counts?: Record<string, number>;
   user_reaction?: string;
   cid?: string;
+  reposted_by?: string;
+  boosted_by?: string;
+  quoted_post_uri?: string;
 }
 
 export interface FeedResponse {
@@ -98,6 +136,32 @@ export interface Subscription {
   icon: string;
   category: string;
   enabled: boolean;
+}
+
+export interface RssSubscription {
+  id: string;
+  source: string;
+  source_id: string;
+  label: string;
+  icon: string;
+  category: 'rss';
+  enabled: boolean;
+  url: string;
+  lastFetchedAt?: string;
+  fetchError?: string;
+}
+
+export interface ImportSession {
+  id: string;
+  source: string;
+  status: string;
+  totalPosts: number;
+  importedPosts: number;
+  totalMedia: number;
+  importedMedia: number;
+  errorMessage?: string;
+  startedAt?: string;
+  completedAt?: string;
 }
 
 export interface LinkedAccount {
@@ -171,6 +235,7 @@ export interface ProfileData {
   birthday: string | null;
   occupation: string | null;
   interests: string[];
+  custom_profile_fields?: Array<{ field_key: string; label?: string; content?: string; visible: boolean }>;
   widget_layout: Widget[];
   widget_themes: WidgetTheme[];
 }
@@ -261,6 +326,11 @@ export const feedApi = {
         ? `/api/feed/combined?ids=${interestIds.map(encodeURIComponent).join(',')}`
         : '/api/feed/combined'
     ),
+  reply: (postId: string, source: string, content: string, parentReplyId?: string) =>
+    api<any>('/api/feed/comments', {
+      method: 'POST',
+      body: JSON.stringify({ post_id: postId, source, content, parent_reply_id: parentReplyId }),
+    }),
 };
 
 // ── OAuth API ──
@@ -305,13 +375,68 @@ export const subscriptionApi = {
   delete: (id: string) => apiRaw(`/api/subscriptions/${id}`, { method: 'DELETE' }),
 };
 
+// ── RSS API ──
+export const rssApi = {
+  list: () => api<RssSubscription[]>('/api/rss/subscriptions'),
+  create: (url: string, label?: string) =>
+    api<RssSubscription>('/api/rss/subscriptions', {
+      method: 'POST',
+      body: JSON.stringify({ url, label }),
+    }),
+  delete: (id: string) => apiRaw(`/api/rss/subscriptions/${id}`, { method: 'DELETE' }),
+  feed: () => api<FeedResponse>('/api/rss/feed'),
+};
+
+// ── Import API ──
+export const importApi = {
+  googleUpload: async (file: File) => {
+    const fd = new FormData();
+    fd.append('file', file);
+    const res = await apiRaw('/api/import/google', { method: 'POST', body: fd });
+    if (!res.ok) {
+      const msg = await res.text();
+      throw new Error(msg);
+    }
+    return res.json() as Promise<{ imported: number; session_id: string; errors: string[] }>;
+  },
+};
+
+// ── Vault API ──
+export interface MediaItem {
+  id: string;
+  storage_url: string;
+  thumbnail_url: string | null;
+  mime_type: string;
+  width: number | null;
+  height: number | null;
+  alt_text: string | null;
+  file_size: number | null;
+  created_at: string;
+}
+
+export interface VaultResponse {
+  items: MediaItem[];
+  has_more: boolean;
+}
+
+export const vaultApi = {
+  list: (limit?: number, offset?: number) =>
+    api<VaultResponse>(`/api/vault?limit=${limit || 20}&offset=${offset || 0}`),
+  detail: (id: string) => api<MediaItem>(`/api/vault/media/${id}`),
+};
+
 export const profileApi = {
   me: () => api<ProfileData>('/api/profile/me'),
   get: (username: string) => api<ProfileData>(`/api/profile/${encodeURIComponent(username)}`),
   update: (req: UpdateProfileRequest) =>
     api<ProfileData>('/api/profile/me', { method: 'PUT', body: JSON.stringify(req) }),
-  feed: (username: string, limit = 20, offset = 0) =>
-    api<FeedResponse>(`/api/profile/${encodeURIComponent(username)}/feed?limit=${limit}&offset=${offset}`),
+  feed: (username: string, limit = 20, offset = 0, filters?: { source?: string; dateFrom?: string; dateTo?: string }) => {
+    let url = `/api/profile/${encodeURIComponent(username)}/feed?limit=${limit}&offset=${offset}`;
+    if (filters?.source) url += `&source=${encodeURIComponent(filters.source)}`;
+    if (filters?.dateFrom) url += `&date_from=${encodeURIComponent(filters.dateFrom)}`;
+    if (filters?.dateTo) url += `&date_to=${encodeURIComponent(filters.dateTo)}`;
+    return api<FeedResponse>(url);
+  },
   follow: (username: string) =>
     api<{ status: string }>(`/api/profile/${encodeURIComponent(username)}/follow`, { method: 'POST' }),
   unfollow: (username: string) =>
@@ -373,4 +498,113 @@ export const eventsApi = {
   deleteComment: (eventId: string, commentId: string) =>
     apiRaw(`/api/events/${encodeURIComponent(eventId)}/comments/${encodeURIComponent(commentId)}`,
       { method: 'DELETE' }),
+};
+
+// ── Forums API ──
+export interface ForumTopicData {
+  id: string;
+  title: string;
+  content: string;
+  content_html?: string;
+  tags: string[];
+  community?: string;
+  pinned: boolean;
+  locked: boolean;
+  reply_count: number;
+  view_count: number;
+  last_reply_at?: string;
+  created_at: string;
+  author: { handle: string; display_name: string; avatar?: string };
+}
+
+export interface ForumTopicListResponse {
+  items: ForumTopicData[];
+  has_more: boolean;
+}
+
+export interface ForumReplyData {
+  id: string;
+  topic_id: string;
+  content: string;
+  content_html?: string;
+  parent_reply_id?: string;
+  created_at: string;
+  author: { handle: string; display_name: string; avatar?: string };
+}
+
+// ── Exchange API ──
+export interface ExchangeListingData {
+  id: string;
+  user_id: string;
+  title: string;
+  description: string;
+  listing_type: string;
+  category: string;
+  price_cents: number | null;
+  currency: string | null;
+  location: string | null;
+  tags: string[];
+  image_urls: string[];
+  status: string;
+  view_count: number;
+  created_at: string;
+  updated_at: string;
+  author?: { handle: string; display_name: string; avatar?: string };
+}
+
+export interface ExchangeMessageData {
+  id: string;
+  listing_id: string;
+  sender_id: string;
+  recipient_id: string;
+  content: string;
+  read: boolean;
+  created_at: string;
+  sender?: { handle: string; display_name: string; avatar?: string };
+  recipient?: { handle: string; display_name: string; avatar?: string };
+}
+
+export interface ExchangeListResponse {
+  items: ExchangeListingData[];
+  has_more: boolean;
+}
+
+export const exchangeApi = {
+  listListings: (params: string) =>
+    api<ExchangeListResponse>(`/api/exchange/listings?${params}`),
+  createListing: (data: {
+    title: string; description: string; listing_type?: string;
+    category?: string; price_cents?: number | null; currency?: string;
+    location?: string; tags?: string[]; image_urls?: string[];
+  }) =>
+    api<ExchangeListingData>('/api/exchange/listings', { method: 'POST', body: JSON.stringify(data) }),
+  getListing: (id: string) =>
+    api<ExchangeListingData>(`/api/exchange/listings/${encodeURIComponent(id)}`),
+  updateStatus: (id: string, status: string) =>
+    api<ExchangeListingData>(`/api/exchange/listings/${encodeURIComponent(id)}`, {
+      method: 'PUT', body: JSON.stringify({ status }),
+    }),
+  deleteListing: (id: string) =>
+    apiRaw(`/api/exchange/listings/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+  sendMessage: (listingId: string, content: string) =>
+    api<ExchangeMessageData>(`/api/exchange/listings/${encodeURIComponent(listingId)}/messages`, {
+      method: 'POST', body: JSON.stringify({ content }),
+    }),
+  listMessages: (listingId: string, params: string) =>
+    api<ExchangeMessageData[]>(`/api/exchange/listings/${encodeURIComponent(listingId)}/messages?${params}`),
+  listInbox: (params: string) =>
+    api<ExchangeMessageData[]>(`/api/exchange/messages/inbox?${params}`),
+};
+
+export const forumsApi = {
+  listTopics: (params: string) =>
+    api<ForumTopicListResponse>(`/api/forums/topics?${params}`),
+  createTopic: (data: { title: string; content: string; community?: string; tags?: string[] }) =>
+    api<ForumTopicData>('/api/forums/topics', { method: 'POST', body: JSON.stringify(data) }),
+  getTopic: (id: string) =>
+    api<ForumTopicData>(`/api/forums/topics/${encodeURIComponent(id)}`),
+  addReply: (topicId: string, data: { content: string; parent_reply_id?: string }) =>
+    api<ForumReplyData>(`/api/forums/topics/${encodeURIComponent(topicId)}/replies`, { method: 'POST', body: JSON.stringify(data) }),
+  listReplies: (topicId: string, params: string) =>
+    api<ForumReplyData[]>(`/api/forums/topics/${encodeURIComponent(topicId)}/replies?${params}`),
 };

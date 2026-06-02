@@ -12,6 +12,7 @@ pub mod ed25519;
 pub mod outbox;
 pub mod follow_collections;
 pub mod inbox;
+pub mod delivery;
 
 pub fn routes() -> Router<AppState> {
     Router::new()

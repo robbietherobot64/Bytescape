@@ -20,6 +20,10 @@ pub mod event_rsvps;
 pub mod event_comments;
 pub mod matrix;
 pub mod chat;
+pub mod chat_profiles;
+pub mod rss;
+pub mod forums;
+pub mod exchange;
 
 /// A connection pool for Postgres.
 pub type DbPool = PgPool;
@@ -39,6 +43,12 @@ const MIGRATIONS_012: &str = include_str!("../../migrations/012_reactions_metada
 const MIGRATIONS_013: &str = include_str!("../../migrations/013_chat_cache.sql");
 const MIGRATIONS_014: &str = include_str!("../../migrations/014_widget_layout.sql");
 const MIGRATIONS_015: &str = include_str!("../../migrations/015_media_user_id.sql");
+const MIGRATIONS_016: &str = include_str!("../../migrations/016_chat_profiles.sql");
+const MIGRATIONS_017: &str = include_str!("../../migrations/017_refresh_tokens.sql");
+const MIGRATIONS_020: &str = include_str!("../../migrations/020_rss_subscriptions.sql");
+const MIGRATIONS_021: &str = include_str!("../../migrations/021_post_archive_fields.sql");
+const MIGRATIONS_022: &str = include_str!("../../migrations/022_forums.sql");
+const MIGRATIONS_023: &str = include_str!("../../migrations/023_exchange.sql");
 
 /// Connect to Postgres and run migrations.
 pub async fn connect(database_url: &str) -> DbPool {
@@ -130,6 +140,36 @@ pub async fn run_migrations(pool: &DbPool) {
         .execute(pool)
         .await
         .expect("Migration 015 failed");
+
+    sqlx::raw_sql(MIGRATIONS_016)
+        .execute(pool)
+        .await
+        .expect("Migration 016 failed");
+
+    sqlx::raw_sql(MIGRATIONS_017)
+        .execute(pool)
+        .await
+        .expect("Migration 017 failed");
+
+    sqlx::raw_sql(MIGRATIONS_020)
+        .execute(pool)
+        .await
+        .expect("Migration 020 failed");
+
+    sqlx::raw_sql(MIGRATIONS_021)
+        .execute(pool)
+        .await
+        .expect("Migration 021 failed");
+
+    sqlx::raw_sql(MIGRATIONS_022)
+        .execute(pool)
+        .await
+        .expect("Migration 022 failed");
+
+    sqlx::raw_sql(MIGRATIONS_023)
+        .execute(pool)
+        .await
+        .expect("Migration 023 failed");
 
     tracing::info!("Migrations applied successfully");
 }

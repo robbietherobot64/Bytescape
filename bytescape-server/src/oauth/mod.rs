@@ -11,12 +11,13 @@ use sha2::{Digest, Sha256};
 
 /// Generate a DPoP proof JWT for an Ed25519 key pair.
 /// Header: `{"typ":"dpop+jwt","alg":"EdDSA","jwk":{...}}`
-/// Payload: `{"jti":"<uuid>","htm":"<method>","htu":"<url>","iat":<ts>,"ath":"<hash>"}`
+/// Payload: `{"jti":"<uuid>","htm":"<method>","htu":"<url>","iat":<ts>,"ath":"<hash>","nonce":"<nonce>"}`
 pub fn create_dpop_proof(
     signing_key: &ed25519_dalek::SigningKey,
     method: &str,
     url: &str,
     ath: Option<&str>,
+    nonce: Option<&str>,
 ) -> Result<String, String> {
     let verifying_key = signing_key.verifying_key();
     let pub_bytes = verifying_key.to_bytes();
@@ -45,6 +46,10 @@ pub fn create_dpop_proof(
 
     if let Some(ath_val) = ath {
         payload.insert("ath".into(), json!(ath_val));
+    }
+
+    if let Some(nonce_val) = nonce {
+        payload.insert("nonce".into(), json!(nonce_val));
     }
 
     let header_b64 = base64_url_encode(&serde_json::to_vec(&header).map_err(|e| e.to_string())?);
@@ -77,6 +82,54 @@ pub fn generate_dpop_keypair() -> (ed25519_dalek::SigningKey, ed25519_dalek::Ver
 /// Base64URL-encode (no padding).
 pub fn base64_url_encode(data: &[u8]) -> String {
     base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(data)
+}
+
+/// Send an HTTP request with DPoP proof, automatically retrying on `use_dpop_nonce`.
+/// If the server responds 400 with `error: "use_dpop_nonce"` and a `dpop-nonce` header,
+/// rebuilds the DPoP proof including the nonce and retries once.
+///
+/// Note: the build closure may be called twice (retry on dpop-nonce), so
+/// callers must ensure RequestBuilder parameters survive cloning (use body.clone()).
+pub async fn send_dpop_request<F>(
+    dpop_sk: &ed25519_dalek::SigningKey,
+    method: &str,
+    url: &str,
+    ath: Option<&str>,
+    build: F,
+) -> Result<reqwest::Response, String>
+where
+    F: Fn(&str) -> reqwest::RequestBuilder + Send,
+{
+    let dpop = create_dpop_proof(dpop_sk, method, url, ath, None)?;
+    let resp = build(&dpop)
+        .send()
+        .await
+        .map_err(|e| format!("DPoP request failed: {}", e))?;
+
+    let status = resp.status();
+    let nonce = resp
+        .headers()
+        .get("dpop-nonce")
+        .and_then(|v| v.to_str().ok())
+        .map(|s| s.to_string());
+
+    if status == reqwest::StatusCode::BAD_REQUEST && nonce.is_some() {
+        let body = resp.text().await.map_err(|e| e.to_string())?;
+        let json: serde_json::Value = serde_json::from_str(&body).map_err(|e| e.to_string())?;
+
+        if json["error"].as_str() == Some("use_dpop_nonce") {
+            let Some(nonce_val) = nonce else { unreachable!("guarded by nonce.is_some() above") };
+            let dpop = create_dpop_proof(dpop_sk, method, url, ath, Some(&nonce_val))?;
+            return build(&dpop)
+                .send()
+                .await
+                .map_err(|e| format!("DPoP request failed: {}", e));
+        }
+
+        return Err(format!("DPoP request failed ({}): {}", status, body));
+    }
+
+    Ok(resp)
 }
 
 /// Base64URL-decode.

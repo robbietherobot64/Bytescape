@@ -2,7 +2,7 @@ import { useState, useCallback, useEffect, Component } from 'react';
 import TerminalBoot from '../components/TerminalBoot';
 import TerminalMenu, { MenuOption } from '../components/TerminalMenu';
 import AccountSetup from './AccountSetup';
-import { api, setToken, userFromToken, oauthApi, accountApi } from '../utils/api';
+import { api, setTokens, userFromToken, oauthApi, accountApi } from '../utils/api';
 import { generateSigningKey } from '../utils/crypto';
 import { INTEREST_CATEGORIES, getTotalInterestCount } from '../utils/interests';
 
@@ -19,7 +19,7 @@ class BootErrorBoundary extends Component<{ children: React.ReactNode }, { error
   }
 }
 
-type Phase = 'boot' | 'welcome' | 'method' | 'email-login' | 'email-signup' | 'bluesky' | 'mastodon' | 'other-fediverse' | 'setup' | 'onboarding' | 'done';
+type Phase = 'boot' | 'welcome' | 'method' | 'email-login' | 'email-signup' | 'bluesky' | 'mastodon' | 'other-fediverse' | 'google' | 'setup' | 'onboarding' | 'done';
 
 interface Props {
   onComplete: (username: string) => void;
@@ -44,8 +44,22 @@ export default function LoginFlow({ onComplete }: Props) {
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     if (params.get('provider') && params.get('success') === 'true') {
-      window.history.replaceState({}, '', '/');
+      window.history.replaceState({}, '', '/app');
       setPhase('setup');
+    }
+  }, []);
+
+  // Google OAuth popup callback — when popup redirects back with id_token in hash
+  useEffect(() => {
+    const hash = window.location.hash;
+    if (hash && window.opener) {
+      const fragment = hash.replace('#', '');
+      const hashParams = new URLSearchParams(fragment);
+      const idToken = hashParams.get('id_token');
+      if (idToken) {
+        window.opener.postMessage({ type: 'google_oauth', id_token: idToken }, window.location.origin);
+        window.close();
+      }
     }
   }, []);
 
@@ -70,6 +84,7 @@ export default function LoginFlow({ onComplete }: Props) {
     { id: 'bluesky', label: '🦋 Bluesky', hint: 'Connect your Bluesky account' },
     { id: 'mastodon', label: '🐘 Mastodon', hint: 'Connect your Mastodon account' },
     { id: 'other', label: '🌐 Other Fediverse', hint: 'Lemmy, Pixelfed, PeerTube, etc.' },
+    { id: 'google', label: '🔴 Google', hint: 'Sign in with your Google account' },
   ];
 
   const handleMethodSelect = (id: string) => {
@@ -77,6 +92,7 @@ export default function LoginFlow({ onComplete }: Props) {
     else if (id === 'bluesky') setPhase('bluesky');
     else if (id === 'mastodon') setPhase('mastodon');
     else if (id === 'other') setPhase('other-fediverse');
+    else if (id === 'google') setPhase('google');
   };
 
   // ── Email Login succeeds → show boot → then feed ──
@@ -84,11 +100,11 @@ export default function LoginFlow({ onComplete }: Props) {
     if (!email.trim() || !password.trim()) { setError('Email and password required.'); return; }
     setLoading(true); setError('');
     try {
-      const r = await api<{ token: string; username: string }>('/api/auth/login', {
+      const r = await api<{ access_token: string; refresh_token: string }>('/api/auth/login', {
         method: 'POST',
         body: JSON.stringify({ email: email.trim(), password: password.trim() }),
       });
-      setToken(r.token);
+      setTokens(r.access_token, r.refresh_token);
       setIsNewUser(false);
       setPhase('boot');
     } catch (e: any) {
@@ -106,16 +122,57 @@ export default function LoginFlow({ onComplete }: Props) {
     setLoading(true); setError('');
     try {
       const { publicKeyHex } = await generateSigningKey(password);
-      const r = await api<{ token: string }>('/api/auth/signup', {
+      const r = await api<{ access_token: string; refresh_token: string }>('/api/auth/signup', {
         method: 'POST',
         body: JSON.stringify({ username: username.trim(), email: email.trim(), password: password.trim(), public_key: publicKeyHex }),
       });
-      setToken(r.token);
+      setTokens(r.access_token, r.refresh_token);
       setIsNewUser(true);
       setPhase('setup');
     } catch (e: any) {
       setError(typeof e === 'string' ? e : e.message || 'Signup failed');
     } finally { setLoading(false); }
+  };
+
+  // ── Google OAuth — popup-based implicit flow ──
+  const GOOGLE_CLIENT_ID = localStorage.getItem('bytescape_google_client_id') || 'YOUR_GOOGLE_CLIENT_ID';
+
+  const handleGoogleOAuth = () => {
+    setLoading(true);
+    setError('');
+
+    const redirectUri = window.location.origin;
+    const nonce = Math.random().toString(36).substring(2, 15);
+    const authUrl = `https://accounts.google.com/o/oauth2/v2/auth?response_type=id_token&client_id=${encodeURIComponent(GOOGLE_CLIENT_ID)}&redirect_uri=${encodeURIComponent(redirectUri)}&scope=openid%20email%20profile&nonce=${nonce}`;
+
+    const messageHandler = (event: MessageEvent) => {
+      if (event.origin !== window.location.origin) return;
+      if (event.data?.type === 'google_oauth' && event.data?.id_token) {
+        window.removeEventListener('message', messageHandler);
+        handleGoogleCredential(event.data.id_token);
+      }
+    };
+    window.addEventListener('message', messageHandler);
+
+    window.open(authUrl, 'google-oauth', 'width=600,height=700');
+  };
+
+  const handleGoogleCredential = async (idToken: string) => {
+    setLoading(true);
+    setError('');
+    try {
+      const r = await api<{ access_token: string; refresh_token: string }>('/api/auth/google', {
+        method: 'POST',
+        body: JSON.stringify({ id_token: idToken }),
+      });
+      setTokens(r.access_token, r.refresh_token);
+      setIsNewUser(true);
+      setPhase('setup');
+    } catch (e: any) {
+      setError(typeof e === 'string' ? e : e.message || 'Google sign-in failed');
+    } finally {
+      setLoading(false);
+    }
   };
 
   // ── Bluesky OAuth ──
@@ -325,6 +382,19 @@ export default function LoginFlow({ onComplete }: Props) {
         {error && <div className="error-text">{'>'} {error}</div>}
         <button className="btn btn-block" onClick={handleOtherFediverse} disabled={loading}>{loading ? 'LINKING...' : '> LINK ACCOUNT'}</button>
         <button className="btn-link" onClick={() => { setFedPlatformDetected(false); setEmail(''); setPassword(''); setError(''); }} style={{ marginTop: 8 }}>← Back</button>
+      </div>
+    </div>
+  );
+
+  // ── Phase: Google OAuth ──
+  if (phase === 'google') return (
+    <div className="fullscreen">
+      <div className="terminal-title">SIGN IN WITH GOOGLE</div>
+      <div className="form-group">
+        <p style={{ color: 'var(--text-muted)', marginBottom: 12 }}>Sign in with your Google account to create or access your Bytescape account.</p>
+        {error && <div className="error-text">{'>'} {error}</div>}
+        <button className="btn btn-block" onClick={handleGoogleOAuth} disabled={loading}>{loading ? '> SIGNING IN...' : '> SIGN IN WITH GOOGLE'}</button>
+        <button className="btn-link" onClick={() => { setPhase('method'); setError(''); }} style={{ marginTop: 8 }}>← Back</button>
       </div>
     </div>
   );

@@ -76,11 +76,12 @@ struct AuthorizeResponse {
 }
 
 /// Forward the user to Bluesky's OAuth authorization page.
+/// Bluesky requires PAR (Pushed Authorization Request) + DPoP.
 async fn bluesky_authorize(
     State(state): State<AppState>,
     headers: axum::http::HeaderMap,
 ) -> Result<Json<AuthorizeResponse>, AppError> {
-    let user_id = get_or_temp_user_id(&headers, &state.config.jwt_secret);
+    let user_id = extract_user_id(&headers, &state.config.jwt_secret)?;
 
     let (state_token, dpop_sk, code_verifier) = oauth::bluesky::register_pending(user_id);
 
@@ -90,14 +91,26 @@ async fn bluesky_authorize(
         crate::oauth::base64_url_encode(&hash)
     };
 
-    let url = oauth::bluesky::authorize_url(
+    // Step 1: Send PAR request to get a request_uri
+    let http = reqwest::Client::new();
+    let request_uri = oauth::bluesky::send_par_request(
+        &http,
         &state.config.bluesky_client_id,
         &state.config.bluesky_redirect_uri,
         &state_token,
         &code_challenge,
+        &dpop_sk,
+    )
+    .await
+    .map_err(|e| AppError::Internal(format!("Bluesky PAR failed: {}", e)))?;
+
+    // Step 2: Build authorize URL with the PAR-obtained request_uri
+    let url = oauth::bluesky::authorize_url_par(
+        &state.config.bluesky_client_id,
+        &request_uri,
     );
 
-    tracing::info!(user_id = %user_id, "Bluesky OAuth authorize initiated");
+    tracing::info!(user_id = %user_id, "Bluesky OAuth authorize initiated via PAR");
     Ok(Json(AuthorizeResponse { url }))
 }
 
@@ -209,7 +222,7 @@ async fn mastodon_app(
     headers: axum::http::HeaderMap,
     Query(query): Query<MastodonAppQuery>,
 ) -> Result<Json<serde_json::Value>, AppError> {
-    let user_id = get_or_temp_user_id(&headers, &state.config.jwt_secret);
+    let user_id = extract_user_id(&headers, &state.config.jwt_secret)?;
     let http = reqwest::Client::new();
 
     let app = oauth::mastodon::register_app(
@@ -254,7 +267,7 @@ async fn mastodon_authorize(
     headers: axum::http::HeaderMap,
     Query(query): Query<MastodonAuthorizeQuery>,
 ) -> Result<Json<AuthorizeResponse>, AppError> {
-    let user_id = get_or_temp_user_id(&headers, &state.config.jwt_secret);
+    let user_id = extract_user_id(&headers, &state.config.jwt_secret)?;
     let http = reqwest::Client::new();
 
     let app = oauth::mastodon::register_app(

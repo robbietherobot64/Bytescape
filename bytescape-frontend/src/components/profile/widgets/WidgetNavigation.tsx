@@ -14,6 +14,7 @@ type NavTab = 'wall' | 'posts';
 
 export default function WidgetNavigation({ profile, isOwnProfile, isFollowing }: Props) {
   const [activeTab, setActiveTab] = useState<NavTab>('wall');
+  const [postFilter, setPostFilter] = useState<{ source?: string; dateFrom?: string; dateTo?: string }>({});
 
   // Wall state
   const [wallPosts, setWallPosts] = useState<WallPost[]>([]);
@@ -51,7 +52,7 @@ export default function WidgetNavigation({ profile, isOwnProfile, isFollowing }:
     const off = reset ? 0 : feedOffset;
     setFeedLoading(true);
     try {
-      const data = await profileApi.feed(profile.username, 20, off);
+      const data = await profileApi.feed(profile.username, 20, off, postFilter);
       if (reset) {
         setFeedPosts(data.items);
         setFeedOffset(data.items.length);
@@ -65,7 +66,7 @@ export default function WidgetNavigation({ profile, isOwnProfile, isFollowing }:
     } finally {
       setFeedLoading(false);
     }
-  }, [profile.username, feedOffset]);
+  }, [profile.username, feedOffset, postFilter.source, postFilter.dateFrom, postFilter.dateTo]);
 
   useEffect(() => {
     loadWall(true);
@@ -99,6 +100,41 @@ export default function WidgetNavigation({ profile, isOwnProfile, isFollowing }:
 
       {/* Content area */}
       <div style={{ flex: 1, overflow: 'auto', padding: '12px' }}>
+        {activeTab === 'posts' && (
+          <div className="profile-posts-filter" style={{ display: 'flex', gap: 8, padding: '8px 12px', borderBottom: '1px solid var(--border-color)', flexWrap: 'wrap' }}>
+            <select
+              value={postFilter.source || ''}
+              onChange={e => { setPostFilter(prev => ({ ...prev, source: e.target.value || undefined })); loadPosts(true); }}
+              style={{ background: 'var(--bg-tertiary)', color: 'var(--text-primary)', border: '1px solid var(--border-color)', padding: '4px 8px', borderRadius: 4, fontFamily: 'var(--font-retro)', fontSize: 13 }}
+            >
+              <option value="">All Sources</option>
+              <option value="bytescape">Bytescape</option>
+              <option value="bluesky">Bluesky</option>
+              <option value="mastodon">Mastodon</option>
+              <option value="google">Google</option>
+              <option value="rss">RSS</option>
+            </select>
+            <input
+              type="date"
+              value={postFilter.dateFrom || ''}
+              onChange={e => { setPostFilter(prev => ({ ...prev, dateFrom: e.target.value || undefined })); loadPosts(true); }}
+              placeholder="From"
+              style={{ background: 'var(--bg-tertiary)', color: 'var(--text-primary)', border: '1px solid var(--border-color)', padding: '4px 8px', borderRadius: 4, fontFamily: 'var(--font-retro)', fontSize: 13 }}
+            />
+            <input
+              type="date"
+              value={postFilter.dateTo || ''}
+              onChange={e => { setPostFilter(prev => ({ ...prev, dateTo: e.target.value || undefined })); loadPosts(true); }}
+              placeholder="To"
+              style={{ background: 'var(--bg-tertiary)', color: 'var(--text-primary)', border: '1px solid var(--border-color)', padding: '4px 8px', borderRadius: 4, fontFamily: 'var(--font-retro)', fontSize: 13 }}
+            />
+            {(postFilter.source || postFilter.dateFrom || postFilter.dateTo) && (
+              <button className="btn" style={{ fontSize: 12, padding: '4px 12px' }} onClick={() => { setPostFilter({}); loadPosts(true); }}>
+                Clear filters
+              </button>
+            )}
+          </div>
+        )}
         {activeTab === 'wall' && (
           <ProfileWall
             posts={wallPosts}

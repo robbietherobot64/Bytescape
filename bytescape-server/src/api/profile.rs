@@ -107,6 +107,9 @@ struct UpdateProfileRequest {
 struct FeedQuery {
     limit: Option<i64>,
     offset: Option<i64>,
+    source: Option<String>,
+    date_from: Option<String>,
+    date_to: Option<String>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -226,6 +229,9 @@ pub fn post_row_to_feed_post(row: &db::posts::PostRow, author_info: &AuthorInfo)
         user_reaction: None,
         cid: None,
         author_url: None,
+        reposted_by: None,
+        boosted_by: None,
+        quoted_post_uri: None,
     }
 }
 
@@ -508,6 +514,19 @@ async fn public_feed(
     let limit = query.limit.unwrap_or(20).min(100);
     let offset = query.offset.unwrap_or(0);
 
+    // Parse optional date filters
+    let date_from = query.date_from.as_deref().and_then(|d| {
+        chrono::NaiveDate::parse_from_str(d, "%Y-%m-%d")
+            .ok()
+            .map(|nd| nd.and_hms_opt(0, 0, 0).unwrap().and_utc())
+    });
+    let date_to = query.date_to.as_deref().and_then(|d| {
+        chrono::NaiveDate::parse_from_str(d, "%Y-%m-%d")
+            .ok()
+            .map(|nd| nd.and_hms_opt(23, 59, 59).unwrap().and_utc())
+    });
+    let source_filter = query.source.as_deref();
+
     let mut all_posts: Vec<FeedPost> = Vec::new();
 
     // 1. Local posts (from the local ActivityPub posts table)
@@ -517,7 +536,7 @@ async fn public_feed(
         avatar: user.avatar_url.clone(),
     };
     let fetch_limit = (limit + offset).min(100);
-    let local_posts = db::posts::PostRow::public_feed(&state.db, user.id, fetch_limit, 0, None).await?;
+    let local_posts = db::posts::PostRow::public_feed(&state.db, user.id, fetch_limit, 0, source_filter, date_from, date_to).await?;
     for p in &local_posts {
         all_posts.push(post_row_to_feed_post(p, &author_info));
     }

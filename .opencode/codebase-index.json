@@ -1,0 +1,12 @@
+{
+  "embeddingProvider": "custom",
+  "customProvider": {
+    "baseUrl": "http://localhost:1234/v1",
+    "model": "text-embedding-nomic-embed-text-v1.5",
+    "dimensions": 768
+  },
+  "search": {
+    "maxResults": 10,
+    "minScore": 0.1
+  }
+}

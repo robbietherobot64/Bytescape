@@ -26,9 +26,12 @@ Bytescape is a federated social network where imported digital history becomes p
 - 14 server tests
 
 ### Auth & Signup
-- Password hashing (Argon2id), JWT creation/validation (30-day expiry)
+- Password hashing (Argon2id), JWT creation/validation (15-min access tokens)
 - POST /api/auth/signup (email+password+public key → user + AP actor)
-- POST /api/auth/login (email+password → JWT)
+- POST /api/auth/login (email+password → access_token + refresh_token)
+- POST /api/auth/refresh (refresh_token → new access_token + new refresh_token, old token revoked)
+- Refresh token rotation: 30-day tokens stored in DB with family_id grouping (prevents reuse attacks)
+- Short-lived access tokens (15 min) + long-lived refresh tokens (30 days) replace 30-day static JWTs
 
 ### Identity & DID
 - `did:web:{username}.bytescape.social` DID Document generation
@@ -172,19 +175,138 @@ Bytescape is a federated social network where imported digital history becomes p
 - Mobile responsive: single-column collapse below 900px
 - Replaced old 3-column layout + tabs entirely
 
+## Completed (Sprint 30a + 30b)
+
+| Item | Description |
+|------|-------------|
+| RSS Feed Backend | DB migrations (subscriptions.url, rss_feed_items), RSS CRUD API, 5-min background polling with `rss` crate, feed aggregation endpoint |
+| RSS Feed Frontend | Sidebar "RSS Feeds" category with chip toggle/delete, `loadRssFeed` routing, `feedMode='rss'`, empty/header messages |
+| Google Takeout Import | Multipart ZIP upload, `zip` crate parsing, JSON post extraction into `posts` table with `source='google'`, import session tracking |
+| Import UI | AccountsScreen cards for Google Takeout upload + RSS subscription URL input, result display |
+| Profile Feed Filtering | `FeedQuery` extended with `source`, `date_from`, `date_to`; SQL-level filtering; `profileApi.feed` accepts filters |
+| Profile Filter UI | Source dropdown + date range pickers in `WidgetNavigation.tsx`; "Clear filters" button; passed to `profileApi.feed` |
+| ComposerModal fix | Pre-existing syntax error (missing `error` state, extra `}`) fixed so build passes |
+
+## Completed (Sprint 32a — Backend Auth & Feed)
+
+| Item | Description |
+|------|-------------|
+| Bluesky OAuth PAR flow | Implemented Pushed Authorization Request (PAR) per AT Protocol spec; `oauth/par` endpoint; `request_uri` + `expires_in` handling |
+| Mastodon redirect fix | Changed redirect URI from `localhost:8080` to `FRONTEND_URL` env var (`https://bytescape.social`) |
+| Interest bootstrap merge | Fixed `ON CONFLICT` to `DO UPDATE` so re-bootstrap merges instead of ignoring existing interests |
+| Media upload verified | `POST /api/upload` returns `{url}` with S3 pre-signed URL; frontend uses `URL.createObjectURL` for preview, actual upload to S3 |
+
+## Completed (Sprint 32b — Frontend Auth & Feed)
+
+| Item | Description |
+|------|-------------|
+| Google OAuth login button | LoginFlow shows "Continue with Google" button; `auth_url` fetch from backend; popup flow; `id_token` POST to `/api/auth/google` |
+| Comment thread expansion | PostCard shows comment count button; `loadComments()` fetches Bluesky thread or Mastodon context; nested reply rendering |
+| Reshare / boost | FeedCard shows 🔁 reshare count; `resharePost()` calls `createRepost` (Bluesky) or `reblog` (Mastodon); optimistic UI + rollback |
+| Quote share | ComposerModal pre-filled with `quote_of` URI; quote post creation for Bluesky (embed.record) and Mastodon |
+| Post button moved | FAB relocated from bottom-left to header (replacing "Feed — your unified feed" heading); larger, clearer "+ Post" button |
+
+## Completed (Sprint 33 — Widget Grid Recovery)
+
+| Item | Description |
+|------|-------------|
+| Legacy import fix | `react-grid-layout/legacy` import removed; using standard `react-grid-layout` v2.2.3 |
+| Arrows removed | Up/down arrow buttons deleted from widget controls; `onMoveWidget` prop removed from Props interface |
+| Resize restored | Resize handles visible and functional on all widgets |
+| Auto-positioning | New widgets calculate next available Y position via `findNextAvailableY()` instead of hardcoded `x:0, y:0` |
+| Username overflow | `.friend-name` and `.following-name` CSS rules added with `text-overflow: ellipsis`; overflow hidden |
+
+## Completed (Sprint 34 — Platform & Events)
+
+| Item | Description |
+|------|-------------|
+| AP delivery worker | `deliver_activities()` processes `delivery_queue`; `Deliver` activity with HTTP signatures; exponential backoff |
+| Mobilizon descriptions | GraphQL `eventQuery` fetches `description` field; fallback to `content_html` if GraphQL returns NULL |
+| Mastodon event source | `#event` hashtag added to Mastodon timeline fetch; event posts ingested with `source="mastodon"` |
+
+## Completed (Sprint 35a — Backend Import)
+
+| Item | Description |
+|------|-------------|
+| Google OAuth endpoints | `GET /api/google/authorize` → Google consent screen; `GET /api/google/callback` → token exchange + import job creation |
+| Google import jobs | Stub tasks for photos, calendar, YouTube subscriptions (ready for future implementation) |
+
+## Completed (Sprint 35b — Frontend Import)
+
+| Item | Description |
+|------|-------------|
+| Google OAuth button | Replaced ZIP upload with "Connect Google" button; opens OAuth flow in popup/redirect |
+
+## Completed (Sprint 36 — Vault)
+
+| Item | Description |
+|------|-------------|
+| Real API endpoints | Replaced stub `/api/vault` with `GET /api/vault` (list), `POST /api/vault/upload`, `DELETE /api/vault/{id}` |
+| Frontend integration | VaultScreen with upload form, grid gallery with thumbnails, lightbox modal |
+
+## Completed (Sprint 37 — Forums)
+
+| Item | Description |
+|------|-------------|
+| Forums backend | Migration `015` (`forum_communities`, `forum_topics`, `forum_replies`); 5 API endpoints (list communities, create topic, list topics, reply, get topic) |
+| Forums frontend | Forums tab with 3-column layout (communities | topics | topic detail); navigation breadcrumbs |
+
+## Completed (Sprint 38 — Exchange)
+
+| Item | Description |
+|------|-------------|
+| Exchange backend | Migration `016` (`exchange_listings`, `exchange_messages`); 8 API endpoints (list, create, get, update, delete listings; send message, get messages, accept offer) |
+| Exchange frontend | Exchange tab with marketplace grid, listing detail modal, create listing form, category/type filters |
+
+## Completed (Sprint 1 — Refresh Token Rotation)
+
+| Item | Description |
+|------|-------------|
+| Refresh tokens | New `refresh_tokens` table (id, user_id, token_hash, family_id, expires_at, revoked) |
+| Auth module restructure | `src/auth.rs` → `src/auth/` module (`mod.rs`, `jwt.rs`, `password.rs`, `refresh_token.rs`) |
+| Short-lived access tokens | `create_token()` expiry changed from 30 days to 15 minutes |
+| `POST /api/auth/refresh` | Issues new access_token + refresh_token, revokes old token family |
+| Login/signup returns both tokens | `{ access_token, refresh_token, expires_in: 900, token_type }` |
+
+## Production Deployment (2026-05-28)
+
+| Item | Status |
+|------|--------|
+| **Server** | Ubuntu 24.04 on Namecheap VPS (2 vCPU, 2GB RAM, 40GB SSD) |
+| **Domain** | `bytescape.social` A-record → `162.254.35.240` |
+| **Web Server** | Caddy v2 (automatic HTTPS via Let's Encrypt) |
+| **Landing Page** | `https://bytescape.social` — "Coming Soon" page |
+| **App** | `https://bytescape.social/app` — React SPA (basic auth protected) |
+| **API** | `https://bytescape.social/api/*` → backend on port 8080 |
+| **Database** | Postgres 16 in Docker with migrations applied |
+| **Backend** | systemd service (`bytescape.service`) |
+| **Basic Auth** | Username: `beta`, Password: `P1n34pp130nP1zz4` (bcrypt hashed) |
+| **Frontend API** | `api.ts` auto-detects production vs localhost; uses relative paths |
+
+## Known Issues
+
+| Issue | Severity | Description |
+|-------|----------|-------------|
+| **Google OAuth** | 🟡 High | Frontend button exists but backend redirect URI is `http://127.0.0.1:8080` — needs `FRONTEND_URL` |
+| **Profile feed filters** | 🟡 Medium | Filters render but don't actually filter the displayed posts |
+| **Widget CSS overflow** | 🟢 Low | Username text spills out of narrow widgets |
+| **Event comment delete** | 🟢 Low | No delete option for event comments |
+| **PieFed auth** | 🟢 Low | Platform detected but no token-based auth implemented |
+
+---
+
 ## Upcoming
 
 | Sprint | Description |
 |--------|-------------|
-| Subscription Interaction | Subscription chips filter feed by hashtag/user; X button to delete; multi-select filtering |
-| Post Composer | Compose & publish to linked accounts |
-| Post Details & Comments | Click post to view full thread with comments, reply status visibility |
-| Matrix E2EE | End-to-end encryption via `@matrix-org/matrix-sdk-crypto-wasm` |
-| Matrix S2S Federation | Server-to-server federation so Bytescape users can chat with external Matrix homeservers |
-| Chat Polish | Message reactions, read receipts, typing indicators, file uploads in chat |
-| Bluesky DM Integration | Proxy Bluesky chat into Bytescape via `chat.bsky.convo.*` APIs |
-| Mastodon DM Integration | Proxy Mastodon direct messages into Bytescape |
-| Custom Profiles | Widget system, full CSS customization, drag-and-drop layout |
-| Mobile Responsive | Adaptive layout for small screens |
-| Search | Functional search bar for people/feeds/hashtags |
-| PieFed Token Auth | Token-based approach for PieFed (no dynamic app registration API) |
+| **Sprint 2 — GDPR Import** | One-click import via GDPR data archives: Mastodon, Reddit, YouTube, Facebook, Bluesky direct OAuth |
+| **Frontend Token Refresh** | Store refresh_token, auto-refresh on 401, retry failed requests |
+| **Sprint 3 — RSS-Bridge** | Instagram feed import via RSS-Bridge Docker sidecar |
+| **Sprint 4 — AT Protocol** | `src/atproto/` module: DID:web resolution, XRPC endpoints, PDS light |
+| **Sprint 5 — Widget Mobile** | Mobile-responsive widget renderer with intelligent auto-layout |
+| **Subscription Interaction** | Subscription chips filter feed by hashtag/user; X button to delete; multi-select filtering |
+| **Post Details & Comments** | Click post to view full thread with comments, reply status visibility |
+| **Bluesky DM Integration** | Proxy Bluesky chat into Bytescape via `chat.bsky.convo.*` APIs |
+| **Chat Polish** | Message reactions, read receipts, typing indicators, file uploads in chat |
+| **Search** | Functional search bar for people/feeds/hashtags |
+| **Mobile Responsive** | Adaptive layout for small screens |

@@ -1,8 +1,3 @@
-//! Authentication — password hashing, JWT, session management.
-
-use argon2::{Argon2, PasswordHasher, PasswordVerifier};
-use argon2::password_hash::SaltString;
-use argon2::password_hash::rand_core::OsRng;
 use jsonwebtoken::{decode, encode, DecodingKey, EncodingKey, Header, Validation};
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
@@ -17,24 +12,6 @@ pub struct Claims {
     pub exp: i64,
 }
 
-pub fn hash_password(password: &str) -> Result<String, AppError> {
-    let salt = SaltString::generate(&mut OsRng);
-    let argon2 = Argon2::default();
-    let hash = argon2
-        .hash_password(password.as_bytes(), &salt)
-        .map_err(|e| AppError::Internal(format!("Password hashing failed: {}", e)))?;
-    Ok(hash.to_string())
-}
-
-pub fn verify_password(password: &str, hash: &str) -> Result<bool, AppError> {
-    use argon2::PasswordHash;
-    let parsed_hash = PasswordHash::new(hash)
-        .map_err(|e| AppError::Internal(format!("Invalid password hash: {}", e)))?;
-    Ok(Argon2::default()
-        .verify_password(password.as_bytes(), &parsed_hash)
-        .is_ok())
-}
-
 pub fn create_token(
     user_id: Uuid,
     username: &str,
@@ -45,7 +22,7 @@ pub fn create_token(
         sub: user_id.to_string(),
         username: username.to_string(),
         iat: now,
-        exp: now + 30 * 24 * 3600,
+        exp: now + 900,
     };
     encode(
         &Header::default(),

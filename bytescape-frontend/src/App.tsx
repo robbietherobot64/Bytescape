@@ -5,6 +5,9 @@ import EventsLayout from './components/EventsLayout';
 import AccountsScreen from './screens/AccountsScreen';
 import ProfileScreen from './screens/ProfileScreen';
 import ChatScreen from './screens/ChatScreen';
+import VaultScreen from './screens/VaultScreen';
+import ForumsScreen from './screens/ForumsScreen';
+import ExchangeScreen from './screens/ExchangeScreen';
 import { disposeMatrixClient } from './utils/matrix';
 import TabBar, { TabName } from './components/TabBar';
 
@@ -39,7 +42,7 @@ export default function App() {
     const success = params.get('success');
     const error = params.get('error');
     if (provider && success === 'true') {
-      window.history.replaceState({}, '', '/');
+      window.history.replaceState({}, '', '/app');
       const pName = provider.charAt(0).toUpperCase() + provider.slice(1);
       setNotification(`${pName} account linked successfully!`);
       if (!openTabs.includes('Accounts')) {
@@ -48,7 +51,7 @@ export default function App() {
       setActiveTab('Accounts');
       setTimeout(() => setNotification(null), 5000);
     } else if (provider && success === 'false' && error) {
-      window.history.replaceState({}, '', '/');
+      window.history.replaceState({}, '', '/app');
       const pName = provider.charAt(0).toUpperCase() + provider.slice(1);
       setNotification(`${pName} linking failed: ${error}`);
       if (!openTabs.includes('Accounts')) {
@@ -170,10 +173,11 @@ export default function App() {
             ? <ProfileScreen username={viewedProfile} onViewProfile={setViewedProfile} />
             : <ProfileScreen onViewProfile={setViewedProfile} />
         )}
-        {activeTab === 'Forums' && <div className="placeholder-screen"><div className="emoji">💬</div><h2>Forums</h2><p>Federated forums coming soon.</p></div>}
-        {activeTab === 'Exchange' && <div className="placeholder-screen"><div className="emoji">🔁</div><h2>Exchange</h2><p>Federated marketplace coming soon.</p></div>}
+        {activeTab === 'Forums' && <ForumsScreen />}
+        {activeTab === 'Exchange' && <ExchangeScreen />}
         {activeTab === 'Events' && <EventsLayout />}
         {activeTab === 'Chat' && <ChatScreen onClose={() => closeTab('Chat')} />}
+        {activeTab === 'Vault' && <VaultScreen />}
       </div>
     </div>
   );

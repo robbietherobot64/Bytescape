@@ -85,6 +85,18 @@ impl LinkedAccountRow {
         .await
     }
 
+    pub async fn find_all_by_provider(
+        pool: &PgPool,
+        provider: &str,
+    ) -> Result<Vec<Self>, sqlx::Error> {
+        sqlx::query_as(
+            "SELECT * FROM linked_accounts WHERE provider = $1 ORDER BY created_at DESC",
+        )
+        .bind(provider)
+        .fetch_all(pool)
+        .await
+    }
+
     pub async fn find_by_id(pool: &PgPool, id: Uuid) -> Result<Option<Self>, sqlx::Error> {
         sqlx::query_as("SELECT * FROM linked_accounts WHERE id = $1")
             .bind(id)

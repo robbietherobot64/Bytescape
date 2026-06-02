@@ -1,6 +1,8 @@
 import { useState, useEffect, useCallback } from 'react';
 import { eventsApi, type EventData } from '../utils/api';
 
+const API = window.location.hostname === 'localhost' ? 'http://localhost:8080' : '';
+
 function formatEventDate(startTime: string, endTime?: string, isUpcoming?: boolean): string {
   const start = new Date(startTime);
   const end = endTime ? new Date(endTime) : undefined;
@@ -247,7 +249,7 @@ export default function EventsColumn({ subTab, onSubTabChange, onRsvpChange }: P
     try {
       const fd = new FormData();
       fd.append('file', file);
-      const res = await fetch('http://localhost:8080/api/events/upload-image', {
+      const res = await fetch(`${API}/api/events/upload-image`, {
         method: 'POST',
         headers: { Authorization: `Bearer ${localStorage.getItem('bytescape_token')}` },
         body: fd,
@@ -278,7 +280,7 @@ export default function EventsColumn({ subTab, onSubTabChange, onRsvpChange }: P
       if (newEvent.links) body.links = newEvent.links;
       if (newEvent.visibility) body.visibility = newEvent.visibility;
 
-      const res = await fetch('http://localhost:8080/api/events', {
+      const res = await fetch(`${API}/api/events`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${localStorage.getItem('bytescape_token')}` },
         body: JSON.stringify(body),

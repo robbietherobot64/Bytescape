@@ -7,7 +7,7 @@ interface Props {
   posts: FeedPost[];
   loading: boolean;
   error: string;
-  feedMode: 'aggregated' | 'discover' | 'interests' | 'combined';
+  feedMode: 'aggregated' | 'discover' | 'interests' | 'combined' | 'rss';
   viewMode?: 'feed' | 'interests';
   hasLinkedAccounts?: boolean;
   onRetry: () => void;
@@ -167,7 +167,9 @@ export default function FeedColumn({ posts, loading, error, feedMode, viewMode, 
 
   // Has interests but no posts yet
   if (posts.length === 0) {
-    const emptyMsg = feedMode === 'combined'
+    const emptyMsg = feedMode === 'rss'
+      ? 'No RSS items yet. Add RSS feeds from Accounts.'
+      : feedMode === 'combined'
       ? 'Connect more accounts or add interests to populate your feed.'
       : 'Content matching your interests will appear here once we connect to sources.';
     return (
@@ -191,22 +193,17 @@ export default function FeedColumn({ posts, loading, error, feedMode, viewMode, 
     );
   }
 
-  const headerText = feedMode === 'discover'
-    ? 'Discover — trending across the network'
-    : feedMode === 'interests'
-    ? 'Your interest feed'
-    : feedMode === 'combined'
-    ? 'Your unified feed'
-    : 'Your unified timeline';
-
   return (
     <div className="feed-column">
       <div className="feed-column-header">
         <div className="feed-header-row">
-          <div>
-            <h1>FEED</h1>
-            <p>{headerText}</p>
-          </div>
+          <button
+            className="btn post-action-btn"
+            onClick={() => window.dispatchEvent(new CustomEvent('bytescape:openComposer'))}
+            title="Create a post"
+          >
+            ✚ POST
+          </button>
           <button className="feed-gear-btn" onClick={onOpenInterests} title="Edit Interests">⚙</button>
         </div>
       </div>

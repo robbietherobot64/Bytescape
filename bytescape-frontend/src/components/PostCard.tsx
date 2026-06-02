@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import type { FeedPost } from '../utils/api';
+import { feedApi } from '../utils/api';
 
-const API = 'http://localhost:8080';
+const API = window.location.hostname === 'localhost' ? 'http://localhost:8080' : '';
 
 interface CommentItem {
   id: string;
@@ -28,6 +29,9 @@ export default function PostCard({ post }: { post: FeedPost }) {
   const [selectedEmoji, setSelectedEmoji] = useState(post.user_reaction || '');
   const [localCounts, setLocalCounts] = useState<Record<string, number>>(post.reaction_counts || {});
   const [pickerOpen, setPickerOpen] = useState(false);
+  const [resharing, setResharing] = useState(false);
+  const [replyContent, setReplyContent] = useState('');
+  const [replySubmitting, setReplySubmitting] = useState(false);
   const EMOJIS = ['❤️', '👍', '🔥', '😄', '😂', '😮', '😢', '😡', '👎'];
 
   const isLemmy = post.source.startsWith('lemmy');
@@ -116,15 +120,14 @@ export default function PostCard({ post }: { post: FeedPost }) {
     finally { setReacting(false); }
   };
 
-  const handleExpand = async () => {
-    if (expanded) { setExpanded(false); return; }
-    setExpanded(true);
-    if (!isLemmy || comments !== null) return;
+  const fetchComments = async () => {
+    if (loadingComments) return;
     setLoadingComments(true);
     try {
       const token = localStorage.getItem('bytescape_token');
-      const postId = post.id.replace('lemmy:', '');
-      const res = await fetch(`${API}/api/feed/comments?post_id=${postId}&source=lemmy`, {
+      const source = post.source.startsWith('lemmy') ? 'lemmy' : post.source.startsWith('bluesky') ? 'bluesky' : post.source.startsWith('mastodon') ? 'mastodon' : post.source;
+      const postId = post.source.startsWith('lemmy') ? post.id.replace('lemmy:', '') : post.id;
+      const res = await fetch(`${API}/api/feed/comments?post_id=${encodeURIComponent(postId)}&source=${source}`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       if (res.ok) {
@@ -139,8 +142,53 @@ export default function PostCard({ post }: { post: FeedPost }) {
     }
   };
 
+  const handleExpand = async () => {
+    if (expanded) { setExpanded(false); return; }
+    setExpanded(true);
+    if (comments !== null) return;
+    await fetchComments();
+  };
+
+  const handleReshare = async () => {
+    if (resharing) return;
+    setResharing(true);
+    try {
+      const token = localStorage.getItem('bytescape_token');
+      const source = post.source;
+      await fetch(`${API}/api/posts/repost`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ post_id: post.id, source, url: post.url }),
+      });
+    } catch { /* silent */ }
+    finally { setResharing(false); }
+  };
+
+  const handleQuote = () => {
+    window.dispatchEvent(new CustomEvent('bytescape:quotePost', { detail: { post } }));
+  };
+
+  const handleReply = async () => {
+    if (replySubmitting || !replyContent.trim()) return;
+    setReplySubmitting(true);
+    try {
+      const source = isLemmy ? 'lemmy' : post.source;
+      const postId = isLemmy ? post.id.replace('lemmy:', '') : post.id;
+      await feedApi.reply(postId, source, replyContent.trim());
+      setReplyContent('');
+      await fetchComments();
+    } catch { /* silent */ }
+    finally { setReplySubmitting(false); }
+  };
+
   return (
     <article className={`post-card ${expanded ? 'post-card-expanded' : ''}`} onClick={handleExpand}>
+      {post.reposted_by && (
+        <div className="repost-banner">🔁 Reposted by {post.reposted_by}</div>
+      )}
+      {post.boosted_by && (
+        <div className="boost-banner">🔄 Boosted by {post.boosted_by}</div>
+      )}
       {isLemmy ? (
         <div className="post-header-lemmy">
           <div className="lemmy-title">{lemmyTitle}</div>
@@ -195,6 +243,12 @@ export default function PostCard({ post }: { post: FeedPost }) {
 
       <div className={`post-body ${isLong ? 'post-body-long' : ''}`}>
         {bodyContent}
+        {post.quoted_post_uri && (
+          <div className="quote-card">
+            <div className="quote-label">💬 Quoted post</div>
+            <div className="quote-handle">{extractHandleFromUri(post.quoted_post_uri)}</div>
+          </div>
+        )}
       </div>
 
       {post.media.length > 0 && (
@@ -306,11 +360,18 @@ export default function PostCard({ post }: { post: FeedPost }) {
             </div>
           )}
         </div>
-        <span className="action-btn">↻ <span className="action-count">{post.shares_count}</span></span>
+        <button className="action-btn" onClick={handleReshare} disabled={resharing} title="Reshare/Boost">
+          ↻ <span className="action-count">{post.shares_count}</span>
+        </button>
+        {post.source !== 'local' && (
+          <button className="action-btn" onClick={handleQuote} title="Quote share">
+            ✎ <span className="action-count">Quote</span>
+          </button>
+        )}
         <span className="action-btn" style={{ cursor: 'pointer' }} title="Click post to view comments">↩ <span className="action-count">{post.replies_count}</span></span>
       </div>
 
-      {expanded && isLemmy && (
+      {expanded && (
         <div className="post-comments" onClick={e => e.stopPropagation()}>
           <h4 className="comments-title">Comments ({post.replies_count})</h4>
           {loadingComments ? (
@@ -329,6 +390,17 @@ export default function PostCard({ post }: { post: FeedPost }) {
           ) : (
             <p className="comments-empty">No comments yet.</p>
           )}
+          <div className="comment-composer">
+            <textarea
+              placeholder="Write a reply..."
+              value={replyContent}
+              onChange={e => setReplyContent(e.target.value)}
+              disabled={replySubmitting}
+            />
+            <button onClick={handleReply} disabled={replySubmitting || !replyContent.trim()}>
+              {replySubmitting ? '...' : 'Reply'}
+            </button>
+          </div>
         </div>
       )}
     </article>
@@ -380,6 +452,15 @@ function isSoundCloudUrl(url: string): boolean {
 
 function isBandcampUrl(url: string): boolean {
   return /bandcamp\.com/.test(url);
+}
+
+function extractHandleFromUri(uri: string): string {
+  try {
+    const parts = uri.replace('at://', '').split('/');
+    return parts[0] || uri;
+  } catch {
+    return uri;
+  }
 }
 
 function formatTime(iso: string): string {
