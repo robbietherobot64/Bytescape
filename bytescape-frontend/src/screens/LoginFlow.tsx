@@ -3,7 +3,7 @@ import HCaptcha from '@hcaptcha/react-hcaptcha';
 import TerminalBoot from '../components/TerminalBoot';
 import TerminalMenu, { MenuOption } from '../components/TerminalMenu';
 import AccountSetup from './AccountSetup';
-import { api, setTokens, userFromToken, oauthApi, accountApi, apiErrorDisplay } from '../utils/api';
+import { api, setTokens, userFromToken, oauthApi, accountApi, apiErrorDisplay, importApi } from '../utils/api';
 import { generateSigningKey } from '../utils/crypto';
 import { INTEREST_CATEGORIES, getTotalInterestCount } from '../utils/interests';
 
@@ -20,7 +20,7 @@ class BootErrorBoundary extends Component<{ children: React.ReactNode }, { error
   }
 }
 
-type Phase = 'boot' | 'welcome' | 'method' | 'email-login' | 'email-signup' | 'verify-email' | 'oauth-signup' | 'oauth-choose-username' | 'bluesky' | 'mastodon' | 'other-fediverse' | 'google' | 'setup' | 'first-session' | 'onboarding' | 'done';
+type Phase = 'boot' | 'welcome' | 'method' | 'email-login' | 'email-signup' | 'verify-email' | 'oauth-signup' | 'oauth-choose-username' | 'bluesky' | 'mastodon' | 'other-fediverse' | 'google' | 'setup' | 'first-session' | 'connect-walkthrough' | 'import-walkthrough' | 'onboarding' | 'done';
 
 type OAuthPlatform = 'bluesky' | 'mastodon';
 
@@ -75,7 +75,7 @@ export default function LoginFlow({ onComplete }: Props) {
 
     if (params.get('provider') && params.get('success') === 'true') {
       window.history.replaceState({}, '', '/app');
-      setPhase('setup');
+      setPhase('first-session');
     }
   }, []);
 
@@ -182,7 +182,7 @@ export default function LoginFlow({ onComplete }: Props) {
       const r = await oauthApi.completeSignup(tempToken, username.trim());
       setTokens(r.access_token, r.refresh_token);
       setIsNewUser(true);
-      setPhase('setup');
+      setPhase('first-session');
     } catch (e: any) {
       setError(apiErrorDisplay(e));
     } finally { setLoading(false); }
@@ -217,7 +217,7 @@ export default function LoginFlow({ onComplete }: Props) {
       } else if (r.access_token && r.refresh_token) {
         setTokens(r.access_token, r.refresh_token);
         setIsNewUser(true);
-        setPhase('setup');
+        setPhase('first-session');
       }
     } catch (e: any) {
       setError(apiErrorDisplay(e));
@@ -236,7 +236,7 @@ export default function LoginFlow({ onComplete }: Props) {
       });
       setTokens(r.access_token, r.refresh_token);
       setIsNewUser(true);
-      setPhase('setup');
+      setPhase('first-session');
     } catch (e: any) {
       const msg = typeof e === 'string' ? e : e.message || '';
       if (msg.includes('TOO_MANY_ATTEMPTS')) {
@@ -330,7 +330,7 @@ export default function LoginFlow({ onComplete }: Props) {
       });
       setTokens(r.access_token, r.refresh_token);
       setIsNewUser(true);
-      setPhase('setup');
+      setPhase('first-session');
     } catch (e: any) {
       setError(typeof e === 'string' ? e : e.message || 'Google sign-in failed');
     } finally {
@@ -412,7 +412,7 @@ export default function LoginFlow({ onComplete }: Props) {
         setTokens(result.access_token, result.refresh_token);
         setIsNewUser(true);
       }
-      setPhase('setup');
+      setPhase('first-session');
     } catch (e: any) {
       setError(e.message || 'Failed to link account');
     } finally {
@@ -420,7 +420,7 @@ export default function LoginFlow({ onComplete }: Props) {
     }
   };
 
-  // ── Account Setup Complete → if new user → onboarding, else → done ──
+  // ── Account Setup Complete → boot, then feed ──
   const handleSetupComplete = async (data: { displayName: string; bio: string; location: string; website: string; theme: string }) => {
     try {
       await api('/api/profile/me', {
@@ -436,29 +436,23 @@ export default function LoginFlow({ onComplete }: Props) {
     } catch (e: any) {
       console.error('Failed to save profile:', e);
     }
-    if (isNewUser) {
-      setPhase('first-session');
-    } else {
-      onComplete(username);
-    }
+    setPhase('boot');
   };
 
-  // ── Onboarding Complete → boot, then feed ──
+  // ── Onboarding Complete → profile setup, then boot ──
   const handleOnboardingDone = () => {
     if (selectedInterests.length < 3) return;
     console.log('Selected interests:', selectedInterests);
     localStorage.setItem('bytescape_interests', JSON.stringify(selectedInterests));
-    setPhase('boot');
+    setPhase('setup');
   };
 
   // ── First Session: Connect / Import / Interests ──
   const handleFirstSessionChoice = (choice: 'connect' | 'import' | 'interests') => {
     if (choice === 'connect') {
-      localStorage.setItem('bytescape_redirect_tab', 'Accounts');
-      setPhase('boot');
+      setPhase('connect-walkthrough');
     } else if (choice === 'import') {
-      localStorage.setItem('bytescape_redirect_tab', 'Accounts');
-      setPhase('boot');
+      setPhase('import-walkthrough');
     } else {
       setPhase('onboarding');
     }
@@ -546,6 +540,172 @@ export default function LoginFlow({ onComplete }: Props) {
           <button className="btn-link" onClick={() => handleFirstSessionChoice('interests')} style={{ color: 'var(--text-muted)', fontSize: 13 }}>
             Skip for now
           </button>
+        </div>
+      </div>
+    );
+  }
+
+  // ── Phase: Connect Walkthrough ──
+  if (phase === 'connect-walkthrough') {
+    return (
+      <div className="fullscreen" style={{ overflowY: 'auto', padding: '20px 16px' }}>
+        <div className="terminal-title" style={{ marginBottom: 8 }}>Connect your fediverse accounts</div>
+        <p style={{ color: 'var(--text-muted)', fontSize: 14, marginBottom: 24, textAlign: 'center' }}>
+          Link your accounts on other platforms to instantly populate your feed with posts from people you already follow.
+        </p>
+
+        <div style={{ maxWidth: 480, margin: '0 auto' }}>
+          <div style={{ border: '1px solid var(--border-color)', borderRadius: 8, padding: 16, marginBottom: 16, background: 'var(--surface-secondary)' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
+              <span style={{ fontSize: 20 }}>📋</span>
+              <span style={{ fontFamily: 'var(--font-retro)', fontSize: 14 }}>What happens when you link an account?</span>
+            </div>
+            <ul style={{ color: 'var(--text-muted)', fontSize: 13, paddingLeft: 20, margin: 0 }}>
+              <li>We import your follows — your feed is instantly populated</li>
+              <li>You can cross-post to linked platforms from Bytescape</li>
+              <li>Your linked profile shows up when others search for you</li>
+              <li>We never post on your behalf without your permission</li>
+            </ul>
+          </div>
+
+          <div style={{ border: '1px solid var(--border-color)', borderRadius: 8, padding: 16, marginBottom: 16, background: 'var(--surface-secondary)' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
+              <span style={{ fontSize: 20 }}>🔐</span>
+              <span style={{ fontFamily: 'var(--font-retro)', fontSize: 14 }}>Your data stays yours</span>
+            </div>
+            <ul style={{ color: 'var(--text-muted)', fontSize: 13, paddingLeft: 20, margin: 0 }}>
+              <li>We only read your public follows and profile data</li>
+              <li>We never see or store your platform password</li>
+              <li>You can unlink any account at any time</li>
+            </ul>
+          </div>
+
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+            {!LOCALHOST_MODE && (
+              <>
+                <button className="btn" style={{ background: 'var(--accent)', color: '#000', border: 'none', fontWeight: 600 }} onClick={() => { sessionStorage.setItem('oauth_signup_pending', 'true'); sessionStorage.setItem('oauth_method', 'bluesky'); handleBlueskyOAuth(); }}>
+                  🦋 Link Bluesky account
+                </button>
+                <button className="btn" style={{ background: '#6364ff', color: '#fff', border: 'none', fontWeight: 600 }} onClick={() => setPhase('mastodon')}>
+                  🐘 Link Mastodon account
+                </button>
+                <button className="btn" onClick={() => setPhase('other-fediverse')}>
+                  🌐 Link other fediverse account
+                </button>
+              </>
+            )}
+            <button className="btn" onClick={() => { localStorage.setItem('bytescape_redirect_tab', 'Accounts'); setPhase('boot'); }}>
+              Use account settings to link later
+            </button>
+          </div>
+
+          <div style={{ textAlign: 'center', marginTop: 16 }}>
+            <button className="btn-link" onClick={() => setPhase('onboarding')} style={{ color: 'var(--text-muted)', fontSize: 13 }}>
+              Skip for now — I'll pick interests instead
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // ── Phase: Import Walkthrough ──
+  if (phase === 'import-walkthrough') {
+    const [importing, setImporting] = useState(false);
+    const [importResult, setImportResult] = useState<{ imported: number; errors: string[] } | null>(null);
+    const [importFile, setImportFile] = useState<File | null>(null);
+
+    const handleImportUpload = async () => {
+      if (!importFile) return;
+      setImporting(true);
+      setImportResult(null);
+      try {
+        const result = await importApi.upload(importFile);
+        setImportResult({ imported: result.imported, errors: result.errors });
+      } catch (e: any) {
+        setImportResult({ imported: 0, errors: [e.message || 'Upload failed'] });
+      } finally {
+        setImporting(false);
+      }
+    };
+
+    return (
+      <div className="fullscreen" style={{ overflowY: 'auto', padding: '20px 16px' }}>
+        <div className="terminal-title" style={{ marginBottom: 8 }}>Bring your history with you</div>
+        <p style={{ color: 'var(--text-muted)', fontSize: 14, marginBottom: 24, textAlign: 'center' }}>
+          Import your Facebook or Instagram data archive. Your posts, photos, and connections become part of your Bytescape profile.
+        </p>
+
+        <div style={{ maxWidth: 480, margin: '0 auto' }}>
+          <div style={{ border: '1px solid var(--border-color)', borderRadius: 8, padding: 16, marginBottom: 16, background: 'var(--surface-secondary)' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
+              <span style={{ fontSize: 20 }}>📦</span>
+              <span style={{ fontFamily: 'var(--font-retro)', fontSize: 14 }}>How it works</span>
+            </div>
+            <ul style={{ color: 'var(--text-muted)', fontSize: 13, paddingLeft: 20, margin: 0 }}>
+              <li>Request your data archive from Facebook or Instagram (takes 1–2 days to prepare)</li>
+              <li>Upload the ZIP file — we auto-detect the source</li>
+              <li>Your posts, photos, and social graph are imported into your Bytescape profile</li>
+              <li>We never share your archive data with anyone</li>
+            </ul>
+          </div>
+
+          <div style={{ border: '1px solid var(--border-color)', borderRadius: 8, padding: 16, marginBottom: 16, background: 'var(--surface-secondary)' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
+              <span style={{ fontSize: 20 }}>🔗</span>
+              <span style={{ fontFamily: 'var(--font-retro)', fontSize: 14 }}>Get your archive</span>
+            </div>
+            <div style={{ color: 'var(--text-muted)', fontSize: 13 }}>
+              <p style={{ margin: '0 0 4px' }}><strong>Facebook:</strong> Settings → Your Information → Download Your Information</p>
+              <p style={{ margin: '0 0 4px' }}><strong>Instagram:</strong> Settings → Accounts Center → Download Your Information</p>
+              <p style={{ margin: 0, fontStyle: 'italic' }}>Or visit facebook.com/dyi or instagram.com/accounts/data_request</p>
+            </div>
+          </div>
+
+          {!importResult ? (
+            <div style={{ border: '2px dashed var(--border-color)', borderRadius: 8, padding: 24, textAlign: 'center', marginBottom: 16 }}>
+              <input
+                type="file"
+                accept=".zip"
+                style={{ fontSize: 14, marginBottom: 12 }}
+                onChange={e => setImportFile(e.target.files?.[0] || null)}
+                disabled={importing}
+              />
+              <br />
+              <button
+                className="btn"
+                onClick={handleImportUpload}
+                disabled={!importFile || importing}
+                style={{ marginTop: 8, background: 'var(--accent)', color: '#000', border: 'none', fontWeight: 600 }}
+              >
+                {importing ? 'Importing...' : 'Upload Archive'}
+              </button>
+            </div>
+          ) : (
+            <div style={{ border: '1px solid var(--accent)', borderRadius: 8, padding: 16, marginBottom: 16, background: 'var(--surface-secondary)' }}>
+              {importResult.imported > 0 ? (
+                <p style={{ color: '#4caf50', fontSize: 14, margin: 0 }}>✅ Imported {importResult.imported} items!</p>
+              ) : (
+                <p style={{ color: 'var(--danger)', fontSize: 14, margin: 0 }}>❌ Import failed</p>
+              )}
+              {importResult.errors.length > 0 && (
+                <ul style={{ color: 'var(--danger)', fontSize: 12, paddingLeft: 16, margin: '8px 0 0' }}>
+                  {importResult.errors.slice(0, 3).map((err, i) => <li key={i}>{err}</li>)}
+                </ul>
+              )}
+            </div>
+          )}
+
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+            {importResult && importResult.imported > 0 && (
+              <button className="btn" style={{ background: 'var(--accent)', color: '#000', border: 'none', fontWeight: 600 }} onClick={() => setPhase('onboarding')}>
+                Continue — pick your interests
+              </button>
+            )}
+            <button className="btn" onClick={() => setPhase('onboarding')}>
+              {importResult ? 'Skip to interests' : "Don't have an archive yet — pick interests instead"}
+            </button>
+          </div>
         </div>
       </div>
     );
@@ -772,7 +932,7 @@ export default function LoginFlow({ onComplete }: Props) {
   );
 
   // ── Phase: Account Setup ──
-  if (phase === 'setup') return <AccountSetup onComplete={handleSetupComplete} />;
+  if (phase === 'setup') return <AccountSetup onComplete={handleSetupComplete} onSkip={() => setPhase('boot')} />;
 
   // ── Phase: Onboarding (categorized interest picker) ──
   if (phase === 'onboarding') return (

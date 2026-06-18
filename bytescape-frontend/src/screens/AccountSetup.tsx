@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { profileApi } from '../utils/api';
 
-export default function AccountSetup({ onComplete }: { onComplete: (data: { displayName: string; bio: string; location: string; website: string; theme: string }) => void }) {
+export default function AccountSetup({ onComplete, onSkip }: { onComplete: (data: { displayName: string; bio: string; location: string; website: string; theme: string }) => void; onSkip?: () => void }) {
   const [displayName, setDisplayName] = useState('');
   const [bio, setBio] = useState('');
   const [location, setLocation] = useState('');
@@ -34,6 +34,9 @@ export default function AccountSetup({ onComplete }: { onComplete: (data: { disp
   return (
     <div className="fullscreen">
       <div className="terminal-title">SETUP YOUR PROFILE</div>
+      <p style={{ color: 'var(--text-muted)', fontSize: 13, marginBottom: 16, textAlign: 'center' }}>
+        Personalize your profile — or skip and do it later from your settings.
+      </p>
       <div className="form-group">
         <label>Display Name</label>
         <input id="setup-display-name" className="input-field" placeholder="Your Name" value={displayName} onChange={e => setDisplayName(e.target.value)} onKeyDown={e => e.key === 'Enter' && handleSubmit()} />
@@ -60,13 +63,16 @@ export default function AccountSetup({ onComplete }: { onComplete: (data: { disp
           ))}
         </div>
 
-        <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 12 }}>
-          You can always change these later from your profile. You can also link Bluesky, Mastodon, and other accounts from the Accounts tab.
+        <div style={{ display: 'flex', gap: 8, marginTop: 16 }}>
+          <button className="btn btn-block" onClick={handleSubmit} disabled={saving}>
+            {saving ? '> SAVING...' : '> CONTINUE'}
+          </button>
+          {onSkip && (
+            <button className="btn-link" onClick={onSkip} style={{ whiteSpace: 'nowrap', alignSelf: 'center' }}>
+              Skip for now
+            </button>
+          )}
         </div>
-
-        <button className="btn btn-block" onClick={handleSubmit} disabled={saving} style={{ marginTop: 8 }}>
-          {saving ? '> SAVING...' : '> CONTINUE'}
-        </button>
       </div>
     </div>
   );
