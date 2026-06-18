@@ -59,7 +59,7 @@ export default function LoginFlow({ onComplete }: Props) {
   const [importFile, setImportFile] = useState<File | null>(null);
 
   // Connect walkthrough state
-  const [connectStep, setConnectStep] = useState<'choose' | 'bluesky' | 'mastodon' | 'fediverse'>('choose');
+  const [connectStep, setConnectStep] = useState<'choose' | 'mastodon' | 'fediverse'>('choose');
   const [linkHandle, setLinkHandle] = useState('');
   const [linkPassword, setLinkPassword] = useState('');
   const [linkInstance, setLinkInstance] = useState('');
@@ -560,19 +560,6 @@ export default function LoginFlow({ onComplete }: Props) {
 
   // ── Phase: Connect Walkthrough ──
   if (phase === 'connect-walkthrough') {
-    const handleLinkBluesky = async () => {
-      const trimmed = linkHandle.trim().replace(/^@+/, '');
-      if (!trimmed || !linkPassword) { setLinkError('Handle and app password are required.'); return; }
-      setLoading(true); setLinkError(''); setLinkSuccess('');
-      try {
-        await accountApi.linkWithCredentials({ provider: 'bluesky', identifier: trimmed, password: linkPassword });
-        setLinkSuccess(`Linked @${trimmed}!`);
-        setLinkHandle(''); setLinkPassword('');
-        try { await accountApi.refreshFollows(); } catch {}
-      } catch (e: any) { setLinkError(e.message || 'Failed to link Bluesky account'); }
-      finally { setLoading(false); }
-    };
-
     const handleLinkMastodon = async () => {
       if (!linkInstance.trim()) { setLinkError('Instance URL is required.'); return; }
       setLoading(true); setLinkError('');
@@ -620,8 +607,8 @@ export default function LoginFlow({ onComplete }: Props) {
             <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
               {!LOCALHOST_MODE && (
                 <>
-                  <button className="btn" style={{ background: 'var(--accent)', color: '#000', border: 'none', fontWeight: 600, textAlign: 'left', padding: '12px 16px' }} onClick={() => { setLinkError(''); setConnectStep('bluesky'); }}>
-                    🦋 Bluesky — enter handle & app password
+                  <button className="btn" style={{ background: 'var(--accent)', color: '#000', border: 'none', fontWeight: 600, textAlign: 'left', padding: '12px 16px' }} onClick={() => { setLinkError(''); handleBlueskyOAuth(); }}>
+                    🦋 Bluesky — OAuth login
                   </button>
                   <button className="btn" style={{ background: '#6364ff', color: '#fff', border: 'none', fontWeight: 600, textAlign: 'left', padding: '12px 16px' }} onClick={() => { setLinkError(''); setConnectStep('mastodon'); }}>
                     🐘 Mastodon — OAuth login
@@ -631,31 +618,6 @@ export default function LoginFlow({ onComplete }: Props) {
                   </button>
                 </>
               )}
-              <button className="btn" style={{ textAlign: 'left', padding: '12px 16px' }} onClick={() => setPhase('onboarding')}>
-                Skip — pick interests instead
-              </button>
-            </div>
-          )}
-
-          {connectStep === 'bluesky' && (
-            <div className="link-form">
-              <h3 className="link-form-title">🦋 Link Bluesky</h3>
-              <p className="link-form-help">
-                Create an <strong>app password</strong> in your Bluesky settings (Settings → App Passwords), then enter your handle and that password.
-              </p>
-              <div className="form-group">
-                <label>Handle</label>
-                <input className="input-field" placeholder="you.bsky.social" value={linkHandle} onChange={e => setLinkHandle(e.target.value)} onKeyDown={e => e.key === 'Enter' && handleLinkBluesky()} />
-              </div>
-              <div className="form-group">
-                <label>App Password</label>
-                <input className="input-field" type="password" placeholder="xxxx-xxxx-xxxx-xxxx" value={linkPassword} onChange={e => setLinkPassword(e.target.value)} onKeyDown={e => e.key === 'Enter' && handleLinkBluesky()} />
-              </div>
-              {linkError && <div className="error-text">{'>'} {linkError}</div>}
-              <div style={{ display: 'flex', gap: 8, marginTop: 12 }}>
-                <button className="btn" onClick={handleLinkBluesky} disabled={loading}>{loading ? 'Linking...' : 'Link Bluesky'}</button>
-                <button className="btn" onClick={() => { setConnectStep('choose'); setLinkError(''); }}>Back</button>
-              </div>
             </div>
           )}
 
