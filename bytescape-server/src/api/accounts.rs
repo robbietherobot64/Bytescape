@@ -178,13 +178,17 @@ async fn link_account_credentials(
         .ok_or_else(|| AppError::Auth("Authentication required".into()))?;
 
     match req.provider.as_str() {
-        "bluesky" => {
-            let pds_url = req.instance.as_deref().unwrap_or("https://bsky.social").to_string();
-            let (access_token, did, handle, refresh_token) = oauth::bluesky::create_session(
-                &http, &req.identifier, &req.password, &pds_url,
-            )
-            .await
-            .map_err(|e| AppError::Internal(format!("Bluesky login failed: {}", e)))?;
+         "bluesky" => {
+             let identifier = req.identifier.trim().trim_start_matches('@');
+             if identifier.is_empty() {
+                 return Err(AppError::BadRequest("Handle or email is required".into()));
+             }
+             let pds_url = req.instance.as_deref().unwrap_or("https://bsky.social").to_string();
+             let (access_token, did, handle, refresh_token) = oauth::bluesky::create_session(
+                 &http, &identifier, &req.password, &pds_url,
+             )
+             .await
+             .map_err(|e| AppError::Internal(format!("Bluesky login failed: {}", e)))?;
 
 
 

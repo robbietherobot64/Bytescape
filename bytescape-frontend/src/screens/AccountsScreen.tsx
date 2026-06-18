@@ -72,14 +72,15 @@ export default function AccountsScreen() {
   }, [loadAccounts]);
 
   const handleBlueskyLink = async () => {
-    if (!bsHandle || !bsPassword) { setFormError('Handle and app password are required.'); return; }
+    const trimmed = bsHandle.trim().replace(/^@+/, '');
+    if (!trimmed || !bsPassword) { setFormError('Handle and app password are required.'); return; }
     setSubmitting(true);
     setFormError('');
     setFormSuccess('');
     try {
       const result = await accountApi.linkWithCredentials({
         provider: 'bluesky',
-        identifier: bsHandle,
+        identifier: trimmed,
         password: bsPassword,
       });
       setFormSuccess(`Linked @${displayExternalName(result.external_username)}`);
