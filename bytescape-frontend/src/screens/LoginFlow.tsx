@@ -701,8 +701,12 @@ export default function LoginFlow({ onComplete }: Props) {
         </div>
 
         <div style={{ textAlign: 'center', marginTop: 16 }}>
-          <button className="btn-link" onClick={() => { localStorage.removeItem('bytescape_redirect_tab'); setPhase('setup'); }} style={{ color: 'var(--text-muted)', fontSize: 13 }}>
-            Skip — set up my profile first
+          <button className="btn-link" onClick={() => setPhase('first-session')} style={{ color: 'var(--text-muted)', fontSize: 13 }}>
+            ← Back
+          </button>
+          <span style={{ color: 'var(--text-muted)', fontSize: 13, margin: '0 12px' }}>|</span>
+          <button className="btn-link" onClick={() => setPhase('onboarding')} style={{ color: 'var(--text-muted)', fontSize: 13 }}>
+            Continue without linking more →
           </button>
         </div>
       </div>
@@ -775,8 +779,12 @@ export default function LoginFlow({ onComplete }: Props) {
         </div>
 
         <div style={{ textAlign: 'center', marginTop: 16 }}>
-          <button className="btn-link" onClick={() => setPhase('setup')} style={{ color: 'var(--text-muted)', fontSize: 13 }}>
-            Skip — set up my profile first
+          <button className="btn-link" onClick={() => setPhase('first-session')} style={{ color: 'var(--text-muted)', fontSize: 13 }}>
+            ← Back
+          </button>
+          <span style={{ color: 'var(--text-muted)', fontSize: 13, margin: '0 12px' }}>|</span>
+          <button className="btn-link" onClick={() => setPhase('onboarding')} style={{ color: 'var(--text-muted)', fontSize: 13 }}>
+            Continue without importing →
           </button>
         </div>
       </div>
