@@ -334,6 +334,64 @@ export default function AccountsScreen() {
           )}
         </div>
 
+        {/* Archive Import */}
+        <div className="account-card" style={{ marginTop: 24 }}>
+          <div className="account-card-header" style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '14px 16px 10px' }}>
+            <span style={{ fontSize: 24 }}>📦</span>
+            <div>
+              <div style={{ fontFamily: 'var(--font-retro)', fontSize: 16, color: 'var(--text-primary)' }}>Import Data Archive</div>
+              <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>Facebook or Instagram GDPR export</div>
+            </div>
+          </div>
+          <div className="account-card-body" style={{ padding: '0 16px 14px' }}>
+            <p style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 8 }}>
+              Upload your Facebook or Instagram data archive. We auto-detect the source.
+              <br />
+              <span style={{ fontSize: 11, fontStyle: 'italic' }}>Request your archive at facebook.com/dyi or instagram.com/accounts/data_request — may take 1–2 days to prepare.</span>
+            </p>
+            <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+              <input
+                type="file"
+                accept=".zip"
+                style={{ fontSize: 13 }}
+                onChange={e => setImportFile(e.target.files?.[0] || null)}
+                disabled={importing}
+              />
+              <button
+                className="btn"
+                onClick={async () => {
+                  if (!importFile) return;
+                  setImporting(true);
+                  setImportResult(null);
+                  try {
+                    const result = await importApi.upload(importFile);
+                    setImportResult({ imported: result.imported, errors: result.errors });
+                    loadAccounts();
+                  } catch (e: any) {
+                    setImportResult({ imported: 0, errors: [e.message || 'Upload failed'] });
+                  } finally {
+                    setImporting(false);
+                  }
+                }}
+                disabled={!importFile || importing}
+                style={{ fontSize: 13, padding: '8px 20px' }}
+              >
+                {importing ? 'Importing...' : 'Upload Archive'}
+              </button>
+            </div>
+            {importResult && (
+              <div style={{ marginTop: 8, color: importResult.errors.length > 0 && importResult.imported === 0 ? 'var(--danger)' : '#4caf50', fontSize: 13 }}>
+                {importResult.imported > 0 && `✅ Imported ${importResult.imported} items`}
+                {importResult.errors.length > 0 && (
+                  <ul style={{ color: 'var(--danger)', fontSize: 12, paddingLeft: 16, margin: '4px 0 0' }}>
+                    {importResult.errors.slice(0, 5).map((err, i) => <li key={i}>{err}</li>)}
+                  </ul>
+                )}
+              </div>
+            )}
+          </div>
+        </div>
+
         {/* Google Import */}
         <div className="account-card" style={{ marginTop: 24 }}>
           <div className="account-card-header" style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '14px 16px 10px' }}>
