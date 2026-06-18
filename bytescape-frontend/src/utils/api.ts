@@ -422,6 +422,22 @@ export const accountApi = {
     }),
   restoreAccount: () =>
     api<{ status: string }>('/api/account/restore', { method: 'POST' }),
+  exportData: async () => {
+    const token = getToken();
+    const resp = await fetch(`${API}/api/account/export`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    if (!resp.ok) throw new Error('Export failed');
+    const blob = await resp.blob();
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = resp.headers.get('content-disposition')?.match(/filename="(.+)"/)?.[1] || 'bytescape-export.zip';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    window.URL.revokeObjectURL(url);
+  },
 };
 
 // ── Friends API ──

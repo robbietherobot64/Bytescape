@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import { accountApi, apiRaw, rssApi, importApi, type LinkedAccount } from '../utils/api';
+import { accountApi, apiRaw, rssApi, importApi, userFromToken, type LinkedAccount } from '../utils/api';
 
 function displayExternalName(username: string): string {
   return username.replace(/@https?:\/\//g, '@').replace(/https?:\/\//g, '');
@@ -29,6 +29,8 @@ export default function AccountsScreen() {
   const [formSuccess, setFormSuccess] = useState('');
   const [deleting, setDeleting] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [deleteConfirmInput, setDeleteConfirmInput] = useState('');
+  const [exporting, setExporting] = useState(false);
 
   // Google Takeout import
   const [importFile, setImportFile] = useState<File | null>(null);
@@ -391,25 +393,63 @@ export default function AccountsScreen() {
         <div className="accounts-import-section">
           <h2 className="section-title">Export</h2>
           <div className="import-export-grid">
-            <button className="btn btn-block" disabled title="Coming soon" style={{ marginTop: 8 }}>
-              📤 Export Bytescape Archive
+            <button
+              className="btn btn-block"
+              style={{ marginTop: 8 }}
+              disabled={exporting}
+              onClick={async () => {
+                setExporting(true);
+                try {
+                  await accountApi.exportData();
+                } catch (e: any) {
+                  alert('Export failed: ' + (e.message || 'Unknown error'));
+                } finally {
+                  setExporting(false);
+                }
+              }}
+            >
+              {exporting ? 'Exporting...' : '📤 Export My Data'}
             </button>
           </div>
         </div>
 
-        <div className="accounts-import-section" style={{ marginTop: 24, border: '1px solid var(--danger)', padding: 16, borderRadius: 4 }}>
-          <h2 className="section-title" style={{ color: 'var(--danger)' }}>Delete Account</h2>
-          <p style={{ color: 'var(--text-muted)', fontSize: 13, marginBottom: 12 }}>
-            Deleting your account will remove your profile, posts, follows, media, linked accounts, and subscriptions.
+        <div className="accounts-import-section" style={{ marginTop: 24, border: '2px solid var(--danger)', padding: 20, borderRadius: 8 }}>
+          <h2 style={{ color: 'var(--danger)', fontFamily: 'var(--font-retro)', fontSize: 20, marginTop: 0 }}>
+            ⚠️ Delete your account
+          </h2>
+          <p style={{ color: 'var(--text-primary)', fontSize: 14, marginBottom: 16 }}>
+            This action cannot be undone. All your data will be permanently deleted.
           </p>
+
+          <div style={{ marginBottom: 16 }}>
+            <h3 style={{ fontSize: 14, color: 'var(--text-primary)', marginBottom: 8 }}>What will be deleted:</h3>
+            <ul style={{ color: 'var(--text-muted)', fontSize: 13, paddingLeft: 20, margin: 0 }}>
+              <li>Your profile and settings</li>
+              <li>All your posts and media</li>
+              <li>All your messages (E2EE)</li>
+              <li>All your imported data</li>
+              <li>All your connections and follows</li>
+              <li>Your account on all linked platforms will be disconnected (but not deleted on those platforms)</li>
+            </ul>
+          </div>
+
+          <div style={{ marginBottom: 16, padding: '10px 14px', background: 'var(--surface-secondary)', borderRadius: 6 }}>
+            <h3 style={{ fontSize: 14, color: 'var(--text-primary)', marginBottom: 6 }}>What will NOT be deleted:</h3>
+            <ul style={{ color: 'var(--text-muted)', fontSize: 13, paddingLeft: 20, margin: 0 }}>
+              <li>Posts you made that were federated to other instances (they control their copy)</li>
+              <li>Other people's comments on your posts (their data, anonymized)</li>
+            </ul>
+          </div>
+
           {!showDeleteConfirm ? (
-            <div>
-              <button className="btn" style={{ background: 'var(--danger)', color: '#fff', border: 'none', marginRight: 8 }} onClick={() => setShowDeleteConfirm(true)}>
-                🗑️ Delete Account
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+              <button className="btn" style={{ background: 'var(--danger)', color: '#fff', border: 'none' }} onClick={() => setShowDeleteConfirm(true)}>
+                Delete Account
               </button>
               <button
                 className="btn"
                 style={{ background: '#333', color: '#fff', border: 'none' }}
+                disabled={deleting}
                 onClick={async () => {
                   setDeleting(true);
                   try {
@@ -421,50 +461,37 @@ export default function AccountsScreen() {
                     setDeleting(false);
                   }
                 }}
-                disabled={deleting}
               >
                 {deleting ? 'Restoring...' : '↩️ Restore Account'}
               </button>
             </div>
           ) : (
             <div>
-              <p style={{ color: 'var(--danger)', fontWeight: 'bold', marginBottom: 8 }}>
-                Are you sure? This action is irreversible.
-              </p>
-              <ul style={{ color: 'var(--text-muted)', fontSize: 13, marginBottom: 12, paddingLeft: 20 }}>
-                <li>All posts and comments will be removed</li>
-                <li>All follows and followers will be lost</li>
-                <li>All media uploads will be deleted</li>
-                <li>All linked accounts will be unlinked</li>
-                <li>All subscriptions will be cancelled</li>
-              </ul>
-              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+              <div className="form-group" style={{ marginBottom: 12 }}>
+                <label style={{ color: 'var(--text-primary)', fontSize: 14, marginBottom: 6, display: 'block' }}>
+                  Type your username to confirm: <strong>@{userFromToken()?.username || '...'}</strong>
+                </label>
+                <input
+                  className="input-field"
+                  placeholder={`@${userFromToken()?.username || ''}`}
+                  value={deleteConfirmInput}
+                  onChange={e => setDeleteConfirmInput(e.target.value)}
+                  autoComplete="off"
+                  style={{ borderColor: 'var(--danger)' }}
+                />
+              </div>
+
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
                 <button
                   className="btn"
-                  style={{ background: 'var(--danger)', color: '#fff', border: 'none' }}
-                  disabled={deleting}
-                  onClick={async () => {
-                    setDeleting(true);
-                    try {
-                      const result = await accountApi.deleteAccount(false);
-                      if (result.status === 'scheduled') {
-                        const delDate = result.deleted_at ? new Date(result.deleted_at).toLocaleDateString() : 'in 30 days';
-                        alert(`Your account is scheduled for deletion on ${delDate}. You can restore it before then.`);
-                        setShowDeleteConfirm(false);
-                      }
-                    } catch (e: any) {
-                      alert('Delete failed: ' + (e.message || 'Unknown error'));
-                    } finally {
-                      setDeleting(false);
-                    }
+                  style={{
+                    background: deleteConfirmInput === `@${userFromToken()?.username}` ? 'var(--danger)' : '#555',
+                    color: '#fff',
+                    border: 'none',
+                    opacity: deleteConfirmInput === `@${userFromToken()?.username}` ? 1 : 0.5,
+                    cursor: deleteConfirmInput === `@${userFromToken()?.username}` ? 'pointer' : 'not-allowed',
                   }}
-                >
-                  {deleting ? 'Processing...' : '🗑️ Delete in 30 days'}
-                </button>
-                <button
-                  className="btn"
-                  style={{ background: 'var(--danger)', color: '#fff', border: 'none' }}
-                  disabled={deleting}
+                  disabled={deleting || deleteConfirmInput !== `@${userFromToken()?.username}`}
                   onClick={async () => {
                     setDeleting(true);
                     try {
@@ -478,9 +505,38 @@ export default function AccountsScreen() {
                     }
                   }}
                 >
-                  {deleting ? 'Processing...' : '⚠️ Delete immediately'}
+                  {deleting ? 'Processing...' : 'Delete my account immediately'}
                 </button>
-                <button className="btn" onClick={() => setShowDeleteConfirm(false)} disabled={deleting}>Cancel</button>
+                <button
+                  className="btn"
+                  style={{
+                    background: '#555',
+                    color: '#fff',
+                    border: 'none',
+                    opacity: deleteConfirmInput === `@${userFromToken()?.username}` ? 1 : 0.5,
+                    cursor: deleteConfirmInput === `@${userFromToken()?.username}` ? 'pointer' : 'not-allowed',
+                  }}
+                  disabled={deleting || deleteConfirmInput !== `@${userFromToken()?.username}`}
+                  onClick={async () => {
+                    setDeleting(true);
+                    try {
+                      const result = await accountApi.deleteAccount(false);
+                      const delDate = result.deleted_at ? new Date(result.deleted_at).toLocaleDateString() : 'in 30 days';
+                      alert(`Your account is scheduled for deletion on ${delDate}. You can restore it by logging back in.`);
+                      setShowDeleteConfirm(false);
+                      setDeleteConfirmInput('');
+                    } catch (e: any) {
+                      alert('Delete failed: ' + (e.message || 'Unknown error'));
+                    } finally {
+                      setDeleting(false);
+                    }
+                  }}
+                >
+                  {deleting ? 'Processing...' : 'Delete in 30 days (grace period)'}
+                </button>
+                <button className="btn" onClick={() => { setShowDeleteConfirm(false); setDeleteConfirmInput(''); }} disabled={deleting} style={{ marginLeft: 'auto' }}>
+                  Cancel
+                </button>
               </div>
             </div>
           )}
