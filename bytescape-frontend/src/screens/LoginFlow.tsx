@@ -20,7 +20,7 @@ class BootErrorBoundary extends Component<{ children: React.ReactNode }, { error
   }
 }
 
-type Phase = 'boot' | 'welcome' | 'method' | 'email-login' | 'email-signup' | 'verify-email' | 'oauth-signup' | 'oauth-choose-username' | 'bluesky' | 'mastodon' | 'other-fediverse' | 'google' | 'setup' | 'onboarding' | 'done';
+type Phase = 'boot' | 'welcome' | 'method' | 'email-login' | 'email-signup' | 'verify-email' | 'oauth-signup' | 'oauth-choose-username' | 'bluesky' | 'mastodon' | 'other-fediverse' | 'google' | 'setup' | 'first-session' | 'onboarding' | 'done';
 
 type OAuthPlatform = 'bluesky' | 'mastodon';
 
@@ -437,7 +437,7 @@ export default function LoginFlow({ onComplete }: Props) {
       console.error('Failed to save profile:', e);
     }
     if (isNewUser) {
-      setPhase('onboarding');
+      setPhase('first-session');
     } else {
       onComplete(username);
     }
@@ -445,9 +445,22 @@ export default function LoginFlow({ onComplete }: Props) {
 
   // ── Onboarding Complete → boot, then feed ──
   const handleOnboardingDone = () => {
+    if (selectedInterests.length < 3) return;
     console.log('Selected interests:', selectedInterests);
     localStorage.setItem('bytescape_interests', JSON.stringify(selectedInterests));
     setPhase('boot');
+  };
+
+  // ── First Session: Connect / Import / Interests ──
+  const handleFirstSessionChoice = (choice: 'connect' | 'import' | 'interests') => {
+    if (choice === 'connect') {
+      setPhase('method');
+    } else if (choice === 'import') {
+      onComplete(username);
+      window.location.href = '/app?tab=accounts';
+    } else {
+      setPhase('onboarding');
+    }
   };
 
   // ── Phase: Boot ──
@@ -455,6 +468,87 @@ export default function LoginFlow({ onComplete }: Props) {
 
   // ── Phase: Welcome ──
   if (phase === 'welcome') return <TerminalMenu title="Welcome to Bytescape" options={welcomeOptions} onSelect={handleWelcomeSelect} />;
+
+  // ── Phase: First Session (3-path choice) ──
+  if (phase === 'first-session') {
+    const connectedPlatform = localStorage.getItem('last_linked_provider') || '';
+    return (
+      <div className="fullscreen" style={{ overflowY: 'auto', padding: '20px 16px' }}>
+        <div className="terminal-title" style={{ marginBottom: 8 }}>Welcome to Bytescape</div>
+        <p style={{ color: 'var(--text-muted)', fontSize: 14, marginBottom: 24, textAlign: 'center' }}>
+          Let's set up your feed. Choose how you'd like to start.
+        </p>
+
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 16, maxWidth: 480, margin: '0 auto' }}>
+          {/* Card A: Connect accounts */}
+          <div style={{ border: '2px solid var(--accent)', borderRadius: 8, padding: 20, background: 'var(--surface-secondary)' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
+              <span style={{ fontSize: 24 }}>🔗</span>
+              <span style={{ fontFamily: 'var(--font-retro)', fontSize: 16, color: 'var(--text-primary)' }}>Connect your fediverse accounts</span>
+              <span style={{ background: 'var(--accent)', color: '#000', fontSize: 11, padding: '2px 8px', borderRadius: 4, fontWeight: 600, marginLeft: 'auto' }}>INSTANT</span>
+            </div>
+            <p style={{ color: 'var(--text-muted)', fontSize: 13, marginBottom: 12 }}>
+              {connectedPlatform
+                ? `${connectedPlatform} connected ✓ Link more accounts to populate your feed instantly.`
+                : 'Link your Mastodon, Bluesky, Lemmy, or Reddit account. Your feed is populated instantly.'}
+            </p>
+            <div style={{ display: 'flex', gap: 8, marginBottom: 12 }}>
+              <span style={{ fontSize: 18, opacity: 0.7 }} title="Mastodon">🐘</span>
+              <span style={{ fontSize: 18, opacity: 0.7 }} title="Bluesky">🦋</span>
+              <span style={{ fontSize: 18, opacity: 0.7 }} title="Lemmy">🦊</span>
+              <span style={{ fontSize: 18, opacity: 0.7 }} title="Reddit">🟠</span>
+            </div>
+            <button className="btn" style={{ background: 'var(--accent)', color: '#000', border: 'none', fontWeight: 600 }} onClick={() => handleFirstSessionChoice('connect')}>
+              {connectedPlatform ? 'Connect another account' : 'Connect account'}
+            </button>
+          </div>
+
+          {/* Card B: Import archive */}
+          <div style={{ border: '1px solid var(--text-muted)', borderRadius: 8, padding: 20, background: 'var(--surface-secondary)' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
+              <span style={{ fontSize: 24 }}>📦</span>
+              <span style={{ fontFamily: 'var(--font-retro)', fontSize: 16, color: 'var(--text-primary)' }}>Bring your Facebook and Instagram history</span>
+              <span style={{ background: '#333', color: 'var(--text-muted)', fontSize: 11, padding: '2px 8px', borderRadius: 4, fontWeight: 600, marginLeft: 'auto' }}>2 MIN</span>
+            </div>
+            <p style={{ color: 'var(--text-muted)', fontSize: 13, marginBottom: 12 }}>
+              Upload your data archive. Your posts, photos, and connections become part of your Bytescape feed.
+            </p>
+            <div style={{ display: 'flex', gap: 8, marginBottom: 12 }}>
+              <span style={{ fontSize: 18, opacity: 0.7 }} title="Facebook">📘</span>
+              <span style={{ fontSize: 18, opacity: 0.7 }} title="Instagram">📷</span>
+            </div>
+            <button className="btn" onClick={() => handleFirstSessionChoice('import')}>
+              Import archive
+            </button>
+            <p style={{ color: 'var(--text-muted)', fontSize: 11, marginTop: 8, fontStyle: 'italic' }}>
+              Takes 2 minutes to start. Facebook/Instagram archives take 1–2 days to prepare — we'll notify you when ready.
+            </p>
+          </div>
+
+          {/* Card C: Pick interests */}
+          <div style={{ border: '1px solid var(--border-color)', borderRadius: 8, padding: 20, background: 'var(--surface-secondary)' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
+              <span style={{ fontSize: 24 }}>⭐</span>
+              <span style={{ fontFamily: 'var(--font-retro)', fontSize: 16, color: 'var(--text-primary)' }}>Discover something new</span>
+              <span style={{ background: '#333', color: 'var(--text-muted)', fontSize: 11, padding: '2px 8px', borderRadius: 4, fontWeight: 600, marginLeft: 'auto' }}>30 SEC</span>
+            </div>
+            <p style={{ color: 'var(--text-muted)', fontSize: 13, marginBottom: 12 }}>
+              Choose topics you're interested in and we'll fill your feed with relevant posts.
+            </p>
+            <button className="btn" style={{ background: 'transparent', border: '1px solid var(--text-muted)', color: 'var(--text-muted)' }} onClick={() => handleFirstSessionChoice('interests')}>
+              Pick interests
+            </button>
+          </div>
+        </div>
+
+        <div style={{ textAlign: 'center', marginTop: 24 }}>
+          <button className="btn-link" onClick={() => handleFirstSessionChoice('interests')} style={{ color: 'var(--text-muted)', fontSize: 13 }}>
+            Skip for now
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   // ── Phase: Method Selection ──
   if (phase === 'method') {
@@ -724,11 +818,19 @@ export default function LoginFlow({ onComplete }: Props) {
       </div>
       <div className="onboarding-footer">
         <span style={{ color: 'var(--text-muted)', fontSize: 12 }}>
-          {selectedInterests.length} of {TOTAL_INTERESTS} selected
+          {selectedInterests.length < 3
+            ? `Pick at least 3 interests (${selectedInterests.length}/3)`
+            : `${selectedInterests.length} of ${TOTAL_INTERESTS} selected`}
         </span>
-        <button className="btn" onClick={handleOnboardingDone} style={{ marginLeft: 16 }}>
-          {selectedInterests.length > 0 ? `> FOLLOW ${selectedInterests.length} INTERESTS` : '> SKIP'}
-        </button>
+        {selectedInterests.length < 3 ? (
+          <button className="btn" disabled style={{ marginLeft: 16, opacity: 0.4, cursor: 'not-allowed' }}>
+            Pick at least 3
+          </button>
+        ) : (
+          <button className="btn" onClick={handleOnboardingDone} style={{ marginLeft: 16 }}>
+            {`> FOLLOW ${selectedInterests.length} INTERESTS`}
+          </button>
+        )}
       </div>
     </div>
   );
