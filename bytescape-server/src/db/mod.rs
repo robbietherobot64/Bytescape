@@ -54,6 +54,9 @@ const MIGRATIONS_021: &str = include_str!("../../migrations/021_post_archive_fie
 const MIGRATIONS_022: &str = include_str!("../../migrations/022_forums.sql");
 const MIGRATIONS_023: &str = include_str!("../../migrations/023_exchange.sql");
 const MIGRATIONS_024: &str = include_str!("../../migrations/024_cached_posts.sql");
+const MIGRATIONS_025: &str = include_str!("../../migrations/025_custom_profile_fields.sql");
+const MIGRATIONS_026: &str = include_str!("../../migrations/026_fix_fk_cascade.sql");
+const MIGRATIONS_027: &str = include_str!("../../migrations/027_fix_delete_constraints.sql");
 
 /// Connect to Postgres and run migrations.
 pub async fn connect(database_url: &str) -> DbPool {
@@ -190,6 +193,21 @@ pub async fn run_migrations(pool: &DbPool) {
         .execute(pool)
         .await
         .expect("Migration 024 failed");
+
+    sqlx::raw_sql(MIGRATIONS_025)
+        .execute(pool)
+        .await
+        .expect("Migration 025 failed");
+
+    sqlx::raw_sql(MIGRATIONS_026)
+        .execute(pool)
+        .await
+        .expect("Migration 026 failed");
+
+    sqlx::raw_sql(MIGRATIONS_027)
+        .execute(pool)
+        .await
+        .expect("Migration 027 failed");
 
     tracing::info!("Migrations applied successfully");
 }
