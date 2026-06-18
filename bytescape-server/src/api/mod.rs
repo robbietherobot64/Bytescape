@@ -33,6 +33,7 @@ pub mod import_facebook;
 pub mod import_instagram;
 pub mod google_import;
 pub mod exchange;
+pub mod export;
 
 pub fn routes() -> Router<AppState> {
     Router::new()
@@ -56,6 +57,7 @@ pub fn routes() -> Router<AppState> {
         .merge(google_import::routes())
         .merge(forums::routes())
         .merge(exchange::routes())
+        .merge(export::routes())
 }
 
 pub async fn health_check(State(state): State<AppState>) -> impl axum::response::IntoResponse {
