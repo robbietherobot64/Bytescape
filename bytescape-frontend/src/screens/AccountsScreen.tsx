@@ -442,27 +442,9 @@ export default function AccountsScreen() {
           </div>
 
           {!showDeleteConfirm ? (
-            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            <div style={{ display: 'flex', gap: 8 }}>
               <button className="btn" style={{ background: 'var(--danger)', color: '#fff', border: 'none' }} onClick={() => setShowDeleteConfirm(true)}>
                 Delete Account
-              </button>
-              <button
-                className="btn"
-                style={{ background: '#333', color: '#fff', border: 'none' }}
-                disabled={deleting}
-                onClick={async () => {
-                  setDeleting(true);
-                  try {
-                    await accountApi.restoreAccount();
-                    alert('Account restored successfully.');
-                  } catch (e: any) {
-                    alert('Restore failed: ' + (e.message || 'Unknown error'));
-                  } finally {
-                    setDeleting(false);
-                  }
-                }}
-              >
-                {deleting ? 'Restoring...' : '↩️ Restore Account'}
               </button>
             </div>
           ) : (
