@@ -66,6 +66,20 @@ export default function App() {
     }
   }, []);
 
+  // On mount: check for redirect flags set by Welcome/first-session screen
+  useEffect(() => {
+    if (phase === 'app') {
+      const redirectTab = localStorage.getItem('bytescape_redirect_tab');
+      if (redirectTab) {
+        localStorage.removeItem('bytescape_redirect_tab');
+        if (!openTabs.includes(redirectTab as TabName)) {
+          setOpenTabs(prev => [...prev, redirectTab as TabName]);
+        }
+        setActiveTab(redirectTab as TabName);
+      }
+    }
+  }, [phase]);
+
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const provider = params.get('provider');

@@ -454,10 +454,11 @@ export default function LoginFlow({ onComplete }: Props) {
   // ── First Session: Connect / Import / Interests ──
   const handleFirstSessionChoice = (choice: 'connect' | 'import' | 'interests') => {
     if (choice === 'connect') {
-      setPhase('method');
+      localStorage.setItem('bytescape_redirect_tab', 'Accounts');
+      setPhase('boot');
     } else if (choice === 'import') {
-      onComplete(username);
-      window.location.href = '/app?tab=accounts';
+      localStorage.setItem('bytescape_redirect_tab', 'Accounts');
+      setPhase('boot');
     } else {
       setPhase('onboarding');
     }
