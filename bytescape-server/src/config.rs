@@ -25,6 +25,17 @@ pub struct AppConfig {
 
     // Frontend URL for OAuth callback redirects
     pub frontend_url: String,
+
+    // SMTP for email verification
+    pub smtp_host: String,
+    pub smtp_port: u16,
+    pub smtp_username: String,
+    pub smtp_password: String,
+    pub smtp_from_address: String,
+
+    // hCaptcha verification
+    pub hcaptcha_secret: String,
+    pub hcaptcha_site_key: String,
 }
 
 impl AppConfig {
@@ -43,14 +54,23 @@ impl AppConfig {
             google_client_secret: env::var("GOOGLE_CLIENT_SECRET").unwrap_or_default(),
 
             bluesky_client_id: env::var("BLUESKY_CLIENT_ID")
-                .unwrap_or_else(|_| "http://localhost:8080/oauth/client-metadata.json".to_string()),
+                .unwrap_or_else(|_| "http://127.0.0.1:8080/oauth/client-metadata.json".to_string()),
             bluesky_redirect_uri: env::var("BLUESKY_REDIRECT_URI")
-                .unwrap_or_else(|_| "http://localhost:8080/api/auth/bluesky/callback".to_string()),
+                .unwrap_or_else(|_| "http://127.0.0.1:8080/api/auth/bluesky/callback".to_string()),
 
             mastodon_redirect_uri: env::var("MASTODON_REDIRECT_URI")
                 .unwrap_or_else(|_| "http://localhost:8080/api/auth/mastodon/callback".to_string()),
             frontend_url: env::var("FRONTEND_URL")
                 .unwrap_or_else(|_| "http://localhost:1420".to_string()),
+
+            smtp_host: env::var("SMTP_HOST").unwrap_or_else(|_| "localhost".to_string()),
+            smtp_port: env::var("SMTP_PORT").unwrap_or_else(|_| "587".to_string()).parse().unwrap_or(587),
+            smtp_username: env::var("SMTP_USERNAME").unwrap_or_default(),
+            smtp_password: env::var("SMTP_PASSWORD").unwrap_or_default(),
+            smtp_from_address: env::var("SMTP_FROM_ADDRESS").unwrap_or_else(|_| "noreply@bytescape.social".to_string()),
+
+            hcaptcha_secret: env::var("HCAPTCHA_SECRET").unwrap_or_default(),
+            hcaptcha_site_key: env::var("HCAPTCHA_SITE_KEY").unwrap_or_default(),
         })
     }
 }

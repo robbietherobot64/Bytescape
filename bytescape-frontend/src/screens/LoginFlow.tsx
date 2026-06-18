@@ -1,8 +1,9 @@
-import { useState, useCallback, useEffect, Component } from 'react';
+import { useState, useCallback, useEffect, Component, useRef } from 'react';
+import HCaptcha from '@hcaptcha/react-hcaptcha';
 import TerminalBoot from '../components/TerminalBoot';
 import TerminalMenu, { MenuOption } from '../components/TerminalMenu';
 import AccountSetup from './AccountSetup';
-import { api, setTokens, userFromToken, oauthApi, accountApi } from '../utils/api';
+import { api, setTokens, userFromToken, oauthApi, accountApi, apiErrorDisplay } from '../utils/api';
 import { generateSigningKey } from '../utils/crypto';
 import { INTEREST_CATEGORIES, getTotalInterestCount } from '../utils/interests';
 
@@ -19,13 +20,16 @@ class BootErrorBoundary extends Component<{ children: React.ReactNode }, { error
   }
 }
 
-type Phase = 'boot' | 'welcome' | 'method' | 'email-login' | 'email-signup' | 'bluesky' | 'mastodon' | 'other-fediverse' | 'google' | 'setup' | 'onboarding' | 'done';
+type Phase = 'boot' | 'welcome' | 'method' | 'email-login' | 'email-signup' | 'verify-email' | 'oauth-signup' | 'oauth-choose-username' | 'bluesky' | 'mastodon' | 'other-fediverse' | 'google' | 'setup' | 'onboarding' | 'done';
+
+type OAuthPlatform = 'bluesky' | 'mastodon';
 
 interface Props {
   onComplete: (username: string) => void;
 }
 
 const TOTAL_INTERESTS = getTotalInterestCount();
+const LOCALHOST_MODE = import.meta.env.VITE_LOCALHOST_MODE === 'true';
 
 export default function LoginFlow({ onComplete }: Props) {
   const [phase, setPhase] = useState<Phase>('welcome');
@@ -41,8 +45,34 @@ export default function LoginFlow({ onComplete }: Props) {
   const [fedPlatform, setFedPlatform] = useState('');
   const [fedPlatformDetected, setFedPlatformDetected] = useState(false);
 
+  const [captchaToken, setCaptchaToken] = useState('');
+  const captchaRef = useRef<any>(null);
+  const [verificationCode, setVerificationCode] = useState('');
+  const [devVerificationCode, setDevVerificationCode] = useState('');
+  const [oauthPlatform, setOauthPlatform] = useState<OAuthPlatform>('bluesky');
+  const [tempToken, setTempToken] = useState('');
+  const [deletedEmail, setDeletedEmail] = useState('');
+
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
+    if (params.get('oauth_signup') === 'callback') {
+      window.history.replaceState({}, '', '/app');
+      // Backend returned JSON with requires_username and temp_token
+      // The actual callback is handled via the route redirect which returns query params
+      const error = params.get('error');
+      const errorMessage = params.get('message');
+      if (error) {
+        setError(apiErrorDisplay(error) || errorMessage || error);
+      }
+      const requiresUsername = params.get('requires_username');
+      const tt = params.get('temp_token');
+      if (requiresUsername === 'true' && tt) {
+        setTempToken(tt);
+        setPhase('oauth-choose-username');
+      }
+      return;
+    }
+
     if (params.get('provider') && params.get('success') === 'true') {
       window.history.replaceState({}, '', '/app');
       setPhase('setup');
@@ -79,17 +109,26 @@ export default function LoginFlow({ onComplete }: Props) {
     { id: 'signup', label: '2. Create Account', hint: 'Start fresh on Bytescape' },
   ];
 
-  const methodOptions: MenuOption[] = [
-    { id: 'email', label: '✉️ Email', hint: 'Sign in with email and password' },
-    { id: 'bluesky', label: '🦋 Bluesky', hint: 'Connect your Bluesky account' },
-    { id: 'mastodon', label: '🐘 Mastodon', hint: 'Connect your Mastodon account' },
-    { id: 'other', label: '🌐 Other Fediverse', hint: 'Lemmy, Pixelfed, PeerTube, etc.' },
-    { id: 'google', label: '🔴 Google', hint: 'Sign in with your Google account' },
-  ];
+  const methodOptions: MenuOption[] = isNewUser
+    ? [
+      { id: 'email', label: '✉️ Email', hint: 'Create account with email and password' },
+      { id: 'bluesky', label: '🦋 Bluesky', hint: 'Create account using your Bluesky account' },
+      { id: 'mastodon', label: '🐘 Mastodon', hint: 'Create account using your Mastodon account' },
+      { id: 'google', label: '🔴 Google', hint: 'Create account with your Google account' },
+    ]
+    : [
+      { id: 'email', label: '✉️ Email', hint: 'Sign in with email and password' },
+      { id: 'bluesky', label: '🦋 Bluesky', hint: 'Connect your Bluesky account' },
+      { id: 'mastodon', label: '🐘 Mastodon', hint: 'Connect your Mastodon account' },
+      { id: 'other', label: '🌐 Other Fediverse', hint: 'Lemmy, Pixelfed, PeerTube, etc.' },
+      { id: 'google', label: '🔴 Google', hint: 'Sign in with your Google account' },
+    ];
 
   const handleMethodSelect = (id: string) => {
     if (id === 'email') setPhase(isNewUser ? 'email-signup' : 'email-login');
+    else if (id === 'bluesky' && isNewUser) setPhase('oauth-signup');
     else if (id === 'bluesky') setPhase('bluesky');
+    else if (id === 'mastodon' && isNewUser) setPhase('oauth-signup');
     else if (id === 'mastodon') setPhase('mastodon');
     else if (id === 'other') setPhase('other-fediverse');
     else if (id === 'google') setPhase('google');
@@ -108,30 +147,154 @@ export default function LoginFlow({ onComplete }: Props) {
       setIsNewUser(false);
       setPhase('boot');
     } catch (e: any) {
-      setError(typeof e === 'string' ? e : e.message || 'Login failed');
+      const msg = typeof e === 'string' ? e : e.message || 'Login failed';
+      if (msg.includes('ACCOUNT_DELETED')) {
+        setError('This account has been deleted. Would you like to restore it?');
+        setDeletedEmail(email.trim());
+      } else if (msg.includes('ACCOUNT_PENDING')) {
+        setError('This account hasn\'t been verified yet. Enter your verification code.');
+        setPhase('verify-email');
+      } else {
+        setError(apiErrorDisplay(e));
+      }
     } finally { setLoading(false); }
   };
 
-  // ── Email Signup succeeds → boot ──
+  // ── Restore deleted account from login ──
+  const handleRestoreFromLogin = async () => {
+    setLoading(true); setError('');
+    try {
+      await accountApi.restoreAccount();
+      setError('Account restored. Please log in again.');
+      setDeletedEmail('');
+    } catch (e: any) {
+      setError(apiErrorDisplay(e));
+    } finally { setLoading(false); }
+  };
+
+  // ── OAuth Choose Username (complete signup) ──
+  const handleOauthChooseUsername = async () => {
+    if (!username.trim()) { setError('Username is required.'); return; }
+    if (username.length < 2 || username.length > 32) { setError('Username must be 2-32 characters.'); return; }
+    if (!/^[a-z0-9_-]+$/.test(username)) { setError('Username may only contain lowercase letters, numbers, hyphens, underscores.'); return; }
+    setLoading(true); setError('');
+    try {
+      const r = await oauthApi.completeSignup(tempToken, username.trim());
+      setTokens(r.access_token, r.refresh_token);
+      setIsNewUser(true);
+      setPhase('setup');
+    } catch (e: any) {
+      setError(apiErrorDisplay(e));
+    } finally { setLoading(false); }
+  };
+
+  // ── Email Signup — now expects { status: "pending" } ──
   const handleEmailSignup = async () => {
     if (!email.trim() || !password.trim()) { setError('Email and password required.'); return; }
     if (!username.trim()) { setError('Username is required.'); return; }
     if (username.length < 2 || username.length > 32) { setError('Username must be 2-32 characters.'); return; }
     if (!/^[a-z0-9_-]+$/.test(username)) { setError('Username may only contain lowercase letters, numbers, hyphens, underscores.'); return; }
     if (password.length < 8) { setError('Password must be at least 8 characters.'); return; }
+    if (!captchaToken) { setError('Please complete the captcha.'); return; }
     setLoading(true); setError('');
     try {
       const { publicKeyHex } = await generateSigningKey(password);
-      const r = await api<{ access_token: string; refresh_token: string }>('/api/auth/signup', {
+      const r = await api<{ status: string; code?: string; access_token?: string; refresh_token?: string }>('/api/auth/signup', {
         method: 'POST',
-        body: JSON.stringify({ username: username.trim(), email: email.trim(), password: password.trim(), public_key: publicKeyHex }),
+        body: JSON.stringify({
+          username: username.trim(),
+          email: email.trim(),
+          password: password.trim(),
+          public_key: publicKeyHex,
+          captcha_token: captchaToken,
+        }),
+      });
+      if (r.status === 'pending') {
+        if (r.code) {
+          setDevVerificationCode(r.code);
+        }
+        setPhase('verify-email');
+      } else if (r.access_token && r.refresh_token) {
+        setTokens(r.access_token, r.refresh_token);
+        setIsNewUser(true);
+        setPhase('setup');
+      }
+    } catch (e: any) {
+      setError(apiErrorDisplay(e));
+    } finally { setLoading(false); }
+  };
+
+  // ── Email Verification ──
+  const handleVerifyEmail = async () => {
+    if (!verificationCode.trim()) { setError('Enter your 6-digit verification code.'); return; }
+    if (verificationCode.trim().length !== 6) { setError('Code must be 6 digits.'); return; }
+    setLoading(true); setError('');
+    try {
+      const r = await api<{ access_token: string; refresh_token: string }>('/api/auth/verify-email', {
+        method: 'POST',
+        body: JSON.stringify({ email: email.trim(), code: verificationCode.trim() }),
       });
       setTokens(r.access_token, r.refresh_token);
       setIsNewUser(true);
       setPhase('setup');
     } catch (e: any) {
-      setError(typeof e === 'string' ? e : e.message || 'Signup failed');
+      const msg = typeof e === 'string' ? e : e.message || '';
+      if (msg.includes('TOO_MANY_ATTEMPTS')) {
+        setError('Too many attempts. Request a new code.');
+      } else if (msg.includes('ACCOUNT_ALREADY_EXISTS')) {
+        setError('An account with this email already exists.');
+        setPhase('email-login');
+      } else {
+        setError(apiErrorDisplay(e));
+      }
     } finally { setLoading(false); }
+  };
+
+  // ── Resend verification code ──
+  const handleResendCode = async () => {
+    if (!captchaToken) { setError('Please complete the captcha to resend.'); return; }
+    setLoading(true); setError('');
+    try {
+      const { publicKeyHex } = await generateSigningKey(password);
+      const r = await api<{ status: string; code?: string }>('/api/auth/signup', {
+        method: 'POST',
+        body: JSON.stringify({
+          username: username.trim(),
+          email: email.trim(),
+          password: password.trim(),
+          public_key: publicKeyHex,
+          captcha_token: captchaToken,
+        }),
+      });
+      setVerificationCode('');
+      if (r.code) {
+        setDevVerificationCode(r.code);
+        setError('New code generated (shown above)');
+      } else {
+        setError('A new code has been sent to your email.');
+      }
+    } catch (e: any) {
+      setError(apiErrorDisplay(e));
+    } finally { setLoading(false); }
+  };
+
+  // ── OAuth Signup ──
+  const handleOauthSignup = async (platform: OAuthPlatform, instance?: string) => {
+    setLoading(true); setError('');
+    setOauthPlatform(platform);
+    try {
+      sessionStorage.setItem('oauth_signup_pending', 'true');
+      sessionStorage.setItem('oauth_method', platform);
+      if (instance) sessionStorage.setItem('oauth_instance', instance);
+
+      const result = platform === 'bluesky'
+        ? await oauthApi.blueskySignup()
+        : await oauthApi.mastodonSignup(instance || '');
+      window.location.href = result.url;
+    } catch (e: any) {
+      setError(apiErrorDisplay(e));
+      setLoading(false);
+    }
   };
 
   // ── Google OAuth — popup-based implicit flow ──
@@ -186,7 +349,7 @@ export default function LoginFlow({ onComplete }: Props) {
       // Redirect the user to Bluesky's authorization page
       window.location.href = result.url;
     } catch (e: any) {
-      setError(typeof e === 'string' ? e : e.message || 'Bluesky OAuth failed');
+      setError(apiErrorDisplay(e));
       setLoading(false);
     }
   };
@@ -203,7 +366,7 @@ export default function LoginFlow({ onComplete }: Props) {
       const result = await oauthApi.mastodonAuthorize(instanceUrl.trim());
       window.location.href = result.url;
     } catch (e: any) {
-      setError(typeof e === 'string' ? e : e.message || 'Mastodon OAuth failed');
+      setError(apiErrorDisplay(e));
       setLoading(false);
     }
   };
@@ -239,12 +402,16 @@ export default function LoginFlow({ onComplete }: Props) {
     setLoading(true);
     setError('');
     try {
-      await accountApi.linkWithCredentials({
+      const result = await accountApi.linkWithCredentials({
         provider: 'fediverse',
         identifier: email.trim(),
         password,
         instance: instanceUrl.trim(),
       });
+      if (result.access_token && result.refresh_token) {
+        setTokens(result.access_token, result.refresh_token);
+        setIsNewUser(true);
+      }
       setPhase('setup');
     } catch (e: any) {
       setError(e.message || 'Failed to link account');
@@ -290,7 +457,16 @@ export default function LoginFlow({ onComplete }: Props) {
   if (phase === 'welcome') return <TerminalMenu title="Welcome to Bytescape" options={welcomeOptions} onSelect={handleWelcomeSelect} />;
 
   // ── Phase: Method Selection ──
-  if (phase === 'method') return <TerminalMenu title="Select login method" options={methodOptions} onSelect={handleMethodSelect} onBack={() => setPhase('welcome')} />;
+  if (phase === 'method') {
+    const filteredOptions = LOCALHOST_MODE
+      ? methodOptions.filter(o => o.id === 'email')
+      : methodOptions;
+    return (
+      <div className="fullscreen">
+        <TerminalMenu title="Select login method" options={filteredOptions} onSelect={handleMethodSelect} onBack={() => setPhase('welcome')} />
+      </div>
+    );
+  }
 
   // ── Phase: Email Login ──
   if (phase === 'email-login') return (
@@ -302,8 +478,13 @@ export default function LoginFlow({ onComplete }: Props) {
         <label>Password</label>
         <input className="input-field" type="password" placeholder="Your password" value={password} onChange={e => setPassword(e.target.value)} onKeyDown={e => e.key === 'Enter' && handleEmailLogin()} />
         {error && <div className="error-text">{'>'} {error}</div>}
+        {deletedEmail && (
+          <button className="btn btn-block" onClick={handleRestoreFromLogin} disabled={loading} style={{ marginTop: 8, background: 'var(--danger)', color: '#fff', border: 'none' }}>
+            {loading ? '> RESTORING...' : '> RESTORE ACCOUNT'}
+          </button>
+        )}
         <button className="btn btn-block" onClick={handleEmailLogin} disabled={loading} style={{ marginTop: 8 }}>{loading ? '> SIGNING IN...' : '> SIGN IN'}</button>
-        <button className="btn-link" onClick={() => { setPhase('welcome'); setError(''); }} style={{ marginTop: 8 }}>← Back</button>
+        <button className="btn-link" onClick={() => { setPhase('welcome'); setError(''); setDeletedEmail(''); }} style={{ marginTop: 8 }}>← Back</button>
       </div>
     </div>
   );
@@ -321,9 +502,105 @@ export default function LoginFlow({ onComplete }: Props) {
         <label>Password (min 8 chars)</label>
         <input className="input-field" type="password" placeholder="Choose a strong password" value={password} onChange={e => setPassword(e.target.value)} onKeyDown={e => e.key === 'Enter' && handleEmailSignup()} />
         <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>Your keypair is generated in-browser. Server never sees your private key.</div>
+        <div style={{ margin: '12px 0', display: 'flex', justifyContent: 'center' }}>
+          <HCaptcha
+            ref={captchaRef}
+            sitekey={import.meta.env.VITE_HCAPTCHA_SITE_KEY || '10000000-ffff-ffff-ffff-000000000001'}
+            onVerify={(token: string) => setCaptchaToken(token)}
+          />
+        </div>
         {error && <div className="error-text">{'>'} {error}</div>}
-        <button className="btn btn-block" onClick={handleEmailSignup} disabled={loading} style={{ marginTop: 8 }}>{loading ? '> CREATING...' : '> CREATE ACCOUNT'}</button>
+        <button className="btn btn-block" onClick={handleEmailSignup} disabled={loading || !captchaToken} style={{ marginTop: 8 }}>{loading ? '> CREATING...' : '> CREATE ACCOUNT'}</button>
+        <button className="btn-link" onClick={() => { setPhase('welcome'); setError(''); setCaptchaToken(''); captchaRef.current?.resetCaptcha(); }} style={{ marginTop: 8 }}>← Back</button>
+      </div>
+    </div>
+  );
+
+  // ── Phase: Verify Email ──
+  if (phase === 'verify-email') return (
+    <div className="fullscreen">
+      <div className="terminal-title">VERIFY EMAIL</div>
+      <div className="form-group" style={{ textAlign: 'center' }}>
+        <p style={{ color: 'var(--text-muted)', marginBottom: 16 }}>
+          {devVerificationCode ? (
+            <>
+              <strong style={{ color: 'var(--accent)' }}>Dev mode:</strong> your code is{' '}
+              <strong style={{ color: 'var(--accent)', fontSize: 28, letterSpacing: 6 }}>{devVerificationCode}</strong>
+            </>
+          ) : (
+            <>Check your email — we sent a 6-digit code to <strong style={{ color: 'var(--text-primary)' }}>{email}</strong></>
+          )}
+        </p>
+        <label>Verification Code</label>
+        <input
+          className="input-field"
+          type="text"
+          inputMode="numeric"
+          placeholder="000000"
+          maxLength={6}
+          value={verificationCode}
+          onChange={e => setVerificationCode(e.target.value.replace(/[^0-9]/g, '').slice(0, 6))}
+          onKeyDown={e => e.key === 'Enter' && handleVerifyEmail()}
+          style={{ textAlign: 'center', fontSize: 24, letterSpacing: 8, fontFamily: 'var(--font-mono)', maxWidth: 200, margin: '0 auto' }}
+        />
+        <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 8 }}>Enter the 6-digit code {devVerificationCode ? 'above' : 'from your email'}</div>
+        {error && <div className="error-text" style={{ marginTop: 12 }}>{'>'} {error}</div>}
+        <button className="btn btn-block" onClick={handleVerifyEmail} disabled={loading || verificationCode.length !== 6} style={{ marginTop: 16 }}>
+          {loading ? '> VERIFYING...' : '> VERIFY EMAIL'}
+        </button>
+        <button className="btn-link" onClick={handleResendCode} disabled={loading} style={{ marginTop: 8 }}>
+          {loading ? 'Sending...' : 'Resend code'}
+        </button>
+        <button className="btn-link" onClick={() => { setPhase('welcome'); setError(''); }} style={{ marginTop: 4 }}>← Back</button>
+      </div>
+    </div>
+  );
+
+  // ── Phase: OAuth Signup (create account with Bluesky/Mastodon) ──
+  if (phase === 'oauth-signup') return (
+    <div className="fullscreen">
+      <div className="terminal-title">CREATE WITH OAUTH</div>
+      <div className="form-group">
+        <p style={{ color: 'var(--text-muted)', marginBottom: 16 }}>
+          Choose a platform to create your Bytescape account.
+        </p>
+        <button className="btn btn-block" onClick={() => handleOauthSignup('bluesky')} disabled={loading} style={{ marginBottom: 8 }}>
+          {loading && oauthPlatform === 'bluesky' ? '> CONNECTING...' : '> CREATE WITH BLUESKY'}
+        </button>
+        <div style={{ marginBottom: 8 }}>
+          <label style={{ fontSize: 12, color: 'var(--text-muted)' }}>Mastodon Instance (optional)</label>
+          <input className="input-field" placeholder="mastodon.social" value={instanceUrl} onChange={e => setInstanceUrl(e.target.value)} />
+        </div>
+        <button className="btn btn-block" onClick={() => handleOauthSignup('mastodon', instanceUrl || undefined)} disabled={loading} style={{ marginBottom: 8 }}>
+          {loading && oauthPlatform === 'mastodon' ? '> CONNECTING...' : '> CREATE WITH MASTODON'}
+        </button>
+        {error && <div className="error-text">{'>'} {error}</div>}
         <button className="btn-link" onClick={() => { setPhase('welcome'); setError(''); }} style={{ marginTop: 8 }}>← Back</button>
+      </div>
+    </div>
+  );
+
+  // ── Phase: OAuth Choose Username ──
+  if (phase === 'oauth-choose-username') return (
+    <div className="fullscreen">
+      <div className="terminal-title">CHOOSE USERNAME</div>
+      <div className="form-group">
+        <p style={{ color: 'var(--text-muted)', marginBottom: 16 }}>
+          Your Bytescape account is almost ready. Pick a username.
+        </p>
+        <label>Username</label>
+        <input
+          className="input-field"
+          placeholder="your_handle"
+          value={username}
+          onChange={e => setUsername(e.target.value.toLowerCase().replace(/[^a-z0-9_-]/g, ''))}
+          onKeyDown={e => e.key === 'Enter' && handleOauthChooseUsername()}
+        />
+        <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>Letters, numbers, hyphens, underscores only. 2-32 characters.</div>
+        {error && <div className="error-text" style={{ marginTop: 12 }}>{'>'} {error}</div>}
+        <button className="btn btn-block" onClick={handleOauthChooseUsername} disabled={loading || !username.trim()} style={{ marginTop: 16 }}>
+          {loading ? '> CREATING...' : '> COMPLETE SIGNUP'}
+        </button>
       </div>
     </div>
   );

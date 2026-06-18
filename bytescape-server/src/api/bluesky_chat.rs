@@ -272,82 +272,80 @@ async fn get_messages(
     .await
     .map_err(AppError::Database)?;
 
-    for account in accounts {
-        let client = build_bluesky_client(&account)
-            .await
-            .ok_or_else(|| AppError::Internal("Bluesky client failed".into()))?;
+    let account = accounts.into_iter().next().ok_or_else(|| AppError::NotFound(
+        "Conversation not found or not linked to Bluesky".into(),
+    ))?;
 
-        let msgs = client
-            .get_messages(&convo_id, limit as u32, None::<&str>)
-            .await
-            .map_err(|e| AppError::Internal(format!("Bluesky getMessages failed: {}", e)))?;
+    let client = build_bluesky_client(&account)
+        .await
+        .ok_or_else(|| AppError::Internal("Bluesky client failed".into()))?;
 
-        let viewer_name = account.metadata["display_name"]
-            .as_str()
-            .filter(|s| !s.is_empty())
-            .unwrap_or(&account.external_username);
+    let msgs = client
+        .get_messages(&convo_id, limit as u32, None::<&str>)
+        .await
+        .map_err(|e| AppError::Internal(format!("Bluesky getMessages failed: {}", e)))?;
 
-        let raw = msgs["messages"].as_array().cloned().unwrap_or_default();
-        let mut views: Vec<ChatMessageView> = Vec::with_capacity(raw.len());
+    let viewer_name = account.metadata["display_name"]
+        .as_str()
+        .filter(|s| !s.is_empty())
+        .unwrap_or(&account.external_username);
 
-        for msg in raw.iter().rev() {
-            let msg_type = msg["$type"].as_str().unwrap_or("");
-            if msg_type != "chat.bsky.convo.defs#messageView" {
-                continue;
-            }
+    let raw = msgs["messages"].as_array().cloned().unwrap_or_default();
+    let mut views: Vec<ChatMessageView> = Vec::with_capacity(raw.len());
 
-            let sender_did = msg["sender"]["did"].as_str().unwrap_or("");
-            let text = msg["text"].as_str().unwrap_or("");
-            let sent = msg["sentAt"].as_str().unwrap_or("");
-            let msg_id = msg["id"].as_str().unwrap_or("");
-
-            let (sender_name, sender_avatar) = resolve_name(
-                &state.db,
-                "bluesky",
-                sender_did,
-                &account.external_id,
-                viewer_name,
-                &msgs,
-            )
-            .await;
-
-            views.push(ChatMessageView {
-                id: msg_id.to_string(),
-                sender_id: sender_did.to_string(),
-                sender_name,
-                sender_avatar,
-                content: text.to_string(),
-                sent_at: sent.to_string(),
-                platform: "bluesky".to_string(),
-            });
+    for msg in raw.iter().rev() {
+        let msg_type = msg["$type"].as_str().unwrap_or("");
+        if msg_type != "chat.bsky.convo.defs#messageView" {
+            continue;
         }
 
-        let pid = account.id.to_string();
-        for view in &views {
-            let sent_at = chrono::DateTime::parse_from_rfc3339(&view.sent_at)
-                .map(|d| d.with_timezone(&chrono::Utc))
-                .unwrap_or_else(|_| chrono::Utc::now());
-            let _ = db::chat::ChatMessageRow::upsert(
-                &state.db,
-                "bluesky",
-                &convo_id,
-                Some(&pid),
-                &view.id,
-                &view.sender_id,
-                Some(&view.sender_name),
-                view.sender_avatar.as_deref(),
-                &view.content,
-                sent_at,
-            )
-            .await;
-        }
+        let sender_did = msg["sender"]["did"].as_str().unwrap_or("");
+        let text = msg["text"].as_str().unwrap_or("");
+        let sent = msg["sentAt"].as_str().unwrap_or("");
+        let msg_id = msg["id"].as_str().unwrap_or("");
 
-        return Ok(AxumJson(views));
+        let (sender_name, sender_avatar) = resolve_name(
+            &state.db,
+            "bluesky",
+            sender_did,
+            &account.external_id,
+            viewer_name,
+            &msgs,
+        )
+        .await;
+
+        views.push(ChatMessageView {
+            id: msg_id.to_string(),
+            sender_id: sender_did.to_string(),
+            sender_name,
+            sender_avatar,
+            content: text.to_string(),
+            sent_at: sent.to_string(),
+            platform: "bluesky".to_string(),
+        });
     }
 
-    Err(AppError::NotFound(
-        "Conversation not found or not linked to Bluesky".into(),
-    ))
+    let pid = account.id.to_string();
+    for view in &views {
+        let sent_at = chrono::DateTime::parse_from_rfc3339(&view.sent_at)
+            .map(|d| d.with_timezone(&chrono::Utc))
+            .unwrap_or_else(|_| chrono::Utc::now());
+        let _ = db::chat::ChatMessageRow::upsert(
+            &state.db,
+            "bluesky",
+            &convo_id,
+            Some(&pid),
+            &view.id,
+            &view.sender_id,
+            Some(&view.sender_name),
+            view.sender_avatar.as_deref(),
+            &view.content,
+            sent_at,
+        )
+        .await;
+    }
+
+    Ok(AxumJson(views))
 }
 
 // === Send Message ===
@@ -368,61 +366,59 @@ async fn send_message(
     .await
     .map_err(AppError::Database)?;
 
-    for account in accounts {
-        let client = build_bluesky_client(&account)
-            .await
-            .ok_or_else(|| AppError::Internal("Bluesky client failed".into()))?;
-
-        let result: Value = client
-            .send_message(&convo_id, &body.text)
-            .await
-            .map_err(|e| AppError::Internal(format!("Bluesky sendMessage failed: {}", e)))?;
-
-        let msg = &result;
-        let sender_did = msg["sender"]["did"]
-            .as_str()
-            .unwrap_or(&account.external_id);
-        let sent = msg["sentAt"].as_str().unwrap_or("");
-        let msg_id = msg["id"].as_str().unwrap_or("");
-
-        let viewer_name = account.metadata["display_name"]
-            .as_str()
-            .filter(|s| !s.is_empty())
-            .unwrap_or(&account.external_username);
-
-        let sent_at = chrono::DateTime::parse_from_rfc3339(sent)
-            .map(|d| d.with_timezone(&chrono::Utc))
-            .unwrap_or_else(|_| chrono::Utc::now());
-
-        let pid = account.id.to_string();
-        let _ = db::chat::ChatMessageRow::upsert(
-            &state.db,
-            "bluesky",
-            &convo_id,
-            Some(&pid),
-            msg_id,
-            sender_did,
-            Some(viewer_name),
-            None,
-            &body.text,
-            sent_at,
-        )
-        .await;
-
-        return Ok(AxumJson(ChatMessageView {
-            id: msg_id.to_string(),
-            sender_id: sender_did.to_string(),
-            sender_name: viewer_name.to_string(),
-            sender_avatar: None,
-            content: body.text.clone(),
-            sent_at: sent.to_string(),
-            platform: "bluesky".to_string(),
-        }));
-    }
-
-    Err(AppError::NotFound(
+    let account = accounts.into_iter().next().ok_or_else(|| AppError::NotFound(
         "No linked Bluesky account found".into(),
-    ))
+    ))?;
+
+    let client = build_bluesky_client(&account)
+        .await
+        .ok_or_else(|| AppError::Internal("Bluesky client failed".into()))?;
+
+    let result: Value = client
+        .send_message(&convo_id, &body.text)
+        .await
+        .map_err(|e| AppError::Internal(format!("Bluesky sendMessage failed: {}", e)))?;
+
+    let msg = &result;
+    let sender_did = msg["sender"]["did"]
+        .as_str()
+        .unwrap_or(&account.external_id);
+    let sent = msg["sentAt"].as_str().unwrap_or("");
+    let msg_id = msg["id"].as_str().unwrap_or("");
+
+    let viewer_name = account.metadata["display_name"]
+        .as_str()
+        .filter(|s| !s.is_empty())
+        .unwrap_or(&account.external_username);
+
+    let sent_at = chrono::DateTime::parse_from_rfc3339(sent)
+        .map(|d| d.with_timezone(&chrono::Utc))
+        .unwrap_or_else(|_| chrono::Utc::now());
+
+    let pid = account.id.to_string();
+    let _ = db::chat::ChatMessageRow::upsert(
+        &state.db,
+        "bluesky",
+        &convo_id,
+        Some(&pid),
+        msg_id,
+        sender_did,
+        Some(viewer_name),
+        None,
+        &body.text,
+        sent_at,
+    )
+    .await;
+
+    Ok(AxumJson(ChatMessageView {
+        id: msg_id.to_string(),
+        sender_id: sender_did.to_string(),
+        sender_name: viewer_name.to_string(),
+        sender_avatar: None,
+        content: body.text.clone(),
+        sent_at: sent.to_string(),
+        platform: "bluesky".to_string(),
+    }))
 }
 
 // === Sync (HTTP-triggered) ===
@@ -496,7 +492,7 @@ async fn sync_chat(
 
 async fn process_log_entries(
     pool: &crate::db::DbPool,
-    account_id: Uuid,
+    _account_id: Uuid,
     log: &Value,
     pid: &str,
 ) -> Option<String> {

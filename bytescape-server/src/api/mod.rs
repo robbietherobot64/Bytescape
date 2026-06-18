@@ -1,6 +1,14 @@
+#![allow(dead_code)]
 //! REST API for the frontend — routes registered here.
 
-use axum::{Router, routing::get};
+use axum::{
+    Router,
+    extract::State,
+    http::StatusCode,
+    Json,
+    routing::get,
+};
+use serde_json::json;
 use crate::AppState;
 pub mod matrix;
 pub mod bluesky_chat;
@@ -21,13 +29,15 @@ pub mod rss;
 pub mod rss_sync;
 pub mod forums;
 pub mod import;
+pub mod import_facebook;
+pub mod import_instagram;
 pub mod google_import;
 pub mod exchange;
 
 pub fn routes() -> Router<AppState> {
     Router::new()
         .route("/.well-known/matrix/client", get(matrix::matrix_well_known))
-        .route("/api/health", get(|| async { "ok" }))
+        .route("/api/health", get(health_check))
         .merge(auth::routes())
         .merge(profile::routes())
         .merge(feed::routes())
@@ -41,7 +51,16 @@ pub fn routes() -> Router<AppState> {
         .merge(posts::routes())
         .merge(rss::routes())
         .merge(import::routes())
+        .merge(import_facebook::routes())
+        .merge(import_instagram::routes())
         .merge(google_import::routes())
         .merge(forums::routes())
         .merge(exchange::routes())
+}
+
+pub async fn health_check(State(state): State<AppState>) -> impl axum::response::IntoResponse {
+    match sqlx::query("SELECT 1").fetch_one(&state.db).await {
+        Ok(_) => (StatusCode::OK, Json(json!({"status": "ok", "database": "connected"}))),
+        Err(e) => (StatusCode::SERVICE_UNAVAILABLE, Json(json!({"status": "error", "message": e.to_string()}))),
+    }
 }

@@ -976,6 +976,41 @@ body {
   color: var(--text-secondary);
   text-transform: uppercase;
 }
+.post-group-chip {
+  font-size: 10px;
+  padding: 1px 6px;
+  background: var(--accent-subtle);
+  color: var(--accent);
+  border-radius: 4px;
+  display: inline-block;
+}
+.source-filter-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 16px;
+  border-bottom: 1px solid var(--border-dim);
+  flex-wrap: wrap;
+}
+.source-filter-label {
+  font-size: 11px;
+  color: var(--text-muted);
+  text-transform: uppercase;
+}
+.source-filter-chip {
+  font-size: 11px;
+  padding: 2px 10px;
+  border-radius: 12px;
+  border: 1px solid var(--border-dim);
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+.source-filter-chip.active {
+  background: var(--accent);
+  color: #fff;
+  border-color: var(--accent);
+}
 .post-time {
   font-size: 11px;
   color: var(--text-muted);
@@ -4413,4 +4448,70 @@ button.action-btn {
 .comment-composer button:disabled {
   opacity: 0.4;
   cursor: not-allowed;
+}
+
+/* Mobile Profile Layout (≤900px) */
+.profile-mobile {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 12px;
+}
+.profile-mobile-group {
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg, 8px);
+  overflow: hidden;
+  background: var(--bg-secondary);
+}
+.profile-mobile-group-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px;
+  background: var(--bg-tertiary);
+  border-bottom: 1px solid var(--border-color);
+  cursor: pointer;
+  font-family: var(--font-retro);
+  font-size: 14px;
+  color: var(--text-primary);
+  user-select: none;
+}
+.profile-mobile-group-header:hover {
+  background: var(--border-color);
+}
+.profile-mobile-group-header.active {
+  border-bottom-color: var(--accent);
+}
+.profile-mobile-group-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px;
+}
+.profile-mobile-group-body.collapsed {
+  display: none;
+}
+.profile-mobile-widget {
+  padding: 12px;
+  border: 1px solid var(--border-dim);
+  border-radius: var(--radius, 4px);
+  background: var(--widget-bg, var(--bg-secondary));
+  color: var(--widget-text, var(--text-primary));
+  font-family: var(--widget-font, inherit);
+}
+
+/* Widget card overflow safety */
+.widget-card .profile-friend-name,
+.widget-card .profile-following-name,
+.widget-card .profile-friend-handle,
+.widget-card .profile-following-handle {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 100%;
+}
+.widget-card .profile-friend-info,
+.widget-card .profile-following-info {
+  min-width: 0;
+  overflow: hidden;
 }

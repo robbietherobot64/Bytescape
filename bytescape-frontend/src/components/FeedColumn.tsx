@@ -10,6 +10,8 @@ interface Props {
   feedMode: 'aggregated' | 'discover' | 'interests' | 'combined' | 'rss';
   viewMode?: 'feed' | 'interests';
   hasLinkedAccounts?: boolean;
+  loadingMore?: boolean;
+  sentinelRef?: React.RefObject<HTMLDivElement | null>;
   onRetry: () => void;
   onInterestsSelected?: (ids: string[]) => Promise<void>;
   onOpenInterests?: () => void;
@@ -31,12 +33,17 @@ export function saveInterests(ids: string[]) {
   localStorage.setItem('bytescape_interests_configured', 'true');
 }
 
-export default function FeedColumn({ posts, loading, error, feedMode, viewMode, hasLinkedAccounts, onRetry, onInterestsSelected, onOpenInterests }: Props) {
+export default function FeedColumn({ posts, loading, error, feedMode, viewMode, hasLinkedAccounts, loadingMore, sentinelRef, onRetry, onInterestsSelected, onOpenInterests }: Props) {
   const [configured] = useState(hasConfiguredInterests);
   const [savedIds, setSavedIds] = useState<string[]>(loadSavedInterests);
   const [expandedCat, setExpandedCat] = useState<string | null>(INTEREST_CATEGORIES[0]?.id || null);
   const [draftIds, setDraftIds] = useState<string[]>(savedIds);
   const [bootstrapping, setBootstrapping] = useState(false);
+  const [sourceFilter, setSourceFilter] = useState<string | null>(null);
+
+  // Extract unique import source types from posts for filter chips
+  const importSources = Array.from(new Set(posts.map(p => p.source).filter(s => ['facebook', 'instagram', 'google'].includes(s))));
+  const filteredPosts = sourceFilter ? posts.filter(p => p.source === sourceFilter) : posts;
 
   // Show picker only if:
   // - User explicitly opened it (gear icon), OR
@@ -206,12 +213,30 @@ export default function FeedColumn({ posts, loading, error, feedMode, viewMode, 
           </button>
           <button className="feed-gear-btn" onClick={onOpenInterests} title="Edit Interests">⚙</button>
         </div>
+        {importSources.length > 0 && (
+          <div className="source-filter-bar">
+            <span className="source-filter-label">Source:</span>
+            <button
+              className={`source-filter-chip ${sourceFilter === null ? 'active' : ''}`}
+              onClick={() => setSourceFilter(null)}
+            >All</button>
+            {importSources.map(s => (
+              <button
+                key={s}
+                className={`source-filter-chip ${sourceFilter === s ? 'active' : ''}`}
+                onClick={() => setSourceFilter(sourceFilter === s ? null : s)}
+              >{s.charAt(0).toUpperCase() + s.slice(1)}</button>
+            ))}
+          </div>
+        )}
       </div>
       <div className="feed-column-scroll">
         <div className="post-list">
-          {posts.map(post => (
+          {filteredPosts.map(post => (
             <PostCard key={post.id} post={post} />
           ))}
+          {loadingMore && <div className="loading-more">Loading more...</div>}
+          {<div ref={sentinelRef} style={{ height: 1 }} />}
         </div>
       </div>
     </div>

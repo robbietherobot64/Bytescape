@@ -1,6 +1,10 @@
 import { useState, useEffect, useCallback } from 'react';
 import { accountApi, apiRaw, rssApi, importApi, type LinkedAccount } from '../utils/api';
 
+function displayExternalName(username: string): string {
+  return username.replace(/@https?:\/\//g, '@').replace(/https?:\/\//g, '');
+}
+
 type AddMethod = 'none' | 'bluesky' | 'fediverse';
 
 export default function AccountsScreen() {
@@ -76,7 +80,7 @@ export default function AccountsScreen() {
         identifier: bsHandle,
         password: bsPassword,
       });
-      setFormSuccess(`Linked @${result.external_username}`);
+      setFormSuccess(`Linked @${displayExternalName(result.external_username)}`);
       setBsHandle('');
       setBsPassword('');
       setAddMethod('none');
@@ -106,7 +110,7 @@ export default function AccountsScreen() {
         password: fedPassword,
         instance: fedInstance,
       });
-      setFormSuccess(`Linked @${result.external_username} on ${fedInstance}`);
+      setFormSuccess(`Linked ${displayExternalName(result.external_username)}`);
       setFedInstance('');
       setFedEmail('');
       setFedPassword('');
@@ -168,23 +172,6 @@ export default function AccountsScreen() {
     }
   };
 
-  const handleGoogleImport = async () => {
-    if (!importFile) return;
-    setImporting(true);
-    setFormError('');
-    setFormSuccess('');
-    try {
-      const result = await importApi.googleUpload(importFile);
-      setImportResult(result);
-      setImportFile(null);
-      setFormSuccess(`Imported ${result.imported} posts from Google Takeout`);
-    } catch (e: any) {
-      setFormError(e.message || 'Import failed');
-    } finally {
-      setImporting(false);
-    }
-  };
-
   const handleAddRss = async () => {
     if (!rssUrl) return;
     setSubmitting(true);
@@ -231,7 +218,7 @@ export default function AccountsScreen() {
                     </span>
                   </div>
                   <div className="account-info">
-                    <span className="account-handle">{acct.external_username}</span>
+                    <span className="account-handle">{displayExternalName(acct.external_username)}</span>
                     <span className="account-date">Linked {formatDate(acct.created_at)}</span>
                   </div>
                   <button className="btn" onClick={() => handleUnlink(acct.id)} style={{ padding: '4px 12px', fontSize: 11, flexShrink: 0 }}>UNLINK</button>
@@ -402,11 +389,8 @@ export default function AccountsScreen() {
         </div>
 
         <div className="accounts-import-section">
-          <h2 className="section-title">Import / Export</h2>
+          <h2 className="section-title">Export</h2>
           <div className="import-export-grid">
-            <button className="btn btn-block" disabled title="Coming soon">
-              📥 Import Archive (Bluesky / Mastodon / Twitter / Instagram)
-            </button>
             <button className="btn btn-block" disabled title="Coming soon" style={{ marginTop: 8 }}>
               📤 Export Bytescape Archive
             </button>
@@ -414,44 +398,90 @@ export default function AccountsScreen() {
         </div>
 
         <div className="accounts-import-section" style={{ marginTop: 24, border: '1px solid var(--danger)', padding: 16, borderRadius: 4 }}>
-          <h2 className="section-title" style={{ color: 'var(--danger)' }}>Danger Zone</h2>
+          <h2 className="section-title" style={{ color: 'var(--danger)' }}>Delete Account</h2>
           <p style={{ color: 'var(--text-muted)', fontSize: 13, marginBottom: 12 }}>
-            Delete your account and all associated data. This cannot be undone.
+            Deleting your account will remove your profile, posts, follows, media, linked accounts, and subscriptions.
           </p>
           {!showDeleteConfirm ? (
-            <button className="btn" style={{ background: 'var(--danger)', color: '#fff', border: 'none' }} onClick={() => setShowDeleteConfirm(true)}>
-              🗑️ Delete Account
-            </button>
-          ) : (
             <div>
-              <p style={{ color: 'var(--danger)', fontWeight: 'bold', marginBottom: 8 }}>
-                Are you sure? This will permanently delete your account, all posts, follows, and linked accounts.
-              </p>
+              <button className="btn" style={{ background: 'var(--danger)', color: '#fff', border: 'none', marginRight: 8 }} onClick={() => setShowDeleteConfirm(true)}>
+                🗑️ Delete Account
+              </button>
               <button
                 className="btn"
-                style={{ background: 'var(--danger)', color: '#fff', border: 'none', marginRight: 8 }}
-                disabled={deleting}
+                style={{ background: '#333', color: '#fff', border: 'none' }}
                 onClick={async () => {
                   setDeleting(true);
                   try {
-                    const res = await apiRaw('/api/account', { method: 'DELETE' });
-                    if (res.ok) {
-                      localStorage.clear();
-                      window.location.reload();
-                    } else {
-                      const text = await res.text();
-                      alert('Delete failed: ' + text);
-                    }
+                    await accountApi.restoreAccount();
+                    alert('Account restored successfully.');
                   } catch (e: any) {
-                    alert('Delete failed: ' + (e.message || 'Unknown error'));
+                    alert('Restore failed: ' + (e.message || 'Unknown error'));
                   } finally {
                     setDeleting(false);
                   }
                 }}
+                disabled={deleting}
               >
-                {deleting ? 'Deleting...' : 'Yes, permanently delete my account'}
+                {deleting ? 'Restoring...' : '↩️ Restore Account'}
               </button>
-              <button className="btn" onClick={() => setShowDeleteConfirm(false)}>Cancel</button>
+            </div>
+          ) : (
+            <div>
+              <p style={{ color: 'var(--danger)', fontWeight: 'bold', marginBottom: 8 }}>
+                Are you sure? This action is irreversible.
+              </p>
+              <ul style={{ color: 'var(--text-muted)', fontSize: 13, marginBottom: 12, paddingLeft: 20 }}>
+                <li>All posts and comments will be removed</li>
+                <li>All follows and followers will be lost</li>
+                <li>All media uploads will be deleted</li>
+                <li>All linked accounts will be unlinked</li>
+                <li>All subscriptions will be cancelled</li>
+              </ul>
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                <button
+                  className="btn"
+                  style={{ background: 'var(--danger)', color: '#fff', border: 'none' }}
+                  disabled={deleting}
+                  onClick={async () => {
+                    setDeleting(true);
+                    try {
+                      const result = await accountApi.deleteAccount(false);
+                      if (result.status === 'scheduled') {
+                        const delDate = result.deleted_at ? new Date(result.deleted_at).toLocaleDateString() : 'in 30 days';
+                        alert(`Your account is scheduled for deletion on ${delDate}. You can restore it before then.`);
+                        setShowDeleteConfirm(false);
+                      }
+                    } catch (e: any) {
+                      alert('Delete failed: ' + (e.message || 'Unknown error'));
+                    } finally {
+                      setDeleting(false);
+                    }
+                  }}
+                >
+                  {deleting ? 'Processing...' : '🗑️ Delete in 30 days'}
+                </button>
+                <button
+                  className="btn"
+                  style={{ background: 'var(--danger)', color: '#fff', border: 'none' }}
+                  disabled={deleting}
+                  onClick={async () => {
+                    setDeleting(true);
+                    try {
+                      await accountApi.deleteAccount(true);
+                      localStorage.clear();
+                      window.location.reload();
+                    } catch (e: any) {
+                      alert('Delete failed: ' + (e.message || 'Unknown error'));
+                    } finally {
+                      setDeleting(false);
+                    }
+                  }}
+                >
+                  {deleting ? 'Processing...' : '⚠️ Delete immediately'}
+                </button>
+                <button className="btn" onClick={() => setShowDeleteConfirm(false)} disabled={deleting}>Cancel</button>
+              </div>
             </div>
           )}
         </div>

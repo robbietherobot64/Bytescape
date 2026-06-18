@@ -89,12 +89,11 @@ impl ListingRow {
             conditions.push(format!("category = ${}", param_idx));
             param_idx += 1;
         }
-        if let Some(lt) = listing_type {
-            if lt != "all" {
+        if let Some(lt) = listing_type
+            && lt != "all" {
                 conditions.push(format!("listing_type = ${}", param_idx));
                 param_idx += 1;
             }
-        }
 
         let where_clause = conditions.join(" AND ");
         let query = format!(
@@ -106,11 +105,10 @@ impl ListingRow {
         if let Some(cat) = category {
             q = q.bind(cat);
         }
-        if let Some(lt) = listing_type {
-            if lt != "all" {
+        if let Some(lt) = listing_type
+            && lt != "all" {
                 q = q.bind(lt);
             }
-        }
         q = q.bind(limit).bind(offset);
         q.fetch_all(pool).await
     }

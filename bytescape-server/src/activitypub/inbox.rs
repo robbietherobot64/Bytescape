@@ -180,8 +180,7 @@ async fn handle_create(
     let object_id = obj.get("id").and_then(|v| v.as_str()).unwrap_or("");
     let published = obj.get("published")
         .and_then(|v| v.as_str())
-        .map(|s| chrono::DateTime::parse_from_rfc3339(s).ok())
-        .flatten()
+        .and_then(|s| chrono::DateTime::parse_from_rfc3339(s).ok())
         .map(|dt| dt.with_timezone(&chrono::Utc))
         .unwrap_or_else(chrono::Utc::now);
 

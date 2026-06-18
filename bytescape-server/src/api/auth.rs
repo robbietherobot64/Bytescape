@@ -1,20 +1,21 @@
 //! REST API — Authentication routes.
-//! POST /api/auth/signup   — Create account with email + password (client-side key)
-//! POST /api/auth/login    — Authenticate and receive JWT + refresh token
-//! POST /api/auth/google   — Sign in / sign up with Google OAuth
-//! POST /api/auth/refresh  — Refresh access token using refresh token
+//! POST /api/auth/signup      — Create account with email + password (pending state)
+//! POST /api/auth/verify-email — Verify email with 6-digit code
+//! POST /api/auth/login       — Authenticate and receive JWT + refresh token
+//! POST /api/auth/google      — Sign in / sign up with Google OAuth
+//! POST /api/auth/refresh     — Refresh access token using refresh token
 
-use axum::{Json, Router, extract::State, http::HeaderMap, routing::{post, delete}};
+use axum::{Json, Router, extract::State, routing::post};
 use serde::{Deserialize, Serialize};
 use crate::{AppState, auth, error::AppError};
 
 pub fn routes() -> Router<AppState> {
     Router::new()
         .route("/api/auth/signup", post(signup))
+        .route("/api/auth/verify-email", post(verify_email))
         .route("/api/auth/login", post(login))
         .route("/api/auth/google", post(google_auth))
         .route("/api/auth/refresh", post(refresh))
-        .route("/api/account", delete(delete_account))
 }
 
 #[derive(Deserialize)]
@@ -23,6 +24,8 @@ pub struct SignupRequest {
     pub email: String,
     pub password: String,
     pub public_key: String,
+    #[serde(default)]
+    pub captcha_token: String,
 }
 
 #[derive(Serialize)]
@@ -45,15 +48,62 @@ pub struct AuthTokenResponse {
 }
 
 #[derive(Deserialize)]
+pub struct VerifyEmailRequest {
+    pub email: String,
+    pub code: String,
+}
+
+#[derive(Deserialize)]
 pub struct RefreshRequest {
     pub refresh_token: String,
+}
+
+/// Validate a hCaptcha token by POSTing to hcaptcha.com/siteverify.
+async fn validate_captcha(secret: &str, token: &str) -> Result<(), AppError> {
+    if secret.is_empty() {
+        // CAPTCHA not configured — allow through (dev mode)
+        return Ok(());
+    }
+    let client = reqwest::Client::new();
+    let resp = client
+        .post("https://hcaptcha.com/siteverify")
+        .form(&[("secret", secret), ("response", token)])
+        .send()
+        .await
+        .map_err(|e| AppError::Internal(format!("CAPTCHA verification failed: {}", e)))?;
+
+    let body: serde_json::Value = resp
+        .json()
+        .await
+        .map_err(|e| AppError::Internal(format!("Failed to parse CAPTCHA response: {}", e)))?;
+
+    let success = body["success"].as_bool().unwrap_or(false);
+    if !success {
+        let err_codes = body["error-codes"].as_array().map(|a| {
+            a.iter()
+                .filter_map(|v| v.as_str())
+                .collect::<Vec<_>>()
+                .join(", ")
+        });
+        let detail = err_codes.unwrap_or_else(|| "invalid captcha".to_string());
+        return Err(AppError::BadRequest(format!("CAPTCHA verification failed: {}", detail)));
+    }
+
+    Ok(())
 }
 
 #[axum::debug_handler]
 async fn signup(
     State(state): State<AppState>,
     Json(req): Json<SignupRequest>,
-) -> Result<Json<SignupResponse>, AppError> {
+) -> Result<Json<serde_json::Value>, AppError> {
+    // Validate CAPTCHA
+    if !req.captcha_token.is_empty() {
+        validate_captcha(&state.config.hcaptcha_secret, &req.captcha_token).await?;
+    } else if !state.config.hcaptcha_secret.is_empty() {
+        return Err(AppError::BadRequest("CAPTCHA verification required".into()));
+    }
+
     if req.username.len() < 2 || req.username.len() > 32 {
         return Err(AppError::BadRequest("Username must be 2-32 characters".into()));
     }
@@ -65,10 +115,10 @@ async fn signup(
     }
 
     // Check if username or email already taken
-    if let Some(_) = crate::db::users::UserRow::find_by_username(&state.db, &req.username).await? {
+    if crate::db::users::UserRow::find_by_username(&state.db, &req.username).await?.is_some() {
         return Err(AppError::Conflict("Username already taken".into()));
     }
-    if let Some(_) = crate::db::users::UserRow::find_by_email(&state.db, &req.email).await? {
+    if crate::db::users::UserRow::find_by_email(&state.db, &req.email).await?.is_some() {
         return Err(AppError::Conflict("Email already registered".into()));
     }
 
@@ -94,18 +144,62 @@ async fn signup(
         &req.public_key,
     ).await?;
 
+    // Generate and send verification code
+    let code = auth::email_verification::generate_code(&state.db, &req.email).await?;
+    let email_sent = auth::email_verification::send_verification_email(
+        &state.config.smtp_host,
+        state.config.smtp_port,
+        &state.config.smtp_username,
+        &state.config.smtp_password,
+        &state.config.smtp_from_address,
+        &req.email,
+        &code,
+    )
+    .await?;
+
+    let mut response = serde_json::json!({
+        "status": "pending",
+        "message": "Check your email for the verification code"
+    });
+    if !email_sent {
+        response["code"] = code.into();
+        response["message"] = "SMTP not configured — your verification code is displayed below".into();
+    }
+
+    Ok(Json(response))
+}
+
+/// POST /api/auth/verify-email — Verify email with 6-digit code and activate user.
+async fn verify_email(
+    State(state): State<AppState>,
+    Json(req): Json<VerifyEmailRequest>,
+) -> Result<Json<SignupResponse>, AppError> {
+    // Verify the code
+    auth::email_verification::verify_code(&state.db, &req.email, &req.code).await?;
+
+    // Find the pending user by email
+    let user = crate::db::users::UserRow::find_by_email(&state.db, &req.email)
+        .await?
+        .ok_or_else(|| AppError::NotFound("User not found".into()))?;
+
+    // Activate the user
+    let activated = crate::db::users::UserRow::activate_user(&state.db, user.id)
+        .await?
+        .ok_or_else(|| AppError::BadRequest("User is not in pending state".into()))?;
+
+    let username = activated.username.clone();
     let manager = auth::RefreshTokenManager { db: state.db.clone() };
-    let access_token = auth::create_token(user.id, &req.username, &state.config.jwt_secret)?;
-    let (refresh_token, _family) = manager.create(user.id).await?;
+    let access_token = auth::create_token(activated.id, &username, &state.config.jwt_secret)?;
+    let (refresh_token, _family) = manager.create(activated.id).await?;
 
     Ok(Json(SignupResponse {
         access_token,
         refresh_token,
         expires_in: 900,
         token_type: "Bearer",
-        user_id: user.id.to_string(),
-        username: user.username,
-        actor_url: format!("https://{}/@{}", domain, req.username),
+        user_id: activated.id.to_string(),
+        username,
+        actor_url: format!("https://{}/@{}", state.config.domain, activated.username),
     }))
 }
 
@@ -146,6 +240,16 @@ async fn login(
             return Err(AppError::Auth("Invalid email or password".into()));
         }
     };
+
+    // Reject deleted accounts
+    if user.deleted_at.is_some() || user.status == "deleted" {
+        return Err(AppError::Auth("ACCOUNT_DELETED".into()));
+    }
+
+    // Reject pending accounts (email not verified)
+    if user.status == "pending" {
+        return Err(AppError::Auth("ACCOUNT_PENDING_VERIFICATION".into()));
+    }
 
     let valid = auth::verify_password(&req.password, &user.password_hash)?;
     tracing::error!("[AUTH DEBUG] Password verify result: {}", valid);
@@ -282,29 +386,4 @@ async fn refresh(
     }))
 }
 
-async fn delete_account(
-    State(state): State<AppState>,
-    headers: HeaderMap,
-) -> Result<Json<serde_json::Value>, AppError> {
-    let auth = headers
-        .get("Authorization")
-        .and_then(|v| v.to_str().ok())
-        .and_then(|v| v.strip_prefix("Bearer "))
-        .ok_or_else(|| AppError::Auth("Missing or invalid Authorization header".into()))?;
-    let claims = crate::auth::validate_token(auth, &state.config.jwt_secret)?;
-    let user_id = uuid::Uuid::parse_str(&claims.sub)
-        .map_err(|_| AppError::Auth("Invalid user ID in token".into()))?;
 
-    // All child tables have ON DELETE CASCADE, so this single delete cleans up everything
-    let result = sqlx::query("DELETE FROM users WHERE id = $1")
-        .bind(user_id)
-        .execute(&state.db)
-        .await
-        .map_err(|e| AppError::Internal(format!("Failed to delete account: {}", e)))?;
-
-    if result.rows_affected() == 0 {
-        return Err(AppError::NotFound("User not found".into()));
-    }
-
-    Ok(Json(serde_json::json!({ "ok": true, "message": "Account deleted" })))
-}

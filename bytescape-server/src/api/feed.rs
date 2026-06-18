@@ -41,6 +41,12 @@ pub struct FeedPost {
     pub end_time: Option<String>,
     pub location: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
+    pub display_name: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub action_text: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub group_name: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub reaction_counts: Option<std::collections::HashMap<String, u32>>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub user_reaction: Option<String>,
@@ -180,7 +186,7 @@ pub(crate) fn normalize_bluesky_post(item: &serde_json::Value) -> Option<FeedPos
 
     let uri = post["uri"].as_str();
     let cid = post["cid"].as_str().unwrap_or("");
-    let indexed_at = item["indexedAt"].as_str().unwrap_or("");
+    let _indexed_at = item["indexedAt"].as_str().unwrap_or("");
 
     // Detect content type
     let content_type = if text.len() > 500 {
@@ -271,6 +277,9 @@ pub(crate) fn normalize_bluesky_post(item: &serde_json::Value) -> Option<FeedPos
         reposted_by,
         boosted_by: None,
         quoted_post_uri,
+        display_name: None,
+        action_text: None,
+        group_name: None,
     })
 }
 
@@ -280,19 +289,18 @@ pub(crate) fn normalize_bluesky_post(item: &serde_json::Value) -> Option<FeedPos
 pub(crate) fn normalize_mastodon_post(raw: &serde_json::Value) -> Option<FeedPost> {
     // Skip reply statuses
     let in_reply_to = raw["in_reply_to_id"].as_str();
-    if in_reply_to.map_or(false, |s| !s.is_empty()) {
+    if in_reply_to.is_some_and(|s| !s.is_empty()) {
         return None;
     }
 
     // Handle boost/reblog: if status has a reblog field, use the reblog's content
     // but keep the top-level status's account as the booster
-    let (boosted_by, status) = if raw.get("reblog").map_or(true, |v| v.is_null()) {
-        (None, raw)
-    } else {
-        let reblog = raw.get("reblog").unwrap();
+    let (boosted_by, status) = if let Some(reblog) = raw.get("reblog").filter(|v| !v.is_null()) {
         let booster = raw["account"]["acct"].as_str()
             .map(|s| format!("@{}", s));
         (booster, reblog)
+    } else {
+        (None, raw)
     };
 
     let id = status["id"].as_str().or_else(|| status["uri"].as_str())?;
@@ -348,8 +356,8 @@ pub(crate) fn normalize_mastodon_post(raw: &serde_json::Value) -> Option<FeedPos
     }
 
     // Check for card (link preview)
-    if let Some(card) = status.get("card") {
-        if card["url"].as_str().is_some_and(|u| !u.is_empty()) {
+    if let Some(card) = status.get("card")
+        && card["url"].as_str().is_some_and(|u| !u.is_empty()) {
             embeds.push(EmbedInfo {
                 kind: "link".to_string(),
                 url: card["url"].as_str().unwrap_or("").to_string(),
@@ -358,7 +366,6 @@ pub(crate) fn normalize_mastodon_post(raw: &serde_json::Value) -> Option<FeedPos
                 thumbnail: card["image"].as_str().map(|s| s.to_string()),
             });
         }
-    }
 
     // Quote post (Mastodon 4.x+ / some instances)
     let quoted_post_uri = status.get("quote_id")
@@ -406,6 +413,9 @@ pub(crate) fn normalize_mastodon_post(raw: &serde_json::Value) -> Option<FeedPos
         reposted_by: None,
         boosted_by,
         quoted_post_uri,
+        display_name: None,
+        action_text: None,
+        group_name: None,
     })
 }
 
@@ -425,7 +435,7 @@ fn normalize_lemmy_post(item: &serde_json::Value) -> Option<FeedPost> {
 
     // Use URL-safe name for links, title for display
     let community_name = community["name"].as_str().unwrap_or("unknown");
-    let community_title = community["title"].as_str().unwrap_or(community_name);
+    let _community_title = community["title"].as_str().unwrap_or(community_name);
     let community_actor_id = community["actor_id"].as_str().unwrap_or("");
 
     let title = post["name"].as_str().unwrap_or("");
@@ -472,8 +482,8 @@ fn normalize_lemmy_post(item: &serde_json::Value) -> Option<FeedPost> {
 
     // Extract link embeds
     let mut embeds = Vec::new();
-    if let Some(embed_url) = post["url"].as_str() {
-        if !embed_url.is_empty() && embed_url != ap_id {
+    if let Some(embed_url) = post["url"].as_str()
+        && !embed_url.is_empty() && embed_url != ap_id {
             embeds.push(EmbedInfo {
                 kind: if embed_url.contains("youtube") || embed_url.contains("youtu.be") { "youtube".into() } else { "link".into() },
                 url: embed_url.to_string(),
@@ -482,10 +492,9 @@ fn normalize_lemmy_post(item: &serde_json::Value) -> Option<FeedPost> {
                 thumbnail: post["thumbnail_url"].as_str().map(|s| s.to_string()),
             });
         }
-    }
     // Also check embed_video_url for video posts
-    if let Some(video_url) = post["embed_video_url"].as_str() {
-        if !video_url.is_empty() {
+    if let Some(video_url) = post["embed_video_url"].as_str()
+        && !video_url.is_empty() {
             embeds.push(EmbedInfo {
                 kind: "video".into(),
                 url: video_url.to_string(),
@@ -494,7 +503,6 @@ fn normalize_lemmy_post(item: &serde_json::Value) -> Option<FeedPost> {
                 thumbnail: post["thumbnail_url"].as_str().map(|s| s.to_string()),
             });
         }
-    }
 
     Some(FeedPost {
         id,
@@ -524,6 +532,9 @@ fn normalize_lemmy_post(item: &serde_json::Value) -> Option<FeedPost> {
         reposted_by: None,
         boosted_by: None,
         quoted_post_uri: None,
+        display_name: None,
+        action_text: None,
+        group_name: None,
     })
 }
 
@@ -579,10 +590,7 @@ async fn enrich_with_reactions(
     };
 
     // Fetch current user's reactions
-    let user_reactions = match crate::db::reactions::ReactionRow::user_reactions_for_posts(db, &post_ids, user_id).await {
-        Ok(r) => r,
-        Err(_) => std::collections::HashMap::new(),
-    };
+    let user_reactions: std::collections::HashMap<String, String> = crate::db::reactions::ReactionRow::user_reactions_for_posts(db, &post_ids, user_id).await.unwrap_or_default();
 
     for post in posts.iter_mut() {
         if let Some(post_counts) = counts.get(&post.id) {
@@ -612,7 +620,7 @@ async fn aggregated_feed(
     // Get linked accounts
     let accounts = crate::db::accounts::LinkedAccountRow::find_by_user(&state.db, user_id)
         .await
-        .map_err(|e| AppError::Database(e))?;
+        .map_err(AppError::Database)?;
 
     let http = reqwest::Client::new();
     let mut all_posts: Vec<FeedPost> = Vec::new();
@@ -663,7 +671,7 @@ async fn bluesky_feed(
 
     let accounts = crate::db::accounts::LinkedAccountRow::find_by_provider(&state.db, user_id, "bluesky")
         .await
-        .map_err(|e| AppError::Database(e))?;
+        .map_err(AppError::Database)?;
 
     if accounts.is_empty() {
         return Err(AppError::NotFound("No Bluesky account linked. Connect one in Settings.".into()));
@@ -692,7 +700,7 @@ async fn mastodon_feed(
 
     let accounts = crate::db::accounts::LinkedAccountRow::find_by_provider(&state.db, user_id, "mastodon")
         .await
-        .map_err(|e| AppError::Database(e))?;
+        .map_err(AppError::Database)?;
 
     if accounts.is_empty() {
         return Err(AppError::NotFound("No Mastodon account linked. Connect one in Settings.".into()));
@@ -727,35 +735,31 @@ async fn hashtag_feed(
     let mut all_posts: Vec<FeedPost> = Vec::new();
 
     // Fetch from Bluesky public API
-    if query.provider.as_deref().map_or(true, |p| p == "bluesky") {
-        if let Ok(result) = oauth::bluesky::BlueskyPublicApi::search_posts(&query.tag, 20).await {
-            if let Some(feed) = result["posts"].as_array() {
+    if query.provider.as_deref().is_none_or(|p| p == "bluesky")
+        && let Ok(result) = oauth::bluesky::BlueskyPublicApi::search_posts(&query.tag, 20).await
+            && let Some(feed) = result["posts"].as_array() {
                 for item in feed {
                     if let Some(post) = normalize_bluesky_post(item) {
                         all_posts.push(post);
                     }
                 }
             }
-        }
-    }
 
     // Fetch from Mastodon public API (via mastodon.social)
-    if query.provider.as_deref().map_or(true, |p| p == "mastodon") {
+    if query.provider.as_deref().is_none_or(|p| p == "mastodon") {
         let mastodon_url = format!(
             "https://mastodon.social/api/v1/timelines/tag/{}?limit=20",
             query.tag
         );
-        if let Ok(resp) = http.get(&mastodon_url).header("Accept", "application/json").send().await {
-            if let Ok(statuses) = resp.json::<serde_json::Value>().await {
-                if let Some(arr) = statuses.as_array() {
+        if let Ok(resp) = http.get(&mastodon_url).header("Accept", "application/json").send().await
+            && let Ok(statuses) = resp.json::<serde_json::Value>().await
+                && let Some(arr) = statuses.as_array() {
                     for item in arr {
                         if let Some(post) = normalize_mastodon_post(item) {
                             all_posts.push(post);
                         }
                     }
                 }
-            }
-        }
     }
 
     all_posts.sort_by(|a, b| b.created_at.cmp(&a.created_at));
@@ -775,19 +779,18 @@ struct SearchQuery {
 
 /// GET /api/feed/search?q=X — Search across platforms
 async fn search_feed(Query(query): Query<SearchQuery>) -> Result<Json<FeedResponse>, AppError> {
-    let http = reqwest::Client::new();
+    let _http = reqwest::Client::new();
     let mut all_posts: Vec<FeedPost> = Vec::new();
 
     // Bluesky search
-    if let Ok(result) = oauth::bluesky::BlueskyPublicApi::search_posts(&query.q, 20).await {
-        if let Some(feed) = result["posts"].as_array() {
+    if let Ok(result) = oauth::bluesky::BlueskyPublicApi::search_posts(&query.q, 20).await
+        && let Some(feed) = result["posts"].as_array() {
             for item in feed {
                 if let Some(post) = normalize_bluesky_post(item) {
                     all_posts.push(post);
                 }
             }
         }
-    }
 
     all_posts.sort_by(|a, b| b.created_at.cmp(&a.created_at));
     all_posts.truncate(50);
@@ -833,19 +836,16 @@ async fn interest_feed(
 
     for (_interest_id, source) in &sources {
         // 1. Bluesky search (keyword query)
-        if let Some(search_term) = &source.bluesky_search {
-            if let Ok(result) = oauth::bluesky::BlueskyPublicApi::search_posts(search_term, 10).await {
-                if let Some(posts) = result["posts"].as_array() {
+        if let Some(search_term) = &source.bluesky_search
+            && let Ok(result) = oauth::bluesky::BlueskyPublicApi::search_posts(search_term, 10).await
+                && let Some(posts) = result["posts"].as_array() {
                     for item in posts {
-                        if let Some(post) = normalize_bluesky_post(item) {
-                            if seen_ids.insert(post.id.clone()) {
+                        if let Some(post) = normalize_bluesky_post(item)
+                            && seen_ids.insert(post.id.clone()) {
                                 all_posts.push(post);
                             }
-                        }
                     }
                 }
-            }
-        }
 
         // 2. Mastodon hashtags
         for hashtag in &source.mastodon_hashtags {
@@ -854,40 +854,34 @@ async fn interest_feed(
                 "https://mastodon.social/api/v1/timelines/tag/{}?limit=10",
                 tag
             );
-            if let Ok(resp) = http.get(&url).header("Accept", "application/json").send().await {
-                if let Ok(statuses) = resp.json::<serde_json::Value>().await {
-                    if let Some(arr) = statuses.as_array() {
+            if let Ok(resp) = http.get(&url).header("Accept", "application/json").send().await
+                && let Ok(statuses) = resp.json::<serde_json::Value>().await
+                    && let Some(arr) = statuses.as_array() {
                         for item in arr {
-                            if let Some(post) = normalize_mastodon_post(item) {
-                                if seen_ids.insert(post.id.clone()) {
+                            if let Some(post) = normalize_mastodon_post(item)
+                                && seen_ids.insert(post.id.clone()) {
                                     all_posts.push(post);
                                 }
-                            }
                         }
                     }
-                }
-            }
         }
 
         // 3. Bluesky curated feed generators
-        if let Some(feed_uri) = &source.bluesky_feed {
-            if let Ok(result) = oauth::bluesky::BlueskyPublicApi::get_feed(feed_uri, 10).await {
-                if let Some(feed_items) = result["feed"].as_array() {
+        if let Some(feed_uri) = &source.bluesky_feed
+            && let Ok(result) = oauth::bluesky::BlueskyPublicApi::get_feed(feed_uri, 10).await
+                && let Some(feed_items) = result["feed"].as_array() {
                     for item in feed_items {
-                        if let Some(post) = normalize_bluesky_post(item) {
-                            if seen_ids.insert(post.id.clone()) {
+                        if let Some(post) = normalize_bluesky_post(item)
+                            && seen_ids.insert(post.id.clone()) {
                                 all_posts.push(post);
                             }
-                        }
                     }
                 }
-            }
-        }
     }
 
     // 4. Fetch from linked accounts if authenticated
-    if let Ok(user_id) = extract_user_id(&headers, &state.config.jwt_secret) {
-        if let Ok(accounts) = crate::db::accounts::LinkedAccountRow::find_by_user(&state.db, user_id).await {
+    if let Ok(user_id) = extract_user_id(&headers, &state.config.jwt_secret)
+        && let Ok(accounts) = crate::db::accounts::LinkedAccountRow::find_by_user(&state.db, user_id).await {
             for acct in &accounts {
                 match acct.provider.as_str() {
                     "bluesky" => {
@@ -921,7 +915,6 @@ async fn interest_feed(
                 }
             }
         }
-    }
 
     all_posts.sort_by(|a, b| b.created_at.cmp(&a.created_at));
     all_posts.truncate(100);
@@ -968,8 +961,8 @@ async fn combined_feed(
     let mut seen_ids: std::collections::HashSet<String> = std::collections::HashSet::new();
 
     // 1. Linked-account timelines first (so follows are never squeezed out)
-    if let Ok(user_id) = extract_user_id(&headers, &state.config.jwt_secret) {
-        if let Ok(accounts) = crate::db::accounts::LinkedAccountRow::find_by_user(&state.db, user_id).await {
+    if let Ok(user_id) = extract_user_id(&headers, &state.config.jwt_secret)
+        && let Ok(accounts) = crate::db::accounts::LinkedAccountRow::find_by_user(&state.db, user_id).await {
             for acct in &accounts {
                 match acct.provider.as_str() {
                     "bluesky" => {
@@ -1003,55 +996,67 @@ async fn combined_feed(
                 }
             }
         }
-    }
 
-    // 2. Interest-based public content (fill remaining slots)
-    for (_interest_id, source) in &sources {
-        if let Some(search_term) = &source.bluesky_search {
-            if let Ok(result) = oauth::bluesky::BlueskyPublicApi::search_posts(search_term, 20).await {
-                if let Some(posts) = result["posts"].as_array() {
-                    for item in posts {
-                        if let Some(post) = normalize_bluesky_post(item) {
-                            if seen_ids.insert(post.id.clone()) {
-                                all_posts.push(post);
-                            }
-                        }
-                    }
+    // 2. Imported posts (Facebook, Instagram, etc.)
+    if let Ok(user_id) = extract_user_id(&headers, &state.config.jwt_secret)
+        && let Ok(imported) = sqlx::query_as::<_, crate::db::posts::PostRow>(
+            "SELECT * FROM posts WHERE user_id = $1 AND is_imported = true ORDER BY original_ts DESC LIMIT 50"
+        )
+        .bind(user_id)
+        .fetch_all(&state.db)
+        .await
+        {
+            for row in imported {
+                let author_info = AuthorInfo {
+                    handle: format!("@{}@bytescape.social", "user"),
+                    display_name: Some("User".to_string()),
+                    avatar: None,
+                };
+                let post = crate::api::profile::post_row_to_feed_post(&row, &author_info);
+                if seen_ids.insert(post.id.clone()) {
+                    all_posts.push(post);
                 }
             }
         }
+
+    // 3. Interest-based public content (fill remaining slots)
+    for (_interest_id, source) in &sources {
+        if let Some(search_term) = &source.bluesky_search
+            && let Ok(result) = oauth::bluesky::BlueskyPublicApi::search_posts(search_term, 20).await
+                && let Some(posts) = result["posts"].as_array() {
+                    for item in posts {
+                        if let Some(post) = normalize_bluesky_post(item)
+                            && seen_ids.insert(post.id.clone()) {
+                                all_posts.push(post);
+                            }
+                    }
+                }
 
         for hashtag in &source.mastodon_hashtags {
             let tag = hashtag.trim_start_matches('#');
             let url = format!("https://mastodon.social/api/v1/timelines/tag/{}?limit=20", tag);
-            if let Ok(resp) = http.get(&url).header("Accept", "application/json").send().await {
-                if let Ok(statuses) = resp.json::<serde_json::Value>().await {
-                    if let Some(arr) = statuses.as_array() {
+            if let Ok(resp) = http.get(&url).header("Accept", "application/json").send().await
+                && let Ok(statuses) = resp.json::<serde_json::Value>().await
+                    && let Some(arr) = statuses.as_array() {
                         for item in arr {
-                            if let Some(post) = normalize_mastodon_post(item) {
-                                if seen_ids.insert(post.id.clone()) {
+                            if let Some(post) = normalize_mastodon_post(item)
+                                && seen_ids.insert(post.id.clone()) {
                                     all_posts.push(post);
                                 }
-                            }
                         }
                     }
-                }
-            }
         }
 
-        if let Some(feed_uri) = &source.bluesky_feed {
-            if let Ok(result) = oauth::bluesky::BlueskyPublicApi::get_feed(feed_uri, 20).await {
-                if let Some(feed_items) = result["feed"].as_array() {
+        if let Some(feed_uri) = &source.bluesky_feed
+            && let Ok(result) = oauth::bluesky::BlueskyPublicApi::get_feed(feed_uri, 20).await
+                && let Some(feed_items) = result["feed"].as_array() {
                     for item in feed_items {
-                        if let Some(post) = normalize_bluesky_post(item) {
-                            if seen_ids.insert(post.id.clone()) {
+                        if let Some(post) = normalize_bluesky_post(item)
+                            && seen_ids.insert(post.id.clone()) {
                                 all_posts.push(post);
                             }
-                        }
                     }
                 }
-            }
-        }
     }
 
     all_posts.sort_by(|a, b| b.created_at.cmp(&a.created_at));
@@ -1072,29 +1077,26 @@ async fn discover_feed_inner(http: &reqwest::Client) -> Result<Json<FeedResponse
     let mut all_posts: Vec<FeedPost> = Vec::new();
 
     // Bluesky discover feed (what's hot)
-    if let Ok(result) = oauth::bluesky::BlueskyPublicApi::get_discover_feed(30).await {
-        if let Some(feed) = result["feed"].as_array() {
+    if let Ok(result) = oauth::bluesky::BlueskyPublicApi::get_discover_feed(30).await
+        && let Some(feed) = result["feed"].as_array() {
             for item in feed {
                 if let Some(post) = normalize_bluesky_post(item) {
                     all_posts.push(post);
                 }
             }
         }
-    }
 
     // Mastodon public timeline (from mastodon.social)
     let mastodon_url = "https://mastodon.social/api/v1/timelines/public?limit=20&local=false";
-    if let Ok(resp) = http.get(mastodon_url).header("Accept", "application/json").send().await {
-        if let Ok(statuses) = resp.json::<serde_json::Value>().await {
-            if let Some(arr) = statuses.as_array() {
+    if let Ok(resp) = http.get(mastodon_url).header("Accept", "application/json").send().await
+        && let Ok(statuses) = resp.json::<serde_json::Value>().await
+            && let Some(arr) = statuses.as_array() {
                 for item in arr {
                     if let Some(post) = normalize_mastodon_post(item) {
                         all_posts.push(post);
                     }
                 }
             }
-        }
-    }
 
     all_posts.sort_by(|a, b| b.created_at.cmp(&a.created_at));
     all_posts.truncate(50);
@@ -1116,8 +1118,8 @@ async fn fetch_bluesky_timeline(
 ) -> Result<Vec<FeedPost>, String> {
     let instance = acct.metadata["instance"].as_str().unwrap_or("https://bsky.social");
 
-    if let Some(dpop_hex) = &acct.dpop_private_key {
-        if !dpop_hex.is_empty() {
+    if let Some(dpop_hex) = &acct.dpop_private_key
+        && !dpop_hex.is_empty() {
             let dpop_bytes = hex::decode(dpop_hex).map_err(|e| format!("Invalid DPoP key: {}", e))?;
             let client = oauth::bluesky::BlueskyApiClient::new(
                 &acct.access_token,
@@ -1141,7 +1143,6 @@ async fn fetch_bluesky_timeline(
                 }
             }
         }
-    }
 
     let url = format!("{}/xrpc/app.bsky.feed.getTimeline?limit=100", instance);
     tracing::info!("Fetching Bluesky timeline from {} with Bearer auth", url);
@@ -1182,7 +1183,7 @@ async fn fetch_bluesky_timeline(
 }
 
 async fn fetch_mastodon_timeline(
-    http: &reqwest::Client,
+    _http: &reqwest::Client,
     acct: &crate::db::accounts::LinkedAccountRow,
 ) -> Result<Vec<FeedPost>, String> {
     let instance = acct.metadata["instance"].as_str().unwrap_or("mastodon.social");
@@ -1247,7 +1248,7 @@ async fn post_comments(
 ) -> Result<Json<Vec<CommentItem>>, AppError> {
     let user_id = extract_user_id(&headers, &state.config.jwt_secret)?;
     let accounts = crate::db::accounts::LinkedAccountRow::find_by_user(&state.db, user_id)
-        .await.map_err(|e| AppError::Database(e))?;
+        .await.map_err(AppError::Database)?;
 
     match query.source.as_str() {
         "bluesky" => {
@@ -1388,7 +1389,7 @@ async fn create_reply(
 ) -> Result<Json<serde_json::Value>, AppError> {
     let user_id = extract_user_id(&headers, &state.config.jwt_secret)?;
     let accounts = crate::db::accounts::LinkedAccountRow::find_by_user(&state.db, user_id)
-        .await.map_err(|e| AppError::Database(e))?;
+        .await.map_err(AppError::Database)?;
 
     match req.source.as_str() {
         "bluesky" => {
@@ -1486,7 +1487,7 @@ async fn post_reaction(
     let user_id = extract_user_id(&headers, &state.config.jwt_secret)?;
     tracing::info!("[REACTION] user_id={}", user_id);
     let accounts = crate::db::accounts::LinkedAccountRow::find_by_user(&state.db, user_id)
-        .await.map_err(|e| AppError::Database(e))?;
+        .await.map_err(AppError::Database)?;
     tracing::info!("[REACTION] linked accounts: {:?}", accounts.iter().map(|a| &a.provider).collect::<Vec<_>>());
 
     let is_negative = NEGATIVE_REACTIONS.contains(&req.reaction.as_str());
@@ -1561,12 +1562,12 @@ async fn post_reaction(
 /// Fire a platform *like/favourite/upvote*.  Log errors, don’t fail.
 async fn perform_platform_react(
     source: &str,
-    db: &crate::db::DbPool,
+    _db: &crate::db::DbPool,
     accounts: &[crate::db::accounts::LinkedAccountRow],
     post_id: &str,
     is_negative: bool,
     status_url: Option<&str>,
-    user_id: Uuid,
+    _user_id: Uuid,
     cid: Option<&str>,
 ) -> Option<String> {
     match source {
@@ -1656,8 +1657,8 @@ async fn perform_platform_unreact(
             if let Some(acct) = accounts.iter().find(|a| a.provider == "bluesky") {
                 let pds = acct.metadata["instance"].as_str().unwrap_or("https://bsky.social");
                 let did = acct.metadata["did"].as_str().unwrap_or(&acct.external_id);
-                if let Ok(Some(reaction)) = crate::db::reactions::ReactionRow::find_by_user_post_platform(db, user_id, post_id, "bluesky").await {
-                    if let Some(rkey) = reaction.metadata["bluesky_like_rkey"].as_str() {
+                if let Ok(Some(reaction)) = crate::db::reactions::ReactionRow::find_by_user_post_platform(db, user_id, post_id, "bluesky").await
+                    && let Some(rkey) = reaction.metadata["bluesky_like_rkey"].as_str() {
                         let http = reqwest::Client::new();
                         if let Err(e) = oauth::bluesky::delete_like(&http, pds, &acct.access_token, did, rkey).await {
                             tracing::warn!("Bluesky unlike FAILED: {} — {}", post_id, e);
@@ -1665,7 +1666,6 @@ async fn perform_platform_unreact(
                             tracing::info!("[REACTION] Bluesky unlike OK: {}", post_id);
                         }
                     }
-                }
             } else {
                 tracing::warn!("No Bluesky account linked for user");
             }

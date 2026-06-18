@@ -1,4 +1,5 @@
 //! bytescape.social — federated social server
+#![allow(clippy::too_many_arguments)]
 
 mod api;
 mod activitypub;
@@ -28,6 +29,7 @@ pub struct AppState {
 
 #[tokio::main]
 async fn main() {
+    let _ = dotenvy::dotenv();
     tracing_subscriber::fmt()
         .with_env_filter(EnvFilter::from_default_env())
         .init();
@@ -47,11 +49,36 @@ async fn main() {
         db: db.clone(),
     };
 
-    bootstrap_event_follows(&db, &config).await;
-    clear_seed_events(&db).await;
+    {
+        let db2 = db.clone();
+        let cfg = config.clone();
+        tokio::spawn(async move { bootstrap_event_follows(&db2, &cfg).await; });
+    }
+    {
+        let db3 = db.clone();
+        tokio::spawn(async move { clear_seed_events(&db3).await; });
+    }
 
     api::bluesky_chat::start_background_sync(state.clone());
     activitypub::delivery::start_delivery_worker(state.clone());
+
+    // Background task: process expired soft-deletions every hour
+    {
+        let db = db.clone();
+        tokio::spawn(async move {
+            loop {
+                tokio::time::sleep(std::time::Duration::from_secs(3600)).await;
+                match crate::db::users::UserRow::purge_expired(&db).await {
+                    Ok(count) => {
+                        if count > 0 {
+                            tracing::info!("Purged {} expired soft-deleted accounts", count);
+                        }
+                    }
+                    Err(e) => tracing::error!("Failed to purge expired deletions: {}", e),
+                }
+            }
+        });
+    }
 
     let mut app = Router::new()
         .nest("/_matrix", api::matrix::routes())
@@ -67,9 +94,19 @@ async fn main() {
         .layer(CorsLayer::permissive())
         .layer(TraceLayer::new_for_http());
 
-    let listener = tokio::net::TcpListener::bind("0.0.0.0:8080")
-        .await
+    let socket = tokio::net::TcpSocket::new_v4()
+        .expect("Failed to create socket");
+    socket.set_reuseaddr(true)
+        .expect("Failed to set SO_REUSEADDR");
+    #[cfg(target_os = "linux")]
+    let _ = socket.set_reuseport(true);
+    let addr: std::net::SocketAddr = "0.0.0.0:8080".parse()
+        .expect("invalid bind address");
+    socket.bind(addr)
         .expect("Failed to bind to port 8080");
+
+    let listener = socket.listen(1024)
+        .expect("Failed to listen on port 8080");
 
     tracing::info!("bytescape.social server starting on 0.0.0.0:8080");
     axum::serve(listener, app)

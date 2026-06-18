@@ -5,11 +5,23 @@ export default defineConfig({
   plugins: [react()],
   base: "/app/",
   build: {
-    // Don't add crossorigin to scripts - breaks basic auth credential forwarding
     modulePreload: false,
+    chunkSizeWarningLimit: 900,
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          vendor: ['react', 'react-dom'],
+          'matrix-wasm': ['matrix-js-sdk'],
+        },
+      },
+    },
   },
   server: {
     port: 1420,
     strictPort: true,
+    proxy: {
+      "/uploads": "http://localhost:8080",
+      "/api": "http://localhost:8080",
+    },
   },
 });

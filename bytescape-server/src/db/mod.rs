@@ -1,3 +1,4 @@
+#![allow(dead_code)]
 //! Database connection, migration runner, and entity modules.
 
 use sqlx::postgres::PgPoolOptions;
@@ -24,6 +25,7 @@ pub mod chat_profiles;
 pub mod rss;
 pub mod forums;
 pub mod exchange;
+pub mod cached_posts;
 
 /// A connection pool for Postgres.
 pub type DbPool = PgPool;
@@ -45,10 +47,13 @@ const MIGRATIONS_014: &str = include_str!("../../migrations/014_widget_layout.sq
 const MIGRATIONS_015: &str = include_str!("../../migrations/015_media_user_id.sql");
 const MIGRATIONS_016: &str = include_str!("../../migrations/016_chat_profiles.sql");
 const MIGRATIONS_017: &str = include_str!("../../migrations/017_refresh_tokens.sql");
+const MIGRATIONS_018: &str = include_str!("../../migrations/018_email_verifications.sql");
+const MIGRATIONS_019: &str = include_str!("../../migrations/019_soft_delete.sql");
 const MIGRATIONS_020: &str = include_str!("../../migrations/020_rss_subscriptions.sql");
 const MIGRATIONS_021: &str = include_str!("../../migrations/021_post_archive_fields.sql");
 const MIGRATIONS_022: &str = include_str!("../../migrations/022_forums.sql");
 const MIGRATIONS_023: &str = include_str!("../../migrations/023_exchange.sql");
+const MIGRATIONS_024: &str = include_str!("../../migrations/024_cached_posts.sql");
 
 /// Connect to Postgres and run migrations.
 pub async fn connect(database_url: &str) -> DbPool {
@@ -151,6 +156,16 @@ pub async fn run_migrations(pool: &DbPool) {
         .await
         .expect("Migration 017 failed");
 
+    sqlx::raw_sql(MIGRATIONS_018)
+        .execute(pool)
+        .await
+        .expect("Migration 018 failed");
+
+    sqlx::raw_sql(MIGRATIONS_019)
+        .execute(pool)
+        .await
+        .expect("Migration 019 failed");
+
     sqlx::raw_sql(MIGRATIONS_020)
         .execute(pool)
         .await
@@ -170,6 +185,11 @@ pub async fn run_migrations(pool: &DbPool) {
         .execute(pool)
         .await
         .expect("Migration 023 failed");
+
+    sqlx::raw_sql(MIGRATIONS_024)
+        .execute(pool)
+        .await
+        .expect("Migration 024 failed");
 
     tracing::info!("Migrations applied successfully");
 }

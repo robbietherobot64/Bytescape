@@ -22,6 +22,9 @@ pub fn routes() -> Router<AppState> {
         .route("/api/accounts/{id}", delete(unlink_account))
         .route("/api/accounts/stats", get(account_stats))
         .route("/api/friends", get(mutual_friends))
+        // Account deletion / restoration
+        .route("/api/account/delete", post(delete_account))
+        .route("/api/account/restore", post(restore_account))
 }
 
 fn extract_user_id(headers: &HeaderMap, secret: &str) -> Result<Uuid, AppError> {
@@ -54,7 +57,7 @@ async fn list_accounts(
 
     let rows = crate::db::accounts::LinkedAccountRow::find_by_user(&state.db, user_id)
         .await
-        .map_err(|e| AppError::Database(e))?;
+        .map_err(AppError::Database)?;
 
     let accounts: Vec<AccountView> = rows
         .into_iter()
@@ -82,7 +85,7 @@ async fn unlink_account(
     // Get account info before deleting so we know the provider
     let account = crate::db::accounts::LinkedAccountRow::find_by_id(&state.db, id)
         .await
-        .map_err(|e| AppError::Database(e))?
+        .map_err(AppError::Database)?
         .ok_or_else(|| AppError::NotFound("Account not found".into()))?;
 
     if account.user_id != user_id {
@@ -91,7 +94,7 @@ async fn unlink_account(
 
     let deleted = crate::db::accounts::LinkedAccountRow::delete(&state.db, id, user_id)
         .await
-        .map_err(|e| AppError::Database(e))?;
+        .map_err(AppError::Database)?;
 
     if deleted == 0 {
         return Err(AppError::NotFound("Account not found".into()));
@@ -152,9 +155,27 @@ async fn link_account_credentials(
     State(state): State<AppState>,
     headers: HeaderMap,
     Json(req): Json<LinkCredentialsReq>,
-) -> Result<(StatusCode, Json<LinkResponse>), AppError> {
-    let user_id = extract_user_id(&headers, &state.config.jwt_secret)?;
+) -> Result<(StatusCode, Json<serde_json::Value>), AppError> {
+    let auth_user_id = crate::api::oauth::extract_user_id_optional(&headers, &state.config.jwt_secret);
+    let is_login_flow = auth_user_id.is_none();
     let http = reqwest::Client::new();
+
+    // For login flow (no auth), create a temporary Bytescape user now.
+    // The real username will be set during the setup phase.
+    let mut login_user: Option<(Uuid, String)> = None;
+    if is_login_flow {
+        let temp_username = format!("user_{}", uuid::Uuid::new_v4().to_string().replace('-', "").get(..12).unwrap_or("temp"));
+        let temp_password = uuid::Uuid::new_v4().to_string();
+        let password_hash = crate::auth::hash_password(&temp_password)
+            .map_err(|e| AppError::Internal(format!("Password hash failed: {}", e)))?;
+        let empty_key = "0".repeat(64);
+        let user = crate::db::users::UserRow::create_active(
+            &state.db, &temp_username, "", &password_hash, &empty_key,
+        ).await?;
+        login_user = Some((user.id, temp_username));
+    }
+    let user_id = auth_user_id.or_else(|| login_user.as_ref().map(|(id, _)| *id))
+        .ok_or_else(|| AppError::Auth("Authentication required".into()))?;
 
     match req.provider.as_str() {
         "bluesky" => {
@@ -189,7 +210,7 @@ async fn link_account_credentials(
                 &serde_json::json!({"instance": pds_url, "did": did, "followers": followers, "following": following, "posts_count": posts_count}),
             )
             .await
-            .map_err(|e| AppError::Database(e))?;
+            .map_err(AppError::Database)?;
 
             let username = row.external_username.clone();
 
@@ -301,16 +322,23 @@ async fn link_account_credentials(
                 }
             }
 
-            Ok((
-                StatusCode::CREATED,
-                Json(LinkResponse {
-                    id: row.id.to_string(),
-                    provider: "bluesky".into(),
-                    external_username: username.clone(),
-                    display_name: display,
-                    external_id: row.external_id,
-                }),
-            ))
+            let mut resp = serde_json::json!({
+                "id": row.id.to_string(),
+                "provider": "bluesky",
+                "external_username": username.clone(),
+                "display_name": display,
+                "external_id": row.external_id,
+            });
+            if is_login_flow {
+                let (uid, _) = login_user.as_ref().ok_or_else(|| AppError::Auth("Login session missing".into()))?;
+                let access_token = crate::auth::create_token(*uid, &username, &state.config.jwt_secret)?;
+                let manager = crate::auth::RefreshTokenManager { db: state.db.clone() };
+                let (refresh_token, _) = manager.create(*uid).await?;
+                resp["access_token"] = serde_json::Value::String(access_token);
+                resp["refresh_token"] = serde_json::Value::String(refresh_token);
+                resp["is_new_user"] = serde_json::Value::Bool(true);
+            }
+            Ok((StatusCode::CREATED, Json(resp)))
         }
 
         "fediverse" | "auto" => {
@@ -320,7 +348,7 @@ async fn link_account_credentials(
                 .ok_or_else(|| AppError::BadRequest("Instance URL required".into()))?;
 
             let platform = oauth::nodeinfo::detect_platform(&http, instance).await
-                .map_err(|e| AppError::BadRequest(e))?;
+                .map_err(AppError::BadRequest)?;
 
             match platform {
                 oauth::nodeinfo::FediversePlatform::Mastodon |
@@ -356,7 +384,7 @@ async fn link_account_credentials(
                         &serde_json::json!({"instance": instance, "jwt": jwt, "user_id": user_id_num, "followers": 0, "following": 0, "posts_count": posts_count, "communities_count": communities_count}),
                     )
                     .await
-                    .map_err(|e| AppError::Database(e))?;
+                    .map_err(AppError::Database)?;
 
                     if let Ok(comm_list) = communities {
                         eprintln!("[lemmy_link] Importing {} communities as subscriptions for user {}", comm_list.len(), user_id);
@@ -373,16 +401,23 @@ async fn link_account_credentials(
                         eprintln!("[lemmy_link] get_communities returned error, no subscriptions created");
                     }
 
-                    Ok((
-                        StatusCode::CREATED,
-                        Json(LinkResponse {
-                            id: row.id.to_string(),
-                            provider: "lemmy".into(),
-                            external_username: lemmy_username.clone(),
-                            display_name: username,
-                            external_id: row.external_id,
-                        }),
-                    ))
+                    let mut resp = serde_json::json!({
+                        "id": row.id.to_string(),
+                        "provider": "lemmy",
+                        "external_username": lemmy_username.clone(),
+                        "display_name": username,
+                        "external_id": row.external_id,
+                    });
+                    if is_login_flow {
+                        let (uid, uname) = login_user.as_ref().ok_or_else(|| AppError::Auth("Login session missing".into()))?;
+                        let access_token = crate::auth::create_token(*uid, uname, &state.config.jwt_secret)?;
+                        let manager = crate::auth::RefreshTokenManager { db: state.db.clone() };
+                        let (refresh_token, _) = manager.create(*uid).await?;
+                        resp["access_token"] = serde_json::Value::String(access_token);
+                        resp["refresh_token"] = serde_json::Value::String(refresh_token);
+                        resp["is_new_user"] = serde_json::Value::Bool(true);
+                    }
+                    Ok((StatusCode::CREATED, Json(resp)))
                 }
                 _ => {
                     Err(AppError::BadRequest("Unsupported Fediverse platform. Try a different instance.".into()))
@@ -417,7 +452,7 @@ async fn link_account_credentials(
                 &serde_json::json!({"instance": instance, "external_id": external_id, "followers": followers, "following": following, "posts_count": posts_count}),
             )
             .await
-            .map_err(|e| AppError::Database(e))?;
+            .map_err(AppError::Database)?;
 
             // Populate follow subscriptions from linked Mastodon account
             let masto_client = oauth::mastodon::MastodonApiClient::new(&access_token, instance);
@@ -469,16 +504,23 @@ async fn link_account_credentials(
                 }
             }
 
-            Ok((
-                StatusCode::CREATED,
-                Json(LinkResponse {
-                    id: row.id.to_string(),
-                    provider: "mastodon".into(),
-                    external_username: row.external_username,
-                    display_name,
-                    external_id: row.external_id,
-                }),
-            ))
+            let mut resp = serde_json::json!({
+                "id": row.id.to_string(),
+                "provider": "mastodon",
+                "external_username": row.external_username,
+                "display_name": display_name,
+                "external_id": row.external_id,
+            });
+            if is_login_flow {
+                let (uid, uname) = login_user.as_ref().ok_or_else(|| AppError::Auth("Login session missing".into()))?;
+                let access_token = crate::auth::create_token(*uid, uname, &state.config.jwt_secret)?;
+                let manager = crate::auth::RefreshTokenManager { db: state.db.clone() };
+                let (refresh_token, _) = manager.create(*uid).await?;
+                resp["access_token"] = serde_json::Value::String(access_token);
+                resp["refresh_token"] = serde_json::Value::String(refresh_token);
+                resp["is_new_user"] = serde_json::Value::Bool(true);
+            }
+            Ok((StatusCode::CREATED, Json(resp)))
         }
 
         _ => Err(AppError::BadRequest(format!(
@@ -502,7 +544,7 @@ async fn account_stats(
     let user_id = extract_user_id(&headers, &state.config.jwt_secret)?;
     let accounts = crate::db::accounts::LinkedAccountRow::find_by_user(&state.db, user_id)
         .await
-        .map_err(|e| AppError::Database(e))?;
+        .map_err(AppError::Database)?;
 
     let mut total_following = 0u32;
     let mut total_followers = 0u32;
@@ -537,26 +579,45 @@ async fn mutual_friends(
     let user_id = extract_user_id(&headers, &state.config.jwt_secret)?;
     let accounts = crate::db::accounts::LinkedAccountRow::find_by_user(&state.db, user_id)
         .await
-        .map_err(|e| AppError::Database(e))?;
+        .map_err(AppError::Database)?;
 
     let mut all_mutual = Vec::new();
 
     for acct in &accounts {
-        if acct.provider != "bluesky" { continue; }
-        let pds = acct.metadata["instance"].as_str().unwrap_or("https://bsky.social");
-        let http = reqwest::Client::new();
+        if acct.provider == "bluesky" {
+            let pds = acct.metadata["instance"].as_str().unwrap_or("https://bsky.social");
+            let http = reqwest::Client::new();
 
-        let follows = oauth::bluesky::get_follows(&http, &acct.external_id, &acct.access_token, pds).await.unwrap_or_default();
-        let followers = oauth::bluesky::get_followers(&http, &acct.external_id, &acct.access_token, pds).await.unwrap_or_default();
+            let follows = oauth::bluesky::get_follows(&http, &acct.external_id, &acct.access_token, pds).await.unwrap_or_default();
+            let followers = oauth::bluesky::get_followers(&http, &acct.external_id, &acct.access_token, pds).await.unwrap_or_default();
 
-        let follows_set: std::collections::HashSet<String> = follows.iter().map(|(did, _, _)| did.clone()).collect();
-        for (did, handle, display, avatar) in &followers {
-            if follows_set.contains(did) {
-                all_mutual.push(MutualFriend {
-                    handle: handle.clone(),
-                    display_name: display.clone(),
-                    avatar: avatar.clone(),
-                });
+            let follows_set: std::collections::HashSet<String> = follows.iter().map(|(did, _, _)| did.clone()).collect();
+            for (did, handle, display, avatar) in &followers {
+                if follows_set.contains(did) {
+                    all_mutual.push(MutualFriend {
+                        handle: handle.clone(),
+                        display_name: display.clone(),
+                        avatar: avatar.clone(),
+                    });
+                }
+            }
+        } else if acct.provider == "mastodon" {
+            let instance = acct.metadata["instance"].as_str().unwrap_or("mastodon.social");
+            let client = oauth::mastodon::MastodonApiClient::new(&acct.access_token, instance);
+            let account_id = &acct.external_id;
+
+            let follows = client.get_follows(account_id, 80).await.unwrap_or_default();
+            let followers = client.get_followers(account_id, 80).await.unwrap_or_default();
+
+            let follows_set: std::collections::HashSet<String> = follows.iter().map(|(id, _, _, _)| id.clone()).collect();
+            for (id, handle, display, avatar) in &followers {
+                if follows_set.contains(id) {
+                    all_mutual.push(MutualFriend {
+                        handle: handle.clone(),
+                        display_name: display.clone(),
+                        avatar: avatar.clone(),
+                    });
+                }
             }
         }
     }
@@ -576,7 +637,7 @@ async fn refresh_follows(
     let user_id = extract_user_id(&headers, &state.config.jwt_secret)?;
     let accounts = crate::db::accounts::LinkedAccountRow::find_by_user(&state.db, user_id)
         .await
-        .map_err(|e| AppError::Database(e))?;
+        .map_err(AppError::Database)?;
 
     let http = reqwest::Client::new();
     let mut total = 0usize;
@@ -658,4 +719,78 @@ async fn refresh_follows(
 
     tracing::info!("Refresh-follows: upserted {} follows for user {}", total, user_id);
     Ok(Json(RefreshFollowsResponse { count: total }))
+}
+
+// ---------------------------------------------------------------------------
+// Account Deletion & Restoration
+// ---------------------------------------------------------------------------
+
+#[derive(Deserialize)]
+struct DeleteAccountReq {
+    #[serde(default)]
+    immediate: bool,
+}
+
+/// POST /api/account/delete — Soft-delete or immediately delete account.
+async fn delete_account(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Json(req): Json<DeleteAccountReq>,
+) -> Result<Json<serde_json::Value>, AppError> {
+    let user_id = extract_user_id(&headers, &state.config.jwt_secret)?;
+
+    if req.immediate {
+        // Immediate cascade delete (same as current FR-4 behavior)
+        let result = sqlx::query("DELETE FROM users WHERE id = $1")
+            .bind(user_id)
+            .execute(&state.db)
+            .await
+            .map_err(|e| AppError::Internal(format!("Failed to delete account: {}", e)))?;
+
+        if result.rows_affected() == 0 {
+            return Err(AppError::NotFound("User not found".into()));
+        }
+
+        Ok(Json(serde_json::json!({
+            "ok": true,
+            "message": "Account permanently deleted",
+            "immediate": true,
+        })))
+    } else {
+        // Soft-delete with 30-day grace period
+        let delete_at = chrono::Utc::now() + chrono::Duration::days(30);
+        let _updated = crate::db::users::UserRow::soft_delete(&state.db, user_id, delete_at)
+            .await?
+            .ok_or_else(|| AppError::NotFound("User not found".into()))?;
+
+        // Revoke all refresh tokens
+        let manager = auth::RefreshTokenManager { db: state.db.clone() };
+        let _ = manager.revoke_all_for_user(user_id).await;
+
+        Ok(Json(serde_json::json!({
+            "ok": true,
+            "message": "Account scheduled for deletion",
+            "scheduled": delete_at.to_rfc3339(),
+            "override_available": true,
+        })))
+    }
+}
+
+/// POST /api/account/restore — Restore a soft-deleted account within grace period.
+async fn restore_account(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+) -> Result<Json<serde_json::Value>, AppError> {
+    let user_id = extract_user_id(&headers, &state.config.jwt_secret)?;
+
+    let restored = crate::db::users::UserRow::restore(&state.db, user_id)
+        .await?
+        .ok_or_else(|| AppError::BadRequest("Account is not deleted or cannot be restored".into()))?;
+
+    Ok(Json(serde_json::json!({
+        "ok": true,
+        "message": "Account restored",
+        "user_id": restored.id.to_string(),
+        "username": restored.username,
+    })))
 }

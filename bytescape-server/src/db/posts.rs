@@ -100,11 +100,11 @@ impl PostRow {
             "SELECT p.* FROM posts p WHERE p.user_id = $1 AND p.visibility = 'public' "
         );
         let mut param_idx = 2;
-        if let Some(ct) = content_type {
+        if let Some(_ct) = content_type {
             sql.push_str(&format!(" AND p.content_type = ${} ", param_idx));
             param_idx += 1;
         }
-        if let Some(s) = source {
+        if let Some(_s) = source {
             sql.push_str(&format!(" AND p.source = ${} ", param_idx));
             param_idx += 1;
         }
@@ -134,7 +134,7 @@ impl PostRow {
             "SELECT * FROM posts WHERE user_id = $1 AND visibility = 'public' "
         );
         let mut param_idx = 2;
-        if let Some(s) = source_filter {
+        if let Some(_s) = source_filter {
             sql.push_str(&format!(" AND source = ${} ", param_idx));
             param_idx += 1;
         }
@@ -170,10 +170,8 @@ impl PostRow {
         let mut sql = String::from(
             "SELECT COUNT(*) FROM posts WHERE user_id = $1 AND visibility = 'public' "
         );
-        let mut param_idx = 2;
-        if let Some(s) = source_filter {
-            sql.push_str(&format!(" AND source = ${} ", param_idx));
-            param_idx += 1;
+        if let Some(_s) = source_filter {
+            sql.push_str(" AND source = $2 ");
         }
 
         let mut q = sqlx::query_scalar::<_, i64>(&sql).bind(user_id);

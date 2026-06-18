@@ -26,10 +26,17 @@ pub enum AppError {
     #[error("Database error: {0}")]
     Database(#[from] sqlx::Error),
 
+    #[error("OAuth error: {0}")]
+    OAuth(String),
+
     #[error("Internal error: {0}")]
     Internal(String),
+
+    #[error("Lock poisoned: {0}")]
+    LockPoisoned(String),
 }
 
+#[allow(dead_code)]
 pub type AppResult<T> = Result<T, AppError>;
 
 impl IntoResponse for AppError {
@@ -44,9 +51,23 @@ impl IntoResponse for AppError {
                 tracing::error!("Database error: {}", e);
                 (StatusCode::INTERNAL_SERVER_ERROR, "internal_error", "A database error occurred".to_string())
             }
+            AppError::OAuth(msg) => {
+                let (code, status) = if msg.contains("expired") || msg.contains("token") {
+                    ("oauth_token_expired", StatusCode::UNAUTHORIZED)
+                } else if msg.contains("instance") || msg.contains("Invalid") {
+                    ("invalid_oauth_request", StatusCode::BAD_REQUEST)
+                } else {
+                    ("oauth_upstream_error", StatusCode::BAD_GATEWAY)
+                };
+                (status, code, msg.clone())
+            }
             AppError::Internal(msg) => {
                 tracing::error!("Internal error: {}", msg);
                 (StatusCode::INTERNAL_SERVER_ERROR, "internal_error", msg.clone())
+            }
+            AppError::LockPoisoned(msg) => {
+                tracing::error!("Lock poisoned: {}", msg);
+                (StatusCode::INTERNAL_SERVER_ERROR, "lock_poisoned", msg.clone())
             }
         };
 

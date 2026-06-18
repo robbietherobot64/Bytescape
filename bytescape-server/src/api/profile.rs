@@ -58,6 +58,14 @@ struct WidgetTheme {
     shadow: Option<String>,
 }
 
+#[derive(Debug, Serialize, Deserialize, Clone)]
+struct CustomProfileField {
+    field_key: String,
+    label: Option<String>,
+    content: Option<String>,
+    visible: bool,
+}
+
 #[derive(Debug, Serialize)]
 struct ProfileResponse {
     id: String,
@@ -76,6 +84,7 @@ struct ProfileResponse {
     interests: Vec<String>,
     widget_layout: Vec<WidgetConfig>,
     widget_themes: Vec<WidgetTheme>,
+    custom_profile_fields: Vec<CustomProfileField>,
     created_at: String,
     posts_count: i64,
     followers_count: i32,
@@ -101,6 +110,7 @@ struct UpdateProfileRequest {
     interests: Option<Vec<String>>,
     widget_layout: Option<Vec<WidgetConfig>>,
     widget_themes: Option<Vec<WidgetTheme>>,
+    custom_profile_fields: Option<Vec<CustomProfileField>>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -166,10 +176,14 @@ fn extract_optional_user_id(headers: &HeaderMap, secret: &str) -> Option<Uuid> {
 }
 
 fn extract_content_text(content: &Value) -> String {
-    content
-        .as_str()
-        .map(|s| s.to_string())
-        .unwrap_or_else(|| content.to_string())
+    if let Some(s) = content.as_str() {
+        return s.to_string();
+    }
+    if let Some(obj) = content.as_object()
+        && let Some(text) = obj.get("text").and_then(|v| v.as_str()) {
+            return text.to_string();
+        }
+    content.to_string()
 }
 
 pub fn post_row_to_feed_post(row: &db::posts::PostRow, author_info: &AuthorInfo) -> FeedPost {
@@ -205,8 +219,35 @@ pub fn post_row_to_feed_post(row: &db::posts::PostRow, author_info: &AuthorInfo)
             })
             .unwrap_or_default()
     } else {
-        vec![]
+        row.content.get("media_urls")
+            .and_then(|v| v.as_array())
+            .map(|arr| {
+                arr.iter().filter_map(|u| {
+                    let url = u.as_str()?.to_string();
+                    Some(MediaAttachment {
+                        url,
+                        thumbnail_url: None,
+                        mime_type: None,
+                        width: None,
+                        height: None,
+                        alt_text: None,
+                    })
+                }).collect()
+            })
+            .unwrap_or_default()
     };
+
+    let group_name = row.content.get("group_name")
+        .and_then(|v| v.as_str())
+        .map(|s| s.to_string());
+
+    let display_name = row.content.get("display_name")
+        .and_then(|v| v.as_str())
+        .map(|s| s.to_string());
+
+    let action_text = row.content.get("action_text")
+        .and_then(|v| v.as_str())
+        .map(|s| s.to_string());
 
     FeedPost {
         id: row.id.to_string(),
@@ -219,12 +260,15 @@ pub fn post_row_to_feed_post(row: &db::posts::PostRow, author_info: &AuthorInfo)
         likes_count: row.likes_count as u32,
         shares_count: row.shares_count as u32,
         replies_count: row.replies_count as u32,
-        created_at: row.created_at.to_rfc3339(),
+        created_at: if row.is_imported { row.original_ts.to_rfc3339() } else { row.created_at.to_rfc3339() },
         url: row.source_url.clone(),
         thread_id: row.ap_object_id.clone(),
         start_time: row.start_time.map(|t| t.to_rfc3339()),
         end_time: row.end_time.map(|t| t.to_rfc3339()),
         location: row.location.clone(),
+        display_name,
+        action_text,
+        group_name,
         reaction_counts: None,
         user_reaction: None,
         cid: None,
@@ -273,6 +317,13 @@ async fn build_profile_response(
             vec![]
         });
 
+    let custom_profile_fields: Vec<CustomProfileField> =
+        serde_json::from_value(user.custom_profile_fields.clone())
+            .unwrap_or_else(|e| {
+                tracing::warn!("Failed to parse custom_profile_fields for {}: {}", user.username, e);
+                vec![]
+            });
+
     Ok(ProfileResponse {
         id: user.id.to_string(),
         username: user.username.clone(),
@@ -290,6 +341,7 @@ async fn build_profile_response(
         interests: user.interests.clone(),
         widget_layout,
         widget_themes,
+        custom_profile_fields,
         created_at: user.created_at.to_rfc3339(),
         posts_count,
         followers_count,
@@ -462,6 +514,9 @@ async fn update_profile(
     let widget_themes = body.widget_themes
         .as_ref()
         .map(|v| serde_json::to_value(v).unwrap_or(serde_json::Value::Array(vec![])));
+    let custom_profile_fields = body.custom_profile_fields
+        .as_ref()
+        .map(|v| serde_json::to_value(v).unwrap_or(serde_json::Value::Array(vec![])));
 
     let updated = db::users::UserRow::update_profile(
         &state.db,
@@ -481,6 +536,7 @@ async fn update_profile(
         body.interests.as_deref(),
         widget_layout.as_ref(),
         widget_themes.as_ref(),
+        custom_profile_fields.as_ref(),
     )
     .await?;
 
@@ -518,12 +574,12 @@ async fn public_feed(
     let date_from = query.date_from.as_deref().and_then(|d| {
         chrono::NaiveDate::parse_from_str(d, "%Y-%m-%d")
             .ok()
-            .map(|nd| nd.and_hms_opt(0, 0, 0).unwrap().and_utc())
+            .and_then(|nd| nd.and_hms_opt(0, 0, 0).map(|t| t.and_utc()))
     });
     let date_to = query.date_to.as_deref().and_then(|d| {
         chrono::NaiveDate::parse_from_str(d, "%Y-%m-%d")
             .ok()
-            .map(|nd| nd.and_hms_opt(23, 59, 59).unwrap().and_utc())
+            .and_then(|nd| nd.and_hms_opt(23, 59, 59).map(|t| t.and_utc()))
     });
     let source_filter = query.source.as_deref();
 
@@ -544,7 +600,7 @@ async fn public_feed(
     // 2. External posts from linked accounts
     let accounts = crate::db::accounts::LinkedAccountRow::find_by_user(&state.db, user.id)
         .await
-        .map_err(|e| AppError::Database(e))?;
+        .map_err(AppError::Database)?;
 
     let http = reqwest::Client::new();
 
@@ -555,25 +611,20 @@ async fn public_feed(
                 let mut bsky_posts: Vec<FeedPost> = Vec::new();
 
                 // Try DPoP auth first
-                if let Some(dpop_hex) = &acct.dpop_private_key {
-                    if !dpop_hex.is_empty() {
-                        if let Ok(dpop_bytes) = hex::decode(dpop_hex) {
-                            if let Ok(client) = crate::oauth::bluesky::BlueskyApiClient::new(
+                if let Some(dpop_hex) = &acct.dpop_private_key
+                    && !dpop_hex.is_empty()
+                        && let Ok(dpop_bytes) = hex::decode(dpop_hex)
+                            && let Ok(client) = crate::oauth::bluesky::BlueskyApiClient::new(
                                 &acct.access_token, &dpop_bytes, instance,
-                            ) {
-                                if let Ok(result) = client.get_author_feed(&acct.external_id, fetch_limit as u32).await {
-                                    if let Some(feed) = result["feed"].as_array() {
+                            )
+                                && let Ok(result) = client.get_author_feed(&acct.external_id, fetch_limit as u32).await
+                                    && let Some(feed) = result["feed"].as_array() {
                                         for item in feed {
                                             if let Some(post) = normalize_bluesky_post(item) {
                                                 bsky_posts.push(post);
                                             }
                                         }
                                     }
-                                }
-                            }
-                        }
-                    }
-                }
 
                 // Fallback to Bearer auth
                 if bsky_posts.is_empty() {
@@ -581,35 +632,69 @@ async fn public_feed(
                         "{}/xrpc/app.bsky.feed.getAuthorFeed?actor={}&limit={}",
                         instance, acct.external_id, fetch_limit
                     );
-                    if let Ok(resp) = http.get(&url).header("Authorization", format!("Bearer {}", acct.access_token)).send().await {
-                        if let Ok(text) = resp.text().await {
-                            if let Ok(result) = serde_json::from_str::<serde_json::Value>(&text) {
-                                if let Some(feed) = result["feed"].as_array() {
+                    if let Ok(resp) = http.get(&url).header("Authorization", format!("Bearer {}", acct.access_token)).send().await
+                        && let Ok(text) = resp.text().await
+                            && let Ok(result) = serde_json::from_str::<serde_json::Value>(&text)
+                                && let Some(feed) = result["feed"].as_array() {
                                     for item in feed {
                                         if let Some(post) = normalize_bluesky_post(item) {
                                             bsky_posts.push(post);
                                         }
                                     }
                                 }
-                            }
-                        }
-                    }
                 }
 
+                // Filter by source and date range
+                if source_filter.map(|s| s != "bluesky").unwrap_or(false) {
+                    bsky_posts.clear();
+                }
+                if date_from.is_some() || date_to.is_some() {
+                    bsky_posts.retain(|p| {
+                        let created = p.created_at.parse::<chrono::DateTime<chrono::Utc>>();
+                        match created {
+                            Ok(ts) => {
+                                let mut keep = true;
+                                if let Some(df) = date_from && ts < df { keep = false; }
+                                if let Some(dt) = date_to && ts > dt { keep = false; }
+                                keep
+                            }
+                            Err(_) => true,
+                        }
+                    });
+                }
                 all_posts.extend(bsky_posts);
             }
             "mastodon" => {
                 let instance = acct.metadata["instance"].as_str().unwrap_or("mastodon.social");
                 let client = crate::oauth::mastodon::MastodonApiClient::new(&acct.access_token, instance);
-                if let Ok(result) = client.get_account_statuses(&acct.external_id, fetch_limit as u32).await {
-                    if let Some(arr) = result.as_array() {
+                let mut mdn_posts: Vec<FeedPost> = Vec::new();
+                if let Ok(result) = client.get_account_statuses(&acct.external_id, fetch_limit as u32).await
+                    && let Some(arr) = result.as_array() {
                         for item in arr {
                             if let Some(post) = normalize_mastodon_post(item) {
-                                all_posts.push(post);
+                                mdn_posts.push(post);
                             }
                         }
                     }
+                // Filter by source and date range
+                if source_filter.map(|s| s != "mastodon").unwrap_or(false) {
+                    mdn_posts.clear();
                 }
+                if date_from.is_some() || date_to.is_some() {
+                    mdn_posts.retain(|p| {
+                        let created = p.created_at.parse::<chrono::DateTime<chrono::Utc>>();
+                        match created {
+                            Ok(ts) => {
+                                let mut keep = true;
+                                if let Some(df) = date_from && ts < df { keep = false; }
+                                if let Some(dt) = date_to && ts > dt { keep = false; }
+                                keep
+                            }
+                            Err(_) => true,
+                        }
+                    });
+                }
+                all_posts.extend(mdn_posts);
             }
             _ => {}
         }
@@ -801,7 +886,7 @@ async fn list_following(
     // 2. Linked external accounts (Bluesky, Mastodon)
     let accounts = crate::db::accounts::LinkedAccountRow::find_by_user(&state.db, user.id)
         .await
-        .map_err(|e| AppError::Database(e))?;
+        .map_err(AppError::Database)?;
 
     let http = reqwest::Client::new();
 
@@ -903,7 +988,7 @@ async fn list_friends(
     // 2. Bluesky mutuals (intersection of follows and followers)
     let accounts = crate::db::accounts::LinkedAccountRow::find_by_user(&state.db, user.id)
         .await
-        .map_err(|e| AppError::Database(e))?;
+        .map_err(AppError::Database)?;
 
     let http = reqwest::Client::new();
 
@@ -926,8 +1011,8 @@ async fn list_friends(
 
         let follows_set: HashSet<String> = bsky_follows.iter().map(|(did, _, _)| did.clone()).collect();
         for (did, handle, display, avatar) in &bsky_followers {
-            if follows_set.contains(did) {
-                if seen.insert(handle.clone()) {
+            if follows_set.contains(did)
+                && seen.insert(handle.clone()) {
                     result.push(FollowingView {
                         username: handle.clone(),
                         handle: did.clone(),
@@ -936,7 +1021,6 @@ async fn list_friends(
                         is_local: false,
                     });
                 }
-            }
         }
     }
 
@@ -1067,7 +1151,7 @@ async fn unfollow_user(
             .ok_or_else(|| AppError::NotFound("Viewer has no AP actor".into()))?;
         let viewer_actor_url = build_actor_url(&state.config.domain, &viewer_actor.username);
         db::followers::FollowerRow::remove(&state.db, &viewer_actor_url, target_user.id).await?;
-    } else if let Some(_) = follow {
+    } else if follow.is_some() {
         let viewer_actor = db::actors::ActorRow::find_by_user_id(&state.db, viewer_id)
             .await?
             .ok_or_else(|| AppError::NotFound("Viewer has no AP actor".into()))?;

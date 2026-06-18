@@ -66,7 +66,7 @@ async fn fetch_site_profile(http: &reqwest::Client, base: &str, jwt: &str) -> Re
 fn decode_jwt_sub(jwt: &str) -> Option<i64> {
     let payload = jwt.split('.').nth(1)?;
     let decoded = crate::oauth::base64_url_decode(payload).ok()?;
-    let json: serde_json::Value = serde_json::from_str(&std::str::from_utf8(&decoded).ok()?).ok()?;
+    let json: serde_json::Value = serde_json::from_str(std::str::from_utf8(&decoded).ok()?).ok()?;
     json["sub"].as_str()?.parse().ok()
 }
 

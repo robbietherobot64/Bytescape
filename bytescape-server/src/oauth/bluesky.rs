@@ -40,7 +40,7 @@ pub fn register_pending(user_id: uuid::Uuid) -> (String, SigningKey, String) {
         created_at: chrono::Utc::now(),
     };
 
-    let mut store = PENDING_AUTHS.lock().unwrap();
+    let mut store = PENDING_AUTHS.lock().expect("bluesky PENDING_AUTHS lock poisoned");
     // Clean expired entries (> 10 min)
     store.retain(|_, v| (chrono::Utc::now() - v.created_at).num_minutes() < 10);
     store.insert(state.clone(), pending);
@@ -50,7 +50,7 @@ pub fn register_pending(user_id: uuid::Uuid) -> (String, SigningKey, String) {
 
 /// Consume a pending auth by state.
 pub fn consume_pending(state: &str) -> Option<PendingAuth> {
-    let mut store = PENDING_AUTHS.lock().unwrap();
+    let mut store = PENDING_AUTHS.lock().expect("bluesky PENDING_AUTHS lock poisoned");
     store.remove(state)
 }
 
@@ -66,10 +66,10 @@ pub fn authorize_url(
     format!(
         "{}/oauth/authorize?client_id={}&redirect_uri={}&response_type=code&scope=atproto+transition:generic:basic&state={}&code_challenge={}&code_challenge_method=S256&login_hint=",
         BSKY_AUTH,
-        urlencoding(&client_id),
-        urlencoding(&redirect_uri),
-        urlencoding(&state),
-        urlencoding(&code_challenge),
+        urlencoding(client_id),
+        urlencoding(redirect_uri),
+        urlencoding(state),
+        urlencoding(code_challenge),
     )
 }
 
@@ -167,8 +167,7 @@ pub struct BlueskyTokenResponse {
 pub async fn resolve_chat_endpoint(http: &reqwest::Client, did: &str) -> Result<String, String> {
     let doc_url = if did.starts_with("did:plc:") {
         format!("https://plc.directory/{}", did)
-    } else if did.starts_with("did:web:") {
-        let domain = did.strip_prefix("did:web:").unwrap();
+    } else if let Some(domain) = did.strip_prefix("did:web:") {
         format!("https://{}/.well-known/did.json", domain)
     } else {
         return Err(format!("Unsupported DID method for chat resolution: {}", did));
@@ -915,11 +914,10 @@ pub async fn get_saved_feeds(http: &reqwest::Client, pds_url: &str, access_token
                 // V2 format: items array with type/value/id/pinned
                 if let Some(items) = pref["items"].as_array() {
                     for item in items {
-                        if item["type"].as_str() == Some("feed") {
-                            if let Some(val) = item["value"].as_str() {
+                        if item["type"].as_str() == Some("feed")
+                            && let Some(val) = item["value"].as_str() {
                                 feeds.push(val.to_string());
                             }
-                        }
                     }
                 }
                 // V1 format: pinned/saved string arrays

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, useMemo, type ChangeEvent } from 'react';
 import { createPortal } from 'react-dom';
 import type { ProfileData, Widget } from '../../../utils/api';
+import { profileApi } from '../../../utils/api';
 
 // ==== Types ====
 interface CustomProfileField {
@@ -33,6 +34,15 @@ const DEFAULT_FIELDS: CustomProfileField[] = [
   { field_key: 'occupation',        visible: false },
   { field_key: 'interests',         visible: true  },
   { field_key: 'stats',             visible: true  },
+];
+
+const RELATIONSHIP_OPTIONS = [
+  'Single',
+  'Married',
+  'Dating',
+  'Engaged',
+  "It's Complicated",
+  'Prefer not to say',
 ];
 
 const FIELD_LABELS: Record<string, string> = {
@@ -116,7 +126,6 @@ export default function WidgetProfileHeader({ widget, profile, editing, editForm
     const file = e.target.files?.[0];
     if (!file || !onEditFormChange) return;
     try {
-      const { profileApi } = await import('../../../utils/api');
       const data = await profileApi.uploadAvatar(file);
       onEditFormChange({ ...editForm, avatar_url: data.avatar_url });
     } catch {}
@@ -126,7 +135,6 @@ export default function WidgetProfileHeader({ widget, profile, editing, editForm
     const file = e.target.files?.[0];
     if (!file || !onEditFormChange) return;
     try {
-      const { profileApi } = await import('../../../utils/api');
       const data = await profileApi.uploadHeader(file);
       onEditFormChange({ ...editForm, header_url: data.header_url });
     } catch {}
@@ -287,10 +295,7 @@ export default function WidgetProfileHeader({ widget, profile, editing, editForm
       );
     }
 
-    // Standard built-in fields — rendered as chips
-    const content = getFieldContent(fkey);
-    if (!content) return null;
-
+    // Standard built-in fields — per-field edit/view handling
     const chipStyle: Record<string, string> = {
       display:'inline-block',
       padding:'3px 12px',
@@ -302,14 +307,6 @@ export default function WidgetProfileHeader({ widget, profile, editing, editForm
       margin:'2px 0',
     };
 
-    if (fkey === 'website') {
-      return (
-        <a className="profile-chip profile-chip-link" href={content} target="_blank" rel="noopener noreferrer" style={{ ...chipStyle, textDecoration:'none' }}>
-          🔗 {content.replace(/^https?:\/\//, '')}
-        </a>
-      );
-    }
-
     const emoji: Record<string, string> = {
       location: '📍',
       birthday: '🎂',
@@ -320,11 +317,191 @@ export default function WidgetProfileHeader({ widget, profile, editing, editForm
       interests: '⭐',
     };
 
-    return (
-      <span className="profile-chip" style={chipStyle}>
-        {emoji[fkey] || ''} {content}
-      </span>
-    );
+    const inputStyle: Record<string, string> = {
+      color:'#fff',
+      background:'rgba(0,0,0,0.4)',
+      width:'100%',
+    };
+
+    // --- location ---
+    if (fkey === 'location') {
+      const raw = editing && editForm ? ((editForm.location as string) || '') : (profile.location || '');
+      if (canEdit) {
+        return (
+          <input
+            className="profile-edit-input"
+            value={raw}
+            onChange={e => onEditFormChange?.({ ...editForm, location: e.target.value || null })}
+            placeholder="Location"
+            style={inputStyle}
+          />
+        );
+      }
+      if (!raw) return null;
+      return <span className="profile-chip" style={chipStyle}>{emoji.location} {raw}</span>;
+    }
+
+    // --- website ---
+    if (fkey === 'website') {
+      const raw = editing && editForm ? ((editForm.website as string) || '') : (profile.website || '');
+      if (canEdit) {
+        return (
+          <input
+            className="profile-edit-input"
+            value={raw}
+            onChange={e => onEditFormChange?.({ ...editForm, website: e.target.value || null })}
+            placeholder="Website"
+            style={inputStyle}
+          />
+        );
+      }
+      if (!raw) return null;
+      return (
+        <a className="profile-chip profile-chip-link" href={raw} target="_blank" rel="noopener noreferrer" style={{ ...chipStyle, textDecoration:'none' }}>
+          🔗 {raw.replace(/^https?:\/\//, '')}
+        </a>
+      );
+    }
+
+    // --- pronouns ---
+    if (fkey === 'pronouns') {
+      const raw = editing && editForm ? ((editForm.pronouns as string) || '') : (profile.pronouns || '');
+      if (canEdit) {
+        return (
+          <input
+            className="profile-edit-input"
+            value={raw}
+            onChange={e => onEditFormChange?.({ ...editForm, pronouns: e.target.value || null })}
+            placeholder="Pronouns"
+            style={inputStyle}
+          />
+        );
+      }
+      if (!raw) return null;
+      return <span className="profile-chip" style={chipStyle}>{emoji.pronouns} {raw}</span>;
+    }
+
+    // --- birthday ---
+    if (fkey === 'birthday') {
+      const rawBd = editing && editForm ? ((editForm.birthday as string) || '') : (profile.birthday || '');
+      if (canEdit) {
+        return (
+          <input
+            className="profile-edit-input"
+            type="date"
+            value={rawBd}
+            onChange={e => onEditFormChange?.({ ...editForm, birthday: e.target.value || null })}
+            style={inputStyle}
+          />
+        );
+      }
+      const formatted = rawBd ? fmtBirthday(rawBd) : null;
+      if (!formatted) return null;
+      return <span className="profile-chip" style={chipStyle}>{emoji.birthday} {formatted}</span>;
+    }
+
+    // --- age (always static, never editable) ---
+    if (fkey === 'age') {
+      const bd = editing && editForm ? ((editForm.birthday as string) || '') : (profile.birthday || '');
+      const a = ageFromBirthday(bd);
+      if (a === null) return null;
+      return <span className="profile-chip" style={chipStyle}>{emoji.age} {a} years old</span>;
+    }
+
+    // --- occupation ---
+    if (fkey === 'occupation') {
+      const raw = editing && editForm ? ((editForm.occupation as string) || '') : (profile.occupation || '');
+      if (canEdit) {
+        return (
+          <input
+            className="profile-edit-input"
+            value={raw}
+            onChange={e => onEditFormChange?.({ ...editForm, occupation: e.target.value || null })}
+            placeholder="Occupation"
+            style={inputStyle}
+          />
+        );
+      }
+      if (!raw) return null;
+      return <span className="profile-chip" style={chipStyle}>{emoji.occupation} {raw}</span>;
+    }
+
+    // --- relationship_status ---
+    if (fkey === 'relationship_status') {
+      const raw = editing && editForm ? ((editForm.relationship_status as string) || '') : (profile.relationship_status || '');
+      if (canEdit) {
+        return (
+          <select
+            className="profile-edit-input"
+            value={raw}
+            onChange={e => onEditFormChange?.({ ...editForm, relationship_status: e.target.value || null })}
+            style={inputStyle}
+          >
+            <option value="">-- Select --</option>
+            {RELATIONSHIP_OPTIONS.map(opt => (
+              <option key={opt} value={opt}>{opt}</option>
+            ))}
+          </select>
+        );
+      }
+      if (!raw) return null;
+      return <span className="profile-chip" style={chipStyle}>{emoji.relationship_status} {raw}</span>;
+    }
+
+    // --- interests ---
+    if (fkey === 'interests') {
+      const interestsArr: string[] = editing && editForm ? ((editForm.interests as string[]) || []) : (profile.interests || []);
+      if (canEdit) {
+        return (
+          <div>
+            <div style={{ display:'flex', flexWrap:'wrap', gap:'4px', marginBottom:'4px' }}>
+              {interestsArr.map((interest, idx) => (
+                <span key={idx} className="profile-interest-tag" style={{ display:'inline-flex', alignItems:'center', gap:'4px', padding:'2px 8px', borderRadius:'12px', background:'rgba(255,255,255,0.15)', fontSize:'12px', color:'#fff' }}>
+                  {interest}
+                  <button
+                    type="button"
+                    style={{ background:'none', border:'none', color:'#ff6b6b', cursor:'pointer', fontSize:'14px', padding:0, lineHeight:1 }}
+                    onClick={() => {
+                      const updated = interestsArr.filter((_, i) => i !== idx);
+                      onEditFormChange?.({ ...editForm, interests: updated });
+                    }}
+                  >
+                    ×
+                  </button>
+                </span>
+              ))}
+            </div>
+            <input
+              className="profile-edit-input"
+              placeholder="Type and press Enter to add"
+              style={inputStyle}
+              onKeyDown={e => {
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  const val = (e.target as HTMLInputElement).value.trim();
+                  if (val && !interestsArr.includes(val)) {
+                    onEditFormChange?.({ ...editForm, interests: [...interestsArr, val] });
+                  }
+                  (e.target as HTMLInputElement).value = '';
+                }
+              }}
+            />
+          </div>
+        );
+      }
+      if (interestsArr.length === 0) return null;
+      return (
+        <div style={{ display:'flex', flexWrap:'wrap', gap:'4px' }}>
+          {interestsArr.map((interest, idx) => (
+            <span key={idx} className="profile-chip" style={chipStyle}>
+              {emoji.interests} {interest}
+            </span>
+          ))}
+        </div>
+      );
+    }
+
+    return null;
   }
 
   // --- Event listener for config button ---

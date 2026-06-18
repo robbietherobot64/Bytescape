@@ -18,8 +18,9 @@ build/
 bytescape-server/target/
 bytescape-web/dist/
 tauri-browser/target/
-instagram-gostaticband-*/
+instagram-*/
 facebook-*/
+*.zip
 .agent/
 fix_summary.md
 

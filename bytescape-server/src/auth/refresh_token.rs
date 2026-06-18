@@ -122,7 +122,7 @@ impl RefreshTokenManager {
 
 fn generate_token() -> String {
     let bytes: [u8; 32] = rand::random();
-    base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(&bytes)
+    base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(bytes)
 }
 
 fn hash_token(token: &str) -> String {

@@ -1,7 +1,7 @@
 use axum::{
     extract::{Path, Query, State},
     http::{HeaderMap, StatusCode},
-    routing::{delete, get, post},
+    routing::{delete, get},
     Json, Router,
 };
 use serde::{Deserialize, Serialize};
@@ -236,6 +236,9 @@ async fn rss_feed(
             reposted_by: None,
             boosted_by: None,
             quoted_post_uri: None,
+            display_name: None,
+            action_text: None,
+            group_name: None,
         })
         .collect();
 

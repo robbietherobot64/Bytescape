@@ -141,7 +141,7 @@ export default function ProfileGrid({
   );
 }
 
-function renderWidget(
+export function renderWidget(
   widget: Widget,
   profile: ProfileData,
   editing: boolean,

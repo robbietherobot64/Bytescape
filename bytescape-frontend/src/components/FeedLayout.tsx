@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import CategorySidebar from './CategorySidebar';
 import FeedColumn, { loadSavedInterests } from './FeedColumn';
 import SocialPanel from './SocialPanel';
@@ -23,6 +23,12 @@ export default function FeedLayout({ onExpandChat }: Props) {
   const [expandedCats, setExpandedCats] = useState<Record<string, boolean>>({});
   const [viewMode, setViewMode] = useState<ViewMode>('feed');
   const [hasLinkedAccounts, setHasLinkedAccounts] = useState(false);
+
+  // Pagination state
+  const [cursor, setCursor] = useState<string | undefined>(undefined);
+  const [hasMore, setHasMore] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const sentinelRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -84,30 +90,54 @@ export default function FeedLayout({ onExpandChat }: Props) {
     }
     setLoading(true);
     setError('');
+    setCursor(undefined);
     try {
       const savedIds = loadSavedInterests();
       const result = await feedApi.combined(savedIds);
       if (result.items.length > 0) {
         setPosts(result.items);
         setFeedMode('combined');
+        setCursor(result.cursor || undefined);
+        setHasMore(result.has_more);
       } else {
         const discover = await feedApi.discover();
         setPosts(discover.items);
         setFeedMode('discover');
+        setCursor(discover.cursor || undefined);
+        setHasMore(discover.has_more);
       }
     } catch (e: any) {
       try {
         const discover = await feedApi.discover();
         setPosts(discover.items);
         setFeedMode('discover');
+        setCursor(discover.cursor || undefined);
+        setHasMore(discover.has_more);
       } catch (e2: any) {
         setError(e2.message || 'Failed to load feed');
         setPosts([]);
+        setHasMore(false);
       }
     } finally {
       setLoading(false);
     }
   }, [activeRssIds, loadRssFeed]);
+
+  const loadMore = useCallback(async () => {
+    if (loadingMore || !hasMore || !cursor) return;
+    setLoadingMore(true);
+    try {
+      const savedIds = loadSavedInterests();
+      const result = await feedApi.combined(savedIds, cursor);
+      setPosts(prev => [...prev, ...result.items]);
+      setCursor(result.cursor || undefined);
+      setHasMore(result.has_more);
+    } catch (e: any) {
+      console.warn('Failed to load more:', e);
+    } finally {
+      setLoadingMore(false);
+    }
+  }, [cursor, hasMore, loadingMore]);
 
   useEffect(() => {
     const handler = () => {
@@ -282,6 +312,8 @@ export default function FeedLayout({ onExpandChat }: Props) {
         feedMode={feedMode}
         viewMode={viewMode}
         hasLinkedAccounts={hasLinkedAccounts}
+        loadingMore={loadingMore}
+        sentinelRef={sentinelRef}
         onRetry={loadFeed}
         onInterestsSelected={handleInterestsSelected}
         onOpenInterests={() => setViewMode('interests')}

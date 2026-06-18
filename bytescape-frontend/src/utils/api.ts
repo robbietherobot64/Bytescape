@@ -1,22 +1,33 @@
 const API = window.location.hostname === 'localhost' ? 'http://localhost:8080' : '';
 
-async function refreshAccessToken(): Promise<string | null> {
-  const refresh = localStorage.getItem('bytescape_refresh_token');
-  if (!refresh) return null;
-  try {
-    const res = await fetch(`${API}/api/auth/refresh`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ refresh_token: refresh }),
-    });
-    if (!res.ok) return null;
-    const data = await res.json();
-    localStorage.setItem('bytescape_token', data.access_token);
-    localStorage.setItem('bytescape_refresh_token', data.refresh_token);
-    return data.access_token;
-  } catch {
-    return null;
-  }
+let refreshPromise: Promise<string | null> | null = null;
+
+export async function refreshAccessToken(): Promise<string | null> {
+  if (refreshPromise) return refreshPromise;
+  refreshPromise = (async () => {
+    try {
+      const refresh = localStorage.getItem('bytescape_refresh_token');
+      if (!refresh) return null;
+      const res = await fetch(`${API}/api/auth/refresh`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ refresh_token: refresh }),
+      });
+      if (!res.ok) {
+        clearToken();
+        window.location.href = '/app';
+        return null;
+      }
+      const data = await res.json();
+      setTokens(data.access_token, data.refresh_token);
+      return data.access_token;
+    } catch {
+      return null;
+    } finally {
+      refreshPromise = null;
+    }
+  })();
+  return refreshPromise;
 }
 
 export async function api<T>(path: string, opts?: RequestInit): Promise<T> {
@@ -49,7 +60,17 @@ export async function apiRaw(path: string, opts?: RequestInit): Promise<Response
   const h: Record<string, string> = {};
   const t = localStorage.getItem('bytescape_token');
   if (t) h['Authorization'] = `Bearer ${t}`;
-  return fetch(`${API}${path}`, { ...opts, headers: { ...h, ...(opts?.headers as Record<string, string> || {}) } });
+  let res = await fetch(`${API}${path}`, { ...opts, headers: { ...h, ...(opts?.headers as Record<string, string> || {}) } });
+
+  if (res.status === 401) {
+    const newToken = await refreshAccessToken();
+    if (newToken) {
+      h['Authorization'] = `Bearer ${newToken}`;
+      res = await fetch(`${API}${path}`, { ...opts, headers: { ...h, ...(opts?.headers as Record<string, string> || {}) } });
+    }
+  }
+
+  return res;
 }
 
 export function setTokens(access: string, refresh: string) {
@@ -120,6 +141,9 @@ export interface FeedPost {
   reposted_by?: string;
   boosted_by?: string;
   quoted_post_uri?: string;
+  group_name?: string;
+  display_name?: string;
+  action_text?: string;
 }
 
 export interface FeedResponse {
@@ -254,6 +278,7 @@ export interface UpdateProfileRequest {
   birthday?: string | null;
   occupation?: string | null;
   interests?: string[];
+  custom_profile_fields?: { field_key: string; label?: string; content?: string; visible: boolean }[];
 }
 
 export interface WallPost {
@@ -320,11 +345,11 @@ export const feedApi = {
   search: (q: string) => api<FeedResponse>(`/api/feed/search?q=${encodeURIComponent(q)}`),
   discover: () => api<FeedResponse>('/api/discover'),
   interests: (ids: string[]) => api<FeedResponse>(`/api/feed/interests?ids=${ids.map(encodeURIComponent).join(',')}`),
-  combined: (interestIds: string[]) =>
+  combined: (interestIds: string[], cursor?: string) =>
     api<FeedResponse>(
       interestIds.length > 0
-        ? `/api/feed/combined?ids=${interestIds.map(encodeURIComponent).join(',')}`
-        : '/api/feed/combined'
+        ? `/api/feed/combined?ids=${interestIds.map(encodeURIComponent).join(',')}${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`
+        : `/api/feed/combined${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ''}`
     ),
   reply: (postId: string, source: string, content: string, parentReplyId?: string) =>
     api<any>('/api/feed/comments', {
@@ -340,14 +365,48 @@ export const oauthApi = {
   mastodonAuthorize: (instance: string) =>
     api<{ url: string }>(`/api/auth/mastodon/authorize?instance=${encodeURIComponent(instance)}`),
   mastodonCheck: () => api<{ linked: boolean; accounts: LinkedAccount[] }>('/api/oauth/mastodon/check'),
+  blueskySignup: () => api<{ url: string }>('/api/auth/oauth-signup/bluesky', { method: 'POST' }),
+  mastodonSignup: (instance: string) =>
+    api<{ url: string }>('/api/auth/oauth-signup/mastodon', {
+      method: 'POST',
+      body: JSON.stringify({ instance }),
+    }),
+  completeSignup: (tempToken: string, username: string) =>
+    api<{ access_token: string; refresh_token: string }>('/api/auth/oauth-complete', {
+      method: 'POST',
+      body: JSON.stringify({ temp_token: tempToken, username }),
+    }),
 };
+
+// ── Error Display Helper ──
+const ERROR_MESSAGES: Record<string, string> = {
+  ACCOUNT_DELETED: 'This account has been deleted.',
+  ACCOUNT_PENDING: 'This account hasn\'t been verified yet.',
+  TOO_MANY_ATTEMPTS: 'Too many attempts. Please try again later.',
+  ACCOUNT_ALREADY_EXISTS: 'An account with this email already exists. Please log in.',
+  BLUESKY_TOKEN_EXPIRED: 'Your Bluesky session has expired. Please try again.',
+  INVALID_INSTANCE_URL: 'Not a valid Mastodon instance. Check the URL.',
+  INVALID_CREDENTIALS: 'Invalid email or password.',
+};
+
+export function apiErrorDisplay(error: unknown): string {
+  if (typeof error === 'string') {
+    const known = ERROR_MESSAGES[error];
+    if (known) return known;
+    return error;
+  }
+  if (error && typeof error === 'object' && 'message' in error) {
+    return (error as any).message || 'An error occurred';
+  }
+  return 'An error occurred';
+}
 
 // ── Account API ──
 export const accountApi = {
   list: () => api<LinkedAccount[]>('/api/accounts'),
   unlink: (id: string) => apiRaw(`/api/accounts/${id}`, { method: 'DELETE' }),
   linkWithCredentials: (req: { provider: string; identifier: string; password: string; instance?: string }) =>
-    api<{ id: string; provider: string; external_username: string; display_name: string; external_id: string }>(
+    api<{ id: string; provider: string; external_username: string; display_name: string; external_id: string; access_token?: string; refresh_token?: string; is_new_user?: boolean }>(
       '/api/accounts/link', { method: 'POST', body: JSON.stringify(req) }
     ),
   stats: () => api<AccountStats>('/api/accounts/stats'),
@@ -356,6 +415,13 @@ export const accountApi = {
     api<{ auth_url: string | null; platform: string; requires_credentials: boolean }>(
       '/api/auth/fediverse/authorize', { method: 'POST', body: JSON.stringify({ instance }) }
     ),
+  deleteAccount: (immediate: boolean) =>
+    api<{ status: string; deleted_at?: string }>('/api/account/delete', {
+      method: 'POST',
+      body: JSON.stringify({ immediate }),
+    }),
+  restoreAccount: () =>
+    api<{ status: string }>('/api/account/restore', { method: 'POST' }),
 };
 
 // ── Friends API ──
@@ -398,6 +464,37 @@ export const importApi = {
       throw new Error(msg);
     }
     return res.json() as Promise<{ imported: number; session_id: string; errors: string[] }>;
+  },
+  facebookUpload: async (file: File) => {
+    const fd = new FormData();
+    fd.append('file', file);
+    const res = await apiRaw('/api/import/facebook', { method: 'POST', body: fd });
+    if (!res.ok) {
+      const msg = await res.text();
+      throw new Error(msg);
+    }
+    return res.json() as Promise<{ imported: number; session_id: string; errors: string[] }>;
+  },
+  instagramUpload: async (file: File) => {
+    const fd = new FormData();
+    fd.append('file', file);
+    const res = await apiRaw('/api/import/instagram', { method: 'POST', body: fd });
+    if (!res.ok) {
+      const msg = await res.text();
+      throw new Error(msg);
+    }
+    return res.json() as Promise<{ imported: number; session_id: string; errors: string[] }>;
+  },
+  upload: async (file: File) => {
+    const fd = new FormData();
+    fd.append('file', file);
+    // Auto-detect source by trying unified endpoint first
+    const res = await apiRaw('/api/import', { method: 'POST', body: fd });
+    if (!res.ok) {
+      const msg = await res.text();
+      throw new Error(msg);
+    }
+    return res.json() as Promise<{ imported: number; session_id: string; errors: string[]; source?: string }>;
   },
 };
 

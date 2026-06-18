@@ -30,6 +30,7 @@ impl SourceConfig {
     }
 }
 
+#[allow(clippy::borrow_interior_mutable_const, clippy::declare_interior_mutable_const)]
 pub const INTEREST_SOURCES: once_cell::sync::Lazy<HashMap<&'static str, SourceConfig>> =
     once_cell::sync::Lazy::new(|| {
         let mut m = HashMap::new();
@@ -116,10 +117,12 @@ pub const INTEREST_SOURCES: once_cell::sync::Lazy<HashMap<&'static str, SourceCo
         m
     });
 
+#[allow(clippy::borrow_interior_mutable_const)]
 pub fn get_sources_for_interest(interest_id: &str) -> Option<SourceConfig> {
     INTEREST_SOURCES.get(interest_id).cloned()
 }
 
+#[allow(clippy::borrow_interior_mutable_const)]
 pub fn get_all_sources_for_interests(interest_ids: &[String]) -> Vec<(String, SourceConfig)> {
     interest_ids
         .iter()

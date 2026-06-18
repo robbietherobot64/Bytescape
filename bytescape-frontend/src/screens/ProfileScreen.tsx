@@ -7,6 +7,7 @@ import {
   type UpdateProfileRequest,
 } from '../utils/api';
 import ProfileGrid from '../components/profile/ProfileGrid';
+import MobileProfileRender from '../components/profile/MobileProfileRender';
 import ProfileToolbar from '../components/profile/ProfileToolbar';
 import WidgetThemeEditor from '../components/profile/WidgetThemeEditor';
 import type { WidgetType } from '../components/profile/widgetTypes';
@@ -30,6 +31,16 @@ const DEFAULT_THEMES: WidgetTheme[] = [
   { id: 'aero', name: 'Aero', background: 'rgba(255,255,255,0.15)', border_color: 'rgba(255,255,255,0.3)', text_color: '#333', border_radius: '8px', shadow: '0 4px 12px rgba(0,0,0,0.1)' },
 ];
 
+function useMobile() {
+  const [isMobile, setIsMobile] = useState(window.innerWidth <= 900);
+  useEffect(() => {
+    const onResize = () => setIsMobile(window.innerWidth <= 900);
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
+  return isMobile;
+}
+
 export default function ProfileScreen({ username, onViewProfile }: Props) {
   const [profile, setProfile] = useState<ProfileData | null>(null);
   const [loading, setLoading] = useState(true);
@@ -45,6 +56,7 @@ export default function ProfileScreen({ username, onViewProfile }: Props) {
   const [savedLayout, setSavedLayout] = useState<Widget[]>([]);
   const [savedThemes, setSavedThemes] = useState<WidgetTheme[]>(DEFAULT_THEMES);
   const [themeEditorWidgetId, setThemeEditorWidgetId] = useState<string | null>(null);
+  const isMobile = useMobile();
 
   const loadProfile = useCallback(async () => {
     setLoading(true);
@@ -72,6 +84,13 @@ export default function ProfileScreen({ username, onViewProfile }: Props) {
     setEditForm({});
   }, [username]);
 
+  useEffect(() => {
+    if (isMobile) {
+      setEditMode(false);
+      setPreviewMode(false);
+    }
+  }, [isMobile]);
+
   const handleEdit = () => {
     setEditMode(true);
     setPreviewMode(false);
@@ -88,6 +107,7 @@ export default function ProfileScreen({ username, onViewProfile }: Props) {
         birthday: profile.birthday,
         occupation: profile.occupation,
         interests: profile.interests,
+        custom_profile_fields: profile.custom_profile_fields,
       });
     }
   };
@@ -108,6 +128,7 @@ export default function ProfileScreen({ username, onViewProfile }: Props) {
         'display_name', 'bio', 'avatar_url', 'header_url',
         'location', 'website', 'pronouns', 'relationship_status',
         'birthday', 'occupation', 'interests',
+        'custom_profile_fields',
       ];
       let hasProfileChanges = false;
       for (const key of profileKeys) {
@@ -233,18 +254,20 @@ export default function ProfileScreen({ username, onViewProfile }: Props) {
         </button>
       )}
 
-      <ProfileToolbar
-        isOwn={isOwn}
-        editMode={editMode}
-        previewMode={previewMode}
-        saving={saving}
-        onEdit={handleEdit}
-        onPreview={handlePreview}
-        onSave={handleSave}
-        onCancel={handleCancel}
-        onAddWidget={handleAddWidget}
-        onResetLayout={handleResetLayout}
-      />
+      {!isMobile && (
+        <ProfileToolbar
+          isOwn={isOwn}
+          editMode={editMode}
+          previewMode={previewMode}
+          saving={saving}
+          onEdit={handleEdit}
+          onPreview={handlePreview}
+          onSave={handleSave}
+          onCancel={handleCancel}
+          onAddWidget={handleAddWidget}
+          onResetLayout={handleResetLayout}
+        />
+      )}
 
       {!isOwn && !editMode && (
         <div className="profile-actions" style={{ padding: '8px 16px' }}>
@@ -254,19 +277,33 @@ export default function ProfileScreen({ username, onViewProfile }: Props) {
         </div>
       )}
 
-      <ProfileGrid
-        widgets={layout}
-        themes={themes}
-        profile={profile}
-        editing={isEditing}
-        onViewProfile={onViewProfile}
-        onDeleteWidget={handleDeleteWidget}
-        onOpenThemeEditor={handleOpenThemeEditor}
-        onLayoutChange={handleLayoutChange}
-        onWidgetDataChange={handleWidgetDataChange}
-        editForm={editForm}
-        onEditFormChange={setEditForm}
-      />
+      {isMobile ? (
+        <MobileProfileRender
+          widgets={layout}
+          themes={themes}
+          profile={profile}
+          isOwn={isOwn}
+          isFollowing={profile.is_following}
+          onViewProfile={onViewProfile}
+          onWidgetDataChange={handleWidgetDataChange}
+          editForm={editForm}
+          onEditFormChange={setEditForm}
+        />
+      ) : (
+        <ProfileGrid
+          widgets={layout}
+          themes={themes}
+          profile={profile}
+          editing={isEditing}
+          onViewProfile={onViewProfile}
+          onDeleteWidget={handleDeleteWidget}
+          onOpenThemeEditor={handleOpenThemeEditor}
+          onLayoutChange={handleLayoutChange}
+          onWidgetDataChange={handleWidgetDataChange}
+          editForm={editForm}
+          onEditFormChange={setEditForm}
+        />
+      )}
 
       {themeEditorWidgetId && (
         <WidgetThemeEditor

@@ -39,7 +39,8 @@ async fn authorize(
     let user_id = extract_user_id(&headers, &state.config.jwt_secret)?;
     let redirect_uri = "http://127.0.0.1:8080/api/google/callback";
     let scopes = "https://www.googleapis.com/auth/photoslibrary.readonly https://www.googleapis.com/auth/calendar.readonly https://www.googleapis.com/auth/youtube.readonly";
-    let mut auth_url = Url::parse("https://accounts.google.com/o/oauth2/v2/auth").unwrap();
+    let mut auth_url = Url::parse("https://accounts.google.com/o/oauth2/v2/auth")
+        .map_err(|e| AppError::Internal(format!("Failed to parse Google auth URL: {e}")))?;
     auth_url.query_pairs_mut()
         .append_pair("client_id", &state.config.google_client_id)
         .append_pair("redirect_uri", redirect_uri)

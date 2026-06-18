@@ -16,7 +16,7 @@ pub async fn detect_platform(http: &reqwest::Client, instance: &str) -> Result<F
 
     let wk_url = format!("{}/.well-known/nodeinfo", base);
     let resp = http.get(&wk_url).send().await
-        .map_err(|e| format!("Could not reach {} for platform detection. Check the URL and try again.", instance))?;
+        .map_err(|_e| format!("Could not reach {} for platform detection. Check the URL and try again.", instance))?;
     let status = resp.status();
     if !status.is_success() {
         return Err(format!("Instance {} does not expose platform info (nodeinfo). Please specify the platform type manually.", instance));

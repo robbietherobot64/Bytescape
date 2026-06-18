@@ -28,12 +28,15 @@ pub struct UserRow {
     pub interests: Vec<String>,
     pub widget_layout: serde_json::Value,
     pub widget_themes: serde_json::Value,
+    pub custom_profile_fields: serde_json::Value,
     pub created_at: chrono::DateTime<chrono::Utc>,
     pub updated_at: chrono::DateTime<chrono::Utc>,
+    pub status: String,
+    pub deleted_at: Option<chrono::DateTime<chrono::Utc>>,
 }
 
 impl UserRow {
-    /// Create a new user.
+    /// Create a new user (status = 'pending' if email verification required).
     pub async fn create(
         pool: &PgPool,
         username: &str,
@@ -43,8 +46,8 @@ impl UserRow {
     ) -> Result<Self, sqlx::Error> {
         sqlx::query_as(
             r#"
-            INSERT INTO users (username, display_name, email, password_hash, public_key)
-            VALUES ($1, $2, $3, $4, $5)
+            INSERT INTO users (username, display_name, email, password_hash, public_key, status)
+            VALUES ($1, $2, $3, $4, $5, $6)
             RETURNING *
             "#,
         )
@@ -53,7 +56,47 @@ impl UserRow {
         .bind(email)
         .bind(password_hash)
         .bind(public_key)
+        .bind("pending")
         .fetch_one(pool)
+        .await
+    }
+
+    /// Create a new user in active state (for OAuth signup or when email verification is skipped).
+    pub async fn create_active(
+        pool: &PgPool,
+        username: &str,
+        email: &str,
+        password_hash: &str,
+        public_key: &str,
+    ) -> Result<Self, sqlx::Error> {
+        sqlx::query_as(
+            r#"
+            INSERT INTO users (username, display_name, email, password_hash, public_key, status)
+            VALUES ($1, $2, $3, $4, $5, $6)
+            RETURNING *
+            "#,
+        )
+        .bind(username)
+        .bind(username)
+        .bind(email)
+        .bind(password_hash)
+        .bind(public_key)
+        .bind("active")
+        .fetch_one(pool)
+        .await
+    }
+
+    /// Activate a pending user (email verified).
+    pub async fn activate_user(pool: &PgPool, user_id: Uuid) -> Result<Option<Self>, sqlx::Error> {
+        sqlx::query_as(
+            r#"
+            UPDATE users SET status = 'active', updated_at = NOW()
+            WHERE id = $1 AND status = 'pending'
+            RETURNING *
+            "#,
+        )
+        .bind(user_id)
+        .fetch_optional(pool)
         .await
     }
 
@@ -100,24 +143,29 @@ impl UserRow {
         interests: Option<&[String]>,
         widget_layout: Option<&serde_json::Value>,
         widget_themes: Option<&serde_json::Value>,
+        custom_profile_fields: Option<&serde_json::Value>,
     ) -> Result<Self, sqlx::Error> {
         sqlx::query_as(
             r#"
             UPDATE users
-            SET display_name = $1, bio = $2, theme = $3, custom_css = $4,
-                avatar_url = COALESCE($6, avatar_url),
-                header_url = COALESCE($7, header_url),
-                location = $8,
-                website = $9,
-                pronouns = $10,
-                relationship_status = $11,
-                birthday = $12,
-                occupation = $13,
-                interests = COALESCE($14, interests),
-                widget_layout = COALESCE($15, widget_layout),
-                widget_themes = COALESCE($16, widget_themes),
+            SET display_name = COALESCE($1, display_name),
+                bio = COALESCE($2, bio),
+                theme = COALESCE($3, theme),
+                custom_css = COALESCE($4, custom_css),
+                avatar_url = COALESCE($5, avatar_url),
+                header_url = COALESCE($6, header_url),
+                location = COALESCE($7, location),
+                website = COALESCE($8, website),
+                pronouns = COALESCE($9, pronouns),
+                relationship_status = COALESCE($10, relationship_status),
+                birthday = COALESCE($11, birthday),
+                occupation = COALESCE($12, occupation),
+                interests = COALESCE($13, interests),
+                widget_layout = COALESCE($14, widget_layout),
+                widget_themes = COALESCE($15, widget_themes),
+                custom_profile_fields = COALESCE($16, custom_profile_fields),
                 updated_at = NOW()
-            WHERE id = $5
+            WHERE id = $17
             RETURNING *
             "#,
         )
@@ -125,7 +173,6 @@ impl UserRow {
         .bind(bio)
         .bind(theme)
         .bind(custom_css)
-        .bind(id)
         .bind(avatar_url)
         .bind(header_url)
         .bind(location)
@@ -137,6 +184,8 @@ impl UserRow {
         .bind(interests)
         .bind(widget_layout)
         .bind(widget_themes)
+        .bind(custom_profile_fields)
+        .bind(id)
         .fetch_one(pool)
         .await
     }
@@ -195,6 +244,43 @@ impl UserRow {
             .execute(pool)
             .await?;
         Ok(())
+    }
+
+    /// Soft-delete a user (sets deleted_at and marks status as 'deleted').
+    pub async fn soft_delete(pool: &PgPool, user_id: Uuid, delete_at: chrono::DateTime<chrono::Utc>) -> Result<Option<Self>, sqlx::Error> {
+        sqlx::query_as(
+            r#"
+            UPDATE users SET deleted_at = $2, status = 'deleted', updated_at = NOW()
+            WHERE id = $1 AND deleted_at IS NULL
+            RETURNING *
+            "#,
+        )
+        .bind(user_id)
+        .bind(delete_at)
+        .fetch_optional(pool)
+        .await
+    }
+
+    /// Restore a soft-deleted user (clears deleted_at and sets status to 'active').
+    pub async fn restore(pool: &PgPool, user_id: Uuid) -> Result<Option<Self>, sqlx::Error> {
+        sqlx::query_as(
+            r#"
+            UPDATE users SET deleted_at = NULL, status = 'active', updated_at = NOW()
+            WHERE id = $1 AND deleted_at IS NOT NULL
+            RETURNING *
+            "#,
+        )
+        .bind(user_id)
+        .fetch_optional(pool)
+        .await
+    }
+
+    /// Cascade-delete all users whose grace period has expired (deleted_at < NOW()).
+    pub async fn purge_expired(pool: &PgPool) -> Result<u64, sqlx::Error> {
+        let result = sqlx::query("DELETE FROM users WHERE deleted_at IS NOT NULL AND deleted_at < NOW()")
+            .execute(pool)
+            .await?;
+        Ok(result.rows_affected())
     }
 
     /// Count total users.

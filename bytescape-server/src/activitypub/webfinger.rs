@@ -52,11 +52,10 @@ pub async fn webfinger_handler(
     Query(params): Query<WebFingerQuery>,
 ) -> Result<Json<serde_json::Value>, crate::error::AppError> {
     let resource = &params.resource;
-    if let Some(acct) = resource.strip_prefix("acct:") {
-        if let Some(username) = acct.split('@').next() {
+    if let Some(acct) = resource.strip_prefix("acct:")
+        && let Some(username) = acct.split('@').next() {
             let wf = generate_webfinger(username);
-            return Ok(Json(serde_json::to_value(&wf).unwrap()));
+            return Ok(Json(serde_json::to_value(&wf).map_err(crate::error::AppError::from)?));
         }
-    }
     Err(crate::error::AppError::BadRequest("Invalid resource".to_string()))
 }

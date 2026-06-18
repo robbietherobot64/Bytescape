@@ -166,7 +166,7 @@ fn event_to_response(
     user_reaction: Option<String>,
     replies_count: u32,
 ) -> EventResponse {
-    let location = e.location.as_ref().map(|l| extract_location(l));
+    let location = e.location.as_ref().map(extract_location);
     let total_likes: u32 = reaction_counts.values().sum::<i64>() as u32;
     let counts_map: Option<HashMap<String, u32>> = if reaction_counts.is_empty() {
         None
@@ -368,7 +368,7 @@ async fn discover_events(
         .and_then(|claims| Uuid::parse_str(&claims.sub).ok());
 
     let should_fetch = {
-        let last = LAST_AP_FETCH.lock().unwrap();
+        let last = LAST_AP_FETCH.lock().map_err(|e| AppError::LockPoisoned(e.to_string()))?;
         last.map(|t| t.elapsed().unwrap_or_default() > Duration::from_secs(300))
             .unwrap_or(true)
     };
@@ -428,7 +428,7 @@ async fn discover_events(
             }
         }
 
-        *LAST_AP_FETCH.lock().unwrap() = Some(SystemTime::now());
+        *LAST_AP_FETCH.lock().map_err(|e| AppError::LockPoisoned(e.to_string()))? = Some(SystemTime::now());
     }
 
     let events = db::events::EventRow::feed(&state.db, "all", limit, offset, None, None, None, None).await?;
@@ -556,8 +556,8 @@ async fn add_reaction(
 
     db::reactions::ReactionRow::upsert(&state.db, &event_id, user_id, emoji).await?;
 
-    let counts = db::reactions::ReactionRow::counts_for_posts(&state.db, &[event_id.clone()]).await.unwrap_or_default();
-    let user_reaction = db::reactions::ReactionRow::user_reactions_for_posts(&state.db, &[event_id.clone()], user_id).await.unwrap_or_default();
+    let counts = db::reactions::ReactionRow::counts_for_posts(&state.db, std::slice::from_ref(&event_id)).await.unwrap_or_default();
+    let user_reaction = db::reactions::ReactionRow::user_reactions_for_posts(&state.db, std::slice::from_ref(&event_id), user_id).await.unwrap_or_default();
 
     Ok(Json(serde_json::json!({
         "reaction_counts": counts.get(&event_id).cloned(),
@@ -576,8 +576,8 @@ async fn remove_reaction(
 
     db::reactions::ReactionRow::delete(&state.db, &event_id, user_id).await?;
 
-    let counts = db::reactions::ReactionRow::counts_for_posts(&state.db, &[event_id.clone()]).await.unwrap_or_default();
-    let user_reaction = db::reactions::ReactionRow::user_reactions_for_posts(&state.db, &[event_id.clone()], user_id).await.unwrap_or_default();
+    let counts = db::reactions::ReactionRow::counts_for_posts(&state.db, std::slice::from_ref(&event_id)).await.unwrap_or_default();
+    let user_reaction = db::reactions::ReactionRow::user_reactions_for_posts(&state.db, std::slice::from_ref(&event_id), user_id).await.unwrap_or_default();
 
     Ok(Json(serde_json::json!({
         "reaction_counts": counts.get(&event_id).cloned(),
@@ -734,7 +734,7 @@ async fn fetch_ap_outbox_events(
         let start_time = obj["startTime"].as_str()
             .and_then(|s| chrono::DateTime::parse_from_rfc3339(s).ok())
             .map(|dt| dt.with_timezone(&chrono::Utc))
-            .unwrap_or_else(|| chrono::Utc::now());
+            .unwrap_or_else(chrono::Utc::now);
 
         let end_time = obj["endTime"].as_str()
             .and_then(|s| chrono::DateTime::parse_from_rfc3339(s).ok())
@@ -881,7 +881,7 @@ async fn fetch_mobilizon_events(
                         }
                         if let Some(data) = json.get("data").and_then(|d| d.as_object()) {
                             let mut filled = 0;
-                            for (i, uuid) in &uuid_map {
+                            for (i, _uuid) in &uuid_map {
                                 let key = format!("e{}", i);
                                 if let Some(desc) = data.get(&key).and_then(|d| d.get("description")).and_then(|v| v.as_str()) {
                                     events[*i].content = Some(desc.to_string());
@@ -941,7 +941,7 @@ async fn fetch_mastodon_events(
             .map(|dt| dt.with_timezone(&chrono::Utc))
             .unwrap_or_else(chrono::Utc::now);
 
-        let tags: Vec<String> = post["tags"].as_array()
+        let _tags: Vec<String> = post["tags"].as_array()
             .map(|arr| arr.iter().filter_map(|t| t["name"].as_str().map(|s| s.to_string())).collect())
             .unwrap_or_default();
 

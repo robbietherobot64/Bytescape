@@ -1,3 +1,4 @@
+#![allow(dead_code)]
 //! ActivityPub routes — inbox, outbox, actor document, WebFinger, followers.
 
 use axum::{Router, routing::{get, post}};

@@ -9,6 +9,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@hcaptcha/react-hcaptcha": "^2.0.2",
     "matrix-js-sdk": "^41.6.0-rc.0",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",

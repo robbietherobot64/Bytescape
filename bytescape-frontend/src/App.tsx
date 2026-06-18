@@ -1,17 +1,26 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, Suspense } from 'react';
 import LoginFlow from './screens/LoginFlow';
 import FeedScreen from './screens/FeedScreen';
-import EventsLayout from './components/EventsLayout';
-import AccountsScreen from './screens/AccountsScreen';
-import ProfileScreen from './screens/ProfileScreen';
-import ChatScreen from './screens/ChatScreen';
-import VaultScreen from './screens/VaultScreen';
-import ForumsScreen from './screens/ForumsScreen';
-import ExchangeScreen from './screens/ExchangeScreen';
-import { disposeMatrixClient } from './utils/matrix';
+import { refreshAccessToken } from './utils/api';
 import TabBar, { TabName } from './components/TabBar';
 
-type AppPhase = 'login' | 'app';
+const EventsLayout = React.lazy(() => import('./components/EventsLayout'));
+const AccountsScreen = React.lazy(() => import('./screens/AccountsScreen'));
+const ProfileScreen = React.lazy(() => import('./screens/ProfileScreen'));
+const ChatScreen = React.lazy(() => import('./screens/ChatScreen'));
+const VaultScreen = React.lazy(() => import('./screens/VaultScreen'));
+const ForumsScreen = React.lazy(() => import('./screens/ForumsScreen'));
+const ExchangeScreen = React.lazy(() => import('./screens/ExchangeScreen'));
+
+function LoadingSpinner() {
+  return (
+    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 40 }}>
+      <div style={{ color: 'var(--text-muted)', fontSize: 14 }}>Loading...</div>
+    </div>
+  );
+}
+
+type AppPhase = 'login' | 'app' | 'checking';
 
 class ErrorBoundary extends React.Component<{ children: React.ReactNode }, { error: Error | null }> {
   constructor(props: any) { super(props); this.state = { error: null }; }
@@ -27,14 +36,35 @@ class ErrorBoundary extends React.Component<{ children: React.ReactNode }, { err
   }
 }
 
+const LOCALHOST_MODE = import.meta.env.VITE_LOCALHOST_MODE === 'true';
+
+function getInitialPhase(): AppPhase {
+  const token = localStorage.getItem('bytescape_token');
+  if (token) return 'app';
+  const refresh = localStorage.getItem('bytescape_refresh_token');
+  if (refresh) return 'checking';
+  return 'login';
+}
+
 export default function App() {
-  const [phase, setPhase] = React.useState<AppPhase>(
-    localStorage.getItem('bytescape_token') ? 'app' : 'login'
-  );
+  const [phase, setPhase] = React.useState<AppPhase>(getInitialPhase);
   const [openTabs, setOpenTabs] = React.useState<TabName[]>(['Feed']);
   const [activeTab, setActiveTab] = React.useState<TabName>('Feed');
   const [notification, setNotification] = useState<string | null>(null);
   const [viewedProfile, setViewedProfile] = useState<string | null>(null);
+
+  // On mount: if no token but refresh token exists, try to auto-refresh
+  useEffect(() => {
+    if (phase === 'checking') {
+      refreshAccessToken().then((newToken) => {
+        if (newToken) {
+          setPhase('app');
+        } else {
+          setPhase('login');
+        }
+      });
+    }
+  }, []);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -110,7 +140,8 @@ export default function App() {
     window.dispatchEvent(new Event('bytescape:openInterests'));
   }, [openTabs, openTab]);
 
-  const handleLogout = React.useCallback(() => {
+  const handleLogout = React.useCallback(async () => {
+    const { disposeMatrixClient } = await import('./utils/matrix');
     disposeMatrixClient();
     localStorage.clear();
     window.location.reload();
@@ -144,6 +175,15 @@ export default function App() {
     );
   }
 
+  if (phase === 'checking') {
+    return (
+      <div className="fullscreen" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', flexDirection: 'column' }}>
+        <div className="terminal-title" style={{ marginBottom: 16 }}>RESTORING SESSION</div>
+        <div style={{ color: 'var(--text-muted)', fontSize: 14 }}>Checking credentials...</div>
+      </div>
+    );
+  }
+
   return (
     <div className="app">
       {notification && (
@@ -166,18 +206,20 @@ export default function App() {
         viewedProfile={viewedProfile}
       />
       <div className="tab-content">
-        {activeTab === 'Feed' && <FeedScreen onExpandChat={expandChat} />}
-        {activeTab === 'Accounts' && <AccountsScreen />}
-        {activeTab === 'Profile' && (
-          viewedProfile
-            ? <ProfileScreen username={viewedProfile} onViewProfile={setViewedProfile} />
-            : <ProfileScreen onViewProfile={setViewedProfile} />
-        )}
-        {activeTab === 'Forums' && <ForumsScreen />}
-        {activeTab === 'Exchange' && <ExchangeScreen />}
-        {activeTab === 'Events' && <EventsLayout />}
-        {activeTab === 'Chat' && <ChatScreen onClose={() => closeTab('Chat')} />}
-        {activeTab === 'Vault' && <VaultScreen />}
+        <Suspense fallback={<LoadingSpinner />}>
+          {activeTab === 'Feed' && <FeedScreen onExpandChat={expandChat} />}
+          {activeTab === 'Accounts' && <AccountsScreen />}
+          {activeTab === 'Profile' && (
+            viewedProfile
+              ? <ProfileScreen username={viewedProfile} onViewProfile={setViewedProfile} />
+              : <ProfileScreen onViewProfile={setViewedProfile} />
+          )}
+          {activeTab === 'Forums' && <ForumsScreen />}
+          {activeTab === 'Exchange' && <ExchangeScreen />}
+          {activeTab === 'Events' && <EventsLayout />}
+          {activeTab === 'Chat' && <ChatScreen onClose={() => closeTab('Chat')} />}
+          {activeTab === 'Vault' && <VaultScreen />}
+        </Suspense>
       </div>
     </div>
   );

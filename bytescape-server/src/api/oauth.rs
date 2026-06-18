@@ -13,8 +13,7 @@
 
 use axum::{
     extract::{Query, State},
-    http::StatusCode,
-    response::{IntoResponse, Redirect},
+    response::Redirect,
     routing::{get, post},
     Json, Router,
 };
@@ -36,6 +35,12 @@ pub fn routes() -> Router<AppState> {
         .route("/api/oauth/mastodon/check", get(mastodon_check))
         // Fediverse (unified OAuth start)
         .route("/api/auth/fediverse/authorize", post(fediverse_authorize))
+        // OAuth-only signup (no auth required)
+        .route("/api/auth/oauth-signup/bluesky", post(oauth_signup_bluesky))
+        .route("/api/auth/oauth-signup/mastodon", post(oauth_signup_mastodon))
+        .route("/api/auth/oauth-complete", post(oauth_complete))
+        // OAuth token status check
+        .route("/api/auth/oauth-status", get(oauth_status))
         // OAuth client metadata (required by AT Protocol)
         .route("/oauth/client-metadata.json", get(client_metadata))
 }
@@ -54,7 +59,7 @@ fn extract_user_id(headers: &axum::http::HeaderMap, secret: &str) -> Result<Uuid
     Uuid::parse_str(&claims.sub).map_err(|_| AppError::Auth("Invalid user ID in token".into()))
 }
 
-fn extract_user_id_optional(headers: &axum::http::HeaderMap, secret: &str) -> Option<Uuid> {
+pub fn extract_user_id_optional(headers: &axum::http::HeaderMap, secret: &str) -> Option<Uuid> {
     let auth = headers
         .get("Authorization")
         .and_then(|v| v.to_str().ok())
@@ -65,6 +70,21 @@ fn extract_user_id_optional(headers: &axum::http::HeaderMap, secret: &str) -> Op
 
 fn get_or_temp_user_id(headers: &axum::http::HeaderMap, secret: &str) -> Uuid {
     extract_user_id_optional(headers, secret).unwrap_or_else(Uuid::new_v4)
+}
+
+fn normalize_instance_url(input: &str) -> String {
+    let trimmed = input.trim().trim_end_matches('/');
+    if trimmed.starts_with("http://") || trimmed.starts_with("https://") {
+        trimmed.to_string()
+    } else {
+        format!("https://{}", trimmed)
+    }
+}
+
+fn instance_domain(normalized: &str) -> &str {
+    normalized.strip_prefix("https://")
+        .or_else(|| normalized.strip_prefix("http://"))
+        .unwrap_or(normalized)
 }
 
 // ---------------------------------------------------------------------------
@@ -81,7 +101,7 @@ async fn bluesky_authorize(
     State(state): State<AppState>,
     headers: axum::http::HeaderMap,
 ) -> Result<Json<AuthorizeResponse>, AppError> {
-    let user_id = extract_user_id(&headers, &state.config.jwt_secret)?;
+    let user_id = get_or_temp_user_id(&headers, &state.config.jwt_secret);
 
     let (state_token, dpop_sk, code_verifier) = oauth::bluesky::register_pending(user_id);
 
@@ -126,21 +146,21 @@ struct BlueskyCallbackQuery {
 async fn bluesky_callback(
     State(state): State<AppState>,
     Query(query): Query<BlueskyCallbackQuery>,
-) -> Result<impl IntoResponse, AppError> {
-    // Check for OAuth error
+) -> Result<Redirect, AppError> {
     if let Some(err) = query.error {
         tracing::error!("Bluesky OAuth error: {} — {}", err, query.error_description.as_deref().unwrap_or(""));
-        return Ok(Redirect::to(&format!("/oauth/error?error={}", err)));
+        let err_msg = format!("BLUESKY_AUTH_ERROR: Bluesky returned: {}", err);
+        let msg = urlencoding::encode(&err_msg);
+        let redirect_url = format!("{}/?oauth_error={}", state.config.frontend_url, msg);
+        return Ok(Redirect::to(&redirect_url));
     }
 
     let code = query.code.ok_or_else(|| AppError::BadRequest("Missing authorization code".into()))?;
     let state_token = query.state.ok_or_else(|| AppError::BadRequest("Missing state parameter".into()))?;
 
-    // Consume pending auth
     let pending = oauth::bluesky::consume_pending(&state_token)
         .ok_or_else(|| AppError::BadRequest("Invalid or expired OAuth state".into()))?;
 
-    // Reconstruct DPoP signing key
     let dpop_sk = ed25519_dalek::SigningKey::from_bytes(
         &pending.dpop_private_key[..32].try_into().map_err(|_| AppError::Internal("Invalid DPoP key".into()))?,
     );
@@ -148,7 +168,6 @@ async fn bluesky_callback(
     let http = reqwest::Client::new();
     let token_url = format!("{}/oauth/token", oauth::bluesky::BSKY_AUTH);
 
-    // Exchange code for token
     let token = oauth::bluesky::exchange_code(
         &http,
         &token_url,
@@ -159,31 +178,47 @@ async fn bluesky_callback(
         &dpop_sk,
     )
     .await
-    .map_err(|e| AppError::Internal(format!("Bluesky token exchange failed: {}", e)))?;
+    .map_err(|e| AppError::OAuth(format!("BLUESKY_TOKEN_EXPIRED: Token exchange failed: {}", e)))?;
 
     let did = token.sub.as_deref().unwrap_or("unknown");
+    let existing_user = crate::db::users::UserRow::find_by_id(&state.db, pending.user_id).await?;
 
-    // Store as linked account
-    crate::db::accounts::LinkedAccountRow::create(
-        &state.db,
-        pending.user_id,
-        "bluesky",
-        did,
-        did, // external_username is DID for now; we can update later
-        &token.access_token,
-        token.refresh_token.as_deref(),
-        token.expires_in.map(|exp| chrono::Utc::now() + chrono::Duration::seconds(exp)),
-        Some(&hex::encode(&pending.dpop_private_key)),
-        &serde_json::json!({}),
-    )
-    .await
-    .map_err(|e| AppError::Database(e))?;
+    if let Some(_user) = existing_user {
+        crate::db::accounts::LinkedAccountRow::create(
+            &state.db,
+            pending.user_id,
+            "bluesky",
+            did,
+            did,
+            &token.access_token,
+            token.refresh_token.as_deref(),
+            token.expires_in.map(|exp| chrono::Utc::now() + chrono::Duration::seconds(exp)),
+            Some(&hex::encode(&pending.dpop_private_key)),
+            &serde_json::json!({}),
+        )
+        .await
+        .map_err(AppError::Database)?;
 
-    tracing::info!(user_id = %pending.user_id, did = %did, "Bluesky account linked");
+        tracing::info!(user_id = %pending.user_id, did = %did, "Bluesky account linked");
+        Ok(Redirect::to(&format!("{}/?provider=bluesky&success=true", state.config.frontend_url)))
+    } else {
+        let temp_token = auth::oauth_signup::create_temp_token(
+            &state.config.jwt_secret,
+            "bluesky",
+            did,
+            &token.access_token,
+            token.refresh_token,
+            None,
+            serde_json::json!({"did": did, "display_name": did}),
+        )?;
 
-    // Redirect frontend to success page
-    let frontend_url = state.config.frontend_url.clone();
-    Ok(Redirect::to(&format!("{}/?provider=bluesky&success=true", frontend_url)))
+        let encoded_token = urlencoding::encode(&temp_token);
+        let encoded_id = urlencoding::encode(did);
+        Ok(Redirect::to(&format!(
+            "{}/?oauth_signup=true&provider=bluesky&temp_token={}&external_id={}",
+            state.config.frontend_url, encoded_token, encoded_id
+        )))
+    }
 }
 
 /// Check if a Bluesky account is linked (called by frontend after OAuth redirect).
@@ -194,7 +229,7 @@ async fn bluesky_check(
     let user_id = extract_user_id(&headers, &state.config.jwt_secret)?;
     let accounts = crate::db::accounts::LinkedAccountRow::find_by_provider(&state.db, user_id, "bluesky")
         .await
-        .map_err(|e| AppError::Database(e))?;
+        .map_err(AppError::Database)?;
 
     Ok(Json(serde_json::json!({
         "linked": !accounts.is_empty(),
@@ -222,27 +257,28 @@ async fn mastodon_app(
     headers: axum::http::HeaderMap,
     Query(query): Query<MastodonAppQuery>,
 ) -> Result<Json<serde_json::Value>, AppError> {
-    let user_id = extract_user_id(&headers, &state.config.jwt_secret)?;
+    let user_id = get_or_temp_user_id(&headers, &state.config.jwt_secret);
+    let instance = normalize_instance_url(&query.instance);
     let http = reqwest::Client::new();
 
     let app = oauth::mastodon::register_app(
         &http,
-        &query.instance,
+        &instance,
         &state.config.mastodon_redirect_uri,
         "read write follow",
     )
     .await
-    .map_err(|e| AppError::Internal(e))?;
+    .map_err(AppError::Internal)?;
 
     let state_token = oauth::mastodon::register_pending(
         user_id,
-        &query.instance,
+        &instance,
         &app.client_id,
         &app.client_secret,
     );
 
     let url = oauth::mastodon::authorize_url(
-        &query.instance,
+        &instance,
         &app.client_id,
         &state.config.mastodon_redirect_uri,
         &state_token,
@@ -267,34 +303,41 @@ async fn mastodon_authorize(
     headers: axum::http::HeaderMap,
     Query(query): Query<MastodonAuthorizeQuery>,
 ) -> Result<Json<AuthorizeResponse>, AppError> {
-    let user_id = extract_user_id(&headers, &state.config.jwt_secret)?;
+    let instance = normalize_instance_url(&query.instance);
+    let parsed = url::Url::parse(&instance)
+        .map_err(|_| AppError::OAuth("INVALID_INSTANCE_URL: The provided instance URL is not valid".into()))?;
+    if parsed.scheme() != "https" && parsed.scheme() != "http" {
+        return Err(AppError::OAuth("INVALID_INSTANCE_URL: Instance URL must start with http:// or https://".into()));
+    }
+
+    let user_id = get_or_temp_user_id(&headers, &state.config.jwt_secret);
     let http = reqwest::Client::new();
 
     let app = oauth::mastodon::register_app(
         &http,
-        &query.instance,
+        &instance,
         &state.config.mastodon_redirect_uri,
         "read write follow",
     )
     .await
-    .map_err(|e| AppError::Internal(e))?;
+    .map_err(AppError::Internal)?;
 
     let state_token = oauth::mastodon::register_pending(
         user_id,
-        &query.instance,
+        &instance,
         &app.client_id,
         &app.client_secret,
     );
 
     let url = oauth::mastodon::authorize_url(
-        &query.instance,
+        &instance,
         &app.client_id,
         &state.config.mastodon_redirect_uri,
         &state_token,
         "read",
     );
 
-    tracing::info!(user_id = %user_id, instance = %query.instance, "Mastodon OAuth authorize");
+    tracing::info!(user_id = %user_id, instance = %instance, "Mastodon OAuth authorize");
     Ok(Json(AuthorizeResponse { url }))
 }
 
@@ -308,12 +351,14 @@ struct MastodonCallbackQuery {
 async fn mastodon_callback(
     State(state): State<AppState>,
     Query(query): Query<MastodonCallbackQuery>,
-) -> Result<impl IntoResponse, AppError> {
+) -> Result<Redirect, AppError> {
     eprintln!("[mastodon_callback] Query params: code={:?}, state={:?}, error={:?}", query.code, query.state, query.error);
     if let Some(err) = query.error {
         tracing::error!("Mastodon OAuth error: {}", err);
-        let frontend_url = state.config.frontend_url.clone();
-        return Ok(Redirect::to(&format!("{}/?provider=mastodon&success=false&error={}", frontend_url, err)));
+        let err_msg = format!("MASTODON_AUTH_ERROR: {}", err);
+        let msg = urlencoding::encode(&err_msg);
+        let redirect_url = format!("{}/?oauth_error={}", state.config.frontend_url, msg);
+        return Ok(Redirect::to(&redirect_url));
     }
 
     let code = query.code.ok_or_else(|| AppError::BadRequest("Missing authorization code".into()))?;
@@ -335,79 +380,100 @@ async fn mastodon_callback(
         &state.config.mastodon_redirect_uri,
     )
     .await
-    .map_err(|e| AppError::Internal(format!("Mastodon token exchange failed: {}", e)))?;
+    .map_err(|e| AppError::OAuth(format!("MASTODON_TOKEN_EXPIRED: Token exchange failed: {}", e)))?;
 
-    // Get user info
     let client = oauth::mastodon::MastodonApiClient::new(&token.access_token, &pending.instance);
-    let user_info = client.verify_credentials().await.map_err(|e| AppError::Internal(e))?;
+    let user_info = client.verify_credentials().await.map_err(|e| AppError::OAuth(format!("MASTODON_VERIFY_FAILED: {}", e)))?;
     let acct = user_info["acct"].as_str().unwrap_or("unknown");
     let external_id = user_info["id"].as_str().unwrap_or("unknown");
     let followers = user_info["followers_count"].as_u64().unwrap_or(0);
     let following = user_info["following_count"].as_u64().unwrap_or(0);
     let posts = user_info["statuses_count"].as_u64().unwrap_or(0);
 
-    crate::db::accounts::LinkedAccountRow::create(
-        &state.db,
-        pending.user_id,
-        "mastodon",
-        external_id,
-        &format!("@{}@{}", acct, pending.instance),
-        &token.access_token,
-        None,
-        None,
-        None,
-        &serde_json::json!({
-            "instance": pending.instance,
-            "followers": followers,
-            "following": following,
-            "posts_count": posts,
-        }),
-    )
-    .await
-    .map_err(|e| AppError::Database(e))?;
+    let existing_user = crate::db::users::UserRow::find_by_id(&state.db, pending.user_id).await?;
 
-    // Populate follow subscriptions from newly linked Mastodon account
-    let client = oauth::mastodon::MastodonApiClient::new(&token.access_token, &pending.instance);
-    match client.get_follows(external_id, 0).await {
-        Ok(follows) => {
-            let mut count = 0usize;
-            for (fid, fhandle, fdisplay, _favatar) in &follows {
-                let label = if fdisplay.is_empty() { fhandle } else { fdisplay };
-                let _ = crate::db::subscriptions::SubscriptionRow::create(
-                    &state.db, pending.user_id,
-                    "mastodon", fid, label, "👤", "follows",
-                ).await;
-                count += 1;
+    if let Some(_user) = existing_user {
+        crate::db::accounts::LinkedAccountRow::create(
+            &state.db,
+            pending.user_id,
+            "mastodon",
+            external_id,
+            &format!("@{}@{}", acct, instance_domain(&pending.instance)),
+            &token.access_token,
+            None,
+            None,
+            None,
+            &serde_json::json!({
+                "instance": pending.instance,
+                "followers": followers,
+                "following": following,
+                "posts_count": posts,
+            }),
+        )
+        .await
+        .map_err(AppError::Database)?;
+
+        let client = oauth::mastodon::MastodonApiClient::new(&token.access_token, &pending.instance);
+        match client.get_follows(external_id, 0).await {
+            Ok(follows) => {
+                let mut count = 0usize;
+                for (fid, fhandle, fdisplay, _favatar) in &follows {
+                    let label = if fdisplay.is_empty() { fhandle } else { fdisplay };
+                    let _ = crate::db::subscriptions::SubscriptionRow::create(
+                        &state.db, pending.user_id,
+                        "mastodon", fid, label, "👤", "follows",
+                    ).await;
+                    count += 1;
+                }
+                tracing::info!("OAuth callback: populated {} mastodon follows", count);
             }
-            tracing::info!("OAuth callback: populated {} mastodon follows", count);
+            Err(e) => { tracing::warn!("OAuth callback: failed fetch mastodon follows: {}", e); }
         }
-        Err(e) => { tracing::warn!("OAuth callback: failed fetch mastodon follows: {}", e); }
-    }
 
-    // Import followed hashtags
-    match client.get_followed_hashtags().await {
-        Ok(tags) => {
-            for tag in &tags {
-                let _ = crate::db::subscriptions::SubscriptionRow::create(
-                    &state.db, pending.user_id,
-                    "hashtag",
-                    &format!("mastodon:{}", tag),
-                    &format!("#{}", tag),
-                    "#",
-                    "hashtags",
-                ).await;
+        match client.get_followed_hashtags().await {
+            Ok(tags) => {
+                for tag in &tags {
+                    let _ = crate::db::subscriptions::SubscriptionRow::create(
+                        &state.db, pending.user_id,
+                        "hashtag",
+                        &format!("mastodon:{}", tag),
+                        &format!("#{}", tag),
+                        "#",
+                        "hashtags",
+                    ).await;
+                }
+                tracing::info!("OAuth callback: imported {} mastodon hashtags", tags.len());
             }
-            tracing::info!("OAuth callback: imported {} mastodon hashtags", tags.len());
+            Err(e) => { tracing::warn!("OAuth callback: failed fetch mastodon hashtags: {}", e); }
         }
-        Err(e) => { tracing::warn!("OAuth callback: failed fetch mastodon hashtags: {}", e); }
+
+        tracing::info!(user_id = %pending.user_id, acct = %acct, instance = %pending.instance, "Mastodon account linked");
+        Ok(Redirect::to(&format!("{}/?provider=mastodon&success=true", state.config.frontend_url)))
+    } else {
+        let temp_token = auth::oauth_signup::create_temp_token(
+            &state.config.jwt_secret,
+            "mastodon",
+            external_id,
+            &token.access_token,
+            None,
+            Some(pending.instance.clone()),
+            serde_json::json!({
+                "instance": pending.instance,
+                "acct": acct,
+                "display_name": format!("@{}@{}", acct, instance_domain(&pending.instance)),
+                "followers": followers,
+                "following": following,
+                "posts_count": posts,
+            }),
+        )?;
+
+        let encoded_token = urlencoding::encode(&temp_token);
+        let encoded_id = urlencoding::encode(external_id);
+        Ok(Redirect::to(&format!(
+            "{}/?oauth_signup=true&provider=mastodon&temp_token={}&external_id={}",
+            state.config.frontend_url, encoded_token, encoded_id
+        )))
     }
-
-    tracing::info!(user_id = %pending.user_id, acct = %acct, instance = %pending.instance, "Mastodon account linked");
-
-    let frontend_url = state.config.frontend_url.clone();
-    let redirect_url = format!("{}/?provider=mastodon&success=true", frontend_url);
-    eprintln!("[mastodon_callback] Redirecting to: {}", redirect_url);
-    Ok(Redirect::to(&redirect_url))
 }
 
 /// Check if a Mastodon account is linked.
@@ -418,7 +484,7 @@ async fn mastodon_check(
     let user_id = extract_user_id(&headers, &state.config.jwt_secret)?;
     let accounts = crate::db::accounts::LinkedAccountRow::find_by_provider(&state.db, user_id, "mastodon")
         .await
-        .map_err(|e| AppError::Database(e))?;
+        .map_err(AppError::Database)?;
 
     Ok(Json(serde_json::json!({
         "linked": !accounts.is_empty(),
@@ -429,6 +495,184 @@ async fn mastodon_check(
             "created_at": a.created_at,
         })).collect::<Vec<_>>(),
     })))
+}
+
+// ---------------------------------------------------------------------------
+// OAuth-Only Signup (no auth required)
+// ---------------------------------------------------------------------------
+
+/// POST /api/auth/oauth-signup/bluesky — Start Bluesky OAuth flow for new signup.
+async fn oauth_signup_bluesky(
+    State(state): State<AppState>,
+) -> Result<Json<serde_json::Value>, AppError> {
+    let http = reqwest::Client::new();
+    let temp_user_id = uuid::Uuid::new_v4(); // Temporary — real user created at oauth-complete
+
+    let (state_token, dpop_sk, code_verifier) = oauth::bluesky::register_pending(temp_user_id);
+
+    let code_challenge = {
+        use sha2::{Digest, Sha256};
+        let hash = Sha256::digest(code_verifier.as_bytes());
+        crate::oauth::base64_url_encode(&hash)
+    };
+
+    let request_uri = oauth::bluesky::send_par_request(
+        &http,
+        &state.config.bluesky_client_id,
+        &state.config.bluesky_redirect_uri,
+        &state_token,
+        &code_challenge,
+        &dpop_sk,
+    )
+    .await
+    .map_err(|e| AppError::OAuth(format!("Bluesky PAR failed: {}", e)))?;
+
+    let url = oauth::bluesky::authorize_url_par(
+        &state.config.bluesky_client_id,
+        &request_uri,
+    );
+
+    Ok(Json(serde_json::json!({
+        "url": url,
+        "state": state_token,
+    })))
+}
+
+/// POST /api/auth/oauth-signup/mastodon — Start Mastodon OAuth flow for new signup.
+#[derive(Deserialize)]
+struct OauthSignupMastodonReq {
+    instance: String,
+}
+
+async fn oauth_signup_mastodon(
+    State(state): State<AppState>,
+    Json(req): Json<OauthSignupMastodonReq>,
+) -> Result<Json<serde_json::Value>, AppError> {
+    let instance = normalize_instance_url(&req.instance);
+    let parsed = url::Url::parse(&instance)
+        .map_err(|_| AppError::OAuth("INVALID_INSTANCE_URL: The provided instance URL is not valid".into()))?;
+    if parsed.scheme() != "https" && parsed.scheme() != "http" {
+        return Err(AppError::OAuth("INVALID_INSTANCE_URL: Instance URL must start with http:// or https://".into()));
+    }
+
+    let http = reqwest::Client::new();
+    let temp_user_id = uuid::Uuid::new_v4();
+
+    let app = oauth::mastodon::register_app(
+        &http,
+        &instance,
+        &state.config.mastodon_redirect_uri,
+        "read write follow",
+    )
+    .await
+    .map_err(|e| AppError::OAuth(format!("Mastodon app registration failed: {}", e)))?;
+
+    let state_token = oauth::mastodon::register_pending(
+        temp_user_id,
+        &instance,
+        &app.client_id,
+        &app.client_secret,
+    );
+
+    let url = oauth::mastodon::authorize_url(
+        &instance,
+        &app.client_id,
+        &state.config.mastodon_redirect_uri,
+        &state_token,
+        "read write follow",
+    );
+
+    Ok(Json(serde_json::json!({
+        "url": url,
+        "state": state_token,
+        "client_id": app.client_id,
+    })))
+}
+
+/// POST /api/auth/oauth-complete — Complete OAuth signup with temp token and chosen username.
+#[derive(Deserialize)]
+struct OauthCompleteReq {
+    temp_token: String,
+    username: String,
+    public_key: String,
+}
+
+async fn oauth_complete(
+    State(state): State<AppState>,
+    Json(req): Json<OauthCompleteReq>,
+) -> Result<Json<serde_json::Value>, AppError> {
+    if req.public_key.len() != 64 {
+        return Err(AppError::BadRequest("Public key must be 64 hex characters (32 bytes)".into()));
+    }
+
+    let (user, linked) = auth::oauth_signup::consume_temp_token(
+        &state.db,
+        &req.temp_token,
+        &req.username,
+        &req.public_key,
+        &state.config.jwt_secret,
+    )
+    .await?;
+
+    let manager = auth::RefreshTokenManager { db: state.db.clone() };
+    let access_token = auth::create_token(user.id, &user.username, &state.config.jwt_secret)?;
+    let (refresh_token, _family) = manager.create(user.id).await?;
+
+    Ok(Json(serde_json::json!({
+        "access_token": access_token,
+        "refresh_token": refresh_token,
+        "expires_in": 900,
+        "token_type": "Bearer",
+        "user_id": user.id.to_string(),
+        "username": user.username,
+        "actor_url": format!("https://{}/@{}", state.config.domain, user.username),
+        "linked_provider": linked.provider,
+        "linked_external_id": linked.external_id,
+    })))
+}
+
+/// GET /api/auth/oauth-status — Check if a linked token is still valid.
+async fn oauth_status(
+    State(state): State<AppState>,
+    headers: axum::http::HeaderMap,
+) -> Result<Json<serde_json::Value>, AppError> {
+    let user_id = extract_user_id(&headers, &state.config.jwt_secret)?;
+    let accounts = crate::db::accounts::LinkedAccountRow::find_by_user(&state.db, user_id)
+        .await
+        .map_err(AppError::Database)?;
+
+    let mut results = Vec::new();
+    for acct in &accounts {
+        let valid = match acct.provider.as_str() {
+            "bluesky" => {
+                // Simple check: try a lightweight API call to see if token is valid
+                let http = reqwest::Client::builder()
+                    .timeout(std::time::Duration::from_secs(5))
+                    .build()
+                    .unwrap_or_else(|_| reqwest::Client::new());
+                let resp = http
+                    .get("https://bsky.social/xrpc/com.atproto.server.getSession")
+                    .bearer_auth(&acct.access_token)
+                    .send()
+                    .await;
+                resp.is_ok_and(|r| r.status().is_success())
+            }
+            "mastodon" => {
+                let instance = acct.metadata["instance"].as_str().unwrap_or("mastodon.social");
+                let client = oauth::mastodon::MastodonApiClient::new(&acct.access_token, instance);
+                client.verify_credentials().await.is_ok()
+            }
+            _ => true,
+        };
+
+        results.push(serde_json::json!({
+            "provider": acct.provider,
+            "external_id": acct.external_id,
+            "valid": valid,
+        }));
+    }
+
+    Ok(Json(serde_json::json!({ "accounts": results })))
 }
 
 // ---------------------------------------------------------------------------
@@ -475,19 +719,20 @@ async fn fediverse_authorize(
     Json(req): Json<FediverseAuthorizeReq>,
 ) -> Result<Json<FediverseAuthorizeResponse>, AppError> {
     let user_id = get_or_temp_user_id(&headers, &state.config.jwt_secret);
+    let instance = normalize_instance_url(&req.instance);
     let http = reqwest::Client::new();
 
-    let platform = oauth::nodeinfo::detect_platform(&http, &req.instance).await
-        .map_err(|e| AppError::BadRequest(e))?;
+    let platform = oauth::nodeinfo::detect_platform(&http, &instance).await
+        .map_err(AppError::BadRequest)?;
 
-    eprintln!("[fediverse_authorize] Detected platform: {:?} for instance: {}", platform, req.instance);
+    eprintln!("[fediverse_authorize] Detected platform: {:?} for instance: {}", platform, instance);
 
     match platform {
         oauth::nodeinfo::FediversePlatform::Mastodon |
         oauth::nodeinfo::FediversePlatform::Pixelfed => {
-            eprintln!("[fediverse_authorize] Detected Mastodon/Pixelfed for instance: {}", req.instance);
+            eprintln!("[fediverse_authorize] Detected Mastodon/Pixelfed for instance: {}", instance);
             match oauth::mastodon::start_oauth_flow(
-                &http, &req.instance, user_id, &state.config.mastodon_redirect_uri,
+                &http, &instance, user_id, &state.config.mastodon_redirect_uri,
             ).await {
                 Ok((auth_url, _state)) => {
                     eprintln!("[fediverse_authorize] OAuth URL generated: {}", &auth_url[..auth_url.len().min(80)]);
@@ -503,7 +748,7 @@ async fn fediverse_authorize(
                         Err(AppError::BadRequest(format!(
                             "This instance ({}) does not allow third-party app registration. \
                              Try a different instance, or use Mastodon's built-in OAuth if available.",
-                            req.instance
+                            instance
                         )))
                     } else {
                         Err(AppError::BadRequest(format!("OAuth setup failed: {}", e)))
@@ -519,10 +764,8 @@ async fn fediverse_authorize(
             }))
         }
         oauth::nodeinfo::FediversePlatform::PieFed => {
-            Err(AppError::BadRequest(format!(
-                "PieFed does not support third-party app registration. \
-                 Please use a Mastodon or Lemmy instance instead."
-            )))
+            Err(AppError::BadRequest("PieFed does not support third-party app registration. \
+                 Please use a Mastodon or Lemmy instance instead.".to_string()))
         }
         _ => Err(AppError::BadRequest(format!("Unsupported platform: {:?}. Please try a different instance.", platform))),
     }

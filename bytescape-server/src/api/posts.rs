@@ -4,13 +4,11 @@
 //! POST /api/media/upload    — Upload media file (image or video)
 
 use axum::{
-    body::Body,
     extract::{DefaultBodyLimit, Multipart, Path, State},
     http::HeaderMap,
     routing::{delete, post},
     Json, Router,
 };
-use tokio::fs;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
@@ -138,7 +136,7 @@ async fn create_post_handler(
     // Get linked accounts for cross-posting
     let accounts = db::accounts::LinkedAccountRow::find_by_user(&state.db, user_id)
         .await
-        .map_err(|e| AppError::Database(e))?;
+        .map_err(AppError::Database)?;
 
     // Cross-post results
     let mut cross_posts: Vec<CrossPostResult> = Vec::new();
@@ -372,13 +370,13 @@ async fn media_upload_handler(
     let ext = if is_video {
         detected_mime
             .strip_prefix("video/")
-            .and_then(|s| match s {
-                "mp4" => Some("mp4"),
-                "webm" => Some("webm"),
-                "quicktime" => Some("mov"),
-                "x-matroska" => Some("mkv"),
-                "ogg" => Some("ogg"),
-                _ => Some("mp4"),
+            .map(|s| match s {
+                "mp4" => "mp4",
+                "webm" => "webm",
+                "quicktime" => "mov",
+                "x-matroska" => "mkv",
+                "ogg" => "ogg",
+                _ => "mp4",
             })
             .unwrap_or("mp4")
             .to_string()

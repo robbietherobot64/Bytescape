@@ -7,7 +7,7 @@
 use axum::{
     extract::{Path, State},
     http::{HeaderMap, StatusCode},
-    routing::{delete, get, patch, post},
+    routing::{get, patch, post},
     Json, Router,
 };
 use serde::{Deserialize, Serialize};
@@ -62,7 +62,7 @@ async fn list_subscriptions(
 
     let rows = crate::db::subscriptions::SubscriptionRow::find_by_user(&state.db, user_id)
         .await
-        .map_err(|e| AppError::Database(e))?;
+        .map_err(AppError::Database)?;
 
     let subs: Vec<SubscriptionView> = rows
         .into_iter()
@@ -97,7 +97,7 @@ async fn create_subscription(
         req.category.as_deref().unwrap_or("hashtags"),
     )
     .await
-    .map_err(|e| AppError::Database(e))?;
+    .map_err(AppError::Database)?;
 
     Ok((
         StatusCode::CREATED,
@@ -128,7 +128,7 @@ async fn toggle_subscription(
 
     let row = crate::db::subscriptions::SubscriptionRow::toggle(&state.db, id, user_id, req.enabled)
         .await
-        .map_err(|e| AppError::Database(e))?
+        .map_err(AppError::Database)?
         .ok_or_else(|| AppError::NotFound("Subscription not found".into()))?;
 
     Ok(Json(SubscriptionView {
@@ -151,7 +151,7 @@ async fn delete_subscription(
 
     let deleted = crate::db::subscriptions::SubscriptionRow::delete(&state.db, id, user_id)
         .await
-        .map_err(|e| AppError::Database(e))?;
+        .map_err(AppError::Database)?;
 
     if deleted == 0 {
         return Err(AppError::NotFound("Subscription not found".into()));
@@ -190,7 +190,7 @@ async fn bootstrap_subscriptions(
                 "hashtags",
             )
             .await
-            .map_err(|e| AppError::Database(e))?;
+            .map_err(AppError::Database)?;
 
             created.push(SubscriptionView {
                 id: row.id.to_string(),
@@ -215,7 +215,7 @@ async fn bootstrap_subscriptions(
                 "feeds",
             )
             .await
-            .map_err(|e| AppError::Database(e))?;
+            .map_err(AppError::Database)?;
 
             created.push(SubscriptionView {
                 id: row.id.to_string(),
@@ -241,7 +241,7 @@ async fn bootstrap_subscriptions(
                 "feeds",
             )
             .await
-            .map_err(|e| AppError::Database(e))?;
+            .map_err(AppError::Database)?;
 
             created.push(SubscriptionView {
                 id: row.id.to_string(),

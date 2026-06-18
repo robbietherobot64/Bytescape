@@ -229,7 +229,7 @@ mod tests {
         let body = b"hello world";
 
         // POST sign has: digest, date headers
-        let (sig_header, _date) = sign_post_request(
+        let (_sig_header, _date) = sign_post_request(
             "https://mastodon.social/inbox",
             body,
             "https://bytescape.social/@alice#main-key",

@@ -35,7 +35,7 @@ pub fn register_pending(
         created_at: chrono::Utc::now(),
     };
 
-    let mut store = PENDING_AUTHS.lock().unwrap();
+    let mut store = PENDING_AUTHS.lock().expect("mastodon PENDING_AUTHS lock poisoned");
     store.retain(|_, v| (chrono::Utc::now() - v.created_at).num_minutes() < 10);
     store.insert(state.clone(), pending);
     state
@@ -43,7 +43,7 @@ pub fn register_pending(
 
 /// Consume a pending auth by state.
 pub fn consume_pending(state: &str) -> Option<PendingAuth> {
-    let mut store = PENDING_AUTHS.lock().unwrap();
+    let mut store = PENDING_AUTHS.lock().expect("mastodon PENDING_AUTHS lock poisoned");
     store.remove(state)
 }
 
@@ -121,10 +121,10 @@ pub fn authorize_url(
     format!(
         "{}/oauth/authorize?client_id={}&redirect_uri={}&response_type=code&scope={}&state={}",
         base,
-        urlencoding(&client_id),
-        urlencoding(&redirect_uri),
-        urlencoding(&scope),
-        urlencoding(&state),
+        urlencoding(client_id),
+        urlencoding(redirect_uri),
+        urlencoding(scope),
+        urlencoding(state),
     )
 }
 
@@ -336,6 +336,23 @@ impl MastodonApiClient {
             vec![("limit", &effective_limit.to_string())],
         ).await?;
         let arr = result.as_array().ok_or("Expected array from following endpoint")?;
+        Ok(arr.iter().map(|f| {
+            let id = f["id"].as_str().unwrap_or("").to_string();
+            let handle = f["acct"].as_str().unwrap_or("").to_string();
+            let display = f["display_name"].as_str().unwrap_or("").to_string();
+            let avatar = f["avatar"].as_str().map(|s| s.to_string());
+            (id, handle, display, avatar)
+        }).collect())
+    }
+
+    /// Fetch accounts that follow this user. Returns Vec<(id, acct, display_name, avatar)>.
+    pub async fn get_followers(&self, account_id: &str, limit: u32) -> Result<Vec<(String, String, String, Option<String>)>, String> {
+        let effective_limit = if limit == 0 { 80 } else { limit };
+        let result: serde_json::Value = self.api_call(
+            &format!("/api/v1/accounts/{}/followers", account_id),
+            vec![("limit", &effective_limit.to_string())],
+        ).await?;
+        let arr = result.as_array().ok_or("Expected array from followers endpoint")?;
         Ok(arr.iter().map(|f| {
             let id = f["id"].as_str().unwrap_or("").to_string();
             let handle = f["acct"].as_str().unwrap_or("").to_string();

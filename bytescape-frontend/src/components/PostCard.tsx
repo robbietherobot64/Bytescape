@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import type { FeedPost } from '../utils/api';
 import { feedApi } from '../utils/api';
 
@@ -17,9 +17,12 @@ interface CommentItem {
 export default function PostCard({ post }: { post: FeedPost }) {
   const time = formatTime(post.created_at);
   const isLong = post.content_type === 'long';
-  const hasYouTube = post.embeds.some(e => e.kind === 'youtube' || isYouTubeUrl(e.url));
-  const hasSoundCloud = post.embeds.some(e => e.kind === 'soundcloud' || isSoundCloudUrl(e.url));
-  const hasBandcamp = post.embeds.some(e => e.kind === 'bandcamp' || isBandcampUrl(e.url));
+  const hasYouTube = post.embeds.some(e => e.kind === 'youtube' || isYouTubeUrl(e.url))
+    || isYouTubeUrl(post.content);
+  const hasSoundCloud = post.embeds.some(e => e.kind === 'soundcloud' || isSoundCloudUrl(e.url))
+    || isSoundCloudUrl(post.content);
+  const hasBandcamp = post.embeds.some(e => e.kind === 'bandcamp' || isBandcampUrl(e.url))
+    || isBandcampUrl(post.content);
   const hasLinkEmbeds = post.embeds.some(e => !['youtube', 'soundcloud', 'bandcamp'].includes(e.kind));
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
   const [expanded, setExpanded] = useState(false);
@@ -232,10 +235,16 @@ export default function PostCard({ post }: { post: FeedPost }) {
                }}
                style={{ cursor: 'pointer' }}>
             <span className="post-author-name">
-              {post.author.display_name || post.author.handle}
+              {post.display_name || post.author.display_name || post.author.handle}
             </span>
             <span className="post-author-handle">{post.author.handle}</span>
             <span className="post-source-badge">{post.source}</span>
+            {post.action_text && (
+              <span className="post-action-chip">{post.action_text}</span>
+            )}
+            {post.group_name && (
+              <span className="post-group-chip">Posted in {post.group_name}</span>
+            )}
           </div>
           <span className="post-time">{time}</span>
         </div>
@@ -253,36 +262,49 @@ export default function PostCard({ post }: { post: FeedPost }) {
 
       {post.media.length > 0 && (
         <div className={`post-media ${post.media.length === 1 ? 'single' : 'gallery'}`}>
-          {post.media.map((m, i) => (
-            <div key={i} className="post-media-item">
-              {m.mime_type?.startsWith('video') ? (
-                <video src={m.url} className="post-media-video" autoPlay muted loop playsInline />
-              ) : (
-                <img src={m.url} alt={m.alt_text || ''} className="post-media-img" loading="lazy"
-                     onClick={e => { e.stopPropagation(); setLightboxIndex(i); }} />
-              )}
-            </div>
-          ))}
+          {(() => {
+            const items = post.media.slice(0, post.media.length > 1 ? 1 : post.media.length);
+            return items.map((m, i) => (
+              <div key={i} className="post-media-item" style={{ position: 'relative' }}>
+                {m.mime_type?.startsWith('video') ? (
+                  <video src={m.url} className="post-media-video" autoPlay muted loop playsInline />
+                ) : (
+                  <img src={m.url} alt={m.alt_text || ''} className="post-media-img" loading="lazy"
+                       onClick={e => { e.stopPropagation(); setLightboxIndex(i); }} />
+                )}
+                {post.media.length > 1 && (
+                  <div className="media-count-badge"
+                       onClick={e => { e.stopPropagation(); setLightboxIndex(i); }}>
+                    1 / {post.media.length}
+                  </div>
+                )}
+              </div>
+            ));
+          })()}
         </div>
       )}
 
       {lightboxIndex !== null && post.media[lightboxIndex] && !post.media[lightboxIndex].mime_type?.startsWith('video') && (
-        <div className="lightbox" onClick={() => setLightboxIndex(null)}>
-          <button className="lightbox-close" onClick={() => setLightboxIndex(null)}>×</button>
-          <img src={post.media[lightboxIndex].url} alt={post.media[lightboxIndex].alt_text || ''} className="lightbox-img" />
-          {post.media.length > 1 && (
-            <div className="lightbox-nav">
-              <button onClick={e => { e.stopPropagation(); setLightboxIndex(i => Math.max(0, (i ?? 0) - 1)); }}>‹</button>
-              <span>{lightboxIndex + 1} / {post.media.length}</span>
-              <button onClick={e => { e.stopPropagation(); setLightboxIndex(i => Math.min(post.media.length - 1, (i ?? 0) + 1)); }}>›</button>
-            </div>
-          )}
-        </div>
+        <CarouselLightbox
+          post={post}
+          startIndex={lightboxIndex}
+          onClose={() => setLightboxIndex(null)}
+        />
       )}
 
       {post.embeds.filter(e => e.kind === 'youtube' || isYouTubeUrl(e.url)).map((e, i) => (
         <div key={i} className="post-embed">
           <YouTubeEmbed url={e.url} />
+        </div>
+      ))}
+
+      {/* Detect YouTube URLs in content text (imported posts) */}
+      {(() => {
+        const knownEmbedUrls = new Set(post.embeds.map(e => e.url));
+        return extractUrls(post.content).filter(u => isYouTubeUrl(u) && !knownEmbedUrls.has(u));
+      })().map((url, i) => (
+        <div key={`ct-yt-${i}`} className="post-embed">
+          <YouTubeEmbed url={url} />
         </div>
       ))}
 
@@ -305,7 +327,6 @@ export default function PostCard({ post }: { post: FeedPost }) {
           <div className="link-card-body">
             {e.title && <strong className="link-card-title">{e.title}</strong>}
             {e.description && <p className="link-card-desc">{e.description}</p>}
-            <span className="link-card-url">{e.url}</span>
           </div>
         </a>
       ))}
@@ -407,13 +428,70 @@ export default function PostCard({ post }: { post: FeedPost }) {
   );
 }
 
-// ... (keep existing helper functions: YouTubeEmbed, BandcampEmbed, extractYouTubeId, etc.)
+// ── Carousel Lightbox ────────────────────────────────────────────────────
+function CarouselLightbox({ post, startIndex, onClose }: { post: FeedPost; startIndex: number; onClose: () => void }) {
+  const [index, setIndex] = useState(startIndex);
+  const touchStartX = useRef<number | null>(null);
+
+  const goNext = useCallback(() => {
+    setIndex(i => Math.min(post.media.length - 1, i + 1));
+  }, [post.media.length]);
+
+  const goPrev = useCallback(() => {
+    setIndex(i => Math.max(0, i - 1));
+  }, []);
+
+  useEffect(() => {
+    const handler = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') { onClose(); }
+      else if (e.key === 'ArrowRight') { goNext(); }
+      else if (e.key === 'ArrowLeft') { goPrev(); }
+    };
+    window.addEventListener('keydown', handler);
+    return () => window.removeEventListener('keydown', handler);
+  }, [onClose, goNext, goPrev]);
+
+  const handleTouchStart = (e: React.TouchEvent) => {
+    touchStartX.current = e.touches[0].clientX;
+  };
+
+  const handleTouchEnd = (e: React.TouchEvent) => {
+    if (touchStartX.current === null) return;
+    const diff = e.changedTouches[0].clientX - touchStartX.current;
+    if (Math.abs(diff) > 50) {
+      if (diff > 0) goPrev();
+      else goNext();
+    }
+    touchStartX.current = null;
+  };
+
+  const m = post.media[index];
+  if (!m) return null;
+
+  return (
+    <div className="lightbox" onClick={onClose}
+         onTouchStart={handleTouchStart}
+         onTouchEnd={handleTouchEnd}>
+      <button className="lightbox-close" onClick={onClose}>×</button>
+      <img src={m.url} alt={m.alt_text || ''} className="lightbox-img" draggable={false} />
+      {post.media.length > 1 && (
+        <div className="lightbox-nav" onClick={e => e.stopPropagation()}>
+          <button onClick={goPrev} disabled={index === 0}>‹</button>
+          <span>{index + 1} / {post.media.length}</span>
+          <button onClick={goNext} disabled={index === post.media.length - 1}>›</button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ── Helper components and utilities ──
 function YouTubeEmbed({ url }: { url: string }) {
   const id = extractYouTubeId(url);
   if (!id) return <a href={url} target="_blank" rel="noopener noreferrer">{url}</a>;
   return (
     <div className="youtube-wrapper">
-      <iframe src={`https://www.youtube.com/embed/${id}`} className="youtube-embed"
+      <iframe src={`https://www.youtube-nocookie.com/embed/${id}?rel=0`} className="youtube-embed"
         allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
         allowFullScreen loading="lazy" />
     </div>
@@ -452,6 +530,11 @@ function isSoundCloudUrl(url: string): boolean {
 
 function isBandcampUrl(url: string): boolean {
   return /bandcamp\.com/.test(url);
+}
+
+function extractUrls(text: string): string[] {
+  const urlRe = /https?:\/\/(?:www\.)?[-a-zA-Z0-9@:%._\+~#=]{1,256}\.[a-zA-Z0-9()]{1,6}\b(?:[-a-zA-Z0-9()@:%_\+.~#?&//=]*)/g;
+  return [...text.matchAll(urlRe)].map(m => m[0]);
 }
 
 function extractHandleFromUri(uri: string): string {
