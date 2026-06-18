@@ -53,6 +53,19 @@ export default function LoginFlow({ onComplete }: Props) {
   const [tempToken, setTempToken] = useState('');
   const [deletedEmail, setDeletedEmail] = useState('');
 
+  // Import walkthrough state (top-level to avoid hooks rule violation)
+  const [importing, setImporting] = useState(false);
+  const [importResult, setImportResult] = useState<{ imported: number; errors: string[] } | null>(null);
+  const [importFile, setImportFile] = useState<File | null>(null);
+
+  // Connect walkthrough state
+  const [connectStep, setConnectStep] = useState<'choose' | 'bluesky' | 'mastodon' | 'fediverse'>('choose');
+  const [linkHandle, setLinkHandle] = useState('');
+  const [linkPassword, setLinkPassword] = useState('');
+  const [linkInstance, setLinkInstance] = useState('');
+  const [linkError, setLinkError] = useState('');
+  const [linkSuccess, setLinkSuccess] = useState('');
+
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     if (params.get('oauth_signup') === 'callback') {
@@ -547,63 +560,150 @@ export default function LoginFlow({ onComplete }: Props) {
 
   // ── Phase: Connect Walkthrough ──
   if (phase === 'connect-walkthrough') {
+    const handleLinkBluesky = async () => {
+      const trimmed = linkHandle.trim().replace(/^@+/, '');
+      if (!trimmed || !linkPassword) { setLinkError('Handle and app password are required.'); return; }
+      setLoading(true); setLinkError(''); setLinkSuccess('');
+      try {
+        await accountApi.linkWithCredentials({ provider: 'bluesky', identifier: trimmed, password: linkPassword });
+        setLinkSuccess(`Linked @${trimmed}!`);
+        setLinkHandle(''); setLinkPassword('');
+        try { await accountApi.refreshFollows(); } catch {}
+      } catch (e: any) { setLinkError(e.message || 'Failed to link Bluesky account'); }
+      finally { setLoading(false); }
+    };
+
+    const handleLinkMastodon = async () => {
+      if (!linkInstance.trim()) { setLinkError('Instance URL is required.'); return; }
+      setLoading(true); setLinkError('');
+      try {
+        sessionStorage.setItem('oauth_pending', 'true');
+        sessionStorage.setItem('oauth_method', 'mastodon');
+        sessionStorage.setItem('oauth_instance', linkInstance.trim());
+        const result = await oauthApi.mastodonAuthorize(linkInstance.trim());
+        window.location.href = result.url;
+      } catch (e: any) { setLinkError(e.message || 'Failed to connect'); setLoading(false); }
+    };
+
+    const handleLinkFediverse = async () => {
+      if (!linkInstance.trim() || !linkHandle.trim() || !linkPassword.trim()) {
+        setLinkError('Instance, username, and password are required.');
+        return;
+      }
+      setLoading(true); setLinkError('');
+      try {
+        const result = await accountApi.linkWithCredentials({
+          provider: 'fediverse', identifier: linkHandle.trim(), password: linkPassword, instance: linkInstance.trim(),
+        });
+        if (result.access_token && result.refresh_token) { setTokens(result.access_token, result.refresh_token); }
+        setLinkSuccess(`Linked ${linkHandle.trim()}!`);
+        setLinkHandle(''); setLinkPassword(''); setLinkInstance('');
+      } catch (e: any) { setLinkError(e.message || 'Failed to link account'); }
+      finally { setLoading(false); }
+    };
+
     return (
       <div className="fullscreen" style={{ overflowY: 'auto', padding: '20px 16px' }}>
-        <div className="terminal-title" style={{ marginBottom: 8 }}>Connect your fediverse accounts</div>
-        <p style={{ color: 'var(--text-muted)', fontSize: 14, marginBottom: 24, textAlign: 'center' }}>
-          Link your accounts on other platforms to instantly populate your feed with posts from people you already follow.
+        <div className="terminal-title" style={{ marginBottom: 8 }}>Connect your accounts</div>
+        <p style={{ color: 'var(--text-muted)', fontSize: 14, marginBottom: 20, textAlign: 'center' }}>
+          Link your accounts to instantly populate your feed. We only read your follows — never post without your permission.
         </p>
 
+        {linkSuccess && (
+          <div style={{ maxWidth: 480, margin: '0 auto 12px', padding: '10px 14px', background: 'rgba(76,175,80,0.1)', borderRadius: 6, color: '#4caf50', fontSize: 14 }}>
+            ✅ {linkSuccess}
+          </div>
+        )}
+
         <div style={{ maxWidth: 480, margin: '0 auto' }}>
-          <div style={{ border: '1px solid var(--border-color)', borderRadius: 8, padding: 16, marginBottom: 16, background: 'var(--surface-secondary)' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
-              <span style={{ fontSize: 20 }}>📋</span>
-              <span style={{ fontFamily: 'var(--font-retro)', fontSize: 14 }}>What happens when you link an account?</span>
+          {connectStep === 'choose' && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+              {!LOCALHOST_MODE && (
+                <>
+                  <button className="btn" style={{ background: 'var(--accent)', color: '#000', border: 'none', fontWeight: 600, textAlign: 'left', padding: '12px 16px' }} onClick={() => { setLinkError(''); setConnectStep('bluesky'); }}>
+                    🦋 Bluesky — enter handle & app password
+                  </button>
+                  <button className="btn" style={{ background: '#6364ff', color: '#fff', border: 'none', fontWeight: 600, textAlign: 'left', padding: '12px 16px' }} onClick={() => { setLinkError(''); setConnectStep('mastodon'); }}>
+                    🐘 Mastodon — OAuth login
+                  </button>
+                  <button className="btn" style={{ textAlign: 'left', padding: '12px 16px' }} onClick={() => { setLinkError(''); setConnectStep('fediverse'); }}>
+                    🌐 Lemmy / Pixelfed / other — enter credentials
+                  </button>
+                </>
+              )}
+              <button className="btn" style={{ textAlign: 'left', padding: '12px 16px' }} onClick={() => setPhase('onboarding')}>
+                Skip — pick interests instead
+              </button>
             </div>
-            <ul style={{ color: 'var(--text-muted)', fontSize: 13, paddingLeft: 20, margin: 0 }}>
-              <li>We import your follows — your feed is instantly populated</li>
-              <li>You can cross-post to linked platforms from Bytescape</li>
-              <li>Your linked profile shows up when others search for you</li>
-              <li>We never post on your behalf without your permission</li>
-            </ul>
-          </div>
+          )}
 
-          <div style={{ border: '1px solid var(--border-color)', borderRadius: 8, padding: 16, marginBottom: 16, background: 'var(--surface-secondary)' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
-              <span style={{ fontSize: 20 }}>🔐</span>
-              <span style={{ fontFamily: 'var(--font-retro)', fontSize: 14 }}>Your data stays yours</span>
+          {connectStep === 'bluesky' && (
+            <div className="link-form">
+              <h3 className="link-form-title">🦋 Link Bluesky</h3>
+              <p className="link-form-help">
+                Create an <strong>app password</strong> in your Bluesky settings (Settings → App Passwords), then enter your handle and that password.
+              </p>
+              <div className="form-group">
+                <label>Handle</label>
+                <input className="input-field" placeholder="you.bsky.social" value={linkHandle} onChange={e => setLinkHandle(e.target.value)} onKeyDown={e => e.key === 'Enter' && handleLinkBluesky()} />
+              </div>
+              <div className="form-group">
+                <label>App Password</label>
+                <input className="input-field" type="password" placeholder="xxxx-xxxx-xxxx-xxxx" value={linkPassword} onChange={e => setLinkPassword(e.target.value)} onKeyDown={e => e.key === 'Enter' && handleLinkBluesky()} />
+              </div>
+              {linkError && <div className="error-text">{'>'} {linkError}</div>}
+              <div style={{ display: 'flex', gap: 8, marginTop: 12 }}>
+                <button className="btn" onClick={handleLinkBluesky} disabled={loading}>{loading ? 'Linking...' : 'Link Bluesky'}</button>
+                <button className="btn" onClick={() => { setConnectStep('choose'); setLinkError(''); }}>Back</button>
+              </div>
             </div>
-            <ul style={{ color: 'var(--text-muted)', fontSize: 13, paddingLeft: 20, margin: 0 }}>
-              <li>We only read your public follows and profile data</li>
-              <li>We never see or store your platform password</li>
-              <li>You can unlink any account at any time</li>
-            </ul>
-          </div>
+          )}
 
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-            {!LOCALHOST_MODE && (
-              <>
-                <button className="btn" style={{ background: 'var(--accent)', color: '#000', border: 'none', fontWeight: 600 }} onClick={() => { sessionStorage.setItem('oauth_signup_pending', 'true'); sessionStorage.setItem('oauth_method', 'bluesky'); handleBlueskyOAuth(); }}>
-                  🦋 Link Bluesky account
-                </button>
-                <button className="btn" style={{ background: '#6364ff', color: '#fff', border: 'none', fontWeight: 600 }} onClick={() => setPhase('mastodon')}>
-                  🐘 Link Mastodon account
-                </button>
-                <button className="btn" onClick={() => setPhase('other-fediverse')}>
-                  🌐 Link other fediverse account
-                </button>
-              </>
-            )}
-            <button className="btn" onClick={() => { localStorage.setItem('bytescape_redirect_tab', 'Accounts'); setPhase('boot'); }}>
-              Use account settings to link later
-            </button>
-          </div>
+          {connectStep === 'mastodon' && (
+            <div className="link-form">
+              <h3 className="link-form-title">🐘 Link Mastodon</h3>
+              <p className="link-form-help">Enter your Mastodon instance URL. You'll be redirected to log in and authorize.</p>
+              <div className="form-group">
+                <label>Instance URL</label>
+                <input className="input-field" placeholder="mastodon.social" value={linkInstance} onChange={e => setLinkInstance(e.target.value)} onKeyDown={e => e.key === 'Enter' && handleLinkMastodon()} />
+              </div>
+              {linkError && <div className="error-text">{'>'} {linkError}</div>}
+              <div style={{ display: 'flex', gap: 8, marginTop: 12 }}>
+                <button className="btn" onClick={handleLinkMastodon} disabled={loading}>{loading ? 'Connecting...' : 'Continue'}</button>
+                <button className="btn" onClick={() => { setConnectStep('choose'); setLinkError(''); setLinkInstance(''); }}>Back</button>
+              </div>
+            </div>
+          )}
 
-          <div style={{ textAlign: 'center', marginTop: 16 }}>
-            <button className="btn-link" onClick={() => setPhase('onboarding')} style={{ color: 'var(--text-muted)', fontSize: 13 }}>
-              Skip for now — I'll pick interests instead
-            </button>
-          </div>
+          {connectStep === 'fediverse' && (
+            <div className="link-form">
+              <h3 className="link-form-title">🌐 Link Fediverse Account</h3>
+              <p className="link-form-help">Enter your instance URL, username, and password to link your account.</p>
+              <div className="form-group">
+                <label>Instance URL</label>
+                <input className="input-field" placeholder="lemmy.world" value={linkInstance} onChange={e => setLinkInstance(e.target.value)} />
+              </div>
+              <div className="form-group">
+                <label>Username or Email</label>
+                <input className="input-field" placeholder="your_username" value={linkHandle} onChange={e => setLinkHandle(e.target.value)} />
+              </div>
+              <div className="form-group">
+                <label>Password</label>
+                <input className="input-field" type="password" placeholder="Your password" value={linkPassword} onChange={e => setLinkPassword(e.target.value)} />
+              </div>
+              {linkError && <div className="error-text">{'>'} {linkError}</div>}
+              <div style={{ display: 'flex', gap: 8, marginTop: 12 }}>
+                <button className="btn" onClick={handleLinkFediverse} disabled={loading}>{loading ? 'Linking...' : 'Link Account'}</button>
+                <button className="btn" onClick={() => { setConnectStep('choose'); setLinkError(''); setLinkHandle(''); setLinkPassword(''); setLinkInstance(''); }}>Back</button>
+              </div>
+            </div>
+          )}
+        </div>
+
+        <div style={{ textAlign: 'center', marginTop: 16 }}>
+          <button className="btn-link" onClick={() => { localStorage.removeItem('bytescape_redirect_tab'); setPhase('setup'); }} style={{ color: 'var(--text-muted)', fontSize: 13 }}>
+            Skip — set up my profile first
+          </button>
         </div>
       </div>
     );
@@ -611,10 +711,6 @@ export default function LoginFlow({ onComplete }: Props) {
 
   // ── Phase: Import Walkthrough ──
   if (phase === 'import-walkthrough') {
-    const [importing, setImporting] = useState(false);
-    const [importResult, setImportResult] = useState<{ imported: number; errors: string[] } | null>(null);
-    const [importFile, setImportFile] = useState<File | null>(null);
-
     const handleImportUpload = async () => {
       if (!importFile) return;
       setImporting(true);
@@ -632,62 +728,32 @@ export default function LoginFlow({ onComplete }: Props) {
     return (
       <div className="fullscreen" style={{ overflowY: 'auto', padding: '20px 16px' }}>
         <div className="terminal-title" style={{ marginBottom: 8 }}>Bring your history with you</div>
-        <p style={{ color: 'var(--text-muted)', fontSize: 14, marginBottom: 24, textAlign: 'center' }}>
-          Import your Facebook or Instagram data archive. Your posts, photos, and connections become part of your Bytescape profile.
+        <p style={{ color: 'var(--text-muted)', fontSize: 14, marginBottom: 20, textAlign: 'center' }}>
+          Upload your Facebook or Instagram data archive. We auto-detect the source.
         </p>
 
         <div style={{ maxWidth: 480, margin: '0 auto' }}>
-          <div style={{ border: '1px solid var(--border-color)', borderRadius: 8, padding: 16, marginBottom: 16, background: 'var(--surface-secondary)' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
-              <span style={{ fontSize: 20 }}>📦</span>
-              <span style={{ fontFamily: 'var(--font-retro)', fontSize: 14 }}>How it works</span>
-            </div>
-            <ul style={{ color: 'var(--text-muted)', fontSize: 13, paddingLeft: 20, margin: 0 }}>
-              <li>Request your data archive from Facebook or Instagram (takes 1–2 days to prepare)</li>
-              <li>Upload the ZIP file — we auto-detect the source</li>
-              <li>Your posts, photos, and social graph are imported into your Bytescape profile</li>
-              <li>We never share your archive data with anyone</li>
-            </ul>
-          </div>
-
-          <div style={{ border: '1px solid var(--border-color)', borderRadius: 8, padding: 16, marginBottom: 16, background: 'var(--surface-secondary)' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
-              <span style={{ fontSize: 20 }}>🔗</span>
-              <span style={{ fontFamily: 'var(--font-retro)', fontSize: 14 }}>Get your archive</span>
-            </div>
-            <div style={{ color: 'var(--text-muted)', fontSize: 13 }}>
-              <p style={{ margin: '0 0 4px' }}><strong>Facebook:</strong> Settings → Your Information → Download Your Information</p>
-              <p style={{ margin: '0 0 4px' }}><strong>Instagram:</strong> Settings → Accounts Center → Download Your Information</p>
-              <p style={{ margin: 0, fontStyle: 'italic' }}>Or visit facebook.com/dyi or instagram.com/accounts/data_request</p>
-            </div>
+          <div style={{ border: '1px solid var(--border-color)', borderRadius: 8, padding: 14, marginBottom: 16, background: 'var(--surface-secondary)', fontSize: 13, color: 'var(--text-muted)' }}>
+            <strong>How to get your archive:</strong><br />
+            Facebook → Settings → Your Information → Download Your Information<br />
+            Instagram → Settings → Accounts Center → Download Your Information<br />
+            <span style={{ fontStyle: 'italic' }}>Takes 1–2 days to prepare. We'll be here when it's ready.</span>
           </div>
 
           {!importResult ? (
-            <div style={{ border: '2px dashed var(--border-color)', borderRadius: 8, padding: 24, textAlign: 'center', marginBottom: 16 }}>
-              <input
-                type="file"
-                accept=".zip"
-                style={{ fontSize: 14, marginBottom: 12 }}
-                onChange={e => setImportFile(e.target.files?.[0] || null)}
-                disabled={importing}
-              />
+            <div style={{ border: '2px dashed var(--border-color)', borderRadius: 8, padding: 20, textAlign: 'center', marginBottom: 16 }}>
+              <input type="file" accept=".zip" style={{ fontSize: 14, marginBottom: 12 }} onChange={e => setImportFile(e.target.files?.[0] || null)} disabled={importing} />
               <br />
-              <button
-                className="btn"
-                onClick={handleImportUpload}
-                disabled={!importFile || importing}
-                style={{ marginTop: 8, background: 'var(--accent)', color: '#000', border: 'none', fontWeight: 600 }}
-              >
+              <button className="btn" onClick={handleImportUpload} disabled={!importFile || importing} style={{ background: 'var(--accent)', color: '#000', border: 'none', fontWeight: 600 }}>
                 {importing ? 'Importing...' : 'Upload Archive'}
               </button>
             </div>
           ) : (
             <div style={{ border: '1px solid var(--accent)', borderRadius: 8, padding: 16, marginBottom: 16, background: 'var(--surface-secondary)' }}>
-              {importResult.imported > 0 ? (
-                <p style={{ color: '#4caf50', fontSize: 14, margin: 0 }}>✅ Imported {importResult.imported} items!</p>
-              ) : (
-                <p style={{ color: 'var(--danger)', fontSize: 14, margin: 0 }}>❌ Import failed</p>
-              )}
+              {importResult.imported > 0
+                ? <p style={{ color: '#4caf50', fontSize: 14, margin: 0 }}>✅ Imported {importResult.imported} items!</p>
+                : <p style={{ color: 'var(--danger)', fontSize: 14, margin: 0 }}>❌ Import failed</p>
+              }
               {importResult.errors.length > 0 && (
                 <ul style={{ color: 'var(--danger)', fontSize: 12, paddingLeft: 16, margin: '8px 0 0' }}>
                   {importResult.errors.slice(0, 3).map((err, i) => <li key={i}>{err}</li>)}
@@ -703,9 +769,15 @@ export default function LoginFlow({ onComplete }: Props) {
               </button>
             )}
             <button className="btn" onClick={() => setPhase('onboarding')}>
-              {importResult ? 'Skip to interests' : "Don't have an archive yet — pick interests instead"}
+              {importResult ? 'Continue without more imports' : "Don't have an archive yet — pick interests instead"}
             </button>
           </div>
+        </div>
+
+        <div style={{ textAlign: 'center', marginTop: 16 }}>
+          <button className="btn-link" onClick={() => setPhase('setup')} style={{ color: 'var(--text-muted)', fontSize: 13 }}>
+            Skip — set up my profile first
+          </button>
         </div>
       </div>
     );
