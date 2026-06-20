@@ -779,7 +779,7 @@ export default function LoginFlow({ onComplete }: Props) {
           lineHeight: 1.5,
         }}>
           {items.length === 0 ? (
-            <span style={{ opacity: 0.4 }}>waiting...</span>
+            <span className="terminal-spinner">▋</span>
           ) : (
             items.map((item, i) => <div key={i} style={{ color: i === items.length - 1 ? color : undefined }}>{item}</div>)
           )}

@@ -229,22 +229,21 @@ async fn unified_import_stream(
     // so it can be used from a std::thread::spawn context
     let (tx, rx) = tokio::sync::mpsc::unbounded_channel::<String>();
 
+    // Capture the tokio runtime handle BEFORE spawning the thread
+    let runtime_handle = tokio::runtime::Handle::current();
+
     let temp_path_clone = temp_path.clone();
     let state_clone = state.clone();
     let tx_clone = tx.clone();
 
     // Spawn the heavy parsing in a real OS thread — completely outside tokio
-    // This ensures the tokio runtime stays free to flush SSE events
     std::thread::spawn(move || {
-        // Sync parsing — sends events through the tokio channel
         let (posts, errors) = crate::api::import_facebook::parse_facebook_archive_sync(
-            &temp_path_clone, &tokio_to_std_sender(&tx_clone),
+            &temp_path_clone, &crate::api::import::tokio_to_std_sender(&tx_clone),
         );
 
-        // DB inserts — need the tokio runtime
-        let rt = tokio::runtime::Handle::current();
-
-        rt.block_on(async move {
+        // DB inserts — use the captured runtime handle
+        runtime_handle.block_on(async move {
             let send = |val: serde_json::Value| {
                 let _ = tx_clone.send(val.to_string());
             };
