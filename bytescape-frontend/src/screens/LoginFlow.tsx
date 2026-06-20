@@ -57,6 +57,9 @@ export default function LoginFlow({ onComplete }: Props) {
   const [importing, setImporting] = useState(false);
   const [importResult, setImportResult] = useState<{ imported: number; errors: string[] } | null>(null);
   const [importFile, setImportFile] = useState<File | null>(null);
+  const [importStep, setImportStep] = useState<'entry' | 'upload' | 'guide' | 'guide-platform'>('entry');
+  const [guidePlatform, setGuidePlatform] = useState<'facebook' | 'instagram' | null>(null);
+  const [guideStep, setGuideStep] = useState(0);
 
   // Connect walkthrough state
   const [connectStep, setConnectStep] = useState<'choose' | 'mastodon' | 'fediverse'>('choose');
@@ -687,65 +690,187 @@ export default function LoginFlow({ onComplete }: Props) {
       }
     };
 
+    const platformGuides: Record<string, { name: string; icon: string; link: string; steps: string[] }> = {
+      facebook: {
+        name: 'Facebook',
+        icon: '📘',
+        link: 'https://accountscenter.facebook.com/info_and_permissions/dyi',
+        steps: [
+          'Click the link below to open Facebook\'s Download Your Information page. It will open in a new tab.',
+          'Click "Download or transfer information" → "Download your information"',
+          'Select "Select specific information" → check "Posts", "Photos and videos", "Friends", and any other data you want',
+          'Set format to "HTML" and media quality to "High"',
+          'Set date range to "All time" (or whatever you prefer)',
+          'Click "Submit request" — Facebook will prepare your archive. This usually takes 1–2 days.',
+          'You\'ll get an email when it\'s ready. Download the ZIP file and come back here to upload it.',
+        ],
+      },
+      instagram: {
+        name: 'Instagram',
+        icon: '📷',
+        link: 'https://www.instagram.com/accounts/data_request/',
+        steps: [
+          'Click the link below to open Instagram\'s data download page. It will open in a new tab.',
+          'Log in to your Instagram account if prompted',
+          'Click "Download or transfer information" → "Download your information"',
+          'Select the data you want: Posts, Photos and videos, Messages, etc.',
+          'Set format to "HTML" and media quality to "High"',
+          'Click "Submit request" — Instagram will prepare your archive. This usually takes a few hours to 1–2 days.',
+          'You\'ll get an email when it\'s ready. Download the ZIP file and come back here to upload it.',
+        ],
+      },
+    };
+
     return (
       <div className="fullscreen" style={{ overflowY: 'auto', padding: '20px 16px' }}>
         <div className="terminal-title" style={{ marginBottom: 8 }}>Bring your history with you</div>
         <p style={{ color: 'var(--text-muted)', fontSize: 14, marginBottom: 20, textAlign: 'center' }}>
-          Upload your Facebook or Instagram data archive. We auto-detect the source.
+          Import your data archive from any platform.
         </p>
 
         <div style={{ maxWidth: 480, margin: '0 auto' }}>
-          <div style={{ border: '1px solid var(--border-color)', borderRadius: 8, padding: 14, marginBottom: 16, background: 'var(--surface-secondary)', fontSize: 13, color: 'var(--text-muted)' }}>
-            <strong>How to get your archive:</strong><br />
-            Facebook → Settings → Your Information → Download Your Information<br />
-            Instagram → Settings → Accounts Center → Download Your Information<br />
-            <span style={{ fontStyle: 'italic' }}>Takes 1–2 days to prepare. We'll be here when it's ready.</span>
-          </div>
-
-          {!importResult ? (
-            <div style={{ border: '2px dashed var(--border-color)', borderRadius: 8, padding: 20, textAlign: 'center', marginBottom: 16 }}>
-              <input type="file" accept=".zip" style={{ fontSize: 14, marginBottom: 12 }} onChange={e => setImportFile(e.target.files?.[0] || null)} disabled={importing} />
-              <br />
-              <button className="btn" onClick={handleImportUpload} disabled={!importFile || importing} style={{ background: 'var(--accent)', color: '#000', border: 'none', fontWeight: 600 }}>
-                {importing ? 'Importing...' : 'Upload Archive'}
+          {/* ── Entry: 3 options ── */}
+          {importStep === 'entry' && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+              <button className="btn" style={{ background: 'var(--accent)', color: '#000', border: 'none', fontWeight: 600, textAlign: 'left', padding: '12px 16px' }} onClick={() => setImportStep('upload')}>
+                📦 I have my archive — upload it now
               </button>
-            </div>
-          ) : (
-            <div style={{ border: '1px solid var(--accent)', borderRadius: 8, padding: 16, marginBottom: 16, background: 'var(--surface-secondary)' }}>
-              {importResult.imported > 0
-                ? <p style={{ color: '#4caf50', fontSize: 14, margin: 0 }}>✅ Imported {importResult.imported} items!</p>
-                : <p style={{ color: 'var(--danger)', fontSize: 14, margin: 0 }}>❌ Import failed</p>
-              }
-              {importResult.errors.length > 0 && (
-                <ul style={{ color: 'var(--danger)', fontSize: 12, paddingLeft: 16, margin: '8px 0 0' }}>
-                  {importResult.errors.slice(0, 3).map((err, i) => <li key={i}>{err}</li>)}
-                </ul>
-              )}
+              <button className="btn" style={{ textAlign: 'left', padding: '12px 16px' }} onClick={() => setImportStep('guide')}>
+                🧭 Guide me through requesting my data
+              </button>
+              <button className="btn" style={{ textAlign: 'left', padding: '12px 16px' }} onClick={() => setPhase('connect-walkthrough')}>
+                🔗 Connect an account instead (instant)
+              </button>
             </div>
           )}
 
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-            {importResult && importResult.imported > 0 && (
-              <button className="btn" style={{ background: 'var(--accent)', color: '#000', border: 'none', fontWeight: 600 }} onClick={() => setPhase('onboarding')}>
-                Continue to interests →
+          {/* ── Upload step ── */}
+          {importStep === 'upload' && (
+            <>
+              {!importResult ? (
+                <div style={{ border: '2px dashed var(--border-color)', borderRadius: 8, padding: 20, textAlign: 'center', marginBottom: 16 }}>
+                  <input type="file" accept=".zip" style={{ fontSize: 14, marginBottom: 12 }} onChange={e => setImportFile(e.target.files?.[0] || null)} disabled={importing} />
+                  <br />
+                  <button className="btn" onClick={handleImportUpload} disabled={!importFile || importing} style={{ background: 'var(--accent)', color: '#000', border: 'none', fontWeight: 600 }}>
+                    {importing ? 'Importing...' : 'Upload Archive'}
+                  </button>
+                </div>
+              ) : (
+                <div style={{ border: '1px solid var(--accent)', borderRadius: 8, padding: 16, marginBottom: 16, background: 'var(--surface-secondary)' }}>
+                  {importResult.imported > 0
+                    ? <p style={{ color: '#4caf50', fontSize: 14, margin: 0 }}>✅ Imported {importResult.imported} items!</p>
+                    : <p style={{ color: 'var(--danger)', fontSize: 14, margin: 0 }}>❌ Import failed</p>
+                  }
+                  {importResult.errors.length > 0 && (
+                    <ul style={{ color: 'var(--danger)', fontSize: 12, paddingLeft: 16, margin: '8px 0 0' }}>
+                      {importResult.errors.slice(0, 3).map((err, i) => <li key={i}>{err}</li>)}
+                    </ul>
+                  )}
+                </div>
+              )}
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                {importResult && importResult.imported > 0 && (
+                  <button className="btn" style={{ background: 'var(--accent)', color: '#000', border: 'none', fontWeight: 600 }} onClick={() => setPhase('onboarding')}>
+                    Continue to interests →
+                  </button>
+                )}
+                {importResult && importResult.imported === 0 && (
+                  <button className="btn" onClick={() => setPhase('onboarding')}>
+                    Continue without importing →
+                  </button>
+                )}
+                {!importResult && (
+                  <button className="btn-link" onClick={() => setImportStep('entry')} style={{ color: 'var(--text-muted)', fontSize: 13, textAlign: 'center' }}>
+                    ← Back
+                  </button>
+                )}
+              </div>
+            </>
+          )}
+
+          {/* ── Guide: platform picker ── */}
+          {importStep === 'guide' && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+              <p style={{ color: 'var(--text-muted)', fontSize: 13, marginBottom: 4 }}>Which platform do you want to import from?</p>
+              <button className="btn" style={{ textAlign: 'left', padding: '12px 16px' }} onClick={() => { setGuidePlatform('facebook'); setGuideStep(0); setImportStep('guide-platform'); }}>
+                📘 Facebook
               </button>
-            )}
-            {importResult && importResult.imported === 0 && (
-              <button className="btn" onClick={() => setPhase('onboarding')}>
-                Continue without importing →
+              <button className="btn" style={{ textAlign: 'left', padding: '12px 16px' }} onClick={() => { setGuidePlatform('instagram'); setGuideStep(0); setImportStep('guide-platform'); }}>
+                📷 Instagram
               </button>
-            )}
-            {!importResult && (
-              <button className="btn" onClick={() => setPhase('onboarding')}>
-                I don't have an archive yet →
+              <button className="btn-link" onClick={() => setImportStep('entry')} style={{ color: 'var(--text-muted)', fontSize: 13, textAlign: 'center' }}>
+                ← Back
               </button>
-            )}
-          </div>
+            </div>
+          )}
+
+          {/* ── Guide: step-by-step walkthrough ── */}
+          {importStep === 'guide-platform' && guidePlatform && platformGuides[guidePlatform] && (
+            <div>
+              {guideStep === 0 && (
+                <div style={{ textAlign: 'center', marginBottom: 16 }}>
+                  <a
+                    href={platformGuides[guidePlatform].link}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="btn"
+                    style={{ background: 'var(--accent)', color: '#000', border: 'none', fontWeight: 600, display: 'inline-block', textDecoration: 'none', padding: '12px 24px' }}
+                  >
+                    Open {platformGuides[guidePlatform].name} data download →
+                  </a>
+                  <p style={{ color: 'var(--text-muted)', fontSize: 12, marginTop: 8 }}>
+                    Opens in a new tab. Follow the steps below.
+                  </p>
+                </div>
+              )}
+
+              <div style={{ border: '1px solid var(--border-color)', borderRadius: 8, padding: 16, marginBottom: 16, background: 'var(--surface-secondary)' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12 }}>
+                  <span style={{ fontSize: 20 }}>{platformGuides[guidePlatform].icon}</span>
+                  <span style={{ fontFamily: 'var(--font-retro)', fontSize: 14 }}>{platformGuides[guidePlatform].name} — Step {guideStep + 1} of {platformGuides[guidePlatform].steps.length}</span>
+                </div>
+                <p style={{ color: 'var(--text)', fontSize: 14, margin: 0, lineHeight: 1.5 }}>
+                  {platformGuides[guidePlatform].steps[guideStep]}
+                </p>
+              </div>
+
+              {/* Progress dots */}
+              <div style={{ display: 'flex', gap: 6, justifyContent: 'center', marginBottom: 16 }}>
+                {platformGuides[guidePlatform].steps.map((_, i) => (
+                  <div key={i} style={{
+                    width: 8, height: 8, borderRadius: '50%',
+                    background: i === guideStep ? 'var(--accent)' : i < guideStep ? 'var(--accent)' : 'var(--border-color)',
+                    opacity: i < guideStep ? 0.5 : 1,
+                  }} />
+                ))}
+              </div>
+
+              <div style={{ display: 'flex', gap: 8, justifyContent: 'center' }}>
+                {guideStep < platformGuides[guidePlatform].steps.length - 1 ? (
+                  <>
+                    <button className="btn" onClick={() => setGuideStep(guideStep + 1)}>Next →</button>
+                    <button className="btn-link" onClick={() => guideStep > 0 ? setGuideStep(guideStep - 1) : setImportStep('guide')} style={{ color: 'var(--text-muted)', fontSize: 13 }}>
+                      ← Back
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <button className="btn" style={{ background: 'var(--accent)', color: '#000', border: 'none', fontWeight: 600 }} onClick={() => { setImportStep('upload'); setGuidePlatform(null); }}>
+                      I have my file — upload it →
+                    </button>
+                    <button className="btn-link" onClick={() => setPhase('onboarding')} style={{ color: 'var(--text-muted)', fontSize: 13 }}>
+                      Continue without importing →
+                    </button>
+                  </>
+                )}
+              </div>
+            </div>
+          )}
         </div>
 
         <div style={{ textAlign: 'center', marginTop: 16 }}>
           <button className="btn-link" onClick={() => setPhase('first-session')} style={{ color: 'var(--text-muted)', fontSize: 13 }}>
-            ← Back
+            ← Back to start
           </button>
           <span style={{ color: 'var(--text-muted)', fontSize: 13, margin: '0 12px' }}>|</span>
           <button className="btn-link" onClick={() => setPhase('onboarding')} style={{ color: 'var(--text-muted)', fontSize: 13 }}>
