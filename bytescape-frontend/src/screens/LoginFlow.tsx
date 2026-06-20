@@ -57,10 +57,21 @@ export default function LoginFlow({ onComplete }: Props) {
   const [importing, setImporting] = useState(false);
   const [importResult, setImportResult] = useState<{ imported: number; errors: string[] } | null>(null);
   const [importFile, setImportFile] = useState<File | null>(null);
-  const [importStep, setImportStep] = useState<'entry' | 'upload' | 'guide' | 'guide-platform' | 'waiting'>('entry');
+  const [importStep, setImportStep] = useState<'entry' | 'upload' | 'guide' | 'guide-platform' | 'waiting' | 'processing'>('entry');
   const [guidePlatform, setGuidePlatform] = useState<'facebook' | 'instagram' | 'threads' | null>(null);
   const [guideStep, setGuideStep] = useState(0);
   const [dragOver, setDragOver] = useState(false);
+
+  // Import processing terminal state
+  const [importPhase, setImportPhase] = useState('');
+  const [terminalPosts, setTerminalPosts] = useState<string[]>([]);
+  const [terminalImages, setTerminalImages] = useState<string[]>([]);
+  const [terminalVideos, setTerminalVideos] = useState<string[]>([]);
+  const [terminalTrackers, setTerminalTrackers] = useState<string[]>([]);
+  const [postCount, setPostCount] = useState(0);
+  const [imageCount, setImageCount] = useState(0);
+  const [videoCount, setVideoCount] = useState(0);
+  const [trackerCount, setTrackerCount] = useState(0);
 
   // Connect walkthrough state
   const [connectStep, setConnectStep] = useState<'choose' | 'mastodon' | 'fediverse'>('choose');
@@ -679,17 +690,99 @@ export default function LoginFlow({ onComplete }: Props) {
   if (phase === 'import-walkthrough') {
     const handleImportUpload = async () => {
       if (!importFile) return;
-      setImporting(true);
+      setImportStep('processing');
+      setImportPhase('Starting...');
+      setTerminalPosts([]);
+      setTerminalImages([]);
+      setTerminalVideos([]);
+      setTerminalTrackers([]);
+      setPostCount(0);
+      setImageCount(0);
+      setVideoCount(0);
+      setTrackerCount(0);
       setImportResult(null);
+
       try {
-        const result = await importApi.upload(importFile);
+        const result = await importApi.uploadStream(importFile, (event) => {
+          if (event.type === 'phase') {
+            const labels: Record<string, string> = {
+              extracting_media: 'Extracting media files...',
+              parsing_posts: 'Parsing posts from archive...',
+              deduplicating: 'Removing duplicates...',
+              inserting: 'Inserting into database...',
+            };
+            setImportPhase(labels[event.phase] || event.phase);
+          } else if (event.type === 'media') {
+            if (event.category === 'video') {
+              setTerminalVideos(prev => [...prev.slice(-50), `  ${event.filename}`]);
+              setVideoCount(c => c + 1);
+            } else {
+              setTerminalImages(prev => [...prev.slice(-50), `  ${event.filename}`]);
+              setImageCount(c => c + 1);
+            }
+          } else if (event.type === 'post') {
+            const title = event.title || '(no text)';
+            const date = event.timestamp ? new Date(event.timestamp).toLocaleDateString() : '';
+            setTerminalPosts(prev => [...prev.slice(-50), `  [${date}] ${title}${event.media_count > 0 ? ` (${event.media_count} media)` : ''}`]);
+            setPostCount(c => c + 1);
+          } else if (event.type === 'tracker') {
+            setTerminalTrackers(prev => [...prev.slice(-50), `  ${event.category}: ${event.filename}`]);
+            setTrackerCount(c => c + 1);
+          } else if (event.type === 'error') {
+            setTerminalPosts(prev => [...prev.slice(-20), `  [ERROR] ${event.message}`]);
+          }
+        });
         setImportResult({ imported: result.imported, errors: result.errors });
+        setImportPhase('Complete');
       } catch (e: any) {
         setImportResult({ imported: 0, errors: [e.message || 'Upload failed'] });
-      } finally {
-        setImporting(false);
+        setImportPhase('Failed');
       }
     };
+
+    const TerminalWindow = ({ title, items, count, color }: { title: string; items: string[]; count: number; color: string }) => (
+      <div style={{
+        border: '1px solid var(--border-color)',
+        borderRadius: 4,
+        background: 'rgba(0,0,0,0.4)',
+        overflow: 'hidden',
+        flex: 1,
+        minWidth: 0,
+        display: 'flex',
+        flexDirection: 'column',
+      }}>
+        <div style={{
+          padding: '6px 10px',
+          borderBottom: '1px solid var(--border-color)',
+          fontSize: 11,
+          fontFamily: 'var(--font-mono, monospace)',
+          color,
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          background: 'rgba(0,0,0,0.3)',
+        }}>
+          <span>{title}</span>
+          <span style={{ color: 'var(--text-muted)' }}>{count}</span>
+        </div>
+        <div style={{
+          padding: '8px 10px',
+          fontSize: 11,
+          fontFamily: 'var(--font-mono, monospace)',
+          color: 'var(--text-muted)',
+          overflowY: 'auto',
+          maxHeight: 180,
+          minHeight: 120,
+          lineHeight: 1.4,
+        }}>
+          {items.length === 0 ? (
+            <span style={{ opacity: 0.4 }}>waiting...</span>
+          ) : (
+            items.map((item, i) => <div key={i} style={{ color: i === items.length - 1 ? color : undefined }}>{item}</div>)
+          )}
+        </div>
+      </div>
+    );
 
     const handleDrop = (e: React.DragEvent) => {
       e.preventDefault();
@@ -938,6 +1031,48 @@ export default function LoginFlow({ onComplete }: Props) {
                 Continue without importing for now →
               </button>
             </>
+          )}
+
+          {/* ── Processing: real-time terminal display ── */}
+          {importStep === 'processing' && (
+            <div>
+              <div style={{ textAlign: 'center', marginBottom: 16 }}>
+                <div style={{
+                  fontFamily: 'var(--font-mono, monospace)',
+                  fontSize: 13,
+                  color: importPhase === 'Complete' ? '#4caf50' : importPhase === 'Failed' ? 'var(--danger)' : 'var(--accent)',
+                }}>
+                  {importPhase === 'Complete' ? '✅ ' : importPhase === 'Failed' ? '❌ ' : '> '}{importPhase}
+                </div>
+                {(importPhase !== 'Complete' && importPhase !== 'Failed') && (
+                  <div style={{ marginTop: 8, height: 2, background: 'var(--border-color)', borderRadius: 1, overflow: 'hidden' }}>
+                    <div style={{
+                      height: '100%',
+                      background: 'var(--accent)',
+                      width: '100%',
+                      animation: 'pulse 1.5s ease-in-out infinite',
+                    }} />
+                  </div>
+                )}
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginBottom: 16 }}>
+                <TerminalWindow title="POSTS" items={terminalPosts} count={postCount} color="var(--accent)" />
+                <TerminalWindow title="IMAGES" items={terminalImages} count={imageCount} color="#4fc3f7" />
+                <TerminalWindow title="VIDEOS" items={terminalVideos} count={videoCount} color="#ff9800" />
+                <TerminalWindow title="TRACKERS" items={terminalTrackers} count={trackerCount} color="#e91e63" />
+              </div>
+
+              {importResult && (
+                <>
+                  {resultArea}
+                  {continueButtons}
+                  <button className="btn-link" onClick={() => setImportStep('entry')} style={{ color: 'var(--text-muted)', fontSize: 13, textAlign: 'center', marginTop: 8 }}>
+                    ← Upload another archive
+                  </button>
+                </>
+              )}
+            </div>
           )}
         </div>
 

@@ -4515,3 +4515,8 @@ button.action-btn {
   min-width: 0;
   overflow: hidden;
 }
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.3; }
+}

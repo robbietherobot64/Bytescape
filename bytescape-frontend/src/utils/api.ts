@@ -512,6 +512,50 @@ export const importApi = {
     }
     return res.json() as Promise<{ imported: number; session_id: string; errors: string[]; source?: string }>;
   },
+  uploadStream: async (file: File, onEvent: (event: any) => void): Promise<{ imported: number; errors: string[] }> => {
+    const fd = new FormData();
+    fd.append('file', file);
+    const t = localStorage.getItem('bytescape_token');
+    const res = await fetch(`${API}/api/import/stream`, {
+      method: 'POST',
+      headers: t ? { 'Authorization': `Bearer ${t}` } : {},
+      body: fd,
+    });
+    if (!res.ok || !res.body) {
+      const msg = await res.text();
+      throw new Error(msg);
+    }
+    const reader = res.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = '';
+    let imported = 0;
+    let errors: string[] = [];
+    let complete = false;
+
+    while (!complete) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+
+      const lines = buffer.split('\n');
+      buffer = lines.pop() || '';
+
+      for (const line of lines) {
+        if (line.startsWith('data: ')) {
+          try {
+            const event = JSON.parse(line.slice(6));
+            if (event.type === 'complete') {
+              imported = event.imported || 0;
+              errors = event.errors || [];
+              complete = true;
+            }
+            onEvent(event);
+          } catch {}
+        }
+      }
+    }
+    return { imported, errors };
+  },
 };
 
 // ── Vault API ──
