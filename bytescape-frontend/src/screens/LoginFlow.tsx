@@ -57,9 +57,10 @@ export default function LoginFlow({ onComplete }: Props) {
   const [importing, setImporting] = useState(false);
   const [importResult, setImportResult] = useState<{ imported: number; errors: string[] } | null>(null);
   const [importFile, setImportFile] = useState<File | null>(null);
-  const [importStep, setImportStep] = useState<'entry' | 'upload' | 'guide' | 'guide-platform'>('entry');
-  const [guidePlatform, setGuidePlatform] = useState<'facebook' | 'instagram' | null>(null);
+  const [importStep, setImportStep] = useState<'entry' | 'upload' | 'guide' | 'guide-platform' | 'waiting'>('entry');
+  const [guidePlatform, setGuidePlatform] = useState<'facebook' | 'instagram' | 'threads' | null>(null);
   const [guideStep, setGuideStep] = useState(0);
+  const [dragOver, setDragOver] = useState(false);
 
   // Connect walkthrough state
   const [connectStep, setConnectStep] = useState<'choose' | 'mastodon' | 'fediverse'>('choose');
@@ -690,42 +691,120 @@ export default function LoginFlow({ onComplete }: Props) {
       }
     };
 
-    const platformGuides: Record<string, { name: string; icon: string; link: string; steps: string[] }> = {
+    const handleDrop = (e: React.DragEvent) => {
+      e.preventDefault();
+      setDragOver(false);
+      const file = e.dataTransfer.files?.[0];
+      if (file && file.name.endsWith('.zip')) {
+        setImportFile(file);
+      }
+    };
+
+    // All Meta platforms use the same DYI flow
+    const metaDyiLink = 'https://accountscenter.facebook.com/info_and_permissions/dyi';
+
+    const platformGuides: Record<string, { name: string; icon: string; steps: string[] }> = {
       facebook: {
         name: 'Facebook',
         icon: '📘',
-        link: 'https://accountscenter.facebook.com/info_and_permissions/dyi',
         steps: [
-          'Click the link below to open Facebook\'s Download Your Information page. It will open in a new tab.',
-          'Click "Download or transfer information" → "Download your information"',
-          'Select "Select specific information" → check "Posts", "Photos and videos", "Friends", and any other data you want',
-          'Set format to "HTML" and media quality to "High"',
-          'Set date range to "All time" (or whatever you prefer)',
-          'Click "Submit request" — Facebook will prepare your archive. This usually takes 1–2 days.',
-          'You\'ll get an email when it\'s ready. Download the ZIP file and come back here to upload it.',
+          'Click "Create export" on the Meta Accounts Center page.',
+          'Choose the Facebook profile you want to export.',
+          'Click "Export to device".',
+          'Set Date Range to "All time".',
+          'Set Format to "JSON" (recommended for best import fidelity — HTML also works but JSON is more reliable).',
+          'Set Media quality to "High".',
+          'Click "Start export". You\'ll get an email when your archive is ready to download.',
         ],
       },
       instagram: {
         name: 'Instagram',
         icon: '📷',
-        link: 'https://www.instagram.com/accounts/data_request/',
         steps: [
-          'Click the link below to open Instagram\'s data download page. It will open in a new tab.',
-          'Log in to your Instagram account if prompted',
-          'Click "Download or transfer information" → "Download your information"',
-          'Select the data you want: Posts, Photos and videos, Messages, etc.',
-          'Set format to "HTML" and media quality to "High"',
-          'Click "Submit request" — Instagram will prepare your archive. This usually takes a few hours to 1–2 days.',
-          'You\'ll get an email when it\'s ready. Download the ZIP file and come back here to upload it.',
+          'Click "Create export" on the Meta Accounts Center page.',
+          'Choose the Instagram profile you want to export.',
+          'Click "Export to device".',
+          'Set Date Range to "All time".',
+          'Set Format to "JSON" (recommended for best import fidelity — HTML also works but JSON is more reliable).',
+          'Set Media quality to "High".',
+          'Click "Start export". You\'ll get an email when your archive is ready to download.',
+        ],
+      },
+      threads: {
+        name: 'Threads',
+        icon: '🧵',
+        steps: [
+          'Click "Create export" on the Meta Accounts Center page.',
+          'Choose the Threads profile you want to export.',
+          'Click "Export to device".',
+          'Set Date Range to "All time".',
+          'Set Format to "JSON" (recommended for best import fidelity — HTML also works but JSON is more reliable).',
+          'Set Media quality to "High".',
+          'Click "Start export". You\'ll get an email when your archive is ready to download.',
         ],
       },
     };
+
+    const uploadArea = (
+      <div
+        style={{
+          border: dragOver ? '2px solid var(--accent)' : '2px dashed var(--border-color)',
+          borderRadius: 8,
+          padding: 24,
+          textAlign: 'center',
+          marginBottom: 16,
+          transition: 'border-color 0.2s',
+          background: dragOver ? 'rgba(0,255,65,0.05)' : 'transparent',
+        }}
+        onDragOver={(e) => { e.preventDefault(); setDragOver(true); }}
+        onDragLeave={() => setDragOver(false)}
+        onDrop={handleDrop}
+      >
+        <p style={{ color: 'var(--text-muted)', fontSize: 13, marginBottom: 12 }}>
+          Drag your ZIP file here, or browse:
+        </p>
+        <input type="file" accept=".zip" style={{ fontSize: 14, marginBottom: 12 }} onChange={e => setImportFile(e.target.files?.[0] || null)} disabled={importing} />
+        <br />
+        <button className="btn" onClick={handleImportUpload} disabled={!importFile || importing} style={{ background: 'var(--accent)', color: '#000', border: 'none', fontWeight: 600 }}>
+          {importing ? 'Importing...' : 'Upload Archive'}
+        </button>
+      </div>
+    );
+
+    const resultArea = importResult && (
+      <div style={{ border: '1px solid var(--accent)', borderRadius: 8, padding: 16, marginBottom: 16, background: 'var(--surface-secondary)' }}>
+        {importResult.imported > 0
+          ? <p style={{ color: '#4caf50', fontSize: 14, margin: 0 }}>✅ Imported {importResult.imported} items!</p>
+          : <p style={{ color: 'var(--danger)', fontSize: 14, margin: 0 }}>❌ Import failed</p>
+        }
+        {importResult.errors.length > 0 && (
+          <ul style={{ color: 'var(--danger)', fontSize: 12, paddingLeft: 16, margin: '8px 0 0' }}>
+            {importResult.errors.slice(0, 3).map((err, i) => <li key={i}>{err}</li>)}
+          </ul>
+        )}
+      </div>
+    );
+
+    const continueButtons = (
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+        {importResult && importResult.imported > 0 && (
+          <button className="btn" style={{ background: 'var(--accent)', color: '#000', border: 'none', fontWeight: 600 }} onClick={() => setPhase('onboarding')}>
+            Continue to interests →
+          </button>
+        )}
+        {importResult && importResult.imported === 0 && (
+          <button className="btn" onClick={() => setPhase('onboarding')}>
+            Continue without importing →
+          </button>
+        )}
+      </div>
+    );
 
     return (
       <div className="fullscreen" style={{ overflowY: 'auto', padding: '20px 16px' }}>
         <div className="terminal-title" style={{ marginBottom: 8 }}>Bring your history with you</div>
         <p style={{ color: 'var(--text-muted)', fontSize: 14, marginBottom: 20, textAlign: 'center' }}>
-          Import your data archive from any platform.
+          Import your data archive from Meta platforms.
         </p>
 
         <div style={{ maxWidth: 480, margin: '0 auto' }}>
@@ -747,44 +826,14 @@ export default function LoginFlow({ onComplete }: Props) {
           {/* ── Upload step ── */}
           {importStep === 'upload' && (
             <>
-              {!importResult ? (
-                <div style={{ border: '2px dashed var(--border-color)', borderRadius: 8, padding: 20, textAlign: 'center', marginBottom: 16 }}>
-                  <input type="file" accept=".zip" style={{ fontSize: 14, marginBottom: 12 }} onChange={e => setImportFile(e.target.files?.[0] || null)} disabled={importing} />
-                  <br />
-                  <button className="btn" onClick={handleImportUpload} disabled={!importFile || importing} style={{ background: 'var(--accent)', color: '#000', border: 'none', fontWeight: 600 }}>
-                    {importing ? 'Importing...' : 'Upload Archive'}
-                  </button>
-                </div>
-              ) : (
-                <div style={{ border: '1px solid var(--accent)', borderRadius: 8, padding: 16, marginBottom: 16, background: 'var(--surface-secondary)' }}>
-                  {importResult.imported > 0
-                    ? <p style={{ color: '#4caf50', fontSize: 14, margin: 0 }}>✅ Imported {importResult.imported} items!</p>
-                    : <p style={{ color: 'var(--danger)', fontSize: 14, margin: 0 }}>❌ Import failed</p>
-                  }
-                  {importResult.errors.length > 0 && (
-                    <ul style={{ color: 'var(--danger)', fontSize: 12, paddingLeft: 16, margin: '8px 0 0' }}>
-                      {importResult.errors.slice(0, 3).map((err, i) => <li key={i}>{err}</li>)}
-                    </ul>
-                  )}
-                </div>
+              {uploadArea}
+              {resultArea}
+              {continueButtons}
+              {!importResult && (
+                <button className="btn-link" onClick={() => setImportStep('entry')} style={{ color: 'var(--text-muted)', fontSize: 13, textAlign: 'center', marginTop: 8 }}>
+                  ← Back
+                </button>
               )}
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                {importResult && importResult.imported > 0 && (
-                  <button className="btn" style={{ background: 'var(--accent)', color: '#000', border: 'none', fontWeight: 600 }} onClick={() => setPhase('onboarding')}>
-                    Continue to interests →
-                  </button>
-                )}
-                {importResult && importResult.imported === 0 && (
-                  <button className="btn" onClick={() => setPhase('onboarding')}>
-                    Continue without importing →
-                  </button>
-                )}
-                {!importResult && (
-                  <button className="btn-link" onClick={() => setImportStep('entry')} style={{ color: 'var(--text-muted)', fontSize: 13, textAlign: 'center' }}>
-                    ← Back
-                  </button>
-                )}
-              </div>
             </>
           )}
 
@@ -798,6 +847,9 @@ export default function LoginFlow({ onComplete }: Props) {
               <button className="btn" style={{ textAlign: 'left', padding: '12px 16px' }} onClick={() => { setGuidePlatform('instagram'); setGuideStep(0); setImportStep('guide-platform'); }}>
                 📷 Instagram
               </button>
+              <button className="btn" style={{ textAlign: 'left', padding: '12px 16px' }} onClick={() => { setGuidePlatform('threads'); setGuideStep(0); setImportStep('guide-platform'); }}>
+                🧵 Threads
+              </button>
               <button className="btn-link" onClick={() => setImportStep('entry')} style={{ color: 'var(--text-muted)', fontSize: 13, textAlign: 'center' }}>
                 ← Back
               </button>
@@ -810,13 +862,13 @@ export default function LoginFlow({ onComplete }: Props) {
               {guideStep === 0 && (
                 <div style={{ textAlign: 'center', marginBottom: 16 }}>
                   <a
-                    href={platformGuides[guidePlatform].link}
+                    href={metaDyiLink}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="btn"
                     style={{ background: 'var(--accent)', color: '#000', border: 'none', fontWeight: 600, display: 'inline-block', textDecoration: 'none', padding: '12px 24px' }}
                   >
-                    Open {platformGuides[guidePlatform].name} data download →
+                    Open Meta Accounts Center →
                   </a>
                   <p style={{ color: 'var(--text-muted)', fontSize: 12, marginTop: 8 }}>
                     Opens in a new tab. Follow the steps below.
@@ -848,33 +900,50 @@ export default function LoginFlow({ onComplete }: Props) {
               <div style={{ display: 'flex', gap: 8, justifyContent: 'center' }}>
                 {guideStep < platformGuides[guidePlatform].steps.length - 1 ? (
                   <>
-                    <button className="btn" onClick={() => setGuideStep(guideStep + 1)}>Next →</button>
+                    <button className="btn" onClick={() => setGuideStep(guideStep + 1)}>Done — Next →</button>
                     <button className="btn-link" onClick={() => guideStep > 0 ? setGuideStep(guideStep - 1) : setImportStep('guide')} style={{ color: 'var(--text-muted)', fontSize: 13 }}>
                       ← Back
                     </button>
                   </>
                 ) : (
                   <>
-                    <button className="btn" style={{ background: 'var(--accent)', color: '#000', border: 'none', fontWeight: 600 }} onClick={() => { setImportStep('upload'); setGuidePlatform(null); }}>
-                      I have my file — upload it →
+                    <button className="btn" style={{ background: 'var(--accent)', color: '#000', border: 'none', fontWeight: 600 }} onClick={() => { setImportStep('waiting'); setGuidePlatform(null); }}>
+                      I've started my export — wait for archive →
                     </button>
-                    <button className="btn-link" onClick={() => setPhase('onboarding')} style={{ color: 'var(--text-muted)', fontSize: 13 }}>
-                      Continue without importing →
+                    <button className="btn-link" onClick={() => { setImportStep('upload'); setGuidePlatform(null); }} style={{ color: 'var(--text-muted)', fontSize: 13 }}>
+                      I already have my file →
                     </button>
                   </>
                 )}
               </div>
             </div>
           )}
+
+          {/* ── Waiting for archive ── */}
+          {importStep === 'waiting' && (
+            <>
+              <div style={{ border: '1px solid var(--border-color)', borderRadius: 8, padding: 16, marginBottom: 16, background: 'var(--surface-secondary)', textAlign: 'center' }}>
+                <p style={{ fontSize: 14, margin: '0 0 8px' }}>⏳ Your archive is being prepared</p>
+                <p style={{ color: 'var(--text-muted)', fontSize: 13, margin: 0 }}>
+                  Meta will email you when your archive is ready to download. This usually takes 1–2 days.
+                </p>
+              </div>
+              <p style={{ color: 'var(--text-muted)', fontSize: 13, textAlign: 'center', marginBottom: 12 }}>
+                When you have the ZIP file, upload it here:
+              </p>
+              {uploadArea}
+              {resultArea}
+              {continueButtons}
+              <button className="btn-link" onClick={() => setPhase('onboarding')} style={{ color: 'var(--text-muted)', fontSize: 13, textAlign: 'center', marginTop: 8 }}>
+                Continue without importing for now →
+              </button>
+            </>
+          )}
         </div>
 
         <div style={{ textAlign: 'center', marginTop: 16 }}>
           <button className="btn-link" onClick={() => setPhase('first-session')} style={{ color: 'var(--text-muted)', fontSize: 13 }}>
             ← Back to start
-          </button>
-          <span style={{ color: 'var(--text-muted)', fontSize: 13, margin: '0 12px' }}>|</span>
-          <button className="btn-link" onClick={() => setPhase('onboarding')} style={{ color: 'var(--text-muted)', fontSize: 13 }}>
-            Continue without importing →
           </button>
         </div>
       </div>

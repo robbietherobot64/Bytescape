@@ -93,8 +93,8 @@ async fn unified_import(
                 } else if name.contains("your_instagram_activity/") || name.contains("/content/posts_") || name.contains("/media/") {
                     detected = "instagram".to_string();
                     break;
-                } else if name.contains("takeout/") || name.contains("Google/") {
-                    detected = "google".to_string();
+                } else if name.contains("your_threads_activity/") || name.contains("threads_activity/") || name.contains("/threads_posts/") {
+                    detected = "threads".to_string();
                     break;
                 }
             }
@@ -104,7 +104,7 @@ async fn unified_import(
 
     if source.is_empty() {
         tokio::fs::remove_file(&temp_path).await.ok();
-        return Err(AppError::BadRequest("Could not detect archive source. Expected Facebook, Instagram, or Google Takeout ZIP.".into()));
+        return Err(AppError::BadRequest("Could not detect archive source. Expected Facebook, Instagram, or Threads ZIP.".into()));
     }
 
     // Delegate to the appropriate handler
@@ -114,6 +114,11 @@ async fn unified_import(
                 &state, user_id, &temp_path).await
         }
         "instagram" => {
+            crate::api::import_instagram::import_instagram_archive_from_path(
+                &state, user_id, &temp_path).await
+        }
+        "threads" => {
+            // Threads uses the same parser as Instagram (both Meta JSON format)
             crate::api::import_instagram::import_instagram_archive_from_path(
                 &state, user_id, &temp_path).await
         }
