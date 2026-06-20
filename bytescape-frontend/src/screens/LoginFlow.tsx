@@ -593,7 +593,7 @@ export default function LoginFlow({ onComplete }: Props) {
       <div className="fullscreen" style={{ overflowY: 'auto', padding: '20px 16px' }}>
         <div className="terminal-title" style={{ marginBottom: 8 }}>Connect your accounts</div>
         <p style={{ color: 'var(--text-muted)', fontSize: 14, marginBottom: 20, textAlign: 'center' }}>
-          Link your accounts to instantly populate your feed. We only read your follows — never post without your permission.
+          Link your accounts to instantly populate your feed.
         </p>
 
         {linkSuccess && (
@@ -605,19 +605,15 @@ export default function LoginFlow({ onComplete }: Props) {
         <div style={{ maxWidth: 480, margin: '0 auto' }}>
           {connectStep === 'choose' && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-              {!LOCALHOST_MODE && (
-                <>
-                  <button className="btn" style={{ background: 'var(--accent)', color: '#000', border: 'none', fontWeight: 600, textAlign: 'left', padding: '12px 16px' }} onClick={() => { setLinkError(''); handleBlueskyOAuth(); }}>
-                    🦋 Bluesky — OAuth login
-                  </button>
-                  <button className="btn" style={{ background: '#6364ff', color: '#fff', border: 'none', fontWeight: 600, textAlign: 'left', padding: '12px 16px' }} onClick={() => { setLinkError(''); setConnectStep('mastodon'); }}>
-                    🐘 Mastodon — OAuth login
-                  </button>
-                  <button className="btn" style={{ textAlign: 'left', padding: '12px 16px' }} onClick={() => { setLinkError(''); setConnectStep('fediverse'); }}>
-                    🌐 Lemmy / Pixelfed / other — enter credentials
-                  </button>
-                </>
-              )}
+              <button className="btn" style={{ background: 'var(--accent)', color: '#000', border: 'none', fontWeight: 600, textAlign: 'left', padding: '12px 16px' }} onClick={() => { setLinkError(''); handleBlueskyOAuth(); }}>
+                🦋 Bluesky — OAuth login
+              </button>
+              <button className="btn" style={{ background: '#6364ff', color: '#fff', border: 'none', fontWeight: 600, textAlign: 'left', padding: '12px 16px' }} onClick={() => { setLinkError(''); setConnectStep('mastodon'); }}>
+                🐘 Mastodon — OAuth login
+              </button>
+              <button className="btn" style={{ textAlign: 'left', padding: '12px 16px' }} onClick={() => { setLinkError(''); setConnectStep('fediverse'); }}>
+                🌐 Lemmy / Pixelfed / other — enter credentials
+              </button>
             </div>
           )}
 
@@ -731,12 +727,19 @@ export default function LoginFlow({ onComplete }: Props) {
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
             {importResult && importResult.imported > 0 && (
               <button className="btn" style={{ background: 'var(--accent)', color: '#000', border: 'none', fontWeight: 600 }} onClick={() => setPhase('onboarding')}>
-                Continue — pick your interests
+                Continue to interests →
               </button>
             )}
-            <button className="btn" onClick={() => setPhase('onboarding')}>
-              {importResult ? 'Continue without more imports' : "Don't have an archive yet — pick interests instead"}
-            </button>
+            {importResult && importResult.imported === 0 && (
+              <button className="btn" onClick={() => setPhase('onboarding')}>
+                Continue without importing →
+              </button>
+            )}
+            {!importResult && (
+              <button className="btn" onClick={() => setPhase('onboarding')}>
+                I don't have an archive yet →
+              </button>
+            )}
           </div>
         </div>
 
