@@ -706,7 +706,9 @@ export default function LoginFlow({ onComplete }: Props) {
         const result = await importApi.uploadStream(importFile, (event) => {
           if (event.type === 'phase') {
             const labels: Record<string, string> = {
-              extracting_media: 'Extracting media files...',
+              scanning_archive: 'Scanning archive...',
+              archive_scanned: `Archive scanned: ${event.media_count || 0} media files, ${event.html_files || 0} HTML files`,
+              extracting_media: 'Extracting referenced media...',
               parsing_posts: 'Parsing posts from archive...',
               deduplicating: 'Removing duplicates...',
               inserting: 'Inserting into database...',
@@ -771,8 +773,8 @@ export default function LoginFlow({ onComplete }: Props) {
           fontFamily: 'var(--font-mono, monospace)',
           color: 'var(--text-muted)',
           overflowY: 'auto',
-          maxHeight: 180,
-          minHeight: 120,
+          maxHeight: 220,
+          minHeight: 160,
           lineHeight: 1.4,
         }}>
           {items.length === 0 ? (
@@ -900,7 +902,7 @@ export default function LoginFlow({ onComplete }: Props) {
           Import your data archive from Meta platforms.
         </p>
 
-        <div style={{ maxWidth: 480, margin: '0 auto' }}>
+        <div style={{ maxWidth: 800, margin: '0 auto' }}>
           {/* ── Entry: 3 options ── */}
           {importStep === 'entry' && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
@@ -1056,7 +1058,7 @@ export default function LoginFlow({ onComplete }: Props) {
                 )}
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginBottom: 16 }}>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 16, maxWidth: '100%' }}>
                 <TerminalWindow title="POSTS" items={terminalPosts} count={postCount} color="var(--accent)" />
                 <TerminalWindow title="IMAGES" items={terminalImages} count={imageCount} color="#4fc3f7" />
                 <TerminalWindow title="VIDEOS" items={terminalVideos} count={videoCount} color="#ff9800" />

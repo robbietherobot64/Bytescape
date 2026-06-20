@@ -18,6 +18,16 @@ static FB_IMG_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(
     r##"<img[^>]+src="(your_facebook_activity[^"]+)"[^>]*>"##
 ).unwrap());
 
+/// Regex for extracting video elements from HTML fragments.
+static FB_VIDEO_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(
+    r##"<(?:video|source)[^>]+src="(your_facebook_activity/[^"]+\.(?:mp4|mov|webm))"[^>]*>"##
+).unwrap());
+
+/// Regex for <a> tags linking to video files (Facebook sometimes uses this pattern).
+static FB_A_VIDEO_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(
+    r##"<a[^>]+href="(your_facebook_activity/[^"]+\.(?:mp4|mov|webm))"[^>]*>"##
+).unwrap());
+
 pub fn routes() -> Router<AppState> {
     Router::new()
         .route("/api/import/facebook", post(import_facebook_archive))
@@ -58,6 +68,8 @@ struct ParsedPost {
     display_name: Option<String>,
     action_text: Option<String>,
     group_name: Option<String>,
+    link_url: Option<String>,
+    link_title: Option<String>,
     original_ts: chrono::DateTime<chrono::Utc>,
     media_urls: Vec<String>,
 }
@@ -99,7 +111,7 @@ fn should_skip_post(text: &str, original: Option<&str>) -> bool {
         if orig.len() >= 10 {
             // Catch "commented on", "replied to", "updated his status" etc BEFORE stripping
             let action_skip_re = Regex::new(
-                r"(?i)(?:commented\s+on|replied\s+to|updated\s+(?:his|her|their)\s+status|updated\s+(?:his|her|their)\s+cover\s+photo|updated\s+(?:his|her|their)\s+profile\s+(?:picture|video)|is\s+following|is\s+with|was\s+with|changed\s+(?:his|her|their)\s+birthday|added\s+a\s+life\s+event|became\s+engaged|started\s+a\s+relationship|ended\s+a\s+relationship|created\s+an\s+event|shared\s+a\s+memory|shared\s+\d+\s+photos?|posted\s+a\s+link\s+to|posted\s+a\s+photo|posted\s+a\s+video|is\s+feeling|is\s+traveling\s+to|is\s+at|was\s+at|checked\s+in|reacted\s+to|was\s+tagged\s+in)"
+                r"(?i)(?:commented\s+on|replied\s+to|updated\s+(?:his|her|their)\s+status|updated\s+(?:his|her|their)\s+cover\s+photo|updated\s+(?:his|her|their)\s+profile\s+(?:picture|video)|is\s+following|is\s+with|was\s+with|changed\s+(?:his|her|their)\s+birthday|added\s+a\s+life\s+event|became\s+engaged|started\s+a\s+relationship|ended\s+a\s+relationship|created\s+(?:an\s+event|a\s+life\s+event)|shared\s+a\s+memory|shared\s+\d+\s+photos?|posted\s+a\s+link\s+to|posted\s+a\s+photo|posted\s+a\s+video|is\s+(?:feeling|celebrating)|is\s+traveling\s+to|is\s+at|was\s+at|checked\s+in|reacted\s+to|was\s+tagged\s+in)"
             ).unwrap();
             if action_skip_re.is_match(orig) { return true; }
         }
@@ -169,8 +181,23 @@ fn clean_facebook_content(text: &str) -> String {
     // Strip update timestamp markers
     result = Regex::new(r"(?i)Updated (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s+\d{1,2},\s+\d{4}\s+\d{1,2}:\d{2}:\d{2}\s+(?:am|pm)\.?\s*").unwrap().replace_all(&result, "").to_string();
 
-    // Strip "Taken ..." from album view
+    // Strip "Taken ..." from album view (with or without "on" prefix)
     result = Regex::new(r"(?i)Taken\s+(?:on\s+)?(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s+\d{1,2},\s+\d{4}\s+\d{1,2}:\d{2}:\d{2}\s+(?:am|pm)\.?\s*").unwrap().replace_all(&result, "").to_string();
+
+    // Strip "Taken [Place] [Year]" without "on" prefix (e.g. "Taken Haines Falls, NY 2023")
+    result = Regex::new(r"(?i)Taken\s+[\w\s,.\-']+\s+\d{4}\.?\s*").unwrap().replace_all(&result, "").to_string();
+
+    // Strip GPS coordinate patterns (lat/long)
+    result = Regex::new(r"(?i)(?:lat(?:itude)?[\s:]*\d{1,3}\.\d+[\s°,]*[NS]?[,\s]*lon(?:gitude)?[\s:]*\d{1,3}\.\d+[\s°,]*[EW]?|\d{1,3}\.\d+°?\s*[NS],?\s*\d{1,3}\.\d+°?\s*[EW])\s*\.?").unwrap().replace_all(&result, "").to_string();
+
+    // Strip additional camera EXIF fields not already covered
+    result = Regex::new(r"(?i)(?:Exposure Time|F Number|Max Aperture Value|Brightness Value|Exposure Bias|Digital Zoom Ratio|Focal Length in 35mm Film|Contrast|Saturation|Sharpness|Scene Capture Type|Exposure Program|Subject Distance Range|Custom Rendered|White Balance)\s*:\s*[^;\n]*(?:;|\.|\n)?").unwrap().replace_all(&result, "").to_string();
+
+    // Strip photo count labels in various formats (e.g. "- 0 photos", "7 photos - Update")
+    result = Regex::new(r"(?i)(?:^|\s)-?\s*\d+\s*(?:photos?|videos?|updates?)\s*-?\s*(?:\d+\s*(?:photos?|videos?|updates?))?\s*").unwrap().replace_all(&result, "").to_string();
+
+    // Strip album metadata with location names (e.g. "AlbumName - 5 photos")
+    result = Regex::new(r"(?i)^[\w\s']+\s*[-–—:]*\s*\d+\s*(?:photos?|videos?|items?)\s*$").unwrap().replace_all(&result, "").to_string();
 
     // Strip leading/trailing punctuation and whitespace
     result = result.trim().trim_start_matches(['.', ',', '!', '?', '-', ' ']).to_string();
@@ -244,6 +271,10 @@ fn extract_posts_from_html(html: &str, _errors: &mut Vec<String>) -> Vec<ParsedP
         r"^(?P<name>[A-Z][a-z]+ [A-Z][a-z]+) posted in (?P<group>[^.]+)\.\s*"
     ).unwrap();
 
+    let location_only_re = Regex::new(
+        r"^(?:in\s+)?[A-Z][a-zA-Z\s.']+(?:,\s*[A-Z]{2})?(?:,\s*[A-Z][a-zA-Z\s.']+)?$"
+    ).unwrap();
+
     // ── Format 1: _2ph_ containers — each is ONE post entry ──
     if let Ok(entry_sel) = scraper::Selector::parse("div._2ph_") {
         for entry in document.select(&entry_sel) {
@@ -260,29 +291,98 @@ fn extract_posts_from_html(html: &str, _errors: &mut Vec<String>) -> Vec<ParsedP
             let mut combined_text = String::new();
             let mut all_media_urls = Vec::new();
 
-            if let Ok(pin_sel) = scraper::Selector::parse("div._2pin") {
-                for pin_el in entry.select(&pin_sel) {
-                    let inner_html = pin_el.inner_html();
-                    let text = pin_el.text().collect::<Vec<_>>().join(" ");
-                    let text_clean = ws_re.replace_all(&text, " ").trim().to_string();
+            let mut link_url: Option<String> = None;
+            let mut link_title: Option<String> = None;
 
-                    // Accumulate text (skip if it's just the date repeating)
-                    if !text_clean.is_empty() && text_clean != date_text {
+            if let Ok(pin_sel) = scraper::Selector::parse("div._2pin")
+                && let Ok(a_sel) = scraper::Selector::parse("a[href]") {
+                    for pin_el in entry.select(&pin_sel) {
+                        let inner_html = pin_el.inner_html();
+                        let text = pin_el.text().collect::<Vec<_>>().join(" ");
+                        let text_clean = ws_re.replace_all(&text, " ").trim().to_string();
+
+                        // Clean each _2pin block individually BEFORE concatenation
+                        let cleaned_pin = clean_facebook_content(&text_clean);
+
+                        // Skip if it's pure metadata (empty after cleaning)
+                        // or just a date string repeating
+                        if cleaned_pin.is_empty()
+                            || cleaned_pin == date_text
+                            || ws_re.replace_all(&cleaned_pin, " ").trim().is_empty()
+                        {
+                            continue; // Don't concatenate this block
+                        }
+
+                        // Accumulate text (only meaningful content)
                         if !combined_text.is_empty() { combined_text.push(' '); }
-                        combined_text.push_str(&text_clean);
-                    }
+                        combined_text.push_str(&cleaned_pin);
 
-                    // Extract ALL images from this _2pin
-                    for caps in FB_IMG_RE.captures_iter(&inner_html) {
-                        let path = &caps[1];
-                        if path.contains("/stickers_used/") { continue; }
-                        let url = media_url_from_zip_path(path);
-                        if !all_media_urls.contains(&url) {
-                            all_media_urls.push(url);
+                        // Extract link from <a href> inside this _2pin
+                        if link_url.is_none() {
+                            for a_el in pin_el.select(&a_sel) {
+                                if let Some(href) = a_el.value().attr("href") {
+                                    // Skip internal/anchor links and known UI links
+                                    if href.starts_with('#') || href.starts_with('/') {
+                                        // Could be a relative internal link — check if it's media
+                                        if href.contains(".mp4") || href.contains(".mov") || href.contains(".webm") {
+                                            let url = if href.starts_with('/') {
+                                                format!("your_facebook_activity{}", href)
+                                            } else {
+                                                href.to_string()
+                                            };
+                                            let media_url = media_url_from_zip_path(&url);
+                                            if !all_media_urls.contains(&media_url) {
+                                                all_media_urls.push(media_url);
+                                            }
+                                        }
+                                        continue;
+                                    }
+                                    // Skip facebook.com internal navigation links
+                                    if href.contains("facebook.com") || href.contains("fb.com") {
+                                        continue;
+                                    }
+                                    // Skip links that look like external URLs embedded in text
+                                    let anchor_text = a_el.text().collect::<Vec<_>>().join(" ").trim().to_string();
+                                    link_url = Some(href.to_string());
+                                    link_title = if anchor_text.is_empty() || anchor_text == href {
+                                        None  // Don't duplicate URL as title
+                                    } else {
+                                        Some(anchor_text)
+                                    };
+                                    break;
+                                }
+                            }
+                        }
+
+                        // Extract ALL images from this _2pin
+                        for caps in FB_IMG_RE.captures_iter(&inner_html) {
+                            let path = &caps[1];
+                            if path.contains("/stickers_used/") { continue; }
+                            let url = media_url_from_zip_path(path);
+                            if !all_media_urls.contains(&url) {
+                                all_media_urls.push(url);
+                            }
+                        }
+
+                        // Extract ALL videos from this _2pin (video/source tags)
+                        for caps in FB_VIDEO_RE.captures_iter(&inner_html) {
+                            let path = &caps[1];
+                            let url = media_url_from_zip_path(path);
+                            if !all_media_urls.contains(&url) {
+                                all_media_urls.push(url);
+                            }
+                        }
+
+                        // Extract video URLs from <a href="...mp4"> links too
+                        for caps in FB_A_VIDEO_RE.captures_iter(&inner_html) {
+                            let path = &caps[1];
+                            let url = media_url_from_zip_path(path);
+                            if !all_media_urls.contains(&url) {
+                                all_media_urls.push(url);
+                            }
                         }
                     }
                 }
-            }
 
             // 3. Skip if empty
             if combined_text.is_empty() && all_media_urls.is_empty() {
@@ -315,7 +415,21 @@ fn extract_posts_from_html(html: &str, _errors: &mut Vec<String>) -> Vec<ParsedP
             // 5. Clean up post text
             post_text = clean_facebook_content(&post_text);
 
-            // 6. Skip if still garbage — check BOTH original and decomposed text
+            // 6. Skip date-only posts (just a date string after cleaning)
+            if !post_text.is_empty() && date_re.is_match(&post_text) {
+                continue;
+            }
+
+            // 7. Skip posts where text is only a location name (city, state patterns)
+            if !post_text.is_empty() && location_only_re.is_match(&post_text) && all_media_urls.is_empty() {
+                // Check if this looks like a real location (not content)
+                let word_count = post_text.split_whitespace().count();
+                if word_count <= 5 {
+                    continue;
+                }
+            }
+
+            // 8. Skip if still garbage — check BOTH original and decomposed text
             if post_text.len() < 5 && all_media_urls.is_empty() { continue; }
             if should_skip_post(&post_text, Some(&original_combined)) { continue; }
 
@@ -324,8 +438,123 @@ fn extract_posts_from_html(html: &str, _errors: &mut Vec<String>) -> Vec<ParsedP
                 display_name,
                 action_text,
                 group_name,
+                link_url,
+                link_title,
                 original_ts: ts,
                 media_urls: all_media_urls,
+            });
+        }
+    }
+
+    posts
+}
+
+// ─── Media-file HTML parser ────────────────────────────────────────────────
+/// Parse photo/video/album HTML files which have different structure than timeline.
+/// These files typically contain individual media items with timestamps but less text.
+/// Each media item becomes a single ParsedPost.
+fn extract_media_posts_from_html(html: &str, album_name: Option<&str>) -> Vec<ParsedPost> {
+    let document = scraper::Html::parse_document(html);
+    let mut posts = Vec::new();
+
+    let date_re = Regex::new(
+        r"(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s+(\d{1,2}),\s+(\d{4})\s+(\d{1,2}):(\d{2}):(\d{2})\s+(am|pm)"
+    ).unwrap();
+    // Look for image blocks — these could be in various containers
+    // Common patterns: div._a6y, div._2ph_, div.uiBoxWhite, li.uiListItem, etc.
+    let container_selectors = [
+        "div._a6y", "div._2ph_", "div.uiBoxWhite",
+        "li.uiListItem", "div._2let", "div._4a6i",
+    ];
+
+    let mut found_any = false;
+
+    for selector_str in &container_selectors {
+        if let Ok(sel) = scraper::Selector::parse(selector_str) {
+            for container in document.select(&sel) {
+                found_any = true;
+                let inner = container.inner_html();
+
+                // Extract timestamp from container text
+                let container_text = container.text().collect::<Vec<_>>().join(" ");
+                let ts = parse_fb_date(&container_text, &date_re).unwrap_or_else(chrono::Utc::now);
+
+                // Extract media URLs
+                let mut media_urls = Vec::new();
+                for caps in FB_IMG_RE.captures_iter(&inner) {
+                    let path = &caps[1];
+                    if path.contains("/stickers_used/") { continue; }
+                    let url = media_url_from_zip_path(path);
+                    if !media_urls.contains(&url) {
+                        media_urls.push(url);
+                    }
+                }
+                for caps in FB_VIDEO_RE.captures_iter(&inner) {
+                    let path = &caps[1];
+                    let url = media_url_from_zip_path(path);
+                    if !media_urls.contains(&url) {
+                        media_urls.push(url);
+                    }
+                }
+
+                if media_urls.is_empty() { continue; }
+
+                // Generate content text: use album name if provided, otherwise just a description
+                let content_text = album_name
+                    .map(|a| format!("{} - {} media", a, media_urls.len()))
+                    .unwrap_or_else(|| format!("{} media item(s)", media_urls.len()));
+
+                posts.push(ParsedPost {
+                    content_text,
+                    display_name: album_name.map(|a| a.to_string()),
+                    action_text: None,
+                    group_name: None,
+                    link_url: None,
+                    link_title: None,
+                    original_ts: ts,
+                    media_urls,
+                });
+            }
+        }
+        if found_any { break; }
+    }
+
+    // If no containers matched, fallback: extract all images grouped by proximity
+    if !found_any {
+        let mut media_urls = Vec::new();
+        for caps in FB_IMG_RE.captures_iter(html) {
+            let path = &caps[1];
+            if path.contains("/stickers_used/") { continue; }
+            let url = media_url_from_zip_path(path);
+            if !media_urls.contains(&url) {
+                media_urls.push(url);
+            }
+        }
+        for caps in FB_VIDEO_RE.captures_iter(html) {
+            let path = &caps[1];
+            let url = media_url_from_zip_path(path);
+            if !media_urls.contains(&url) {
+                media_urls.push(url);
+            }
+        }
+
+        if !media_urls.is_empty() {
+            // Try to find any timestamp in the page
+            let page_text = document.root_element().text().collect::<Vec<_>>().join(" ");
+            let ts = parse_fb_date(&page_text, &date_re).unwrap_or_else(chrono::Utc::now);
+            let content_text = album_name
+                .map(|a| format!("{} - {} media", a, media_urls.len()))
+                .unwrap_or_else(|| format!("{} media item(s)", media_urls.len()));
+
+            posts.push(ParsedPost {
+                content_text,
+                display_name: album_name.map(|a| a.to_string()),
+                action_text: None,
+                group_name: None,
+                link_url: None,
+                link_title: None,
+                original_ts: ts,
+                media_urls,
             });
         }
     }
@@ -378,7 +607,7 @@ fn extract_posts_from_json(json_val: &serde_json::Value, _errors: &mut Vec<Strin
             .and_then(parse_fb_timestamp)
             .unwrap_or_else(chrono::Utc::now);
 
-        posts.push(ParsedPost { content_text, display_name: None, action_text: None, group_name: None, original_ts, media_urls: vec![] });
+        posts.push(ParsedPost { content_text, display_name: None, action_text: None, group_name: None, link_url: None, link_title: None, original_ts, media_urls: vec![] });
     }
     posts
 }
@@ -522,21 +751,20 @@ pub async fn import_facebook_archive_from_path(
         parsed_posts.extend(extract_posts_from_json(&json_val, &mut errors));
     }
 
-    // HTML files: ONLY process timeline post files
+    // HTML files: process all post/photo/video/album/group files
     for i in 0..archive.len() {
         let path = {
             let entry = match archive.by_index(i) { Ok(e) => e, Err(_) => continue };
             entry.name().to_string()
         };
         if !path.ends_with(".html") { continue; }
-        let skip_patterns = [
-            "your_photos", "uncategorized_photos", "your_videos", "album/",
+        // Skip known non-content files
+        let hard_skip = [
             "media_used_for", "edits_you", "content_sharing", "trash",
             "posts_on_other", "places_you_have", "visual_search", "fundraiser",
-            "anonymous_posts", "group_posts_and_comments",
+            "anonymous_posts",
         ];
-        if skip_patterns.iter().any(|p| path.contains(p)) { continue; }
-        if !path.contains("your_posts") { continue; }
+        if hard_skip.iter().any(|p| path.contains(p)) { continue; }
 
         let content = {
             let mut entry = match archive.by_index(i) { Ok(e) => e, Err(_) => continue };
@@ -545,33 +773,78 @@ pub async fn import_facebook_archive_from_path(
             buf
         };
         if content.is_empty() { continue; }
-
         let html = String::from_utf8_lossy(&content);
-        parsed_posts.extend(extract_posts_from_html(&html, &mut errors));
+
+        // Route to the appropriate parser based on file type
+        if path.contains("group_posts_and_comments") {
+            // Group posts have timeline-like structure with group names
+            parsed_posts.extend(extract_posts_from_html(&html, &mut errors));
+        } else if path.contains("your_photos") || path.contains("uncategorized_photos") {
+            // Photo gallery files
+            parsed_posts.extend(extract_media_posts_from_html(&html, Some("Photos")));
+        } else if path.contains("your_videos") {
+            // Video gallery files
+            parsed_posts.extend(extract_media_posts_from_html(&html, Some("Videos")));
+        } else if path.contains("album/") {
+            // Album files — extract album name from path
+            let album_name = path
+                .split('/')
+                .find(|seg| seg.starts_with("album_") || seg.starts_with("album-"))
+                .or_else(|| {
+                    // Try to get the path segment after "album/"
+                    let parts: Vec<&str> = path.split("album/").collect();
+                    if parts.len() > 1 {
+                        parts[1].split('/').next()
+                    } else {
+                        None
+                    }
+                })
+                .map(|s| {
+                    // Decode URL encoding and strip extension
+                    let decoded = s.replace("%20", " ").replace("_", " ").replace(".html", "");
+                    decoded.trim().to_string()
+                });
+            parsed_posts.extend(extract_media_posts_from_html(&html, album_name.as_deref()));
+        } else {
+            // Default: timeline posts
+            parsed_posts.extend(extract_posts_from_html(&html, &mut errors));
+        }
     }
 
     drop(archive);
 
     // ---- Phase 2b: Deduplicate posts ----
-    // The same post may appear in multiple HTML files (timeline, group feed, etc.)
-    let mut seen_posts: std::collections::HashSet<String> = std::collections::HashSet::new();
-    let mut deduped_posts: Vec<ParsedPost> = Vec::new();
-    for post in &parsed_posts {
-        // Fingerprint: text content + first media filename (if any)
-        let fingerprint = {
-            let first_media = post.media_urls.first().map(|u| {
-                u.rsplit('/').next().unwrap_or(u).to_string()
-            }).unwrap_or_default();
-            format!("{}|{}", post.content_text, first_media)
+    // The same post may appear in multiple HTML files (timeline, group feed, album, etc.)
+    // Use a HashMap: key = fingerprint, value = post (keep best version)
+    let mut dedup_map: std::collections::HashMap<String, ParsedPost> = std::collections::HashMap::new();
+    for post in parsed_posts.iter() {
+        // Fingerprint: timestamp + first media filename (same media at same time = same post)
+        let ts_secs = post.original_ts.timestamp();
+        let fingerprint = if let Some(first_media) = post.media_urls.first() {
+            let filename = first_media.rsplit('/').next().unwrap_or(first_media);
+            format!("{}|{}", ts_secs, filename)
+        } else {
+            // No media: use timestamp + first 200 chars of cleaned text
+            let text_prefix: String = post.content_text.chars().take(200).collect();
+            format!("{}|{}", ts_secs, text_prefix)
         };
-        if seen_posts.insert(fingerprint) {
-            deduped_posts.push(post.clone());
+
+        // When keeping duplicates, prefer the one with MORE media_urls
+        if let Some(existing) = dedup_map.get(&fingerprint) {
+            if post.media_urls.len() > existing.media_urls.len() {
+                dedup_map.insert(fingerprint, post.clone());
+            }
+        } else {
+            dedup_map.insert(fingerprint, post.clone());
         }
     }
-    if deduped_posts.len() < parsed_posts.len() {
+
+    let deduped_posts: Vec<ParsedPost> = dedup_map.into_values().collect();
+    let removed_count = parsed_posts.len() - deduped_posts.len();
+    if removed_count > 0 {
         errors.push(format!(
-            "Removed {} duplicate posts ({} unique remaining)",
-            parsed_posts.len() - deduped_posts.len(),
+            "Dedup: removed {} duplicate posts ({} unique remaining)",
+            removed_count,
             deduped_posts.len()
         ));
     }
@@ -584,6 +857,8 @@ pub async fn import_facebook_archive_from_path(
                 "display_name": post.display_name,
                 "action_text": post.action_text,
                 "group_name": post.group_name,
+                "link_url": post.link_url,
+                "link_title": post.link_title,
                 "media_urls": post.media_urls,
             });
 
@@ -604,6 +879,323 @@ pub async fn import_facebook_archive_from_path(
     }
 
     Ok((imported, session.id.to_string(), errors))
+}
+
+/// Streaming variant of `import_facebook_archive_from_path`.
+/// Processes the ZIP archive and sends SSE events over the provided channel.
+/// Performance fixes: skips >50MB files, caps at 10K posts, skips individual MediaRow creation,
+/// and skips more non-content HTML files aggressively.
+pub async fn import_facebook_archive_streaming(
+    state: &AppState,
+    user_id: Uuid,
+    temp_path: &str,
+    tx: tokio::sync::mpsc::UnboundedSender<String>,
+) {
+    let mut errors: Vec<String> = Vec::new();
+
+    let send = |val: serde_json::Value| {
+        let _ = tx.send(val.to_string());
+    };
+
+    let base_uploads = "./uploads/import";
+    let _ = std::fs::create_dir_all(base_uploads);
+
+    // ---- Phase 1: Scan ZIP — count media, detect trackers, identify HTML/JSON files ----
+    send(serde_json::json!({"type":"phase","phase":"scanning_archive","total":0}));
+
+    let std_file = match std::fs::File::open(temp_path) {
+        Ok(f) => f,
+        Err(e) => {
+            send(serde_json::json!({"type":"error","message":format!("Failed to open file: {}", e)}));
+            send(serde_json::json!({"type":"complete","imported":0,"errors":vec![format!("Failed to open file: {}", e)]}));
+            return;
+        }
+    };
+    let mut archive = match zip::ZipArchive::new(std_file) {
+        Ok(a) => a,
+        Err(e) => {
+            send(serde_json::json!({"type":"error","message":format!("Invalid ZIP: {}", e)}));
+            send(serde_json::json!({"type":"complete","imported":0,"errors":vec![format!("Invalid ZIP: {}", e)]}));
+            return;
+        }
+    };
+
+    let tracker_categories: &[(&str, &[&str])] = &[
+        ("ad_preferences", &["ad_preferences", "advertisers"]),
+        ("off_facebook_activity", &["off_facebook_activity", "your_off_facebook_activity"]),
+        ("apps_and_websites", &["apps_and_websites"]),
+        ("location_history", &["location_history", "location"]),
+        ("search_history", &["search_history"]),
+        ("device_info", &["device_info"]),
+        ("account_activity", &["account_activity"]),
+    ];
+
+    let streaming_hard_skip: &[&str] = &[
+        "media_used_for", "edits_you", "content_sharing", "trash",
+        "posts_on_other", "places_you_have", "visual_search", "fundraiser",
+        "anonymous_posts",
+        "profile_information", "security_and_login_information",
+        "contact_info", "peer_group", "friend_lists", "friends_and_followers",
+        "messages", "pokes", "account_management", "preferences", "about_you",
+        "your_activity_history", "your_activity_time_spent",
+    ];
+
+    let max_file_size: u64 = 50 * 1024 * 1024;
+    let mut html_files: Vec<(usize, String)> = Vec::new();
+    let mut json_files: Vec<usize> = Vec::new();
+    let mut media_count = 0u64;
+
+    for i in 0..archive.len() {
+        let (name, size) = {
+            let entry = match archive.by_index(i) { Ok(e) => e, Err(_) => continue };
+            (entry.name().to_string(), entry.size())
+        };
+
+        // Detect trackers
+        for (category, patterns) in tracker_categories {
+            if patterns.iter().any(|p| name.contains(p)) {
+                send(serde_json::json!({"type":"tracker","category":category,"filename":name.clone(),"count":1}));
+                break;
+            }
+        }
+
+        // Count media files
+        if name.contains("/media/") && !name.ends_with('/') && !name.contains("stickers_used/") {
+            media_count += 1;
+        }
+
+        // Collect HTML files for parsing
+        if name.ends_with(".html") && size <= max_file_size && !streaming_hard_skip.iter().any(|p| name.contains(p)) {
+            html_files.push((i, name.clone()));
+        }
+
+        // Collect JSON post files
+        if name.contains("posts") && name.ends_with(".json") && !name.contains("comments") && size <= max_file_size {
+            json_files.push(i);
+        }
+    }
+
+    send(serde_json::json!({"type":"phase","phase":"archive_scanned","media_count":media_count,"html_files":html_files.len(),"json_files":json_files.len()}));
+
+    // ---- Phase 2: Parse posts from HTML/JSON ----
+    send(serde_json::json!({"type":"phase","phase":"parsing_posts","total":html_files.len() + json_files.len()}));
+
+    let mut parsed_posts: Vec<ParsedPost> = Vec::new();
+    let max_posts = 10000usize;
+
+    // JSON files first
+    for &i in &json_files {
+        if parsed_posts.len() >= max_posts { break; }
+        let mut entry = match archive.by_index(i) { Ok(e) => e, Err(_) => continue };
+        let mut buf = Vec::new();
+        entry.read_to_end(&mut buf).ok();
+        if buf.is_empty() { continue; }
+
+        let json_val: serde_json::Value = match serde_json::from_slice(&buf) {
+            Ok(v) => v,
+            Err(e) => {
+                errors.push(format!("JSON parse error: {}", e));
+                continue;
+            }
+        };
+        for post in extract_posts_from_json(&json_val, &mut errors) {
+            if parsed_posts.len() >= max_posts { break; }
+            let idx = parsed_posts.len() + 1;
+            send(serde_json::json!({
+                "type":"post",
+                "title":post.content_text.chars().take(100).collect::<String>(),
+                "timestamp":post.original_ts.to_rfc3339(),
+                "media_count":post.media_urls.len(),
+                "index":idx,
+            }));
+            parsed_posts.push(post);
+        }
+    }
+
+    // HTML files
+    for (i, path) in &html_files {
+        if parsed_posts.len() >= max_posts { break; }
+
+        let mut entry = match archive.by_index(*i) { Ok(e) => e, Err(_) => continue };
+        let mut buf = Vec::new();
+        entry.read_to_end(&mut buf).ok();
+        if buf.is_empty() { continue; }
+        let html = String::from_utf8_lossy(&buf);
+
+        let new_posts: Vec<ParsedPost> = if path.contains("group_posts_and_comments") {
+            extract_posts_from_html(&html, &mut errors)
+        } else if path.contains("your_photos") || path.contains("uncategorized_photos") {
+            extract_media_posts_from_html(&html, Some("Photos"))
+        } else if path.contains("your_videos") {
+            extract_media_posts_from_html(&html, Some("Videos"))
+        } else if path.contains("album/") {
+            let album_name = path.rsplit('/').nth(1).map(|s| s.replace("%20", " ").replace("_", " ").replace(".html", ""));
+            extract_media_posts_from_html(&html, album_name.as_deref())
+        } else {
+            extract_posts_from_html(&html, &mut errors)
+        };
+
+        for post in new_posts {
+            if parsed_posts.len() >= max_posts { break; }
+            let idx = parsed_posts.len() + 1;
+            send(serde_json::json!({
+                "type":"post",
+                "title":post.content_text.chars().take(100).collect::<String>(),
+                "timestamp":post.original_ts.to_rfc3339(),
+                "media_count":post.media_urls.len(),
+                "index":idx,
+            }));
+            parsed_posts.push(post);
+        }
+
+        // No yield — the archive is not Send, so we can't yield in an async context
+        // that requires Send. Processing is synchronous but fast per file.
+    }
+
+    // Archive is still open — we'll reuse it for media extraction later
+    // Don't drop it yet
+
+    // ---- Phase 2b: Deduplicate ----
+    send(serde_json::json!({"type":"phase","phase":"deduplicating","total":parsed_posts.len()}));
+
+    let mut dedup_map: std::collections::HashMap<String, ParsedPost> = std::collections::HashMap::new();
+    for post in parsed_posts.iter() {
+        let ts_secs = post.original_ts.timestamp();
+        let fingerprint = if let Some(first_media) = post.media_urls.first() {
+            let filename = first_media.rsplit('/').next().unwrap_or(first_media);
+            format!("{}|{}", ts_secs, filename)
+        } else {
+            let text_prefix: String = post.content_text.chars().take(200).collect();
+            format!("{}|{}", ts_secs, text_prefix)
+        };
+
+        if let Some(existing) = dedup_map.get(&fingerprint) {
+            if post.media_urls.len() > existing.media_urls.len() {
+                dedup_map.insert(fingerprint, post.clone());
+            }
+        } else {
+            dedup_map.insert(fingerprint, post.clone());
+        }
+    }
+
+    let deduped_posts: Vec<ParsedPost> = dedup_map.into_values().collect();
+    let removed_count = parsed_posts.len() - deduped_posts.len();
+    if removed_count > 0 {
+        errors.push(format!("Dedup: removed {} duplicates ({} remaining)", removed_count, deduped_posts.len()));
+    }
+
+    // ---- Phase 2c: Extract ONLY referenced media ----
+    send(serde_json::json!({"type":"phase","phase":"extracting_media","total":deduped_posts.len()}));
+
+    let mut referenced_media: std::collections::HashSet<String> = std::collections::HashSet::new();
+    for post in &deduped_posts {
+        for url in &post.media_urls {
+            // Convert URL back to ZIP path
+            if let Some(relative) = url.strip_prefix("/uploads/import/") {
+                referenced_media.insert(format!("your_facebook_activity/posts/media/{}", relative));
+            }
+        }
+    }
+
+    // Done with the parsing archive — drop it before re-opening for media
+    drop(archive);
+
+    if !referenced_media.is_empty() {
+        let std_file = match std::fs::File::open(temp_path) {
+            Ok(f) => f,
+            Err(e) => {
+                send(serde_json::json!({"type":"error","message":format!("Failed to re-open for media: {}", e)}));
+                errors.push(format!("Media extraction failed: {}", e));
+                send(serde_json::json!({"type":"complete","imported":0,"errors":errors}));
+                return;
+            }
+        };
+        let mut archive = match zip::ZipArchive::new(std_file) {
+            Ok(a) => a,
+            Err(e) => {
+                send(serde_json::json!({"type":"error","message":format!("Failed to re-open ZIP: {}", e)}));
+                errors.push(format!("Media extraction failed: {}", e));
+                send(serde_json::json!({"type":"complete","imported":0,"errors":errors}));
+                return;
+            }
+        };
+
+        let mut media_idx = 0u64;
+        for i in 0..archive.len() {
+            let name = {
+                let entry = match archive.by_index(i) { Ok(e) => e, Err(_) => continue };
+                entry.name().to_string()
+            };
+            if !referenced_media.contains(&name) { continue; }
+
+            let relative = name.strip_prefix("your_facebook_activity/posts/media/").unwrap_or(&name);
+            if relative.is_empty() || name.ends_with('/') { continue; }
+
+            let dest_dir = format!("{}/{}", base_uploads, std::path::Path::new(relative).parent().unwrap_or(std::path::Path::new("")).display());
+            let dest_path = format!("{}/{}", base_uploads, relative);
+            let _ = std::fs::create_dir_all(&dest_dir);
+
+            if let Ok(mut src) = archive.by_index(i)
+                && let Ok(mut file) = std::fs::File::create(&dest_path)
+                && std::io::copy(&mut src, &mut file).is_ok() {
+                media_idx += 1;
+                let category = if name.ends_with(".mp4") || name.ends_with(".mov") { "video" } else { "photo" };
+                let filename = relative.rsplit('/').next().unwrap_or(relative);
+                send(serde_json::json!({"type":"media","category":category,"filename":filename,"index":media_idx}));
+            }
+        }
+        errors.push(format!("Extracted {} referenced media files", media_idx));
+    }
+
+    // ---- Phase 3: Insert into DB ----
+    send(serde_json::json!({"type":"phase","phase":"inserting","total":deduped_posts.len()}));
+
+    let session = match db::imports::ImportRow::create(&state.db, user_id, "facebook").await {
+        Ok(s) => s,
+        Err(e) => {
+            send(serde_json::json!({"type":"error","message":format!("Failed to create import session: {}", e)}));
+            send(serde_json::json!({"type":"complete","imported":0,"errors":errors}));
+            return;
+        }
+    };
+
+    db::imports::ImportRow::start(&state.db, session.id).await.ok();
+
+    let mut imported = 0usize;
+    for post in &deduped_posts {
+        let content_obj = serde_json::json!({
+            "text": post.content_text,
+            "display_name": post.display_name,
+            "action_text": post.action_text,
+            "group_name": post.group_name,
+            "link_url": post.link_url,
+            "link_title": post.link_title,
+            "media_urls": post.media_urls,
+        });
+
+        match db::posts::PostRow::create(
+            &state.db, user_id, "facebook", None, None, &content_obj, "short",
+            None, None, post.original_ts, true, Some(session.id), "public",
+        ).await {
+            Ok(_) => imported += 1,
+            Err(e) => {
+                let msg = format!("DB insert error: {}", e);
+                errors.push(msg.clone());
+                if errors.len() < 10 {
+                    send(serde_json::json!({"type":"error","message":msg}));
+                }
+            }
+        }
+    }
+
+    if imported > 0 {
+        db::imports::ImportRow::complete(&state.db, session.id, imported as i32, 0).await.ok();
+    } else {
+        db::imports::ImportRow::fail(
+            &state.db, session.id, &format!("No posts imported. Errors: {}", errors.join("; "))).await.ok();
+    }
+
+    send(serde_json::json!({"type":"complete","imported":imported,"errors":errors}));
 }
 
 async fn import_facebook_archive(
