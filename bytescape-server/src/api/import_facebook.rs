@@ -944,8 +944,15 @@ pub async fn import_facebook_archive_streaming(
     let mut html_files: Vec<(usize, String)> = Vec::new();
     let mut json_files: Vec<usize> = Vec::new();
     let mut media_count = 0u64;
+    let total_entries = archive.len();
+    let mut scan_progress = 0u64;
 
-    for i in 0..archive.len() {
+    for i in 0..total_entries {
+        scan_progress += 1;
+        if scan_progress % 500 == 0 {
+            send(serde_json::json!({"type":"phase","phase":"scanning_archive","total":total_entries,"progress":scan_progress}));
+        }
+
         let (name, size) = {
             let entry = match archive.by_index(i) { Ok(e) => e, Err(_) => continue };
             (entry.name().to_string(), entry.size())

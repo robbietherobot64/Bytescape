@@ -706,10 +706,10 @@ export default function LoginFlow({ onComplete }: Props) {
         const result = await importApi.uploadStream(importFile, (event) => {
           if (event.type === 'phase') {
             const labels: Record<string, string> = {
-              scanning_archive: 'Scanning archive...',
-              archive_scanned: `Archive scanned: ${event.media_count || 0} media files, ${event.html_files || 0} HTML files`,
+              scanning_archive: event.progress ? `Scanning archive... ${event.progress}/${event.total || 0}` : 'Scanning archive...',
+              archive_scanned: `Archive scanned: ${event.media_count || 0} media, ${event.html_files || 0} HTML, ${event.json_files || 0} JSON`,
               extracting_media: 'Extracting referenced media...',
-              parsing_posts: 'Parsing posts from archive...',
+              parsing_posts: `Parsing posts... ${event.total || 0} files`,
               deduplicating: 'Removing duplicates...',
               inserting: 'Inserting into database...',
             };
@@ -752,11 +752,12 @@ export default function LoginFlow({ onComplete }: Props) {
         minWidth: 0,
         display: 'flex',
         flexDirection: 'column',
+        minHeight: 200,
       }}>
         <div style={{
-          padding: '6px 10px',
+          padding: '8px 12px',
           borderBottom: '1px solid var(--border-color)',
-          fontSize: 11,
+          fontSize: 12,
           fontFamily: 'var(--font-mono, monospace)',
           color,
           display: 'flex',
@@ -768,14 +769,14 @@ export default function LoginFlow({ onComplete }: Props) {
           <span style={{ color: 'var(--text-muted)' }}>{count}</span>
         </div>
         <div style={{
-          padding: '8px 10px',
-          fontSize: 11,
+          padding: '10px 12px',
+          fontSize: 12,
           fontFamily: 'var(--font-mono, monospace)',
           color: 'var(--text-muted)',
           overflowY: 'auto',
-          maxHeight: 220,
-          minHeight: 160,
-          lineHeight: 1.4,
+          flex: 1,
+          maxHeight: 300,
+          lineHeight: 1.5,
         }}>
           {items.length === 0 ? (
             <span style={{ opacity: 0.4 }}>waiting...</span>
@@ -902,7 +903,7 @@ export default function LoginFlow({ onComplete }: Props) {
           Import your data archive from Meta platforms.
         </p>
 
-        <div style={{ maxWidth: 800, margin: '0 auto' }}>
+        <div style={{ maxWidth: 1200, margin: '0 auto', width: '100%' }}>
           {/* ── Entry: 3 options ── */}
           {importStep === 'entry' && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
@@ -1037,32 +1038,36 @@ export default function LoginFlow({ onComplete }: Props) {
 
           {/* ── Processing: real-time terminal display ── */}
           {importStep === 'processing' && (
-            <div>
+            <div style={{ width: '100%' }}>
               <div style={{ textAlign: 'center', marginBottom: 16 }}>
                 <div style={{
                   fontFamily: 'var(--font-mono, monospace)',
-                  fontSize: 13,
+                  fontSize: 14,
                   color: importPhase === 'Complete' ? '#4caf50' : importPhase === 'Failed' ? 'var(--danger)' : 'var(--accent)',
                 }}>
                   {importPhase === 'Complete' ? '✅ ' : importPhase === 'Failed' ? '❌ ' : '> '}{importPhase}
                 </div>
                 {(importPhase !== 'Complete' && importPhase !== 'Failed') && (
-                  <div style={{ marginTop: 8, height: 2, background: 'var(--border-color)', borderRadius: 1, overflow: 'hidden' }}>
+                  <div style={{ marginTop: 8, height: 3, background: 'var(--border-color)', borderRadius: 2, overflow: 'hidden' }}>
                     <div style={{
                       height: '100%',
                       background: 'var(--accent)',
-                      width: '100%',
+                      width: '30%',
                       animation: 'pulse 1.5s ease-in-out infinite',
                     }} />
                   </div>
                 )}
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 16, maxWidth: '100%' }}>
-                <TerminalWindow title="POSTS" items={terminalPosts} count={postCount} color="var(--accent)" />
-                <TerminalWindow title="IMAGES" items={terminalImages} count={imageCount} color="#4fc3f7" />
-                <TerminalWindow title="VIDEOS" items={terminalVideos} count={videoCount} color="#ff9800" />
-                <TerminalWindow title="TRACKERS" items={terminalTrackers} count={trackerCount} color="#e91e63" />
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 12, marginBottom: 16, width: '100%' }}>
+                <div style={{ display: 'flex', gap: 12, width: '100%' }}>
+                  <TerminalWindow title="POSTS" items={terminalPosts} count={postCount} color="var(--accent)" />
+                  <TerminalWindow title="IMAGES" items={terminalImages} count={imageCount} color="#4fc3f7" />
+                </div>
+                <div style={{ display: 'flex', gap: 12, width: '100%' }}>
+                  <TerminalWindow title="VIDEOS" items={terminalVideos} count={videoCount} color="#ff9800" />
+                  <TerminalWindow title="TRACKERS" items={terminalTrackers} count={trackerCount} color="#e91e63" />
+                </div>
               </div>
 
               {importResult && (
