@@ -14,6 +14,7 @@ use tokio_stream::wrappers::UnboundedReceiverStream;
 use uuid::Uuid;
 
 use crate::{auth, db, error::AppError, AppState};
+use sqlx::Row;
 
 pub fn routes() -> Router<AppState> {
     Router::new()
@@ -399,12 +400,22 @@ async fn unified_import_stream(
                     }
 
                     // Name-based matching (two-way, likely)
+                    // Match by: exact display_name, OR display_name contains contact_name, OR contact_name contains display_name
+                    // Also check username as a fallback
                     let name_match_candidates = sqlx::query_as::<_, NameMatchCandidate>(
                         r#"
-                        SELECT u.id, u.display_name, u.username, u.avatar_url, ic.contact_name
+                        SELECT DISTINCT u.id, u.display_name, u.username, u.avatar_url, ic.contact_name
                         FROM imported_contacts ic
-                        JOIN users u ON LOWER(u.display_name) = LOWER(ic.contact_name)
+                        JOIN users u ON (
+                            LOWER(u.display_name) = LOWER(ic.contact_name)
+                            OR LOWER(u.display_name) = LOWER(split_part(ic.contact_name, ' ', 1))
+                            OR LOWER(ic.contact_name) LIKE '%' || LOWER(u.display_name) || '%'
+                            OR LOWER(u.display_name) LIKE '%' || LOWER(ic.contact_name) || '%'
+                            OR LOWER(u.username) = LOWER(ic.contact_name)
+                            OR LOWER(u.username) = LOWER(ic.contact_handle)
+                        )
                         WHERE ic.user_id = $1 AND ic.import_session_id = $2
+                        AND u.id != $1
                         "#,
                     )
                     .bind(user_id)
@@ -415,23 +426,36 @@ async fn unified_import_stream(
 
                     for candidate in &name_match_candidates {
                         // Check if the OTHER user ALSO has the importing user in their contacts (two-way)
-                        let our_display_name: Option<String> = sqlx::query_scalar(
-                            "SELECT display_name FROM users WHERE id = $1",
+                        let our_info: Option<(String, String)> = sqlx::query(
+                            "SELECT display_name, username FROM users WHERE id = $1",
                         )
                         .bind(user_id)
                         .fetch_optional(&state_clone.db)
                         .await
-                        .unwrap_or_default();
+                        .ok()
+                        .flatten()
+                        .and_then(|row| {
+                            let dn: Option<String> = row.try_get("display_name").ok();
+                            let un: Option<String> = row.try_get("username").ok();
+                            Some((dn.unwrap_or_default(), un.unwrap_or_default()))
+                        });
 
-                        if let Some(ref our_name) = our_display_name {
+                        if let Some((ref our_name, ref our_username)) = our_info {
                             let reverse_match = sqlx::query_scalar::<_, i64>(
                                 r#"
                                 SELECT COUNT(*) FROM imported_contacts
-                                WHERE user_id = $1 AND LOWER(contact_name) = LOWER($2)
+                                WHERE user_id = $1 AND (
+                                    LOWER(contact_name) = LOWER($2)
+                                    OR LOWER(contact_name) = LOWER($3)
+                                    OR LOWER(contact_name) LIKE '%' || LOWER($2) || '%'
+                                    OR LOWER(contact_name) LIKE '%' || LOWER($3) || '%'
+                                    OR LOWER(contact_handle) = LOWER($3)
+                                )
                                 "#,
                             )
                             .bind(candidate.id)
                             .bind(our_name)
+                            .bind(our_username)
                             .fetch_one(&state_clone.db)
                             .await
                             .unwrap_or(0);
