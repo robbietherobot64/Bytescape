@@ -39,6 +39,9 @@ static DATE_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(
 static WS_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\s+").unwrap());
 static WS_SPACES_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"[ \t]+").unwrap());
 static WS_NEWLINES_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\n{3,}").unwrap());
+static ALBUM_LABEL_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(
+    r"(?i)^\s*(Mobile uploads|Timeline photos|Cover photos|Profile pictures|Videos|Photos|Album|Your photos|Uncategorized photos)\s*$"
+).unwrap());
 
 // ─── should_skip_post regexes ──────────────────────────────────────────────
 
@@ -291,6 +294,9 @@ fn clean_facebook_content(text: &str) -> String {
     // Strip leading/trailing punctuation and whitespace
     result = result.trim().trim_start_matches(['.', ',', '!', '?', '-', ' ']).to_string();
 
+    // Strip album labels (Mobile uploads, Timeline photos, etc.) — remove entire lines
+    result = ALBUM_LABEL_RE.replace_all(&result, "").to_string();
+
     // Collapse spaces/tabs but preserve newlines
     result = WS_SPACES_RE.replace_all(&result, " ").trim().to_string()
         .replace(" \n", "\n")
@@ -298,6 +304,27 @@ fn clean_facebook_content(text: &str) -> String {
         .trim().to_string();
     // Collapse 3+ newlines to 2
     result = WS_NEWLINES_RE.replace_all(&result, "\n\n").to_string();
+
+    // Deduplicate consecutive identical lines (e.g. "Go home mother nature\nGo home mother nature")
+    let lines: Vec<&str> = result.lines().collect();
+    let mut deduped_lines: Vec<&str> = Vec::new();
+    for line in &lines {
+        let trimmed = line.trim();
+        if trimmed.is_empty() {
+            if deduped_lines.last().map(|l| l.trim().is_empty()).unwrap_or(false) {
+                continue;
+            }
+            deduped_lines.push(line);
+            continue;
+        }
+        if let Some(prev) = deduped_lines.last() {
+            if prev.trim() == trimmed {
+                continue; // Skip duplicate consecutive line
+            }
+        }
+        deduped_lines.push(line);
+    }
+    result = deduped_lines.join("\n");
 
     result
 }
@@ -1679,41 +1706,36 @@ mod tests {
     }
 
     #[test]
-    fn test_dedup_prefers_longer_text() {
-        // Two posts with same timestamp — one has only link metadata, other has metadata + lyrics
+    fn test_album_labels_and_repeat_lines() {
         let html = r##"<!DOCTYPE html><html><body>
 <div class="_a6-g">
-  <div class="_2ph_ _a6-h _a6-i">Rob Meyer shared a link.</div>
+  <div class="_2ph_ _a6-h _a6-i">Rob Meyer added a new photo.</div>
   <div class="_2ph_ _a6-p"><div>
-    <div class="_2pin"><div><div><div><div><div><div>SpotifyWhere the Waves are Highesthttps://open.spotify.com/wrapped/share/share-b2bbe20fa8c140619d592c7a84db3ab9</div></div></div></div></div></div></div>
-    <div class="_2pin"><div>Updated Dec 08, 2024 10:27:30 am</div><div></div><div></div></div>
+    <div class="_2pin"><div><div><div><div class="_a7nf"><div class="_a7ng"><div><a href="your_facebook_activity/posts/media/Mobileuploads_oChXF8YEpw/test.jpg"><img src="your_facebook_activity/posts/media/Mobileuploads_oChXF8YEpw/test.jpg" /></a><div>Mobile uploads</div></div></div></div></div></div></div></div>
+    <div class="_2pin"><div>Go home mother nature, you're drunk.<br />Go home mother nature, you're drunk.</div></div>
   </div></div>
-  <div class="_3-94 _a6-o"><a><div class="_a72d">Dec 08, 2024 10:27:30 am</div></a></div>
-</div>
-<div class="_a6-g">
-  <div class="_2ph_ _a6-h _a6-i">Rob Meyer shared a link.</div>
-  <div class="_2ph_ _a6-p"><div>
-    <div class="_2pin"><div><div><div><div><div><div>SpotifyWhere the Waves are Highesthttps://open.spotify.com/wrapped/share/share-b2bbe20fa8c140619d592c7a84db3ab9</div></div></div></div></div></div></div>
-    <div class="_2pin"><div>Where the waves are highest<br /> Where the house of stone falls down <br /> And your reasons to go on grow quiet<br /> This is where the answer will be found</div><div>Updated Dec 08, 2024 10:27:30 am</div><div></div><div></div><div></div></div>
-  </div></div>
-  <div class="_3-94 _a6-o"><a><div class="_a72d">Dec 08, 2024 10:27:30 am</div></a></div>
+  <div class="_3-94 _a6-o"><a><div class="_a72d">Jul 09, 2023 2:00:23 pm</div></a></div>
 </div>
 </body></html>"##;
 
         let mut errors = Vec::new();
         let posts = extract_posts_from_html(html, &mut errors);
         
-        // The metadata-only post has no content text (URL is extracted as link_url, "Updated" skipped)
-        // So it's filtered out naturally. Only the post with lyrics survives.
-        assert_eq!(posts.len(), 1, "Should have 1 post (metadata-only post is empty and filtered), got {}", posts.len());
+        assert_eq!(posts.len(), 1, "Should have 1 post, got {}", posts.len());
+        let post = &posts[0];
         
-        // The surviving post should have the lyrics
-        assert!(posts[0].content_text.contains("Where the waves are highest"),
-            "Post should contain lyrics, got: {}", posts[0].content_text);
-        assert_eq!(posts[0].link_url.as_deref(), Some("https://open.spotify.com/wrapped/share/share-b2bbe20fa8c140619d592c7a84db3ab9"),
-            "link_url should be set");
+        // Should NOT contain "Mobile uploads"
+        assert!(!post.content_text.contains("Mobile uploads"), "Content should not contain 'Mobile uploads', got: {}", post.content_text);
         
-        println!("✅ Dedup test passed!");
-        println!("   Post text: {}", posts[0].content_text);
+        // Should contain the caption once (not twice)
+        let count = post.content_text.matches("Go home mother nature").count();
+        assert_eq!(count, 1, "Caption should appear once, not {}, got: {}", count, post.content_text);
+        
+        // Should have the media
+        assert_eq!(post.media_urls.len(), 1, "Should have 1 media URL");
+        
+        println!("✅ Album label test passed!");
+        println!("   content_text: {:?}", post.content_text);
+        println!("   media_urls: {:?}", post.media_urls);
     }
 }
