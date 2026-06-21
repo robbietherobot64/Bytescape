@@ -332,294 +332,275 @@ fn media_url_from_zip_path(zip_path: &str) -> String {
 
 /// Main HTML post parser.
 /// Re-designed from first principles:
-/// Each `div._2ph_` is ONE timeline entry containing date + text + images.
-/// Extract ALL `_2pin` blocks inside the `_2ph_` and combine them into a single post.
-/// Decompose action prefix "DisplayName action_text. Content..." into separate fields.
+/// Each `div._a6-g` is ONE timeline entry containing action header + content + timestamp.
+/// Uses DOM traversal via scraper crate, not regex on HTML strings.
 fn extract_posts_from_html(html: &str, _errors: &mut Vec<String>) -> Vec<ParsedPost> {
     let document = scraper::Html::parse_document(html);
     let mut posts = Vec::new();
 
-    // All regexes are pre-compiled as static LazyLock<Regex> at module level
+    let entry_sel = match scraper::Selector::parse("div._a6-g") {
+        Ok(s) => s,
+        Err(_) => return posts,
+    };
+    let action_sel = scraper::Selector::parse("div._a6-h").unwrap();
+    let pin_sel = scraper::Selector::parse("div._2pin").unwrap();
+    let a_sel = scraper::Selector::parse("a[href]").unwrap();
+    let img_sel = scraper::Selector::parse("img[src]").unwrap();
+    let ts_sel = scraper::Selector::parse("div._a72d").unwrap();
 
-    // ── Format 1: _2ph_ containers — each is ONE post entry ──
-    if let Ok(entry_sel) = scraper::Selector::parse("div._2ph_") {
-        for entry in document.select(&entry_sel) {
-            // 1. Extract date from _a72d inside this entry
-            let date_text = if let Ok(a72_sel) = scraper::Selector::parse("div._a72d") {
-                entry.select(&a72_sel).next()
-                    .map(|el| el.text().collect::<Vec<_>>().join(" "))
-                    .unwrap_or_default()
-            } else { String::new() };
+    for entry in document.select(&entry_sel) {
+        // 1. Action header: "Rob Meyer updated his status." etc
+        let action_text_raw = entry.select(&action_sel).next()
+            .map(|el| el.text().collect::<Vec<_>>().join(" ").trim().to_string())
+            .unwrap_or_default();
 
-            let ts = parse_fb_date(&date_text).unwrap_or_else(chrono::Utc::now);
+        // Skip birthday entries
+        if action_text_raw.starts_with("Born on") {
+            continue;
+        }
 
-            // 2. Extract ALL _2pin blocks inside this entry
-            let mut combined_text = String::new();
-            let mut all_media_urls = Vec::new();
+        // 2. Timestamp from _a72d
+        let date_text = entry.select(&ts_sel).next()
+            .map(|el| el.text().collect::<Vec<_>>().join(" ").trim().to_string())
+            .unwrap_or_default();
+        let ts = parse_fb_date(&date_text).unwrap_or_else(chrono::Utc::now);
 
-            let mut link_url: Option<String> = None;
-            let mut link_title: Option<String> = None;
+        // 3. Extract content from _2pin divs
+        let mut post_text = String::new();
+        let mut all_media_urls = Vec::new();
+        let mut link_url: Option<String> = None;
+        let mut link_title: Option<String> = None;
+        let mut seen_urls = std::collections::HashSet::new();
 
-            if let Ok(pin_sel) = scraper::Selector::parse("div._2pin")
-                && let Ok(a_sel) = scraper::Selector::parse("a[href]") {
-                    for pin_el in entry.select(&pin_sel) {
-                        let inner_html = pin_el.inner_html();
-                        let text = pin_el.text().collect::<Vec<_>>().join(" ");
-                        let text_clean = WS_RE.replace_all(&text, " ").trim().to_string();
+        for pin_el in entry.select(&pin_sel) {
+            let text = pin_el.text().collect::<Vec<_>>().join(" ");
+            let text_clean = WS_RE.replace_all(&text, " ").trim().to_string();
 
-                        // Clean each _2pin block individually BEFORE concatenation
-                        let cleaned_pin = clean_facebook_content(&text_clean);
+            // Skip "Updated X" metadata divs
+            if text_clean.starts_with("Updated ") && DATE_RE.is_match(&text_clean) {
+                continue;
+            }
+            // Skip empty
+            if text_clean.is_empty() {
+                continue;
+            }
+            // Skip if it's just the date repeated
+            if text_clean == date_text {
+                continue;
+            }
 
-                        // Skip if it's pure metadata (empty after cleaning)
-                        // or just a date string repeating
-                        if cleaned_pin.is_empty()
-                            || cleaned_pin == date_text
-                            || WS_RE.replace_all(&cleaned_pin, " ").trim().is_empty()
-                        {
-                            continue; // Don't concatenate this block
+            // Clean the content
+            let cleaned = clean_facebook_content(&text_clean);
+            if cleaned.is_empty() {
+                continue;
+            }
+
+            // Add to post text (dedup: don't add if identical to existing)
+            if !cleaned.is_empty() && cleaned != post_text {
+                if !post_text.is_empty() { post_text.push_str("\n"); }
+                post_text.push_str(&cleaned);
+            }
+
+            // Extract external links from <a href> — only from first _2pin with a link
+            if link_url.is_none() {
+                for a_el in pin_el.select(&a_sel) {
+                    if let Some(href) = a_el.value().attr("href") {
+                        if href.starts_with('#') || href.starts_with("your_facebook_activity") {
+                            continue;
                         }
-
-                        // Accumulate text (only meaningful content)
-                        if !combined_text.is_empty() { combined_text.push(' '); }
-                        combined_text.push_str(&cleaned_pin);
-
-                        // Extract link from <a href> inside this _2pin
-                        if link_url.is_none() {
-                            for a_el in pin_el.select(&a_sel) {
-                                if let Some(href) = a_el.value().attr("href") {
-                                    // Skip internal/anchor links and known UI links
-                                    if href.starts_with('#') || href.starts_with('/') {
-                                        // Could be a relative internal link — check if it's media
-                                        if href.contains(".mp4") || href.contains(".mov") || href.contains(".webm") {
-                                            let url = if href.starts_with('/') {
-                                                format!("your_facebook_activity{}", href)
-                                            } else {
-                                                href.to_string()
-                                            };
-                                            let media_url = media_url_from_zip_path(&url);
-                                            if !all_media_urls.contains(&media_url) {
-                                                all_media_urls.push(media_url);
-                                            }
-                                        }
-                                        continue;
-                                    }
-                                    // Skip facebook.com internal navigation links
-                                    if href.contains("facebook.com") || href.contains("fb.com") {
-                                        continue;
-                                    }
-                                    // Skip links that look like external URLs embedded in text
-                                    let anchor_text = a_el.text().collect::<Vec<_>>().join(" ").trim().to_string();
-                                    link_url = Some(href.to_string());
-                                    link_title = if anchor_text.is_empty() || anchor_text == href {
-                                        None  // Don't duplicate URL as title
-                                    } else {
-                                        Some(anchor_text)
-                                    };
-                                    break;
-                                }
-                            }
+                        if href.contains("facebook.com") || href.contains("fb.com") {
+                            continue;
                         }
+                        let anchor_text = a_el.text().collect::<Vec<_>>().join(" ").trim().to_string();
+                        link_url = Some(href.to_string());
+                        link_title = if anchor_text.is_empty() || anchor_text == href {
+                            None
+                        } else {
+                            Some(anchor_text)
+                        };
+                        break;
+                    }
+                }
+            }
 
-                        // Extract ALL images from this _2pin
-                        for caps in FB_IMG_RE.captures_iter(&inner_html) {
-                            let path = &caps[1];
-                            if path.contains("/stickers_used/") { continue; }
-                            let url = media_url_from_zip_path(path);
-                            if !all_media_urls.contains(&url) {
-                                all_media_urls.push(url);
-                            }
-                        }
-
-                        // Extract ALL videos from this _2pin (video/source tags)
-                        for caps in FB_VIDEO_RE.captures_iter(&inner_html) {
-                            let path = &caps[1];
-                            let url = media_url_from_zip_path(path);
-                            if !all_media_urls.contains(&url) {
-                                all_media_urls.push(url);
-                            }
-                        }
-
-                        // Extract video URLs from <a href="...mp4"> links too
-                        for caps in FB_A_VIDEO_RE.captures_iter(&inner_html) {
-                            let path = &caps[1];
-                            let url = media_url_from_zip_path(path);
-                            if !all_media_urls.contains(&url) {
-                                all_media_urls.push(url);
-                            }
+            // Extract media from <img src> tags
+            for img_el in pin_el.select(&img_sel) {
+                if let Some(src) = img_el.value().attr("src") {
+                    if src.contains("/stickers_used/") { continue; }
+                    if src.contains("your_facebook_activity/posts/media/") {
+                        let url = media_url_from_zip_path(src);
+                        if !seen_urls.contains(&url) {
+                            seen_urls.insert(url.clone());
+                            all_media_urls.push(url);
                         }
                     }
                 }
-
-            // 3. Skip if empty
-            if combined_text.is_empty() && all_media_urls.is_empty() {
-                continue;
             }
 
-            // 4. Decompose: display_name + action_text + post_text
-            let mut display_name: Option<String> = None;
-            let mut action_text: Option<String> = None;
-            let mut group_name: Option<String> = None;
-            let original_combined = combined_text.clone();
-            let mut post_text = combined_text;
-
-            // Try group name first
-            if let Some(caps) = POSTED_IN_RE.captures(&post_text) {
-                display_name = Some(caps[1].to_string());
-                group_name = Some(caps["group"].trim().to_string());
-                post_text = POSTED_IN_RE.replace(&post_text, "").trim().to_string();
-            }
-
-            // Then action prefix
-            if let Some(caps) = ACTION_PREFIX_RE.captures(&post_text) {
-                if display_name.is_none() {
-                    display_name = Some(caps[1].to_string());
-                }
-                action_text = Some(caps["action"].to_string());
-                post_text = ACTION_PREFIX_RE.replace(&post_text, "").trim().to_string();
-            }
-
-            // 5. Clean up post text
-            post_text = clean_facebook_content(&post_text);
-
-            // 6. Skip date-only posts (just a date string after cleaning)
-            if !post_text.is_empty() && DATE_RE.is_match(&post_text) {
-                continue;
-            }
-
-            // 7. Skip posts where text is only a location name (city, state patterns)
-            if !post_text.is_empty() && LOCATION_ONLY_RE.is_match(&post_text) && all_media_urls.is_empty() {
-                // Check if this looks like a real location (not content)
-                let word_count = post_text.split_whitespace().count();
-                if word_count <= 5 {
-                    continue;
+            // Extract media from <a href> pointing to media files
+            for a_el in pin_el.select(&a_sel) {
+                if let Some(href) = a_el.value().attr("href") {
+                    if href.contains("your_facebook_activity/posts/media/") {
+                        let url = media_url_from_zip_path(href);
+                        if !seen_urls.contains(&url) {
+                            seen_urls.insert(url.clone());
+                            all_media_urls.push(url);
+                        }
+                    }
                 }
             }
-
-            // 8. Skip if still garbage — check BOTH original and decomposed text
-            if post_text.len() < 5 && all_media_urls.is_empty() { continue; }
-            if should_skip_post(&post_text, Some(&original_combined)) { continue; }
-
-            posts.push(ParsedPost {
-                content_text: post_text,
-                display_name,
-                action_text,
-                group_name,
-                link_url,
-                link_title,
-                original_ts: ts,
-                media_urls: all_media_urls,
-            });
         }
+
+        // 4. Skip empty posts (no text and no media)
+        if post_text.is_empty() && all_media_urls.is_empty() {
+            continue;
+        }
+
+        // 5. Decompose action header: "Rob Meyer updated his status." -> display_name + action_text
+        let mut display_name: Option<String> = None;
+        let mut action_text: Option<String> = None;
+        let mut group_name: Option<String> = None;
+
+        if let Some(caps) = POSTED_IN_RE.captures(&action_text_raw) {
+            display_name = Some(caps[1].to_string());
+            group_name = Some(caps["group"].trim().to_string());
+        } else if let Some(caps) = ACTION_PREFIX_RE.captures(&action_text_raw) {
+            display_name = Some(caps[1].to_string());
+            action_text = Some(caps["action"].to_string());
+        }
+
+        // 6. Skip if post text is just a date
+        if !post_text.is_empty() && DATE_RE.is_match(&post_text) && all_media_urls.is_empty() {
+            continue;
+        }
+
+        // 7. Skip if too short and no media
+        if post_text.len() < 3 && all_media_urls.is_empty() {
+            continue;
+        }
+
+        posts.push(ParsedPost {
+            content_text: post_text,
+            display_name,
+            action_text,
+            group_name,
+            link_url,
+            link_title,
+            original_ts: ts,
+            media_urls: all_media_urls,
+        });
     }
 
     posts
 }
 
 // ─── Media-file HTML parser ────────────────────────────────────────────────
-/// Parse photo/video/album HTML files which have different structure than timeline.
-/// These files typically contain individual media items with timestamps but less text.
-/// Each media item becomes a single ParsedPost.
+/// Parse photo/video/album HTML files using the same _a6-g structure as timeline posts.
+/// These files have the same DOM structure — action header + _2pin content + timestamp.
 fn extract_media_posts_from_html(html: &str, album_name: Option<&str>) -> Vec<ParsedPost> {
     let document = scraper::Html::parse_document(html);
     let mut posts = Vec::new();
-    // DATE_RE is pre-compiled at module level
-    // Look for image blocks — these could be in various containers
-    // Common patterns: div._a6y, div._2ph_, div.uiBoxWhite, li.uiListItem, etc.
-    let container_selectors = [
-        "div._a6y", "div._2ph_", "div.uiBoxWhite",
-        "li.uiListItem", "div._2let", "div._4a6i",
-    ];
 
-    let mut found_any = false;
+    let entry_sel = match scraper::Selector::parse("div._a6-g") {
+        Ok(s) => s,
+        Err(_) => return posts,
+    };
+    let action_sel = scraper::Selector::parse("div._a6-h").unwrap();
+    let pin_sel = scraper::Selector::parse("div._2pin").unwrap();
+    let img_sel = scraper::Selector::parse("img[src]").unwrap();
+    let a_sel = scraper::Selector::parse("a[href]").unwrap();
+    let ts_sel = scraper::Selector::parse("div._a72d").unwrap();
 
-    for selector_str in &container_selectors {
-        if let Ok(sel) = scraper::Selector::parse(selector_str) {
-            for container in document.select(&sel) {
-                found_any = true;
-                let inner = container.inner_html();
+    for entry in document.select(&entry_sel) {
+        let action_text_raw = entry.select(&action_sel).next()
+            .map(|el| el.text().collect::<Vec<_>>().join(" ").trim().to_string())
+            .unwrap_or_default();
 
-                // Extract timestamp from container text
-                let container_text = container.text().collect::<Vec<_>>().join(" ");
-                let ts = parse_fb_date(&container_text).unwrap_or_else(chrono::Utc::now);
-
-                // Extract media URLs
-                let mut media_urls = Vec::new();
-                for caps in FB_IMG_RE.captures_iter(&inner) {
-                    let path = &caps[1];
-                    if path.contains("/stickers_used/") { continue; }
-                    let url = media_url_from_zip_path(path);
-                    if !media_urls.contains(&url) {
-                        media_urls.push(url);
-                    }
-                }
-                for caps in FB_VIDEO_RE.captures_iter(&inner) {
-                    let path = &caps[1];
-                    let url = media_url_from_zip_path(path);
-                    if !media_urls.contains(&url) {
-                        media_urls.push(url);
-                    }
-                }
-
-                if media_urls.is_empty() { continue; }
-
-                // Generate content text: use album name if provided, otherwise just a description
-                let content_text = album_name
-                    .map(|a| format!("{} - {} media", a, media_urls.len()))
-                    .unwrap_or_else(|| format!("{} media item(s)", media_urls.len()));
-
-                posts.push(ParsedPost {
-                    content_text,
-                    display_name: album_name.map(|a| a.to_string()),
-                    action_text: None,
-                    group_name: None,
-                    link_url: None,
-                    link_title: None,
-                    original_ts: ts,
-                    media_urls,
-                });
-            }
+        if action_text_raw.starts_with("Born on") {
+            continue;
         }
-        if found_any { break; }
-    }
 
-    // If no containers matched, fallback: extract all images grouped by proximity
-    if !found_any {
+        let date_text = entry.select(&ts_sel).next()
+            .map(|el| el.text().collect::<Vec<_>>().join(" ").trim().to_string())
+            .unwrap_or_default();
+        let ts = parse_fb_date(&date_text).unwrap_or_else(chrono::Utc::now);
+
         let mut media_urls = Vec::new();
-        for caps in FB_IMG_RE.captures_iter(html) {
-            let path = &caps[1];
-            if path.contains("/stickers_used/") { continue; }
-            let url = media_url_from_zip_path(path);
-            if !media_urls.contains(&url) {
-                media_urls.push(url);
+        let mut post_text = String::new();
+        let mut seen_urls = std::collections::HashSet::new();
+
+        for pin_el in entry.select(&pin_sel) {
+            let text = pin_el.text().collect::<Vec<_>>().join(" ");
+            let text_clean = WS_RE.replace_all(&text, " ").trim().to_string();
+
+            if text_clean.starts_with("Updated ") && DATE_RE.is_match(&text_clean) {
+                continue;
             }
-        }
-        for caps in FB_VIDEO_RE.captures_iter(html) {
-            let path = &caps[1];
-            let url = media_url_from_zip_path(path);
-            if !media_urls.contains(&url) {
-                media_urls.push(url);
+            if text_clean.is_empty() || text_clean == date_text {
+                continue;
+            }
+
+            let cleaned = clean_facebook_content(&text_clean);
+            if !cleaned.is_empty() && cleaned != post_text {
+                if !post_text.is_empty() { post_text.push_str("\n"); }
+                post_text.push_str(&cleaned);
+            }
+
+            for img_el in pin_el.select(&img_sel) {
+                if let Some(src) = img_el.value().attr("src") {
+                    if src.contains("/stickers_used/") { continue; }
+                    if src.contains("your_facebook_activity/posts/media/") {
+                        let url = media_url_from_zip_path(src);
+                        if !seen_urls.contains(&url) {
+                            seen_urls.insert(url.clone());
+                            media_urls.push(url);
+                        }
+                    }
+                }
+            }
+
+            for a_el in pin_el.select(&a_sel) {
+                if let Some(href) = a_el.value().attr("href") {
+                    if href.contains("your_facebook_activity/posts/media/") {
+                        let url = media_url_from_zip_path(href);
+                        if !seen_urls.contains(&url) {
+                            seen_urls.insert(url.clone());
+                            media_urls.push(url);
+                        }
+                    }
+                }
             }
         }
 
-        if !media_urls.is_empty() {
-            // Try to find any timestamp in the page
-            let page_text = document.root_element().text().collect::<Vec<_>>().join(" ");
-            let ts = parse_fb_date(&page_text).unwrap_or_else(chrono::Utc::now);
-            let content_text = album_name
+        if media_urls.is_empty() && post_text.is_empty() {
+            continue;
+        }
+
+        let content_text = if post_text.is_empty() {
+            album_name
                 .map(|a| format!("{} - {} media", a, media_urls.len()))
-                .unwrap_or_else(|| format!("{} media item(s)", media_urls.len()));
+                .unwrap_or_else(|| format!("{} media item(s)", media_urls.len()))
+        } else {
+            post_text
+        };
 
-            posts.push(ParsedPost {
-                content_text,
-                display_name: album_name.map(|a| a.to_string()),
-                action_text: None,
-                group_name: None,
-                link_url: None,
-                link_title: None,
-                original_ts: ts,
-                media_urls,
-            });
+        let mut display_name: Option<String> = None;
+        let mut action_text: Option<String> = None;
+        if let Some(caps) = ACTION_PREFIX_RE.captures(&action_text_raw) {
+            display_name = Some(caps[1].to_string());
+            action_text = Some(caps["action"].to_string());
         }
+
+        posts.push(ParsedPost {
+            content_text,
+            display_name,
+            action_text,
+            group_name: album_name.map(|a| a.to_string()),
+            link_url: None,
+            link_title: None,
+            original_ts: ts,
+            media_urls,
+        });
     }
 
     posts
