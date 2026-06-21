@@ -1,14 +1,19 @@
 # WDS Design Log
 
 ## Current
-- **Phase 5: Agentic Development** — STARTING (2026-06-17)
+- **Phase 5: Agentic Development** — IN PROGRESS
   - All WDS design phases complete
   - 11 scenarios, 43 pages fully specified
   - Codebase tidy-up complete (Sprint 22: zero clippy warnings, zero risky unwraps)
+  - Scenario 11 (Account Lifecycle) — DONE (Sprint 23)
+  - Scenario 01 (Explorer's First Import) — IN PROGRESS (Sprints 24-26)
+    - 01.3 Welcome/First Session — DONE
+    - 01.4 Import Upload/Walkthrough — DONE
+    - Parser rework — DONE (Sprint 26: Facebook HTML+JSON, Instagram HTML+JSON, Threads HTML+JSON)
+    - Remaining: 01.5 Import Processing screen, 01.6 Import Results screen
 
 ## Backlog
-- [ ] P0: Scenario 11 — Account Lifecycle (1 page)
-- [ ] P1: Scenario 01 — Explorer's First Import (8 pages)
+- [ ] P1: Scenario 01 — Explorer's First Import (remaining: 01.5 Import Processing, 01.6 Import Results)
 - [ ] P1: Scenario 02 — Explorer's Media Archive (5 pages)
 - [ ] P1: Scenario 03 — Explorer's Quick Look (2 pages)
 - [ ] P1: Scenario 04 — Exile's Social Graph Restoration (5 pages)
@@ -18,6 +23,19 @@
 - [ ] P2: Scenario 08 — Exile's Private Line (2 pages)
 - [ ] P3: Scenario 09 — Pioneer's Event Scene (3 pages)
 - [ ] P3: Scenario 10 — Pioneer's Marketplace (3 pages)
+
+## Recently Completed (Sprint 26)
+- Facebook HTML parser: complete rewrite using DOM traversal (div._a6-g)
+- Facebook JSON parser: extracts data[*].post, attachments media/links
+- Instagram HTML+JSON import with streaming terminal display
+- Threads HTML+JSON import with streaming terminal display
+- Link previews: OG metadata fetch endpoint + LinkPreview component
+- Album label stripping, line break preservation, URL deduplication
+- Comment duplicate filtering, birthday/life event skipping
+- GIF/image URLs rendered as inline media
+- Post source correctly shows facebook/instagram/threads
+- Vault shows imported media from all platforms
+- Performance: pre-compiled regexes, ZIP entry index, OS thread for sync parsing
 
 ## Design Loop Status
 
@@ -83,3 +101,6 @@
 - 2026-06-17: 28 stale kanban cards archived, board clean
 - 2026-06-17: ROADMAP.md updated to reflect WDS-0–4 completion
 - 2026-06-17: Phase 5 Agentic Development begins
+- 2026-06-18: Sprint 23 (Account Lifecycle P0) complete — migrations, export endpoint, spec-compliant delete UI
+- 2026-06-18: Sprint 24 (Welcome/First Session 01.3) complete — 3-path onboarding, interest picker gate
+- 2026-06-18: Sprint 25 (Import/Connect Walkthroughs 01.4) complete — custom walkthrough screens, Meta DYI guide, Threads support
