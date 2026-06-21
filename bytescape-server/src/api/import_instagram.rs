@@ -11,6 +11,7 @@ use std::io::Read;
 use std::collections::HashMap;
 
 use crate::{auth, db, error::AppError, AppState};
+use crate::api::import::ContactEntry;
 
 pub fn routes() -> Router<AppState> {
     Router::new()
@@ -254,6 +255,173 @@ pub async fn import_instagram_archive_from_path(
     }
 
     Ok((imported, session.id.to_string(), errors))
+}
+
+// ─── Contact parsing ────────────────────────────────────────────────────────
+
+/// Parse Instagram following from `connections/followers_and_following/following.json`.
+/// Format: `{"relationships_following": [{"title": "Name", "string_list_data": [{"value": "handle"}]}]}`
+pub fn parse_instagram_following_json(data: &[u8]) -> Vec<ContactEntry> {
+    let mut contacts = Vec::new();
+    let json_val: serde_json::Value = match serde_json::from_slice(data) {
+        Ok(v) => v,
+        Err(_) => return contacts,
+    };
+    if let Some(arr) = json_val.get("relationships_following").and_then(|v| v.as_array()) {
+        for entry in arr {
+            let name = entry.get("title").and_then(|v| v.as_str()).unwrap_or("").trim().to_string();
+            let handle = entry.get("string_list_data")
+                .and_then(|v| v.as_array())
+                .and_then(|arr| arr.first())
+                .and_then(|v| v.get("value"))
+                .and_then(|v| v.as_str())
+                .map(|s| s.to_string());
+            if !name.is_empty() {
+                contacts.push(ContactEntry {
+                    contact_name: name,
+                    contact_handle: handle,
+                    contact_platform_url: None,
+                    source: "instagram".to_string(),
+                });
+            }
+        }
+    }
+    contacts
+}
+
+/// Parse Instagram followers from `connections/followers_and_following/followers_1.json`.
+/// Format: Array of `{"string_list_data": [{"value": "handle"}]}` (no name field)
+pub fn parse_instagram_followers_json(data: &[u8]) -> Vec<ContactEntry> {
+    let mut contacts = Vec::new();
+    let json_val: serde_json::Value = match serde_json::from_slice(data) {
+        Ok(v) => v,
+        Err(_) => return contacts,
+    };
+    if let Some(arr) = json_val.as_array() {
+        for entry in arr {
+            let handle = entry.get("string_list_data")
+                .and_then(|v| v.as_array())
+                .and_then(|arr| arr.first())
+                .and_then(|v| v.get("value"))
+                .and_then(|v| v.as_str())
+                .map(|s| s.to_string());
+            if let Some(ref h) = handle {
+                if !h.is_empty() {
+                    contacts.push(ContactEntry {
+                        contact_name: h.clone(),
+                        contact_handle: handle,
+                        contact_platform_url: None,
+                        source: "instagram".to_string(),
+                    });
+                }
+            }
+        }
+    }
+    contacts
+}
+
+/// Parse Threads following from `threads/following.json`.
+/// Format: `{"text_post_app_text_post_app_following": [{"title": "Name", "string_list_data": [{"value": "handle"}]}]}`
+pub fn parse_threads_following_json(data: &[u8]) -> Vec<ContactEntry> {
+    let mut contacts = Vec::new();
+    let json_val: serde_json::Value = match serde_json::from_slice(data) {
+        Ok(v) => v,
+        Err(_) => return contacts,
+    };
+    let arr = json_val.get("text_post_app_text_post_app_following")
+        .and_then(|v| v.as_array())
+        .or_else(|| json_val.as_array());
+    if let Some(arr) = arr {
+        for entry in arr {
+            let name = entry.get("title").and_then(|v| v.as_str()).unwrap_or("").trim().to_string();
+            let handle = entry.get("string_list_data")
+                .and_then(|v| v.as_array())
+                .and_then(|arr| arr.first())
+                .and_then(|v| v.get("value"))
+                .and_then(|v| v.as_str())
+                .map(|s| s.to_string());
+            if !name.is_empty() {
+                contacts.push(ContactEntry {
+                    contact_name: name,
+                    contact_handle: handle,
+                    contact_platform_url: None,
+                    source: "threads".to_string(),
+                });
+            }
+        }
+    }
+    contacts
+}
+
+/// Parse Threads followers from `threads/followers.json`.
+/// Format: `{"text_post_app_text_post_app_followers": [{"title": "Name", "string_list_data": [{"value": "handle"}]}]}`
+pub fn parse_threads_followers_json(data: &[u8]) -> Vec<ContactEntry> {
+    let mut contacts = Vec::new();
+    let json_val: serde_json::Value = match serde_json::from_slice(data) {
+        Ok(v) => v,
+        Err(_) => return contacts,
+    };
+    let arr = json_val.get("text_post_app_text_post_app_followers")
+        .and_then(|v| v.as_array())
+        .or_else(|| json_val.as_array());
+    if let Some(arr) = arr {
+        for entry in arr {
+            let name = entry.get("title").and_then(|v| v.as_str()).unwrap_or("").trim().to_string();
+            let handle = entry.get("string_list_data")
+                .and_then(|v| v.as_array())
+                .and_then(|arr| arr.first())
+                .and_then(|v| v.get("value"))
+                .and_then(|v| v.as_str())
+                .map(|s| s.to_string());
+            if !name.is_empty() || handle.is_some() {
+                contacts.push(ContactEntry {
+                    contact_name: name,
+                    contact_handle: handle,
+                    contact_platform_url: None,
+                    source: "threads".to_string(),
+                });
+            }
+        }
+    }
+    contacts
+}
+
+/// Parse Threads/Instagram HTML follow files (following.html, followers.html).
+/// Structure: div._a6-g > h2._2pim._a6-h._a6-i (name) > div._a6-p > a[href] (handle)
+pub fn parse_threads_follow_html(data: &[u8]) -> Vec<ContactEntry> {
+    let html = String::from_utf8_lossy(data);
+    let document = scraper::Html::parse_document(&html);
+    let mut contacts = Vec::new();
+
+    let entry_sel = match scraper::Selector::parse("div._a6-g") {
+        Ok(s) => s,
+        Err(_) => return contacts,
+    };
+    let h2_sel = scraper::Selector::parse("h2._a6-h").unwrap();
+    let a_sel = scraper::Selector::parse("a[href]").unwrap();
+
+    for entry in document.select(&entry_sel) {
+        let name = entry.select(&h2_sel).next()
+            .map(|el| el.text().collect::<Vec<_>>().join(" ").trim().to_string())
+            .unwrap_or_default();
+
+        let handle = entry.select(&a_sel).next()
+            .and_then(|el| {
+                let text = el.text().collect::<Vec<_>>().join("").trim().to_string();
+                if text.is_empty() { None } else { Some(text) }
+            });
+
+        if !name.is_empty() || handle.is_some() {
+            contacts.push(ContactEntry {
+                contact_name: name,
+                contact_handle: handle,
+                contact_platform_url: None,
+                source: "threads".to_string(),
+            });
+        }
+    }
+
+    contacts
 }
 
 // ─── Sync parsers for streaming endpoint ────────────────────────────────────

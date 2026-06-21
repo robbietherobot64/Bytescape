@@ -1,13 +1,14 @@
 use axum::{
-    extract::{DefaultBodyLimit, Multipart, State},
+    extract::{DefaultBodyLimit, Multipart, Path, State},
     http::HeaderMap,
     response::sse::{Event, KeepAlive, Sse},
-    routing::post,
+    routing::{get, post},
     Json, Router,
 };
 use futures::stream::StreamExt;
 use serde::Serialize;
 use std::convert::Infallible;
+use std::io::Read;
 use tokio::io::AsyncWriteExt;
 use tokio_stream::wrappers::UnboundedReceiverStream;
 use uuid::Uuid;
@@ -18,6 +19,7 @@ pub fn routes() -> Router<AppState> {
     Router::new()
         .route("/api/import", post(unified_import))
         .route("/api/import/stream", post(unified_import_stream))
+        .route("/api/import/{session_id}/social-graph", get(social_graph_handler))
         .layer(DefaultBodyLimit::disable())
 }
 
@@ -285,7 +287,12 @@ async fn unified_import_stream(
             _ => (vec![], vec!["Unsupported source".to_string()]),
         };
 
-        // DB inserts — use the captured runtime handle
+        // ─── Contact parsing ─────────────────────────────────────────────────
+        // Re-open the ZIP to extract contacts from friends/followers files
+        let contacts = parse_contacts_from_archive(&temp_path_clone, &source_clone);
+        eprintln!("[import] Parsed {} contacts from archive (source={})", contacts.len(), source_clone);
+
+        // DB inserts + matching — use the captured runtime handle
         runtime_handle.block_on(async move {
             let send = |val: serde_json::Value| {
                 let _ = tx_clone.send(val.to_string());
@@ -336,6 +343,115 @@ async fn unified_import_stream(
                     &state_clone.db, session.id, &format!("No posts imported. Errors: {}", errors.join("; "))).await.ok();
             }
 
+            // ─── Store contacts ──────────────────────────────────────────────
+            if !contacts.is_empty() {
+                let contact_count = db::imported_contacts::ImportedContactRow::count_by_session_and_user(
+                    &state_clone.db, session.id, user_id,
+                ).await.unwrap_or(0);
+
+                if contact_count == 0 {
+                    let new_contacts: Vec<db::imported_contacts::NewContact> = contacts.iter().map(|c| {
+                        db::imported_contacts::NewContact {
+                            user_id,
+                            contact_name: c.contact_name.clone(),
+                            contact_handle: c.contact_handle.clone(),
+                            contact_platform_url: c.contact_platform_url.clone(),
+                            source: c.source.clone(),
+                            import_session_id: Some(session.id),
+                        }
+                    }).collect();
+                    let stored = db::imported_contacts::ImportedContactRow::create_batch(
+                        &state_clone.db, &new_contacts,
+                    ).await.unwrap_or(0);
+
+                    send(serde_json::json!({"type":"social","phase":"mapping_connections","total_contacts":stored}));
+
+                    // ─── Run matching ────────────────────────────────────────
+                    let mut handle_matched = 0i64;
+                    let mut name_matched = 0i64;
+
+                    // Handle-based matching (one-way, certain)
+                    let handle_matches = sqlx::query_as::<_, MatchResult>(
+                        r#"
+                        SELECT DISTINCT u.id as user_id, u.display_name, u.username, u.avatar_url,
+                                la.external_username as match_handle, 'handle_match' as match_type, 'certain' as confidence
+                        FROM imported_contacts ic
+                        JOIN linked_accounts la ON (
+                            LOWER(la.external_username) LIKE '%' || LOWER(ic.contact_handle) || '%'
+                            OR LOWER(la.external_username) = LOWER(ic.contact_handle)
+                        )
+                        JOIN users u ON u.id = la.user_id
+                        WHERE ic.user_id = $1 AND ic.import_session_id = $2
+                          AND ic.contact_handle IS NOT NULL
+                        "#,
+                    )
+                    .bind(user_id)
+                    .bind(session.id)
+                    .fetch_all(&state_clone.db)
+                    .await
+                    .unwrap_or_default();
+
+                    for m in &handle_matches {
+                        let _ = db::social_graph_matches::SocialGraphMatchRow::create(
+                            &state_clone.db, user_id, m.user_id, "handle_match", &source_clone, "certain",
+                        ).await;
+                        handle_matched += 1;
+                    }
+
+                    // Name-based matching (two-way, likely)
+                    let name_match_candidates = sqlx::query_as::<_, NameMatchCandidate>(
+                        r#"
+                        SELECT u.id, u.display_name, u.username, u.avatar_url, ic.contact_name
+                        FROM imported_contacts ic
+                        JOIN users u ON LOWER(u.display_name) = LOWER(ic.contact_name)
+                        WHERE ic.user_id = $1 AND ic.import_session_id = $2
+                        "#,
+                    )
+                    .bind(user_id)
+                    .bind(session.id)
+                    .fetch_all(&state_clone.db)
+                    .await
+                    .unwrap_or_default();
+
+                    for candidate in &name_match_candidates {
+                        // Check if the OTHER user ALSO has the importing user in their contacts (two-way)
+                        let our_display_name: Option<String> = sqlx::query_scalar(
+                            "SELECT display_name FROM users WHERE id = $1",
+                        )
+                        .bind(user_id)
+                        .fetch_optional(&state_clone.db)
+                        .await
+                        .unwrap_or_default();
+
+                        if let Some(ref our_name) = our_display_name {
+                            let reverse_match = sqlx::query_scalar::<_, i64>(
+                                r#"
+                                SELECT COUNT(*) FROM imported_contacts
+                                WHERE user_id = $1 AND LOWER(contact_name) = LOWER($2)
+                                "#,
+                            )
+                            .bind(candidate.id)
+                            .bind(our_name)
+                            .fetch_one(&state_clone.db)
+                            .await
+                            .unwrap_or(0);
+
+                            if reverse_match > 0 {
+                                let _ = db::social_graph_matches::SocialGraphMatchRow::create(
+                                    &state_clone.db, user_id, candidate.id,
+                                    "name_match", &source_clone, "likely",
+                                ).await;
+                                name_matched += 1;
+                            }
+                        }
+                    }
+
+                    let total_matched = handle_matched + name_matched;
+                    send(serde_json::json!({"type":"social","phase":"connections_mapped","matched":total_matched,"handle_matched":handle_matched,"name_matched":name_matched}));
+                    send(serde_json::json!({"type":"social","phase":"fediverse_check","friends_on_fediverse":total_matched}));
+                }
+            }
+
             send(serde_json::json!({"type":"complete","imported":imported,"errors":errors}));
 
             tokio::fs::remove_file(&temp_path_clone).await.ok();
@@ -346,6 +462,97 @@ async fn unified_import_stream(
         .map(|json| Ok::<Event, Infallible>(Event::default().data(json)));
 
     Ok(Sse::new(stream).keep_alive(KeepAlive::default()))
+}
+
+/// A contact entry parsed from an archive (friend, follower, following).
+#[derive(Debug, Clone)]
+pub struct ContactEntry {
+    pub contact_name: String,
+    pub contact_handle: Option<String>,
+    pub contact_platform_url: Option<String>,
+    pub source: String,
+}
+
+// ─── Matching result types ──────────────────────────────────────────────────
+
+#[derive(Debug, Clone, sqlx::FromRow)]
+struct MatchResult {
+    user_id: uuid::Uuid,
+    display_name: String,
+    username: String,
+    avatar_url: Option<String>,
+    match_handle: String,
+    match_type: String,
+    confidence: String,
+}
+
+#[derive(Debug, Clone, sqlx::FromRow)]
+struct NameMatchCandidate {
+    id: uuid::Uuid,
+    display_name: String,
+    username: String,
+    avatar_url: Option<String>,
+    contact_name: String,
+}
+
+/// Parse contacts from a downloaded archive ZIP.
+/// Opens the ZIP, reads the known contact file paths, and returns all ContactEntry items.
+fn parse_contacts_from_archive(temp_path: &str, source: &str) -> Vec<ContactEntry> {
+    let file = match std::fs::File::open(temp_path) {
+        Ok(f) => f,
+        Err(_) => return vec![],
+    };
+    let mut archive = match zip::ZipArchive::new(file) {
+        Ok(a) => a,
+        Err(_) => return vec![],
+    };
+
+    let mut contacts = Vec::new();
+
+    for i in 0..archive.len() {
+        let name = {
+            let entry = match archive.by_index(i) { Ok(e) => e, Err(_) => continue };
+            entry.name().to_string()
+        };
+
+        let mut buf = Vec::new();
+        let mut entry = match archive.by_index(i) { Ok(e) => e, Err(_) => continue };
+        if entry.read_to_end(&mut buf).is_err() { continue; }
+        if buf.is_empty() { continue; }
+
+        match source {
+            "facebook" => {
+                if name.ends_with("your_friends.json") && (name.contains("connections/friends/") || name.contains("friends/")) {
+                    contacts.extend(crate::api::import_facebook::parse_facebook_friends_json(&buf));
+                } else if name.ends_with("who_you've_followed.json") && name.contains("followers/") {
+                    contacts.extend(crate::api::import_facebook::parse_facebook_following_json(&buf));
+                } else if name.ends_with("your_friends.html") && (name.contains("connections/friends/") || name.contains("friends/")) {
+                    contacts.extend(crate::api::import_facebook::parse_facebook_friends_html(&buf));
+                }
+            }
+            "instagram" => {
+                if name.ends_with("following.json") && name.contains("followers_and_following") {
+                    contacts.extend(crate::api::import_instagram::parse_instagram_following_json(&buf));
+                } else if name.ends_with("followers_1.json") && name.contains("followers_and_following") {
+                    contacts.extend(crate::api::import_instagram::parse_instagram_followers_json(&buf));
+                } else if (name.ends_with("following.html") || name.ends_with("followers.html")) && name.contains("followers_and_following") {
+                    contacts.extend(crate::api::import_instagram::parse_threads_follow_html(&buf));
+                }
+            }
+            "threads" => {
+                if name.ends_with("following.json") && name.contains("threads") {
+                    contacts.extend(crate::api::import_instagram::parse_threads_following_json(&buf));
+                } else if name.ends_with("followers.json") && name.contains("threads") {
+                    contacts.extend(crate::api::import_instagram::parse_threads_followers_json(&buf));
+                } else if (name.ends_with("following.html") || name.ends_with("followers.html")) && name.contains("threads") {
+                    contacts.extend(crate::api::import_instagram::parse_threads_follow_html(&buf));
+                }
+            }
+            _ => {}
+        }
+    }
+
+    contacts
 }
 
 /// Adapter: tokio UnboundedSender can be used as a simple sync sender from std threads
@@ -360,4 +567,135 @@ impl StdSyncSender {
 /// Wrap a tokio sender for use from sync code
 fn tokio_to_std_sender(tx: &tokio::sync::mpsc::UnboundedSender<String>) -> StdSyncSender {
     StdSyncSender(tx.clone())
+}
+
+// ─── Social Graph API endpoint ──────────────────────────────────────────────
+
+#[derive(Serialize)]
+struct SocialGraphResponse {
+    stats: SocialGraphStats,
+    matches: Vec<SocialMatchEntry>,
+    unmatched_with_handles: Vec<UnmatchedContact>,
+}
+
+#[derive(Serialize)]
+struct SocialGraphStats {
+    total_contacts: i64,
+    matched_count: i64,
+    handle_matched: i64,
+    name_matched: i64,
+}
+
+#[derive(Serialize)]
+struct SocialMatchEntry {
+    user_id: String,
+    display_name: String,
+    handle: String,
+    avatar: Option<String>,
+    match_type: String,
+    confidence: String,
+    source: String,
+}
+
+#[derive(Serialize)]
+struct UnmatchedContact {
+    contact_name: String,
+    contact_handle: Option<String>,
+    source: String,
+}
+
+async fn social_graph_handler(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(session_id): Path<String>,
+) -> Result<Json<SocialGraphResponse>, AppError> {
+    let user_id = extract_user_id(&headers, &state.config.jwt_secret)?;
+    let session_uuid = Uuid::parse_str(&session_id)
+        .map_err(|_| AppError::BadRequest("Invalid session ID".into()))?;
+
+    // Verify the session belongs to this user
+    let session = db::imports::ImportRow::find_by_id(&state.db, session_uuid)
+        .await
+        .map_err(AppError::Database)?
+        .ok_or_else(|| AppError::NotFound("Import session not found".into()))?;
+
+    if session.user_id != user_id {
+        return Err(AppError::Forbidden("This import session does not belong to you".into()));
+    }
+
+    // Count total contacts
+    let total_contacts = db::imported_contacts::ImportedContactRow::count_by_session_and_user(
+        &state.db, session_uuid, user_id,
+    ).await.map_err(AppError::Database)?;
+
+    // Get matches
+    let matches = db::social_graph_matches::SocialGraphMatchRow::find_by_session_user(
+        &state.db, session_uuid, user_id,
+    ).await.map_err(AppError::Database)?;
+
+    let mut handle_matched = 0i64;
+    let mut name_matched = 0i64;
+    let match_entries: Vec<SocialMatchEntry> = matches.iter().map(|m| {
+        let handle = format!("@{}", m.username);
+        match m.match_type.as_str() {
+            "handle_match" => handle_matched += 1,
+            "name_match" => name_matched += 1,
+            _ => {}
+        }
+        SocialMatchEntry {
+            user_id: m.matched_user_id.to_string(),
+            display_name: m.display_name.clone(),
+            handle,
+            avatar: m.avatar_url.clone(),
+            match_type: m.match_type.clone(),
+            confidence: m.confidence.clone(),
+            source: m.source.clone(),
+        }
+    }).collect();
+
+    // Get unmatched contacts that have handles
+    let unmatched = sqlx::query_as::<_, UnmatchedContactRow>(
+        r#"
+        SELECT contact_name, contact_handle, source
+        FROM imported_contacts
+        WHERE user_id = $1 AND import_session_id = $2
+          AND contact_handle IS NOT NULL
+          AND NOT EXISTS (
+            SELECT 1 FROM social_graph_matches
+            WHERE (user_a_id = $1 OR user_b_id = $1)
+              AND source = imported_contacts.source
+          )
+        "#,
+    )
+    .bind(user_id)
+    .bind(session_uuid)
+    .fetch_all(&state.db)
+    .await
+    .map_err(AppError::Database)?;
+
+    let unmatched_with_handles: Vec<UnmatchedContact> = unmatched.into_iter().map(|u| {
+        UnmatchedContact {
+            contact_name: u.contact_name,
+            contact_handle: u.contact_handle,
+            source: u.source,
+        }
+    }).collect();
+
+    Ok(Json(SocialGraphResponse {
+        stats: SocialGraphStats {
+            total_contacts,
+            matched_count: matches.len() as i64,
+            handle_matched,
+            name_matched,
+        },
+        matches: match_entries,
+        unmatched_with_handles,
+    }))
+}
+
+#[derive(Debug, Clone, sqlx::FromRow)]
+struct UnmatchedContactRow {
+    contact_name: String,
+    contact_handle: Option<String>,
+    source: String,
 }
