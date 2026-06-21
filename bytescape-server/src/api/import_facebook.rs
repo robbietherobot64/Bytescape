@@ -463,6 +463,18 @@ fn extract_posts_from_html(html: &str, _errors: &mut Vec<String>) -> Vec<ParsedP
                     if href.contains("facebook.com") || href.contains("fb.com") {
                         continue;
                     }
+                    // Check if it's a direct media URL (gif, image, video)
+                    let lower_href = href.to_lowercase();
+                    if lower_href.ends_with(".gif") || lower_href.ends_with(".jpg")
+                        || lower_href.ends_with(".jpeg") || lower_href.ends_with(".png")
+                        || lower_href.ends_with(".mp4") || lower_href.ends_with(".webm")
+                        || lower_href.ends_with(".webp") {
+                        if !seen_urls.contains(href) {
+                            seen_urls.insert(href.to_string());
+                            all_media_urls.push(href.to_string());
+                        }
+                        continue;
+                    }
                     // Set link_url from first external link found
                     if link_url.is_none() {
                         let anchor_text = a_el.text().collect::<Vec<_>>().join(" ").trim().to_string();
@@ -743,10 +755,10 @@ fn extract_posts_from_json(json_val: &serde_json::Value, _errors: &mut Vec<Strin
             for att in attachments {
                 if let Some(att_data) = att.get("data").and_then(|v| v.as_array()) {
                     for data_item in att_data {
-                        // Media (photos, videos)
+                        // Media (photos, videos) — skip stickers
                         if let Some(media) = data_item.get("media") {
                             if let Some(uri) = media.get("uri").and_then(|v| v.as_str()) {
-                                if !uri.contains("/stickers_used/") {
+                                if !uri.contains("/stickers_used/") && !uri.contains("ai_stickers") {
                                     let url = media_url_from_zip_path(uri);
                                     if !seen_media.contains(&url) {
                                         seen_media.insert(url.clone());
@@ -767,7 +779,18 @@ fn extract_posts_from_json(json_val: &serde_json::Value, _errors: &mut Vec<Strin
                         // External links
                         if let Some(ext_ctx) = data_item.get("external_context") {
                             if let Some(url) = ext_ctx.get("url").and_then(|v| v.as_str()) {
-                                if link_url.is_none() && !url.contains("facebook.com") && !url.contains("fb.com") {
+                                // Check if it's a direct media URL (gif, image, video)
+                                let lower_url = url.to_lowercase();
+                                if lower_url.ends_with(".gif") || lower_url.ends_with(".jpg")
+                                    || lower_url.ends_with(".jpeg") || lower_url.ends_with(".png")
+                                    || lower_url.ends_with(".mp4") || lower_url.ends_with(".webm")
+                                    || lower_url.ends_with(".webp") {
+                                    // Add as media URL, not as link
+                                    if !seen_media.contains(url) {
+                                        seen_media.insert(url.to_string());
+                                        media_urls.push(url.to_string());
+                                    }
+                                } else if link_url.is_none() && !url.contains("facebook.com") && !url.contains("fb.com") {
                                     link_url = Some(url.to_string());
                                 }
                             }
@@ -1898,8 +1921,9 @@ mod tests {
         assert_eq!(posts[0].media_urls.len(), 1, "Post 0 should have 1 media URL");
         assert_eq!(posts[0].action_text.as_deref(), Some("added a new photo"));
 
-        // Post 2: link (giphy)
-        assert_eq!(posts[1].link_url.as_deref(), Some("https://media1.giphy.com/media/v1.Y2lk/test/giphy.gif"));
+        // Post 1: link (giphy) — GIF URL should be media, not link
+        assert_eq!(posts[1].link_url, None, "GIF URL should be media, not link");
+        assert_eq!(posts[1].media_urls.len(), 1, "Post 1 should have 1 media URL (the GIF)");
         assert_eq!(posts[1].action_text.as_deref(), Some("shared a link"));
 
         println!("✅ JSON parser test passed!");
