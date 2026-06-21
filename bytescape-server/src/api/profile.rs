@@ -12,7 +12,7 @@ use uuid::Uuid;
 
 use std::collections::HashSet;
 
-use crate::api::feed::{normalize_bluesky_post, normalize_mastodon_post, AuthorInfo, FeedPost, FeedResponse, MediaAttachment};
+use crate::api::feed::{normalize_bluesky_post, normalize_mastodon_post, AuthorInfo, EmbedInfo, FeedPost, FeedResponse, MediaAttachment};
 use crate::db;
 use crate::error::AppError;
 use crate::activitypub;
@@ -258,6 +258,25 @@ pub fn post_row_to_feed_post(row: &db::posts::PostRow, author_info: &AuthorInfo)
         .and_then(|v| v.as_str())
         .map(|s| s.to_string());
 
+    let link_url = row.content.get("link_url")
+        .and_then(|v| v.as_str())
+        .map(|s| s.to_string());
+    let link_title = row.content.get("link_title")
+        .and_then(|v| v.as_str())
+        .map(|s| s.to_string());
+
+    let embeds: Vec<EmbedInfo> = if let Some(url) = link_url {
+        vec![EmbedInfo {
+            kind: "link".to_string(),
+            url,
+            title: link_title,
+            description: None,
+            thumbnail: None,
+        }]
+    } else {
+        vec![]
+    };
+
     FeedPost {
         id: row.id.to_string(),
         source: row.source.clone(),
@@ -265,7 +284,7 @@ pub fn post_row_to_feed_post(row: &db::posts::PostRow, author_info: &AuthorInfo)
         content: extract_content_text(&row.content),
         content_type: row.content_type.clone(),
         media,
-        embeds: vec![],
+        embeds,
         likes_count: row.likes_count as u32,
         shares_count: row.shares_count as u32,
         replies_count: row.replies_count as u32,
