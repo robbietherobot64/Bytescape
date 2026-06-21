@@ -224,10 +224,19 @@ pub fn post_row_to_feed_post(row: &db::posts::PostRow, author_info: &AuthorInfo)
             .map(|arr| {
                 arr.iter().filter_map(|u| {
                     let url = u.as_str()?.to_string();
+                    let mime_type = if url.ends_with(".mp4") || url.ends_with(".mov") || url.ends_with(".webm") {
+                        Some("video/mp4".to_string())
+                    } else if url.ends_with(".gif") {
+                        Some("image/gif".to_string())
+                    } else if url.ends_with(".png") {
+                        Some("image/png".to_string())
+                    } else {
+                        Some("image/jpeg".to_string())
+                    };
                     Some(MediaAttachment {
                         url,
                         thumbnail_url: None,
-                        mime_type: None,
+                        mime_type,
                         width: None,
                         height: None,
                         alt_text: None,

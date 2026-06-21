@@ -373,8 +373,18 @@ fn extract_posts_from_html(html: &str, _errors: &mut Vec<String>) -> Vec<ParsedP
         let mut seen_urls = std::collections::HashSet::new();
 
         for pin_el in entry.select(&pin_sel) {
-            let text = pin_el.text().collect::<Vec<_>>().join(" ");
-            let text_clean = WS_RE.replace_all(&text, " ").trim().to_string();
+            let inner_html = pin_el.inner_html();
+            // Replace <br> tags with newlines before extracting text
+            let html_with_newlines = inner_html
+                .replace("<br>", "\n")
+                .replace("<br/>", "\n")
+                .replace("<br />", "\n")
+                .replace("<br/ >", "\n");
+            let doc = scraper::Html::parse_fragment(&html_with_newlines);
+            let text = doc.root_element().text().collect::<Vec<_>>().join("");
+            let text_clean = WS_RE.replace_all(&text, " ").trim().to_string()
+                .replace("\n ", "\n")
+                .replace(" \n", "\n");
 
             // Skip "Updated X" metadata divs
             if text_clean.starts_with("Updated ") && DATE_RE.is_match(&text_clean) {
@@ -392,6 +402,12 @@ fn extract_posts_from_html(html: &str, _errors: &mut Vec<String>) -> Vec<ParsedP
             // Clean the content
             let cleaned = clean_facebook_content(&text_clean);
             if cleaned.is_empty() {
+                continue;
+            }
+
+            // Skip if this is just a raw URL that we already extracted as link_url
+            if (cleaned.starts_with("http://") || cleaned.starts_with("https://"))
+                && link_url.as_deref() == Some(&cleaned) {
                 continue;
             }
 
@@ -530,8 +546,17 @@ fn extract_media_posts_from_html(html: &str, album_name: Option<&str>) -> Vec<Pa
         let mut seen_urls = std::collections::HashSet::new();
 
         for pin_el in entry.select(&pin_sel) {
-            let text = pin_el.text().collect::<Vec<_>>().join(" ");
-            let text_clean = WS_RE.replace_all(&text, " ").trim().to_string();
+            let inner_html = pin_el.inner_html();
+            let html_with_newlines = inner_html
+                .replace("<br>", "\n")
+                .replace("<br/>", "\n")
+                .replace("<br />", "\n")
+                .replace("<br/ >", "\n");
+            let doc = scraper::Html::parse_fragment(&html_with_newlines);
+            let text = doc.root_element().text().collect::<Vec<_>>().join("");
+            let text_clean = WS_RE.replace_all(&text, " ").trim().to_string()
+                .replace("\n ", "\n")
+                .replace(" \n", "\n");
 
             if text_clean.starts_with("Updated ") && DATE_RE.is_match(&text_clean) {
                 continue;

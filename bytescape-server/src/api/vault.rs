@@ -55,6 +55,7 @@ pub struct VaultResponse {
 
 // GET /api/vault?limit=20&offset=0&source=
 // Returns paginated media items for the authenticated user.
+// Includes both uploaded media (media table) and imported post media (content.media_urls).
 async fn vault_index(
     State(state): State<AppState>,
     headers: HeaderMap,
@@ -64,7 +65,7 @@ async fn vault_index(
     let limit = query.limit.unwrap_or(20).min(100);
     let offset = query.offset.unwrap_or(0);
     let items = db::media::MediaRow::vault(&state.db, user_id, limit, offset, query.source.as_deref()).await?;
-    let views: Vec<MediaView> = items.into_iter().map(|m| MediaView {
+    let mut views: Vec<MediaView> = items.into_iter().map(|m| MediaView {
         id: m.id.to_string(),
         storage_url: m.storage_url,
         thumbnail_url: m.thumbnail_url,
@@ -75,6 +76,46 @@ async fn vault_index(
         file_size: m.file_size,
         created_at: m.created_at.to_rfc3339(),
     }).collect();
+
+    // Also include media from imported posts (content.media_urls)
+    if let Ok(posts) = sqlx::query_as::<_, crate::db::posts::PostRow>(
+        "SELECT * FROM posts WHERE user_id = $1 AND is_imported = true ORDER BY original_ts DESC LIMIT 500"
+    )
+    .bind(user_id)
+    .fetch_all(&state.db)
+    .await
+    {
+        for post in posts {
+            if let Some(media_urls) = post.content.get("media_urls").and_then(|v| v.as_array()) {
+                let post_ts = post.original_ts;
+                for url_val in media_urls {
+                    if let Some(url) = url_val.as_str() {
+                        let mime_type = if url.ends_with(".mp4") || url.ends_with(".mov") || url.ends_with(".webm") {
+                            "video/mp4".to_string()
+                        } else if url.ends_with(".gif") {
+                            "image/gif".to_string()
+                        } else if url.ends_with(".png") {
+                            "image/png".to_string()
+                        } else {
+                            "image/jpeg".to_string()
+                        };
+                        views.push(MediaView {
+                            id: format!("imported-{}", post.id),
+                            storage_url: url.to_string(),
+                            thumbnail_url: None,
+                            mime_type,
+                            width: None,
+                            height: None,
+                            alt_text: None,
+                            file_size: None,
+                            created_at: post_ts.to_rfc3339(),
+                        });
+                    }
+                }
+            }
+        }
+    }
+
     let has_more = views.len() >= limit as usize;
     Ok(Json(VaultResponse { items: views, has_more }))
 }
