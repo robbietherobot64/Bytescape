@@ -293,6 +293,10 @@ async fn unified_import_stream(
         let contacts = parse_contacts_from_archive(&temp_path_clone, &source_clone);
         eprintln!("[import] Parsed {} contacts from archive (source={})", contacts.len(), source_clone);
 
+        // Extract the archive owner's own identity (handle, name) for matching
+        let owner_identity = parse_archive_owner_handle(&temp_path_clone, &source_clone);
+        eprintln!("[import] Owner identity from archive: {:?}", owner_identity);
+
         // DB inserts + matching — use the captured runtime handle
         runtime_handle.block_on(async move {
             let send = |val: serde_json::Value| {
@@ -344,6 +348,22 @@ async fn unified_import_stream(
                     &state_clone.db, session.id, &format!("No posts imported. Errors: {}", errors.join("; "))).await.ok();
             }
 
+            // ─── Store archive owner identity ─────────────────────────────────
+            if let Some(ref identity) = owner_identity {
+                let _ = db::archive_identities::ArchiveIdentityRow::create(
+                    &state_clone.db,
+                    &db::archive_identities::NewArchiveIdentity {
+                        user_id,
+                        platform: source_clone.clone(),
+                        handle: identity.handle.clone(),
+                        display_name: identity.display_name.clone(),
+                        profile_url: identity.profile_url.clone(),
+                        import_session_id: Some(session.id),
+                    },
+                ).await;
+                eprintln!("[import] Stored archive identity: handle={:?}, name={:?}", identity.handle, identity.display_name);
+            }
+
             // ─── Store contacts ──────────────────────────────────────────────
             if !contacts.is_empty() {
                 let contact_count = db::imported_contacts::ImportedContactRow::count_by_session_and_user(
@@ -372,18 +392,17 @@ async fn unified_import_stream(
                     let mut name_matched = 0i64;
 
                     // Handle-based matching (one-way, certain)
+                    // Match contact_handle against other users' archive_identities.handle
                     let handle_matches = sqlx::query_as::<_, MatchResult>(
                         r#"
                         SELECT DISTINCT u.id as user_id, u.display_name, u.username, u.avatar_url,
-                                la.external_username as match_handle, 'handle_match' as match_type, 'certain' as confidence
+                                ai.handle as match_handle, 'handle_match' as match_type, 'certain' as confidence
                         FROM imported_contacts ic
-                        JOIN linked_accounts la ON (
-                            LOWER(la.external_username) LIKE '%' || LOWER(ic.contact_handle) || '%'
-                            OR LOWER(la.external_username) = LOWER(ic.contact_handle)
-                        )
-                        JOIN users u ON u.id = la.user_id
+                        JOIN archive_identities ai ON LOWER(ai.handle) = LOWER(ic.contact_handle)
+                        JOIN users u ON u.id = ai.user_id
                         WHERE ic.user_id = $1 AND ic.import_session_id = $2
                           AND ic.contact_handle IS NOT NULL
+                          AND u.id != $1
                         "#,
                     )
                     .bind(user_id)
@@ -400,20 +419,18 @@ async fn unified_import_stream(
                     }
 
                     // Name-based matching (two-way, likely)
-                    // Match by: exact display_name, OR display_name contains contact_name, OR contact_name contains display_name
-                    // Also check username as a fallback
+                    // Match contact_name against other users' archive_identities.display_name
                     let name_match_candidates = sqlx::query_as::<_, NameMatchCandidate>(
                         r#"
                         SELECT DISTINCT u.id, u.display_name, u.username, u.avatar_url, ic.contact_name
                         FROM imported_contacts ic
-                        JOIN users u ON (
-                            LOWER(u.display_name) = LOWER(ic.contact_name)
-                            OR LOWER(u.display_name) = LOWER(split_part(ic.contact_name, ' ', 1))
-                            OR LOWER(ic.contact_name) LIKE '%' || LOWER(u.display_name) || '%'
-                            OR LOWER(u.display_name) LIKE '%' || LOWER(ic.contact_name) || '%'
-                            OR LOWER(u.username) = LOWER(ic.contact_name)
-                            OR LOWER(u.username) = LOWER(ic.contact_handle)
+                        JOIN archive_identities ai ON (
+                            LOWER(ai.display_name) = LOWER(ic.contact_name)
+                            OR LOWER(ai.display_name) = LOWER(split_part(ic.contact_name, ' ', 1) || ' ' || split_part(ic.contact_name, ' ', 2))
+                            OR LOWER(ic.contact_name) LIKE '%' || LOWER(ai.display_name) || '%'
+                            OR LOWER(ai.display_name) LIKE '%' || LOWER(ic.contact_name) || '%'
                         )
+                        JOIN users u ON u.id = ai.user_id
                         WHERE ic.user_id = $1 AND ic.import_session_id = $2
                         AND u.id != $1
                         "#,
@@ -426,47 +443,44 @@ async fn unified_import_stream(
 
                     for candidate in &name_match_candidates {
                         // Check if the OTHER user ALSO has the importing user in their contacts (two-way)
-                        let our_info: Option<(String, String)> = sqlx::query(
-                            "SELECT display_name, username FROM users WHERE id = $1",
-                        )
-                        .bind(user_id)
-                        .fetch_optional(&state_clone.db)
-                        .await
-                        .ok()
-                        .flatten()
-                        .and_then(|row| {
-                            let dn: Option<String> = row.try_get("display_name").ok();
-                            let un: Option<String> = row.try_get("username").ok();
-                            Some((dn.unwrap_or_default(), un.unwrap_or_default()))
-                        });
+                        // Use the importing user's archive identity (handle and display_name)
+                        let our_identities = db::archive_identities::ArchiveIdentityRow::find_by_user(
+                            &state_clone.db, user_id,
+                        ).await;
 
-                        if let Some((ref our_name, ref our_username)) = our_info {
+                        let mut reverse_found = false;
+                        for our_id in &our_identities {
+                            let check_name = our_id.display_name.as_deref().unwrap_or("");
+                            let check_handle = our_id.handle.as_deref().unwrap_or("");
                             let reverse_match = sqlx::query_scalar::<_, i64>(
                                 r#"
                                 SELECT COUNT(*) FROM imported_contacts
                                 WHERE user_id = $1 AND (
                                     LOWER(contact_name) = LOWER($2)
-                                    OR LOWER(contact_name) = LOWER($3)
                                     OR LOWER(contact_name) LIKE '%' || LOWER($2) || '%'
-                                    OR LOWER(contact_name) LIKE '%' || LOWER($3) || '%'
                                     OR LOWER(contact_handle) = LOWER($3)
                                 )
                                 "#,
                             )
                             .bind(candidate.id)
-                            .bind(our_name)
-                            .bind(our_username)
+                            .bind(check_name)
+                            .bind(check_handle)
                             .fetch_one(&state_clone.db)
                             .await
                             .unwrap_or(0);
 
                             if reverse_match > 0 {
-                                let _ = db::social_graph_matches::SocialGraphMatchRow::create(
-                                    &state_clone.db, user_id, candidate.id,
-                                    "name_match", &source_clone, "likely",
-                                ).await;
-                                name_matched += 1;
+                                reverse_found = true;
+                                break;
                             }
+                        }
+
+                        if reverse_found {
+                            let _ = db::social_graph_matches::SocialGraphMatchRow::create(
+                                &state_clone.db, user_id, candidate.id,
+                                "name_match", &source_clone, "likely",
+                            ).await;
+                            name_matched += 1;
                         }
                     }
 
@@ -521,6 +535,102 @@ struct NameMatchCandidate {
 
 /// Parse contacts from a downloaded archive ZIP.
 /// Opens the ZIP, reads the known contact file paths, and returns all ContactEntry items.
+/// Extract the archive owner's own identity (handle, name, profile_url) from the archive.
+/// Threads: threads/personal_information.json → string_map_data.Username
+/// Instagram: ZIP filename pattern "instagram-{handle}-..." 
+/// Facebook: personal_information/profile_information/profile_information.json → profile_v2
+fn parse_archive_owner_handle(temp_path: &str, source: &str) -> Option<OwnerIdentity> {
+    let file = std::fs::File::open(temp_path).ok()?;
+    let mut archive = zip::ZipArchive::new(file).ok()?;
+
+    match source {
+        "threads" => {
+            for i in 0..archive.len() {
+                let name = {
+                    let entry = match archive.by_index(i) { Ok(e) => e, Err(_) => continue };
+                    entry.name().to_string()
+                };
+                if name.ends_with("personal_information.json") && name.contains("threads") {
+                    let mut buf = Vec::new();
+                    if let Ok(mut entry) = archive.by_index(i) {
+                        entry.read_to_end(&mut buf).ok();
+                    }
+                    if let Ok(json_val) = serde_json::from_slice::<serde_json::Value>(&buf) {
+                        let profile = json_val.get("text_post_app_text_post_app_profile")
+                            .and_then(|v| v.as_array())
+                            .and_then(|arr| arr.first());
+                        if let Some(p) = profile {
+                            let handle = p.get("string_map_data")
+                                .and_then(|m| m.get("Username"))
+                                .and_then(|u| u.get("value"))
+                                .and_then(|v| v.as_str())
+                                .map(|s| s.to_string());
+                            let name = p.get("title")
+                                .and_then(|v| v.as_str())
+                                .map(|s| s.to_string());
+                            return Some(OwnerIdentity { handle, display_name: name, profile_url: None });
+                        }
+                    }
+                }
+            }
+            None
+        }
+        "instagram" => {
+            // Extract handle from ZIP filename: instagram-{handle}-{date}-{id}.zip
+            let filename = std::path::Path::new(temp_path).file_name()
+                .and_then(|n| n.to_str())
+                .unwrap_or("");
+            if let Some(start) = filename.find("instagram-") {
+                let rest = &filename[start + 10..]; // skip "instagram-"
+                // Handle is everything before the date pattern (YYYY-MM-DD)
+                if let Some(date_pos) = rest.find(|c: char| c.is_ascii_digit() && rest[rest.find(c).unwrap_or(0)..].contains('-')) {
+                    let handle = rest[..date_pos].trim_end_matches('-').to_string();
+                    if !handle.is_empty() {
+                        return Some(OwnerIdentity { handle: Some(handle), display_name: None, profile_url: None });
+                    }
+                }
+            }
+            None
+        }
+        "facebook" => {
+            for i in 0..archive.len() {
+                let name = {
+                    let entry = match archive.by_index(i) { Ok(e) => e, Err(_) => continue };
+                    entry.name().to_string()
+                };
+                if name.ends_with("profile_information.json") && name.contains("personal_information") {
+                    let mut buf = Vec::new();
+                    if let Ok(mut entry) = archive.by_index(i) {
+                        entry.read_to_end(&mut buf).ok();
+                    }
+                    if let Ok(json_val) = serde_json::from_slice::<serde_json::Value>(&buf) {
+                        let profile = json_val.get("profile_v2");
+                        if let Some(p) = profile {
+                            let full_name = p.get("name")
+                                .and_then(|n| n.get("full_name"))
+                                .and_then(|v| v.as_str())
+                                .map(|s| s.to_string());
+                            let profile_uri = p.get("profile_uri")
+                                .and_then(|v| v.as_str())
+                                .map(|s| s.to_string());
+                            return Some(OwnerIdentity { handle: None, display_name: full_name, profile_url: profile_uri });
+                        }
+                    }
+                }
+            }
+            None
+        }
+        _ => None,
+    }
+}
+
+#[derive(Clone, Debug)]
+struct OwnerIdentity {
+    handle: Option<String>,
+    display_name: Option<String>,
+    profile_url: Option<String>,
+}
+
 fn parse_contacts_from_archive(temp_path: &str, source: &str) -> Vec<ContactEntry> {
     let file = match std::fs::File::open(temp_path) {
         Ok(f) => f,

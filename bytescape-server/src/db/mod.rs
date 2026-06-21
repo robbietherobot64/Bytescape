@@ -26,6 +26,9 @@ pub mod rss;
 pub mod forums;
 pub mod exchange;
 pub mod cached_posts;
+pub mod imported_contacts;
+pub mod social_graph_matches;
+pub mod archive_identities;
 
 /// A connection pool for Postgres.
 pub type DbPool = PgPool;
@@ -57,6 +60,9 @@ const MIGRATIONS_024: &str = include_str!("../../migrations/024_cached_posts.sql
 const MIGRATIONS_025: &str = include_str!("../../migrations/025_custom_profile_fields.sql");
 const MIGRATIONS_026: &str = include_str!("../../migrations/026_fix_fk_cascade.sql");
 const MIGRATIONS_027: &str = include_str!("../../migrations/027_fix_delete_constraints.sql");
+const MIGRATIONS_028: &str = include_str!("../../migrations/028_imported_contacts.sql");
+const MIGRATIONS_029: &str = include_str!("../../migrations/029_social_graph_matches.sql");
+const MIGRATIONS_030: &str = include_str!("../../migrations/030_archive_identities.sql");
 
 /// Connect to Postgres and run migrations.
 pub async fn connect(database_url: &str) -> DbPool {
@@ -208,6 +214,21 @@ pub async fn run_migrations(pool: &DbPool) {
         .execute(pool)
         .await
         .expect("Migration 027 failed");
+
+    sqlx::raw_sql(MIGRATIONS_028)
+        .execute(pool)
+        .await
+        .expect("Migration 028 failed");
+
+    sqlx::raw_sql(MIGRATIONS_029)
+        .execute(pool)
+        .await
+        .expect("Migration 029 failed");
+
+    sqlx::raw_sql(MIGRATIONS_030)
+        .execute(pool)
+        .await
+        .expect("Migration 030 failed");
 
     tracing::info!("Migrations applied successfully");
 }
