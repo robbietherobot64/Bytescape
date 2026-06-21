@@ -998,13 +998,25 @@ pub fn parse_facebook_archive_sync(
         "your_activity_history", "your_activity_time_spent",
     ];
 
-    let max_file_size: u64 = 10 * 1024 * 1024;
+    let max_file_size: u64 = 100 * 1024 * 1024;
     let total_entries = archive.len() as u64;
     let mut html_files: Vec<(usize, String)> = Vec::new();
     let mut json_files: Vec<usize> = Vec::new();
     let mut media_count = 0u64;
     let mut scan_progress = 0u64;
     let mut zip_index: std::collections::HashMap<String, usize> = std::collections::HashMap::new();
+
+    // Detect the top-level directory prefix (e.g. "facebook-rabiezaater-2025-01-12-TwiR2QHB/")
+    let mut zip_prefix: String = String::new();
+    for i in 0..archive.len() {
+        let name = match archive.by_index(i) { Ok(e) => e.name().to_string(), Err(_) => continue };
+        if name.contains("your_facebook_activity/posts/") {
+            if let Some(prefix_end) = name.find("your_facebook_activity/") {
+                zip_prefix = name[..prefix_end].to_string();
+            }
+            break;
+        }
+    }
 
     for i in 0..archive.len() {
         scan_progress += 1;
@@ -1030,7 +1042,11 @@ pub fn parse_facebook_archive_sync(
             media_count += 1;
         }
 
-        if name.ends_with(".html") && size <= max_file_size && !streaming_hard_skip.iter().any(|p| name.contains(p)) {
+        // Only parse HTML files under your_facebook_activity/posts/ — skip everything else
+        if name.ends_with(".html") && size <= max_file_size
+            && name.contains("your_facebook_activity/posts/")
+            && !streaming_hard_skip.iter().any(|p| name.contains(p))
+        {
             html_files.push((i, name.clone()));
         }
 
@@ -1149,7 +1165,7 @@ pub fn parse_facebook_archive_sync(
     for post in &deduped_posts {
         for url in &post.media_urls {
             if let Some(relative) = url.strip_prefix("/uploads/import/") {
-                referenced_media.insert(format!("your_facebook_activity/posts/media/{}", relative));
+                referenced_media.insert(format!("{}your_facebook_activity/posts/media/{}", zip_prefix, relative));
             }
         }
     }
@@ -1178,7 +1194,8 @@ pub fn parse_facebook_archive_sync(
             };
 
             let name = media_path.clone();
-            let relative = name.strip_prefix("your_facebook_activity/posts/media/").unwrap_or(&name);
+            let relative = name.strip_prefix(&format!("{}your_facebook_activity/posts/media/", zip_prefix))
+                .unwrap_or(name.strip_prefix("your_facebook_activity/posts/media/").unwrap_or(&name));
             if relative.is_empty() || name.ends_with('/') { continue; }
 
             let dest_dir = format!("{}/{}", base_uploads, std::path::Path::new(relative).parent().unwrap_or(std::path::Path::new("")).display());
