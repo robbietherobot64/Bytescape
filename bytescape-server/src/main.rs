@@ -14,6 +14,8 @@ use axum::Router;
 use config::AppConfig;
 use db::DbPool;
 use std::sync::Arc;
+use std::collections::HashMap;
+use std::sync::Mutex;
 use tower_http::cors::CorsLayer;
 use tower_http::services::ServeDir;
 use tower_http::trace::TraceLayer;
@@ -25,6 +27,7 @@ use crate::api::event_sources;
 pub struct AppState {
     pub config: Arc<AppConfig>,
     pub db: DbPool,
+    pub og_cache: Arc<Mutex<HashMap<String, serde_json::Value>>>,
 }
 
 #[tokio::main]
@@ -47,6 +50,7 @@ async fn main() {
     let state = AppState {
         config: Arc::new(config.clone()),
         db: db.clone(),
+        og_cache: Arc::new(Mutex::new(HashMap::new())),
     };
 
     {
@@ -84,6 +88,7 @@ async fn main() {
         .nest("/_matrix", api::matrix::routes())
         .merge(api::routes())
         .merge(activitypub::routes())
+        .merge(api::og::routes())
         .with_state(state);
 
     if use_local {

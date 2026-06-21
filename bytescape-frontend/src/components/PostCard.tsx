@@ -322,13 +322,7 @@ export default function PostCard({ post }: { post: FeedPost }) {
       ))}
 
       {hasLinkEmbeds && post.embeds.filter(e => !['youtube', 'soundcloud', 'bandcamp'].includes(e.kind)).map((e, i) => (
-        <a key={i} href={e.url} target="_blank" rel="noopener noreferrer" className="post-link-card" onClick={e => e.stopPropagation()}>
-          {e.thumbnail && <img src={e.thumbnail} alt="" className="link-card-thumb" />}
-          <div className="link-card-body">
-            {e.title && <strong className="link-card-title">{e.title}</strong>}
-            {e.description && <p className="link-card-desc">{e.description}</p>}
-          </div>
-        </a>
+        <LinkPreview key={i} url={e.url} title={e.title} description={e.description} thumbnail={e.thumbnail} />
       ))}
 
       <div className="post-actions">
@@ -561,4 +555,61 @@ function formatTime(iso: string): string {
     if (days < 7) return `${days}d`;
     return d.toLocaleDateString();
   } catch { return ''; }
+}
+
+function LinkPreview({ url, title, description, thumbnail }: { url: string; title?: string; description?: string; thumbnail?: string }) {
+  const [ogData, setOgData] = useState<{ title?: string; description?: string; image?: string; site_name?: string } | null>(null);
+  const [loading, setLoading] = useState(!title && !thumbnail);
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    if (title || thumbnail) return; // Already have data
+    let cancelled = false;
+    const token = localStorage.getItem('bytescape_token');
+    fetch(`${API}/api/og?url=${encodeURIComponent(url)}`, {
+      headers: { Authorization: `Bearer ${token}` },
+    })
+      .then(r => r.ok ? r.json() : Promise.reject())
+      .then(d => { if (!cancelled) { setOgData(d); setLoading(false); } })
+      .catch(() => { if (!cancelled) { setFailed(true); setLoading(false); } });
+    return () => { cancelled = true; };
+  }, [url]);
+
+  const displayTitle = title || ogData?.title || ogData?.site_name;
+  const displayDesc = description || ogData?.description;
+  const displayImg = thumbnail || ogData?.image;
+  const domain = (() => { try { return new URL(url).hostname.replace('www.', ''); } catch { return url; } })();
+
+  if (loading) {
+    return (
+      <a href={url} target="_blank" rel="noopener noreferrer" className="post-link-card" onClick={e => e.stopPropagation()}>
+        <div className="link-card-body" style={{ padding: 16, opacity: 0.5 }}>
+          <strong className="link-card-title">{domain}</strong>
+          <p className="link-card-desc">Loading preview...</p>
+        </div>
+      </a>
+    );
+  }
+
+  if (failed || (!displayTitle && !displayDesc && !displayImg)) {
+    return (
+      <a href={url} target="_blank" rel="noopener noreferrer" className="post-link-card" onClick={e => e.stopPropagation()}>
+        <div className="link-card-body" style={{ padding: 14 }}>
+          <strong className="link-card-title" style={{ fontSize: 13, opacity: 0.7 }}>{domain}</strong>
+          <p className="link-card-desc" style={{ fontSize: 12, opacity: 0.5, margin: '4px 0 0' }}>{url}</p>
+        </div>
+      </a>
+    );
+  }
+
+  return (
+    <a href={url} target="_blank" rel="noopener noreferrer" className="post-link-card" onClick={e => e.stopPropagation()}>
+      {displayImg && <img src={displayImg} alt="" className="link-card-thumb" loading="lazy" onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} />}
+      <div className="link-card-body">
+        {displayTitle && <strong className="link-card-title">{displayTitle}</strong>}
+        {displayDesc && <p className="link-card-desc">{displayDesc}</p>}
+        <span style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 4, display: 'block' }}>{domain}</span>
+      </div>
+    </a>
+  );
 }
