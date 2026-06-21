@@ -26,7 +26,7 @@
   "agent": {
     "backend-executor": {
       "mode": "subagent",
-      "model": "opencode/deepseek-v4-flash-free",
+      "model": "opencode/glm-5.1",
       "description": "Executes backend Rust/axum sprint work for Bytescape.",
       "permission": {
         "write": {
@@ -38,7 +38,7 @@
     },
     "frontend-executor": {
       "mode": "subagent",
-      "model": "opencode/deepseek-v4-flash-free",
+      "model": "opencode/glm-5.1",
       "description": "Executes frontend TSX/React/CSS sprint work for Bytescape.",
       "permission": {
         "write": {
