@@ -308,9 +308,16 @@ fn parse_instagram_threads_html(
         }
         if is_reply { continue; }
 
-        // Extract post text from h2
+        // Extract post text from h2 — skip metadata section labels
         let content_text = entry.select(&h2_sel).next()
             .map(|el| el.text().collect::<Vec<_>>().join(" ").trim().to_string())
+            .filter(|t| {
+                !t.is_empty()
+                && t != "Place" && t != "Media" && t != "Hashtags" && t != "Owner"
+                && t != "Date" && t != "Device ID" && t != "Date taken"
+                && t != "Scene capture type" && t != "Software"
+                && t != "Source type" && t != "Marked as AI generated"
+            })
             .unwrap_or_default();
 
         // Extract media from img src and a href
@@ -602,10 +609,11 @@ pub fn parse_instagram_archive_sync(
         if (name.starts_with("media/") || name.contains("/media/posts/") || name.contains("/media/")) && !name.ends_with('/') {
             media_index.insert(name.clone(), i);
         }
-        if name.contains("posts_") && name.ends_with(".json") && !name.contains("comments") {
+        if (name.contains("posts_") && name.ends_with(".json") && !name.contains("comments")) {
             posts_json_files.push((i, name.clone()));
         }
-        if (name.contains("posts_") || name.contains("/media/posts")) && name.ends_with(".html") && !name.contains("comments") {
+        // Only match posts_N.html (actual post data), skip posts.html (summary page)
+        if name.contains("posts_") && name.ends_with(".html") && !name.contains("comments") {
             posts_html_files.push((i, name.clone()));
         }
     }
