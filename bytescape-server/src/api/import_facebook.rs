@@ -727,6 +727,12 @@ fn extract_posts_from_json(json_val: &serde_json::Value, _errors: &mut Vec<Strin
             continue;
         }
 
+        // Skip comment entries — these appear in the posts file but are actually
+        // comments (data has update_timestamp but no post field, and no real content)
+        if title.contains("commented on") {
+            continue;
+        }
+
         // Extract timestamp
         let original_ts = post_val.get("timestamp")
             .and_then(parse_fb_timestamp)
