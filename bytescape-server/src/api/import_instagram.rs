@@ -255,3 +255,282 @@ pub async fn import_instagram_archive_from_path(
 
     Ok((imported, session.id.to_string(), errors))
 }
+
+// ─── Sync parsers for streaming endpoint ────────────────────────────────────
+
+use crate::api::import::StdSyncSender;
+
+#[derive(Clone)]
+struct SyncParsedPost {
+    content_text: String,
+    original_ts: chrono::DateTime<chrono::Utc>,
+    media_urls: Vec<String>,
+    zip_media_paths: Vec<String>,
+}
+
+/// Parse Threads archive synchronously — sends SSE events through the channel.
+pub fn parse_threads_archive_sync(
+    temp_path: &str,
+    tx: &StdSyncSender,
+) -> (Vec<crate::api::import_facebook::ParsedPost>, Vec<String>) {
+    let mut errors = Vec::new();
+    let send = |val: serde_json::Value| { let _ = tx.send(val.to_string()); };
+
+    send(serde_json::json!({"type":"phase","phase":"scanning_archive","total":0}));
+
+    let std_file = match std::fs::File::open(temp_path) {
+        Ok(f) => f,
+        Err(e) => {
+            send(serde_json::json!({"type":"error","message":format!("Failed to open file: {}", e)}));
+            return (vec![], vec![format!("Failed to open file: {}", e)]);
+        }
+    };
+    let mut archive = match zip::ZipArchive::new(std_file) {
+        Ok(a) => a,
+        Err(e) => {
+            send(serde_json::json!({"type":"error","message":format!("Invalid ZIP: {}", e)}));
+            return (vec![], vec![format!("Invalid ZIP: {}", e)]);
+        }
+    };
+
+    let mut media_index: HashMap<String, usize> = HashMap::new();
+    let mut posts_json_idx: Option<usize> = None;
+    let _ = std::fs::create_dir_all("./uploads/import");
+
+    for i in 0..archive.len() {
+        let name = {
+            let entry = match archive.by_index(i) { Ok(e) => e, Err(_) => continue };
+            entry.name().to_string()
+        };
+        if name.contains("threads_and_replies") && name.ends_with(".json") {
+            posts_json_idx = Some(i);
+        }
+        if (name.starts_with("media/") || name.contains("/media/posts/")) && !name.ends_with('/') {
+            media_index.insert(name.clone(), i);
+        }
+    }
+
+    send(serde_json::json!({"type":"phase","phase":"archive_scanned","media_count":media_index.len(),"html_files":0,"json_files":1}));
+
+    let mut parsed: Vec<SyncParsedPost> = Vec::new();
+
+    if let Some(idx) = posts_json_idx {
+        send(serde_json::json!({"type":"phase","phase":"parsing_posts","total":1}));
+        let mut entry = match archive.by_index(idx) { Ok(e) => e, Err(_) => { return (vec![], vec!["Failed to read posts JSON".to_string()]); } };
+        let mut buf = Vec::new();
+        entry.read_to_end(&mut buf).ok();
+        if buf.is_empty() { return (vec![], vec!["Empty posts JSON".to_string()]); }
+
+        let json_val: serde_json::Value = match serde_json::from_slice(&buf) {
+            Ok(v) => v,
+            Err(e) => return (vec![], vec![format!("JSON parse error: {}", e)]),
+        };
+
+        let posts_arr = json_val.get("text_post_app_text_posts")
+            .and_then(|v| v.as_array())
+            .or_else(|| json_val.as_array())
+            .cloned()
+            .unwrap_or_default();
+
+        for post_val in &posts_arr {
+            // Skip replies
+            let is_reply = post_val.get("media")
+                .and_then(|v| v.as_array())
+                .and_then(|arr| arr.first())
+                .and_then(|m| m.get("text_app_post"))
+                .and_then(|t| t.get("is_reply"))
+                .and_then(|v| v.as_bool())
+                .unwrap_or(false);
+            if is_reply { continue; }
+
+            let media_arr = post_val.get("media").and_then(|v| v.as_array()).cloned().unwrap_or_default();
+            let content_text = media_arr.first()
+                .and_then(|m| m.get("title"))
+                .and_then(|v| v.as_str())
+                .unwrap_or("")
+                .to_string();
+            if content_text.trim().is_empty() { continue; }
+
+            let original_ts = media_arr.first()
+                .and_then(|m| m.get("creation_timestamp"))
+                .and_then(parse_ig_timestamp)
+                .unwrap_or_else(chrono::Utc::now);
+
+            let zip_media_paths: Vec<String> = media_arr.iter()
+                .filter_map(|m| m.get("uri").and_then(|u| u.as_str()).filter(|s| !s.is_empty()).map(|s| s.to_string()))
+                .collect();
+
+            send(serde_json::json!({
+                "type":"post",
+                "title":content_text.chars().take(100).collect::<String>(),
+                "timestamp":original_ts.to_rfc3339(),
+                "media_count":zip_media_paths.len(),
+                "index":parsed.len() + 1,
+            }));
+
+            parsed.push(SyncParsedPost { content_text, original_ts, media_urls: vec![], zip_media_paths });
+        }
+    }
+
+    // Extract media
+    send(serde_json::json!({"type":"phase","phase":"extracting_media","total":parsed.len()}));
+    let mut media_idx = 0u64;
+    for post in &mut parsed {
+        for media_path in &post.zip_media_paths {
+            if let Some(&zip_idx) = media_index.get(media_path) {
+                let filename = std::path::Path::new(media_path).file_name().and_then(|n| n.to_str()).unwrap_or("unknown");
+                let served_filename = format!("{}_{}", Uuid::new_v4(), filename);
+                let dest_path = format!("./uploads/import/{}", served_filename);
+                let url = format!("/uploads/import/{}", served_filename);
+                if let Ok(mut entry) = archive.by_index(zip_idx) {
+                    let mut file_data = Vec::new();
+                    if entry.read_to_end(&mut file_data).is_ok() && std::fs::write(&dest_path, &file_data).is_ok() {
+                        post.media_urls.push(url);
+                        media_idx += 1;
+                        let category = if media_path.ends_with(".mp4") || media_path.ends_with(".mov") { "video" } else { "photo" };
+                        send(serde_json::json!({"type":"media","category":category,"filename":filename,"index":media_idx}));
+                    }
+                }
+            }
+        }
+    }
+
+    let result: Vec<crate::api::import_facebook::ParsedPost> = parsed.into_iter().map(|p| {
+        crate::api::import_facebook::ParsedPost {
+            content_text: p.content_text,
+            display_name: None,
+            action_text: Some("posted".to_string()),
+            group_name: None,
+            link_url: None,
+            link_title: None,
+            original_ts: p.original_ts,
+            media_urls: p.media_urls,
+        }
+    }).collect();
+
+    send(serde_json::json!({"type":"phase","phase":"deduplicating","total":result.len()}));
+    (result, errors)
+}
+
+/// Parse Instagram archive synchronously — sends SSE events through the channel.
+pub fn parse_instagram_archive_sync(
+    temp_path: &str,
+    tx: &StdSyncSender,
+) -> (Vec<crate::api::import_facebook::ParsedPost>, Vec<String>) {
+    let mut errors = Vec::new();
+    let send = |val: serde_json::Value| { let _ = tx.send(val.to_string()); };
+
+    send(serde_json::json!({"type":"phase","phase":"scanning_archive","total":0}));
+
+    let std_file = match std::fs::File::open(temp_path) {
+        Ok(f) => f,
+        Err(e) => {
+            send(serde_json::json!({"type":"error","message":format!("Failed to open file: {}", e)}));
+            return (vec![], vec![format!("Failed to open file: {}", e)]);
+        }
+    };
+    let mut archive = match zip::ZipArchive::new(std_file) {
+        Ok(a) => a,
+        Err(e) => {
+            send(serde_json::json!({"type":"error","message":format!("Invalid ZIP: {}", e)}));
+            return (vec![], vec![format!("Invalid ZIP: {}", e)]);
+        }
+    };
+
+    let mut media_index: HashMap<String, usize> = HashMap::new();
+    let mut posts_json_files: Vec<(usize, String)> = Vec::new();
+    let _ = std::fs::create_dir_all("./uploads/import");
+
+    for i in 0..archive.len() {
+        let name = {
+            let entry = match archive.by_index(i) { Ok(e) => e, Err(_) => continue };
+            entry.name().to_string()
+        };
+        if (name.starts_with("media/") || name.contains("/media/posts/")) && !name.ends_with('/') {
+            media_index.insert(name.clone(), i);
+        }
+        if name.contains("posts_") && name.ends_with(".json") && !name.contains("comments") {
+            posts_json_files.push((i, name));
+        }
+    }
+
+    send(serde_json::json!({"type":"phase","phase":"archive_scanned","media_count":media_index.len(),"html_files":0,"json_files":posts_json_files.len()}));
+
+    let mut parsed: Vec<SyncParsedPost> = Vec::new();
+
+    for (idx, path) in &posts_json_files {
+        send(serde_json::json!({"type":"phase","phase":"parsing_posts","total":posts_json_files.len(),"progress":parsed.len()}));
+        let mut entry = match archive.by_index(*idx) { Ok(e) => e, Err(_) => continue };
+        let mut buf = Vec::new();
+        entry.read_to_end(&mut buf).ok();
+        if buf.is_empty() { continue; }
+        let json_val: serde_json::Value = match serde_json::from_slice(&buf) {
+            Ok(v) => v,
+            Err(e) => { errors.push(format!("JSON parse error in {}: {}", path, e)); continue; }
+        };
+        let posts_data: Vec<serde_json::Value> = if let Some(arr) = json_val.as_array() { arr.clone() } else { vec![json_val] };
+        for post_val in &posts_data {
+            let content_text = post_val.get("title")
+                .or_else(|| post_val.get("media").and_then(|v| v.as_array()).and_then(|arr| arr.first()).and_then(|m| m.get("title")))
+                .or_else(|| post_val.get("caption"))
+                .and_then(|v| v.as_str()).unwrap_or("").to_string();
+            if content_text.trim().is_empty() { continue; }
+            let original_ts = post_val.get("creation_timestamp")
+                .or_else(|| post_val.get("media").and_then(|v| v.as_array()).and_then(|arr| arr.first()).and_then(|m| m.get("creation_timestamp")))
+                .or_else(|| post_val.get("timestamp"))
+                .and_then(parse_ig_timestamp).unwrap_or_else(chrono::Utc::now);
+            let zip_media_paths: Vec<String> = post_val.get("media").and_then(|v| v.as_array()).map(|arr|
+                arr.iter().filter_map(|m| m.get("uri").and_then(|u| u.as_str()).filter(|s| !s.is_empty()).map(|s| s.to_string())).collect()
+            ).unwrap_or_default();
+
+            send(serde_json::json!({
+                "type":"post",
+                "title":content_text.chars().take(100).collect::<String>(),
+                "timestamp":original_ts.to_rfc3339(),
+                "media_count":zip_media_paths.len(),
+                "index":parsed.len() + 1,
+            }));
+
+            parsed.push(SyncParsedPost { content_text, original_ts, media_urls: vec![], zip_media_paths });
+        }
+    }
+
+    // Extract media
+    send(serde_json::json!({"type":"phase","phase":"extracting_media","total":parsed.len()}));
+    let mut media_idx = 0u64;
+    for post in &mut parsed {
+        for media_path in &post.zip_media_paths {
+            if let Some(&zip_idx) = media_index.get(media_path) {
+                let filename = std::path::Path::new(media_path).file_name().and_then(|n| n.to_str()).unwrap_or("unknown");
+                let served_filename = format!("{}_{}", Uuid::new_v4(), filename);
+                let dest_path = format!("./uploads/import/{}", served_filename);
+                let url = format!("/uploads/import/{}", served_filename);
+                if let Ok(mut entry) = archive.by_index(zip_idx) {
+                    let mut file_data = Vec::new();
+                    if entry.read_to_end(&mut file_data).is_ok() && std::fs::write(&dest_path, &file_data).is_ok() {
+                        post.media_urls.push(url);
+                        media_idx += 1;
+                        let category = if media_path.ends_with(".mp4") || media_path.ends_with(".mov") { "video" } else { "photo" };
+                        send(serde_json::json!({"type":"media","category":category,"filename":filename,"index":media_idx}));
+                    }
+                }
+            }
+        }
+    }
+
+    let result: Vec<crate::api::import_facebook::ParsedPost> = parsed.into_iter().map(|p| {
+        crate::api::import_facebook::ParsedPost {
+            content_text: p.content_text,
+            display_name: None,
+            action_text: Some("posted".to_string()),
+            group_name: None,
+            link_url: None,
+            link_title: None,
+            original_ts: p.original_ts,
+            media_urls: p.media_urls,
+        }
+    }).collect();
+
+    send(serde_json::json!({"type":"phase","phase":"deduplicating","total":result.len()}));
+    (result, errors)
+}

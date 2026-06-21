@@ -225,6 +225,33 @@ async fn unified_import_stream(
         ));
     }
 
+    // Detect source from ZIP contents
+    let source = {
+        let file = std::fs::File::open(&temp_path).map_err(|e| AppError::Internal(format!("Failed to open temp file: {}", e)))?;
+        let mut zip = zip::ZipArchive::new(file).map_err(|e| AppError::BadRequest(format!("Invalid ZIP: {}", e)))?;
+        let mut detected = String::new();
+        for i in 0..zip.len() {
+            let name = {
+                let entry = zip.by_index(i).map_err(|e| AppError::Internal(format!("ZIP read error: {}", e)))?;
+                entry.name().to_string()
+            };
+            if name.contains("your_facebook_activity/") {
+                detected = "facebook".to_string();
+                break;
+            } else if name.contains("your_instagram_activity/") {
+                detected = "instagram".to_string();
+                break;
+            } else if name.contains("threads/threads_and_replies") || name.contains("text_post_app_text_posts") || name.contains("your_threads_activity/") {
+                detected = "threads".to_string();
+                break;
+            }
+        }
+        if detected.is_empty() {
+            return Err(AppError::BadRequest("Could not detect archive source. Expected Facebook, Instagram, or Threads ZIP.".into()));
+        }
+        detected
+    };
+
     // Use a tokio unbounded channel — UnboundedSender is Send + Sync,
     // so it can be used from a std::thread::spawn context
     let (tx, rx) = tokio::sync::mpsc::unbounded_channel::<String>();
@@ -235,12 +262,28 @@ async fn unified_import_stream(
     let temp_path_clone = temp_path.clone();
     let state_clone = state.clone();
     let tx_clone = tx.clone();
+    let source_clone = source.clone();
 
     // Spawn the heavy parsing in a real OS thread — completely outside tokio
     std::thread::spawn(move || {
-        let (posts, errors) = crate::api::import_facebook::parse_facebook_archive_sync(
-            &temp_path_clone, &crate::api::import::tokio_to_std_sender(&tx_clone),
-        );
+        let (posts, errors) = match source_clone.as_str() {
+            "facebook" => {
+                crate::api::import_facebook::parse_facebook_archive_sync(
+                    &temp_path_clone, &crate::api::import::tokio_to_std_sender(&tx_clone),
+                )
+            }
+            "threads" => {
+                crate::api::import_instagram::parse_threads_archive_sync(
+                    &temp_path_clone, &crate::api::import::tokio_to_std_sender(&tx_clone),
+                )
+            }
+            "instagram" => {
+                crate::api::import_instagram::parse_instagram_archive_sync(
+                    &temp_path_clone, &crate::api::import::tokio_to_std_sender(&tx_clone),
+                )
+            }
+            _ => (vec![], vec!["Unsupported source".to_string()]),
+        };
 
         // DB inserts — use the captured runtime handle
         runtime_handle.block_on(async move {
@@ -250,7 +293,7 @@ async fn unified_import_stream(
 
             send(serde_json::json!({"type":"phase","phase":"inserting","total":posts.len()}));
 
-            let session = match db::imports::ImportRow::create(&state_clone.db, user_id, "facebook").await {
+            let session = match db::imports::ImportRow::create(&state_clone.db, user_id, &source_clone).await {
                 Ok(s) => s,
                 Err(e) => {
                     send(serde_json::json!({"type":"error","message":format!("Failed to create import session: {}", e)}));
