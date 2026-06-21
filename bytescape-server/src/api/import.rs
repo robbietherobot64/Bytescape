@@ -317,7 +317,7 @@ async fn unified_import_stream(
                 });
 
                 match db::posts::PostRow::create(
-                    &state_clone.db, user_id, "facebook", None, None, &content_obj, "short",
+                    &state_clone.db, user_id, &source_clone, None, None, &content_obj, "short",
                     None, None, post.original_ts, true, Some(session.id), "public",
                 ).await {
                     Ok(_) => imported += 1,
