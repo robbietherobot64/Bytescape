@@ -728,8 +728,30 @@ fn extract_posts_from_json(json_val: &serde_json::Value, _errors: &mut Vec<Strin
         }
 
         // Skip comment entries — these appear in the posts file but are actually
-        // comments (data has update_timestamp but no post field, and no real content)
+        // comments. Detect by: no `post` field in any data item, no media description,
+        // only stickers or external links as attachments.
         if title.contains("commented on") {
+            continue;
+        }
+        // Also detect comment duplicates: entries where data has no `post` field
+        // and the only attachments are stickers or external links (not real media)
+        let has_post_text = post_val.get("data")
+            .and_then(|v| v.as_array())
+            .map(|arr| arr.iter().any(|d| d.get("post").and_then(|v| v.as_str()).map(|s| !s.trim().is_empty()).unwrap_or(false)))
+            .unwrap_or(false);
+        let has_real_media = post_val.get("attachments")
+            .and_then(|v| v.as_array())
+            .map(|arr| arr.iter().any(|att| {
+                att.get("data").and_then(|v| v.as_array()).map(|d| d.iter().any(|item| {
+                    item.get("media").map(|m| {
+                        let uri = m.get("uri").and_then(|v| v.as_str()).unwrap_or("");
+                        !uri.contains("/stickers_used/") && !uri.contains("ai_stickers") && !uri.is_empty()
+                    }).unwrap_or(false) || item.get("place").is_some()
+                })).unwrap_or(false)
+            }))
+            .unwrap_or(false);
+        if !has_post_text && !has_real_media {
+            // This is likely a comment duplicate — skip it
             continue;
         }
 
@@ -1919,21 +1941,17 @@ mod tests {
         let mut errors = Vec::new();
         let posts = extract_posts_from_json(&serde_json::from_str(json).unwrap(), &mut errors);
 
-        // Should have 2 posts (photo + link), birthday skipped
-        assert_eq!(posts.len(), 2, "Should have 2 posts (birthday skipped), got {}", posts.len());
+        // Should have 1 post (photo with text). The giphy link entry is a comment
+        // duplicate (no `post` field in data, only external link) — filtered out.
+        // Birthday skipped.
+        assert_eq!(posts.len(), 1, "Should have 1 post (giphy comment + birthday skipped), got {}", posts.len());
 
-        // Post 1: photo with text
+        // Post 0: photo with text
         assert_eq!(posts[0].content_text, "Testing Post 1😂", "Post 0 text wrong: {}", posts[0].content_text);
         assert_eq!(posts[0].media_urls.len(), 1, "Post 0 should have 1 media URL");
         assert_eq!(posts[0].action_text.as_deref(), Some("added a new photo"));
 
-        // Post 1: link (giphy) — GIF URL should be media, not link
-        assert_eq!(posts[1].link_url, None, "GIF URL should be media, not link");
-        assert_eq!(posts[1].media_urls.len(), 1, "Post 1 should have 1 media URL (the GIF)");
-        assert_eq!(posts[1].action_text.as_deref(), Some("shared a link"));
-
         println!("✅ JSON parser test passed!");
         println!("   Post 0: text={:?}, media={}", posts[0].content_text, posts[0].media_urls.len());
-        println!("   Post 1: link_url={:?}", posts[1].link_url);
     }
 }
