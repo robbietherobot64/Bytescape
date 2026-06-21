@@ -697,48 +697,124 @@ fn extract_media_posts_from_html(html: &str, album_name: Option<&str>) -> Vec<Pa
 fn extract_posts_from_json(json_val: &serde_json::Value, _errors: &mut Vec<String>) -> Vec<ParsedPost> {
     let mut posts = Vec::new();
 
-    let posts_data: Vec<serde_json::Value> = if let Some(items) = json_val.get("posts").and_then(|v| v.as_array()) {
-        items.clone()
+    let posts_data: Vec<&serde_json::Value> = if let Some(items) = json_val.as_array() {
+        items.iter().collect()
+    } else if let Some(items) = json_val.get("posts").and_then(|v| v.as_array()) {
+        items.iter().collect()
     } else if let Some(items) = json_val.get("status_updates").and_then(|v| v.as_array()) {
-        items.clone()
-    } else if let Some(arr) = json_val.as_array() {
-        arr.clone()
-    } else if json_val.is_object() {
-        let mut combined = Vec::new();
-        if let Some(p) = json_val.get("posts").and_then(|v| v.as_array()) { combined.extend(p.clone()); }
-        if let Some(p) = json_val.get("status_updates").and_then(|v| v.as_array()) { combined.extend(p.clone()); }
-        combined
+        items.iter().collect()
     } else {
-        vec![json_val.clone()]
+        return posts;
     };
 
     for post_val in &posts_data {
-        let content_text = post_val.get("post")
-            .or_else(|| post_val.get("content"))
-            .or_else(|| post_val.get("text"))
-            .or_else(|| post_val.get("title"))
-            .or_else(|| {
-                post_val.get("attachments")
-                    .and_then(|v| v.as_array())
-                    .and_then(|arr| arr.first())
-                    .and_then(|att| att.get("data"))
-                    .and_then(|v| v.as_array())
-                    .and_then(|arr| arr.first())
-                    .and_then(|data| data.get("post"))
-            })
-            .and_then(|v| v.as_str())
-            .unwrap_or("")
-            .to_string();
+        let title = post_val.get("title").and_then(|v| v.as_str()).unwrap_or("");
 
-        if content_text.trim().is_empty() { continue; }
+        // Skip birthday/life event entries
+        if title.starts_with("Born on") || title.contains("life event") {
+            continue;
+        }
 
+        // Extract timestamp
         let original_ts = post_val.get("timestamp")
-            .or_else(|| post_val.get("update_timestamp"))
             .and_then(parse_fb_timestamp)
             .unwrap_or_else(chrono::Utc::now);
 
-        posts.push(ParsedPost { content_text, display_name: None, action_text: None, group_name: None, link_url: None, link_title: None, original_ts, media_urls: vec![] });
+        // Extract post text from data[*].post (first non-empty one)
+        let mut content_text = String::new();
+        if let Some(data_arr) = post_val.get("data").and_then(|v| v.as_array()) {
+            for data_item in data_arr {
+                if let Some(post) = data_item.get("post").and_then(|v| v.as_str()) {
+                    if !post.trim().is_empty() {
+                        content_text = post.to_string();
+                        break;
+                    }
+                }
+            }
+        }
+
+        // Extract media URLs and links from attachments
+        let mut media_urls = Vec::new();
+        let mut link_url: Option<String> = None;
+        let mut link_title: Option<String> = None;
+        let mut seen_media = std::collections::HashSet::new();
+
+        if let Some(attachments) = post_val.get("attachments").and_then(|v| v.as_array()) {
+            for att in attachments {
+                if let Some(att_data) = att.get("data").and_then(|v| v.as_array()) {
+                    for data_item in att_data {
+                        // Media (photos, videos)
+                        if let Some(media) = data_item.get("media") {
+                            if let Some(uri) = media.get("uri").and_then(|v| v.as_str()) {
+                                if !uri.contains("/stickers_used/") {
+                                    let url = media_url_from_zip_path(uri);
+                                    if !seen_media.contains(&url) {
+                                        seen_media.insert(url.clone());
+                                        media_urls.push(url);
+                                    }
+                                }
+                            }
+                            // Use media description as fallback content text
+                            if content_text.is_empty() {
+                                if let Some(desc) = media.get("description").and_then(|v| v.as_str()) {
+                                    if !desc.trim().is_empty() && desc != "Photos" && desc != "Videos" {
+                                        content_text = desc.to_string();
+                                    }
+                                }
+                            }
+                        }
+
+                        // External links
+                        if let Some(ext_ctx) = data_item.get("external_context") {
+                            if let Some(url) = ext_ctx.get("url").and_then(|v| v.as_str()) {
+                                if link_url.is_none() && !url.contains("facebook.com") && !url.contains("fb.com") {
+                                    link_url = Some(url.to_string());
+                                }
+                            }
+                        }
+
+                        // Skip life events (already handled above, but just in case)
+                        if data_item.get("life_event").is_some() {
+                            continue;
+                        }
+                    }
+                }
+            }
+        }
+
+        // Skip if no content and no media
+        if content_text.trim().is_empty() && media_urls.is_empty() && link_url.is_none() {
+            continue;
+        }
+
+        // Decompose action header from title
+        let mut display_name: Option<String> = None;
+        let mut action_text: Option<String> = None;
+        let mut group_name: Option<String> = None;
+
+        if let Some(caps) = POSTED_IN_RE.captures(title) {
+            display_name = Some(caps[1].to_string());
+            group_name = Some(caps["group"].trim().to_string());
+        } else if let Some(caps) = ACTION_PREFIX_RE.captures(title) {
+            display_name = Some(caps[1].to_string());
+            action_text = Some(caps["action"].to_string());
+        }
+
+        // Clean content text
+        let content_text = clean_facebook_content_preserving_newlines(&content_text);
+
+        posts.push(ParsedPost {
+            content_text,
+            display_name,
+            action_text,
+            group_name,
+            link_url,
+            link_title,
+            original_ts,
+            media_urls,
+        });
     }
+
     posts
 }
 
@@ -1743,5 +1819,91 @@ mod tests {
         println!("✅ Album label test passed!");
         println!("   content_text: {:?}", post.content_text);
         println!("   media_urls: {:?}", post.media_urls);
+    }
+
+    #[test]
+    fn test_json_parser_extracts_media_and_text() {
+        let json = r#"[
+  {
+    "timestamp": 1771728631,
+    "attachments": [
+      {
+        "data": [
+          {
+            "media": {
+              "uri": "your_facebook_activity/posts/media/Photos_122111151303220534/122111151159220534.jpg",
+              "creation_timestamp": 1771728528,
+              "title": "Photos",
+              "description": "Testing Post 1😂"
+            }
+          }
+        ]
+      }
+    ],
+    "data": [
+      { "post": "Testing Post 1😂" },
+      {}
+    ],
+    "title": "Bob Mayer added a new photo."
+  },
+  {
+    "timestamp": 1771728671,
+    "attachments": [
+      {
+        "data": [
+          {
+            "external_context": {
+              "url": "https://media1.giphy.com/media/v1.Y2lk/test/giphy.gif"
+            }
+          }
+        ]
+      }
+    ],
+    "data": [
+      { "update_timestamp": 1771728671 },
+      {},
+      {}
+    ],
+    "title": "Bob Mayer shared a link."
+  },
+  {
+    "timestamp": 1768495762,
+    "attachments": [
+      {
+        "data": [
+          {
+            "life_event": {
+              "title": "Born on May 16, 1986"
+            }
+          }
+        ]
+      }
+    ],
+    "data": [
+      { "backdated_timestamp": 516610800 },
+      {}
+    ],
+    "title": "Bob Mayer added a life event from May 16, 1986: Born on May 16, 1986."
+  }
+]"#;
+
+        let mut errors = Vec::new();
+        let posts = extract_posts_from_json(&serde_json::from_str(json).unwrap(), &mut errors);
+
+        // Should have 2 posts (photo + link), birthday skipped
+        assert_eq!(posts.len(), 2, "Should have 2 posts (birthday skipped), got {}", posts.len());
+
+        // Post 1: photo with text
+        assert_eq!(posts[0].content_text, "Testing Post 1😂", "Post 0 text wrong: {}", posts[0].content_text);
+        assert_eq!(posts[0].media_urls.len(), 1, "Post 0 should have 1 media URL");
+        assert_eq!(posts[0].action_text.as_deref(), Some("added a new photo"));
+
+        // Post 2: link (giphy)
+        assert_eq!(posts[1].link_url.as_deref(), Some("https://media1.giphy.com/media/v1.Y2lk/test/giphy.gif"));
+        assert_eq!(posts[1].action_text.as_deref(), Some("shared a link"));
+
+        println!("✅ JSON parser test passed!");
+        println!("   Post 0: text={:?}, media={}", posts[0].content_text, posts[0].media_urls.len());
+        println!("   Post 1: link_url={:?}", posts[1].link_url);
     }
 }
