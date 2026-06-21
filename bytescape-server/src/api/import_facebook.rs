@@ -40,7 +40,7 @@ static WS_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\s+").unwrap());
 static WS_SPACES_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"[ \t]+").unwrap());
 static WS_NEWLINES_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\n{3,}").unwrap());
 static ALBUM_LABEL_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(
-    r"(?i)^\s*(Mobile uploads|Timeline photos|Cover photos|Profile pictures|Videos|Photos|Album|Your photos|Uncategorized photos)\s*$"
+    r"(?i)(Mobile uploads|Timeline photos|Cover photos|Profile pictures|Uncategorized photos)"
 ).unwrap());
 
 // ─── should_skip_post regexes ──────────────────────────────────────────────
@@ -294,8 +294,10 @@ fn clean_facebook_content(text: &str) -> String {
     // Strip leading/trailing punctuation and whitespace
     result = result.trim().trim_start_matches(['.', ',', '!', '?', '-', ' ']).to_string();
 
-    // Strip album labels (Mobile uploads, Timeline photos, etc.) — remove entire lines
+    // Strip album labels (Mobile uploads, Timeline photos, etc.) — remove all occurrences as substrings
     result = ALBUM_LABEL_RE.replace_all(&result, "").to_string();
+    // Clean up artifacts left after stripping
+    result = result.replace("Place:", "Place:").trim().to_string();
 
     // Collapse spaces/tabs but preserve newlines
     result = WS_SPACES_RE.replace_all(&result, " ").trim().to_string()
@@ -418,7 +420,9 @@ fn extract_posts_from_html(html: &str, _errors: &mut Vec<String>) -> Vec<ParsedP
                 .replace("<br>", "\n")
                 .replace("<br/>", "\n")
                 .replace("<br />", "\n")
-                .replace("<br/ >", "\n");
+                .replace("<br/ >", "\n")
+                .replace("</div>", "\n")
+                .replace("</p>", "\n");
             let doc = scraper::Html::parse_fragment(&html_with_newlines);
             let raw_text = doc.root_element().text().collect::<Vec<_>>().join("");
 
@@ -605,7 +609,9 @@ fn extract_media_posts_from_html(html: &str, album_name: Option<&str>) -> Vec<Pa
                 .replace("<br>", "\n")
                 .replace("<br/>", "\n")
                 .replace("<br />", "\n")
-                .replace("<br/ >", "\n");
+                .replace("<br/ >", "\n")
+                .replace("</div>", "\n")
+                .replace("</p>", "\n");
             let doc = scraper::Html::parse_fragment(&html_with_newlines);
             let raw_text = doc.root_element().text().collect::<Vec<_>>().join("");
             let text_clean = WS_SPACES_RE.replace_all(&raw_text, " ").trim().to_string()
