@@ -28,6 +28,116 @@ static FB_A_VIDEO_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(
     r##"<a[^>]+href="(your_facebook_activity/[^"]+\.(?:mp4|mov|webm))"[^>]*>"##
 ).unwrap());
 
+// ─── Shared pre-compiled regexes ────────────────────────────────────────────
+
+/// Date pattern: "Jan 15, 2024 3:45:30 pm"
+static DATE_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(
+    r"(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s+(\d{1,2}),\s+(\d{4})\s+(\d{1,2}):(\d{2}):(\d{2})\s+(am|pm)"
+).unwrap());
+
+/// Whitespace collapse
+static WS_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\s+").unwrap());
+
+// ─── should_skip_post regexes ──────────────────────────────────────────────
+
+static SKIP_ACTION_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(
+    r"(?i)(?:commented\s+on|replied\s+to|updated\s+(?:his|her|their)\s+status|updated\s+(?:his|her|their)\s+cover\s+photo|updated\s+(?:his|her|their)\s+profile\s+(?:picture|video)|is\s+following|is\s+with|was\s+with|changed\s+(?:his|her|their)\s+birthday|added\s+a\s+life\s+event|became\s+engaged|started\s+a\s+relationship|ended\s+a\s+relationship|created\s+(?:an\s+event|a\s+life\s+event)|shared\s+a\s+memory|shared\s+\d+\s+photos?|posted\s+a\s+link\s+to|posted\s+a\s+photo|posted\s+a\s+video|is\s+(?:feeling|celebrating)|is\s+traveling\s+to|is\s+at|was\s+at|checked\s+in|reacted\s+to|was\s+tagged\s+in)"
+).unwrap());
+
+static SKIP_ALBUM_META_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(
+    r"(?i)^(Taken(?:\s+on)?|Generated\s+by)\s+(?:by\s+)?[A-Z][a-z]+\s+(?:on\s+)?(?:Sunday|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday)?,?\s*(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s+\d{1,2},?\s+\d{4}"
+).unwrap());
+
+static SKIP_PHOTO_COUNT_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(
+    r"(?i)^-?\s*\d*\s*(?:photos?|videos?|updates?)\s*(?:-\s*\d+\s*(?:photos?|videos?|updates?))?\s*(?:Month|Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)"
+).unwrap());
+
+static SKIP_ALBUM_LABEL_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(
+    r"(?i)^(?:Timeline Photos?|Mobile Uploads?|Cover Photos?|Profile Pictures?)\s*[:\-]?\s*\d+\s*(?:photos?|videos?)\s*"
+).unwrap());
+
+static SKIP_UPDATE_TS_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(
+    r"(?i)^Updated (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s+\d{1,2},?\s+\d{4}\s+\d{1,2}:\d{2}:\d{2}\s*(?:am|pm)"
+).unwrap());
+
+static SKIP_COMMENT_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(
+    r"(?i)^\s*(?:reply|replied|comment|commented|respostou|responder|Reply to|@\w+)\b"
+).unwrap());
+
+// ─── clean_facebook_content regexes ─────────────────────────────────────────
+
+static CLEAN_ACTION_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(
+    r"^[A-Z][a-z]+ [A-Z][a-z]+ (?:updated his|updated her|updated their|shared [a-z]+|added \d* new photos?|is with|was with|is at|was at|is feeling|was feeling|added a new photo|added a new video|created an event|checked in|commented on|replied to|reacted to|shared a memory|posted a link to)(?: [^.]*\.\s*)?"
+).unwrap());
+
+static CLEAN_TAG_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(
+    r"(?i)(?:you|me|user) (?:tagged|was tagged) [\w\s]+ (?:in )?\w+ (?:photos?|tags?|timeline|posts?)[\.\s]*"
+).unwrap());
+
+static CLEAN_SHARED_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(
+    r"\b(?:Shared a (?:link|post|photo|video))\b\.?"
+).unwrap());
+
+static CLEAN_EXIF_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(
+    r"(?:Camera|ISO|Aperture|Exposure|Focal Length|Flash|Metering Mode|Focal Ratio|Color Space|Make|Model|Orientation|Software|File Size|Image Dimensions|XResolution|YResolution)\s*:\s*[^;\n]*(?:;|\.|\n)?"
+).unwrap());
+
+static CLEAN_IP_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(
+    r"\b\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}\b"
+).unwrap());
+
+static CLEAN_ALBUM_LABELS_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(
+    r"\b(?:Timeline Photos?|Mobile [Uu]ploads?|Cover Photos?|Profile Pictures?|Added by Facebook)\b\.?"
+).unwrap());
+
+static CLEAN_UPDATE_TS_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(
+    r"(?i)Updated (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s+\d{1,2},\s+\d{4}\s+\d{1,2}:\d{2}:\d{2}\s+(?:am|pm)\.?\s*"
+).unwrap());
+
+static CLEAN_TAKEN_ON_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(
+    r"(?i)Taken\s+(?:on\s+)?(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s+\d{1,2},\s+\d{4}\s+\d{1,2}:\d{2}:\d{2}\s+(?:am|pm)\.?\s*"
+).unwrap());
+
+static CLEAN_TAKEN_PLACE_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(
+    r"(?i)Taken\s+[\w\s,.\-']+\s+\d{4}\.?\s*"
+).unwrap());
+
+static CLEAN_GPS_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(
+    r"(?i)(?:lat(?:itude)?[\s:]*\d{1,3}\.\d+[\s°,]*[NS]?[,\s]*lon(?:gitude)?[\s:]*\d{1,3}\.\d+[\s°,]*[EW]?|\d{1,3}\.\d+°?\s*[NS],?\s*\d{1,3}\.\d+°?\s*[EW])\s*\.?"
+).unwrap());
+
+static CLEAN_EXTRA_EXIF_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(
+    r"(?i)(?:Exposure Time|F Number|Max Aperture Value|Brightness Value|Exposure Bias|Digital Zoom Ratio|Focal Length in 35mm Film|Contrast|Saturation|Sharpness|Scene Capture Type|Exposure Program|Subject Distance Range|Custom Rendered|White Balance)\s*:\s*[^;\n]*(?:;|\.|\n)?"
+).unwrap());
+
+static CLEAN_PHOTO_COUNT_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(
+    r"(?i)(?:^|\s)-?\s*\d+\s*(?:photos?|videos?|updates?)\s*-?\s*(?:\d+\s*(?:photos?|videos?|updates?))?\s*"
+).unwrap());
+
+static CLEAN_ALBUM_TITLE_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(
+    r"(?i)^[\w\s']+\s*[-–—:]*\s*\d+\s*(?:photos?|videos?|items?)\s*$"
+).unwrap());
+
+// ─── extract_posts_from_html regexes ────────────────────────────────────────
+
+static ACTION_PREFIX_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(
+    r"^(?P<name>[A-Z][a-z]+ [A-Z][a-z]+)\s+(?P<action>updated (?:his|her|their) status|shared [a-z]+|added \d* new photos?|is with|was with|is at|was at|is feeling|was feeling|added a new photo|added a new video|created an event|checked in|commented on|replied to|reacted to|shared a memory|posted a link to|is following|was tagged in|updated (?:his|her|their) cover photo|updated (?:his|her|their) profile (?:picture|video)|added \d+ new photos?|is celebrating)\b[^.]*\.\s*"
+).unwrap());
+
+static POSTED_IN_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(
+    r"^(?P<name>[A-Z][a-z]+ [A-Z][a-z]+) posted in (?P<group>[^.]+)\.\s*"
+).unwrap());
+
+static LOCATION_ONLY_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(
+    r"^(?:in\s+)?[A-Z][a-zA-Z\s.']+(?:,\s*[A-Z]{2})?(?:,\s*[A-Z][a-zA-Z\s.']+)?$"
+).unwrap());
+
+// ─── extract_images_from_2pin regexes ──────────────────────────────────────
+
+static PIN_IMG_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(
+    r##"<img[^>]+src="(your_facebook_activity/posts/media/[^"]+)"[^>]*>"##
+).unwrap());
+
 pub fn routes() -> Router<AppState> {
     Router::new()
         .route("/api/import/facebook", post(import_facebook_archive))
@@ -76,8 +186,8 @@ pub struct ParsedPost {
 
 // ─── Date parsing helpers ───────────────────────────────────────────────────
 
-fn parse_fb_date(date_text: &str, date_re: &Regex) -> Option<chrono::DateTime<chrono::Utc>> {
-    date_re.captures(date_text).and_then(|dc| {
+fn parse_fb_date(date_text: &str) -> Option<chrono::DateTime<chrono::Utc>> {
+    DATE_RE.captures(date_text).and_then(|dc| {
         let month_num = match &dc[1] {
             "Jan"=>1,"Feb"=>2,"Mar"=>3,"Apr"=>4,"May"=>5,"Jun"=>6,
             "Jul"=>7,"Aug"=>8,"Sep"=>9,"Oct"=>10,"Nov"=>11,"Dec"=>12,_=>1,
@@ -109,41 +219,24 @@ fn should_skip_post(text: &str, original: Option<&str>) -> bool {
     if let Some(orig) = original {
         let orig = orig.trim();
         if orig.len() >= 10 {
-            // Catch "commented on", "replied to", "updated his status" etc BEFORE stripping
-            let action_skip_re = Regex::new(
-                r"(?i)(?:commented\s+on|replied\s+to|updated\s+(?:his|her|their)\s+status|updated\s+(?:his|her|their)\s+cover\s+photo|updated\s+(?:his|her|their)\s+profile\s+(?:picture|video)|is\s+following|is\s+with|was\s+with|changed\s+(?:his|her|their)\s+birthday|added\s+a\s+life\s+event|became\s+engaged|started\s+a\s+relationship|ended\s+a\s+relationship|created\s+(?:an\s+event|a\s+life\s+event)|shared\s+a\s+memory|shared\s+\d+\s+photos?|posted\s+a\s+link\s+to|posted\s+a\s+photo|posted\s+a\s+video|is\s+(?:feeling|celebrating)|is\s+traveling\s+to|is\s+at|was\s+at|checked\s+in|reacted\s+to|was\s+tagged\s+in)"
-            ).unwrap();
-            if action_skip_re.is_match(orig) { return true; }
+            if SKIP_ACTION_RE.is_match(orig) { return true; }
         }
     }
 
     // Taken / Generated by patterns (album metadata)
-    let album_meta_re = Regex::new(
-        r"(?i)^(Taken(?:\s+on)?|Generated\s+by)\s+(?:by\s+)?[A-Z][a-z]+\s+(?:on\s+)?(?:Sunday|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday)?,?\s*(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s+\d{1,2},?\s+\d{4}"
-    ).unwrap();
-    if album_meta_re.is_match(text) { return true; }
+    if SKIP_ALBUM_META_RE.is_match(text) { return true; }
 
     // Photo metadata cards: "Haines Falls, NY 2023 - 0 photos"
-    let photo_count_re = Regex::new(
-        r"(?i)^-?\s*\d*\s*(?:photos?|videos?|updates?)\s*(?:-\s*\d+\s*(?:photos?|videos?|updates?))?\s*(?:Month|Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)"
-    ).unwrap();
-    if photo_count_re.is_match(text) { return true; }
+    if SKIP_PHOTO_COUNT_RE.is_match(text) { return true; }
 
     // Album metadata: "Timeline photos - 7 photos Dec 11, 2024"
-    let album_label_re = Regex::new(
-        r"(?i)^(?:Timeline Photos?|Mobile Uploads?|Cover Photos?|Profile Pictures?)\s*[:\-]?\s*\d+\s*(?:photos?|videos?)\s*"
-    ).unwrap();
-    if album_label_re.is_match(text) { return true; }
+    if SKIP_ALBUM_LABEL_RE.is_match(text) { return true; }
 
     // "Updated May 04, 2022 5:56:34 am" type timestamps (Facebook edit markers)
-    let update_ts_re = Regex::new(
-        r"(?i)^Updated (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s+\d{1,2},?\s+\d{4}\s+\d{1,2}:\d{2}:\d{2}\s*(?:am|pm)"
-    ).unwrap();
-    if update_ts_re.is_match(text) { return true; }
+    if SKIP_UPDATE_TS_RE.is_match(text) { return true; }
 
     // Comments / replies (still check final text in case decomposition missed it)
-    let comment_re = Regex::new(r"(?i)^\s*(?:reply|replied|comment|commented|respostou|responder|Reply to|@\w+)\b").unwrap();
-    if comment_re.is_match(text) { return true; }
+    if SKIP_COMMENT_RE.is_match(text) { return true; }
 
     // Empty shells: just a name with no content
     if text.chars().filter(|c| c.is_alphanumeric()).count() < 5 { return true; }
@@ -155,56 +248,49 @@ fn clean_facebook_content(text: &str) -> String {
     let mut result = text.to_string();
 
     // Strip action prefixes like "Rob Meyer updated his status. "
-    let action_re = Regex::new(
-        r"^[A-Z][a-z]+ [A-Z][a-z]+ (?:updated his|updated her|updated their|shared [a-z]+|added \d* new photos?|is with|was with|is at|was at|is feeling|was feeling|added a new photo|added a new video|created an event|checked in|commented on|replied to|reacted to|shared a memory|posted a link to)(?: [^.]*\.\s*)?"
-    ).unwrap();
-    result = action_re.replace(&result, "").to_string();
+    result = CLEAN_ACTION_RE.replace(&result, "").to_string();
 
     // Strip "You tagged X in User Timeline photos" patterns
-    let tag_re = Regex::new(
-        r"(?i)(?:you|me|user) (?:tagged|was tagged) [\w\s]+ (?:in )?\w+ (?:photos?|tags?|timeline|posts?)[\.\s]*"
-    ).unwrap();
-    result = tag_re.replace_all(&result, "").to_string();
+    result = CLEAN_TAG_RE.replace_all(&result, "").to_string();
 
     // Strip "Shared a ..." standalone
-    result = Regex::new(r"\b(?:Shared a (?:link|post|photo|video))\b\.?").unwrap().replace_all(&result, "").to_string();
+    result = CLEAN_SHARED_RE.replace_all(&result, "").to_string();
 
     // Strip EXIF/camera metadata
-    result = Regex::new(r"(?:Camera|ISO|Aperture|Exposure|Focal Length|Flash|Metering Mode|Focal Ratio|Color Space|Make|Model|Orientation|Software|File Size|Image Dimensions|XResolution|YResolution)\s*:\s*[^;\n]*(?:;|\.|\n)?").unwrap().replace_all(&result, "").to_string();
+    result = CLEAN_EXIF_RE.replace_all(&result, "").to_string();
 
     // Strip IP addresses
-    result = Regex::new(r"\b\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}\b").unwrap().replace_all(&result, "").to_string();
+    result = CLEAN_IP_RE.replace_all(&result, "").to_string();
 
     // Strip generic photo album labels
-    result = Regex::new(r"\b(?:Timeline Photos?|Mobile [Uu]ploads?|Cover Photos?|Profile Pictures?|Added by Facebook)\b\.?").unwrap().replace_all(&result, "").to_string();
+    result = CLEAN_ALBUM_LABELS_RE.replace_all(&result, "").to_string();
 
     // Strip update timestamp markers
-    result = Regex::new(r"(?i)Updated (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s+\d{1,2},\s+\d{4}\s+\d{1,2}:\d{2}:\d{2}\s+(?:am|pm)\.?\s*").unwrap().replace_all(&result, "").to_string();
+    result = CLEAN_UPDATE_TS_RE.replace_all(&result, "").to_string();
 
     // Strip "Taken ..." from album view (with or without "on" prefix)
-    result = Regex::new(r"(?i)Taken\s+(?:on\s+)?(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s+\d{1,2},\s+\d{4}\s+\d{1,2}:\d{2}:\d{2}\s+(?:am|pm)\.?\s*").unwrap().replace_all(&result, "").to_string();
+    result = CLEAN_TAKEN_ON_RE.replace_all(&result, "").to_string();
 
     // Strip "Taken [Place] [Year]" without "on" prefix (e.g. "Taken Haines Falls, NY 2023")
-    result = Regex::new(r"(?i)Taken\s+[\w\s,.\-']+\s+\d{4}\.?\s*").unwrap().replace_all(&result, "").to_string();
+    result = CLEAN_TAKEN_PLACE_RE.replace_all(&result, "").to_string();
 
     // Strip GPS coordinate patterns (lat/long)
-    result = Regex::new(r"(?i)(?:lat(?:itude)?[\s:]*\d{1,3}\.\d+[\s°,]*[NS]?[,\s]*lon(?:gitude)?[\s:]*\d{1,3}\.\d+[\s°,]*[EW]?|\d{1,3}\.\d+°?\s*[NS],?\s*\d{1,3}\.\d+°?\s*[EW])\s*\.?").unwrap().replace_all(&result, "").to_string();
+    result = CLEAN_GPS_RE.replace_all(&result, "").to_string();
 
     // Strip additional camera EXIF fields not already covered
-    result = Regex::new(r"(?i)(?:Exposure Time|F Number|Max Aperture Value|Brightness Value|Exposure Bias|Digital Zoom Ratio|Focal Length in 35mm Film|Contrast|Saturation|Sharpness|Scene Capture Type|Exposure Program|Subject Distance Range|Custom Rendered|White Balance)\s*:\s*[^;\n]*(?:;|\.|\n)?").unwrap().replace_all(&result, "").to_string();
+    result = CLEAN_EXTRA_EXIF_RE.replace_all(&result, "").to_string();
 
     // Strip photo count labels in various formats (e.g. "- 0 photos", "7 photos - Update")
-    result = Regex::new(r"(?i)(?:^|\s)-?\s*\d+\s*(?:photos?|videos?|updates?)\s*-?\s*(?:\d+\s*(?:photos?|videos?|updates?))?\s*").unwrap().replace_all(&result, "").to_string();
+    result = CLEAN_PHOTO_COUNT_RE.replace_all(&result, "").to_string();
 
     // Strip album metadata with location names (e.g. "AlbumName - 5 photos")
-    result = Regex::new(r"(?i)^[\w\s']+\s*[-–—:]*\s*\d+\s*(?:photos?|videos?|items?)\s*$").unwrap().replace_all(&result, "").to_string();
+    result = CLEAN_ALBUM_TITLE_RE.replace_all(&result, "").to_string();
 
     // Strip leading/trailing punctuation and whitespace
     result = result.trim().trim_start_matches(['.', ',', '!', '?', '-', ' ']).to_string();
 
     // Collapse whitespace
-    let ws_re = Regex::new(r"\s+").unwrap();
-    result = ws_re.replace_all(&result, " ").trim().to_string();
+    result = WS_RE.replace_all(&result, " ").trim().to_string();
 
     result
 }
@@ -214,10 +300,7 @@ fn clean_facebook_content(text: &str) -> String {
 /// Extract local image paths from HTML `_2pin` elements.
 /// Filters out stickers, UI icons, and tiny images.
 fn extract_images_from_2pin(pin_html: &str) -> Vec<String> {
-    let img_re = Regex::new(
-        r##"<img[^>]+src="(your_facebook_activity/posts/media/[^"]+)"[^>]*>"##
-    ).unwrap();
-    img_re.captures_iter(pin_html)
+    PIN_IMG_RE.captures_iter(pin_html)
         .map(|c| c[1].to_string())
         .filter(|p| {
             // Skip stickers directory
@@ -256,24 +339,7 @@ fn extract_posts_from_html(html: &str, _errors: &mut Vec<String>) -> Vec<ParsedP
     let document = scraper::Html::parse_document(html);
     let mut posts = Vec::new();
 
-    let date_re = Regex::new(
-        r"(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s+(\d{1,2}),\s+(\d{4})\s+(\d{1,2}):(\d{2}):(\d{2})\s+(am|pm)"
-    ).unwrap();
-    let ws_re = Regex::new(r"\s+").unwrap();
-
-    // ── Action prefix decomposition ──
-    // Matches: "Rob Meyer updated his status. " or "Rob Meyer added 3 new photos. "
-    let action_prefix_re = Regex::new(
-        r"^(?P<name>[A-Z][a-z]+ [A-Z][a-z]+)\s+(?P<action>updated (?:his|her|their) status|shared [a-z]+|added \d* new photos?|is with|was with|is at|was at|is feeling|was feeling|added a new photo|added a new video|created an event|checked in|commented on|replied to|reacted to|shared a memory|posted a link to|is following|was tagged in|updated (?:his|her|their) cover photo|updated (?:his|her|their) profile (?:picture|video)|added \d+ new photos?|is celebrating)\b[^.]*\.\s*"
-    ).unwrap();
-
-    let posted_in_re = Regex::new(
-        r"^(?P<name>[A-Z][a-z]+ [A-Z][a-z]+) posted in (?P<group>[^.]+)\.\s*"
-    ).unwrap();
-
-    let location_only_re = Regex::new(
-        r"^(?:in\s+)?[A-Z][a-zA-Z\s.']+(?:,\s*[A-Z]{2})?(?:,\s*[A-Z][a-zA-Z\s.']+)?$"
-    ).unwrap();
+    // All regexes are pre-compiled as static LazyLock<Regex> at module level
 
     // ── Format 1: _2ph_ containers — each is ONE post entry ──
     if let Ok(entry_sel) = scraper::Selector::parse("div._2ph_") {
@@ -285,7 +351,7 @@ fn extract_posts_from_html(html: &str, _errors: &mut Vec<String>) -> Vec<ParsedP
                     .unwrap_or_default()
             } else { String::new() };
 
-            let ts = parse_fb_date(&date_text, &date_re).unwrap_or_else(chrono::Utc::now);
+            let ts = parse_fb_date(&date_text).unwrap_or_else(chrono::Utc::now);
 
             // 2. Extract ALL _2pin blocks inside this entry
             let mut combined_text = String::new();
@@ -299,7 +365,7 @@ fn extract_posts_from_html(html: &str, _errors: &mut Vec<String>) -> Vec<ParsedP
                     for pin_el in entry.select(&pin_sel) {
                         let inner_html = pin_el.inner_html();
                         let text = pin_el.text().collect::<Vec<_>>().join(" ");
-                        let text_clean = ws_re.replace_all(&text, " ").trim().to_string();
+                        let text_clean = WS_RE.replace_all(&text, " ").trim().to_string();
 
                         // Clean each _2pin block individually BEFORE concatenation
                         let cleaned_pin = clean_facebook_content(&text_clean);
@@ -308,7 +374,7 @@ fn extract_posts_from_html(html: &str, _errors: &mut Vec<String>) -> Vec<ParsedP
                         // or just a date string repeating
                         if cleaned_pin.is_empty()
                             || cleaned_pin == date_text
-                            || ws_re.replace_all(&cleaned_pin, " ").trim().is_empty()
+                            || WS_RE.replace_all(&cleaned_pin, " ").trim().is_empty()
                         {
                             continue; // Don't concatenate this block
                         }
@@ -397,31 +463,31 @@ fn extract_posts_from_html(html: &str, _errors: &mut Vec<String>) -> Vec<ParsedP
             let mut post_text = combined_text;
 
             // Try group name first
-            if let Some(caps) = posted_in_re.captures(&post_text) {
+            if let Some(caps) = POSTED_IN_RE.captures(&post_text) {
                 display_name = Some(caps[1].to_string());
                 group_name = Some(caps["group"].trim().to_string());
-                post_text = posted_in_re.replace(&post_text, "").trim().to_string();
+                post_text = POSTED_IN_RE.replace(&post_text, "").trim().to_string();
             }
 
             // Then action prefix
-            if let Some(caps) = action_prefix_re.captures(&post_text) {
+            if let Some(caps) = ACTION_PREFIX_RE.captures(&post_text) {
                 if display_name.is_none() {
                     display_name = Some(caps[1].to_string());
                 }
                 action_text = Some(caps["action"].to_string());
-                post_text = action_prefix_re.replace(&post_text, "").trim().to_string();
+                post_text = ACTION_PREFIX_RE.replace(&post_text, "").trim().to_string();
             }
 
             // 5. Clean up post text
             post_text = clean_facebook_content(&post_text);
 
             // 6. Skip date-only posts (just a date string after cleaning)
-            if !post_text.is_empty() && date_re.is_match(&post_text) {
+            if !post_text.is_empty() && DATE_RE.is_match(&post_text) {
                 continue;
             }
 
             // 7. Skip posts where text is only a location name (city, state patterns)
-            if !post_text.is_empty() && location_only_re.is_match(&post_text) && all_media_urls.is_empty() {
+            if !post_text.is_empty() && LOCATION_ONLY_RE.is_match(&post_text) && all_media_urls.is_empty() {
                 // Check if this looks like a real location (not content)
                 let word_count = post_text.split_whitespace().count();
                 if word_count <= 5 {
@@ -456,10 +522,7 @@ fn extract_posts_from_html(html: &str, _errors: &mut Vec<String>) -> Vec<ParsedP
 fn extract_media_posts_from_html(html: &str, album_name: Option<&str>) -> Vec<ParsedPost> {
     let document = scraper::Html::parse_document(html);
     let mut posts = Vec::new();
-
-    let date_re = Regex::new(
-        r"(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s+(\d{1,2}),\s+(\d{4})\s+(\d{1,2}):(\d{2}):(\d{2})\s+(am|pm)"
-    ).unwrap();
+    // DATE_RE is pre-compiled at module level
     // Look for image blocks — these could be in various containers
     // Common patterns: div._a6y, div._2ph_, div.uiBoxWhite, li.uiListItem, etc.
     let container_selectors = [
@@ -477,7 +540,7 @@ fn extract_media_posts_from_html(html: &str, album_name: Option<&str>) -> Vec<Pa
 
                 // Extract timestamp from container text
                 let container_text = container.text().collect::<Vec<_>>().join(" ");
-                let ts = parse_fb_date(&container_text, &date_re).unwrap_or_else(chrono::Utc::now);
+                let ts = parse_fb_date(&container_text).unwrap_or_else(chrono::Utc::now);
 
                 // Extract media URLs
                 let mut media_urls = Vec::new();
@@ -541,7 +604,7 @@ fn extract_media_posts_from_html(html: &str, album_name: Option<&str>) -> Vec<Pa
         if !media_urls.is_empty() {
             // Try to find any timestamp in the page
             let page_text = document.root_element().text().collect::<Vec<_>>().join(" ");
-            let ts = parse_fb_date(&page_text, &date_re).unwrap_or_else(chrono::Utc::now);
+            let ts = parse_fb_date(&page_text).unwrap_or_else(chrono::Utc::now);
             let content_text = album_name
                 .map(|a| format!("{} - {} media", a, media_urls.len()))
                 .unwrap_or_else(|| format!("{} media item(s)", media_urls.len()));
@@ -935,12 +998,13 @@ pub fn parse_facebook_archive_sync(
         "your_activity_history", "your_activity_time_spent",
     ];
 
-    let max_file_size: u64 = 50 * 1024 * 1024;
+    let max_file_size: u64 = 10 * 1024 * 1024;
     let total_entries = archive.len() as u64;
     let mut html_files: Vec<(usize, String)> = Vec::new();
     let mut json_files: Vec<usize> = Vec::new();
     let mut media_count = 0u64;
     let mut scan_progress = 0u64;
+    let mut zip_index: std::collections::HashMap<String, usize> = std::collections::HashMap::new();
 
     for i in 0..archive.len() {
         scan_progress += 1;
@@ -952,6 +1016,8 @@ pub fn parse_facebook_archive_sync(
             let entry = match archive.by_index(i) { Ok(e) => e, Err(_) => continue };
             (entry.name().to_string(), entry.size())
         };
+
+        zip_index.insert(name.clone(), i);
 
         for (category, patterns) in tracker_categories {
             if patterns.iter().any(|p| name.contains(p)) {
@@ -1006,8 +1072,13 @@ pub fn parse_facebook_archive_sync(
         }
     }
 
+    let mut html_file_idx = 0usize;
     for (i, path) in &html_files {
         if parsed_posts.len() >= max_posts { break; }
+        html_file_idx += 1;
+        if html_file_idx % 5 == 0 {
+            send(serde_json::json!({"type":"phase","phase":"parsing_posts","total":html_files.len() + json_files.len(),"progress":html_file_idx + json_files.len()}));
+        }
 
         let mut entry = match archive.by_index(*i) { Ok(e) => e, Err(_) => continue };
         let mut buf = Vec::new();
@@ -1100,13 +1171,13 @@ pub fn parse_facebook_archive_sync(
         };
 
         let mut media_idx = 0u64;
-        for i in 0..archive2.len() {
-            let name = {
-                let entry = match archive2.by_index(i) { Ok(e) => e, Err(_) => continue };
-                entry.name().to_string()
+        for media_path in &referenced_media {
+            let idx = match zip_index.get(media_path) {
+                Some(&i) => i,
+                None => continue,
             };
-            if !referenced_media.contains(&name) { continue; }
 
+            let name = media_path.clone();
             let relative = name.strip_prefix("your_facebook_activity/posts/media/").unwrap_or(&name);
             if relative.is_empty() || name.ends_with('/') { continue; }
 
@@ -1114,7 +1185,7 @@ pub fn parse_facebook_archive_sync(
             let dest_path = format!("{}/{}", base_uploads, relative);
             let _ = std::fs::create_dir_all(&dest_dir);
 
-            if let Ok(mut src) = archive2.by_index(i)
+            if let Ok(mut src) = archive2.by_index(idx)
                 && let Ok(mut file) = std::fs::File::create(&dest_path)
                 && std::io::copy(&mut src, &mut file).is_ok() {
                 media_idx += 1;
