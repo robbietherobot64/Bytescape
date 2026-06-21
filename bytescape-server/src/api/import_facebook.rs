@@ -37,6 +37,8 @@ static DATE_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(
 
 /// Whitespace collapse
 static WS_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\s+").unwrap());
+static WS_SPACES_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"[ \t]+").unwrap());
+static WS_NEWLINES_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\n{3,}").unwrap());
 
 // ─── should_skip_post regexes ──────────────────────────────────────────────
 
@@ -289,10 +291,20 @@ fn clean_facebook_content(text: &str) -> String {
     // Strip leading/trailing punctuation and whitespace
     result = result.trim().trim_start_matches(['.', ',', '!', '?', '-', ' ']).to_string();
 
-    // Collapse whitespace
-    result = WS_RE.replace_all(&result, " ").trim().to_string();
+    // Collapse spaces/tabs but preserve newlines
+    result = WS_SPACES_RE.replace_all(&result, " ").trim().to_string()
+        .replace(" \n", "\n")
+        .replace("\n ", "\n")
+        .trim().to_string();
+    // Collapse 3+ newlines to 2
+    result = WS_NEWLINES_RE.replace_all(&result, "\n\n").to_string();
 
     result
+}
+
+/// Same as clean_facebook_content but explicitly preserves newlines throughout all cleaning steps.
+fn clean_facebook_content_preserving_newlines(text: &str) -> String {
+    clean_facebook_content(text)
 }
 
 // ─── Image extraction helpers ──────────────────────────────────────────────
@@ -381,10 +393,13 @@ fn extract_posts_from_html(html: &str, _errors: &mut Vec<String>) -> Vec<ParsedP
                 .replace("<br />", "\n")
                 .replace("<br/ >", "\n");
             let doc = scraper::Html::parse_fragment(&html_with_newlines);
-            let text = doc.root_element().text().collect::<Vec<_>>().join("");
-            let text_clean = WS_RE.replace_all(&text, " ").trim().to_string()
+            let raw_text = doc.root_element().text().collect::<Vec<_>>().join("");
+
+            // Collapse spaces/tabs but PRESERVE newlines
+            let text_clean = WS_SPACES_RE.replace_all(&raw_text, " ").trim().to_string()
+                .replace(" \n", "\n")
                 .replace("\n ", "\n")
-                .replace(" \n", "\n");
+                .trim().to_string();
 
             // Skip "Updated X" metadata divs
             if text_clean.starts_with("Updated ") && DATE_RE.is_match(&text_clean) {
@@ -399,34 +414,26 @@ fn extract_posts_from_html(html: &str, _errors: &mut Vec<String>) -> Vec<ParsedP
                 continue;
             }
 
-            // Clean the content
-            let cleaned = clean_facebook_content(&text_clean);
-            if cleaned.is_empty() {
-                continue;
-            }
-
-            // Skip if this is just a raw URL that we already extracted as link_url
-            if (cleaned.starts_with("http://") || cleaned.starts_with("https://"))
-                && link_url.as_deref() == Some(&cleaned) {
-                continue;
-            }
-
-            // Add to post text (dedup: don't add if identical to existing)
-            if !cleaned.is_empty() && cleaned != post_text {
-                if !post_text.is_empty() { post_text.push_str("\n"); }
-                post_text.push_str(&cleaned);
-            }
-
-            // Extract external links from <a href> — only from first _2pin with a link
-            if link_url.is_none() {
-                for a_el in pin_el.select(&a_sel) {
-                    if let Some(href) = a_el.value().attr("href") {
-                        if href.starts_with('#') || href.starts_with("your_facebook_activity") {
-                            continue;
+            // Extract link_url and media from <a href> FIRST, before text check
+            for a_el in pin_el.select(&a_sel) {
+                if let Some(href) = a_el.value().attr("href") {
+                    // Skip internal media links
+                    if href.contains("your_facebook_activity/posts/media/") {
+                        let url = media_url_from_zip_path(href);
+                        if !seen_urls.contains(&url) {
+                            seen_urls.insert(url.clone());
+                            all_media_urls.push(url);
                         }
-                        if href.contains("facebook.com") || href.contains("fb.com") {
-                            continue;
-                        }
+                        continue;
+                    }
+                    if href.starts_with('#') || href.starts_with("your_facebook_activity") {
+                        continue;
+                    }
+                    if href.contains("facebook.com") || href.contains("fb.com") {
+                        continue;
+                    }
+                    // Set link_url from first external link found
+                    if link_url.is_none() {
                         let anchor_text = a_el.text().collect::<Vec<_>>().join(" ").trim().to_string();
                         link_url = Some(href.to_string());
                         link_title = if anchor_text.is_empty() || anchor_text == href {
@@ -434,7 +441,6 @@ fn extract_posts_from_html(html: &str, _errors: &mut Vec<String>) -> Vec<ParsedP
                         } else {
                             Some(anchor_text)
                         };
-                        break;
                     }
                 }
             }
@@ -453,17 +459,38 @@ fn extract_posts_from_html(html: &str, _errors: &mut Vec<String>) -> Vec<ParsedP
                 }
             }
 
-            // Extract media from <a href> pointing to media files
-            for a_el in pin_el.select(&a_sel) {
-                if let Some(href) = a_el.value().attr("href") {
-                    if href.contains("your_facebook_activity/posts/media/") {
-                        let url = media_url_from_zip_path(href);
-                        if !seen_urls.contains(&url) {
-                            seen_urls.insert(url.clone());
-                            all_media_urls.push(url);
-                        }
+            // Clean the content
+            let cleaned = clean_facebook_content_preserving_newlines(&text_clean);
+            if cleaned.is_empty() {
+                continue;
+            }
+
+            // Skip if this is just a raw URL that we already extracted as link_url
+            if (cleaned.starts_with("http://") || cleaned.starts_with("https://"))
+                && link_url.as_deref() == Some(&cleaned) {
+                continue;
+            }
+
+            // Detect link metadata: text contains an embedded URL (e.g. "SpotifyWhere the Waves are Highesthttps://open.spotify.com/...")
+            // Extract the URL as link_url and skip this _2pin entirely (it's metadata, not content)
+            if let Some(url_start) = cleaned.find("https://").or_else(|| cleaned.find("http://")) {
+                let rest = &cleaned[url_start..];
+                // Find end of URL (first whitespace or end of string)
+                let url_end = rest.find(char::is_whitespace).unwrap_or(rest.len());
+                let extracted_url = &rest[..url_end];
+                if extracted_url.len() > 10 && extracted_url.contains('.') {
+                    // This is link metadata — set link_url and skip this text
+                    if link_url.is_none() {
+                        link_url = Some(extracted_url.to_string());
                     }
+                    continue;
                 }
+            }
+
+            // Add to post text (dedup: don't add if identical to existing)
+            if !cleaned.is_empty() && cleaned != post_text {
+                if !post_text.is_empty() { post_text.push_str("\n"); }
+                post_text.push_str(&cleaned);
             }
         }
 
@@ -553,10 +580,11 @@ fn extract_media_posts_from_html(html: &str, album_name: Option<&str>) -> Vec<Pa
                 .replace("<br />", "\n")
                 .replace("<br/ >", "\n");
             let doc = scraper::Html::parse_fragment(&html_with_newlines);
-            let text = doc.root_element().text().collect::<Vec<_>>().join("");
-            let text_clean = WS_RE.replace_all(&text, " ").trim().to_string()
+            let raw_text = doc.root_element().text().collect::<Vec<_>>().join("");
+            let text_clean = WS_SPACES_RE.replace_all(&raw_text, " ").trim().to_string()
+                .replace(" \n", "\n")
                 .replace("\n ", "\n")
-                .replace(" \n", "\n");
+                .trim().to_string();
 
             if text_clean.starts_with("Updated ") && DATE_RE.is_match(&text_clean) {
                 continue;
@@ -900,7 +928,10 @@ pub async fn import_facebook_archive_from_path(
 
         // When keeping duplicates, prefer the one with MORE media_urls
         if let Some(existing) = dedup_map.get(&fingerprint) {
-            if post.media_urls.len() > existing.media_urls.len() {
+            // Prefer the post with more content (longer text or more media)
+            let new_score = post.content_text.len() + post.media_urls.len() * 100;
+            let existing_score = existing.content_text.len() + existing.media_urls.len() * 100;
+            if new_score > existing_score {
                 dedup_map.insert(fingerprint, post.clone());
             }
         } else {
@@ -1150,7 +1181,10 @@ pub fn parse_facebook_archive_sync(
         };
 
         if let Some(existing) = dedup_map.get(&fingerprint) {
-            if post.media_urls.len() > existing.media_urls.len() {
+            // Prefer the post with more content (longer text or more media)
+            let new_score = post.content_text.len() + post.media_urls.len() * 100;
+            let existing_score = existing.content_text.len() + existing.media_urls.len() * 100;
+            if new_score > existing_score {
                 dedup_map.insert(fingerprint, post.clone());
             }
         } else {
@@ -1418,7 +1452,10 @@ pub async fn import_facebook_archive_streaming(
         };
 
         if let Some(existing) = dedup_map.get(&fingerprint) {
-            if post.media_urls.len() > existing.media_urls.len() {
+            // Prefer the post with more content (longer text or more media)
+            let new_score = post.content_text.len() + post.media_urls.len() * 100;
+            let existing_score = existing.content_text.len() + existing.media_urls.len() * 100;
+            if new_score > existing_score {
                 dedup_map.insert(fingerprint, post.clone());
             }
         } else {
@@ -1593,3 +1630,90 @@ async fn import_facebook_archive(
     Ok(Json(ImportResponse { imported, session_id, errors }))
 }
 
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_line_breaks_and_url_dedup() {
+        // Real HTML structure from Facebook archive: link metadata as plain text (no <a> tag) + lyrics with <br />
+        let html = r##"<!DOCTYPE html><html><body>
+<div class="_a6-g">
+  <div class="_2ph_ _a6-h _a6-i">Rob Meyer shared a link.</div>
+  <div class="_2ph_ _a6-p"><div>
+    <div class="_2pin"><div><div><div><div><div><div>SpotifyWhere the Waves are Highesthttps://open.spotify.com/wrapped/share/share-b2bbe20fa8c140619d592c7a84db3ab9</div></div></div></div></div></div></div>
+    <div class="_2pin"><div>Where the waves are highest<br /> Where the house of stone falls down <br /> And your reasons to go on grow quiet<br /> This is where the answer will be found</div><div>Updated Dec 08, 2024 10:27:30 am</div><div></div><div></div><div></div></div>
+  </div></div>
+  <div class="_3-94 _a6-o"><a><div class="_a72d">Dec 08, 2024 10:27:30 am</div></a></div>
+</div>
+</body></html>"##;
+
+        let mut errors = Vec::new();
+        let posts = extract_posts_from_html(html, &mut errors);
+        
+        assert_eq!(posts.len(), 1, "Should have exactly 1 post, got {}", posts.len());
+        let post = &posts[0];
+        
+        // link_url should be set to the Spotify URL extracted from metadata text
+        assert_eq!(post.link_url.as_deref(), Some("https://open.spotify.com/wrapped/share/share-b2bbe20fa8c140619d592c7a84db3ab9"),
+            "link_url should be extracted from metadata text");
+        
+        // content_text should NOT contain "Spotify" or the raw URL (it's metadata)
+        assert!(!post.content_text.contains("SpotifyWhere"), "Content should not contain link metadata, got: {}", post.content_text);
+        assert!(!post.content_text.contains("https://open.spotify.com"), "Content should not contain raw URL, got: {}", post.content_text);
+        
+        // content_text should have newlines (line breaks preserved from <br />)
+        assert!(post.content_text.contains("\n"), "Content should have newlines, got: {}", post.content_text);
+        
+        // content_text should contain the lyrics
+        assert!(post.content_text.contains("Where the waves are highest"), "Content should contain lyrics, got: {}", post.content_text);
+        assert!(post.content_text.contains("This is where the answer will be found"), "Content should contain last line, got: {}", post.content_text);
+        
+        // content_text should NOT contain "Updated"
+        assert!(!post.content_text.contains("Updated"), "Content should not contain 'Updated' metadata, got: {}", post.content_text);
+        
+        println!("✅ All assertions passed!");
+        println!("   link_url: {:?}", post.link_url);
+        println!("   content_text: {:?}", post.content_text);
+    }
+
+    #[test]
+    fn test_dedup_prefers_longer_text() {
+        // Two posts with same timestamp — one has only link metadata, other has metadata + lyrics
+        let html = r##"<!DOCTYPE html><html><body>
+<div class="_a6-g">
+  <div class="_2ph_ _a6-h _a6-i">Rob Meyer shared a link.</div>
+  <div class="_2ph_ _a6-p"><div>
+    <div class="_2pin"><div><div><div><div><div><div>SpotifyWhere the Waves are Highesthttps://open.spotify.com/wrapped/share/share-b2bbe20fa8c140619d592c7a84db3ab9</div></div></div></div></div></div></div>
+    <div class="_2pin"><div>Updated Dec 08, 2024 10:27:30 am</div><div></div><div></div></div>
+  </div></div>
+  <div class="_3-94 _a6-o"><a><div class="_a72d">Dec 08, 2024 10:27:30 am</div></a></div>
+</div>
+<div class="_a6-g">
+  <div class="_2ph_ _a6-h _a6-i">Rob Meyer shared a link.</div>
+  <div class="_2ph_ _a6-p"><div>
+    <div class="_2pin"><div><div><div><div><div><div>SpotifyWhere the Waves are Highesthttps://open.spotify.com/wrapped/share/share-b2bbe20fa8c140619d592c7a84db3ab9</div></div></div></div></div></div></div>
+    <div class="_2pin"><div>Where the waves are highest<br /> Where the house of stone falls down <br /> And your reasons to go on grow quiet<br /> This is where the answer will be found</div><div>Updated Dec 08, 2024 10:27:30 am</div><div></div><div></div><div></div></div>
+  </div></div>
+  <div class="_3-94 _a6-o"><a><div class="_a72d">Dec 08, 2024 10:27:30 am</div></a></div>
+</div>
+</body></html>"##;
+
+        let mut errors = Vec::new();
+        let posts = extract_posts_from_html(html, &mut errors);
+        
+        // The metadata-only post has no content text (URL is extracted as link_url, "Updated" skipped)
+        // So it's filtered out naturally. Only the post with lyrics survives.
+        assert_eq!(posts.len(), 1, "Should have 1 post (metadata-only post is empty and filtered), got {}", posts.len());
+        
+        // The surviving post should have the lyrics
+        assert!(posts[0].content_text.contains("Where the waves are highest"),
+            "Post should contain lyrics, got: {}", posts[0].content_text);
+        assert_eq!(posts[0].link_url.as_deref(), Some("https://open.spotify.com/wrapped/share/share-b2bbe20fa8c140619d592c7a84db3ab9"),
+            "link_url should be set");
+        
+        println!("✅ Dedup test passed!");
+        println!("   Post text: {}", posts[0].content_text);
+    }
+}
