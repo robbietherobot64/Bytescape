@@ -126,7 +126,7 @@ static CLEAN_ALBUM_TITLE_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(
 // ─── extract_posts_from_html regexes ────────────────────────────────────────
 
 static ACTION_PREFIX_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(
-    r"^(?P<name>[A-Z][a-z]+ [A-Z][a-z]+)\s+(?P<action>updated (?:his|her|their) status|shared [a-z]+|added \d* new photos?|is with|was with|is at|was at|is feeling|was feeling|added a new photo|added a new video|created an event|checked in|commented on|replied to|reacted to|shared a memory|posted a link to|is following|was tagged in|updated (?:his|her|their) cover photo|updated (?:his|her|their) profile (?:picture|video)|added \d+ new photos?|is celebrating)\b[^.]*\.\s*"
+    r"^(?P<name>[A-Z][a-z]+ [A-Z][a-z]+)\s+(?P<action>updated (?:his|her|their) status|shared (?:a |an )?[a-z]+(?: [a-z]+)*|added \d* new photos?|is with|was with|is at|was at|is feeling|was feeling|added a new photo|added a new video|created an event|checked in|commented on|replied to|reacted to|shared a memory|posted a link to(?: the group: [^.]+)?|is following|was tagged in|updated (?:his|her|their) cover photo|updated (?:his|her|their) profile (?:picture|video)|added \d+ new photos?|is celebrating|wrote on [^.]+|shared an event|shared a product)\b[^.]*\.\s*"
 ).unwrap());
 
 static POSTED_IN_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(
