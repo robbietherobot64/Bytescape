@@ -555,6 +555,7 @@ fn parse_archive_owner_handle(temp_path: &str, source: &str, original_filename: 
                     let entry = match archive.by_index(i) { Ok(e) => e, Err(_) => continue };
                     entry.name().to_string()
                 };
+                // JSON format
                 if name.ends_with("personal_information.json") && name.contains("threads") {
                     let mut buf = Vec::new();
                     if let Ok(mut entry) = archive.by_index(i) {
@@ -570,11 +571,27 @@ fn parse_archive_owner_handle(temp_path: &str, source: &str, original_filename: 
                                 .and_then(|u| u.get("value"))
                                 .and_then(|v| v.as_str())
                                 .map(|s| s.to_string());
-                            let name = p.get("title")
+                            let display_name = p.get("string_map_data")
+                                .and_then(|m| m.get("Name"))
+                                .and_then(|u| u.get("value"))
                                 .and_then(|v| v.as_str())
                                 .map(|s| s.to_string());
-                            return Some(OwnerIdentity { handle, display_name: name, profile_url: None });
+                            return Some(OwnerIdentity { handle, display_name, profile_url: None });
                         }
+                    }
+                }
+                // HTML format
+                if name.ends_with("personal_information.html") && name.contains("threads") {
+                    let mut buf = Vec::new();
+                    if let Ok(mut entry) = archive.by_index(i) {
+                        entry.read_to_end(&mut buf).ok();
+                    }
+                    let html = String::from_utf8_lossy(&buf);
+                    // Extract Username: "Username<div><div>handle</div></div>"
+                    let handle = extract_html_field(&html, "Username");
+                    let display_name = extract_html_field(&html, "Name");
+                    if handle.is_some() || display_name.is_some() {
+                        return Some(OwnerIdentity { handle, display_name, profile_url: None });
                     }
                 }
             }
@@ -600,6 +617,7 @@ fn parse_archive_owner_handle(temp_path: &str, source: &str, original_filename: 
                     let entry = match archive.by_index(i) { Ok(e) => e, Err(_) => continue };
                     entry.name().to_string()
                 };
+                // JSON format
                 if name.ends_with("profile_information.json") && name.contains("personal_information") {
                     let mut buf = Vec::new();
                     if let Ok(mut entry) = archive.by_index(i) {
@@ -619,6 +637,18 @@ fn parse_archive_owner_handle(temp_path: &str, source: &str, original_filename: 
                         }
                     }
                 }
+                // HTML format — extract name from profile page
+                if name.ends_with("profile_information.html") && name.contains("personal_information") {
+                    let mut buf = Vec::new();
+                    if let Ok(mut entry) = archive.by_index(i) {
+                        entry.read_to_end(&mut buf).ok();
+                    }
+                    let html = String::from_utf8_lossy(&buf);
+                    let display_name = extract_html_field(&html, "Full Name");
+                    if display_name.is_some() {
+                        return Some(OwnerIdentity { handle: None, display_name, profile_url: None });
+                    }
+                }
             }
             None
         }
@@ -631,6 +661,21 @@ struct OwnerIdentity {
     handle: Option<String>,
     display_name: Option<String>,
     profile_url: Option<String>,
+}
+
+/// Extract a field value from HTML like: "Username<div><div>xxlovingislivingxx</div></div>"
+fn extract_html_field(html: &str, field_name: &str) -> Option<String> {
+    let search = format!("{}<div><div>", field_name);
+    if let Some(idx) = html.find(&search) {
+        let rest = &html[idx + search.len()..];
+        if let Some(end) = rest.find("</div>") {
+            let value = rest[..end].trim().to_string();
+            if !value.is_empty() {
+                return Some(value);
+            }
+        }
+    }
+    None
 }
 
 fn parse_contacts_from_archive(temp_path: &str, source: &str) -> Vec<ContactEntry> {
