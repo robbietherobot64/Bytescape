@@ -43,7 +43,7 @@ impl SocialGraphMatchRow {
 
     pub async fn find_by_session_user(
         pool: &PgPool,
-        session_id: Uuid,
+        _session_id: Uuid,
         user_id: Uuid,
     ) -> Result<Vec<MatchWithUser>, sqlx::Error> {
         sqlx::query_as(
@@ -52,12 +52,10 @@ impl SocialGraphMatchRow {
                    m.created_at, m.notified,
                    u.id as matched_user_id, u.display_name, u.username, u.avatar_url
             FROM social_graph_matches m
-            JOIN users u ON u.id = CASE WHEN m.user_a_id = $2 THEN m.user_b_id ELSE m.user_a_id END
-            JOIN imported_contacts ic ON ic.user_id = $2 AND ic.import_session_id = $1
-            WHERE (m.user_a_id = $2 OR m.user_b_id = $2)
+            JOIN users u ON u.id = CASE WHEN m.user_a_id = $1 THEN m.user_b_id ELSE m.user_a_id END
+            WHERE (m.user_a_id = $1 OR m.user_b_id = $1)
             "#,
         )
-        .bind(session_id)
         .bind(user_id)
         .fetch_all(pool)
         .await

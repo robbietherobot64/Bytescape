@@ -115,56 +115,55 @@ export default function ImportResults({ sessionId, importedCount, source, onCont
   }
 
   return (
-    <div className="fullscreen" style={{ overflowY: 'auto', padding: '20px 16px' }}>
-      <div style={{ maxWidth: 600, margin: '0 auto' }}>
-        {/* ── Hero Stats ── */}
-        <div style={{
-          textAlign: 'center',
-          marginBottom: 24,
-          opacity: animIn ? 1 : 0,
-          transform: animIn ? 'translateY(0)' : 'translateY(20px)',
-          transition: 'opacity 0.5s ease, transform 0.5s ease',
-        }}>
-          {socialGraph && socialGraph.matches.length > 0 && (
-            <div style={{ fontSize: 48, marginBottom: 8, display: 'inline-block', animation: animIn ? 'scaleIn 0.4s ease-out' : 'none' }}>{platformIcon}</div>
-          )}
-          <div className="terminal-title" style={{ marginBottom: 4 }}>
-            Your {platformLabel} archive is here!
-          </div>
-          <p style={{ color: 'var(--text-muted)', fontSize: 13, margin: 0 }}>
-            We found {importedCount} posts from your {platformLabel} history.
-          </p>
-        </div>
+    <div style={{ overflowY: 'auto', padding: '16px 12px', width: '100%', maxWidth: 600, margin: '0 auto', minHeight: '100vh' }}>
+         {/* ── Hero Stats ── */}
+         <div style={{
+           textAlign: 'center',
+           marginBottom: 20,
+           opacity: animIn ? 1 : 0,
+           transform: animIn ? 'translateY(0)' : 'translateY(20px)',
+           transition: 'opacity 0.5s ease, transform 0.5s ease',
+         }}>
+           {socialGraph && socialGraph.matches.length > 0 && (
+             <div style={{ fontSize: 36, marginBottom: 4, display: 'inline-block', animation: animIn ? 'scaleIn 0.4s ease-out' : 'none' }}>{platformIcon}</div>
+           )}
+           <div style={{ fontFamily: 'var(--font-retro)', fontSize: 18, color: 'var(--text-primary)', marginBottom: 4 }}>
+             Your {platformLabel} archive is here!
+           </div>
+           <p style={{ color: 'var(--text-muted)', fontSize: 12, margin: 0 }}>
+             We found {importedCount} posts from your {platformLabel} history.
+           </p>
+         </div>
 
-        {/* ── Stat Cards ── */}
-        <div style={{
-          display: 'flex',
-          gap: 12,
-          marginBottom: 24,
-          flexWrap: 'wrap',
-          opacity: animIn ? 1 : 0,
-          transform: animIn ? 'translateY(0)' : 'translateY(15px)',
-          transition: 'opacity 0.6s ease 0.15s, transform 0.6s ease 0.15s',
-        }}>
-          <div style={{ ...cardStyle, flex: 1, minWidth: 140, textAlign: 'center' }}>
-            <div style={{ fontSize: 28, fontWeight: 700, color: 'var(--accent)', fontFamily: 'var(--font-mono)' }}>
-              {importedCount}
-            </div>
-            <div style={{ color: 'var(--text-muted)', fontSize: 12, marginTop: 4 }}>Posts imported</div>
-          </div>
-          <div style={{ ...cardStyle, flex: 1, minWidth: 140, textAlign: 'center' }}>
-            <div style={{ fontSize: 28, fontWeight: 700, color: 'var(--accent)', fontFamily: 'var(--font-mono)' }}>
-              {socialGraph?.stats.total_contacts ?? 0}
-            </div>
-            <div style={{ color: 'var(--text-muted)', fontSize: 12, marginTop: 4 }}>Connections mapped</div>
-          </div>
-          <div style={{ ...cardStyle, flex: 1, minWidth: 140, textAlign: 'center' }}>
-            <div style={{ fontSize: 28, fontWeight: 700, color: 'var(--accent)', fontFamily: 'var(--font-mono)' }}>
-              {socialGraph?.stats.matched_count ?? 0}
-            </div>
-            <div style={{ color: 'var(--text-muted)', fontSize: 12, marginTop: 4 }}>Friends matched</div>
-          </div>
-        </div>
+         {/* ── Stat Cards ── */}
+         <div style={{
+           display: 'flex',
+           gap: 8,
+           marginBottom: 20,
+           flexWrap: 'wrap',
+           opacity: animIn ? 1 : 0,
+           transform: animIn ? 'translateY(0)' : 'translateY(15px)',
+           transition: 'opacity 0.6s ease 0.15s, transform 0.6s ease 0.15s',
+         }}>
+           <div style={{ ...cardStyle, flex: 1, minWidth: 120, textAlign: 'center', padding: 16 }}>
+             <div style={{ fontSize: 22, fontWeight: 700, color: 'var(--accent)', fontFamily: 'var(--font-mono)' }}>
+               {importedCount}
+             </div>
+             <div style={{ color: 'var(--text-muted)', fontSize: 11, marginTop: 4 }}>Posts imported</div>
+           </div>
+           <div style={{ ...cardStyle, flex: 1, minWidth: 120, textAlign: 'center', padding: 16 }}>
+             <div style={{ fontSize: 22, fontWeight: 700, color: 'var(--accent)', fontFamily: 'var(--font-mono)' }}>
+               {socialGraph?.stats.total_contacts ?? 0}
+             </div>
+             <div style={{ color: 'var(--text-muted)', fontSize: 11, marginTop: 4 }}>Connections mapped</div>
+           </div>
+           <div style={{ ...cardStyle, flex: 1, minWidth: 120, textAlign: 'center', padding: 16 }}>
+             <div style={{ fontSize: 22, fontWeight: 700, color: 'var(--accent)', fontFamily: 'var(--font-mono)' }}>
+               {socialGraph?.stats.matched_count ?? 0}
+             </div>
+             <div style={{ color: 'var(--text-muted)', fontSize: 11, marginTop: 4 }}>Bytescape friends matched</div>
+           </div>
+         </div>
 
         {error && (
           <div style={{ ...cardStyle, marginBottom: 16, borderColor: 'var(--danger)' }}>
@@ -317,42 +316,17 @@ export default function ImportResults({ sessionId, importedCount, source, onCont
           <div style={{ ...cardStyle, marginBottom: 16, textAlign: 'center', padding: '32px 20px' }}>
             <div style={{ fontSize: 36, marginBottom: 12 }}>🔍</div>
             <div style={headingStyle}>
-              No friends matched yet
+              No Bytescape friends matched yet
             </div>
             <p style={{ color: 'var(--text-muted)', fontSize: 13, margin: 0, lineHeight: 1.5 }}>
               When someone you know imports their archive, we'll connect you!
             </p>
-            {socialGraph.unmatched_with_handles.length > 0 && (
-              <div style={{ marginTop: 20 }}>
-                <p style={{ color: 'var(--text-muted)', fontSize: 12, marginBottom: 10, fontWeight: 600 }}>
-                  People you might know on {platformLabel}
-                </p>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                  {socialGraph.unmatched_with_handles.slice(0, 10).map((u, i) => (
-                    <div key={i} style={{
-                      display: 'flex',
-                      justifyContent: 'space-between',
-                      alignItems: 'center',
-                      padding: '6px 10px',
-                      border: '1px solid var(--border-color)',
-                      borderRadius: 4,
-                      background: 'rgba(0,0,0,0.15)',
-                    }}>
-                      <span style={{ color: 'var(--text-primary)', fontSize: 12 }}>{u.contact_name}</span>
-                      {u.contact_handle && (
-                        <span style={{ color: 'var(--text-muted)', fontSize: 11 }}>@{u.contact_handle}</span>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
           </div>
         )}
 
         {/* ── Next Step CTA ── */}
         <div style={{ ...cardStyle, textAlign: 'center', marginBottom: 16 }}>
-          <p style={{ color: 'var(--text-muted)', fontSize: 13, marginBottom: 16 }}>
+          <p style={{ color: 'var(--text-muted)', fontSize: 12, marginBottom: 14 }}>
             Almost done! Pick a few interests to fill your feed even more.
           </p>
           <button
@@ -365,14 +339,15 @@ export default function ImportResults({ sessionId, importedCount, source, onCont
               fontWeight: 600,
               width: '100%',
               marginBottom: 8,
-              padding: '12px 24px',
+              padding: '10px 20px',
+              fontSize: 13,
             }}
           >
             Continue to interests →
           </button>
           <button
             className="btn-link"
-            style={{ color: 'var(--text-muted)', fontSize: 12 }}
+            style={{ color: 'var(--text-muted)', fontSize: 11 }}
             onClick={() => {
               const u = JSON.parse(atob((localStorage.getItem('bytescape_token') || '').split('.')[1]));
               window.location.href = `/app/profile/${u.username}`;
@@ -381,7 +356,6 @@ export default function ImportResults({ sessionId, importedCount, source, onCont
             Skip to my feed
           </button>
         </div>
-      </div>
     </div>
   );
 }
