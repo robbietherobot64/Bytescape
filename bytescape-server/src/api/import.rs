@@ -167,6 +167,7 @@ async fn unified_import_stream(
         .map_err(|e| AppError::Internal(format!("Failed to create temp file: {}", e)))?;
 
     let mut found_field = false;
+    let mut original_filename = String::new();
     while let Some(mut field) = multipart
         .next_field()
         .await
@@ -174,6 +175,9 @@ async fn unified_import_stream(
     {
         if field.name() == Some("file") {
             found_field = true;
+            if let Some(name) = field.file_name() {
+                original_filename = name.to_string();
+            }
             while let Some(chunk) = field
                 .chunk()
                 .await
@@ -263,6 +267,7 @@ async fn unified_import_stream(
     let runtime_handle = tokio::runtime::Handle::current();
 
     let temp_path_clone = temp_path.clone();
+    let original_filename_clone = original_filename.clone();
     let state_clone = state.clone();
     let tx_clone = tx.clone();
     let source_clone = source.clone();
@@ -294,7 +299,7 @@ async fn unified_import_stream(
         eprintln!("[import] Parsed {} contacts from archive (source={})", contacts.len(), source_clone);
 
         // Extract the archive owner's own identity (handle, name) for matching
-        let owner_identity = parse_archive_owner_handle(&temp_path_clone, &source_clone);
+        let owner_identity = parse_archive_owner_handle(&temp_path_clone, &source_clone, &original_filename_clone);
         eprintln!("[import] Owner identity from archive: {:?}", owner_identity);
 
         // DB inserts + matching — use the captured runtime handle
@@ -539,7 +544,7 @@ struct NameMatchCandidate {
 /// Threads: threads/personal_information.json → string_map_data.Username
 /// Instagram: ZIP filename pattern "instagram-{handle}-..." 
 /// Facebook: personal_information/profile_information/profile_information.json → profile_v2
-fn parse_archive_owner_handle(temp_path: &str, source: &str) -> Option<OwnerIdentity> {
+fn parse_archive_owner_handle(temp_path: &str, source: &str, original_filename: &str) -> Option<OwnerIdentity> {
     let file = std::fs::File::open(temp_path).ok()?;
     let mut archive = zip::ZipArchive::new(file).ok()?;
 
@@ -576,15 +581,12 @@ fn parse_archive_owner_handle(temp_path: &str, source: &str) -> Option<OwnerIden
             None
         }
         "instagram" => {
-            // Extract handle from ZIP filename: instagram-{handle}-{date}-{id}.zip
-            let filename = std::path::Path::new(temp_path).file_name()
-                .and_then(|n| n.to_str())
-                .unwrap_or("");
-            if let Some(start) = filename.find("instagram-") {
-                let rest = &filename[start + 10..]; // skip "instagram-"
+            // Extract handle from original filename: instagram-{handle}-{date}-{id}.zip
+            if let Some(start) = original_filename.find("instagram-") {
+                let rest = &original_filename[start + 10..]; // skip "instagram-"
                 // Handle is everything before the date pattern (YYYY-MM-DD)
-                if let Some(date_pos) = rest.find(|c: char| c.is_ascii_digit() && rest[rest.find(c).unwrap_or(0)..].contains('-')) {
-                    let handle = rest[..date_pos].trim_end_matches('-').to_string();
+                if let Some(date_start) = rest.find(|c: char| c.is_ascii_digit()) {
+                    let handle = rest[..date_start].trim_end_matches('-').to_string();
                     if !handle.is_empty() {
                         return Some(OwnerIdentity { handle: Some(handle), display_name: None, profile_url: None });
                     }
