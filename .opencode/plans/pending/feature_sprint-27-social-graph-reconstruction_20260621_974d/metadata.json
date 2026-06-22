@@ -1,0 +1,8 @@
+{
+  "id": "feature_sprint-27-social-graph-reconstruction_20260621_974d",
+  "type": "feature",
+  "status": "pending",
+  "created_at": "2026-06-21T13:25:08.854Z",
+  "updated_at": "2026-06-21T13:25:08.854Z",
+  "description": "Parse contacts from Facebook/Instagram/Threads archives, store in DB, run two-way matching, expose API endpoint"
+}

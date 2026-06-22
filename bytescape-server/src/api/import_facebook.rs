@@ -1791,6 +1791,89 @@ async fn import_facebook_archive(
 }
 
 
+// ─── Contact parsing ───────────────────────────────────────────────────────
+
+use crate::api::import::ContactEntry;
+
+/// Parse Facebook friends from `connections/friends/your_friends.json`.
+/// Format: `{"friends_v2": [{"name": "...", "timestamp": ...}, ...]}`
+pub fn parse_facebook_friends_json(data: &[u8]) -> Vec<ContactEntry> {
+    let mut contacts = Vec::new();
+    let json_val: serde_json::Value = match serde_json::from_slice(data) {
+        Ok(v) => v,
+        Err(_) => return contacts,
+    };
+    if let Some(friends) = json_val.get("friends_v2").and_then(|v| v.as_array()) {
+        for friend in friends {
+            if let Some(name) = friend.get("name").and_then(|v| v.as_str()) {
+                let name = name.trim().to_string();
+                if !name.is_empty() {
+                    contacts.push(ContactEntry {
+                        contact_name: name,
+                        contact_handle: None,
+                        contact_platform_url: None,
+                        source: "facebook".to_string(),
+                    });
+                }
+            }
+        }
+    }
+    contacts
+}
+
+/// Parse Facebook following from `connections/followers/who_you've_followed.json`.
+/// Format: `{"following_v3": [{"name": "...", "timestamp": ...}, ...]}`
+pub fn parse_facebook_following_json(data: &[u8]) -> Vec<ContactEntry> {
+    let mut contacts = Vec::new();
+    let json_val: serde_json::Value = match serde_json::from_slice(data) {
+        Ok(v) => v,
+        Err(_) => return contacts,
+    };
+    if let Some(following) = json_val.get("following_v3").and_then(|v| v.as_array()) {
+        for entry in following {
+            if let Some(name) = entry.get("name").and_then(|v| v.as_str()) {
+                let name = name.trim().to_string();
+                if !name.is_empty() {
+                    contacts.push(ContactEntry {
+                        contact_name: name,
+                        contact_handle: None,
+                        contact_platform_url: None,
+                        source: "facebook".to_string(),
+                    });
+                }
+            }
+        }
+    }
+    contacts
+}
+
+/// Parse Facebook friends from `connections/friends/your_friends.html`.
+/// Uses scraper to extract names from `div._a6-g` entries.
+pub fn parse_facebook_friends_html(data: &[u8]) -> Vec<ContactEntry> {
+    let mut contacts = Vec::new();
+    let html = match std::str::from_utf8(data) {
+        Ok(s) => s,
+        Err(_) => return contacts,
+    };
+    let document = scraper::Html::parse_document(html);
+    let entry_sel = match scraper::Selector::parse("div._a6-g") {
+        Ok(s) => s,
+        Err(_) => return contacts,
+    };
+    for entry in document.select(&entry_sel) {
+        let name = entry.text().collect::<Vec<_>>().join(" ").trim().to_string();
+        if !name.is_empty() && name.len() > 2 && !name.contains("_") {
+            contacts.push(ContactEntry {
+                contact_name: name,
+                contact_handle: None,
+                contact_platform_url: None,
+                source: "facebook".to_string(),
+            });
+        }
+    }
+    contacts
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
