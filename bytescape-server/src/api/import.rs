@@ -495,7 +495,7 @@ async fn unified_import_stream(
                 }
             }
 
-            send(serde_json::json!({"type":"complete","imported":imported,"errors":errors}));
+            send(serde_json::json!({"type":"complete","imported":imported,"errors":errors,"session_id": session.id.to_string(),"source":source_clone}));
 
             tokio::fs::remove_file(&temp_path_clone).await.ok();
         });

@@ -198,6 +198,35 @@ export interface LinkedAccount {
   posts: number;
 }
 
+export interface SocialGraphMatch {
+  user_id: string;
+  display_name: string;
+  handle: string;
+  avatar: string | null;
+  match_type: string;
+  confidence: string;
+  source: string;
+}
+
+export interface SocialGraphUnmatched {
+  contact_name: string;
+  contact_handle: string | null;
+  source: string;
+}
+
+export interface SocialGraphStats {
+  total_contacts: number;
+  matched_count: number;
+  handle_matched: number;
+  name_matched: number;
+}
+
+export interface SocialGraphResponse {
+  stats: SocialGraphStats;
+  matches: SocialGraphMatch[];
+  unmatched_with_handles: SocialGraphUnmatched[];
+}
+
 export interface MutualFriend {
   handle: string;
   display_name: string;
@@ -512,7 +541,7 @@ export const importApi = {
     }
     return res.json() as Promise<{ imported: number; session_id: string; errors: string[]; source?: string }>;
   },
-  uploadStream: async (file: File, onEvent: (event: any) => void): Promise<{ imported: number; errors: string[] }> => {
+  uploadStream: async (file: File, onEvent: (event: any) => void): Promise<{ imported: number; errors: string[]; session_id?: string; source?: string }> => {
     const fd = new FormData();
     fd.append('file', file);
     const t = localStorage.getItem('bytescape_token');
@@ -530,6 +559,8 @@ export const importApi = {
     let buffer = '';
     let imported = 0;
     let errors: string[] = [];
+    let session_id: string | undefined;
+    let source: string | undefined;
     let complete = false;
 
     while (!complete) {
@@ -547,6 +578,8 @@ export const importApi = {
             if (event.type === 'complete') {
               imported = event.imported || 0;
               errors = event.errors || [];
+              session_id = event.session_id;
+              source = event.source;
               complete = true;
             }
             onEvent(event);
@@ -554,7 +587,10 @@ export const importApi = {
         }
       }
     }
-    return { imported, errors };
+    return { imported, errors, session_id, source };
+  },
+  socialGraph: async (sessionId: string) => {
+    return api<SocialGraphResponse>(`/api/import/${sessionId}/social-graph`);
   },
 };
 
@@ -627,6 +663,18 @@ export const profileApi = {
       throw new Error(msg);
     }
     return res.json() as Promise<{ header_url: string }>;
+  },
+};
+
+// ── Follow API (by user ID / handle) ──
+export const followApi = {
+  follow: (handle: string) => {
+    const username = handle.startsWith('@') ? handle.slice(1) : handle;
+    return api<{ status: string }>(`/api/profile/${encodeURIComponent(username)}/follow`, { method: 'POST' });
+  },
+  unfollow: (handle: string) => {
+    const username = handle.startsWith('@') ? handle.slice(1) : handle;
+    return api<{ status: string }>(`/api/profile/${encodeURIComponent(username)}/unfollow`, { method: 'POST' });
   },
 };
 

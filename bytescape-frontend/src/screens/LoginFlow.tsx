@@ -3,6 +3,7 @@ import HCaptcha from '@hcaptcha/react-hcaptcha';
 import TerminalBoot from '../components/TerminalBoot';
 import TerminalMenu, { MenuOption } from '../components/TerminalMenu';
 import AccountSetup from './AccountSetup';
+import ImportResults from '../components/ImportResults';
 import { api, setTokens, userFromToken, oauthApi, accountApi, apiErrorDisplay, importApi } from '../utils/api';
 import { generateSigningKey } from '../utils/crypto';
 import { INTEREST_CATEGORIES, getTotalInterestCount } from '../utils/interests';
@@ -20,7 +21,7 @@ class BootErrorBoundary extends Component<{ children: React.ReactNode }, { error
   }
 }
 
-type Phase = 'boot' | 'welcome' | 'method' | 'email-login' | 'email-signup' | 'verify-email' | 'oauth-signup' | 'oauth-choose-username' | 'bluesky' | 'mastodon' | 'other-fediverse' | 'google' | 'setup' | 'first-session' | 'connect-walkthrough' | 'import-walkthrough' | 'onboarding' | 'done';
+type Phase = 'boot' | 'welcome' | 'method' | 'email-login' | 'email-signup' | 'verify-email' | 'oauth-signup' | 'oauth-choose-username' | 'bluesky' | 'mastodon' | 'other-fediverse' | 'google' | 'setup' | 'first-session' | 'connect-walkthrough' | 'import-walkthrough' | 'import-results' | 'onboarding' | 'done';
 
 type OAuthPlatform = 'bluesky' | 'mastodon';
 
@@ -55,7 +56,7 @@ export default function LoginFlow({ onComplete }: Props) {
 
   // Import walkthrough state (top-level to avoid hooks rule violation)
   const [importing, setImporting] = useState(false);
-  const [importResult, setImportResult] = useState<{ imported: number; errors: string[] } | null>(null);
+  const [importResult, setImportResult] = useState<{ imported: number; errors: string[]; session_id?: string; source?: string } | null>(null);
   const [importFile, setImportFile] = useState<File | null>(null);
   const [importStep, setImportStep] = useState<'entry' | 'upload' | 'guide' | 'guide-platform' | 'waiting' | 'processing'>('entry');
   const [guidePlatform, setGuidePlatform] = useState<'facebook' | 'instagram' | 'threads' | null>(null);
@@ -734,8 +735,12 @@ export default function LoginFlow({ onComplete }: Props) {
             setTerminalPosts(prev => [...prev.slice(-20), `  [ERROR] ${event.message}`]);
           }
         });
-        setImportResult({ imported: result.imported, errors: result.errors });
+        setImportResult({ imported: result.imported, errors: result.errors, session_id: result.session_id, source: result.source });
         setImportPhase('Complete');
+        if (result.imported > 0 && result.session_id) {
+          setPhase('import-results');
+          return;
+        }
       } catch (e: any) {
         setImportResult({ imported: 0, errors: [e.message || 'Upload failed'] });
         setImportPhase('Failed');
@@ -1089,6 +1094,31 @@ export default function LoginFlow({ onComplete }: Props) {
           </button>
         </div>
       </div>
+    );
+  }
+
+  // ── Phase: Import Results ──
+  if (phase === 'import-results') {
+    if (!importResult || !importResult.session_id) {
+      return (
+        <div className="fullscreen" style={{ padding: '20px 16px', textAlign: 'center' }}>
+          <div className="terminal-title" style={{ marginBottom: 8 }}>Import Results</div>
+          <p style={{ color: 'var(--text-muted)', fontSize: 13 }}>
+            No import data available. Please import your archive first.
+          </p>
+          <button className="btn" onClick={() => setPhase('import-walkthrough')} style={{ marginTop: 16 }}>
+            Try importing again
+          </button>
+        </div>
+      );
+    }
+    return (
+      <ImportResults
+        sessionId={importResult.session_id}
+        importedCount={importResult.imported}
+        source={importResult.source || ''}
+        onContinue={() => setPhase('onboarding')}
+      />
     );
   }
 
