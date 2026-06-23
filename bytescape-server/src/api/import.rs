@@ -453,6 +453,14 @@ async fn unified_import_stream(
                             &state_clone.db, user_id, &matched_actor_url,
                         ).await;
 
+                        // Notify the matched user
+                        let _ = db::notifications::NotificationRow::create(
+                            &state_clone.db, m.user_id, "social_graph_match",
+                            "New friend from your archive!",
+                            Some("Someone who follows you just joined Bytescape."),
+                            Some(serde_json::json!({"matched_user_id": user_id, "match_type": "handle_match", "source": source_clone})),
+                        ).await;
+
                         handle_matched += 1;
                     }
 
@@ -522,6 +530,13 @@ async fn unified_import_stream(
                             let _ = db::social_graph_matches::SocialGraphMatchRow::create(
                                 &state_clone.db, candidate.id, user_id,
                                 "name_match", &source_clone, "likely",
+                            ).await;
+                            // Notify the matched user
+                            let _ = db::notifications::NotificationRow::create(
+                                &state_clone.db, candidate.id, "social_graph_match",
+                                "New friend from your archive!",
+                                Some("Someone who follows you just joined Bytescape."),
+                                Some(serde_json::json!({"matched_user_id": user_id, "match_type": "name_match", "source": source_clone})),
                             ).await;
                             name_matched += 1;
                         }

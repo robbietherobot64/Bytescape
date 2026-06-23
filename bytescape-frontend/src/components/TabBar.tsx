@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import NotificationBell from './NotificationBell';
 
 export type TabName = 'Feed' | 'Forums' | 'Exchange' | 'Events' | 'Accounts' | 'Profile' | 'Chat' | 'Vault';
 
@@ -48,6 +49,8 @@ export default function TabBar({ openTabs, activeTab, onSelectTab, onCloseTab, o
           )}
         </button>
       ))}
+
+      <NotificationBell />
 
       {menuOpen && (
         <>

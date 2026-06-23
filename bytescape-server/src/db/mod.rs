@@ -29,6 +29,7 @@ pub mod cached_posts;
 pub mod imported_contacts;
 pub mod social_graph_matches;
 pub mod archive_identities;
+pub mod notifications;
 
 /// A connection pool for Postgres.
 pub type DbPool = PgPool;
@@ -63,6 +64,7 @@ const MIGRATIONS_027: &str = include_str!("../../migrations/027_fix_delete_const
 const MIGRATIONS_028: &str = include_str!("../../migrations/028_imported_contacts.sql");
 const MIGRATIONS_029: &str = include_str!("../../migrations/029_social_graph_matches.sql");
 const MIGRATIONS_030: &str = include_str!("../../migrations/030_archive_identities.sql");
+const MIGRATIONS_031: &str = include_str!("../../migrations/031_notifications.sql");
 
 /// Connect to Postgres and run migrations.
 pub async fn connect(database_url: &str) -> DbPool {
@@ -229,6 +231,11 @@ pub async fn run_migrations(pool: &DbPool) {
         .execute(pool)
         .await
         .expect("Migration 030 failed");
+
+    sqlx::raw_sql(MIGRATIONS_031)
+        .execute(pool)
+        .await
+        .expect("Migration 031 failed");
 
     tracing::info!("Migrations applied successfully");
 }

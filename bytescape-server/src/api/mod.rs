@@ -35,6 +35,7 @@ pub mod og;
 pub mod google_import;
 pub mod exchange;
 pub mod export;
+pub mod notifications;
 
 pub fn routes() -> Router<AppState> {
     Router::new()
@@ -59,6 +60,7 @@ pub fn routes() -> Router<AppState> {
         .merge(forums::routes())
         .merge(exchange::routes())
         .merge(export::routes())
+        .merge(notifications::routes())
 }
 
 pub async fn health_check(State(state): State<AppState>) -> impl axum::response::IntoResponse {
