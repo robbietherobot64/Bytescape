@@ -420,6 +420,10 @@ async fn unified_import_stream(
                         let _ = db::social_graph_matches::SocialGraphMatchRow::create(
                             &state_clone.db, user_id, m.user_id, "handle_match", &source_clone, "certain",
                         ).await;
+                        // Create reverse match so the other user sees it too
+                        let _ = db::social_graph_matches::SocialGraphMatchRow::create(
+                            &state_clone.db, m.user_id, user_id, "handle_match", &source_clone, "certain",
+                        ).await;
                         handle_matched += 1;
                     }
 
@@ -483,6 +487,11 @@ async fn unified_import_stream(
                         if reverse_found {
                             let _ = db::social_graph_matches::SocialGraphMatchRow::create(
                                 &state_clone.db, user_id, candidate.id,
+                                "name_match", &source_clone, "likely",
+                            ).await;
+                            // Create reverse match
+                            let _ = db::social_graph_matches::SocialGraphMatchRow::create(
+                                &state_clone.db, candidate.id, user_id,
                                 "name_match", &source_clone, "likely",
                             ).await;
                             name_matched += 1;

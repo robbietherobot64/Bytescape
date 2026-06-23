@@ -1109,6 +1109,9 @@ async fn follow_user(
         )
         .await?;
 
+        // Auto-accept local follows
+        db::follows::FollowRow::set_accepted(&state.db, viewer_id, &target_actor_url).await?;
+
         db::actors::ActorRow::increment_followers(&state.db, target_user.id).await?;
         db::actors::ActorRow::increment_following(&state.db, viewer_id).await?;
 

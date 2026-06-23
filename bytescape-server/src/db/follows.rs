@@ -40,6 +40,15 @@ impl FollowRow {
         .await
     }
 
+    pub async fn set_accepted(pool: &PgPool, follower_id: Uuid, followed_actor: &str) -> Result<(), sqlx::Error> {
+        sqlx::query("UPDATE follows SET status = 'accepted' WHERE follower_id = $1 AND followed_actor = $2")
+            .bind(follower_id)
+            .bind(followed_actor)
+            .execute(pool)
+            .await?;
+        Ok(())
+    }
+
     pub async fn list_by_user(pool: &PgPool, user_id: Uuid) -> Result<Vec<Self>, sqlx::Error> {
         sqlx::query_as("SELECT * FROM follows WHERE follower_id = $1 ORDER BY created_at DESC")
             .bind(user_id)
