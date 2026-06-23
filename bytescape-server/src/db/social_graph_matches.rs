@@ -48,12 +48,13 @@ impl SocialGraphMatchRow {
     ) -> Result<Vec<MatchWithUser>, sqlx::Error> {
         sqlx::query_as(
             r#"
-            SELECT m.id, m.user_a_id, m.user_b_id, m.match_type, m.source, m.confidence,
+            SELECT DISTINCT ON (u.id) m.id, m.user_a_id, m.user_b_id, m.match_type, m.source, m.confidence,
                    m.created_at, m.notified,
                    u.id as matched_user_id, u.display_name, u.username, u.avatar_url
             FROM social_graph_matches m
             JOIN users u ON u.id = CASE WHEN m.user_a_id = $1 THEN m.user_b_id ELSE m.user_a_id END
             WHERE (m.user_a_id = $1 OR m.user_b_id = $1)
+            ORDER BY u.id, m.created_at DESC
             "#,
         )
         .bind(user_id)
