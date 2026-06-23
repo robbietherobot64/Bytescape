@@ -424,6 +424,35 @@ async fn unified_import_stream(
                         let _ = db::social_graph_matches::SocialGraphMatchRow::create(
                             &state_clone.db, m.user_id, user_id, "handle_match", &source_clone, "certain",
                         ).await;
+
+                        // Auto-follow back: create a follow from the matched user TO the importing user
+                        // so both users end up following each other
+                        let matched_actor_url = format!("https://{}/@{}", state_clone.config.domain, m.username);
+                        let importer_username = sqlx::query_scalar::<_, String>(
+                            "SELECT username FROM users WHERE id = $1"
+                        )
+                        .bind(user_id)
+                        .fetch_one(&state_clone.db)
+                        .await
+                        .unwrap_or_default();
+                        let importer_actor_url = format!("https://{}/@{}", state_clone.config.domain, importer_username);
+
+                        // Follow from matched user → importing user
+                        let _ = db::follows::FollowRow::create(
+                            &state_clone.db, m.user_id, &importer_actor_url, "native", None,
+                        ).await;
+                        let _ = db::follows::FollowRow::set_accepted(
+                            &state_clone.db, m.user_id, &importer_actor_url,
+                        ).await;
+
+                        // Also follow from importing user → matched user
+                        let _ = db::follows::FollowRow::create(
+                            &state_clone.db, user_id, &matched_actor_url, "native", None,
+                        ).await;
+                        let _ = db::follows::FollowRow::set_accepted(
+                            &state_clone.db, user_id, &matched_actor_url,
+                        ).await;
+
                         handle_matched += 1;
                     }
 
