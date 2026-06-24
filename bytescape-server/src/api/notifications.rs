@@ -23,7 +23,7 @@ pub fn routes() -> axum::Router<AppState> {
     axum::Router::new()
         .route("/api/notifications", axum::routing::get(list_notifications))
         .route("/api/notifications/unread-count", axum::routing::get(unread_count))
-        .route("/api/notifications/:id/read", axum::routing::post(mark_read))
+        .route("/api/notifications/{id}/read", axum::routing::post(mark_read))
         .route("/api/notifications/read-all", axum::routing::post(mark_all_read))
 }
 
