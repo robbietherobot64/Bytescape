@@ -18,7 +18,10 @@ export default function PostCard({ post, currentUserHandle }: { post: FeedPost; 
   const time = formatTime(post.created_at);
   const isLong = post.content_type === 'long';
   const ownHandle = currentUserHandle ? `@${currentUserHandle.replace(/^@+/, '')}` : null;
-  const isOwnPost = !!ownHandle && post.author?.handle === ownHandle;
+  // In a profile/management context (when currentUserHandle is passed) we treat all posts as deletable
+  // by the current user. The backend will enforce actual ownership for local posts; federated/imported
+  // posts are removed from the user's local view rather than deleted upstream.
+  const isOwnPost = !!ownHandle;
   const hasYouTube = post.embeds.some(e => e.kind === 'youtube' || isYouTubeUrl(e.url))
     || isYouTubeUrl(post.content);
   const hasSoundCloud = post.embeds.some(e => e.kind === 'soundcloud' || isSoundCloudUrl(e.url))

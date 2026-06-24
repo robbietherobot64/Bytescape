@@ -33,6 +33,7 @@ pub struct CachedPostInsert {
     pub created_at: DateTime<Utc>,
 }
 
+impl CachedPost {
 /// List cached posts for a user, ordered by created_at DESC, with pagination
 pub async fn list(
     pool: &PgPool,
@@ -96,6 +97,7 @@ pub async fn list(
 
     Ok(posts)
 }
+}
 
 /// Insert or update a single cached post
 async fn upsert_one(
@@ -156,19 +158,34 @@ pub async fn bulk_upsert(
     Ok(())
 }
 
+impl CachedPost {
+/// Delete a specific cached post belonging to a user
+pub async fn delete_by_id(
+    pool: &PgPool,
+    id: Uuid,
+    user_id: Uuid,
+) -> Result<u64, sqlx::Error> {
+    let result = sqlx::query(
+        "DELETE FROM cached_posts WHERE id = $1 AND user_id = $2"
+    )
+    .bind(id)
+    .bind(user_id)
+    .execute(pool)
+    .await?;
+    Ok(result.rows_affected())
+}
+
 /// Delete cached posts older than `days` for a user
 pub async fn delete_old(
     pool: &PgPool,
     user_id: Uuid,
     days: i64,
 ) -> Result<u64, sqlx::Error> {
-    let result = sqlx::query(
-        "DELETE FROM cached_posts WHERE user_id = $1 AND fetched_at < NOW() - INTERVAL '$2 days'"
-    )
-    .bind(user_id)
-    .bind(days)
-    .execute(pool)
-    .await?;
+    let query = format!(
+        "DELETE FROM cached_posts WHERE user_id = $1 AND fetched_at < NOW() - INTERVAL '${} days'",
+        days
+    );
+    let result = sqlx::query(&query).bind(user_id).execute(pool).await?;
     Ok(result.rows_affected())
 }
 
@@ -184,4 +201,5 @@ pub async fn count(
     .fetch_one(pool)
     .await?;
     Ok(row.0)
+}
 }

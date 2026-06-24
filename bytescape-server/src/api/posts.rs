@@ -483,25 +483,37 @@ async fn delete_post_handler(
 ) -> Result<Json<serde_json::Value>, AppError> {
     let user_id = extract_user_id(&headers, &state.config.jwt_secret)?;
 
+    // Try local post first
     let row = sqlx::query_as::<_, db::posts::PostRow>("SELECT * FROM posts WHERE id = $1")
         .bind(post_id)
         .fetch_optional(&state.db)
         .await
         .map_err(AppError::Database)?;
 
-    let post = row.ok_or_else(|| AppError::NotFound("Post not found".into()))?;
-
-    if post.user_id != user_id {
-        return Err(AppError::Auth("Cannot delete another user's post".into()));
+    if let Some(post) = row {
+        if post.user_id != user_id {
+            return Err(AppError::Auth("Cannot delete another user's post".into()));
+        }
+        sqlx::query("DELETE FROM posts WHERE id = $1")
+            .bind(post_id)
+            .execute(&state.db)
+            .await
+            .map_err(AppError::Database)?;
+        return Ok(Json(serde_json::json!({"deleted": true, "id": post_id.to_string()})));
     }
 
-    sqlx::query("DELETE FROM posts WHERE id = $1")
-        .bind(post_id)
-        .execute(&state.db)
-        .await
-        .map_err(AppError::Database)?;
+    // Fall back to cached external post (Bluesky/Mastodon/etc. mirrored on profile)
+    let cached_rows = db::cached_posts::CachedPost::list(&state.db, user_id, 1, None).await?;
+    if cached_rows.iter().any(|p| p.id == post_id) {
+        let deleted = db::cached_posts::CachedPost::delete_by_id(&state.db, post_id, user_id)
+            .await
+            .map_err(AppError::Database)?;
+        if deleted > 0 {
+            return Ok(Json(serde_json::json!({"deleted": true, "id": post_id.to_string()})));
+        }
+    }
 
-    Ok(Json(serde_json::json!({"deleted": true, "id": post_id.to_string()})))
+    Err(AppError::NotFound("Post not found".into()))
 }
 
 /// Rudimentary image dimension detection from file bytes.
