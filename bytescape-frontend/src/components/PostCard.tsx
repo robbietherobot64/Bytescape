@@ -17,7 +17,8 @@ interface CommentItem {
 export default function PostCard({ post, currentUserHandle }: { post: FeedPost; currentUserHandle?: string }) {
   const time = formatTime(post.created_at);
   const isLong = post.content_type === 'long';
-  const isOwnPost = currentUserHandle && post.author?.handle === currentUserHandle;
+  const ownHandle = currentUserHandle ? `@${currentUserHandle.replace(/^@+/, '')}` : null;
+  const isOwnPost = !!ownHandle && post.author?.handle === ownHandle;
   const hasYouTube = post.embeds.some(e => e.kind === 'youtube' || isYouTubeUrl(e.url))
     || isYouTubeUrl(post.content);
   const hasSoundCloud = post.embeds.some(e => e.kind === 'soundcloud' || isSoundCloudUrl(e.url))
@@ -222,7 +223,7 @@ export default function PostCard({ post, currentUserHandle }: { post: FeedPost; 
           onClick={handleDelete}
           disabled={deleting}
           title="Delete post"
-          style={{ position: 'absolute', top: 10, right: 10, background: 'transparent', border: 'none', color: 'var(--danger)', cursor: 'pointer', fontSize: 16, opacity: 0.7 }}
+          style={{ position: 'absolute', top: 10, right: 10, zIndex: 10, background: 'var(--bg-primary)', border: '1px solid var(--danger)', borderRadius: 6, color: 'var(--danger)', cursor: 'pointer', fontSize: 16, padding: '2px 6px' }}
         >
           🗑
         </button>
