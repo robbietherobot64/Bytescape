@@ -78,7 +78,7 @@ export default function AccountsScreen() {
     setFormSuccess('');
     try {
       const token = localStorage.getItem('bytescape_token') || '';
-      const res = await fetch(`/api/bluesky/authorize?token=${encodeURIComponent(token)}`, { method: 'POST' });
+      const res = await fetch(`${window.location.origin}/api/auth/bluesky/authorize?token=${encodeURIComponent(token)}`);
       const data = await res.json();
       if (data.auth_url) {
         window.location.href = data.auth_url;
