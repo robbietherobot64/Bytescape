@@ -549,6 +549,7 @@ struct RepostRequest {
     source: Option<String>,
     #[allow(dead_code)]
     url: Option<String>,
+    comment: Option<String>,
 }
 
 #[derive(Serialize)]
@@ -585,17 +586,32 @@ async fn repost_handler(
     let original_source = original.source.clone();
     let original_date = original.created_at.format("%B %d, %Y").to_string();
 
-    // Add attribution header to the reposted content
-    let attribution = format!("Originally posted on {} on {}\n\n", capitalize(&original_source), original_date);
-    let repost_content = format!("{}{}", attribution, original_content["text"].as_str().unwrap_or(""));
+    // Build optional user comment
+    let user_comment = req.comment.as_deref().unwrap_or("").trim();
 
-    // Truncate to fit within 300 chars (Bluesky limit) — keep attribution + start of content
-    let repost_text = if repost_content.len() > 300 {
-        let attr_len = attribution.len();
-        let remaining = 300 - attr_len - 3; // 3 for "..."
-        format!("{}{}...", attribution, &original_content["text"].as_str().unwrap_or("")[..remaining])
+    // Add attribution header to the reposted content
+    let attribution = format!("Originally posted on {} on {}", capitalize(&original_source), original_date);
+    let original_text = original_content["text"].as_str().unwrap_or("");
+
+    let repost_text = if user_comment.is_empty() {
+        if original_text.is_empty() {
+            attribution
+        } else {
+            format!("{}\n\n{}", attribution, original_text)
+        }
     } else {
-        repost_content
+        if original_text.is_empty() {
+            format!("{}\n\n{}", user_comment, attribution)
+        } else {
+            format!("{}\n\n{}\n\n{}", user_comment, attribution, original_text)
+        }
+    };
+
+    // Truncate to fit within 300 chars (Bluesky limit)
+    let repost_text = if repost_text.len() > 300 {
+        format!("{}...", &repost_text[..297])
+    } else {
+        repost_text
     };
 
     // Build content JSON with original media
