@@ -33,6 +33,9 @@ export default function PostCard({ post }: { post: FeedPost }) {
   const [localCounts, setLocalCounts] = useState<Record<string, number>>(post.reaction_counts || {});
   const [pickerOpen, setPickerOpen] = useState(false);
   const [resharing, setResharing] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
+  const [shareComment, setShareComment] = useState('');
+  const [shareSuccess, setShareSuccess] = useState(false);
   const [replyContent, setReplyContent] = useState('');
   const [replySubmitting, setReplySubmitting] = useState(false);
   const EMOJIS = ['❤️', '👍', '🔥', '😄', '😂', '😮', '😢', '😡', '👎'];
@@ -152,23 +155,21 @@ export default function PostCard({ post }: { post: FeedPost }) {
     await fetchComments();
   };
 
-  const handleReshare = async () => {
+  const handleShare = async () => {
     if (resharing) return;
     setResharing(true);
+    setShareSuccess(false);
     try {
       const token = localStorage.getItem('bytescape_token');
-      const source = post.source;
       await fetch(`${API}/api/posts/repost`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ post_id: post.id, source, url: post.url }),
+        body: JSON.stringify({ post_id: post.id, source: post.source, url: post.url, comment: shareComment.trim() || undefined }),
       });
+      setShareSuccess(true);
+      setTimeout(() => { setShareOpen(false); setShareComment(''); setShareSuccess(false); }, 1200);
     } catch { /* silent */ }
     finally { setResharing(false); }
-  };
-
-  const handleQuote = () => {
-    window.dispatchEvent(new CustomEvent('bytescape:quotePost', { detail: { post } }));
   };
 
   const handleReply = async () => {
@@ -375,16 +376,56 @@ export default function PostCard({ post }: { post: FeedPost }) {
             </div>
           )}
         </div>
-        <button className="action-btn" onClick={handleReshare} disabled={resharing} title="Reshare/Boost">
-          ↻ <span className="action-count">{post.shares_count}</span>
+        <button className="action-btn" onClick={e => { e.stopPropagation(); setShareOpen(true); }} title="Share / Reshare">
+          ↗ <span className="action-count">{post.shares_count}</span>
         </button>
-        {post.source !== 'local' && (
-          <button className="action-btn" onClick={handleQuote} title="Quote share">
-            ✎ <span className="action-count">Quote</span>
-          </button>
-        )}
         <span className="action-btn" style={{ cursor: 'pointer' }} title="Click post to view comments">↩ <span className="action-count">{post.replies_count}</span></span>
       </div>
+
+      {shareOpen && (
+        <div className="share-dialog-overlay" onClick={e => { e.stopPropagation(); setShareOpen(false); }} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.6)', zIndex: 200, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <div className="share-dialog" onClick={e => e.stopPropagation()} style={{ background: 'var(--bg-primary)', border: '1px solid var(--border-color)', borderRadius: 12, width: 520, maxWidth: '92vw', maxHeight: '90vh', overflow: 'auto', padding: 20 }}>
+            <h3 style={{ margin: '0 0 12px', fontFamily: 'var(--font-retro)', fontSize: 16 }}>Share Post</h3>
+            {shareSuccess ? (
+              <div style={{ padding: '24px 0', textAlign: 'center', color: 'var(--accent)', fontFamily: 'var(--font-retro)' }}>Shared! ✓</div>
+            ) : (
+              <>
+                <textarea
+                  className="input-field"
+                  placeholder="Add a comment (optional)..."
+                  value={shareComment}
+                  onChange={e => setShareComment(e.target.value)}
+                  rows={3}
+                  style={{ width: '100%', resize: 'vertical', marginBottom: 12, fontSize: 14 }}
+                />
+                <div style={{ border: '1px solid var(--border-color)', borderRadius: 8, padding: 12, background: 'var(--bg-secondary)', marginBottom: 16, opacity: 0.9 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
+                    {post.author?.avatar && <img src={post.author.avatar} alt="" style={{ width: 28, height: 28, borderRadius: '50%' }} />}
+                    <strong style={{ fontSize: 13 }}>{post.author?.display_name || post.display_name}</strong>
+                    <span style={{ color: 'var(--text-muted)', fontSize: 12 }}>@{post.author?.handle}</span>
+                  </div>
+                  <p style={{ whiteSpace: 'pre-wrap', margin: 0, fontSize: 13, color: 'var(--text-secondary)' }}>{post.content}</p>
+                  {post.media && post.media.length > 0 && (
+                    <div style={{ display: 'flex', gap: 6, marginTop: 8, flexWrap: 'wrap' }}>
+                      {post.media.slice(0, 4).map((m, i) => (
+                        <div key={i} style={{ width: 80, height: 80, borderRadius: 6, overflow: 'hidden', background: '#000', flexShrink: 0 }}>
+                          {m.mime_type?.startsWith('video') ? <video src={m.url} style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : <img src={m.url} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+                <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
+                  <button className="btn" onClick={() => { setShareOpen(false); setShareComment(''); }}>Cancel</button>
+                  <button className="btn btn-primary" onClick={handleShare} disabled={resharing}>
+                    {resharing ? 'Sharing...' : 'Share'}
+                  </button>
+                </div>
+              </>
+            )}
+          </div>
+        </div>
+      )}
 
       {expanded && (
         <div className="post-comments" onClick={e => e.stopPropagation()}>
