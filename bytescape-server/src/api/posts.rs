@@ -473,7 +473,7 @@ async fn media_upload_handler(
 }
 
 // ---------------------------------------------------------------------------
-// DELETE /api/posts/{id} — Stub for frontend compatibility
+// DELETE /api/posts/{id} — delete own post
 // ---------------------------------------------------------------------------
 
 async fn delete_post_handler(
@@ -481,8 +481,26 @@ async fn delete_post_handler(
     headers: HeaderMap,
     Path(post_id): Path<Uuid>,
 ) -> Result<Json<serde_json::Value>, AppError> {
-    let _user_id = extract_user_id(&headers, &state.config.jwt_secret)?;
-    let _post_id = post_id;
+    let user_id = extract_user_id(&headers, &state.config.jwt_secret)?;
+
+    let row = sqlx::query_as::<_, db::posts::PostRow>("SELECT * FROM posts WHERE id = $1")
+        .bind(post_id)
+        .fetch_optional(&state.db)
+        .await
+        .map_err(AppError::Database)?;
+
+    let post = row.ok_or_else(|| AppError::NotFound("Post not found".into()))?;
+
+    if post.user_id != user_id {
+        return Err(AppError::Auth("Cannot delete another user's post".into()));
+    }
+
+    sqlx::query("DELETE FROM posts WHERE id = $1")
+        .bind(post_id)
+        .execute(&state.db)
+        .await
+        .map_err(AppError::Database)?;
+
     Ok(Json(serde_json::json!({"deleted": true, "id": post_id.to_string()})))
 }
 
