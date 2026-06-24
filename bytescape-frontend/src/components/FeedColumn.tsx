@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import PostCard from './PostCard';
 import { INTEREST_CATEGORIES, getTotalInterestCount } from '../utils/interests';
-import type { FeedPost } from '../utils/api';
+import { currentUserHandle, type FeedPost } from '../utils/api';
 
 interface Props {
   posts: FeedPost[];
@@ -232,9 +232,9 @@ export default function FeedColumn({ posts, loading, error, feedMode, viewMode, 
       </div>
       <div className="feed-column-scroll">
         <div className="post-list">
-          {filteredPosts.map(post => (
-            <PostCard key={post.id} post={post} />
-          ))}
+            {filteredPosts.map(post => (
+              <PostCard key={post.id} post={post} currentUserHandle={currentUserHandle() || undefined} />
+            ))}
           {loadingMore && <div className="loading-more">Loading more...</div>}
           {<div ref={sentinelRef} style={{ height: 1 }} />}
         </div>

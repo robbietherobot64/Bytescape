@@ -10,6 +10,7 @@ interface Props {
 }
 
 export default function ProfilePosts({ posts = [], hasMore, loading, onLoadMore }: Props) {
+  const me = currentUserHandle();
   return (
     <div className="profile-posts">
       {loading && (!posts || posts.length === 0) ? (
@@ -25,7 +26,7 @@ export default function ProfilePosts({ posts = [], hasMore, loading, onLoadMore 
       ) : (
         <>
           <div className="post-list">
-            {posts.map(p => <PostCard key={p.id} post={p} currentUserHandle={currentUserHandle() || undefined} />)}
+            {posts.map(p => <PostCard key={p.id} post={p} currentUserHandle={me || undefined} />)}
           </div>
           {hasMore && (
             <div className="profile-posts-load-more">
