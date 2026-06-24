@@ -90,6 +90,11 @@ export function userFromToken(): { username: string; sub: string } | null {
   } catch { return null; }
 }
 
+export function currentUserHandle(): string | null {
+  const u = userFromToken();
+  return u?.username || null;
+}
+
 // ── Types ──
 export interface NewPostData {
   content: string;
@@ -144,6 +149,8 @@ export interface FeedPost {
   group_name?: string;
   display_name?: string;
   action_text?: string;
+  is_reshare?: boolean;
+  original_post?: FeedPost;
 }
 
 export interface FeedResponse {

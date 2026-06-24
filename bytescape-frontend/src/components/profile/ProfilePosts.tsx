@@ -1,5 +1,6 @@
 import PostCard from '../PostCard';
 import type { FeedPost } from '../../utils/api';
+import { currentUserHandle } from '../../utils/api';
 
 interface Props {
   posts: FeedPost[];
@@ -24,7 +25,7 @@ export default function ProfilePosts({ posts = [], hasMore, loading, onLoadMore 
       ) : (
         <>
           <div className="post-list">
-            {posts.map(p => <PostCard key={p.id} post={p} />)}
+            {posts.map(p => <PostCard key={p.id} post={p} currentUserHandle={currentUserHandle() || undefined} />)}
           </div>
           {hasMore && (
             <div className="profile-posts-load-more">

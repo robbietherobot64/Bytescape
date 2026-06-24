@@ -15,6 +15,7 @@ pub struct PostRow {
     pub content_type: String,
     pub community: Option<String>,
     pub reply_parent_id: Option<Uuid>,
+    pub reshared_post_id: Option<Uuid>,
     pub visibility: String,
     pub original_ts: chrono::DateTime<chrono::Utc>,
     pub imported_at: Option<chrono::DateTime<chrono::Utc>>,
@@ -42,6 +43,7 @@ impl PostRow {
         content_type: &str,
         community: Option<&str>,
         reply_parent_id: Option<Uuid>,
+        reshared_post_id: Option<Uuid>,
         original_ts: chrono::DateTime<chrono::Utc>,
         is_imported: bool,
         import_session_id: Option<Uuid>,
@@ -51,9 +53,9 @@ impl PostRow {
             r#"
             INSERT INTO posts
                 (user_id, source, source_url, ap_object_id, content, content_type,
-                 community, reply_parent_id, original_ts, is_imported, import_session_id,
+                 community, reply_parent_id, reshared_post_id, original_ts, is_imported, import_session_id,
                  visibility)
-            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
             RETURNING *
             "#,
         )
@@ -65,6 +67,7 @@ impl PostRow {
         .bind(content_type)
         .bind(community)
         .bind(reply_parent_id)
+        .bind(reshared_post_id)
         .bind(original_ts)
         .bind(is_imported)
         .bind(import_session_id)

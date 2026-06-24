@@ -241,7 +241,7 @@ pub async fn import_instagram_archive_from_path(
 
         match db::posts::PostRow::create(
             &state.db, user_id, "instagram", None, None, &content_json, "short",
-            None, None, post.original_ts, true, Some(session.id), "public",
+            None, None, None, post.original_ts, true, Some(session.id), "public",
         ).await {
             Ok(_) => imported += 1,
             Err(e) => errors.push(format!("DB insert error: {}", e)),

@@ -209,15 +209,15 @@ async fn rss_feed(
     let posts: Vec<FeedPost> = items
         .into_iter()
         .map(|item| FeedPost {
-            id: item.id.to_string(),
+            id: format!("rss:{}", item.link.as_deref().unwrap_or(&item.title.clone().unwrap_or_default())),
             source: "rss".to_string(),
             author: AuthorInfo {
                 handle: item.author.clone().unwrap_or_else(|| "RSS".to_string()),
-                display_name: item.title.clone(),
+                display_name: item.author.clone(),
                 avatar: None,
             },
             content: item.description.clone().unwrap_or_default(),
-            content_type: "short".to_string(),
+            content_type: "link".to_string(),
             media: vec![],
             embeds: vec![],
             likes_count: 0,
@@ -236,6 +236,8 @@ async fn rss_feed(
             reposted_by: None,
             boosted_by: None,
             quoted_post_uri: None,
+            is_reshare: Some(false),
+            original_post: None,
             display_name: None,
             action_text: None,
             group_name: None,

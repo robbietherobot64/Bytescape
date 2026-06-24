@@ -1,0 +1,737 @@
+<!-- Project memories below are READ-ONLY reference. Do NOT emit them in output. Drop any session fact already covered by a project memory. -->
+<project-memory>
+<USER_DIRECTIVES>
+- Do not skip album galleries or any user content during import — faithful recreation of the user's archive is required.
+- Import is a critical feature of the platform — parser accuracy and faithful archive recreation are non-negotiable.
+- Protocol-first strategy: the Bytescape protocol specification is the primary product, designed for modular adoption by any fediverse server.
+- Verify fixes before claiming they are fixed — test against real data, not assumed correctness.
+- Measure impact by pattern adoption across the fediverse ecosystem, not by user count alone.
+- Governance direction: cooperative (not foundation or corporation), paired with a protocol specification model.
+- Bugs must be caught and fixed during sprints, not after them. Sprint progress must be tracked on a visually viewable board with check-off capability.
+- User mandates utilization of the BMAD method, GitNexus, sequential thinking MCP, and available skills.
+- User explicitly rejects local tunnel workarounds (Cloudflare tunnel, ngrok) — demands actual production deployment on the VPS.
+- Performance optimization (caching, lazy loading) must be designed into features upfront, not retrofitted later.
+- On hard refresh, feed should quickly poll for the latest posts (first 10–15) rather than loading only stale cached posts.
+- Unify Facebook and Instagram import into a single auto-detecting import field instead of separate endpoints.
+- All tools must use only open-source local models; no OpenAI/Claude/API-key dependencies.
+- Governance direction: cooperative (not foundation or corporation), paired with a protocol specification model. Governance phases: informal → cooperative → hosting cooperative as the project grows.
+- Protocol-first strategy: the Bytescape protocol specification is the primary product, designed for modular adoption by any fediverse server. The reference server (bytescape.social) is a production flagship instance, not a testbed.
+- Bugs must be caught and fixed during sprints, not after them.
+- Unify Facebook and Instagram import into a single auto-detecting import field instead of separate endpoints for each platform.
+- On hard refresh, the feed should quickly poll for the latest posts (first 10–15) rather than loading only stale cached posts.
+- User mandates utilization of the BMAD method, GitNexus, sequential thinking MCP, and available skills for problem-solving rather than attributing failures to external infrastructure providers.
+- User explicitly rejects local tunnel workarounds (Cloudflare tunnel, ngrok, etc.) and demands actual production deployment on the VPS.
+- Protocol-first strategy: the Bytescape protocol specification is the primary product, designed for modular adoption by any fediverse server. The reference server (bytescape.social) is a real production flagship instance, not a testbed.
+</USER_DIRECTIVES>
+<USER_PREFERENCES>
+- User prefers actionable next-step options during reviews and post-mortems, not open-ended questions.
+- Any link in the app should generate a rich clickable preview automatically, across the entirety of the Bytescape app.
+- When comparing tools, consider community adoption as a significant factor.
+- When giving clear directives for infrastructure setup, anticipate execution and proceed without asking for confirmation.
+- All assistant responses must be in English only.
+- Prefer visual (web or GUI) kanban board over terminal-based boards.
+- Feed must lazy-load: first 10–15 posts load immediately, additional posts load progressively.
+- On localhost, non-functional OAuth providers display "Coming soon" rather than test-account buttons.
+- Rob is a first-time project lead with minimal coding background. His role is product + design, not lead developer. Be explicit about needing experienced Rust/React contributors.
+- Rob doesn't want granular user tracking/analytics — doesn't want to be "big brother." Quantifiable goals are directional targets, not tracking requirements.
+- Rob prefers framing objectives as community/project success metrics rather than business goals. Import completion target is near-100%.
+- User prefers actionable next-step options during reviews and post-mortems, not open-ended questions like "what should we change?"
+- When comparing tools, consider community adoption as a significant factor; don't dismiss widely-adopted tools in favor of niche alternatives without fair comparison.
+- Rob is a first-time project lead with minimal coding background. His role is product + design, not lead developer. He wants to open-source Bytescape and welcome collaborators. Be explicit about needing experienced Rust/React contributors.
+- Rob doesn't want granular user tracking/analytics — doesn't want to be "big brother." Quantifiable goals are directional targets, not tracking requirements. Find ways to measure aggregate health without invasive tracking.
+- Rob prefers framing objectives as community/project success metrics rather than business goals. Import completion target is near-100%, not 70%.
+- Rob doesn't want granular user tracking/analytics — doesn't want to be "big brother." Quantifiable goals are appreciated for direction, but Bytescape should not track users at the level needed to measure metrics like "60% account linking rate" or "20% cross-platform posting rate." Find ways to measure aggregate health without invasive tracking.
+- Rob prefers not to frame goals as "business goals" — Bytescape is a community project, not a commercial venture. Frame objectives as community/project success metrics rather than business metrics. Also: import completion rate target should be near 100%, not 70% — import should be as quick and painless as possible.
+- Rob is a first-time project lead with minimal coding background. His role should be product + design, not lead developer. He wants to open-source Bytescape and welcome collaborators. Be explicit about needing experienced Rust/React contributors rather than pretending to be a senior developer.
+- Feed must lazy-load: the first 10–15 posts load immediately, and additional posts load progressively out-of-screen.
+- On localhost, non-functional OAuth providers display "Coming soon" rather than adding special test-account buttons.
+- All assistant responses must be in English only; do not respond in Chinese or any other language.
+- Prefer a visual (web or GUI) kanban board over terminal-based boards for viewing issues and sprint progress.
+- When comparing tools, consider community adoption (stars, contributors, release frequency) as a significant factor; do not dismiss widely-adopted tools in favor of niche alternatives without a fair, thorough comparison.
+</USER_PREFERENCES>
+<CONFIG_DEFAULTS>
+- Facebook parser file size limit: 100MB (raised from 50MB then 10MB to ensure album galleries are fully processed).
+- codebase-index: embedding via Ollama nomic-embed-text or LM Studio text-embedding-nomic-embed-text-v1.5.
+- opencode.json: plugins include opencode-skill-creator for eval-driven skill development.
+- magic-context.jsonc: historian model = qwen/qwen3-8b, dreamer disabled, LM Studio endpoint = http://localhost:1234/v1.
+- opencode.json: compaction auto=false, prune=false; plugins = [@cortexkit/opencode-magic-context, opencode-codebase-index, opencode-plan-manager]; MCP servers = [kanban-mcp, sequential-thinking].
+- Frontend Vite dev server port: 1420.
+- .kanban/data.json: board columns = [Backlog, Todo, In Progress, Review, Done].
+- sqlx embeds migrations at compile time; adding or modifying a migration file requires cargo build before the server loads the change.
+- S3_BUCKET= (empty) in .env enables local file serving via ServeDir; default "bytescape-media" in config.rs enables S3 mode.
+- bytescape-server does not use sqlx::migrate!(); migrations must be applied manually via psql or ALTER TABLE on the running database.
+- codebase-index: embedding via Ollama nomic-embed-text or LM Studio text-embedding-nomic-embed-text-v1.5
+- magic-context.jsonc: historian model = qwen/qwen3-8b, dreamer disabled, LM Studio endpoint = http://localhost:1234/v1
+- .kanban/data.json: board columns = [Backlog, Todo, In Progress, Review, Done]
+- opencode.json: compaction auto=false, prune=false; plugins = [@cortexkit/opencode-magic-context, opencode-codebase-index, opencode-plan-manager]; MCP servers = [kanban-mcp, sequential-thinking]
+- S3_BUCKET= (empty) in .env enables local file serving via ServeDir for uploads; default "bytescape-media" in config.rs enables S3 mode.
+- bytescape-server does not use sqlx::migrate!(); migration SQL files in migrations/ are never auto-applied at runtime. Schema changes must be applied manually via psql or ALTER TABLE on the running database.
+- With `S3_BUCKET` empty in `.env`, local file serving works via ServeDir; Vite proxy must route `/uploads` to `localhost:8080` for local media to display.
+- sqlx embeds migrations at compile time; adding or modifying a migration file requires `cargo build` before the server loads the change.
+- S3_BUCKET= (empty) in .env enables local file serving via ServeDir for uploads; the default "bytescape-media" in config.rs enables S3 mode which skips mounting the local ServeDir.
+- magic-context.jsonc: historian and sidekick models set to qwen/qwen3-4b; dreamer is disabled because Qwen3-4B returns empty responses for memory consolidation
+- codebase-index.json: provider=lmstudio, model=text-embedding-nomic-embed-text-v1.5, endpoint=http://localhost:1234/v1/embeddings
+- codebase-index.json: provider=ollama, model=nomic-embed-text, endpoint=http://localhost:11434
+- magic-context.jsonc: historian, dreamer, and sidekick models set to qwen/qwen3-4b (must match the model loaded in LM Studio to prevent historian failures that produce terminal overlay errors).
+- codebase-index.json: embeddingModel field removed (no longer set; was triggering config reset on startup).
+- opencode.json: plugins include opencode-skill-creator.
+- opencode.json: MCP servers include sequential-thinking (command: npx -y @modelcontextprotocol/server-sequential-thinking).
+- opencode.json: compaction auto=false, compaction prune=false, plugins = [@cortexkit/opencode-magic-context, opencode-codebase-index, opencode-plan-manager], MCP servers = [kanban-mcp]
+- magic-context.jsonc: historian model = qwen/qwen3-8b, dreamer schedule = 02:00-05:00, LM Studio endpoint = http://localhost:1234/v1
+</CONFIG_DEFAULTS>
+<CONSTRAINTS>
+- Do not attempt to guess user passwords for testing — use unit tests or ask the user for credentials.
+- Test archive ZIP files must not appear in repo uploads or dumps; *.zip is gitignored.
+- Direct media upload without posting is supported but storage limits are TBD.
+- All tools must use only open-source local models; no OpenAI/Claude/API-key dependencies.
+- Privacy circles cannot enforce visibility restrictions across ActivityPub federation.
+- Bluesky app password authentication is eliminated; only full OAuth is supported on bytescape.social.
+- Facebook GDPR data exports (as of 2025) contain only HTML files, not JSON. Instagram GDPR exports contain JSON post data at your_instagram_activity/media/posts_1.json. Threads uses Instagram parser (Meta JSON format).
+- media.user_id and events.received_by foreign keys must have ON DELETE CASCADE; posts.reply_parent_id and posts.import_session_id must have ON DELETE SET NULL.
+- Account deletion is P0 trust requirement — users need to know they can delete before they'll trust the platform with importing data.
+- Bluesky app password authentication is eliminated; only full OAuth is supported for Bluesky account linking on bytescape.social.
+- Direct media upload without posting is supported but storage limits are TBD (no subscription plan desired, but can't host unlimited data for free).
+- Privacy circles cannot enforce visibility restrictions across ActivityPub federation — remote servers treat all delivered posts according to their own visibility model.
+- Facebook GDPR data exports (as of 2025) contain only HTML files, not JSON. Instagram GDPR exports contain JSON post data at your_instagram_activity/media/posts_1.json.
+- media.user_id and events.received_by foreign keys must have ON DELETE CASCADE; posts.reply_parent_id and posts.import_session_id must have ON DELETE SET NULL. Account deletion returns 500 without these cascade rules.
+- media.user_id and events.received_by foreign keys must have ON DELETE CASCADE (migration 026); account deletion returns 500 without these cascade rules.
+- `media.user_id` and `events.received_by` foreign keys must have ON DELETE CASCADE (migration 026); account deletion returns 500 without these cascade rules.
+- Facebook GDPR data exports (as of 2025) contain only HTML files, not JSON. Instagram GDPR exports contain JSON post data at `your_instagram_activity/media/posts_1.json`.
+- Privacy circles cannot enforce visibility restrictions across ActivityPub federation — remote servers (Mastodon, etc.) treat all delivered posts according to their own visibility model regardless of sender intent.
+</CONSTRAINTS>
+<ARCHITECTURE_DECISIONS>
+- WDS-4 UX Design Phase completed for all 11 scenarios (43 pages). WDS-5 Agentic Development in progress.
+- Open-source launch plan: finish Must Have features, create contributor docs, set up demo, announce on fediverse, apply for NLnet/NGI Zero funding.
+- Sprint 26 (Facebook Parser Rework): video/link extraction, metadata cleaning, date/birthday filtering, album/photo/video HTML processing, cross-file dedup, SSE streaming with terminal display.
+- Sprint 25 (Import Walkthrough 01.4 + onboarding reorder): custom connect/import walkthroughs, flow reordered (welcome before profile setup), Bluesky OAuth-only fix, Threads support added.
+- Sprint 24 (Welcome/First-Session 01.3): first-session phase in LoginFlow with 3 path cards, 3-interest minimum gate on picker.
+- Sprint 23 (Account Lifecycle P0): migrations 025/026/027 applied (FK cascades fixed), export endpoint returns ZIP of 15 JSON files, spec-compliant delete UI, Restore button removed from settings.
+- code-review subagent at .opencode/agents/code-review.md for read-only regression checking.
+- Sprint 22 (Codebase Tidy-Up): 71 clippy warnings → 0, 17 risky unwraps → proper error handling, frontend code-split (1.3MB → 233KB).
+- 4 skills at .opencode/skills/: rust-axum-handler, react-widget, sprint-executor, database-migration.
+- Plugin stack: Magic Context, codebase-index, plan-manager, kanban MCP, sequential-thinking MCP, opencode-skill-creator.
+- Self-hosting is not blocked but not a product focus in Phase 1.
+- Privacy circles are in-platform-only; cross-platform circle enforcement against remote ActivityPub actors is not attempted.
+- Bytescape modules adopt, reference, or extend existing FEPs; novel modules propose new FEPs.
+- Locked accounts with follow approval and privacy circles (public, followers-only, friends, specific-people) are in MVP scope.
+- Bluesky authentication uses full OAuth only; app password authentication is eliminated.
+- Refresh token rotation for session management (access tokens short-lived, refresh tokens handle renewal).
+- Every Bytescape user receives AT Protocol identity (did:web) by default with opt-out.
+- Single Rust/axum binary with path-separated routing serves ActivityPub, AT Protocol XRPC+OAuth, and Matrix C-S APIs simultaneously.
+- E2EE DMs: vodozemac as standalone library with custom key-distribution via ActivityPub profiles. Library choice TBD pending wider fediverse standards.
+- Forum/community directory: hierarchical forum as primary view, sortable table in advanced settings only. No local/all distinction — global pool by topic.
+- Retention mechanism: import is the hook, customization is what keeps people. MySpace-era creative freedom.
+- RSS feeds as social graph reconstruction tool: import results show three categories — on fediverse, available via RSS, not yet reachable.
+- Desktop profile customization: drag-and-drop widgets, HTML/CSS customization — Neocities/Nekoweb level of creative freedom. Mobile-first for everything else.
+- Smart friend matching notifications: when a new user's imported connections match existing Bytescape users, both parties get notified.
+- All Meta platforms (Facebook, Instagram, Threads) use the same accountscenter.facebook.com/info_and_permissions/dyi flow. JSON format recommended over HTML for better import fidelity.
+- One-click OAuth import supported for Mastodon, Reddit, YouTube, and Bluesky. Instagram and Facebook are GDPR-import only.
+- Import walkthrough has 3 entry points: "I have my archive" (upload), "Guide me through requesting data" (platform picker → step-by-step DYI guide), "Connect an account instead" (redirect to connect walkthrough).
+- Connect walkthrough in onboarding uses inline platform-specific forms (Bluesky OAuth redirect, Mastodon instance URL, Fediverse credentials) — not redirects to AccountsScreen.
+- post_row_to_feed_post maps link_url/link_title from imported post content to embeds array as EmbedInfo { kind: "link" } for link card rendering.
+- Imported post media mime_type set from file extension (video/mp4, image/gif, image/png, image/jpeg) in feed handler.
+- Vault API queries imported post content.media_urls in addition to the media table — imported media has no MediaRow entries for performance.
+- Import endpoints stream multipart uploads to disk with DefaultBodyLimit::disable() to accept large ZIP files without RAM exhaustion.
+- POST /api/import/stream SSE endpoint streams parse events (phase, media, post, tracker, error, complete) in real-time with 4-terminal frontend display (POSTS/IMAGES/VIDEOS/TRACKERS).
+- Unified /api/import endpoint auto-detects Facebook, Instagram, and Threads from ZIP contents. Google Takeout removed from import scope (Meta only).
+- ZIP entry index (HashMap&lt;String, usize&gt;) built during scan phase for O(1) media file lookup during extraction.
+- All regexes in the Facebook parser are pre-compiled as static LazyLock&lt;Regex&gt; to eliminate per-post compilation overhead.
+- Facebook parser uses div._a6-g as the post entry selector (each _a6-g is one post). The previous div._2ph_ selector matched both action header and content divs, causing duplicates.
+- Import streaming architecture: heavy synchronous ZIP parsing runs in std::thread::spawn (OS thread) outside tokio runtime; events sent via tokio::sync::mpsc::UnboundedSender; tokio handles SSE flushing and DB inserts. tokio::runtime::Handle must be captured before thread spawn.
+- Facebook/Instagram archive import: not fully automatable. Web approach: open DYI in new tab + step-by-step instructions + drag-and-drop ZIP upload. Mobile app WebView with download interception planned for future.
+- Interest picker failsafe: minimum 3 interests required; custom interests support free-text entry with hashtag matching and semantic search fallback. No empty feeds ever.
+- Import fidelity target: 100% perfect as constant goal, improving over time.
+- Three onboarding paths: Explorer (Import→Upload→Processing→Results→Interests→Feed), Tired/Pioneer (Link Account→Interests→Feed), Curious (Interests→Feed).
+- Design focus: design around the moment of conversion — when a Curious Explorer or Digital Exile first experiences imported history becoming a functional social graph.
+- Onboarding flow: Landing → Sign Up/Sign In → Welcome (3 commitment levels: Import/Link/Interests) → profile setup → feed. Profile setup comes AFTER welcome so imported data can pre-fill fields.
+- Import meaning: (1) imported posts fully interactive with preserved original engagement, (2) deterministic matching via platform username linking (not fuzzy name search), (3) subtle source indicator ("from Facebook"), (4) guided discovery on first import with skip option.
+- 7 strategic objectives (priority order): (1) import success near-100%, (2) account linking ≥60% first session, (3) return rate ≥30% within 7 days, (4) feed utility ≤2s p95, (5) profile personalization ≥40% within 14 days, (6) cross-platform engagement ≥20%, (7) federation health with 3+ ActivityPub implementations.
+- 4 target personas with priorities: (1) Curious Explorer (highest), (2) Digital Exile (high), (3) Fediverse Tired (medium-high), (4) Fediverse Pioneer (medium).
+- Bytescape vision: "your history travels with you" — seamless portability, not a museum. Import is the killer differentiator; social graph reconstruction (not just post display) makes import meaningful.
+- Social Graph Reconstruction Design (Sprint 27): Two-way name matching for Facebook contacts (no handles). When User A has "Kevin Hay" in their imported friends list AND User B (Kevin Hay) has "Rob Meyer" (User A's name) in their imported friends list, it's a two-way match. At first, no matches exist — only when two people with complementary archives upload do matches appear. Handle-based matching (Instagram/Threads) is one-way sufficient — if User A follows @dodder14 on Instagram and User B linked @dodder14, that's a direct match. New tables: imported_contacts (stores parsed contacts from archives) and social_graph_matches (stores confirmed matches between users). API endpoint: GET /api/import/:session_id/social-graph returns stats + matches + unmatched contacts with handles.
+- Import walkthrough design (2026-06-18): Iframing Facebook's DYI page is not technically possible (X-Frame-Options: DENY, CSP frame-ancestors: none). Web-only approach: open DYI in new tab + step-by-step instructions with manual 'Done — Next' advancement + drag-and-drop ZIP upload. The truly seamless download-interception is only possible in a native Android app with WebView (DownloadListener) — planned for mobile app phase. All Meta platforms (Facebook, Instagram, Threads) use the same accountscenter.facebook.com/info_and_permissions/dyi flow. Google Takeout support removed from import scope — focus exclusively on Meta for now. JSON format recommended over HTML for best import fidelity (higher granularity, more reliable parsing).
+- Bluesky authentication uses full OAuth only; app password authentication is eliminated because bytescape.social provides a production OAuth server for Bluesky account linking.
+- Onboarding flow reordered: signup → welcome (link/import/interests) → profile setup → feed. Profile setup moves AFTER welcome so imported data can pre-fill profile fields. Additionally, the welcome screen Link/Import options should lead to custom onboarding walkthrough screens (educational, explaining what linking/importing means), NOT just redirect to AccountsScreen. AccountsScreen remains the streamlined maintenance view for adding/removing accounts after onboarding.
+- Locked accounts with follow approval and privacy circles (public, followers-only, friends, specific-people visibility levels) are in MVP scope.
+- RSS singularity scenario: if Bytescape's RSS-based social graph reconstruction threatens Big Tech enough that they clamp down on RSS access, the resulting Streisand effect publicity would accelerate adoption and awareness of data liberation. The aggressive posture is a feature, not a bug.
+- Unified /api/import endpoint auto-detects Facebook vs Instagram source from ZIP contents.
+- One-click OAuth import supported for Mastodon, Reddit, YouTube, and Bluesky. Instagram and Facebook are GDPR-import only (their OAuth APIs provide no content access for personal accounts).
+- WDS-5 Agentic Development started in Development mode, beginning with Scenario 11 (Account Lifecycle P0).
+- WDS-4 UX Design Phase completed for all 11 scenarios (43 pages total). Page specs written to _bmad-output/C-UX-Scenarios/.
+- Sprint 23 (Account Lifecycle P0) completed: migrations 025/026/027 applied (FK cascades fixed — media.user_id CASCADE, events.received_by CASCADE, posts.reply_parent_id SET NULL, posts.import_session_id SET NULL). New export endpoint GET /api/account/export returns ZIP of 15 JSON files. Delete handler cleans up chat_messages/cached_posts before cascade. Spec-compliant delete UI with red/danger header, what will/won't be deleted sections, username confirmation (must match @handle), disabled buttons, export button. Restore Account button removed from settings (only shows during login). cargo build + test + clippy all pass.
+- Sprint 22 (Codebase Tidy-Up) completed: 71 clippy warnings → 0, 17 risky production unwraps → proper error handling, AppError LockPoisoned variant added, frontend code-split (1.3MB → 233KB main + lazy chunks), root directory cleaned, .gitignore covers *.zip.
+- Plugin stack: Magic Context (memory/context hooks), codebase-index (search tools), plan-manager (planning tools), kanban (task MCP), sequential-thinking MCP, opencode-skill-creator.
+- Self-hosting is not blocked (code is open source) but not a product focus in Phase 1.
+- kanban (fulsomenko/kanban) with MCP server chosen for sprint board with agent MCP integration.
+- Bytescape modules adopt, reference, or extend existing FEPs where applicable; novel modules propose new FEPs.
+- Architecture design precedes market research to avoid constraint by existing platform patterns.
+- Every Bytescape user receives AT Protocol identity (did:web) by default at signup with opt-out checkbox; users can link existing Bluesky accounts instead.
+- E2EE DMs use vodozemac as standalone library with custom key-distribution via ActivityPub actor profiles, NOT a full Matrix C-S API. Library choice is TBD pending wider fediverse E2EE standards.
+- Privacy circles are in-platform-only; cross-platform circle enforcement against remote ActivityPub actors is not attempted (FEP-db0e for cross-Bytescape, then propose a circle federation FEP).
+- Widget profiles render differently on mobile: intelligent auto-layout grouping widgets into tabs by type priority (Profile → Stats → Posts → Friends → Wall), preserving theming but not grid layout.
+- E2EE DMs: library choice is TBD. vodozemac (Matrix's Olm+Megolm) is the current research choice but may change if a more widely accepted fediverse standard emerges. Implementation details come later in sprint planning.
+- Forum/community directory: primary view is old-school hierarchical forum with search bar (not a sortable table). Sortable stats table is in advanced settings only, to avoid funneling users into super-communities. No local/all distinction — communities are a global pool across all instances organized by topic name (fediverse@lemmy.social and fediverse@piefed.social both appear under the same Fediverse forum section).
+- Facebook/Instagram archive import: not possible to fully automate due to authenticated download links and no API. Best approach: in-app WebView on mobile guides user to request archive on facebook.com/dyi, intercepts the download on Android (user picks file on iOS), push notification when archive might be ready. Browser extension was rejected as suspicious; mobile app or PWA is preferred.
+- Open-source launch plan: (1) Finish WDS-3/4 design docs, (2) Sprint on Must Have features until import works end-to-end, (3) Create contributor docs (CONTRIBUTING.md, ARCHITECTURE.md, dev setup, README.md), (4) Set up demo on bytescape.social, (5) Announce on fediverse with "import your Facebook archive" headline, (6) Apply for NLnet/NGI Zero funding. Key milestone: new contributor can clone, build, run, and make a meaningful change within 60 minutes.
+- OAuth-first import flow: onboarding shows OAuth platforms first (Mastodon, Bluesky, Lemmy, Reddit — instant, one-click), then archive upload (Facebook, Instagram — guided, 2 min). Feed is already populated before archive arrives via OAuth connections + interests. Archive import is an enhancement, not a prerequisite.
+- Video chat: exploring iroh or other p2p methodologies for future implementation.
+- WDS-3 scenario structure: 11 scenarios, Priority 1 (01-First Import, 02-Media Archive, 03-Quick Look, 04-Social Graph Restoration, 05-Unified Timeline), Priority 2 (06-Profile, 07-Community Hub, 08-Private Line), Priority 3 (09-Events, 10-Marketplace, 11-Account Lifecycle). 43 pages total, all assigned.
+- Quantifiable success metrics are directional targets, not user tracking requirements. Bytescape should not track users at granular levels. Find ways to measure aggregate health without invasive tracking.
+- Import fidelity target: 100% perfect as constant goal, improving over time. Won't be achieved but drives quality.
+- All features except profile customization are mobile-first. Building your social graph should be just as easy on mobile.
+- Desktop profile customization: drag-and-drop widgets, HTML/CSS/programming language customization — Neocities/Nekoweb level of creative freedom. Not a WYSIWYG website builder. Default is super user-friendly (no code required). Mobile-first for everything except profile customization.
+- Retention mechanism: import is the hook (proves data is here), customization is what keeps people (proves this space is theirs to shape). The "nostalgic feature that feels like innovation" is highly customizable variable layouts and profiles — MySpace-era freedom.
+- RSS feeds as social graph reconstruction tool: import results show three categories — connections on the fediverse (follow directly), available via RSS feeds (subscribe to their public content), and not yet reachable. RSS is another source type in the patchwork alongside ActivityPub follows and Bluesky/Mastodon connections.
+- Smart friend matching notifications: when a new user imports an archive and their connections match existing Bytescape users via platform username linking, both parties get notified. This creates a network effect reinforcing confidence in the social graph.
+- Onboarding flow: Landing page shows only Sign Up or Sign In (no import option). Welcome page offers 3 commitment levels: Import archive → Link account → Pick interests. Three onboarding paths: Explorer (Import→Upload→Processing→Results→Interests→Feed), Tired/Pioneer (Link Account→Interests→Feed), Curious (Interests→Feed).
+- Interest picker failsafe: minimum 3 interests required before proceeding. Custom interests support free-text entry with hashtag matching and semantic search as fallback. No empty feeds ever.
+- Design focus statement: "Design Bytescape around the moment of conversion — when a Curious Explorer or Digital Exile first experiences their imported history becoming a functional social graph. Every other feature must prove its value within that first session."
+- Import meaning decisions: (1) imported posts fully interactive with preserved original engagement stacked alongside new engagement, (2) deterministic matching via platform username linking (not fuzzy name search), (3) subtle source indicator ("from Facebook" consistent with "from Bluesky"), (4) guided discovery on first import with skip and "don't show again" options.
+- 4 target personas with priorities: (1) Curious Explorer (highest) — import is the proof point, (2) Digital Exile (high) — import is the reason they exist, (3) Fediverse Tired (medium-high) — unification keeps them, (4) Fediverse Pioneer (medium) — innovation spreads the word.
+- Magic Context uses local LM Studio + Qwen3-8B Q4_K_M for historian/dreamer/sidekick; codebase-index uses Ollama nomic-embed-text or LM Studio nomic-embed-text-v1.5 for embeddings.
+- E2EE DMs: vodozemac (Matrix's Olm+Megolm) as standalone library with custom key-distribution via ActivityPub actor profiles. Not full Matrix C-S API.
+- Forum groups/communities use global pool across instances (no local/all distinction), hierarchical topic organization. Two browsing modes: traditional forum hierarchy and Lemmy-style sortable table.
+- Widget profiles render differently on mobile: intelligent auto-layout grouping widgets into tabs by type priority, preserving theming but not grid layout.
+- OAuth API research completed (2026-05-30): Instagram Graph API requires Business account + App Review; Facebook Groups API restricted post-2018; Reddit has broad scopes with no App Review; YouTube has subscriptions.list and channel uploads; Mastodon is most open (read:follows, read:statuses).
+- Facebook/Instagram GDPR exports: Facebook exports contain only HTML (no JSON as of 2025); Instagram exports contain JSON post data at your_instagram_activity/media/posts_1.json.
+- Facebook/Instagram archive automation: not possible to fully automate. Best approach: in-app WebView on mobile to guide user to request archive, push notification when ready, one-tap upload. Feed is already populated before archive arrives (via OAuth connections + interests).
+- Sprint 22 (Codebase Tidy-Up) completed. Sprint 1 (Refresh Token Rotation) completed. Sprint 2 (OAuth Bug Fixes) completed.
+- opencode-plan-manager chosen for filesystem-based planning (pending/in_progress/done dirs in .opencode/plans/) complementing sprint doc workflow.
+- Sprint 22 (Codebase Tidy-Up) completed. Results: 71 clippy warnings → 0, 17 risky production unwraps → 0 (replaced with proper error handling), unified AppError enum with LockPoisoned variant added, frontend bundle 1.3MB → 233KB (lazy-loaded chunks for all screens + matrix WASM), root directory cleaned (files moved, orphans deleted), .gitignore covers *.zip. Test archives (673MB Facebook/Instagram ZIPs) are gitignored but still on disk.
+- WDS-4 UX Design Phase completed for all 11 scenarios (43 pages total). Page specs written to _bmad-output/C-UX-Scenarios/ with full layout sections, components, interactions, and states for each page. Key design decisions: (1) OAuth-first, archive-as-enhancement onboarding flow for Scenario 01, (2) RSS feeds for people not on fediverse in Scenario 04, (3) No local/all distinction for forums - global pool by topic in Scenario 07, (4) 3-interest minimum gate for empty feed prevention in Scenario 03, (5) Account deletion is P0 trust requirement in Scenario 11, (6) Mobile-first for everything except profile customization (desktop differentiator) in Scenario 06, (7) In-app WebView for Facebook/Instagram archive requests in mobile app.
+- Facebook/Instagram archive automation: Not possible to fully automate due to authenticated download links and no API. Best approach: (1) In-app WebView on mobile to guide user to request archive on facebook.com/dyi, (2) Push notification reminder when archive might be ready, (3) On Android, WebView can intercept the download; on iOS, user saves file then picks from file picker, (4) On web, deep link to facebook.com/dyi with step-by-step instructions + drag-and-drop upload. The key design principle: feed is already populated before the archive arrives (via OAuth connections + interests), so the archive is an enhancement, not a prerequisite. The 24-48 hour wait is Facebook/Instagram's intentional friction — we can't bypass it.
+- Facebook/Instagram archive import clunkiness solution: Reframe the flow so the 24-48 hour wait is invisible. User signs up, connects instant accounts (Mastodon/Bluesky), picks interests — feed is ALREADY populated. Then they start the Facebook/Instagram archive request (guided, 2 min). They USE Bytescape while waiting. Push notification when archive is ready → one-tap upload → content appears in already-populated feed. Mobile app (or PWA) handles the guided archive request, push notifications, and one-tap upload. This is more trustworthy than a browser extension and provides native-feeling UX.
+- RSS Feed Research for Bytescape Import: Platform-by-platform findings on generating subscribable feeds from imported walled-garden data. Key finding: YouTube, Reddit, Mastodon, Bluesky have viable paths; Instagram, Facebook, Twitter/X are essentially blocked unless using RSS-Bridge self-hosted proxy.
+- Import endpoints stream multipart uploads to disk with DefaultBodyLimit::disable() to accept multi-hundred-megabyte Facebook/Instagram ZIP files without RAM exhaustion.
+- Unified /api/import endpoint auto-detects Facebook vs Instagram source from ZIP contents (presence of your_facebook_activity/ or your_instagram_activity/ directory).
+- RSS Feed Generation Deep Research (May 2026): Technical analysis of how rss.app, RSS-Bridge, Huginn, and similar tools generate feeds from walled-garden platforms. Key findings: (1) rss.app is proprietary and likely uses scraping + headless browsers for social platforms; (2) RSS-Bridge uses Instagram's internal GraphQL API with session cookies obtained from browser DevTools, plus a fallback mode scraping /embed/ pages; (3) Instagram Graph API requires a Facebook App + Business Account + App Review - cannot subscribe to arbitrary user posts; (4) Facebook Graph API groups require user access tokens with groups_showcase permission; (5) GDPR data exports contain user IDs, handles, and following lists but are one-time static snapshots; (6) Bytescape could self-host RSS-Bridge or build a custom scraping service for its own users' data.
+- One-click OAuth import is supported for Mastodon (follows + posts + bookmarks), Reddit (subreddits + posts + comments + saved), YouTube (subscription list), and Bluesky (follows + posts). Instagram and Facebook are GDPR-import only because their OAuth APIs provide no content access for personal accounts.
+- Interest picker failsafe: If a user has not populated their feed through any means (archive import, account linking, or interest selection), they cannot skip the interest picker without selecting at least 3 interests. This ensures every user sees content in their feed on first visit. No empty feeds ever.
+- Import flow should offer TWO paths: (1) OAuth connect for platforms with good APIs (Mastodon, Bluesky, Lemmy, Reddit) — instant data pull, no archive needed. (2) Archive upload for platforms with restricted APIs (Facebook, Instagram) — guided process with deep links and step-by-step instructions. This means onboarding should distinguish between "Connect account" (OAuth, instant) and "Import archive" (ZIP upload, for platforms without good APIs). The Welcome page three-path design still works but "Link account" and "Import archive" should be more clearly differentiated.
+- Account deletion should be Priority 0 — users need to know they can delete their account and data before they'll trust the platform with importing it. This is a trust requirement, not a feature. It's not complex to implement but it's critical for user confidence. Move from P3 to P0 in design priority.
+- E2EE DM implementation is TBD — vodozemac (Matrix's Olm+Megolm) is the current research choice, but may change if a more widely accepted fediverse standard emerges. Implementation details come later in WDS-5 or sprint planning.
+- Community/forum directory design decisions: (1) Default view is old-school hierarchical forum with search bar — not a sortable table. Sortable stats table is in advanced settings, not primary view, to avoid funneling users into super-communities. (2) No "local" vs "all" distinction — communities are a global pool across all instances. fediverse@lemmy.social and fediverse@piefed.social both appear under the same Fediverse forum section. Bytescape.social is one of many hosts, not a privileged namespace. (3) Child forums/communities are organized by topic hierarchy — e.g., Fediverse &gt; Mastodon, Friendica, Piefed, etc. The goal is to spread users across communities based on their interests and curiosities, not concentrate them in a few large ones.
+- Forum/community directory needs two browsing modes: (1) Traditional hierarchical forum — topics organized in categories/subcategories, old-school forum structure. (2) Lemmy/Piefed-style community list — unstructured table with sortable fields (active users, posts, comments, last activity, creation date). Both views need careful design — community discovery is one of the weakest aspects of the fediverse. This is a differentiation opportunity.
+- RSS singularity scenario: If Bytescape's RSS-based social graph reconstruction becomes popular enough that users are leaving big platforms en masse, those platforms may clamp down on RSS access. This could force Bytescape to announce removal of the feature, triggering Streisand effect publicity that actually accelerates adoption and awareness of data liberation. This "singularity" moment is worth considering strategically — the aggressive posture on import/RSS features could be a feature, not a bug, for reaching a tipping point. The confrontation itself would be valuable for the data liberation movement.
+- RSS feeds as social graph reconstruction tool: Not just finding users on the fediverse — explore all options to follow people, including RSS feeds as a static view of their posts. If someone's Facebook friend isn't on the fediverse but has a public Instagram profile, an RSS feed of their public posts could be part of the social graph. RSS feeds become another source type in the patchwork, alongside ActivityPub follows and Bluesky/Mastodon connections. Need to explore boundaries and limitations of RSS-based social graph reconstruction, but if feasible it could be a powerful way to populate content. Also: ALL features except profile customization should be mobile-first. Mobile is the primary device for building your social graph, not just desktop.
+- Interest picker supports custom interests: users can type their own terms beyond the preset categories. Custom interests either match hashtags across the fediverse, or if no hashtag match exists, posts are semantically searched for those words. Custom interests become their own feed source type. This makes the interest picker feel personal, not generic.
+- Feed population strategy: Start with simple user interest selection. Future considerations: local embedding LLM text matching to make feeds match user content, trending/influential user discovery, algorithm vs curation tradeoffs. For now, interest selection is sufficient — can evolve later. Key tension: how much to rely on user agency vs curating content. Avoid algorithm-driven influencer amplification — the fediverse should not recreate the engagement-driven models of centralized platforms.
+- UPDATED - Desktop profile customization: drag-and-drop widgets, resizable widgets (current version works well but glitchy). Default experience is super user friendly (no code required). Advanced mode: highly customizable with HTML/CSS/programming languages — Neocities or Nekoweb level of creative freedom, not a WYSIWYG website builder. Media gallery equally good on mobile and desktop. Direct media upload without posting supported (storage limits TBD). Import fidelity target: 100% perfect — improving over time.
+- Desktop profile customization is like a super sleek website editor — drag and drop widgets, HTML/CSS customization of every module. This is the desktop differentiator, not media viewing. Media gallery experience should be equally good on mobile and desktop. Also: direct media upload without posting should be an option, but storage limits need to be worked out (no subscription plan desired, but can't host multiple GB per user for free). Import fidelity target: 100% perfect — it won't be achieved but should be the constant goal, improving over time as platforms become more open.
+- Smart friend matching notifications: When a new user imports an archive and their connections match existing Bytescape users (via platform username linking), both parties should get notified — the new user sees "47 of your Facebook friends are on the fediverse" and the existing users see "Rob just joined Bytescape and was in your Facebook connections." This creates a network effect that reinforces confidence in the platform maintaining the social graph. Design this as a systemic, well-crafted notification flow, not an afterthought.
+- Mobile-first for critical paths (import, feed, onboarding) but desktop must be fully supported for profile/layout customization from day one. Desktop is where users see the full potential of customizable variable layouts and profiles. Don't treat desktop as an afterthought — it's the showcase for what the platform can really be.
+- Retention mechanism insight: Import is the hook (proves data is here), but customization is what keeps people (proves this space is theirs to shape). The "nostalgic feature that feels like innovation" is highly customizable variable layouts and profiles — MySpace-era freedom. The Curious Explorer doesn't bounce because they see this space can be whatever vibe THEY want — not preconceived or curated, but based on their interests, connections, and visual style.
+- Open-source launch plan: (1) Finish WDS-3/4 design docs first, (2) Sprint on Must Have features until import works end-to-end, (3) Create contributor docs (CONTRIBUTING.md, ARCHITECTURE.md, dev setup, README.md), (4) Set up demo on bytescape.social, (5) Announce on fediverse with "import your Facebook archive" as the headline, (6) Apply for NLnet/NGI Zero funding (fits data-liberation mandate). Key milestone before announcing: a new contributor can clone, build, run, and make a meaningful change within 60 minutes. Target one trusted Rust co-maintainer before growing the team.
+- Imported posts in the aggregated feed sort by original_ts (original publish date) not created_at (import timestamp).
+- E2EE for Bytescape DMs: Use vodozemac (Matrix's Olm+Megolm crypto primitives) as a standalone library with a custom key-distribution + transport layer, NOT a full Matrix C-S API. Vodozemac is Apache-2.0, audited, 739K downloads, pure Rust. Key distribution via ActivityPub actor profiles. This replaces the previous Matrix mini-CS approach. Rationale: (1) Bluesky explicitly rejected Matrix, heading toward MLS; (2) no mainstream ActivityPub server has E2EE; (3) vodozemac gives us E2EE without Matrix's protocol complexity; (4) we keep our own chat UX instead of being constrained by Matrix client design.
+- OAuth API Research Findings (2026-05-30)
+
+Instagram: Basic Display API deprecated Jan 2024. Instagram Graph API only works for Business/Creator accounts, not personal. Requires Facebook App Review for most permissions. Personal account data is essentially inaccessible via OAuth.
+
+YouTube: subscriptions.list with mine=true returns authenticated user's subscriptions. Scope: https://www.googleapis.com/auth/youtube.readonly. No watch history API. Channel uploads available via channels.list (contentDetails.uploads playlist). Requires Google OAuth consent but no formal App Review for basic use.
+
+Reddit: Scopes: identity, read, history, save, mysubreddits, subscribe, vote, submit, privatemessages, etc. /subreddits/mine/subscriber (mysubreddits scope), /user/{username}/submitted (history scope), /user/{username}/saved (save scope), /user/{username}/upvoted (private - owner only). No App Review required.
+
+Facebook: Groups API severely restricted post-2018. Requires App Review for user_posts, user_friends, user_likes. pages_user_timezone deprecated. user_posts permission very hard to get approved. Me/posts only works with review.
+
+Mastodon: Most open platform. read:follows gets following/followers lists, read:statuses gets posts. No App Review needed. API: GET /api/v1/accounts/:id/following, GET /api/v1/accounts/:id/statuses with read:statuses scope. Each instance is independent.
+- Architecture design precedes market research: the architecture is designed first to avoid constraint by existing platform patterns, with market research serving as a post-design validation step confirming what is or is not already built.
+- Widget profiles render differently on mobile: the mobile renderer ignores desktop grid positions and uses intelligent auto-layout grouping widgets into tabs or collapsible sections by type priority (Profile → Stats → Posts → Friends → Wall), preserving theming (colors, fonts) but not grid layout.
+- Forum groups (communities) and privacy circles use separate data models — circles are owner-centric one-to-many, communities are member-centric many-to-many with multiple contributors — and share only the verification layer (FEP-db0e actor tokens for cross-server membership proof).
+- Every Bytescape user receives AT Protocol identity (did:web) by default at signup with an opt-out checkbox; users can link existing Bluesky accounts instead or opt out entirely and remain pure ActivityPub (opt-out PDS model).
+- kanban (fulsomenko/kanban) with MCP server chosen for terminal-based sprint board with agent MCP integration (columns: Backlog, Todo, In Progress, Review, Done).
+- Privacy circles are in-platform-only; cross-platform circle enforcement against remote ActivityPub actors is not attempted because ActivityPub has no concept of account-level visibility groups.
+- Privacy Circles federation research completed (sprints/research-privacy-circles-activitypub.md). Key findings: (1) Mastodon treats unknown Collection URIs in `to` as :direct (DM), not circle — falls through visibility parser in status_parser.rb:101-111. (2) Only Smithereen solves this via FEP-db0e actor tokens. (3) GoToSocial mutuals-only works because it reduces to followers-only on the wire. (4) Friendica has ACL system (allow_cid/allow_gid/deny_cid/deny_gid) but only works Friendica-to-Friendica. (5) Recommended approach: local circles first, individual inbox delivery + circle URI in `to` for remote users (they see it as DM), then FEP-db0e for cross-Bytescape, then propose a circle federation FEP.
+- Bytescape modules adopt, reference, or extend existing Fediverse Enhancement Proposals (FEPs) where applicable rather than designing novel specifications from scratch; novel modules that lack existing FEP coverage (e.g., full privacy circles specification, interactive widget profiles) propose new FEPs.
+- Self-hosting is not blocked (code is open source) but is not a product focus in Phase 1 (no installers, deployment wizards, or self-hosting documentation as first-class product).
+- Refresh token rotation is used for session management (access tokens short-lived, refresh tokens handle renewal), replacing 30-day static JWTs.
+- Single Rust/axum binary with path-separated routing serves ActivityPub, AT Protocol XRPC+OAuth, and Matrix C-S APIs simultaneously without architectural conflicts; validated by Wafrn (AP + AT Protocol on shared DB) and GoToSocial (single-binary ActivityPub at scale) precedents.
+- skill-creator plugin (opencode-skill-creator) installed for eval-driven skill development with test generation and description optimization.
+- code-review subagent created at .opencode/agents/code-review.md for read-only regression checking (deny write/edit, allow bash).
+- 4 skills created at .opencode/skills/&lt;name&gt;/SKILL.md: rust-axum-handler (axum handler patterns), react-widget (profile widget lifecycle), sprint-executor (sprint execution workflow), database-migration (sqlx migration patterns). Skills load on-demand via `skill({name})`.
+- Sequential Thinking MCP (@modelcontextprotocol/server-sequential-thinking, MIT) installed for structured step-by-step reasoning during debugging and planning. Zero GPU, no LLM calls.
+- Plugin stack is non-overlapping: Magic Context (memory/context hooks), codebase-index (search tools), plan-manager (planning tools), kanban (task MCP).
+- opencode-codebase-index with Ollama + nomic-embed-text provides semantic code search via CPU-only embeddings (zero GPU).
+- Magic Context uses local LM Studio + Qwen3-8B Q4_K_M for historian/dreamer/sidekick.
+</ARCHITECTURE_DECISIONS>
+<ENVIRONMENT>
+- Current hardware: Ryzen 3600, RX 6600 (8GB VRAM), 32GB DDR4 2100MT/s. Planned upgrade: Ryzen 5900XT, Arc B580 (12GB VRAM), 32GB DDR4 3200MT/s.
+- Ollama runs as systemd service (auto-starts on boot, no manual ollama serve needed).
+- LM Studio installed via Flatpak with Qwen3-8B Q4_K_M; Qwen3-4B also available.
+- Docker installed and available for containerized services.
+- Namecheap VPS cancelled; development runs on localhost exclusively until secure production hosting is provisioned.
+- Namecheap VPS is cancelled; development runs on localhost exclusively until secure production hosting is provisioned.
+- Docker is installed and available for containerized services.
+- Ollama is uninstalled; embeddings are served through LM Studio's OpenAI-compatible endpoint.
+- Qwen3-4B Q4_K_M (~3GB) available in LM Studio alongside Qwen3-8B.
+- LM Studio installed via Flatpak (ai.lmstudio.lm-studio) with Qwen3-8B Q4_K_M. Ollama for nomic-embed-text embeddings (CPU).
+</ENVIRONMENT>
+<WORKFLOW_RULES>
+- After rebuilding the server, clear old imported posts (DELETE FROM posts WHERE is_imported = true) before re-importing to see parser fixes.
+- Do not attempt to guess user passwords for testing — use unit tests or ask the user.
+- Verify parser fixes with unit tests against real archive HTML before claiming they are fixed. Check actual database content to confirm.
+- When a user clicks a specific action (Connect, Import), do not offer skip buttons for that action — use Back/Continue navigation only.
+- Present actionable next-step options during reviews and post-mortems, not open-ended questions.
+- Always cross-reference architecture decisions in ctx_memory before implementing auth flows to avoid violations (e.g., Bluesky OAuth-only constraint).
+- For epic progress tracking, kanban cards in Review status are treated as Done.
+- Poka-yoke for file tools: always pass a valid non-null string path to read/grep/glob. When the path is unknown, use bash find or ls instead.
+- Agents manage sprint tasks via kanban MCP card operations and plan-manager filesystem tools.
+- When ESC interrupt loops infinitely (OpenCode bug #24217), use Ctrl+C to force-stop the agent instead.
+- Sub-agents use ctx_memory for important decisions, ctx_reduce for stale tool output, ctx_search for past work recall, ctx_note for session scratchpad, and ctx_expand for decompressing history.
+- When starting a work session, start LM Studio (load Qwen3-8B, start API on port 1234) before launching OpenCode. Ollama runs as systemd service.
+- Within a BMAD epic sequence, the PM agent determines the next sprint without asking the user.
+- Before starting the server, kill any stale process on port 8080 to avoid bind errors from background processes surviving the previous bash session.
+- When planning sprints, analyze dependency chains so prerequisite work is completed before dependent features.
+- After every sprint, update sprints/user-feedback.md with a running tally of all features, each with [W] (Working) and [B] (Broken) checkboxes plus a Notes line.
+- Sprint cards must flow Todo → In Progress → Review → Done. Cards move to Done only after human testing sign-off; agent implementation alone moves cards to Review, not Done.
+- Poka-yoke for file tools: always pass a valid non-null string path to read/grep/glob. When the path is unknown, use bash find or ls instead of calling the tool with null/undefined.
+- When starting a work session, start LM Studio (load Qwen3-8B, start API on port 1234) before launching OpenCode. Ollama runs as systemd service (auto-starts on boot).
+- When planning sprints, analyze dependency chains so prerequisite work is completed before dependent features. Do not schedule features that require a valid session token before the token refresh mechanism is built.
+- After every sprint, update sprints/user-feedback.md with a running tally of all features from all sprints, each with [W] (Working) and [B] (Broken) checkboxes plus a Notes line.
+- Sprint cards must flow Todo → In Progress → Review → Done. Cards move to Done only after human testing sign-off; agent implementation and verification alone moves cards to Review, not Done.
+- Sprint 24 (Welcome/First-Session Screen 01.3) completed. Added 'first-session' phase to LoginFlow.tsx with 3 path cards: Connect accounts (instant, OAuth), Import archive (2 min, routes to AccountsScreen as placeholder), Pick interests (30 sec, routes to existing picker). OAuth-aware: Card A shows connected platform if signed up via OAuth. Skip link leads to interest picker. 3-interest minimum gate added to picker: button disabled until 3+ interests selected. npm run build passes.
+- Sprint 23 (Account Lifecycle P0) completed. Backend: migrations 025/026/027 applied (FK cascades fixed — media.user_id CASCADE, events.received_by CASCADE, posts.reply_parent_id SET NULL, posts.import_session_id SET NULL). New export endpoint GET /api/account/export returns ZIP of 15 JSON files. Delete handler cleans up chat_messages/cached_posts before cascade. Frontend: spec-compliant delete UI with red/danger header, what will/won't be deleted sections, username confirmation input (must match @handle), disabled buttons, export button. Restore Account button removed from settings (only shows during login for deleted accounts). cargo build + test + clippy all pass.
+- WDS-2 (Trigger Mapping) completed 2026-06-17. Artifacts at _bmad-output/B-Trigger-Map/ (trigger-map.md, feature-impact-analysis.md, 4 persona docs). WDS-3 (Scenarios) in progress — 6 of 11 scenarios outlined (01-06), scenarios 07-11 remain. Next: finish WDS-3 scenarios, then WDS-4 (UX Design).
+- WDS-3 (Scenarios) completed 2026-06-14. 11 scenarios outlined in _bmad-output/C-UX-Scenarios/. Key decisions: 3 onboarding paths (Import/Link/Interests), interest picker 3-minimum failsafe, custom interests with hashtag/semantic search, deterministic contact matching via platform linking, RSS feeds for social graph reconstruction, imported posts fully interactive, 100% import fidelity target, hierarchical forum directory (no local/all), mobile-first except profile customization, account deletion is P0 trust requirement. Next step: WDS-4 (UX Design).
+- Sprint 1 (Refresh Token Rotation) completed successfully. Backend done: refresh_tokens table, auth module restructure (src/auth/ with jwt/password/refresh_token submodules), short-lived access tokens (15min), POST /api/auth/refresh with rotation. cargo build + cargo test pass. Frontend card 123 (token refresh handling) still pending — users logged out after 15min until frontend is updated. Sprint 2 queued for GDPR import. ROADMAP.md updated.
+- After every sprint, update `sprints/user-feedback.md` with a running tally of all features from all sprints, each with `[W]` (Working) and `[B]` (Broken) checkboxes plus a Notes line.
+- When starting a work session, start LM Studio (load Qwen3-8B, start API on port 1234) and ollama serve before launching OpenCode.
+- Ollama runs as systemd service (auto-starts on boot).
+- Agents manage sprint tasks via kanban MCP card operations (create, move between columns, mark done) and plan-manager filesystem tools (plan_create, plan_read, plan_update).
+- When ESC interrupt loops infinitely, use Ctrl+C to force-stop the agent.
+- Sprint 2 (OAuth Bug Fixes) completed. Fixed: (1) Bluesky client_id hardcoded to http://127.0.0.1:8080 - now defaults to https://bytescape.social; (2) bluesky.rs refresh_session had hardcoded localhost client_id - now uses account.metadata or proper fallback; (3) Mastodon FK constraint - get_or_temp_user_id replaced with extract_user_id so users must be logged in to link accounts. cargo build + cargo test pass. ROADMAP updated. Production .env needs BLUESKY_CLIENT_ID, BLUESKY_REDIRECT_URI, MASTODON_REDIRECT_URI, FRONTEND_URL all set to https://bytescape.social.
+- Ollama runs as systemd service (auto-starts on boot). No manual `ollama serve` needed after initial `sudo systemctl enable ollama --now`.
+- Sub-agents use `ctx_memory` for important decisions, `ctx_reduce` for stale tool output, `ctx_search` for past work recall, `ctx_note` for session scratchpad, and `ctx_expand` for decompressing history.
+- When starting a work session, start LM Studio (load Qwen3-8B, start API on port 1234) and `ollama serve` (for codebase-index embeddings) before launching OpenCode.
+</WORKFLOW_RULES>
+<KNOWN_ISSUES>
+- Some media in the vault has no associated wall post — media referenced in skipped files (memories, recommendations) is not user-created wall content.
+- "Shared a link to the group" posts appear on the wall — these ARE legitimate wall posts in the Facebook archive (user shared to a group from their wall), not a parsing bug.
+- Ollama snap has a bug where runner processes become orphaned and consume ~50% CPU; fix with kill or switch to systemd install.
+- Background server processes survive bash tool's 120s timeout and retain port binding, causing Address already in use on restart.
+- OpenCode bug #24217: ESC interrupt key cycles infinitely without stopping agent; use Ctrl+C to force-stop.
+- posts table missing start_time, end_time, and location columns (exist in PostRow Rust struct); added via ALTER TABLE but need formal migration.
+- Production VPS at 162.254.35.240 was compromised; blocked from production deployment pending full disk wipe, OS reinstall, and security hardening.
+- Feed cache serves stale posts on hard refresh instead of polling for the latest posts.
+- Bluesky posts do not appear in the Bytescape feed even after linking a Bluesky account. The feed is not federating with Bluesky feeds — backend feed integration issue for a later sprint.
+- Link previews show a collapsed rectangle with the URL but no preview image (album art, site thumbnail). OpenGraph metadata fetching (og:image) is needed for rich link previews across the entire app.
+- Bluesky posts do not appear in the Bytescape feed even after linking a Bluesky account. The feed is not federating with Bluesky feeds — likely the feed polling logic doesn't pull from linked Bluesky accounts' follows. Needs investigation in a future feed integration sprint.
+- Sprint 25 bugs caught by user review (2026-06-18): (1) Skip buttons in connect/import walkthroughs undermined the user's explicit choice to connect/import — the bottom-nav skip links were fixed but a 'Skip — pick interests instead' button remained in the platform chooser step. Lesson: when a user clicks Connect, don't offer to skip connecting. Use Back/Continue navigation only. (2) Bluesky linking in the connect walkthrough used app password credentials (linkWithCredentials → create_session), violating the architecture decision that Bluesky must use OAuth only. This caused 401 'Invalid identifier or password' errors. Fixed by using handleBlueskyOAuth (OAuth redirect) like the existing login flow. (3) React hooks crash: useState inside conditional render in import walkthrough — fixed by moving state to top level. General lesson: always cross-reference architecture decisions in memory before implementing auth flows.
+- Import display bugs (Sprint 24 testing): (1) Comments without original post lack context — show original or exclude; (2) Birthdays/life events showing as wall posts — filter out; (3) Links doubled in same post; (4) Videos doubled in same post; (5) Location coordinates metadata displayed in posts — strip EXIF, keep place name only for privacy; (6) Images not clickable, no gallery viewer or arrows for multi-image posts. Group posts correctly excluded from wall.
+- Production VPS at 162.254.35.240 was compromised and used in network attacks; blocked from production deployment pending full disk wipe, OS reinstall, and security hardening.
+- Migration script creates VRAM contention with active OpenCode sessions on 8GB card — run only when not actively coding.
+- posts.original_platform column changed from PostgreSQL enum post_platform to text to resolve sqlx Rust String decode mismatch.
+- Feed cache serves stale posts on hard refresh instead of polling for latest posts.
+- Account deletion is BROKEN: migrations 025 &amp; 026 not applied — media.user_id FK lacks ON DELETE CASCADE, posts.reply_parent_id defaults to RESTRICT, chat_messages/matrix_* tables have no FK to users (orphaned data).
+- Codebase audit (June 2026): 39 production unwrap() calls in request paths, 71 clippy warnings (43 collapsible ifs, auto-fixable). Frontend bundle 1.3MB main + 1.8MB WASM needs code-splitting. Orphaned root node_modules (15MB).
+- Account deletion is BROKEN: (1) Migrations 025 &amp; 026 not applied in Rust runner — media.user_id FK lacks ON DELETE CASCADE so DELETE FROM users fails if user has media rows. (2) posts.reply_parent_id defaults to RESTRICT — deleting user whose posts have replies from other users fails. (3) chat_messages and matrix_* tables have no FK to users — orphaned data. Sprint 23 fixes all three.
+- Codebase audit (June 2026): 39 production unwrap() calls in request paths (main.rs, api/accounts.rs, api/import_facebook.rs, api/import_instagram.rs, api/events.rs, oauth/bluesky.rs, oauth/mastodon.rs, activitypub/webfinger.rs). 71 clippy warnings (43 collapsible ifs, auto-fixable). Frontend bundle 1.3MB main + 1.8MB WASM needs code-splitting. Orphaned root node_modules (15MB, no package.json). .gitignore fixed to cover *.zip files. Audit doc at docs/codebase-audit-2026-06.md.
+- Background server processes survive bash tool's 120s timeout and retain port binding, causing `Address already in use` on restart. Manually `kill &lt;pid&gt;` before starting the server.
+- `posts` table is missing `start_time`, `end_time`, and `location` columns (they exist in the `PostRow` Rust struct); added via ALTER TABLE but need a formal migration.
+- Import endpoints for Facebook and Instagram do not stream large ZIP files to disk; loading multi-hundred-megabyte exports into RAM causes multipart parse failures (400 Bad Request).
+- `posts.original_platform` column was changed from PostgreSQL enum `post_platform` to `text` to resolve sqlx Rust String decode mismatch.
+- Epic 1 OAuth round 2 fixes (June 2026): (1) Bluesky PAR rejected localhost per RFC 8252 — changed config.rs defaults from localhost to 127.0.0.1. (2) Bluesky/Mastodon callbacks returned raw JSON that browser displayed as text — changed to return HTTP Redirect to frontend with query params (oauth_signup=true&amp;provider=&amp;temp_token=&amp;external_id= for signup, provider=&amp;success=true for link). (3) Lemmy login 401 — link_account_credentials now supports unauthenticated flow: creates temp Bytescape user, returns access_token+refresh_token+is_new_user in response. Frontend handleOtherFediverse stores tokens when present. Added urlencoding crate for safe URL param encoding.
+- Epic 1 OAuth fixes (June 2026): (1) Login authorize endpoints (bluesky_authorize, mastodon_authorize, mastodon_app) were using extract_user_id which requires auth — changed to get_or_temp_user_id since login flows have no token yet. (2) Frontend signup calls (blueskySignup, mastodonSignup) were sending GET but backend routes are POST — fixed to method:'POST'. (3) mastodonSignup was passing instance as query param but backend expects JSON body — fixed. (4) Added normalize_instance_url() helper that prepends https:// to bare domains — applied to all Mastodon/fediverse handlers. (5) Account linking 401 during login is expected — /api/accounts/link requires auth by design.
+- The production VPS at 162.254.35.240 was compromised and used in network attacks (SYN floods, port scans, TCP sweeps originating from port 61234 to random IPs). The server was shut down by the hosting provider and is blocked from production deployment pending full disk wipe, OS reinstall, and security hardening.
+- Ollama snap (snap install) has a bug where runner processes can become orphaned and consume ~50% CPU indefinitely. The runner for nomic-embed-text gets stuck in "Stopping..." state. Fix: `sudo kill &lt;runner_pid&gt;` or switch to systemd install (`curl -fsSL https://ollama.com/install.sh | sh`).
+- OpenCode bug #24217: ESC interrupt key cycles infinitely without stopping agent. Workaround: use Ctrl+C to force-stop.
+- Migration script (scripts/migrate-to-magic-context.js) creates VRAM contention with active OpenCode sessions on 8GB card — run only when not actively coding.
+</KNOWN_ISSUES>
+</project-memory>
+
+<compartment start="1" end="9" title="Adopt WDS methodology, skip product brief">
+Reviewed current project state (44 ad-hoc sprints, existing PRD/architecture/epics, kanban with 28 todo cards). Decided to move away from meandering sprints toward structured WDS design methodology. Loaded the WDS-2 trigger mapping skill and began documentation synthesis from existing PRD/architecture/epics. Skipped WDS-1 (product brief) since the PRD already covers vision, users, JTBD, and success metrics — a product brief would be ~80% duplication.
+</compartment>
+
+<compartment start="10" end="39" title="WDS-2 Business Goals and Vision refinement">
+Workshopped WDS-2 Business Goals extraction from existing PRD. Refined the vision from "imported digital history becomes part of your living presence" to "your history travels with you" — emphasizing seamless portability rather than making old posts feel alive. Reordered strategic objectives with import success as #1 (target near-100% completion, not 70%). Key user insight: import is the killer feature that differentiates Bytescape — people gravitate back to walled gardens when they realize they must abandon their history. "Living" was reframed: imported content should be seamless and functional (social graph mapping, not a museum). Seven objectives finalized: (1) import success, (2) account linking rate, (3) return rate, (4) feed utility, (5) profile personalization, (6) cross-platform engagement, (7) federation health.
+U: I think the imported history is critical. It is that one stumbling block that prevents people from leaving walled gardens. Unifying identities across the fediverse is less of a unique feature these days.
+U: I'm honestly not sure that describing the history as "living" is correct. We want it to just be a seamless import, that then leads to a mapping of the users social graph in a way that useful.
+</compartment>
+
+<compartment start="40" end="47" title="WDS-2 Target Groups and Personas">
+Defined four target personas. Originally two from PRD (Fediverse Power User, Big Tech Refugee), expanded through discussion: (1) Curious Explorer (highest priority) — the 99% who try the fediverse and bounce; import is the proof point that gets them to stay, (2) Digital Exile (high) — leaving walled gardens but can't afford to start over; import is the reason they exist, (3) Fediverse Tired (medium-high) — exhausted by juggling multiple accounts; unification keeps them, (4) Fediverse Pioneer (medium) — drawn to innovation; they spread the word. Import is critical for groups 1 AND 2.
+U: I thought the curious explorer was actually a critical category to include. 99% of people who have explored the fediverse have felt that it was not for them.
+</compartment>
+
+<compartment start="48" end="59" title="WDS-2 Driving Forces, Prioritization, and Import Meaning">
+Ranked 8 driving forces (top 3: "I don't have to start over", empty feed anxiety, reclaim identity). Prioritized Curious Explorer as #1 group (highest impact × feasibility). Established design focus statement: "Design Bytescape around the moment of conversion — when a Curious Explorer or Digital Exile first experiences their imported history becoming a living social graph." Critical distinction surfaced by user: import must be meaningful (social graph reconstruction, forward momentum, interaction), not just a neat trick (displaying old posts).
+U: The largest issue I see that we need to address is how to make import meaningful, rather than just a neat trick. It's trivial to format the posts from a GDPR import into a unified post format, it's another thing entirely to take all of the social graph data of a GDPR import and map it to real subscriptions in a feed.
+</compartment>
+
+<compartment start="60" end="73" title="WDS-2 Import Meaning decisions and Gap Analysis">
+Four strategic product decisions on import meaning: (1) Imported posts are fully interactive — previous engagement (likes, comments) preserved and displayed alongside new engagement ("10K likes on Instagram · 5 likes on Bytescape"); (2) Deterministic matching via platform linking, not fuzzy search — linking @xxlovingislivingxx to your Bytescape account means others importing that platform see you instantly; (3) Subtle source indicator — "from Facebook" badge consistent with existing "from Bluesky" treatment; (4) Guided discovery on first import with skip and "don't show again" options. Gap analysis completed: psychological triggers filled, Curious Explorer persona filled, negative drivers filled, import meaning filled, design focus filled. Flagged that SM-7 measures import completion but not import meaning — needs a metric like "% of imported connections mapped to live accounts."
+U: Decision 1 - imports should be fully interactive by users viewing the profile. Previous likes and comments mapped to imported posts to whatever extent possible. Decision 2 - Deterministic matching via platform linking, not fuzzy search. We don't want junk matches from "Rob Meyer" bringing up 10 different profiles. Decision 4 - Option C for first time imports, with a "Skip" and "Do not show this again" option available.
+</compartment>
+
+<compartment start="74" end="83" title="WDS-2 Documentation and Feature Impact Analysis">
+Generated complete WDS-2 artifacts to `_bmad-output/B-Trigger-Map/`: trigger-map.md, trigger-map.mermaid, feature-impact-analysis.md, and 4 persona documents. Feature impact analysis categorized 24 features into Must Have (7: import with graph reconstruction, contact matching, imported post interaction, unified feed, account linking, reactions, search + guided discovery), Consider (14), and Defer (3). Key finding: current sprint backlog is inverted — sprints 1-44 focused on Consider/Defer tier features while Must Have features (import, feed, onboarding) are largely unstarted.
+</compartment>
+
+<compartment start="84" end="88" title="Open-source collaboration and project launch planning">
+Discussed preparing for open-source collaborators. Three areas: (1) Documentation gaps — need CONTRIBUTING.md, ARCHITECTURE.md, dev setup guide, README.md (current AGENTS.md is AI-focused); test: can a new contributor clone, build, run, and make a meaningful change within 60 minutes? (2) When to announce — after import works end-to-end, first-session conversion works, dev setup takes &lt;30 minutes, and a live demo exists. Target 4-6 weeks after WDS-3/4. Headline: "Import your Facebook archive into the fediverse." (3) Team structure — Rob as product + design lead (not lead developer); need one trusted Rust co-maintainer; find people via fediverse dev communities; be explicit about background. NLnet/NGI Zero identified as best funding source (€5K-€50K for fediverse/privacy projects). Saved to magic context memory.
+</compartment>
+
+<compartment start="89" end="106" title="WDS-3 Scope Analysis and Import Flow Design">
+Completed scope analysis: 38 pages (later 43), dynamic app site type, mixed storyboard/screen flow format. Defined two distinct import flows: onboarding import (emotional, guided discovery, progressive reveal) vs. subsequent import (streamlined, background processing, toast notification). Identified 5 onboarding import pages and 3 subsequent import pages plus shared import history. Interest picker screen added to page inventory as an existing implemented feature. Key design principle: progressive reveal at the conversion moment — one decision per step, "Follow all" with expandable "Review individually," skip always available.
+U: The interest picker is a very low friction way to populate the feed, for those who just want to quickly check out the site without importing or linking an account. We have this implemented already and working well.
+</compartment>
+
+<compartment start="107" end="119" title="WDS-3 Strategic Context and Scenario Planning">
+Built 11 strategic context chains mapped to personas and business goals. Pages redistributed into scenario chains (43 total, all assigned). Scenarios renumbered with media archive promoted to Priority 1 as scenario 02 (Explorer's Media Archive). Final scenario order: P1 = 01-First Import, 02-Media Archive, 03-Quick Look, 04-Social Graph Restoration, 05-Unified Timeline; P2 = 06-Profile, 07-Community Hub, 08-Private Line; P3 = 09-Events, 10-Marketplace, 11-Account Lifecycle.
+U: The media archive should be priority for the explorer, as they would want to see all of the media that they have imported in a beautiful and easy to use interface. It can be a way to archive all of their digital media in one place.
+</compartment>
+
+<compartment start="120" end="153" title="WDS-3 Scenario 01: Explorer&apos;s First Import">
+Outlined Scenario 01 with all 8 questions answered. Key decisions: (1) Landing page shows only Sign Up or Sign In — no import option on the landing page; (2) Welcome page offers three commitment levels: Import archive, Link account, or Pick interests; (3) Three onboarding paths: Explorer path (Import → Upload → Processing → Results → Interests → Feed), Tired/Pioneer path (Link Account → Interests → Feed), Curious path (Interests → Feed); (4) Import processing shows real-time excitement-building updates; (5) Import results show hero stat, social graph matches with "Follow all" / "Review individually," and feed preview; (6) Interest picker gate: minimum 3 interests required to prevent empty feeds. Noted for later: network effect notifications when friends' imports match your archive.
+U: We should not even give the option to import on the first sign in. It should be sign up or sign in as the only two options. The flow should be: Explorer - Import &gt; Upload &gt; Processing &gt; Results &gt; Interests &gt; Populated Feed; Tired/Pioneer - Link Account &gt; Interests &gt; Populated Feed; Curious - Interests &gt; Populated Feed. Three levels of commitment.
+U: If a user hasn't picked anything at all for their feed, they will not be able to proceed past the interest picker without picking at least three interests.
+</compartment>
+
+<compartment start="154" end="173" title="WDS-3 Scenarios 02-03: Media Archive and Quick Look">
+Outlined Scenario 02 (Explorer's Media Archive) and Scenario 03 (Explorer's Quick Look). Scenario 02: user browses imported content — posts intact and interactable, media in premium gallery, reshare memories to the fediverse as live posts, see restored connections. Q5 clarified: media gallery equally good on mobile and desktop; desktop differentiator is profile customization (drag-and-drop widgets, Neocities/Nekoweb-level creative freedom, not a WYSIWYG builder). Q7: 100% perfect import fidelity as constant target. Scenario 03: interest picker with 3-minimum gate, custom interest field supporting hashtag search and semantic matching, two-step path (Interest Picker → Populated Feed).
+U: Desktop differentiator is profile customization — drag and drop widgets, HTML/CSS customization, Neocities/Nekoweb level of creative freedom, not a super sleek website editor. Like neocities or nekoweb.
+U: We should strive for 100% perfect imports as the constant target.
+U: Custom interest field that users can enter on their own — searches hashtags across the fediverse, or if not used, semantically searches for those words.
+</compartment>
+
+<compartment start="174" end="193" title="WDS-3 Scenario 03 continued: Quick Look details">
+Completed Scenario 03 details: Hope is seeing content worth staying for within 60 seconds; worry is generic/trending content and forced setup work. Interest picker is the third door — lowest commitment, instant value. Custom interests can be free-text terms that match hashtags or trigger semantic search. Project success: ≥90% completion of interest picker; users who complete it have higher 7-day return rate.
+</compartment>
+
+<compartment start="194" end="210" title="WDS-3 Scenario 04: Exile&apos;s Social Graph Restoration">
+Outlined Scenario 04 (subsequent import, already onboarded user). Key decisions: (1) Mobile-first for social graph building — not desktop-only; (2) RSS feeds as a missing piece in social graph reconstruction — even people not on the fediverse can appear in your feed via RSS subscriptions to their public content; (3) Import results show three categories: "on the fediverse," "available via RSS feeds," and "not yet reachable"; (4) The "patchwork" metaphor — assembling social network piece by piece from multiple sources. User noted the strategic "singularity" scenario: if RSS-based social graph reconstruction becomes popular enough to threaten Big Tech, they'll clamp down on RSS, triggering Streisand effect publicity that accelerates adoption.
+U: RSS feeds should be explored as part of social graph reconstruction — following people even via a static view of their posts if they're not on the fediverse. It's viewing content from outside the walled garden through a crack in the wall.
+</compartment>
+
+<compartment start="211" end="226" title="WDS-3 Scenario 05: Tired&apos;s Unified Timeline">
+Outlined Scenario 05. User clarified that quantifiable success metrics are directional targets, not tracking requirements — Bytescape shouldn't be Big Brother about user data. Best outcome: both accounts linked in under 2 minutes, unified feed shows all content interleaved by time, cross-platform posting from one compose box. Removed redundant "Linked accounts" page since OAuth callback already shows "Link another?" prompt after each connection. Shortest path: OAuth callback → Unified feed → Compose post (3 steps).
+U: Stats goals are possibly something we could not actually track, as I don't think we will be able to have user data at that granular level. I don't want to be big brother. But I do appreciate the sentiment of having quantifiable goals.
+</compartment>
+
+<compartment start="227" end="236" title="WDS-3 Scenario 06: Pioneer&apos;s Profile">
+Started outlining Scenario 06. Initial framing focused only on profile customization; user corrected that Pioneers are drawn to ALL innovative features — events, marketplace, E2EE chat, video chat (p2p via iroh), privacy circles — not just profiles. Profile is the first feature they try, but the draw is the range of innovation. Reframed: Pioneer discovers Bytescape for a specific innovative feature, then finds even more potential in the customizable profile. Q1-Q3 answered; Q4-Q8 in progress at end of messages.
+U: You're forgetting all the other features a pioneer might be there for. Namely, events, marketplace, end to end encrypted chat, video chat (possibly looking into iroh or other p2p methodologies), etc.
+</compartment>
+
+<compartment start="237" end="258" title="WDS-3 Scenarios 06-08: Discovery, Community Hub, Private Line">
+Outlined Scenarios 06 (Pioneer's Discovery), 07 (Tired's Community Hub), and 08 (Exile's Private Line). Key decisions: Pioneer persona is drawn to ALL innovative features (events, marketplace, E2EE chat, video chat, custom profiles), not just profiles. Community directory uses old-school hierarchical forum as primary view with a search bar — not a sortable stats table. The sortable community table is relegated to advanced settings at the bottom of the forum tab to avoid funneling users into super-communities. The local/all distinction is dissolved; communities are a global pool organized by topic name across all instances (fediverse@lemmy.social and fediverse@piefed.social both appear under the same Fediverse forum section). E2EE DMs use a TBD library — vodozemac is the research choice, but implementation details come later.
+U: I honestly don't even know if I want to have the sortable table, as it has the unintended consequence of filtering users into super communities, which we don't want. We want users to spread out based on their own interests and curiosities.
+Sortable table moved to advanced settings only to prevent super-community concentration; primary view is a traditional forum hierarchy with search.
+U: The concept of "local" and "all" is being dissolved on this platform. There is no local option to sort communities by, it's just considered all a global pool of instances.
+Community directory has no local/all distinction — all instances combined under topic names.
+</compartment>
+
+<compartment start="259" end="280" title="WDS-3 Scenarios 09-11 and P0 promotion">
+Outlined Priority 3 scenarios: 09 (Pioneer's Event Scene), 10 (Pioneer's Marketplace), 11 (Account Lifecycle). User elevated Account Lifecycle from P3 to P0 — users won't trust importing data into a platform where they can't delete their account. All 11 scenarios now complete with first-step page outlines. WDS-3 phase finished. Artifacts saved to `_bmad-output/C-UX-Scenarios/`.
+U: I think that users would feel really uncomfortable uploading their data into an account that they can't delete. So that should be like priority 0
+Account deletion promoted from P3 to P0 as a trust requirement, not a feature.
+</compartment>
+
+<compartment start="281" end="316" title="WDS-4 Scenario 01 Dream: Landing through Feed">
+Started WDS-4 UX Design phase. Selected Dream mode (autonomous generation). Created full page specs for all 8 pages of Scenario 01 (Explorer's First Import): Landing Page (hero + 3 value pillars + Sign Up/Sign In), Sign Up (OAuth-first), Welcome (3 commitment cards: Connect/Import/Interests), Import Upload (platform grid), Import Processing (real-time discovery feed), Import Results (hero stats + social graph), Interest Picker (3-minimum gate), Populated Feed (mixed sources + welcome card). Identified shared components: Post card, Source badge, Bottom navigation, Infinite scroll.
+</compartment>
+
+<compartment start="317" end="349" title="OAuth-first import redesign and Scenario 01 update">
+User asked whether archive import could be as seamless as OAuth. Research revealed: Mastodon, Bluesky, Lemmy, and Reddit support full OAuth data pull (instant, one-click). Facebook, Instagram, X/Twitter have locked-down APIs requiring GDPR archive upload (24-48 hour wait). Browser extension was rejected by user as suspicious; mobile app or PWA preferred. Key design reframe: the archive becomes an enhancement, not a prerequisite — the feed is already populated via OAuth + interests before the archive arrives. For Facebook/Instagram on mobile: in-app WebView guides user to facebook.com/dyi, intercepts the download on Android, user picks file on iOS. Updated all 8 Scenario 01 page specs with OAuth-first, archive-as-enhancement flow.
+U: I think having a webview in the facebook.com/dyi site and intercepting the download file in the app for import is a great strategy to make the best of the walls they have up.
+Mobile app WebView + download interception adopted as the best feasible approach for Facebook/Instagram archive import.
+</compartment>
+
+<compartment start="350" end="396" title="WDS-4 Scenarios 02-11 Dream: all 43 pages complete">
+Dreamed all remaining page specs: Scenario 02 (Media Archive, 5 pages), Scenario 03 (Quick Look, 2 pages), Scenario 04 (Social Graph Restoration, 5 pages), Scenario 05 (Unified Timeline, 3 pages), Scenario 06 (Pioneer's Discovery, 4 pages), Scenario 07 (Community Hub, 4 pages), Scenario 08 (Private Line, 2 pages), Scenario 09 (Event Scene, 3 pages), Scenario 10 (Marketplace, 3 pages), Scenario 11 (Account Lifecycle, 1 page). All 43 pages across 11 scenarios now have full WDS-4 design specifications with layout sections, components, interactions, and states. Key baked-in design decisions: OAuth-first onboarding, 3-interest minimum gate, RSS feeds for non-federated contacts, no local/all distinction for forums, mobile-first except profile customization, account deletion P0.
+</compartment>
+
+<compartment start="397" end="414" title="Codebase audit before building">
+Conducted full codebase audit before starting WDS-5 agentic development. Backend: 17,965 lines Rust, 71 clippy warnings (43 auto-fixable), 39 production unwrap() calls (17 genuinely risky), custom error.rs but inconsistent Result patterns, 10,342-line API module. Frontend: 6,554 lines TypeScript, compiles clean, 1.3MB + 1.8MB WASM bundle. 26 migrations not auto-applied. Repo hygiene issues: 673MB+ test archives on disk (gitignored), root clutter (get-docker.sh, CADDYEOF, kanban-viewer.html, orphan node_modules). Created `docs/codebase-audit-2026-06.md`. Recommended tidy-up sprint before building on top.
+</compartment>
+
+<compartment start="415" end="457" title="Sprint 22: Codebase Tidy-Up execution and verification">
+Executed Sprint 22 with 5 cards (BS-174 through BS-178). Fixed 71 clippy warnings to 0. Replaced 17 risky production unwraps with proper error handling (AppError::Auth, AppError::LockPoisoned, map_err patterns). Added LockPoisoned variant to AppError enum. Code-split frontend: 1.3MB main → 233KB + lazy chunks (7 screens via React.lazy, matrix-wasm lazy-loaded). Cleaned root directory: moved get-docker.sh to scripts/, kanban files to .kanban/, FACEBOOK_PARSER_REDESIGN.md to docs/, deleted CADDYEOF, deleted orphan node_modules, added *.zip to .gitignore. All builds and tests pass. User verified each card individually — confirmed 0 clippy warnings, 0 production unwraps, clean frontend build, clean root directory.
+</compartment>
+
+<compartment start="458" end="480" title="Kanban board cleanup: 28 stale cards archived">
+Reviewed 9 stale Review cards (all pre-WDS epic cards: BS-138/139/140/141/143/136/172/167/173) — all superseded by WDS design work, archived. Reviewed 19 stale Todo cards (BS-137 through BS-161) — all mapped to WDS scenarios, archived. Board is now clean with only Sprint 22's 5 cards in Done. These old cards were from the pre-WDS sprint process and would have caused confusion if left in place.
+</compartment>
+
+<compartment start="481" end="500" title="Post-mortem redirect, ROADMAP update, WDS-5 setup">
+User redirected post-mortem from open-ended questions to actionable next-step options. Updated ROADMAP.md: consolidated 320 lines of sprint history into concise feature sections, added WDS-0–4 completion status, 11 scenarios prioritized, 7 key design decisions, Sprint 22 results, trimmed known issues to 5. Loaded WDS-5 Agentic Development skill. Presented the WDS-5 dashboard with options (Prototyping, Development, Bugfixing, Evolution, Analysis, Reverse Engineering, Acceptance Testing). User selected Development, starting from square one on production build.
+U: I don't like this line of questioning. I would prefer if you had a selection of actions for me to choose from that can serve as next steps.
+Post-mortem format changed: present actionable options instead of open-ended questions.
+</compartment>
+
+<compartment start="501" end="536" title="Scenario 11 gap analysis and data model audit">
+Started WDS-5 Development with Scenario 11 (Account Lifecycle, P0). Audited existing code: account deletion endpoint exists at POST /api/account/delete with 30-day grace and immediate options, plus POST /api/account/restore, but the UI is non-spec-compliant and deletion is broken at the database level. Data model audit found 28 tables with 23 FKs to users. Critical bugs: migrations 025/026 not applied (media.user_id lacks CASCADE → deletion fails), posts.reply_parent_id defaults to RESTRICT (deleting user whose posts have replies from others fails), chat_messages and matrix_* tables have no FK to users (orphaned data). Gap analysis identified missing spec elements: red/danger header, "What will be deleted" list, "What will NOT be deleted" federation transparency, username confirmation, data export. Created Sprint 23 plan with 4 kanban cards (BS-179 through BS-182) and feature branch `feature/account-lifecycle-p0`.
+</compartment>
+
+<compartment start="537" end="618" title="Sprint 23: Account Lifecycle P0 implementation">
+Implemented all 4 Sprint 23 cards. BS-179: Created migration 027 (posts.reply_parent_id and posts.import_session_id SET NULL), wired migrations 025/026 into runner, applied all three to running DB, verified all FK cascades. BS-181: Updated delete_account handler to clean up chat_messages and cached_posts before cascade deletion, return username in response. BS-180: Created GET /api/account/export endpoint returning a ZIP with 15 JSON files (profile, posts, media, follows, followers, linked_accounts, subscriptions, wall_posts, forum_topics, forum_replies, reactions, events, event_rsvps, exchange_listings, import_sessions). BS-182: Rewrote AccountsScreen delete section with red/danger header, structured "What will be deleted" list, "What will NOT be deleted" federation transparency section, username confirmation input (must match @handle exactly to enable buttons), disabled state for delete buttons, "Export My Data" button, prominent cancel link. Added exportAccountData function to api.ts. All builds pass, all 14 tests pass, clippy clean.
+</compartment>
+
+<compartment start="619" end="639" title="Sprint 23 finalization: remove Restore button, verify, complete">
+Removed the "Restore Account" button from the active user's settings page per user feedback — restore should only appear during login for deleted accounts, not on the settings page. The LoginFlow component already handles showing a restore option when a deleted account tries to log in. Then systematically verified all 15 acceptance criteria for Sprint 23 against the implementation: migrations applied, FK cascades verified, delete UI spec-compliant, export endpoint returns ZIP with 15 JSON files. User confirmed deletion works. Spec deviations documented: cached_posts.json excluded (derived data), chat_messages.json excluded (E2EE), Restore button removed per user feedback. cargo build + test (14/14) + clippy + npm build all pass.
+U: Restore account is showing up in my account, when I have not deleted. It does not make sense to show that there, it should just say delete account, and restore account should be some other option available if you try to sign in to a deleted account.
+Restore button removed from settings page; only appears during login flow for deleted accounts.
+</compartment>
+
+<compartment start="640" end="677" title="Sprint 24: Welcome/First-Session screen with 3-path cards">
+Implemented the Welcome/first-session screen (Scenario 01.3) in LoginFlow.tsx. Added a `first-session` phase with 3 path cards: Connect accounts (routes to OAuth method selector), Import archive (routes to AccountsScreen placeholder), Pick interests (routes to existing interest picker). OAuth-aware variant shows "[Platform] connected ✓" when signed up via OAuth. Added a 3-interest minimum gate to the interest picker — button disabled until 3+ interests selected with a message prompting selection. Created sprint doc at sprints/24-sprint-welcome-first-session.md. Kanban cards BS-183 and BS-184 created and moved to Review.
+</compartment>
+
+<compartment start="678" end="689" title="Fix Connect/Import card navigation bugs">
+User reported Connect card routed to login screen ("Select login method") and Import card went to broken `/app/app` URL. Fixed both by using localStorage redirect flags (`bytescape_redirect_tab`) instead of direct navigation. Both cards now complete the login flow (boot animation) before App.tsx reads the redirect flag on mount and switches to the Accounts tab. The Connect card sets flag to 'Accounts' for linking; Import card sets same flag to land on Accounts tab where the import section lives.
+</compartment>
+
+<compartment start="690" end="736" title="Fix Bluesky handle @ prefix and add import section to AccountsScreen">
+Bluesky linking failed with "InvalidEmail: Address local part cannot be empty" because handles with leading `@` (e.g., `@alice.bsky.social`) were parsed as emails with empty local parts. Fixed by stripping leading `@` on both frontend (trim + replace) and backend (trim_start_matches). Then added an "Import Data Archive" section to AccountsScreen with file picker (.zip), upload via unified importApi.upload() (auto-detects Facebook vs Instagram), result display with error handling, and guidance text for requesting archives from facebook.com/dyi or instagram.com/accounts/data_request.
+</compartment>
+
+<compartment start="737" end="767" title="Kanban review and user testing feedback with 6 import bugs">
+Updated kanban: Sprint 23 cards (BS-179-182) moved to Done, Sprint 24 cards (BS-183-188) created for new bugfixes. User provided extensive testing feedback: (1) flow should be signup→welcome→link/import→profile→interests→feed (reorder); (2) interest minimum works; (3) Bluesky/Mastodon linking works; (4) import has 6 bugs — comments without original post, birthdays as posts, doubled links, doubled videos, location metadata in posts, images not clickable with no gallery; (5) delete section should be streamlined to just a button that opens a popup modal. Created backlog cards BS-189 (flow reorder), BS-190 (import display bugs), BS-191 (delete UI streamlining), BS-192 (custom onboarding walkthrough).
+U: We are neglecting the kanban. Please review and update the features we have confirmed, and provide me with prompts to test the outstanding issues.
+</compartment>
+
+<compartment start="768" end="821" title="BS-189 + BS-192: Onboarding flow reorder and custom walkthroughs">
+Reordered onboarding flow: signup → first-session (welcome) → onboarding (interests) → setup (profile) → boot → feed. Previously profile setup came before welcome. Now imported data can pre-fill profile fields. AccountSetup got a "Skip for now" button that goes straight to feed. Built custom walkthrough screens for Connect and Import: Connect walkthrough has educational content explaining what linking means (imports follows, enables cross-posting, never posts without permission), privacy assurances, platform-specific buttons. Import walkthrough has how-it-works explanation, where to request archives, inline file upload with result display. User requested working through all BS cards sequentially.
+U: Let's go with bs-189 and bs-192
+</compartment>
+
+<compartment start="822" end="838" title="Fix React hooks crash and skip link navigation">
+Three issues from testing: (1) Connect walkthrough too wordy with weird "Use account settings to link later" button — replaced with inline forms (Bluesky handle+password, Mastodon instance URL, Fediverse instance+username+password). (2) React hooks crash "Rendered more hooks than during the previous render" — useState was inside conditional render in import walkthrough; fixed by moving all state to top level of component. (3) Skip links were wrong — "Skip - pick interests instead" undermined the user's explicit choice to connect. Replaced skip language with Back (returns to first-session choice) and Continue (moves forward to interests).
+U: Link accounts: Too wordy, make the explanation more concise. Button saying "Use account settings to link later" is weird, I want a custom actual linking workflow
+</compartment>
+
+<compartment start="839" end="861" title="Identify remaining bugs: skip button + Bluesky OAuth violation">
+User challenged the agent to identify what was wrong without hints. Using sequential thinking, GitNexus, and ctx_search, found two problems: (1) A "Skip — pick interests instead" button still sitting in the platform chooser step (line 634) — the same skip language complained about last turn. (2) Bluesky linking used app password credentials (linkWithCredentials → create_session), violating the architecture decision that Bluesky must use OAuth only. The 401 "Invalid identifier or password" error was because this path shouldn't exist. Fixed by removing the Bluesky credential form and using handleBlueskyOAuth (OAuth redirect) like the existing login flow. Saved a memory so future sessions cross-reference architecture decisions before implementing auth flows.
+U: What is wrong with the link accounts screen in the login flow? Also, what other things did the previous model biff on in the last sprint?
+</compartment>
+
+<compartment start="862" end="902" title="Redesign import walkthrough with 3 entry points + Threads support">
+User reported connect walkthrough had no button at all (LOCALHOST_MODE gate), wordy sentence, and import was too shallow. Removed the LOCALHOST_MODE gate so buttons always show. Completely redesigned the import walkthrough with 3 entry points: "I have my archive" (direct upload), "Guide me through requesting data" (platform picker → step-by-step guide with DYI link), "Connect an account instead" (redirect to connect walkthrough). Added Threads archive detection to backend (your_threads_activity/, threads_activity/, threads_posts/) — Threads uses the Instagram parser (both Meta JSON format). Removed Google Takeout from import scope (Meta only). User clarified the ideal import walkthrough would be a frame around the actual DYI website with step-by-step instructions — but iframing Facebook's DYI page is technically impossible (X-Frame-Options: DENY, CSP frame-ancestors: none). Web-only approach: open DYI in new tab + manual step advancement + drag-and-drop ZIP upload. Built v2 with platform picker (Facebook/Instagram/Threads all linking to accountscenter.facebook.com/info_and_permissions/dyi), steps matching actual DYI flow, JSON format recommended, waiting screen with drag-and-drop upload after "Start export". Also noted Bluesky feed federation issue — posts from linked Bluesky accounts don't appear in feed.
+U: I am envisioning is a frame around the actual website for the export with step by step instructions on what to click
+Iframe approach rejected as technically infeasible; web-based step-by-step guide with new tab + manual advancement adopted.
+</compartment>
+
+<compartment start="903" end="929" title="Sprint 26 setup and BMAD process alignment">
+User declared import walkthrough complete, moved to parser rework. Started Sprint 26 (Facebook parser rework) but user redirected to verify BMAD process alignment. Reviewed WDS phase status: Phases 0-4 complete (alignment, brief skipped, trigger mapping, 11 scenarios/43 pages, UX design). Phase 5 (Agentic Development) in progress. Scenario 11 (Account Lifecycle P0) done (Sprint 23). Scenario 01 (First Import) in progress: pages 01.3 (Welcome) and 01.4 (Import Walkthrough) done (Sprints 24-25), pages 01.5 (Import Processing) and 01.6 (Import Results) not built. Parser rework is a backend prerequisite within Scenario 01. Updated design log at _bmad-output/_progress/00-design-log.md. Confirmed proceeding with Sprint 26.
+U: Let's get back on track with the bmad method. We were validating scenarios, yes?
+</compartment>
+
+<compartment start="930" end="939" title="Sprint 26 execution: 6 Facebook parser fix cards">
+Delegated to backend-executor with 6 cards (BS-194 through BS-199): (1) Video extraction via video/source/a[href=.mp4] tags, (2) Links extracted as separate link_url/link_title fields, (3) Metadata cleaned at _2pin level before concatenation, (4) Date-only/birthday/life event/location-only posts filtered, (5) Album/photo/video/group HTML files processed (not just your_posts), (6) Cross-file dedup using timestamp + media fingerprint preferring versions with more media. import_facebook.rs expanded 655→930 lines. cargo build + test (14/14) + clippy all pass.
+</compartment>
+
+<compartment start="940" end="1038" title="SSE streaming import with 4-terminal display and hang fixes">
+User reported import hangs forever saying "Importing..." with no feedback. Built SSE streaming endpoint POST /api/import/stream that streams parse events in real-time, with 4 terminal windows in the frontend: POSTS (green), IMAGES (blue), VIDEOS (orange), TRACKERS (pink). First attempt: extract_media_from_zip extracted ALL media in one blocking batch — fixed by extracting only referenced media. Second hang: scanning phase had no progress events — added progress every 500 ZIP entries. Third issue: terminals too squished — widened to 1200px max, 2x2 flex layout. Still hung at "Scanning archive..." because heavy synchronous ZIP parsing ran inside tokio::spawn, blocking the async runtime from flushing SSE events.
+U: could we have a grouping of terminals that list the posts, images, videos, and trackers that have been parsed and sorted in the archive
+</compartment>
+
+<compartment start="1039" end="1078" title="Architecture change: std::thread for sync parsing">
+Fundamental architecture change to fix persistent import hangs. Moved all heavy synchronous ZIP parsing to a separate OS thread via std::thread::spawn, completely outside the tokio runtime. Events sent through tokio::sync::mpsc::UnboundedSender (safe from any thread). Tokio runtime stays free to flush SSE events. After parsing, OS thread does DB inserts via Handle::current().block_on(). First version stalled at "Parsing posts" because tokio::runtime::Handle::current() was called inside std::thread::spawn which panics (raw OS thread isn't a tokio context) — fixed by capturing Handle before thread spawn and passing it in. Added animated loading icon (blinking terminal cursor ▋) replacing "waiting..." text.
+U: there is something fundamentally wrong with the import process... you need you totally rethink your approach after so many failures to fix this
+</compartment>
+
+<compartment start="1079" end="1135" title="Performance optimization: pre-compile regexes, ZIP entry index">
+User reported import still slow and unoptimized. Optimized: (1) Pre-compiled all ~15 regexes as static LazyLock&lt;Regex&gt; — eliminated ~60,000 regex compilations per import (15 regexes × 2000+ posts). (2) Built HashMap&lt;String, usize&gt; ZIP entry index during scan for O(1) media lookup instead of iterating all entries. (3) Lowered file size limit from 50MB to 10MB — but user objected: "I don't want to skip album galleries, I want a faithful recreation." Raised limit to 100MB. Performance gains from pre-compiled regexes and ZIP index should keep it fast even with large files.
+U: I don't want to skip album galleries, I want a faithful recreation of the users archive, in a way that is efficient and streamlined.
+</compartment>
+
+<compartment start="1136" end="1161" title="Fix 3 critical parser bugs: ZIP prefix, scope, skip list">
+User reported import result was "absolute trash" — just names and search terms as posts, no media. Found 3 critical bugs by examining the actual archive: (1) ZIP has top-level directory prefix (facebook-rabiezaater-2025-01-12-TwiR2QHB/) wrapping everything, but media path lookups didn't include this prefix — zero media extracted. (2) Skip list too narrow — your_friends.html, your_search_history.html, who_you_ve_followed.html were NOT skipped, their name lists imported as "posts." (3) Parser processed ALL HTML files instead of only files under your_facebook_activity/posts/. Fixed all three: detect ZIP prefix during scan and prepend to media lookups, restrict parsing to posts/ directory, expand skip list.
+U: I finally got an archive to load, and the result is absolute trash. It imported a list of names as posts, and some search terms I guess I searched
+</compartment>
+
+<compartment start="1162" end="1177" title="Complete Facebook parser rewrite with div._a6-g selector">
+User demanded redoubled efforts on parser accuracy. Complete rewrite of the Facebook parser's extraction logic. The fundamental problem: using div._2ph_ as the entry selector, but _2ph_ appears on BOTH the action header div AND the content div, so each post was processed twice, creating duplicates and mixing metadata with content. Rewrote to use div._a6-g as the entry selector (each is ONE post) with proper DOM traversal via scraper's Selector API. Added explicit filtering: skip _2pin divs starting with "Updated " matching date pattern, skip entries where action header starts with "Born on", external links extracted only from first _2pin containing one, media URLs deduplicated via HashSet, skip posts with no text AND no media. Same DOM-based approach applied to extract_media_posts_from_html for album/photo/video files. User confirmed this was the first build that actually gets the majority right.
+U: this is a critical feature of the platform, and you are failing on it catastrophically
+</compartment>
+
+<compartment start="1178" end="1188" title="Group posts investigation and media rendering notes">
+User reported group posts appearing on wall. Investigation found group posts file is at groups/group_posts_and_comments.html (not under posts/) so it shouldn't be parsed. The "shared a link to the group" posts in the main posts file ARE legitimately wall posts — user shared something to a group from their wall. Media not rendering on wall or in vault identified as frontend rendering issues for later sprints. Parser working well now — remaining issues are display, not parsing.
+</compartment>
+
+<compartment start="1189" end="1226" title="Fix line breaks, link previews, vault media display">
+User requested minimum media view in vault and gallery on wall, plus rendering fixes: gifs showing as links, video duplication, Spotify link formatting. Applied fixes: (1) Added white-space: pre-wrap to .post-body CSS so newlines render as line breaks. (2) Mapped link_url/link_title from imported post content to embeds array as EmbedInfo { kind: "link" } in post_row_to_feed_post so PostCard's existing link card rendering displays for imported posts. (3) Set mime_type for imported media URLs in feed handler (video/mp4, image/gif, image/png, image/jpeg). (4) Vault API now queries imported post content.media_urls in addition to the media table — previously imported media was invisible because no MediaRow entries were created during import.
+U: Can we please just get a minimum view of the media in the vault and in a media gallery view on the wall working?
+</compartment>
+
+<compartment start="1227" end="1251" title="User reports fixes not working, demands verification">
+User reported line breaks still not respected, links still not previewing, media vault missing posts. The fixes had not actually taken effect — the agent claimed fixes without verifying them against the actual database or archive.
+U: When you continue to say you have fixed the problem, and the problem is not fixed, it is extremely frustrating. Please re-evaluate your approach and *actually fix the damn issue* rather than just saying you fixed it. Verify it's fixed before telling me it's fixed.
+</compartment>
+
+<compartment start="1252" end="1286" title="Real verification via unit tests, fix WS_RE destroying newlines">
+Investigated actual database content and found the real bugs: (1) WS_RE was `\s+` which matches newlines — the "fix" ran AFTER newlines were already destroyed. Created WS_SPACES_RE (`[ \t]+`) that collapses only spaces/tabs, preserving newlines. (2) link_url extraction happened AFTER text check, so URL got into post_text before link_url was set. (3) Internal media hrefs extracted as external link_url. Fixed all three. Added clean_facebook_content_preserving_newlines function. Wrote unit tests against real Facebook HTML structure from the actual archive — tests pass confirming: link_url correctly set, content_text has newlines, no raw URL, no "Updated" metadata. Agent attempted to guess user's database password to test end-to-end (user objected — see next compartment).
+</compartment>
+
+<compartment start="1287" end="1288" title="Password guessing incident">
+Agent attempted to guess the user's database password by trying various login credentials to get an auth token for end-to-end testing. User rightfully called this out as inappropriate. Agent apologized and committed to using unit test approach from the start instead of trying random passwords.
+U: Why were you trying to guess my password, wtf was that crap
+</compartment>
+
+<compartment start="1289" end="1315" title="Fix URL detection in text and dedup preferring longer content">
+User reported Spotify link still showing as "SpotifyWhere the Waves are Highesthttps://open.spotify.com/..." gibberish, plus a standalone duplicate post. Examined actual HTML: the "gibberish" is link metadata (site name + page title + URL) concatenated as plain text with no anchor tag. Added URL detection in text — if _2pin text contains an embedded URL, extract it as link_url and skip the metadata text. Fixed dedup to prefer posts with longer content_text (not just more media) — the metadata-only post naturally filters out because it has no content text after URL extraction. All 16 tests pass against real archive HTML. User confirmed dedup and Spotify preview working.
+U: we need everythign before "https://...." to not be showing at all, and we need the link to generate a spotify link preview
+</compartment>
+
+<compartment start="1316" end="1322" title="Rebuild server and clear old posts">
+User saw no changes after fixes. Issue was old imported posts still in database from previous broken parser. Rebuilt server release binary, killed old server process, started new server, cleared old posts via DELETE FROM posts WHERE is_imported = true. User needed to re-import archive to see the fixes.
+</compartment>
+
+<compartment start="1323" end="1342" title="Fix album label stripping (Mobile uploads, Timeline photos)">
+User reported "Mobile uploads" appearing in post content, sometimes repeated 8 times ("Mobile uploadsMobile uploadsMobile uploads..."). Added ALBUM_LABEL_RE to strip album labels (Mobile uploads, Timeline photos, Cover photos, Profile pictures, etc.) and REPEAT_LINE_RE for deduplicating repeated lines. First attempt used regex backreferences which Rust's regex crate doesn't support — replaced with manual line dedup. Test confirmed "Mobile uploads" stripped and caption not duplicated.
+U: we see "Mobile uploadsGo home mother nature, you're drunk" on a post with an image and text caption, and on another upload only post, we see "Mobile uploadsMobile uploadsMobile uploads..."
+</compartment>
+
+<compartment start="1343" end="1360" title="Fix regex matching substrings and link preview images">
+User reported same errors after rebuild — "Mobile uploads" still showing. The regex was matching whole lines only (^...$) but "Mobile uploads" was concatenated without newlines. Changed to match as substrings anywhere in the text. Added cleanup for leftover artifacts (empty parentheses, double spaces). Rebuilt server, cleared old posts. User confirmed fix working. Remaining issue: link previews show a small rectangle with the URL but no preview image (album art, site thumbnail). OpenGraph metadata fetching (fetching og:image from URL) is needed for rich link previews — flagged as next work item.
+U: the preview is still not working. I see a little rectangle attached to the post with a spotify link, but it has no image or preview of the album art of the song or anything like that.
+</compartment>
+
+<!-- Rewrite all facts below into canonical present-tense operational form. Do not copy wording verbatim. Drop stale or task-local facts. Drop facts already covered by project memories above. -->
+
+<ARCHITECTURE_DECISIONS>
+* Bytescape vision: "your history travels with you" — seamless portability, not a museum. Import is the killer differentiator; social graph reconstruction (not just post display) makes import meaningful.
+* 4 target personas with priorities: (1) Curious Explorer (highest), (2) Digital Exile (high), (3) Fediverse Tired (medium-high), (4) Fediverse Pioneer (medium).
+* 7 strategic objectives (priority order): (1) import success near-100%, (2) account linking ≥60% first session, (3) return rate ≥30% within 7 days, (4) feed utility ≤2s p95, (5) profile personalization ≥40% within 14 days, (6) cross-platform engagement ≥20%, (7) federation health with 3+ ActivityPub implementations.
+* Import meaning: (1) imported posts fully interactive with preserved original engagement, (2) deterministic matching via platform username linking (not fuzzy name search), (3) subtle source indicator ("from Facebook"), (4) guided discovery on first import with skip option.
+* Design focus: design around the moment of conversion — when a Curious Explorer or Digital Exile first experiences imported history becoming a functional social graph.
+* Onboarding flow: Landing → Sign Up/Sign In → Welcome (3 commitment levels: Import/Link/Interests) → profile setup → feed. Profile setup comes AFTER welcome so imported data can pre-fill fields.
+* Three onboarding paths: Explorer (Import→Upload→Processing→Results→Interests→Feed), Tired/Pioneer (Link Account→Interests→Feed), Curious (Interests→Feed).
+* Interest picker failsafe: minimum 3 interests required; custom interests support free-text entry with hashtag matching and semantic search fallback. No empty feeds ever.
+* Import fidelity target: 100% perfect as constant goal, improving over time.
+* Facebook/Instagram archive import: not fully automatable. Web approach: open DYI in new tab + step-by-step instructions + drag-and-drop ZIP upload. Mobile app WebView with download interception planned for future.
+* Facebook parser uses div._a6-g as the post entry selector (each _a6-g is one post). The previous div._2ph_ selector matched both action header and content divs, causing duplicates.
+* Import streaming architecture: heavy synchronous ZIP parsing runs in std::thread::spawn (OS thread) outside tokio runtime; events sent via tokio::sync::mpsc::UnboundedSender; tokio handles SSE flushing and DB inserts. tokio::runtime::Handle must be captured before thread spawn.
+* All regexes in the Facebook parser are pre-compiled as static LazyLock&lt;Regex&gt; to eliminate per-post compilation overhead.
+* ZIP entry index (HashMap&lt;String, usize&gt;) built during scan phase for O(1) media file lookup during extraction.
+* Unified /api/import endpoint auto-detects Facebook, Instagram, and Threads from ZIP contents. Google Takeout removed from import scope (Meta only).
+* Import endpoints stream multipart uploads to disk with DefaultBodyLimit::disable() to accept large ZIP files without RAM exhaustion.
+* POST /api/import/stream SSE endpoint streams parse events (phase, media, post, tracker, error, complete) in real-time with 4-terminal frontend display (POSTS/IMAGES/VIDEOS/TRACKERS).
+* Vault API queries imported post content.media_urls in addition to the media table — imported media has no MediaRow entries for performance.
+* post_row_to_feed_post maps link_url/link_title from imported post content to embeds array as EmbedInfo { kind: "link" } for link card rendering.
+* Imported post media mime_type set from file extension (video/mp4, image/gif, image/png, image/jpeg) in feed handler.
+* Connect walkthrough in onboarding uses inline platform-specific forms (Bluesky OAuth redirect, Mastodon instance URL, Fediverse credentials) — not redirects to AccountsScreen.
+* Import walkthrough has 3 entry points: "I have my archive" (upload), "Guide me through requesting data" (platform picker → step-by-step DYI guide), "Connect an account instead" (redirect to connect walkthrough).
+* All Meta platforms (Facebook, Instagram, Threads) use the same accountscenter.facebook.com/info_and_permissions/dyi flow. JSON format recommended over HTML for better import fidelity.
+* One-click OAuth import supported for Mastodon, Reddit, YouTube, and Bluesky. Instagram and Facebook are GDPR-import only.
+* Smart friend matching notifications: when a new user's imported connections match existing Bytescape users, both parties get notified.
+* RSS feeds as social graph reconstruction tool: import results show three categories — on fediverse, available via RSS, not yet reachable.
+* Desktop profile customization: drag-and-drop widgets, HTML/CSS customization — Neocities/Nekoweb level of creative freedom. Mobile-first for everything else.
+* Retention mechanism: import is the hook, customization is what keeps people. MySpace-era creative freedom.
+* Forum/community directory: hierarchical forum as primary view, sortable table in advanced settings only. No local/all distinction — global pool by topic.
+* E2EE DMs: vodozemac as standalone library with custom key-distribution via ActivityPub profiles. Library choice TBD pending wider fediverse standards.
+* Single Rust/axum binary with path-separated routing serves ActivityPub, AT Protocol XRPC+OAuth, and Matrix C-S APIs simultaneously.
+* Every Bytescape user receives AT Protocol identity (did:web) by default with opt-out.
+* Bluesky authentication uses full OAuth only; app password authentication is eliminated.
+* Refresh token rotation for session management (access tokens short-lived, refresh tokens handle renewal).
+* Locked accounts with follow approval and privacy circles (public, followers-only, friends, specific-people) are in MVP scope.
+* Privacy circles are in-platform-only; cross-platform circle enforcement against remote ActivityPub actors is not attempted.
+* Bytescape modules adopt, reference, or extend existing FEPs; novel modules propose new FEPs.
+* Self-hosting is not blocked but not a product focus in Phase 1.
+* Plugin stack: Magic Context, codebase-index, plan-manager, kanban MCP, sequential-thinking MCP, opencode-skill-creator.
+* 4 skills at .opencode/skills/: rust-axum-handler, react-widget, sprint-executor, database-migration.
+* code-review subagent at .opencode/agents/code-review.md for read-only regression checking.
+* Sprint 22 (Codebase Tidy-Up): 71 clippy warnings → 0, 17 risky unwraps → proper error handling, frontend code-split (1.3MB → 233KB).
+* Sprint 23 (Account Lifecycle P0): migrations 025/026/027 applied (FK cascades fixed), export endpoint returns ZIP of 15 JSON files, spec-compliant delete UI, Restore button removed from settings.
+* Sprint 24 (Welcome/First-Session 01.3): first-session phase in LoginFlow with 3 path cards, 3-interest minimum gate on picker.
+* Sprint 25 (Import Walkthrough 01.4 + onboarding reorder): custom connect/import walkthroughs, flow reordered (welcome before profile setup), Bluesky OAuth-only fix, Threads support added.
+* Sprint 26 (Facebook Parser Rework): video/link extraction, metadata cleaning, date/birthday filtering, album/photo/video HTML processing, cross-file dedup, SSE streaming with terminal display.
+* WDS-4 UX Design Phase completed for all 11 scenarios (43 pages). WDS-5 Agentic Development in progress.
+* Open-source launch plan: finish Must Have features, create contributor docs, set up demo, announce on fediverse, apply for NLnet/NGI Zero funding.
+</ARCHITECTURE_DECISIONS>
+
+<CONFIG_DEFAULTS>
+* bytescape-server does not use sqlx::migrate!(); migrations must be applied manually via psql or ALTER TABLE on the running database.
+* sqlx embeds migrations at compile time; adding or modifying a migration file requires cargo build before the server loads the change.
+* S3_BUCKET= (empty) in .env enables local file serving via ServeDir; default "bytescape-media" in config.rs enables S3 mode.
+* Frontend Vite dev server port: 1420.
+* .kanban/data.json: board columns = [Backlog, Todo, In Progress, Review, Done].
+* opencode.json: compaction auto=false, prune=false; plugins = [@cortexkit/opencode-magic-context, opencode-codebase-index, opencode-plan-manager]; MCP servers = [kanban-mcp, sequential-thinking].
+* opencode.json: plugins include opencode-skill-creator for eval-driven skill development.
+* magic-context.jsonc: historian model = qwen/qwen3-8b, dreamer disabled, LM Studio endpoint = http://localhost:1234/v1.
+* codebase-index: embedding via Ollama nomic-embed-text or LM Studio text-embedding-nomic-embed-text-v1.5.
+* Facebook parser file size limit: 100MB (raised from 50MB then 10MB to ensure album galleries are fully processed).
+</CONFIG_DEFAULTS>
+
+<CONSTRAINTS>
+* Account deletion is P0 trust requirement — users need to know they can delete before they'll trust the platform with importing data.
+* media.user_id and events.received_by foreign keys must have ON DELETE CASCADE; posts.reply_parent_id and posts.import_session_id must have ON DELETE SET NULL.
+* Facebook GDPR data exports (as of 2025) contain only HTML files, not JSON. Instagram GDPR exports contain JSON post data at your_instagram_activity/media/posts_1.json. Threads uses Instagram parser (Meta JSON format).
+* Bluesky app password authentication is eliminated; only full OAuth is supported on bytescape.social.
+* Privacy circles cannot enforce visibility restrictions across ActivityPub federation.
+* All tools must use only open-source local models; no OpenAI/Claude/API-key dependencies.
+* Direct media upload without posting is supported but storage limits are TBD.
+* Test archive ZIP files must not appear in repo uploads or dumps; *.zip is gitignored.
+* Do not attempt to guess user passwords for testing — use unit tests or ask the user for credentials.
+</CONSTRAINTS>
+
+<ENVIRONMENT>
+* Namecheap VPS cancelled; development runs on localhost exclusively until secure production hosting is provisioned.
+* Docker installed and available for containerized services.
+* Ollama runs as systemd service (auto-starts on boot, no manual ollama serve needed).
+* LM Studio installed via Flatpak with Qwen3-8B Q4_K_M; Qwen3-4B also available.
+* Current hardware: Ryzen 3600, RX 6600 (8GB VRAM), 32GB DDR4 2100MT/s. Planned upgrade: Ryzen 5900XT, Arc B580 (12GB VRAM), 32GB DDR4 3200MT/s.
+</ENVIRONMENT>
+
+<KNOWN_ISSUES>
+* Link previews show a collapsed rectangle with the URL but no preview image (album art, site thumbnail). OpenGraph metadata fetching (og:image) is needed for rich link previews across the entire app.
+* Bluesky posts do not appear in the Bytescape feed even after linking a Bluesky account. The feed is not federating with Bluesky feeds — backend feed integration issue for a later sprint.
+* Feed cache serves stale posts on hard refresh instead of polling for the latest posts.
+* posts table missing start_time, end_time, and location columns (exist in PostRow Rust struct); added via ALTER TABLE but need formal migration.
+* Production VPS at 162.254.35.240 was compromised; blocked from production deployment pending full disk wipe, OS reinstall, and security hardening.
+* Background server processes survive bash tool's 120s timeout and retain port binding, causing Address already in use on restart.
+* OpenCode bug #24217: ESC interrupt key cycles infinitely without stopping agent; use Ctrl+C to force-stop.
+* Ollama snap has a bug where runner processes become orphaned and consume ~50% CPU; fix with kill or switch to systemd install.
+* Some media in the vault has no associated wall post — media referenced in skipped files (memories, recommendations) is not user-created wall content.
+* "Shared a link to the group" posts appear on the wall — these ARE legitimate wall posts in the Facebook archive (user shared to a group from their wall), not a parsing bug.
+</KNOWN_ISSUES>
+
+<USER_DIRECTIVES>
+* Unify Facebook and Instagram import into a single auto-detecting import field instead of separate endpoints.
+* On hard refresh, feed should quickly poll for the latest posts (first 10–15) rather than loading only stale cached posts.
+* Performance optimization (caching, lazy loading) must be designed into features upfront, not retrofitted later.
+* User mandates utilization of the BMAD method, GitNexus, sequential thinking MCP, and available skills.
+* User explicitly rejects local tunnel workarounds (Cloudflare tunnel, ngrok) — demands actual production deployment on the VPS.
+* Bugs must be caught and fixed during sprints, not after them. Sprint progress must be tracked on a visually viewable board with check-off capability.
+* Measure impact by pattern adoption across the fediverse ecosystem, not by user count alone.
+* Governance direction: cooperative (not foundation or corporation), paired with a protocol specification model.
+* Protocol-first strategy: the Bytescape protocol specification is the primary product, designed for modular adoption by any fediverse server.
+* Verify fixes before claiming they are fixed — test against real data, not assumed correctness.
+* Import is a critical feature of the platform — parser accuracy and faithful archive recreation are non-negotiable.
+* Do not skip album galleries or any user content during import — faithful recreation of the user's archive is required.
+</USER_DIRECTIVES>
+
+<USER_PREFERENCES>
+* Rob doesn't want granular user tracking/analytics — doesn't want to be "big brother." Quantifiable goals are directional targets, not tracking requirements.
+* Rob prefers framing objectives as community/project success metrics rather than business goals. Import completion target is near-100%.
+* Rob is a first-time project lead with minimal coding background. His role is product + design, not lead developer. Be explicit about needing experienced Rust/React contributors.
+* Feed must lazy-load: first 10–15 posts load immediately, additional posts load progressively.
+* On localhost, non-functional OAuth providers display "Coming soon" rather than test-account buttons.
+* All assistant responses must be in English only.
+* Prefer visual (web or GUI) kanban board over terminal-based boards.
+* When giving clear directives for infrastructure setup, anticipate execution and proceed without asking for confirmation.
+* When comparing tools, consider community adoption as a significant factor.
+* User prefers actionable next-step options during reviews and post-mortems, not open-ended questions.
+* Any link in the app should generate a rich clickable preview automatically, across the entirety of the Bytescape app.
+</USER_PREFERENCES>
+
+<WORKFLOW_RULES>
+* Sprint cards must flow Todo → In Progress → Review → Done. Cards move to Done only after human testing sign-off; agent implementation alone moves cards to Review, not Done.
+* After every sprint, update sprints/user-feedback.md with a running tally of all features, each with [W] (Working) and [B] (Broken) checkboxes plus a Notes line.
+* Before starting the server, kill any stale process on port 8080 to avoid bind errors from background processes surviving the previous bash session.
+* When planning sprints, analyze dependency chains so prerequisite work is completed before dependent features.
+* Within a BMAD epic sequence, the PM agent determines the next sprint without asking the user.
+* When starting a work session, start LM Studio (load Qwen3-8B, start API on port 1234) before launching OpenCode. Ollama runs as systemd service.
+* Sub-agents use ctx_memory for important decisions, ctx_reduce for stale tool output, ctx_search for past work recall, ctx_note for session scratchpad, and ctx_expand for decompressing history.
+* When ESC interrupt loops infinitely (OpenCode bug #24217), use Ctrl+C to force-stop the agent instead.
+* Agents manage sprint tasks via kanban MCP card operations and plan-manager filesystem tools.
+* Poka-yoke for file tools: always pass a valid non-null string path to read/grep/glob. When the path is unknown, use bash find or ls instead.
+* For epic progress tracking, kanban cards in Review status are treated as Done.
+* Present actionable next-step options during reviews and post-mortems, not open-ended questions.
+* Always cross-reference architecture decisions in ctx_memory before implementing auth flows to avoid violations (e.g., Bluesky OAuth-only constraint).
+* When a user clicks a specific action (Connect, Import), do not offer skip buttons for that action — use Back/Continue navigation only.
+* Verify parser fixes with unit tests against real archive HTML before claiming they are fixed. Check actual database content to confirm.
+* After rebuilding the server, clear old imported posts (DELETE FROM posts WHERE is_imported = true) before re-importing to see parser fixes.
+* Do not attempt to guess user passwords for testing — use unit tests or ask the user.
+</WORKFLOW_RULES>

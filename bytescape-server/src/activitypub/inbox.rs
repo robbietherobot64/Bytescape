@@ -282,6 +282,7 @@ async fn handle_create(
         content_type,
         None,      // community
         None,      // reply_parent_id
+        None,      // reshared_post_id
         published,
         true,      // is_imported
         None,       // import_session_id

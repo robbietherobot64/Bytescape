@@ -60,6 +60,10 @@ pub struct FeedPost {
     pub boosted_by: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub quoted_post_uri: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub is_reshare: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub original_post: Option<Box<FeedPost>>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -277,6 +281,8 @@ pub(crate) fn normalize_bluesky_post(item: &serde_json::Value) -> Option<FeedPos
         reposted_by,
         boosted_by: None,
         quoted_post_uri,
+        is_reshare: Some(false),
+        original_post: None,
         display_name: None,
         action_text: None,
         group_name: None,
@@ -413,6 +419,8 @@ pub(crate) fn normalize_mastodon_post(raw: &serde_json::Value) -> Option<FeedPos
         reposted_by: None,
         boosted_by,
         quoted_post_uri,
+        is_reshare: Some(false),
+        original_post: None,
         display_name: None,
         action_text: None,
         group_name: None,
@@ -532,6 +540,8 @@ fn normalize_lemmy_post(item: &serde_json::Value) -> Option<FeedPost> {
         reposted_by: None,
         boosted_by: None,
         quoted_post_uri: None,
+        is_reshare: Some(false),
+        original_post: None,
         display_name: None,
         action_text: None,
         group_name: None,
@@ -1012,7 +1022,7 @@ async fn combined_feed(
                     display_name: Some("User".to_string()),
                     avatar: None,
                 };
-                let post = crate::api::profile::post_row_to_feed_post(&row, &author_info);
+                let post = crate::api::profile::post_row_to_feed_post(&row, &author_info, None);
                 if seen_ids.insert(post.id.clone()) {
                     all_posts.push(post);
                 }

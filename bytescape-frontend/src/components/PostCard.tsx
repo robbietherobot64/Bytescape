@@ -14,9 +14,10 @@ interface CommentItem {
   likes_count: number;
 }
 
-export default function PostCard({ post }: { post: FeedPost }) {
+export default function PostCard({ post, currentUserHandle }: { post: FeedPost; currentUserHandle?: string }) {
   const time = formatTime(post.created_at);
   const isLong = post.content_type === 'long';
+  const isOwnPost = currentUserHandle && post.author?.handle === currentUserHandle;
   const hasYouTube = post.embeds.some(e => e.kind === 'youtube' || isYouTubeUrl(e.url))
     || isYouTubeUrl(post.content);
   const hasSoundCloud = post.embeds.some(e => e.kind === 'soundcloud' || isSoundCloudUrl(e.url))
@@ -36,6 +37,7 @@ export default function PostCard({ post }: { post: FeedPost }) {
   const [shareOpen, setShareOpen] = useState(false);
   const [shareComment, setShareComment] = useState('');
   const [shareSuccess, setShareSuccess] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const [replyContent, setReplyContent] = useState('');
   const [replySubmitting, setReplySubmitting] = useState(false);
   const EMOJIS = ['❤️', '👍', '🔥', '😄', '😂', '😮', '😢', '😡', '👎'];
@@ -168,8 +170,25 @@ export default function PostCard({ post }: { post: FeedPost }) {
       });
       setShareSuccess(true);
       setTimeout(() => { setShareOpen(false); setShareComment(''); setShareSuccess(false); }, 1200);
+      window.dispatchEvent(new CustomEvent('bytescape:refreshFeed'));
     } catch { /* silent */ }
     finally { setResharing(false); }
+  };
+
+  const handleDelete = async (e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (deleting) return;
+    if (!confirm('Delete this post?')) return;
+    setDeleting(true);
+    try {
+      const token = localStorage.getItem('bytescape_token');
+      await fetch(`${API}/api/posts/${post.id}`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      window.dispatchEvent(new CustomEvent('bytescape:refreshFeed'));
+    } catch { /* silent */ }
+    finally { setDeleting(false); }
   };
 
   const handleReply = async () => {
@@ -187,11 +206,26 @@ export default function PostCard({ post }: { post: FeedPost }) {
 
   return (
     <article className={`post-card ${expanded ? 'post-card-expanded' : ''}`} onClick={handleExpand}>
+      {post.is_reshare && (
+        <div className="repost-banner">🔁 Reshared from @{post.original_post?.author?.handle || 'unknown'}</div>
+      )}
       {post.reposted_by && (
         <div className="repost-banner">🔁 Reposted by {post.reposted_by}</div>
       )}
       {post.boosted_by && (
         <div className="boost-banner">🔄 Boosted by {post.boosted_by}</div>
+      )}
+
+      {/* Delete button for own posts */}
+      {isOwnPost && (
+        <button
+          onClick={handleDelete}
+          disabled={deleting}
+          title="Delete post"
+          style={{ position: 'absolute', top: 10, right: 10, background: 'transparent', border: 'none', color: 'var(--danger)', cursor: 'pointer', fontSize: 16, opacity: 0.7 }}
+        >
+          🗑
+        </button>
       )}
       {isLemmy ? (
         <div className="post-header-lemmy">
@@ -257,6 +291,21 @@ export default function PostCard({ post }: { post: FeedPost }) {
           <div className="quote-card">
             <div className="quote-label">💬 Quoted post</div>
             <div className="quote-handle">{extractHandleFromUri(post.quoted_post_uri)}</div>
+          </div>
+        )}
+        {post.is_reshare && post.original_post && (
+          <div className="quote-card" style={{ marginTop: 10, padding: 12, border: '1px solid var(--border-dim)', borderRadius: 8, background: 'var(--bg-tertiary)' }}>
+            <div className="quote-label">🔁 Originally posted by @{post.original_post.author?.handle}</div>
+            <p style={{ whiteSpace: 'pre-wrap', margin: '8px 0 0', fontSize: 13, color: 'var(--text-secondary)' }}>{post.original_post.content}</p>
+            {post.original_post.media && post.original_post.media.length > 0 && (
+              <div style={{ display: 'flex', gap: 6, marginTop: 8, flexWrap: 'wrap' }}>
+                {post.original_post.media.slice(0, 4).map((m, i) => (
+                  <div key={i} style={{ width: 80, height: 80, borderRadius: 6, overflow: 'hidden', background: '#000', flexShrink: 0 }}>
+                    {m.mime_type?.startsWith('video') ? <video src={m.url} style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : <img src={m.url} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />}
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         )}
       </div>

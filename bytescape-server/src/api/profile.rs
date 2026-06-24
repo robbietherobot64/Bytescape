@@ -186,7 +186,7 @@ fn extract_content_text(content: &Value) -> String {
     content.to_string()
 }
 
-pub fn post_row_to_feed_post(row: &db::posts::PostRow, author_info: &AuthorInfo) -> FeedPost {
+pub fn post_row_to_feed_post(row: &db::posts::PostRow, author_info: &AuthorInfo, original_post: Option<FeedPost>) -> FeedPost {
     let effective_author = if row.content_type == "event" {
         let handle = row.content.get("author_handle")
             .and_then(|v| v.as_str())
@@ -304,6 +304,8 @@ pub fn post_row_to_feed_post(row: &db::posts::PostRow, author_info: &AuthorInfo)
         reposted_by: None,
         boosted_by: None,
         quoted_post_uri: None,
+        is_reshare: Some(row.reshared_post_id.is_some()),
+        original_post: original_post.map(Box::new),
     }
 }
 
@@ -622,7 +624,18 @@ async fn public_feed(
     let fetch_limit = (limit + offset).min(100);
     let local_posts = db::posts::PostRow::public_feed(&state.db, user.id, fetch_limit, 0, source_filter, date_from, date_to).await?;
     for p in &local_posts {
-        all_posts.push(post_row_to_feed_post(p, &author_info));
+        let original = if let Some(orig_id) = p.reshared_post_id {
+            if let Some(orig_row) = db::posts::PostRow::find_by_id(&state.db, orig_id).await? {
+                let orig_author = db::users::UserRow::find_by_id(&state.db, orig_row.user_id).await?;
+                let orig_author_info = orig_author.as_ref().map(|u| AuthorInfo {
+                    handle: format!("@{}", u.username),
+                    display_name: Some(u.display_name.clone()),
+                    avatar: u.avatar_url.clone(),
+                }).unwrap_or_else(|| author_info.clone());
+                Some(post_row_to_feed_post(&orig_row, &orig_author_info, None))
+            } else { None }
+        } else { None };
+        all_posts.push(post_row_to_feed_post(p, &author_info, original));
     }
 
     // 2. External posts from linked accounts

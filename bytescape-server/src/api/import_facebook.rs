@@ -1124,7 +1124,7 @@ pub async fn import_facebook_archive_from_path(
 
         match db::posts::PostRow::create(
             &state.db, user_id, "facebook", None, None, &content_obj, "short",
-            None, None, post.original_ts, true, Some(session.id), "public",
+            None, None, None, post.original_ts, true, Some(session.id), "public",
         ).await {
             Ok(_) => imported += 1,
             Err(e) => errors.push(format!("DB insert error: {}", e)),
@@ -1720,7 +1720,7 @@ pub async fn import_facebook_archive_streaming(
 
         match db::posts::PostRow::create(
             &state.db, user_id, "facebook", None, None, &content_obj, "short",
-            None, None, post.original_ts, true, Some(session.id), "public",
+            None, None, None, post.original_ts, true, Some(session.id), "public",
         ).await {
             Ok(_) => imported += 1,
             Err(e) => {
