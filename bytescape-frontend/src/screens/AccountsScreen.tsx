@@ -5,17 +5,13 @@ function displayExternalName(username: string): string {
   return username.replace(/@https?:\/\//g, '@').replace(/https?:\/\//g, '');
 }
 
-type AddMethod = 'none' | 'bluesky' | 'fediverse';
+type AddMethod = 'none' | 'bluesky' | 'fediverse' | 'import' | 'import-guide';
 
 export default function AccountsScreen() {
   const [accounts, setAccounts] = useState<LinkedAccount[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [addMethod, setAddMethod] = useState<AddMethod>('none');
-
-  // Bluesky credential form
-  const [bsHandle, setBsHandle] = useState('');
-  const [bsPassword, setBsPassword] = useState('');
 
   // Fediverse credential form
   const [fedInstance, setFedInstance] = useState('');
@@ -28,16 +24,21 @@ export default function AccountsScreen() {
   const [formError, setFormError] = useState('');
   const [formSuccess, setFormSuccess] = useState('');
   const [deleting, setDeleting] = useState(false);
-  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [deleteConfirmInput, setDeleteConfirmInput] = useState('');
   const [exporting, setExporting] = useState(false);
 
-  // Google Takeout import
+  // Import
   const [importFile, setImportFile] = useState<File | null>(null);
   const [importing, setImporting] = useState(false);
   const [importResult, setImportResult] = useState<{ imported: number; errors: string[] } | null>(null);
+  const [importPhase, setImportPhase] = useState('');
 
-  // RSS subscription management
+  // Import guide
+  const [guidePlatform, setGuidePlatform] = useState('');
+  const [guideStep, setGuideStep] = useState(0);
+
+  // RSS subscription
   const [rssUrl, setRssUrl] = useState('');
 
   const loadAccounts = useCallback(async () => {
@@ -72,28 +73,21 @@ export default function AccountsScreen() {
   }, [loadAccounts]);
 
   const handleBlueskyLink = async () => {
-    const trimmed = bsHandle.trim().replace(/^@+/, '');
-    if (!trimmed || !bsPassword) { setFormError('Handle and app password are required.'); return; }
     setSubmitting(true);
     setFormError('');
     setFormSuccess('');
     try {
-      const result = await accountApi.linkWithCredentials({
-        provider: 'bluesky',
-        identifier: trimmed,
-        password: bsPassword,
-      });
-      setFormSuccess(`Linked @${displayExternalName(result.external_username)}`);
-      setBsHandle('');
-      setBsPassword('');
-      setAddMethod('none');
-      try { await accountApi.refreshFollows(); } catch {}
-      loadAccounts();
-      localStorage.setItem('last_linked_provider', 'Bluesky');
-      window.dispatchEvent(new CustomEvent('bytescape:accountLinked'));
+      const token = localStorage.getItem('bytescape_token') || '';
+      const res = await fetch(`/api/bluesky/authorize?token=${encodeURIComponent(token)}`, { method: 'POST' });
+      const data = await res.json();
+      if (data.auth_url) {
+        window.location.href = data.auth_url;
+      } else {
+        setFormError(data.message || 'Failed to start Bluesky OAuth');
+        setSubmitting(false);
+      }
     } catch (e: any) {
       setFormError(e.message || 'Failed to link Bluesky account');
-    } finally {
       setSubmitting(false);
     }
   };
@@ -254,7 +248,7 @@ export default function AccountsScreen() {
                 <span className="link-card-icon">🦋</span>
                 <div className="link-card-info">
                   <span className="link-card-title">Bluesky</span>
-                  <span className="link-card-desc">Link with handle + app password</span>
+                  <span className="link-card-desc">Secure OAuth — we never see your password</span>
                 </div>
               </div>
               <div className="link-card" onClick={() => setAddMethod('fediverse')}>
@@ -271,22 +265,13 @@ export default function AccountsScreen() {
             <div className="link-form">
               <h3 className="link-form-title">🦋 Link Bluesky Account</h3>
               <p className="link-form-help">
-                Create an <strong>app password</strong> in your Bluesky settings (Settings → App Passwords).
-                Enter your handle and that password below.
+                You'll be redirected to Bluesky to authorize the connection. We never see your password.
               </p>
-              <div className="form-group">
-                <label>Handle</label>
-                <input className="input-field" placeholder="you.bsky.social" value={bsHandle} onChange={e => setBsHandle(e.target.value)} onKeyDown={e => e.key === 'Enter' && handleBlueskyLink()} />
-              </div>
-              <div className="form-group">
-                <label>App Password</label>
-                <input className="input-field" type="password" placeholder="xxxx-xxxx-xxxx-xxxx" value={bsPassword} onChange={e => setBsPassword(e.target.value)} onKeyDown={e => e.key === 'Enter' && handleBlueskyLink()} />
-              </div>
               <div style={{ display: 'flex', gap: 8, marginTop: 12 }}>
                 <button className="btn" onClick={handleBlueskyLink} disabled={submitting}>
-                  {submitting ? 'Linking...' : 'Link Bluesky'}
+                  {submitting ? 'Redirecting...' : 'Connect with Bluesky'}
                 </button>
-                <button className="btn" onClick={() => { setAddMethod('none'); setFormError(''); setBsHandle(''); setBsPassword(''); }}>Cancel</button>
+                <button className="btn" onClick={() => { setAddMethod('none'); setFormError(''); }}>Cancel</button>
               </div>
             </div>
           )}
@@ -340,79 +325,142 @@ export default function AccountsScreen() {
             <span style={{ fontSize: 24 }}>📦</span>
             <div>
               <div style={{ fontFamily: 'var(--font-retro)', fontSize: 16, color: 'var(--text-primary)' }}>Import Data Archive</div>
-              <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>Facebook or Instagram GDPR export</div>
+              <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>Facebook, Instagram, or Threads GDPR export</div>
             </div>
           </div>
           <div className="account-card-body" style={{ padding: '0 16px 14px' }}>
-            <p style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 8 }}>
-              Upload your Facebook or Instagram data archive. We auto-detect the source.
-              <br />
-              <span style={{ fontSize: 11, fontStyle: 'italic' }}>Request your archive at facebook.com/dyi or instagram.com/accounts/data_request — may take 1–2 days to prepare.</span>
-            </p>
-            <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-              <input
-                type="file"
-                accept=".zip"
-                style={{ fontSize: 13 }}
-                onChange={e => setImportFile(e.target.files?.[0] || null)}
-                disabled={importing}
-              />
-              <button
-                className="btn"
-                onClick={async () => {
-                  if (!importFile) return;
-                  setImporting(true);
-                  setImportResult(null);
-                  try {
-                    const result = await importApi.upload(importFile);
-                    setImportResult({ imported: result.imported, errors: result.errors });
-                    loadAccounts();
-                  } catch (e: any) {
-                    setImportResult({ imported: 0, errors: [e.message || 'Upload failed'] });
-                  } finally {
-                    setImporting(false);
-                  }
-                }}
-                disabled={!importFile || importing}
-                style={{ fontSize: 13, padding: '8px 20px' }}
-              >
-                {importing ? 'Importing...' : 'Upload Archive'}
-              </button>
-            </div>
-            {importResult && (
-              <div style={{ marginTop: 8, color: importResult.errors.length > 0 && importResult.imported === 0 ? 'var(--danger)' : '#4caf50', fontSize: 13 }}>
-                {importResult.imported > 0 && `✅ Imported ${importResult.imported} items`}
-                {importResult.errors.length > 0 && (
-                  <ul style={{ color: 'var(--danger)', fontSize: 12, paddingLeft: 16, margin: '4px 0 0' }}>
-                    {importResult.errors.slice(0, 5).map((err, i) => <li key={i}>{err}</li>)}
-                  </ul>
+            {addMethod !== 'import' && addMethod !== 'import-guide' && (
+              <>
+                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 8 }}>
+                  <button className="btn" onClick={() => setAddMethod('import')} style={{ fontSize: 13, padding: '8px 16px' }}>
+                    📁 I have my archive
+                  </button>
+                  <button className="btn" onClick={() => setAddMethod('import-guide')} style={{ fontSize: 13, padding: '8px 16px' }}>
+                    📋 Guide me to request data
+                  </button>
+                </div>
+              </>
+            )}
+
+            {addMethod === 'import' && (
+              <div style={{ marginTop: 12 }}>
+                <p style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 8 }}>
+                  Upload your GDPR archive ZIP. We auto-detect Facebook, Instagram, or Threads.
+                </p>
+                <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+                  <input
+                    type="file"
+                    accept=".zip"
+                    style={{ fontSize: 13 }}
+                    onChange={e => setImportFile(e.target.files?.[0] || null)}
+                    disabled={importing}
+                  />
+                  <button
+                    className="btn"
+                    onClick={async () => {
+                      if (!importFile) return;
+                      setImporting(true);
+                      setImportResult(null);
+                      setImportPhase('Uploading...');
+                      try {
+                        const token = localStorage.getItem('bytescape_token') || '';
+                        const formData = new FormData();
+                        formData.append('file', importFile);
+                        const res = await fetch('/api/import/stream', {
+                          method: 'POST',
+                          headers: { 'Authorization': `Bearer ${token}` },
+                          body: formData,
+                        });
+                        const reader = res.body?.getReader();
+                        if (!reader) throw new Error('No response body');
+                        let imported = 0;
+                        let errors: string[] = [];
+                        const decoder = new TextDecoder();
+                        let buf = '';
+                        while (true) {
+                          const { done, value } = await reader.read();
+                          if (done) break;
+                          buf += decoder.decode(value, { stream: true });
+                          const lines = buf.split('\n');
+                          buf = lines.pop() || '';
+                          for (const line of lines) {
+                            if (line.startsWith('data: ')) {
+                              try {
+                                const evt = JSON.parse(line.slice(6));
+                                if (evt.type === 'phase') setImportPhase(evt.phase);
+                                if (evt.type === 'post') imported++;
+                                if (evt.type === 'error') errors.push(evt.message);
+                                if (evt.type === 'complete') {
+                                  imported = evt.imported;
+                                  errors = evt.errors || errors;
+                                  setImportPhase('Complete');
+                                }
+                              } catch {}
+                            }
+                          }
+                        }
+                        setImportResult({ imported, errors });
+                        loadAccounts();
+                        window.dispatchEvent(new CustomEvent('bytescape:refreshFeed'));
+                      } catch (e: any) {
+                        setImportResult({ imported: 0, errors: [e.message || 'Upload failed'] });
+                        setImportPhase('Failed');
+                      } finally {
+                        setImporting(false);
+                      }
+                    }}
+                    disabled={!importFile || importing}
+                    style={{ fontSize: 13, padding: '8px 20px' }}
+                  >
+                    {importing ? 'Importing...' : 'Upload Archive'}
+                  </button>
+                  <button className="btn" onClick={() => { setAddMethod('none'); setImportResult(null); setImportPhase(''); }} style={{ fontSize: 13, padding: '8px 16px' }}>
+                    Cancel
+                  </button>
+                </div>
+                {importing && importPhase && (
+                  <div style={{ marginTop: 8, fontSize: 13, color: 'var(--text-muted)' }}>
+                    <span style={{ color: importPhase === 'Complete' ? '#4caf50' : importPhase === 'Failed' ? 'var(--danger)' : 'var(--accent)' }}>
+                      {importPhase === 'Complete' ? '✅ ' : importPhase === 'Failed' ? '❌ ' : '> '}{importPhase}
+                    </span>
+                    {importPhase !== 'Complete' && importPhase !== 'Failed' && (
+                      <span style={{ animation: 'blink 1s infinite', marginLeft: 2 }}>▋</span>
+                    )}
+                  </div>
+                )}
+                {importResult && (
+                  <div style={{ marginTop: 8, color: importResult.errors.length > 0 && importResult.imported === 0 ? 'var(--danger)' : '#4caf50', fontSize: 13 }}>
+                    {importResult.imported > 0 && `✅ Imported ${importResult.imported} items`}
+                    {importResult.errors.length > 0 && (
+                      <ul style={{ color: 'var(--danger)', fontSize: 12, paddingLeft: 16, margin: '4px 0 0' }}>
+                        {importResult.errors.slice(0, 5).map((err, i) => <li key={i}>{err}</li>)}
+                      </ul>
+                    )}
+                  </div>
                 )}
               </div>
             )}
-          </div>
-        </div>
 
-        {/* Google Import */}
-        <div className="account-card" style={{ marginTop: 24 }}>
-          <div className="account-card-header" style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '14px 16px 10px' }}>
-            <span style={{ fontSize: 24 }}>🔴</span>
-            <div>
-              <div style={{ fontFamily: 'var(--font-retro)', fontSize: 16, color: 'var(--text-primary)' }}>Google Import</div>
-              <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>Photos, Calendar & YouTube via OAuth</div>
-            </div>
-          </div>
-          <div className="account-card-body" style={{ padding: '0 16px 14px' }}>
-            <p style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 8 }}>Connect your Google account to import photos, calendar events, and YouTube subscriptions.</p>
-            <a
-              href={`${window.location.origin}/api/google/authorize?token=${localStorage.getItem('bytescape_token')}`}
-              className="btn"
-              style={{ fontSize: 13, padding: '8px 20px', textDecoration: 'none', display: 'inline-block' }}
-            >
-              CONNECT GOOGLE
-            </a>
-            {importResult && (
-              <div style={{ marginTop: 8, color: '#4caf50', fontSize: 13 }}>
-                ✅ Import {importResult.imported && `- ${importResult.imported} items`}
+            {addMethod === 'import-guide' && (
+              <div style={{ marginTop: 12 }}>
+                <p style={{ fontSize: 13, color: 'var(--text-muted)', marginBottom: 10 }}>
+                  All Meta platforms use the same data request page:
+                </p>
+                <a href="https://accountscenter.facebook.com/info_and_permissions/dyi" target="_blank" rel="noopener" className="btn" style={{ fontSize: 13, padding: '8px 16px', textDecoration: 'none', display: 'inline-block', marginBottom: 10 }}>
+                  Open Meta Data Request ↗
+                </a>
+                <ol style={{ fontSize: 12, color: 'var(--text-muted)', paddingLeft: 20, lineHeight: 1.8 }}>
+                  <li>Click the link above and log into your Facebook/Instagram/Threads account</li>
+                  <li>Select <strong>Download your information</strong></li>
+                  <li>Choose <strong>JSON</strong> format (recommended for best import fidelity)</li>
+                  <li>Select all categories you want to import</li>
+                  <li>Click <strong>Submit request</strong> — it may take 1-2 days to prepare</li>
+                  <li>You'll get an email when your archive is ready to download</li>
+                  <li>Come back here and click <strong>I have my archive</strong> to upload it</li>
+                </ol>
+                <button className="btn" onClick={() => setAddMethod('import')} style={{ fontSize: 13, padding: '8px 16px', marginTop: 8 }}>
+                  I have my archive ready →
+                </button>
               </div>
             )}
           </div>
@@ -472,117 +520,123 @@ export default function AccountsScreen() {
           </div>
         </div>
 
-        <div className="accounts-import-section" style={{ marginTop: 24, border: '2px solid var(--danger)', padding: 20, borderRadius: 8 }}>
-          <h2 style={{ color: 'var(--danger)', fontFamily: 'var(--font-retro)', fontSize: 20, marginTop: 0 }}>
-            ⚠️ Delete your account
-          </h2>
-          <p style={{ color: 'var(--text-primary)', fontSize: 14, marginBottom: 16 }}>
-            This action cannot be undone. All your data will be permanently deleted.
-          </p>
-
-          <div style={{ marginBottom: 16 }}>
-            <h3 style={{ fontSize: 14, color: 'var(--text-primary)', marginBottom: 8 }}>What will be deleted:</h3>
-            <ul style={{ color: 'var(--text-muted)', fontSize: 13, paddingLeft: 20, margin: 0 }}>
-              <li>Your profile and settings</li>
-              <li>All your posts and media</li>
-              <li>All your messages (E2EE)</li>
-              <li>All your imported data</li>
-              <li>All your connections and follows</li>
-              <li>Your account on all linked platforms will be disconnected (but not deleted on those platforms)</li>
-            </ul>
-          </div>
-
-          <div style={{ marginBottom: 16, padding: '10px 14px', background: 'var(--surface-secondary)', borderRadius: 6 }}>
-            <h3 style={{ fontSize: 14, color: 'var(--text-primary)', marginBottom: 6 }}>What will NOT be deleted:</h3>
-            <ul style={{ color: 'var(--text-muted)', fontSize: 13, paddingLeft: 20, margin: 0 }}>
-              <li>Posts you made that were federated to other instances (they control their copy)</li>
-              <li>Other people's comments on your posts (their data, anonymized)</li>
-            </ul>
-          </div>
-
-          {!showDeleteConfirm ? (
-            <div style={{ display: 'flex', gap: 8 }}>
-              <button className="btn" style={{ background: 'var(--danger)', color: '#fff', border: 'none' }} onClick={() => setShowDeleteConfirm(true)}>
-                Delete Account
-              </button>
-            </div>
-          ) : (
-            <div>
-              <div className="form-group" style={{ marginBottom: 12 }}>
-                <label style={{ color: 'var(--text-primary)', fontSize: 14, marginBottom: 6, display: 'block' }}>
-                  Type your username to confirm: <strong>@{userFromToken()?.username || '...'}</strong>
-                </label>
-                <input
-                  className="input-field"
-                  placeholder={`@${userFromToken()?.username || ''}`}
-                  value={deleteConfirmInput}
-                  onChange={e => setDeleteConfirmInput(e.target.value)}
-                  autoComplete="off"
-                  style={{ borderColor: 'var(--danger)' }}
-                />
-              </div>
-
-              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-                <button
-                  className="btn"
-                  style={{
-                    background: deleteConfirmInput === `@${userFromToken()?.username}` ? 'var(--danger)' : '#555',
-                    color: '#fff',
-                    border: 'none',
-                    opacity: deleteConfirmInput === `@${userFromToken()?.username}` ? 1 : 0.5,
-                    cursor: deleteConfirmInput === `@${userFromToken()?.username}` ? 'pointer' : 'not-allowed',
-                  }}
-                  disabled={deleting || deleteConfirmInput !== `@${userFromToken()?.username}`}
-                  onClick={async () => {
-                    setDeleting(true);
-                    try {
-                      await accountApi.deleteAccount(true);
-                      localStorage.clear();
-                      window.location.reload();
-                    } catch (e: any) {
-                      alert('Delete failed: ' + (e.message || 'Unknown error'));
-                    } finally {
-                      setDeleting(false);
-                    }
-                  }}
-                >
-                  {deleting ? 'Processing...' : 'Delete my account immediately'}
-                </button>
-                <button
-                  className="btn"
-                  style={{
-                    background: '#555',
-                    color: '#fff',
-                    border: 'none',
-                    opacity: deleteConfirmInput === `@${userFromToken()?.username}` ? 1 : 0.5,
-                    cursor: deleteConfirmInput === `@${userFromToken()?.username}` ? 'pointer' : 'not-allowed',
-                  }}
-                  disabled={deleting || deleteConfirmInput !== `@${userFromToken()?.username}`}
-                  onClick={async () => {
-                    setDeleting(true);
-                    try {
-                      const result = await accountApi.deleteAccount(false);
-                      const delDate = result.deleted_at ? new Date(result.deleted_at).toLocaleDateString() : 'in 30 days';
-                      alert(`Your account is scheduled for deletion on ${delDate}. You can restore it by logging back in.`);
-                      setShowDeleteConfirm(false);
-                      setDeleteConfirmInput('');
-                    } catch (e: any) {
-                      alert('Delete failed: ' + (e.message || 'Unknown error'));
-                    } finally {
-                      setDeleting(false);
-                    }
-                  }}
-                >
-                  {deleting ? 'Processing...' : 'Delete in 30 days (grace period)'}
-                </button>
-                <button className="btn" onClick={() => { setShowDeleteConfirm(false); setDeleteConfirmInput(''); }} disabled={deleting} style={{ marginLeft: 'auto' }}>
-                  Cancel
-                </button>
-              </div>
-            </div>
-          )}
+        <div className="accounts-import-section" style={{ marginTop: 24 }}>
+          <button
+            className="btn"
+            style={{ background: 'var(--danger)', color: '#fff', border: 'none', padding: '10px 24px' }}
+            onClick={() => setShowDeleteModal(true)}
+          >
+            Delete Account
+          </button>
         </div>
       </div>
+
+      {showDeleteModal && (
+        <div
+          onClick={(e) => { if (e.target === e.currentTarget) setShowDeleteModal(false); }}
+          style={{
+            position: 'fixed', top: 0, left: 0, right: 0, bottom: 0,
+            background: 'rgba(0,0,0,0.7)', display: 'flex', alignItems: 'center', justifyContent: 'center',
+            zIndex: 2000,
+          }}
+        >
+          <div style={{
+            background: 'var(--bg-secondary, #1a1a2e)', border: '2px solid var(--danger)',
+            borderRadius: 12, padding: 24, maxWidth: 440, width: '90%',
+            maxHeight: '80vh', overflowY: 'auto',
+          }}>
+            <h2 style={{ color: 'var(--danger)', fontFamily: 'var(--font-retro)', fontSize: 18, marginTop: 0, marginBottom: 12 }}>
+              Delete your account
+            </h2>
+            <p style={{ color: 'var(--text-primary)', fontSize: 13, marginBottom: 14 }}>
+              This action cannot be undone. All your data will be permanently deleted.
+            </p>
+            <div style={{ marginBottom: 14 }}>
+              <h3 style={{ fontSize: 12, color: 'var(--text-primary)', marginBottom: 6 }}>What will be deleted:</h3>
+              <ul style={{ color: 'var(--text-muted)', fontSize: 12, paddingLeft: 18, margin: 0, lineHeight: 1.6 }}>
+                <li>Your profile, posts, and media</li>
+                <li>All messages (E2EE)</li>
+                <li>All imported data and connections</li>
+                <li>Linked platform connections (not the accounts themselves)</li>
+              </ul>
+            </div>
+            <div style={{ marginBottom: 14, padding: '8px 12px', background: 'var(--surface-secondary)', borderRadius: 6 }}>
+              <h3 style={{ fontSize: 12, color: 'var(--text-primary)', marginBottom: 4 }}>What will NOT be deleted:</h3>
+              <ul style={{ color: 'var(--text-muted)', fontSize: 12, paddingLeft: 18, margin: 0, lineHeight: 1.6 }}>
+                <li>Posts federated to other instances (they control their copy)</li>
+                <li>Other people's comments on your posts</li>
+              </ul>
+            </div>
+            <div className="form-group" style={{ marginBottom: 14 }}>
+              <label style={{ color: 'var(--text-primary)', fontSize: 12, marginBottom: 6, display: 'block' }}>
+                Type your username to confirm: <strong>@{userFromToken()?.username || '...'}</strong>
+              </label>
+              <input
+                className="input-field"
+                placeholder={`@${userFromToken()?.username || ''}`}
+                value={deleteConfirmInput}
+                onChange={e => setDeleteConfirmInput(e.target.value)}
+                autoComplete="off"
+                style={{ borderColor: 'var(--danger)' }}
+              />
+            </div>
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+              <button
+                className="btn"
+                style={{
+                  background: deleteConfirmInput === `@${userFromToken()?.username}` ? 'var(--danger)' : '#555',
+                  color: '#fff', border: 'none',
+                  opacity: deleteConfirmInput === `@${userFromToken()?.username}` ? 1 : 0.5,
+                  cursor: deleteConfirmInput === `@${userFromToken()?.username}` ? 'pointer' : 'not-allowed',
+                }}
+                disabled={deleting || deleteConfirmInput !== `@${userFromToken()?.username}`}
+                onClick={async () => {
+                  setDeleting(true);
+                  try {
+                    await accountApi.deleteAccount(true);
+                    localStorage.clear();
+                    window.location.reload();
+                  } catch (e: any) {
+                    alert('Delete failed: ' + (e.message || 'Unknown error'));
+                  } finally {
+                    setDeleting(false);
+                  }
+                }}
+              >
+                {deleting ? 'Processing...' : 'Delete immediately'}
+              </button>
+              <button
+                className="btn"
+                style={{
+                  background: '#555', color: '#fff', border: 'none',
+                  opacity: deleteConfirmInput === `@${userFromToken()?.username}` ? 1 : 0.5,
+                  cursor: deleteConfirmInput === `@${userFromToken()?.username}` ? 'pointer' : 'not-allowed',
+                }}
+                disabled={deleting || deleteConfirmInput !== `@${userFromToken()?.username}`}
+                onClick={async () => {
+                  setDeleting(true);
+                  try {
+                    const result = await accountApi.deleteAccount(false);
+                    const delDate = result.deleted_at ? new Date(result.deleted_at).toLocaleDateString() : 'in 30 days';
+                    alert(`Account scheduled for deletion on ${delDate}. You can restore by logging back in.`);
+                    setShowDeleteModal(false);
+                    setDeleteConfirmInput('');
+                  } catch (e: any) {
+                    alert('Delete failed: ' + (e.message || 'Unknown error'));
+                  } finally {
+                    setDeleting(false);
+                  }
+                }}
+              >
+                Delete in 30 days
+              </button>
+              <button className="btn" onClick={() => { setShowDeleteModal(false); setDeleteConfirmInput(''); }} disabled={deleting} style={{ marginLeft: 'auto' }}>
+                Cancel
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
