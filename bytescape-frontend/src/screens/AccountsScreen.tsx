@@ -188,11 +188,6 @@ export default function AccountsScreen() {
 
   return (
     <div className="screen accounts-screen">
-      <div className="accounts-header">
-        <h1 className="accounts-title">Linked Accounts</h1>
-        <p className="accounts-sub">Connect your external social accounts to unify your timeline.</p>
-      </div>
-
       {error && <div className="error-text" style={{ margin: '8px 20px' }}>{error}</div>}
       {formError && <div className="error-text" style={{ margin: '8px 20px' }}>{formError}</div>}
       {formSuccess && <div className="success-text" style={{ margin: '8px 20px' }}>{formSuccess}</div>}
@@ -463,37 +458,6 @@ export default function AccountsScreen() {
                 </button>
               </div>
             )}
-          </div>
-        </div>
-
-        {/* RSS Feed Subscription */}
-        <div className="account-card" style={{ marginTop: 16 }}>
-          <div className="account-card-header" style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '14px 16px 10px' }}>
-            <span style={{ fontSize: 24 }}>📰</span>
-            <div>
-              <div style={{ fontFamily: 'var(--font-retro)', fontSize: 16, color: 'var(--text-primary)' }}>RSS Feed</div>
-              <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>Subscribe to an RSS feed</div>
-            </div>
-          </div>
-          <div className="account-card-body" style={{ padding: '0 16px 14px' }}>
-            <div style={{ display: 'flex', gap: 8, marginBottom: 8 }}>
-              <input
-                className="input-field"
-                placeholder="https://example.com/feed.xml"
-                value={rssUrl}
-                onChange={e => setRssUrl(e.target.value)}
-                onKeyDown={e => e.key === 'Enter' && handleAddRss()}
-                style={{ flex: 1 }}
-              />
-              <button
-                className="btn"
-                onClick={handleAddRss}
-                disabled={!rssUrl || submitting}
-                style={{ fontSize: 13, padding: '8px 20px' }}
-              >
-                {submitting ? 'Adding...' : 'Add'}
-              </button>
-            </div>
           </div>
         </div>
 
