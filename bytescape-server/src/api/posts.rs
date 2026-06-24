@@ -19,6 +19,7 @@ use crate::{auth, oauth, AppState};
 pub fn routes() -> Router<AppState> {
     Router::new()
         .route("/api/posts/create", post(create_post_handler))
+        .route("/api/posts/repost", post(repost_handler))
         .route("/api/media/upload", post(media_upload_handler))
         .route("/api/posts/{id}", delete(delete_post_handler))
         .layer(DefaultBodyLimit::max(100 * 1024 * 1024)) // Allow up to 100MB uploads
@@ -534,5 +535,107 @@ fn detect_image_dimensions(data: &[u8], mime: &str) -> (Option<i32>, Option<i32>
             }
         }
         _ => (None, None),
+    }
+}
+
+// ---------------------------------------------------------------------------
+// POST /api/posts/repost — Reshare an imported post as a new live fediverse post
+// ---------------------------------------------------------------------------
+
+#[derive(Deserialize)]
+struct RepostRequest {
+    post_id: String,
+    #[allow(dead_code)]
+    source: Option<String>,
+    #[allow(dead_code)]
+    url: Option<String>,
+}
+
+#[derive(Serialize)]
+struct RepostResponse {
+    ok: bool,
+    post_id: String,
+    message: String,
+}
+
+async fn repost_handler(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Json(req): Json<RepostRequest>,
+) -> Result<Json<RepostResponse>, AppError> {
+    let user_id = extract_user_id(&headers, &state.config.jwt_secret)?;
+
+    // Fetch the original post
+    let original = sqlx::query_as::<_, db::posts::PostRow>(
+        "SELECT * FROM posts WHERE id = $1"
+    )
+    .bind(uuid::Uuid::parse_str(&req.post_id).map_err(|_| AppError::BadRequest("Invalid post ID".into()))?)
+    .fetch_optional(&state.db)
+    .await
+    .map_err(|e| AppError::Database(e))?
+    .ok_or_else(|| AppError::NotFound("Post not found".into()))?;
+
+    // Get user info
+    let user = db::users::UserRow::find_by_id(&state.db, user_id)
+        .await?
+        .ok_or_else(|| AppError::NotFound("User not found".into()))?;
+
+    // Build repost content — preserve original content and media
+    let original_content = original.content.clone();
+    let original_source = original.source.clone();
+    let original_date = original.created_at.format("%B %d, %Y").to_string();
+
+    // Add attribution header to the reposted content
+    let attribution = format!("Originally posted on {} on {}\n\n", capitalize(&original_source), original_date);
+    let repost_content = format!("{}{}", attribution, original_content["text"].as_str().unwrap_or(""));
+
+    // Truncate to fit within 300 chars (Bluesky limit) — keep attribution + start of content
+    let repost_text = if repost_content.len() > 300 {
+        let attr_len = attribution.len();
+        let remaining = 300 - attr_len - 3; // 3 for "..."
+        format!("{}{}...", attribution, &original_content["text"].as_str().unwrap_or("")[..remaining])
+    } else {
+        repost_content
+    };
+
+    // Build content JSON with original media
+    let content_json = serde_json::json!({
+        "text": repost_text,
+        "mentions": [],
+        "hashtags": [],
+        "links": [],
+        "media_urls": original_content["media_urls"].as_array().cloned().unwrap_or_default(),
+    });
+
+    // Create the repost as a new Bytescape post
+    let post = db::posts::PostRow::create(
+        &state.db,
+        user_id,
+        "bytescape",
+        None,
+        None,
+        &content_json,
+        "short",
+        None,
+        None,
+        chrono::Utc::now(),
+        false,
+        None,
+        "public",
+    )
+    .await?;
+
+    Ok(Json(RepostResponse {
+        ok: true,
+        post_id: post.id.to_string(),
+        message: format!("Reshared to the fediverse!"),
+    }))
+}
+
+fn capitalize(s: &str) -> String {
+    let mut chars = s.chars();
+    match chars.next() {
+        Some(c) => c.to_uppercase().collect::<String>() + chars.as_str(),
+        None => String::new(),
     }
 }

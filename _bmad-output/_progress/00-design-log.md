@@ -6,14 +6,20 @@
   - 11 scenarios, 43 pages fully specified
   - Codebase tidy-up complete (Sprint 22: zero clippy warnings, zero risky unwraps)
   - Scenario 11 (Account Lifecycle) — DONE (Sprint 23)
-  - Scenario 01 (Explorer's First Import) — IN PROGRESS (Sprints 24-26)
-    - 01.3 Welcome/First Session — DONE
-    - 01.4 Import Upload/Walkthrough — DONE
-    - Parser rework — DONE (Sprint 26: Facebook HTML+JSON, Instagram HTML+JSON, Threads HTML+JSON)
-    - Remaining: 01.5 Import Processing screen, 01.6 Import Results screen
+  - Scenario 01 (Explorer's First Import) — DONE (Sprints 24-30)
+    - 01.1 Landing Page — DONE (existing)
+    - 01.2 Sign Up — DONE (existing)
+    - 01.3 Welcome/First Session — DONE (Sprint 24-25)
+    - 01.4 Import Upload/Walkthrough — DONE (Sprint 25-26)
+    - 01.5 Import Processing — DONE (Sprint 26: streaming terminal display + discovery messages)
+    - 01.6 Import Results — DONE (Sprint 28: hero stats, social graph matches, Follow All)
+    - 01.7 Interest Picker — DONE (existing, 3-minimum gate added Sprint 24)
+    - 01.8 Populated Feed — DONE (existing)
+  - Cross-cutting features done: Notifications (Sprint 29), AccountsScreen polish (Sprint 30), Bluesky feed fix
+  - Social graph reconstruction: contact parsing, two-way matching, auto-follow, archive identity extraction
 
 ## Backlog
-- [ ] P1: Scenario 01 — Explorer's First Import (remaining: 01.5 Import Processing, 01.6 Import Results)
+- [x] P1: Scenario 01 — Explorer's First Import — DONE
 - [ ] P1: Scenario 02 — Explorer's Media Archive (5 pages)
 - [ ] P1: Scenario 03 — Explorer's Quick Look (2 pages)
 - [ ] P1: Scenario 04 — Exile's Social Graph Restoration (5 pages)
@@ -104,3 +110,9 @@
 - 2026-06-18: Sprint 23 (Account Lifecycle P0) complete — migrations, export endpoint, spec-compliant delete UI
 - 2026-06-18: Sprint 24 (Welcome/First Session 01.3) complete — 3-path onboarding, interest picker gate
 - 2026-06-18: Sprint 25 (Import/Connect Walkthroughs 01.4) complete — custom walkthrough screens, Meta DYI guide, Threads support
+- 2026-06-23: Sprint 26 (Facebook Parser Rework) complete — video/link extraction, metadata cleaning, SSE streaming, album/photo/video HTML
+- 2026-06-23: Sprint 27 (Social Graph Reconstruction) complete — contact parsing, archive identities, two-way matching, auto-follow
+- 2026-06-23: Sprint 28 (Import Results Screen) complete — hero stats, social graph discovery, Follow All
+- 2026-06-23: Sprint 29 (Notifications) complete — bell icon, red badge, social graph match alerts, Bluesky feed fix
+- 2026-06-23: Sprint 30 (AccountsScreen Polish) complete — OAuth for Bluesky, streaming import, delete modal, RSS removed
+- 2026-06-23: Scenario 01 (Explorer's First Import) FULLY COMPLETE — all 8 pages implemented and tested
