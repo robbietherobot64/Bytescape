@@ -918,6 +918,7 @@ body {
   gap: 12px;
 }
 .post-card {
+  position: relative;
   border: 1px solid var(--border-dim);
   background: var(--bg-secondary);
   transition: var(--transition);
