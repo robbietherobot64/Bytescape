@@ -218,16 +218,7 @@ export default function PostCard({ post, currentUserHandle }: { post: FeedPost; 
       )}
 
       {/* Delete button for own posts */}
-      {isOwnPost && (
-        <button
-          onClick={handleDelete}
-          disabled={deleting}
-          title="Delete post"
-          style={{ position: 'absolute', top: 10, right: 10, zIndex: 10, background: 'var(--bg-primary)', border: '1px solid var(--danger)', borderRadius: 6, color: 'var(--danger)', cursor: 'pointer', fontSize: 16, padding: '2px 6px' }}
-        >
-          🗑
-        </button>
-      )}
+
       {isLemmy ? (
         <div className="post-header-lemmy">
           <div className="lemmy-title">{lemmyTitle}</div>
@@ -430,6 +421,17 @@ export default function PostCard({ post, currentUserHandle }: { post: FeedPost; 
           ↗ <span className="action-count">{post.shares_count}</span>
         </button>
         <span className="action-btn" style={{ cursor: 'pointer' }} title="Click post to view comments">↩ <span className="action-count">{post.replies_count}</span></span>
+        {isOwnPost && (
+          <button
+            className="action-btn"
+            onClick={handleDelete}
+            disabled={deleting}
+            title="Delete post"
+            style={{ color: 'var(--danger)', marginLeft: 'auto' }}
+          >
+            🗑
+          </button>
+        )}
       </div>
 
       {shareOpen && (
