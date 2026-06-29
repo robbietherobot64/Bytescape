@@ -86,27 +86,46 @@ async fn create_subscription(
         return Err(AppError::BadRequest("URL cannot be empty".into()));
     }
 
-    // Fetch and validate the feed
-    let resp = reqwest::get(&req.url)
-        .await
-        .map_err(|e| AppError::BadRequest(format!("Failed to fetch URL: {}", e)))?;
+    // Check if this is a profile URL (Instagram, Threads, Facebook) — skip RSS validation
+    let is_profile_url = req.url.contains("instagram.com")
+        || req.url.contains("threads.net")
+        || req.url.contains("facebook.com");
 
-    let body = resp.bytes()
-        .await
-        .map_err(|e| AppError::BadRequest(format!("Failed to read response: {}", e)))?;
-
-    let channel = rss::Channel::read_from(body.as_ref())
-        .map_err(|e| AppError::BadRequest(format!("Not a valid RSS/Atom feed: {}", e)))?;
-
-    let title_str = channel.title();
-    let label = if title_str.is_empty() {
-        req.url
-            .trim_start_matches("https://")
-            .trim_start_matches("http://")
-            .trim_start_matches("www.")
-            .to_string()
+    let (label, has_rss) = if is_profile_url {
+        // Extract username from URL for label
+        let username = req.url
+            .split("/_u/")
+            .last()
+            .or_else(|| req.url.split("/").last())
+            .unwrap_or("unknown")
+            .trim_end_matches('/')
+            .trim_start_matches('@')
+            .to_string();
+        (format!("{} (profile)", username), false)
     } else {
-        title_str.to_string()
+        // Fetch and validate the feed
+        let resp = reqwest::get(&req.url)
+            .await
+            .map_err(|e| AppError::BadRequest(format!("Failed to fetch URL: {}", e)))?;
+
+        let body = resp.bytes()
+            .await
+            .map_err(|e| AppError::BadRequest(format!("Failed to read response: {}", e)))?;
+
+        let channel = rss::Channel::read_from(body.as_ref())
+            .map_err(|e| AppError::BadRequest(format!("Not a valid RSS/Atom feed: {}", e)))?;
+
+        let title_str = channel.title();
+        let label = if title_str.is_empty() {
+            req.url
+                .trim_start_matches("https://")
+                .trim_start_matches("http://")
+                .trim_start_matches("www.")
+                .to_string()
+        } else {
+            title_str.to_string()
+        };
+        (label, true)
     };
 
     let row = db::subscriptions::SubscriptionRow::create(
@@ -121,31 +140,40 @@ async fn create_subscription(
     .await
     .map_err(AppError::Database)?;
 
-    // Store initial RSS items
-    for item in channel.items() {
-        let guid = item.guid().map(|g| g.value()).or_else(|| item.link()).unwrap_or("");
-        if guid.is_empty() {
-            continue;
-        }
-        let pub_date = item.pub_date()
-            .and_then(|d| chrono::DateTime::parse_from_rfc2822(d).ok())
-            .map(|d| d.with_timezone(&chrono::Utc))
-            .unwrap_or_else(chrono::Utc::now);
+    // Store initial RSS items (only if the URL was a valid RSS feed)
+    if has_rss {
+        let resp = reqwest::get(&req.url).await.ok();
+        if let Some(resp) = resp {
+            if let Ok(body) = resp.bytes().await {
+                if let Ok(channel) = rss::Channel::read_from(body.as_ref()) {
+                    for item in channel.items() {
+                        let guid = item.guid().map(|g| g.value()).or_else(|| item.link()).unwrap_or("");
+                        if guid.is_empty() {
+                            continue;
+                        }
+                        let pub_date = item.pub_date()
+                            .and_then(|d| chrono::DateTime::parse_from_rfc2822(d).ok())
+                            .map(|d| d.with_timezone(&chrono::Utc))
+                            .unwrap_or_else(chrono::Utc::now);
 
-        db::rss::RssFeedItemRow::create(
-            &state.db,
-            row.id,
-            user_id,
-            guid,
-            item.title(),
-            item.link(),
-            item.description(),
-            item.author(),
-            pub_date,
-            item.content(),
-        )
-        .await
-        .ok();
+                        db::rss::RssFeedItemRow::create(
+                            &state.db,
+                            row.id,
+                            user_id,
+                            guid,
+                            item.title(),
+                            item.link(),
+                            item.description(),
+                            item.author(),
+                            pub_date,
+                            item.content(),
+                        )
+                        .await
+                        .ok();
+                    }
+                }
+            }
+        }
     }
 
     // Update last_fetched_at
