@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { importApi, followApi, SocialGraphResponse } from '../utils/api';
+import { importApi, followApi, rssApi, SocialGraphResponse } from '../utils/api';
 
 interface Props {
   sessionId: string;
@@ -30,6 +30,8 @@ export default function ImportResults({ sessionId, importedCount, source, onCont
   const [followAllCount, setFollowAllCount] = useState(0);
   const [showReview, setShowReview] = useState(false);
   const [animIn, setAnimIn] = useState(false);
+  const [rssSubscribed, setRssSubscribed] = useState<Set<string>>(new Set());
+  const [rssSubscribing, setRssSubscribing] = useState(false);
 
   const platformLabel = SOURCE_LABELS[source] || source || 'imported';
   const platformIcon = SOURCE_ICONS[source] || '📦';
@@ -82,6 +84,26 @@ export default function ImportResults({ sessionId, importedCount, source, onCont
         return next;
       });
     } catch {}
+  }
+
+  async function handleSubscribeRss(candidate: { feed_url: string; contact_name: string; source: string }) {
+    if (rssSubscribed.has(candidate.feed_url)) return;
+    try {
+      await rssApi.create(candidate.feed_url);
+      setRssSubscribed(prev => new Set(prev).add(candidate.feed_url));
+    } catch {}
+  }
+
+  async function handleSubscribeAllRss() {
+    if (!socialGraph?.rss_candidates) return;
+    setRssSubscribing(true);
+    const results = await Promise.allSettled(
+      socialGraph.rss_candidates.map(c => rssApi.create(c.feed_url))
+    );
+    const newSubscribed = new Set(rssSubscribed);
+    socialGraph.rss_candidates.forEach(c => newSubscribed.add(c.feed_url));
+    setRssSubscribed(newSubscribed);
+    setRssSubscribing(false);
   }
 
   const cardStyle: React.CSSProperties = {
@@ -321,6 +343,61 @@ export default function ImportResults({ sessionId, importedCount, source, onCont
             <p style={{ color: 'var(--text-muted)', fontSize: 13, margin: 0, lineHeight: 1.5 }}>
               When someone you know imports their archive, we'll connect you!
             </p>
+          </div>
+        )}
+
+        {/* ── RSS Candidates ── */}
+        {socialGraph && socialGraph.rss_candidates && socialGraph.rss_candidates.length > 0 && (
+          <div style={{ ...cardStyle, marginBottom: 16 }}>
+            <div style={headingStyle}>
+              {socialGraph.rss_candidates.length} more people have public feeds
+            </div>
+            <p style={{ color: 'var(--text-muted)', fontSize: 13, marginBottom: 16 }}>
+              They're not on the fediverse yet, but you can follow their public posts via RSS.
+            </p>
+
+            {/* RSS candidate list */}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginBottom: 16 }}>
+              {socialGraph.rss_candidates.map((candidate, i) => (
+                <div key={i} style={{
+                  display: 'flex', alignItems: 'center', gap: 12,
+                  padding: '10px 12px', border: '1px solid var(--border-color)',
+                  borderRadius: 6, background: 'rgba(0,0,0,0.2)',
+                }}>
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <div style={{ fontSize: 13, color: 'var(--text-primary)', fontWeight: 600 }}>
+                      {candidate.contact_name}
+                    </div>
+                    <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
+                      {candidate.source} · {candidate.contact_handle || candidate.feed_url}
+                    </div>
+                  </div>
+                  <button
+                    className="btn"
+                    onClick={() => handleSubscribeRss(candidate)}
+                    disabled={rssSubscribed.has(candidate.feed_url)}
+                    style={{
+                      padding: '4px 10px', fontSize: 11,
+                      background: rssSubscribed.has(candidate.feed_url) ? 'var(--accent)' : 'transparent',
+                      color: rssSubscribed.has(candidate.feed_url) ? '#000' : 'var(--text-muted)',
+                      border: rssSubscribed.has(candidate.feed_url) ? 'none' : '1px solid var(--text-muted)',
+                    }}
+                  >
+                    {rssSubscribed.has(candidate.feed_url) ? '✓' : '+ Subscribe'}
+                  </button>
+                </div>
+              ))}
+            </div>
+
+            {/* Subscribe All button */}
+            <button
+              className="btn"
+              onClick={handleSubscribeAllRss}
+              disabled={rssSubscribing}
+              style={{ background: 'var(--accent)', color: '#000', border: 'none', fontWeight: 600, width: '100%' }}
+            >
+              {rssSubscribing ? 'Subscribing...' : `Subscribe to all (${socialGraph.rss_candidates.length})`}
+            </button>
           </div>
         )}
 

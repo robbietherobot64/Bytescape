@@ -41,9 +41,25 @@ export default function FeedColumn({ posts, loading, error, feedMode, viewMode, 
   const [bootstrapping, setBootstrapping] = useState(false);
   const [sourceFilter, setSourceFilter] = useState<string | null>(null);
 
+  const PLATFORM_CHIPS = [
+    { key: 'bytescape', label: '🏠 Bytescape' },
+    { key: 'bluesky', label: '🦋 Bluesky' },
+    { key: 'mastodon', label: '🐘 Mastodon' },
+    { key: 'lemmy', label: '🐹 Lemmy' },
+    { key: 'rss', label: '📡 RSS' },
+  ];
+
   // Extract unique import source types from posts for filter chips
-  const importSources = Array.from(new Set(posts.map(p => p.source).filter(s => ['facebook', 'instagram', 'google'].includes(s))));
-  const filteredPosts = sourceFilter ? posts.filter(p => p.source === sourceFilter) : posts;
+  const importSources = Array.from(new Set(posts.map(p => p.source).filter(s => ['facebook', 'instagram', 'threads', 'google'].includes(s))));
+
+  const filteredPosts = sourceFilter ? posts.filter(p => {
+    if (sourceFilter === 'bytescape') return p.source.startsWith('bytescape');
+    if (sourceFilter === 'bluesky') return p.source.startsWith('bluesky');
+    if (sourceFilter === 'mastodon') return p.source.startsWith('mastodon');
+    if (sourceFilter === 'lemmy') return p.source.startsWith('lemmy');
+    if (sourceFilter === 'rss') return p.source === 'rss';
+    return p.source === sourceFilter;
+  }) : posts;
 
   // Show picker only if:
   // - User explicitly opened it (gear icon), OR
@@ -213,22 +229,27 @@ export default function FeedColumn({ posts, loading, error, feedMode, viewMode, 
           </button>
           <button className="feed-gear-btn" onClick={onOpenInterests} title="Edit Interests">⚙</button>
         </div>
-        {importSources.length > 0 && (
-          <div className="source-filter-bar">
-            <span className="source-filter-label">Source:</span>
+        <div className="source-filter-bar">
+          <span className="source-filter-label">Source:</span>
+          <button
+            className={`source-filter-chip ${sourceFilter === null ? 'active' : ''}`}
+            onClick={() => setSourceFilter(null)}
+          >All</button>
+          {PLATFORM_CHIPS.map(c => (
             <button
-              className={`source-filter-chip ${sourceFilter === null ? 'active' : ''}`}
-              onClick={() => setSourceFilter(null)}
-            >All</button>
-            {importSources.map(s => (
-              <button
-                key={s}
-                className={`source-filter-chip ${sourceFilter === s ? 'active' : ''}`}
-                onClick={() => setSourceFilter(sourceFilter === s ? null : s)}
-              >{s.charAt(0).toUpperCase() + s.slice(1)}</button>
-            ))}
-          </div>
-        )}
+              key={c.key}
+              className={`source-filter-chip ${sourceFilter === c.key ? 'active' : ''}`}
+              onClick={() => setSourceFilter(sourceFilter === c.key ? null : c.key)}
+            >{c.label}</button>
+          ))}
+          {importSources.map(s => (
+            <button
+              key={s}
+              className={`source-filter-chip ${sourceFilter === s ? 'active' : ''}`}
+              onClick={() => setSourceFilter(sourceFilter === s ? null : s)}
+            >{s.charAt(0).toUpperCase() + s.slice(1)}</button>
+          ))}
+        </div>
       </div>
       <div className="feed-column-scroll">
         <div className="post-list">

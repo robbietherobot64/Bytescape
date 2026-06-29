@@ -13,6 +13,7 @@ pub struct ImportedContactRow {
     pub source: String,
     pub import_session_id: Option<Uuid>,
     pub created_at: chrono::DateTime<chrono::Utc>,
+    pub category: Option<String>,
 }
 
 impl ImportedContactRow {
@@ -94,6 +95,55 @@ impl ImportedContactRow {
         .bind(user_id)
         .fetch_one(pool)
         .await
+    }
+
+    pub async fn categorize_contacts(
+        pool: &PgPool,
+        session_id: Uuid,
+        user_id: Uuid,
+    ) -> Result<(), sqlx::Error> {
+        // Mark matched contacts
+        sqlx::query(
+            r#"UPDATE imported_contacts SET category = 'matched'
+               WHERE import_session_id = $1 AND user_id = $2
+               AND EXISTS (
+                   SELECT 1 FROM social_graph_matches
+                   WHERE (user_a_id = $2 OR user_b_id = $2)
+                   AND source = imported_contacts.source
+               )"#,
+        )
+        .bind(session_id)
+        .bind(user_id)
+        .execute(pool)
+        .await?;
+
+        // Mark RSS candidates (Mastodon contacts with handles)
+        sqlx::query(
+            r#"UPDATE imported_contacts SET category = 'rss_candidate'
+               WHERE import_session_id = $1 AND user_id = $2
+               AND category = 'unreachable'
+               AND source = 'mastodon'
+               AND contact_handle IS NOT NULL"#,
+        )
+        .bind(session_id)
+        .bind(user_id)
+        .execute(pool)
+        .await?;
+
+        // Mark Reddit contacts as RSS candidates
+        sqlx::query(
+            r#"UPDATE imported_contacts SET category = 'rss_candidate'
+               WHERE import_session_id = $1 AND user_id = $2
+               AND category = 'unreachable'
+               AND source = 'reddit'
+               AND contact_handle IS NOT NULL"#,
+        )
+        .bind(session_id)
+        .bind(user_id)
+        .execute(pool)
+        .await?;
+
+        Ok(())
     }
 }
 

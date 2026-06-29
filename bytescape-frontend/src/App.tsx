@@ -11,6 +11,7 @@ const ChatScreen = React.lazy(() => import('./screens/ChatScreen'));
 const VaultScreen = React.lazy(() => import('./screens/VaultScreen'));
 const ForumsScreen = React.lazy(() => import('./screens/ForumsScreen'));
 const ExchangeScreen = React.lazy(() => import('./screens/ExchangeScreen'));
+const FollowingScreen = React.lazy(() => import('./screens/FollowingScreen'));
 
 function LoadingSpinner() {
   return (
@@ -233,6 +234,7 @@ export default function App() {
           {activeTab === 'Events' && <EventsLayout />}
           {activeTab === 'Chat' && <ChatScreen onClose={() => closeTab('Chat')} />}
           {activeTab === 'Vault' && <VaultScreen />}
+          {activeTab === 'Following' && <FollowingScreen />}
         </Suspense>
       </div>
     </div>

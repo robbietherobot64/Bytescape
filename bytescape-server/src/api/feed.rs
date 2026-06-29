@@ -652,6 +652,47 @@ async fn aggregated_feed(
         }
     }
 
+    // RSS feed items
+    if let Ok(items) = crate::db::rss::RssFeedItemRow::feed_for_user(&state.db, user_id, 50, 0).await {
+        for item in items {
+            let post_id = format!("rss:{}", item.link.as_deref().unwrap_or(&item.title.clone().unwrap_or_default()));
+            all_posts.push(FeedPost {
+                id: post_id,
+                source: "rss".to_string(),
+                author: AuthorInfo {
+                    handle: item.author.clone().unwrap_or_else(|| "RSS".to_string()),
+                    display_name: item.author.clone(),
+                    avatar: None,
+                },
+                content: item.description.clone().unwrap_or_default(),
+                content_type: "link".to_string(),
+                media: vec![],
+                embeds: vec![],
+                likes_count: 0,
+                shares_count: 0,
+                replies_count: 0,
+                created_at: item.pub_date.to_rfc3339(),
+                url: item.link.clone(),
+                thread_id: None,
+                start_time: None,
+                end_time: None,
+                location: None,
+                reaction_counts: None,
+                user_reaction: None,
+                cid: None,
+                author_url: None,
+                reposted_by: None,
+                boosted_by: None,
+                quoted_post_uri: None,
+                is_reshare: Some(false),
+                original_post: None,
+                display_name: None,
+                action_text: None,
+                group_name: None,
+            });
+        }
+    }
+
     // If no linked accounts, return discover content
     if all_posts.is_empty() {
         return discover_feed_inner(&http).await;
@@ -1029,7 +1070,52 @@ async fn combined_feed(
             }
         }
 
-    // 3. Interest-based public content (fill remaining slots)
+    // 3. RSS feed items
+    if let Ok(user_id) = extract_user_id(&headers, &state.config.jwt_secret) {
+        if let Ok(items) = crate::db::rss::RssFeedItemRow::feed_for_user(&state.db, user_id, 50, 0).await {
+            for item in items {
+                let post_id = format!("rss:{}", item.link.as_deref().unwrap_or(&item.title.clone().unwrap_or_default()));
+                if seen_ids.insert(post_id.clone()) {
+                    all_posts.push(FeedPost {
+                        id: post_id,
+                        source: "rss".to_string(),
+                        author: AuthorInfo {
+                            handle: item.author.clone().unwrap_or_else(|| "RSS".to_string()),
+                            display_name: item.author.clone(),
+                            avatar: None,
+                        },
+                        content: item.description.clone().unwrap_or_default(),
+                        content_type: "link".to_string(),
+                        media: vec![],
+                        embeds: vec![],
+                        likes_count: 0,
+                        shares_count: 0,
+                        replies_count: 0,
+                        created_at: item.pub_date.to_rfc3339(),
+                        url: item.link.clone(),
+                        thread_id: None,
+                        start_time: None,
+                        end_time: None,
+                        location: None,
+                        reaction_counts: None,
+                        user_reaction: None,
+                        cid: None,
+                        author_url: None,
+                        reposted_by: None,
+                        boosted_by: None,
+                        quoted_post_uri: None,
+                        is_reshare: Some(false),
+                        original_post: None,
+                        display_name: None,
+                        action_text: None,
+                        group_name: None,
+                    });
+                }
+            }
+        }
+    }
+
+    // 4. Interest-based public content (fill remaining slots)
     for (_interest_id, source) in &sources {
         if let Some(search_term) = &source.bluesky_search
             && let Ok(result) = oauth::bluesky::BlueskyPublicApi::search_posts(search_term, 20).await

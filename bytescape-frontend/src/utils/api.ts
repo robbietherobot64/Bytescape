@@ -215,6 +215,13 @@ export interface SocialGraphMatch {
   source: string;
 }
 
+export interface SocialGraphRssCandidate {
+  contact_name: string;
+  contact_handle: string | null;
+  source: string;
+  feed_url: string;
+}
+
 export interface SocialGraphUnmatched {
   contact_name: string;
   contact_handle: string | null;
@@ -231,6 +238,7 @@ export interface SocialGraphStats {
 export interface SocialGraphResponse {
   stats: SocialGraphStats;
   matches: SocialGraphMatch[];
+  rss_candidates: SocialGraphRssCandidate[];
   unmatched_with_handles: SocialGraphUnmatched[];
 }
 

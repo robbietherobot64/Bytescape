@@ -543,6 +543,14 @@ async fn unified_import_stream(
                     }
 
                     let total_matched = handle_matched + name_matched;
+
+                    // Categorize contacts (matched, rss_candidate, unreachable)
+                    if let Err(e) = db::imported_contacts::ImportedContactRow::categorize_contacts(
+                        &state_clone.db, session.id, user_id,
+                    ).await {
+                        eprintln!("[import] Warning: failed to categorize contacts: {}", e);
+                    }
+
                     send(serde_json::json!({"type":"social","phase":"connections_mapped","matched":total_matched,"handle_matched":handle_matched,"name_matched":name_matched}));
                     send(serde_json::json!({"type":"social","phase":"fediverse_check","friends_on_fediverse":total_matched}));
                 }
@@ -809,6 +817,7 @@ fn tokio_to_std_sender(tx: &tokio::sync::mpsc::UnboundedSender<String>) -> StdSy
 struct SocialGraphResponse {
     stats: SocialGraphStats,
     matches: Vec<SocialMatchEntry>,
+    rss_candidates: Vec<RssCandidate>,
     unmatched_with_handles: Vec<UnmatchedContact>,
 }
 
@@ -915,6 +924,28 @@ async fn social_graph_handler(
         }
     }).collect();
 
+    // Get RSS candidates
+    let rss_rows = sqlx::query_as::<_, (String, Option<String>, String)>(
+        r#"SELECT contact_name, contact_handle, source
+           FROM imported_contacts
+           WHERE user_id = $1 AND import_session_id = $2 AND category = 'rss_candidate'"#,
+    )
+    .bind(user_id)
+    .bind(session_uuid)
+    .fetch_all(&state.db)
+    .await
+    .map_err(AppError::Database)?;
+
+    let rss_candidates: Vec<RssCandidate> = rss_rows.into_iter().map(|(name, handle, source)| {
+        let feed_url = derive_rss_url(&source, handle.as_deref());
+        RssCandidate {
+            contact_name: name,
+            contact_handle: handle,
+            source,
+            feed_url,
+        }
+    }).collect();
+
     Ok(Json(SocialGraphResponse {
         stats: SocialGraphStats {
             total_contacts,
@@ -923,6 +954,7 @@ async fn social_graph_handler(
             name_matched,
         },
         matches: match_entries,
+        rss_candidates,
         unmatched_with_handles,
     }))
 }
@@ -932,4 +964,32 @@ struct UnmatchedContactRow {
     contact_name: String,
     contact_handle: Option<String>,
     source: String,
+}
+
+#[derive(Serialize)]
+struct RssCandidate {
+    contact_name: String,
+    contact_handle: Option<String>,
+    source: String,
+    feed_url: String,
+}
+
+fn derive_rss_url(source: &str, handle: Option<&str>) -> String {
+    let h = handle.unwrap_or("");
+    match source {
+        "reddit" => format!(
+            "https://www.reddit.com/user/{}/submitted/.rss",
+            h.trim_start_matches('/')
+        ),
+        "mastodon" => {
+            // Handle is typically @user@instance
+            let parts: Vec<&str> = h.trim_start_matches('@').split('@').collect();
+            if parts.len() == 2 {
+                format!("https://{}/users/{}.atom", parts[1], parts[0])
+            } else {
+                String::new()
+            }
+        }
+        _ => String::new(),
+    }
 }
