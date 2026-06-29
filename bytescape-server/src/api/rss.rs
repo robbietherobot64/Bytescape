@@ -174,23 +174,6 @@ async fn create_subscription(
                 }
             }
         }
-    } else {
-        // For profile URLs, create a placeholder feed item so it shows in the feed
-        let guid = format!("profile:{}", req.url);
-        db::rss::RssFeedItemRow::create(
-            &state.db,
-            row.id,
-            user_id,
-            &guid,
-            Some(&label),
-            Some(&req.url),
-            Some(&format!("Profile: {}", label)),
-            Some(&label),
-            chrono::Utc::now(),
-            None,
-        )
-        .await
-        .ok();
     }
 
     // Update last_fetched_at
