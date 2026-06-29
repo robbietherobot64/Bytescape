@@ -653,18 +653,23 @@ async fn aggregated_feed(
     }
 
     // RSS feed items
-    if let Ok(items) = crate::db::rss::RssFeedItemRow::feed_for_user(&state.db, user_id, 50, 0).await {
+    if let Ok(items) = crate::db::rss::RssFeedItemRow::feed_for_user_with_labels(&state.db, user_id, 50, 0).await {
         for item in items {
             let post_id = format!("rss:{}", item.link.as_deref().unwrap_or(&item.title.clone().unwrap_or_default()));
+            let author_name = item.author.clone().unwrap_or_else(|| item.subscription_label.clone());
+            let content_text = item.description.clone()
+                .or_else(|| item.content.clone())
+                .or_else(|| item.title.clone())
+                .unwrap_or_else(|| "(no content)".to_string());
             all_posts.push(FeedPost {
                 id: post_id,
                 source: "rss".to_string(),
                 author: AuthorInfo {
-                    handle: item.author.clone().unwrap_or_else(|| "RSS".to_string()),
-                    display_name: item.author.clone(),
+                    handle: author_name.clone(),
+                    display_name: Some(author_name),
                     avatar: None,
                 },
-                content: item.description.clone().unwrap_or_default(),
+                content: content_text,
                 content_type: "link".to_string(),
                 media: vec![],
                 embeds: vec![],
@@ -1072,19 +1077,24 @@ async fn combined_feed(
 
     // 3. RSS feed items
     if let Ok(user_id) = extract_user_id(&headers, &state.config.jwt_secret) {
-        if let Ok(items) = crate::db::rss::RssFeedItemRow::feed_for_user(&state.db, user_id, 50, 0).await {
+        if let Ok(items) = crate::db::rss::RssFeedItemRow::feed_for_user_with_labels(&state.db, user_id, 50, 0).await {
             for item in items {
                 let post_id = format!("rss:{}", item.link.as_deref().unwrap_or(&item.title.clone().unwrap_or_default()));
                 if seen_ids.insert(post_id.clone()) {
+                    let author_name = item.author.clone().unwrap_or_else(|| item.subscription_label.clone());
+                    let content_text = item.description.clone()
+                        .or_else(|| item.content.clone())
+                        .or_else(|| item.title.clone())
+                        .unwrap_or_else(|| "(no content)".to_string());
                     all_posts.push(FeedPost {
                         id: post_id,
                         source: "rss".to_string(),
                         author: AuthorInfo {
-                            handle: item.author.clone().unwrap_or_else(|| "RSS".to_string()),
-                            display_name: item.author.clone(),
+                            handle: author_name.clone(),
+                            display_name: Some(author_name),
                             avatar: None,
                         },
-                        content: item.description.clone().unwrap_or_default(),
+                        content: content_text,
                         content_type: "link".to_string(),
                         media: vec![],
                         embeds: vec![],

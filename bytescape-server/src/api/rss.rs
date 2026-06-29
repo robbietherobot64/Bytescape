@@ -279,45 +279,52 @@ async fn rss_feed(
     let limit = query.limit.unwrap_or(20).min(100);
     let offset = query.offset.unwrap_or(0);
 
-    let items = db::rss::RssFeedItemRow::feed_for_user(&state.db, user_id, limit, offset)
+    let items = db::rss::RssFeedItemRow::feed_for_user_with_labels(&state.db, user_id, limit, offset)
         .await
         .map_err(AppError::Database)?;
 
     let posts: Vec<FeedPost> = items
         .into_iter()
-        .map(|item| FeedPost {
-            id: format!("rss:{}", item.link.as_deref().unwrap_or(&item.title.clone().unwrap_or_default())),
-            source: "rss".to_string(),
-            author: AuthorInfo {
-                handle: item.author.clone().unwrap_or_else(|| "RSS".to_string()),
-                display_name: item.author.clone(),
-                avatar: None,
-            },
-            content: item.description.clone().unwrap_or_default(),
-            content_type: "link".to_string(),
-            media: vec![],
-            embeds: vec![],
-            likes_count: 0,
-            shares_count: 0,
-            replies_count: 0,
-            created_at: item.pub_date.to_rfc3339(),
-            url: item.link.clone(),
-            thread_id: None,
-            start_time: None,
-            end_time: None,
-            location: None,
-            reaction_counts: None,
-            user_reaction: None,
-            cid: None,
-            author_url: None,
-            reposted_by: None,
-            boosted_by: None,
-            quoted_post_uri: None,
-            is_reshare: Some(false),
-            original_post: None,
-            display_name: None,
-            action_text: None,
-            group_name: None,
+        .map(|item| {
+            let author_name = item.author.clone().unwrap_or_else(|| item.subscription_label.clone());
+            let content_text = item.description.clone()
+                .or_else(|| item.content.clone())
+                .or_else(|| item.title.clone())
+                .unwrap_or_else(|| "(no content)".to_string());
+            FeedPost {
+                id: format!("rss:{}", item.link.as_deref().unwrap_or(&item.title.clone().unwrap_or_default())),
+                source: "rss".to_string(),
+                author: AuthorInfo {
+                    handle: author_name.clone(),
+                    display_name: Some(author_name),
+                    avatar: None,
+                },
+                content: content_text,
+                content_type: "link".to_string(),
+                media: vec![],
+                embeds: vec![],
+                likes_count: 0,
+                shares_count: 0,
+                replies_count: 0,
+                created_at: item.pub_date.to_rfc3339(),
+                url: item.link.clone(),
+                thread_id: None,
+                start_time: None,
+                end_time: None,
+                location: None,
+                reaction_counts: None,
+                user_reaction: None,
+                cid: None,
+                author_url: None,
+                reposted_by: None,
+                boosted_by: None,
+                quoted_post_uri: None,
+                is_reshare: Some(false),
+                original_post: None,
+                display_name: None,
+                action_text: None,
+                group_name: None,
+            }
         })
         .collect();
 
