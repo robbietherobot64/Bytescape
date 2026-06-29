@@ -296,29 +296,33 @@ async fn normalize_to_rss_url(url: &str) -> String {
         if url.contains("feeds/videos.xml") {
             return url.to_string();
         }
-        // Try to extract channel ID from page HTML (need User-Agent header for YouTube)
+        // Try to extract channel ID from page HTML
         let client = reqwest::Client::builder()
             .user_agent("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36")
+            .timeout(std::time::Duration::from_secs(10))
             .build().unwrap_or(reqwest::Client::new());
-        if let Ok(resp) = client.get(url).send().await {
-            if let Ok(body) = resp.text().await {
-                // Look for channel_id in page source
-                if let Some(start) = body.find("\"channelId\":\"") {
-                    let rest = &body[start + 14..];
-                    if let Some(end) = rest.find('"') {
-                        let channel_id = &rest[..end];
-                        return format!("https://www.youtube.com/feeds/videos.xml?channel_id={}", channel_id);
+        eprintln!("[rss-normalize] Fetching YouTube page: {}", url);
+        match client.get(url).send().await {
+            Ok(resp) => {
+                match resp.text().await {
+                    Ok(body) => {
+                        eprintln!("[rss-normalize] YouTube page fetched, length: {}", body.len());
+                        // Look for channel_id in page source
+                        if let Some(start) = body.find("\"channelId\":\"") {
+                            let rest = &body[start + 14..];
+                            if let Some(end) = rest.find('"') {
+                                let channel_id = &rest[..end];
+                                let rss_url = format!("https://www.youtube.com/feeds/videos.xml?channel_id={}", channel_id);
+                                eprintln!("[rss-normalize] YouTube channel ID found: {} → {}", channel_id, rss_url);
+                                return rss_url;
+                            }
+                        }
+                        eprintln!("[rss-normalize] YouTube channelId not found in page body (length={})", body.len());
                     }
-                }
-                // Also try "externalId" pattern
-                if let Some(start) = body.find("\"externalId\":\"") {
-                    let rest = &body[start + 14..];
-                    if let Some(end) = rest.find('"') {
-                        let channel_id = &rest[..end];
-                        return format!("https://www.youtube.com/feeds/videos.xml?channel_id={}", channel_id);
-                    }
+                    Err(e) => eprintln!("[rss-normalize] YouTube response read failed: {}", e),
                 }
             }
+            Err(e) => eprintln!("[rss-normalize] YouTube fetch failed: {}", e),
         }
     }
 
@@ -338,5 +342,6 @@ async fn normalize_to_rss_url(url: &str) -> String {
     }
 
     // Default: return as-is
+    eprintln!("[rss-normalize] No conversion for URL: {}", url);
     url.to_string()
 }
