@@ -86,14 +86,17 @@ async fn create_subscription(
         return Err(AppError::BadRequest("URL cannot be empty".into()));
     }
 
+    // Convert common URLs to RSS feed URLs
+    let url = normalize_to_rss_url(&req.url).await;
+
     // Check if this is a profile URL (Instagram, Threads, Facebook) — skip RSS validation
-    let is_profile_url = req.url.contains("instagram.com")
-        || req.url.contains("threads.net")
-        || req.url.contains("facebook.com");
+    let is_profile_url = url.contains("instagram.com")
+        || url.contains("threads.net")
+        || url.contains("facebook.com");
 
     let (label, has_rss) = if is_profile_url {
         // Extract username from URL for label
-        let url_path = req.url.trim_end_matches('/');
+        let url_path = url.trim_end_matches('/');
         let username = url_path
             .rsplit('/')
             .next()
@@ -104,7 +107,7 @@ async fn create_subscription(
         (username, false)
     } else {
         // Fetch and validate the feed
-        let resp = reqwest::get(&req.url)
+        let resp = reqwest::get(&url)
             .await
             .map_err(|e| AppError::BadRequest(format!("Failed to fetch URL: {}", e)))?;
 
@@ -117,7 +120,7 @@ async fn create_subscription(
 
         let title_str = channel.title();
         let label = if title_str.is_empty() {
-            req.url
+            url
                 .trim_start_matches("https://")
                 .trim_start_matches("http://")
                 .trim_start_matches("www.")
@@ -132,7 +135,7 @@ async fn create_subscription(
         &state.db,
         user_id,
         "rss",
-        &req.url,
+        &url,
         &label,
         "📡",
         "rss",
@@ -142,7 +145,7 @@ async fn create_subscription(
 
     // Store initial RSS items (only if the URL was a valid RSS feed)
     if has_rss {
-        let resp = reqwest::get(&req.url).await.ok();
+        let resp = reqwest::get(&url).await.ok();
         if let Some(resp) = resp {
             if let Ok(body) = resp.bytes().await {
                 if let Ok(channel) = rss::Channel::read_from(body.as_ref()) {
@@ -187,7 +190,7 @@ async fn create_subscription(
         StatusCode::CREATED,
         Json(RssSubscriptionView {
             id: row.id.to_string(),
-            url: req.url,
+            url: url,
             label: row.label,
             category: row.category,
             enabled: row.enabled,
@@ -280,4 +283,57 @@ async fn rss_feed(
         cursor: None,
         has_more,
     }))
+}
+
+/// Convert common platform URLs to their RSS feed equivalents.
+/// YouTube channel URLs → RSS feed, Reddit profiles → RSS, Mastodon profiles → Atom, etc.
+async fn normalize_to_rss_url(url: &str) -> String {
+    let url = url.trim().trim_end_matches('/');
+
+    // YouTube: @handle, channel/ID, c/name → RSS feed
+    if url.contains("youtube.com") || url.contains("youtu.be") {
+        // Already an RSS feed
+        if url.contains("feeds/videos.xml") {
+            return url.to_string();
+        }
+        // Try to extract channel ID from page HTML
+        if let Ok(resp) = reqwest::get(url).await {
+            if let Ok(body) = resp.text().await {
+                // Look for channel_id in page source
+                if let Some(start) = body.find("\"channelId\":\"") {
+                    let rest = &body[start + 14..];
+                    if let Some(end) = rest.find('"') {
+                        let channel_id = &rest[..end];
+                        return format!("https://www.youtube.com/feeds/videos.xml?channel_id={}", channel_id);
+                    }
+                }
+                // Also try "externalId" pattern
+                if let Some(start) = body.find("\"externalId\":\"") {
+                    let rest = &body[start + 14..];
+                    if let Some(end) = rest.find('"') {
+                        let channel_id = &rest[..end];
+                        return format!("https://www.youtube.com/feeds/videos.xml?channel_id={}", channel_id);
+                    }
+                }
+            }
+        }
+    }
+
+    // Reddit: user/subreddit URL → RSS
+    if url.contains("reddit.com") && !url.contains(".rss") {
+        return format!("{}/.rss", url);
+    }
+
+    // Mastodon/ActivityPub: profile URL → Atom feed
+    if url.contains("mastodon.social") || url.contains("mas.to") || url.contains("fosstodon.org") {
+        // https://instance/@user → https://instance/users/user.atom
+        if let Some(at_pos) = url.rfind("/@") {
+            let instance = &url[..at_pos];
+            let username = &url[at_pos + 2..];
+            return format!("{}/users/{}.atom", instance, username);
+        }
+    }
+
+    // Default: return as-is
+    url.to_string()
 }
