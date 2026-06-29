@@ -32,3 +32,9 @@ fix_summary.md
 # GitNexus index
 .gitnexus/
 bytescape-server/uploads/import/
+
+# Codebase index (52MB+ SQLite DB, regeneratable)
+.opencode/index/
+
+# Magic Context historian artifacts
+.opencode/magic-context/
