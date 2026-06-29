@@ -309,7 +309,7 @@ async fn normalize_to_rss_url(url: &str) -> String {
                         eprintln!("[rss-normalize] YouTube page fetched, length: {}", body.len());
                         // Look for channel_id in page source
                         if let Some(start) = body.find("\"channelId\":\"") {
-                            let rest = &body[start + 14..];
+                            let rest = &body[start + 13..];
                             if let Some(end) = rest.find('"') {
                                 let channel_id = &rest[..end];
                                 let rss_url = format!("https://www.youtube.com/feeds/videos.xml?channel_id={}", channel_id);
