@@ -519,7 +519,7 @@ export default function AccountsScreen() {
           <div style={{ display: 'flex', gap: 8, marginBottom: 12 }}>
             <input
               type="text"
-              placeholder="https://www.youtube.com/feeds/videos.xml?channel_id=..."
+              placeholder="Paste any URL — YouTube, Reddit, Mastodon, blog, or RSS feed..."
               value={rssUrl}
               onChange={e => setRssUrl(e.target.value)}
               onKeyDown={e => { if (e.key === 'Enter') handleAddRss(); }}
