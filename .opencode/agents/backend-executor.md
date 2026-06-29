@@ -1,6 +1,17 @@
 ---
 description: Executes backend Rust/axum sprint work for Bytescape. Use ONLY when handed a sprint doc from sprints/ by the PM agent.
 mode: subagent
+permission:
+  bash: allow
+  read: allow
+  edit: allow
+  write: allow
+  grep: allow
+  glob: allow
+  task: allow
+  webfetch: allow
+  todowrite: allow
+  skill: allow
 ---
 
 # Backend Executor — Bytescape Sprint Agent

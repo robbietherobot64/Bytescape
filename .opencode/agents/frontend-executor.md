@@ -1,6 +1,17 @@
 ---
 description: Executes frontend TSX/React/CSS sprint work for Bytescape. Use ONLY when handed a sprint doc from sprints/ by the PM agent.
 mode: subagent
+permission:
+  bash: allow
+  read: allow
+  edit: allow
+  write: allow
+  grep: allow
+  glob: allow
+  task: allow
+  webfetch: allow
+  todowrite: allow
+  skill: allow
 ---
 
 # Frontend Executor — Bytescape Sprint Agent
@@ -85,6 +96,7 @@ Verify your changes only affect expected symbols and execution flows. If unexpec
 - Do NOT add comments unless the sprint doc explicitly asks for them
 - Do NOT add new npm dependencies unless the sprint doc says to
 - Do NOT create new components unless the sprint doc explicitly requires it — prefer editing existing ones
+- All CSS goes in `styles.css` — no CSS modules, inline styles, or CSS-in-JS
 - **Never rename symbols with find-and-replace — use `gitnexus_rename`**
 
 ## Reporting

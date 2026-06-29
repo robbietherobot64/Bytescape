@@ -22,8 +22,10 @@ Phase D: Q&A post-mortem with the user (3 questions)
 Before writing a single sprint doc, you must:
 1. Read the current `ROADMAP.md` and relevant `sprints/` files
 2. Read the sprint protocol at `sprints/05-sprint-protocol.md`
-3. Ask the user questions about scope, boundaries, preferences
-4. Wait for answers before proceeding
+3. **Check GitNexus index freshness:** Run `gitnexus status`. If stale (indexed commit ≠ current commit), run `gitnexus analyze --embeddings` before planning. Impact analysis on a stale index gives wrong blast radius.
+4. **Search memory for relevant constraints:** Run `ctx_search({query: "sprint topic keywords"})` to find past architecture decisions, known issues, and constraints relevant to this sprint. Include these in the sprint doc under "Constraints from Memory."
+5. Ask the user questions about scope, boundaries, preferences
+6. Wait for answers before proceeding
 
 ### Phase B — Sprint Doc
 
@@ -35,11 +37,14 @@ Write one or two sprint docs depending on whether the work splits cleanly:
 Each sprint doc must include:
 - **Target scope** (which directory/agent role)
 - **Background context** (current state, the bug/feature, relevant files with line numbers)
+- **Constraints from Memory** (architecture decisions, known issues, and constraints from `ctx_search` — so subagents don't violate past decisions)
 - **Required changes** (numbered, concrete, with file paths and code sketches)
 - **Files to modify** (table of file → changes)
 - **Verification** (build commands, manual test sequences)
 - **Boundaries** (explicit "what to NOT do")
 - **Post-sprint handoff** (what to update in ROADMAP.md)
+
+After the executor returns, run `ctx_memory({action: "write", category: "WORKFLOW_RULES", content: "..."})` to persist any new lessons learned during the sprint.
 
 ### Phase C — Handoff
 
@@ -69,6 +74,51 @@ Write the post-mortem to `sprints/<N>-sprint-<name>.md`.
 **Then present the user feedback document** at `sprints/user-feedback.md` and ask the user to test the relevant features and mark them working or not.
 
 Wait for user feedback before starting the next sprint cycle.
+
+## Git Workflow
+
+Every sprint follows a branch-based git workflow. Never work directly on `main`.
+
+### Branch Naming
+
+```
+sprint/<N>-<name>       # e.g., sprint/31-oauth-bugfixes
+```
+
+### Flow
+
+1. **Phase A (Planning):** PM commits sprint doc to `main`
+2. **Phase C (Execution):**
+   - Executor creates feature branch: `git checkout -b sprint/<N>-<name>`
+   - Executor commits after each file change (not just at the end)
+   - Executor commits verification results: `git commit -m "verify: cargo build PASS"`
+   - Executor pushes branch to primary remote (GitLab)
+3. **Phase D (Review):**
+   - Code-review subagent reviews the diff
+   - If approved: merge to `main`, tag `v0.N.N`
+   - PM writes post-mortem → commit to `main`
+
+### Remotes
+
+| Remote | Purpose | Push command |
+|--------|---------|--------------|
+| `origin` (GitLab) | Primary — PRs, CI, issues | `git push origin` |
+| `codeberg` | Mirror — fediverse visibility | `git push codeberg` |
+| `github` | Legacy mirror — visibility | `git push github` |
+
+### Commit Message Convention
+
+```
+<type>: <description>
+
+Types: feat, fix, refactor, docs, test, chore, verify
+```
+
+Examples:
+- `feat: add refresh token rotation endpoint`
+- `fix: handle null reaction_counts from external platforms`
+- `verify: cargo build PASS, cargo test 14/14`
+- `docs: update sprint protocol with memory injection step`
 
 ## Agent Reference
 
@@ -333,3 +383,47 @@ gitnexus analyze --embeddings 640 files indexed, ~300 execution flows
 ```
 
 ---
+
+<!-- gitnexus:start -->
+# GitNexus — Code Intelligence
+
+This project is indexed by GitNexus as **Bytescape** (14675 symbols, 22065 relationships, 300 execution flows). Use the GitNexus MCP tools to understand code, assess impact, and navigate safely.
+
+> If any GitNexus tool warns the index is stale, run `npx gitnexus analyze` in terminal first.
+
+## Always Do
+
+- **MUST run impact analysis before editing any symbol.** Before modifying a function, class, or method, run `gitnexus_impact({target: "symbolName", direction: "upstream"})` and report the blast radius (direct callers, affected processes, risk level) to the user.
+- **MUST run `gitnexus_detect_changes()` before committing** to verify your changes only affect expected symbols and execution flows.
+- **MUST warn the user** if impact analysis returns HIGH or CRITICAL risk before proceeding with edits.
+- When exploring unfamiliar code, use `gitnexus_query({query: "concept"})` to find execution flows instead of grepping. It returns process-grouped results ranked by relevance.
+- When you need full context on a specific symbol — callers, callees, which execution flows it participates in — use `gitnexus_context({name: "symbolName"})`.
+
+## Never Do
+
+- NEVER edit a function, class, or method without first running `gitnexus_impact` on it.
+- NEVER ignore HIGH or CRITICAL risk warnings from impact analysis.
+- NEVER rename symbols with find-and-replace — use `gitnexus_rename` which understands the call graph.
+- NEVER commit changes without running `gitnexus_detect_changes()` to check affected scope.
+
+## Resources
+
+| Resource | Use for |
+|----------|---------|
+| `gitnexus://repo/Bytescape/context` | Codebase overview, check index freshness |
+| `gitnexus://repo/Bytescape/clusters` | All functional areas |
+| `gitnexus://repo/Bytescape/processes` | All execution flows |
+| `gitnexus://repo/Bytescape/process/{name}` | Step-by-step execution trace |
+
+## CLI
+
+| Task | Read this skill file |
+|------|---------------------|
+| Understand architecture / "How does X work?" | `.claude/skills/gitnexus/gitnexus-exploring/SKILL.md` |
+| Blast radius / "What breaks if I change X?" | `.claude/skills/gitnexus/gitnexus-impact-analysis/SKILL.md` |
+| Trace bugs / "Why is X failing?" | `.claude/skills/gitnexus/gitnexus-debugging/SKILL.md` |
+| Rename / extract / split / refactor | `.claude/skills/gitnexus/gitnexus-refactoring/SKILL.md` |
+| Tools, resources, schema reference | `.claude/skills/gitnexus/gitnexus-guide/SKILL.md` |
+| Index, status, clean, wiki CLI commands | `.claude/skills/gitnexus/gitnexus-cli/SKILL.md` |
+
+<!-- gitnexus:end -->
