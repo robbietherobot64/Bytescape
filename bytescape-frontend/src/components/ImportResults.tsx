@@ -356,8 +356,11 @@ export default function ImportResults({ sessionId, importedCount, source, onCont
               They're not on the fediverse yet, but you can follow their public posts via RSS.
             </p>
 
-            {/* RSS candidate list */}
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginBottom: 16 }}>
+            {/* RSS candidate list (scrollable, shows 2-3 at a time) */}
+            <div style={{
+              display: 'flex', flexDirection: 'column', gap: 10, marginBottom: 16,
+              maxHeight: 200, overflowY: 'auto', paddingRight: 4,
+            }}>
               {socialGraph.rss_candidates.map((candidate, i) => (
                 <div key={i} style={{
                   display: 'flex', alignItems: 'center', gap: 12,
