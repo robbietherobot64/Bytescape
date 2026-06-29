@@ -302,7 +302,19 @@ async fn rss_feed(
                 content: content_text,
                 content_type: "link".to_string(),
                 media: vec![],
-                embeds: vec![],
+                embeds: {
+                    let mut embeds = vec![];
+                    if let Some(ref link) = item.link {
+                        embeds.push(super::feed::EmbedInfo {
+                            kind: "link".to_string(),
+                            url: link.clone(),
+                            title: item.title.clone(),
+                            description: None,
+                            thumbnail: None,
+                        });
+                    }
+                    embeds
+                },
                 likes_count: 0,
                 shares_count: 0,
                 replies_count: 0,

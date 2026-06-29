@@ -661,6 +661,16 @@ async fn aggregated_feed(
                 .or_else(|| item.content.clone())
                 .or_else(|| item.title.clone())
                 .unwrap_or_else(|| "(no content)".to_string());
+            let mut embeds = vec![];
+            if let Some(ref link) = item.link {
+                embeds.push(EmbedInfo {
+                    kind: "link".to_string(),
+                    url: link.clone(),
+                    title: item.title.clone(),
+                    description: None,
+                    thumbnail: None,
+                });
+            }
             all_posts.push(FeedPost {
                 id: post_id,
                 source: "rss".to_string(),
@@ -672,7 +682,7 @@ async fn aggregated_feed(
                 content: content_text,
                 content_type: "link".to_string(),
                 media: vec![],
-                embeds: vec![],
+                embeds,
                 likes_count: 0,
                 shares_count: 0,
                 replies_count: 0,
@@ -1086,6 +1096,16 @@ async fn combined_feed(
                         .or_else(|| item.content.clone())
                         .or_else(|| item.title.clone())
                         .unwrap_or_else(|| "(no content)".to_string());
+                    let mut embeds = vec![];
+                    if let Some(ref link) = item.link {
+                        embeds.push(EmbedInfo {
+                            kind: "link".to_string(),
+                            url: link.clone(),
+                            title: item.title.clone(),
+                            description: None,
+                            thumbnail: None,
+                        });
+                    }
                     all_posts.push(FeedPost {
                         id: post_id,
                         source: "rss".to_string(),
@@ -1097,7 +1117,7 @@ async fn combined_feed(
                         content: content_text,
                         content_type: "link".to_string(),
                         media: vec![],
-                        embeds: vec![],
+                        embeds,
                         likes_count: 0,
                         shares_count: 0,
                         replies_count: 0,
