@@ -990,6 +990,26 @@ fn derive_rss_url(source: &str, handle: Option<&str>) -> String {
                 String::new()
             }
         }
+        "instagram" | "threads" | "facebook" => {
+            // Extract username from URL or handle
+            let username = if h.contains("/_u/") {
+                // Instagram URL format: https://www.instagram.com/_u/username
+                h.split("/_u/").last().unwrap_or(h).trim_end_matches('/')
+            } else if h.contains("instagram.com/") {
+                h.split("instagram.com/").last().unwrap_or(h).trim_end_matches('/')
+            } else if h.contains("threads.net/@") {
+                h.split("@").last().unwrap_or(h).trim_end_matches('/')
+            } else if h.contains("facebook.com/") {
+                h.split("facebook.com/").last().unwrap_or(h).trim_end_matches('/')
+            } else {
+                h.trim_start_matches('@').trim_end_matches('/')
+            };
+            if !username.is_empty() {
+                format!("https://www.instagram.com/{}/", username)
+            } else {
+                String::new()
+            }
+        }
         _ => String::new(),
     }
 }
