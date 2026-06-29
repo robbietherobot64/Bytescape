@@ -44,6 +44,7 @@ export default function AccountsScreen() {
 
   // RSS subscription
   const [rssUrl, setRssUrl] = useState('');
+  const [rssSubscriptions, setRssSubscriptions] = useState<any[]>([]);
 
   const loadAccounts = useCallback(async () => {
     setLoading(true);
@@ -59,6 +60,11 @@ export default function AccountsScreen() {
   }, []);
 
   useEffect(() => { loadAccounts(); }, [loadAccounts]);
+
+  // Load RSS subscriptions
+  useEffect(() => {
+    rssApi.list().then(setRssSubscriptions).catch(() => {});
+  }, []);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -186,9 +192,10 @@ export default function AccountsScreen() {
     setFormError('');
     setFormSuccess('');
     try {
-      await rssApi.create(rssUrl);
+      const newSub = await rssApi.create(rssUrl);
       setRssUrl('');
       setFormSuccess('RSS feed added');
+      setRssSubscriptions(prev => [newSub, ...prev]);
       window.dispatchEvent(new CustomEvent('bytescape:refreshFeed'));
     } catch (e: any) {
       setFormError(e.message || 'Failed to add RSS feed');
@@ -502,6 +509,79 @@ export default function AccountsScreen() {
               {exporting ? 'Exporting...' : '📤 Export My Data'}
             </button>
           </div>
+        </div>
+
+        <div className="accounts-import-section">
+          <h2 className="section-title">RSS Feeds</h2>
+          <p style={{ color: 'var(--text-muted)', fontSize: 12, marginBottom: 12 }}>
+            Subscribe to any RSS/Atom feed — YouTube channels, Reddit users, blogs, Mastodon profiles, and more.
+          </p>
+          <div style={{ display: 'flex', gap: 8, marginBottom: 12 }}>
+            <input
+              type="text"
+              placeholder="https://www.youtube.com/feeds/videos.xml?channel_id=..."
+              value={rssUrl}
+              onChange={e => setRssUrl(e.target.value)}
+              onKeyDown={e => { if (e.key === 'Enter') handleAddRss(); }}
+              style={{
+                flex: 1, padding: '8px 12px', fontSize: 13,
+                background: 'var(--bg-primary)', color: 'var(--text-primary)',
+                border: '1px solid var(--border-color)', borderRadius: 6,
+              }}
+            />
+            <button
+              className="btn"
+              onClick={handleAddRss}
+              disabled={!rssUrl.trim()}
+              style={{
+                background: rssUrl.trim() ? 'var(--accent)' : 'var(--border-color)',
+                color: '#000', border: 'none', padding: '8px 16px', fontWeight: 600,
+              }}
+            >
+              + Add
+            </button>
+          </div>
+          {rssSubscriptions.length > 0 && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 6, maxHeight: 200, overflowY: 'auto' }}>
+              {rssSubscriptions.map(sub => (
+                <div key={sub.id} style={{
+                  display: 'flex', alignItems: 'center', gap: 8,
+                  padding: '8px 10px', border: '1px solid var(--border-color)',
+                  borderRadius: 6, background: 'rgba(0,0,0,0.15)',
+                }}>
+                  <span style={{ fontSize: 12 }}>📡</span>
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <div style={{ fontSize: 13, color: 'var(--text-primary)', fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                      {sub.label}
+                    </div>
+                    <div style={{ fontSize: 11, color: 'var(--text-muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                      {sub.url}
+                    </div>
+                  </div>
+                  <button
+                    onClick={async () => {
+                      try {
+                        await rssApi.delete(sub.id);
+                        setRssSubscriptions(prev => prev.filter(s => s.id !== sub.id));
+                      } catch {}
+                    }}
+                    style={{
+                      background: 'none', border: 'none', color: 'var(--text-muted)',
+                      cursor: 'pointer', fontSize: 14, padding: '4px',
+                    }}
+                    title="Unsubscribe"
+                  >
+                    ×
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+          {rssSubscriptions.length === 0 && (
+            <p style={{ color: 'var(--text-muted)', fontSize: 12, textAlign: 'center', padding: '8px 0' }}>
+              No RSS feeds yet. Add one above.
+            </p>
+          )}
         </div>
 
         <div className="accounts-import-section" style={{ marginTop: 24 }}>
