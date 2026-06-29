@@ -93,15 +93,15 @@ async fn create_subscription(
 
     let (label, has_rss) = if is_profile_url {
         // Extract username from URL for label
-        let username = req.url
-            .split("/_u/")
-            .last()
-            .or_else(|| req.url.split("/").last())
+        let url_path = req.url.trim_end_matches('/');
+        let username = url_path
+            .rsplit('/')
+            .next()
             .unwrap_or("unknown")
-            .trim_end_matches('/')
             .trim_start_matches('@')
+            .trim_start_matches('_')
             .to_string();
-        (format!("{} (profile)", username), false)
+        (username, false)
     } else {
         // Fetch and validate the feed
         let resp = reqwest::get(&req.url)
@@ -174,6 +174,23 @@ async fn create_subscription(
                 }
             }
         }
+    } else {
+        // For profile URLs, create a placeholder feed item so it shows in the feed
+        let guid = format!("profile:{}", req.url);
+        db::rss::RssFeedItemRow::create(
+            &state.db,
+            row.id,
+            user_id,
+            &guid,
+            Some(&label),
+            Some(&req.url),
+            Some(&format!("Profile: {}", label)),
+            Some(&label),
+            chrono::Utc::now(),
+            None,
+        )
+        .await
+        .ok();
     }
 
     // Update last_fetched_at
