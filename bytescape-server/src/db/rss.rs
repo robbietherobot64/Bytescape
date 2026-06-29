@@ -31,7 +31,7 @@ pub struct RssFeedItemWithLabel {
     pub content: Option<String>,
     pub created_at: DateTime<Utc>,
     pub subscription_label: String,
-    pub subscription_url: String,
+    pub subscription_url: Option<String>,
 }
 
 impl RssFeedItemRow {
