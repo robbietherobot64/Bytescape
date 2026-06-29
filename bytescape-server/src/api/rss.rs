@@ -106,7 +106,7 @@ async fn create_subscription(
             .to_string();
         (username, false)
     } else {
-        // Fetch and validate the feed
+        // Fetch and validate the feed (try RSS first, then Atom)
         let resp = reqwest::get(&url)
             .await
             .map_err(|e| AppError::BadRequest(format!("Failed to fetch URL: {}", e)))?;
@@ -115,18 +115,32 @@ async fn create_subscription(
             .await
             .map_err(|e| AppError::BadRequest(format!("Failed to read response: {}", e)))?;
 
-        let channel = rss::Channel::read_from(body.as_ref())
-            .map_err(|e| AppError::BadRequest(format!("Not a valid RSS/Atom feed: {}", e)))?;
-
-        let title_str = channel.title();
-        let label = if title_str.is_empty() {
-            url
-                .trim_start_matches("https://")
-                .trim_start_matches("http://")
-                .trim_start_matches("www.")
-                .to_string()
+        // Try RSS first
+        let (label, has_rss) = if let Ok(channel) = rss::Channel::read_from(body.as_ref()) {
+            let title_str = channel.title();
+            let label = if title_str.is_empty() {
+                url.trim_start_matches("https://")
+                    .trim_start_matches("http://")
+                    .trim_start_matches("www.")
+                    .to_string()
+            } else {
+                title_str.to_string()
+            };
+            (label, true)
+        } else if let Ok(feed) = atom_syndication::Feed::read_from(body.as_ref()) {
+            // Try Atom format (YouTube, some Mastodon instances)
+            let title_str = feed.title();
+            let label = if title_str.is_empty() {
+                url.trim_start_matches("https://")
+                    .trim_start_matches("http://")
+                    .trim_start_matches("www.")
+                    .to_string()
+            } else {
+                title_str.to_string()
+            };
+            (label, true)
         } else {
-            title_str.to_string()
+            return Err(AppError::BadRequest("Not a valid RSS or Atom feed".into()));
         };
         (label, true)
     };
@@ -143,11 +157,12 @@ async fn create_subscription(
     .await
     .map_err(AppError::Database)?;
 
-    // Store initial RSS items (only if the URL was a valid RSS feed)
+    // Store initial RSS/Atom items
     if has_rss {
         let resp = reqwest::get(&url).await.ok();
         if let Some(resp) = resp {
             if let Ok(body) = resp.bytes().await {
+                // Try RSS first
                 if let Ok(channel) = rss::Channel::read_from(body.as_ref()) {
                     for item in channel.items() {
                         let guid = item.guid().map(|g| g.value()).or_else(|| item.link()).unwrap_or("");
@@ -170,6 +185,37 @@ async fn create_subscription(
                             item.author(),
                             pub_date,
                             item.content(),
+                        )
+                        .await
+                        .ok();
+                    }
+                } else if let Ok(feed) = atom_syndication::Feed::read_from(body.as_ref()) {
+                    // Try Atom format (YouTube, some Mastodon instances)
+                    for entry in feed.entries() {
+                        let guid = entry.id();
+                        if guid.is_empty() {
+                            continue;
+                        }
+                        let pub_date = entry.published()
+                            .map(|d| d.with_timezone(&chrono::Utc))
+                            .unwrap_or_else(|| entry.updated().with_timezone(&chrono::Utc));
+
+                        let title = entry.title().value.clone();
+                        let link = entry.links().first().map(|l| l.href().to_string());
+                        let content = entry.content().and_then(|c| c.value().map(|v| v.to_string()));
+                        let summary = entry.summary().map(|s| s.value.clone());
+
+                        db::rss::RssFeedItemRow::create(
+                            &state.db,
+                            row.id,
+                            user_id,
+                            guid,
+                            Some(&title),
+                            link.as_deref(),
+                            summary.as_deref(),
+                            None, // Atom doesn't have author field the same way
+                            pub_date,
+                            content.as_deref(),
                         )
                         .await
                         .ok();

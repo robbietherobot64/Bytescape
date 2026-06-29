@@ -48,6 +48,7 @@ http-signature-normalization = "0.5"
 
 # Utilities
 chrono = { version = "0.4", features = ["serde"] }
+atom_syndication = "0.12"
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 thiserror = "2"
