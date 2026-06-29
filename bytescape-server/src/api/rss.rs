@@ -296,8 +296,11 @@ async fn normalize_to_rss_url(url: &str) -> String {
         if url.contains("feeds/videos.xml") {
             return url.to_string();
         }
-        // Try to extract channel ID from page HTML
-        if let Ok(resp) = reqwest::get(url).await {
+        // Try to extract channel ID from page HTML (need User-Agent header for YouTube)
+        let client = reqwest::Client::builder()
+            .user_agent("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36")
+            .build().unwrap_or(reqwest::Client::new());
+        if let Ok(resp) = client.get(url).send().await {
             if let Ok(body) = resp.text().await {
                 // Look for channel_id in page source
                 if let Some(start) = body.find("\"channelId\":\"") {
