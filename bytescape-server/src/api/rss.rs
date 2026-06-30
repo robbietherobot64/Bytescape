@@ -382,6 +382,16 @@ async fn normalize_to_rss_url(url: &str) -> String {
                                 return rss_url;
                             }
                         }
+                        // Fallback: try externalId (some channels use this instead)
+                        if let Some(start) = body.find("\"externalId\":\"") {
+                            let rest = &body[start + 14..];
+                            if let Some(end) = rest.find('"') {
+                                let channel_id = &rest[..end];
+                                let rss_url = format!("https://www.youtube.com/feeds/videos.xml?channel_id={}", channel_id);
+                                eprintln!("[rss-normalize] YouTube externalId found: {} → {}", channel_id, rss_url);
+                                return rss_url;
+                            }
+                        }
                         eprintln!("[rss-normalize] YouTube channelId not found in page body (length={})", body.len());
                     }
                     Err(e) => eprintln!("[rss-normalize] YouTube response read failed: {}", e),
