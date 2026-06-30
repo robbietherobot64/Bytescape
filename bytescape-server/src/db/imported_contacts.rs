@@ -143,19 +143,6 @@ impl ImportedContactRow {
         .execute(pool)
         .await?;
 
-        // Mark Instagram/Threads contacts as RSS candidates (profile-based)
-        sqlx::query(
-            r#"UPDATE imported_contacts SET category = 'rss_candidate'
-               WHERE import_session_id = $1 AND user_id = $2
-               AND category = 'unreachable'
-               AND source IN ('instagram', 'threads', 'facebook')
-               AND contact_handle IS NOT NULL"#,
-        )
-        .bind(session_id)
-        .bind(user_id)
-        .execute(pool)
-        .await?;
-
         Ok(())
     }
 }
