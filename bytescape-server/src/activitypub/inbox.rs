@@ -20,7 +20,7 @@ use axum::http::{HeaderMap, StatusCode};
 use crate::error::*;
 use crate::AppState;
 use crate::db;
-use crate::activitypub::signatures;
+use crate::activitypub::{signatures, activities};
 use serde_json::Value;
 
 /// POST /@{username}/inbox
@@ -144,7 +144,7 @@ async fn handle_follow(
     state: &AppState,
     user: &db::users::UserRow,
     actor_id: &str,
-    _activity: &Value,
+    activity: &Value,
 ) -> Result<(), AppError> {
     // Fetch the remote actor's inbox for the Accept response
     let remote_inbox = fetch_remote_inbox(actor_id).await.unwrap_or_default();
@@ -159,9 +159,21 @@ async fn handle_follow(
 
     tracing::info!("inbox: {} followed @{}", actor_id, user.username);
 
-    // Auto-accept: send Accept activity back
-    // (Outbound delivery is a separate sprint item — for now just log)
-    tracing::info!("inbox: would send Accept to {}", remote_inbox);
+    // Build Accept activity wrapping the original Follow
+    let domain = &state.config.domain;
+    let actor_url = format!("https://{}/@{}", domain, user.username);
+    let accept = activities::accept(&actor_url, activity);
+    let activity_json = serde_json::to_value(&accept).unwrap_or_default();
+
+    // Enqueue delivery to the remote actor's inbox
+    if !remote_inbox.is_empty() {
+        match db::delivery::DeliveryRow::enqueue(&state.db, user.id, &activity_json, &remote_inbox).await {
+            Ok(_) => tracing::info!("inbox: enqueued Accept for @{} -> {}", user.username, remote_inbox),
+            Err(e) => tracing::warn!("inbox: failed to enqueue Accept for @{}: {}", user.username, e),
+        }
+    } else {
+        tracing::warn!("inbox: no inbox URL for {}, cannot send Accept", actor_id);
+    }
 
     Ok(())
 }
@@ -374,4 +386,111 @@ async fn fetch_remote_inbox(actor_url: &str) -> Result<String, AppError> {
         .ok_or_else(|| AppError::Internal("No inbox in remote actor".into()))?;
 
     Ok(inbox.to_string())
+}
+
+// ---------------------------------------------------------------------------
+// POST /inbox — Shared Inbox (W3C AP §7.1.3)
+// ---------------------------------------------------------------------------
+
+/// POST /inbox
+///
+/// Shared inbox endpoint. Accepts activities addressed to multiple local users
+/// and routes to each recipient's handler. De-duplicates per W3C §7.1.3.
+pub async fn shared_receive(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    body: String,
+) -> Result<StatusCode, AppError> {
+    // Parse the incoming activity
+    let activity: Value = serde_json::from_str(&body)
+        .map_err(|e| AppError::BadRequest(format!("Invalid activity JSON: {}", e)))?;
+
+    let actor_id = activity.get("actor")
+        .and_then(|v| v.as_str())
+        .unwrap_or("unknown");
+
+    // Fetch the remote actor's public key for signature verification
+    let remote_public_key = fetch_remote_public_key(actor_id).await
+        .unwrap_or_else(|_| String::new());
+
+    if !remote_public_key.is_empty() {
+        verify_inbox_signature(&headers, &body, &remote_public_key)?;
+    } else {
+        tracing::warn!("shared_inbox: cannot fetch public key for {}, accepting without verification", actor_id);
+    }
+
+    // Collect all recipient addresses from to, cc, and aud fields
+    let domain = &state.config.domain;
+    let mut recipient_usernames: Vec<String> = Vec::new();
+
+    for field in &["to", "cc", "aud"] {
+        if let Some(addresses) = activity.get(*field) {
+            match addresses {
+                Value::String(s) => {
+                    if let Some(username) = extract_local_username(s, domain)
+                        && !recipient_usernames.contains(&username)
+                    {
+                        recipient_usernames.push(username);
+                    }
+                }
+                Value::Array(arr) => {
+                    for addr in arr {
+                        if let Some(s) = addr.as_str()
+                            && let Some(username) = extract_local_username(s, domain)
+                            && !recipient_usernames.contains(&username)
+                        {
+                            recipient_usernames.push(username);
+                        }
+                    }
+                }
+                _ => {}
+            }
+        }
+    }
+
+    if recipient_usernames.is_empty() {
+        tracing::warn!("shared_inbox: no local recipients found for activity from {}", actor_id);
+        return Ok(StatusCode::ACCEPTED);
+    }
+
+    // Route to each recipient
+    for username in &recipient_usernames {
+        if let Ok(Some(user)) = db::users::UserRow::find_by_username(&state.db, username).await {
+            let activity_type = activity.get("type")
+                .and_then(|v| v.as_str())
+                .unwrap_or("unknown");
+
+            match activity_type {
+                "Follow" => { let _ = handle_follow(&state, &user, actor_id, &activity).await; }
+                "Create" => { let _ = handle_create(&state, &user, &activity).await; }
+                "Like" => { let _ = handle_like(&state, &user, &activity).await; }
+                "Announce" => { let _ = handle_announce(&state, &user, &activity).await; }
+                "Undo" => { let _ = handle_undo(&state, &user, &activity).await; }
+                "Delete" => { let _ = handle_delete(&state, &user, &activity).await; }
+                _ => {
+                    tracing::info!("shared_inbox: unknown type {} for @{}", activity_type, username);
+                }
+            }
+        }
+    }
+
+    Ok(StatusCode::ACCEPTED)
+}
+
+/// Extract a local username from an ActivityPub address.
+/// Matches patterns like `https://domain/@username` or `https://domain/user/username`.
+fn extract_local_username(address: &str, domain: &str) -> Option<String> {
+    let prefix = format!("https://{}/", domain);
+    if address.starts_with(&prefix) {
+        let path = &address[prefix.len()..];
+        // Match @username/inbox or @username pattern
+        if let Some(at_rest) = path.strip_prefix('@') {
+            return at_rest.split('/').next().map(|s| s.to_string());
+        }
+        // Match user/uuid pattern (shared inbox addressing)
+        if let Some(rest) = path.strip_prefix("user/") {
+            return rest.split('/').next().map(|s| s.to_string());
+        }
+    }
+    None
 }

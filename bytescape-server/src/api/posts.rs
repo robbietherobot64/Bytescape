@@ -15,6 +15,7 @@ use uuid::Uuid;
 use crate::db;
 use crate::error::AppError;
 use crate::{auth, oauth, AppState};
+use crate::activitypub::activities;
 
 pub fn routes() -> Router<AppState> {
     Router::new()
@@ -134,6 +135,29 @@ async fn create_post_handler(
         &visibility,
     )
     .await?;
+
+    // Federation: enqueue Create activity for all followers
+    if visibility == "public" {
+        let domain = &state.config.domain;
+        let actor_url = format!("https://{}/@{}", domain, user.username);
+        let post_text = content_json.get("text").and_then(|v| v.as_str()).unwrap_or("");
+        let note_content = activities::NoteContent {
+            id: post.id.to_string(),
+            content: post_text.to_string(),
+            original_timestamp: post.created_at.timestamp(),
+        };
+        let ap_note = activities::note_content_to_ap_object(&note_content, &actor_url);
+        let create_activity = activities::create_note(&actor_url, &ap_note);
+        let activity_json = serde_json::to_value(&create_activity).unwrap_or_default();
+
+        if let Ok(inboxes) = db::followers::FollowerRow::inboxes_for_user(&state.db, user_id).await {
+            for inbox_url in inboxes {
+                if let Err(e) = db::delivery::DeliveryRow::enqueue(&state.db, user_id, &activity_json, &inbox_url).await {
+                    tracing::warn!("Failed to enqueue Create delivery to {}: {}", inbox_url, e);
+                }
+            }
+        }
+    }
 
     // Get linked accounts for cross-posting
     let accounts = db::accounts::LinkedAccountRow::find_by_user(&state.db, user_id)
@@ -494,6 +518,27 @@ async fn delete_post_handler(
         if post.user_id != user_id {
             return Err(AppError::Auth("Cannot delete another user's post".into()));
         }
+
+        // Federation: enqueue Delete activity for public posts
+        if post.visibility == "public" {
+            let domain = &state.config.domain;
+            let user_row = db::users::UserRow::find_by_id(&state.db, user_id).await?;
+            if let Some(u) = &user_row {
+                let actor_url = format!("https://{}/@{}", domain, u.username);
+                let object_url = format!("{}/notes/{}", actor_url, post.id);
+                let delete_activity = activities::delete(&actor_url, &object_url);
+                let activity_json = serde_json::to_value(&delete_activity).unwrap_or_default();
+
+                if let Ok(inboxes) = db::followers::FollowerRow::inboxes_for_user(&state.db, user_id).await {
+                    for inbox_url in inboxes {
+                        if let Err(e) = db::delivery::DeliveryRow::enqueue(&state.db, user_id, &activity_json, &inbox_url).await {
+                            tracing::warn!("Failed to enqueue Delete delivery to {}: {}", inbox_url, e);
+                        }
+                    }
+                }
+            }
+        }
+
         sqlx::query("DELETE FROM posts WHERE id = $1")
             .bind(post_id)
             .execute(&state.db)
@@ -672,6 +717,29 @@ async fn repost_handler(
         "public",
     )
     .await?;
+
+    // Federation: enqueue Create activity for all followers
+    {
+        let domain = &state.config.domain;
+        let actor_url = format!("https://{}/@{}", domain, user.username);
+        let post_text = content_json.get("text").and_then(|v| v.as_str()).unwrap_or("");
+        let note_content = activities::NoteContent {
+            id: post.id.to_string(),
+            content: post_text.to_string(),
+            original_timestamp: post.created_at.timestamp(),
+        };
+        let ap_note = activities::note_content_to_ap_object(&note_content, &actor_url);
+        let create_activity = activities::create_note(&actor_url, &ap_note);
+        let activity_json = serde_json::to_value(&create_activity).unwrap_or_default();
+
+        if let Ok(inboxes) = db::followers::FollowerRow::inboxes_for_user(&state.db, user_id).await {
+            for inbox_url in inboxes {
+                if let Err(e) = db::delivery::DeliveryRow::enqueue(&state.db, user_id, &activity_json, &inbox_url).await {
+                    tracing::warn!("Failed to enqueue Create delivery to {}: {}", inbox_url, e);
+                }
+            }
+        }
+    }
 
     Ok(Json(RepostResponse {
         ok: true,
