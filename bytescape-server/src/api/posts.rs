@@ -235,7 +235,13 @@ async fn create_post_handler(
             // Upload media to Mastodon first if there are media URLs
             let mut media_ids: Vec<String> = Vec::new();
             for media_url in &req.media_urls {
-                match http.get(media_url).send().await {
+                // Convert relative URL to absolute URL
+                let absolute_url = if media_url.starts_with('/') {
+                    format!("http://localhost:8080{}", media_url)
+                } else {
+                    media_url.clone()
+                };
+                match http.get(&absolute_url).send().await {
                     Ok(resp) => {
                         let mime = resp
                             .headers()
