@@ -478,6 +478,25 @@ impl MastodonApiClient {
 
         Ok(json["id"].as_str().unwrap_or("").to_string())
     }
+
+    /// Delete a status from Mastodon.
+    pub async fn delete_status(&self, status_id: &str) -> Result<(), String> {
+        let url = format!("{}/api/v1/statuses/{}", self.instance, status_id);
+        let resp = self.http
+            .delete(&url)
+            .header("Authorization", format!("Bearer {}", self.access_token))
+            .send()
+            .await
+            .map_err(|e| format!("Mastodon delete failed: {}", e))?;
+
+        if !resp.status().is_success() {
+            let status = resp.status().as_u16();
+            let text = resp.text().await.unwrap_or_default();
+            return Err(format!("Mastodon delete failed ({}): {}", status, &text[..text.len().min(200)]));
+        }
+
+        Ok(())
+    }
 }
 
 /// Login with Mastodon email + password. Returns access token + handle.

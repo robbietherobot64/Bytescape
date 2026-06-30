@@ -276,7 +276,31 @@ export default function PostCard({ post, currentUserHandle }: { post: FeedPost; 
               <span className="post-group-chip">Posted in {post.group_name}</span>
             )}
           </div>
-          <span className="post-time">{time}</span>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            {!isOwnPost && post.author.handle && (
+              <button
+                className="post-follow-btn"
+                onClick={async (e) => {
+                  e.stopPropagation();
+                  try {
+                    const token = localStorage.getItem('bytescape_token');
+                    await fetch(`${API}/api/profile/${encodeURIComponent(post.author.handle)}/follow`, {
+                      method: 'POST',
+                      headers: { Authorization: `Bearer ${token}` },
+                    });
+                  } catch {}
+                }}
+                style={{
+                  background: 'none', border: '1px solid var(--border-color, #444)',
+                  borderRadius: 4, padding: '2px 8px', fontSize: 11, cursor: 'pointer',
+                  color: 'var(--text-primary)', whiteSpace: 'nowrap',
+                }}
+              >
+                + Follow
+              </button>
+            )}
+            <span className="post-time">{time}</span>
+          </div>
         </div>
       )}
 

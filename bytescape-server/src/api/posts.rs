@@ -190,6 +190,10 @@ async fn create_post_handler(
             .await
             {
                 Ok(uri) => {
+                    // Store cross-post URL
+                    let _ = db::cross_posts::CrossPostRow::create(
+                        &state.db, post.id, user_id, "bluesky", &uri,
+                    ).await;
                     cross_posts.push(CrossPostResult {
                         platform: "bluesky".into(),
                         ok: true,
@@ -268,6 +272,10 @@ async fn create_post_handler(
 
             match client.post_status(&req.content, media_ids, mastodon_visibility).await {
                 Ok(status_url) => {
+                    // Store cross-post URL
+                    let _ = db::cross_posts::CrossPostRow::create(
+                        &state.db, post.id, user_id, "mastodon", &status_url,
+                    ).await;
                     cross_posts.push(CrossPostResult {
                         platform: "mastodon".into(),
                         ok: true,
@@ -538,6 +546,55 @@ async fn delete_post_handler(
                 }
             }
         }
+
+        // Delete cross-posted copies on external platforms (Mastodon, Bluesky, etc.)
+        let cross_posts = db::cross_posts::CrossPostRow::find_by_post(&state.db, post_id).await.unwrap_or_default();
+        let accounts = db::accounts::LinkedAccountRow::find_by_user(&state.db, user_id).await.unwrap_or_default();
+        let http = reqwest::Client::new();
+
+        for cp in &cross_posts {
+            match cp.platform.as_str() {
+                "mastodon" => {
+                    if let Some(acct) = accounts.iter().find(|a| a.provider == "mastodon") {
+                        let instance = acct.metadata["instance"].as_str().unwrap_or("mastodon.social");
+                        // Extract status ID from URL: https://instance/@user/123456
+                        if let Some(status_id) = cp.external_url.split('/').last() {
+                            let api_url = format!("https://{}/api/v1/statuses/{}", instance, status_id);
+                            let client = oauth::mastodon::MastodonApiClient::new(&acct.access_token, instance);
+                            if let Err(e) = client.delete_status(status_id).await {
+                                tracing::warn!("Failed to delete Mastodon post {}: {}", cp.external_url, e);
+                            }
+                        }
+                    }
+                }
+                "bluesky" => {
+                    if let Some(acct) = accounts.iter().find(|a| a.provider == "bluesky") {
+                        // Extract rkey from AT-URI: at://did/app.bsky.feed.post/rkey
+                        if let Some(rkey) = cp.external_url.split('/').last() {
+                            let pds = acct.metadata["instance"].as_str().unwrap_or("https://bsky.social");
+                            let did = acct.metadata["did"].as_str().unwrap_or(&acct.external_id);
+                            let delete_url = format!("{}/xrpc/com.atproto.repo.deleteRecord", pds);
+                            let body = serde_json::json!({
+                                "repo": did,
+                                "collection": "app.bsky.feed.post",
+                                "rkey": rkey,
+                            });
+                            if let Err(e) = http.post(&delete_url)
+                                .header("Authorization", format!("Bearer {}", acct.access_token))
+                                .json(&body)
+                                .send()
+                                .await
+                            {
+                                tracing::warn!("Failed to delete Bluesky post {}: {}", cp.external_url, e);
+                            }
+                        }
+                    }
+                }
+                _ => {}
+            }
+        }
+        // Clean up cross-post records
+        let _ = db::cross_posts::CrossPostRow::delete_by_post(&state.db, post_id).await;
 
         sqlx::query("DELETE FROM posts WHERE id = $1")
             .bind(post_id)

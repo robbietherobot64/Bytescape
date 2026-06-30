@@ -40,7 +40,7 @@ pub async fn nodeinfo(
         "software": {
             "name": "bytescape",
             "version": "0.1.0",
-            "repository": "https://github.com/korendian/bytescape",
+            "repository": "https://gitlab.com/patchworkers/bytescape",
         },
         "protocols": ["activitypub"],
         "services": {
