@@ -3,6 +3,28 @@
 **Scenario:** Exile's Social Graph Restoration
 **Goal:** Wire existing RSS infrastructure into the import flow, main feed, and following list. RSS subscriptions should feel like native follows — same feed, same interactions, own filter.
 
+## Status: COMPLETE (with deferrals)
+
+### What Was Built
+- ✅ Contact categorization (matched/rss_candidate/unreachable)
+- ✅ Social graph 3-bucket response with rss_candidates
+- ✅ RSS items in main combined and aggregated feeds
+- ✅ RSS source filter chip (permanent platform chips)
+- ✅ RSS subscribe prompt in ImportResults
+- ✅ FollowingScreen with source filter tabs (hamburger menu)
+- ✅ RSS subscriptions included in following list API
+- ✅ YouTube/Reddit/Mastodon RSS feed support (Atom + RSS)
+- ✅ Auto-convert platform URLs to RSS feed URLs
+
+### What Was Deferred
+- ❌ Instagram/Threads/Facebook RSS subscriptions — these platforms don't have public RSS feeds. Requires RSS-Bridge integration (self-hosted scraping proxy) deployed on production server.
+- ❌ Import-results compact page (04.3) — deferred to later sprint
+- ❌ Import-history page (04.4) — deferred to later sprint
+
+### Known Limitations
+- Instagram/Threads/Facebook contacts are marked as `unreachable` (not `rss_candidate`) because these platforms don't offer public RSS feeds
+- RSS-Bridge integration is needed for profile-based subscriptions — this requires a production server deployment with session cookies
+
 ## Background
 
 Scenario 01 (first import) is done. The vault is done. Sprint 34/35 work was lost (never committed). This sprint covers the data model + API + following list for social graph restoration.
@@ -139,4 +161,4 @@ Manual checks:
 
 ## Post-sprint handoff
 
-After this sprint, update `ROADMAP.md` and `_bmad-output/_progress/00-design-log.md` to mark Scenario 04 partially complete (following list + RSS integration done; import-results compact + import-history still pending).
+After this sprint, update `ROADMAP.md` and `_bmad-output/_progress/00-design-log.md` to mark Scenario 04 partially complete (following list + RSS integration done; import-results compact + import-history still pending). Note that Instagram/Threads/Facebook RSS requires RSS-Bridge integration on production server.

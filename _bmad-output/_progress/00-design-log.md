@@ -17,12 +17,18 @@
     - 01.8 Populated Feed — DONE (existing)
   - Cross-cutting features done: Notifications (Sprint 29), AccountsScreen polish (Sprint 30), Bluesky feed fix
   - Social graph reconstruction: contact parsing, two-way matching, auto-follow, archive identity extraction
+  - Scenario 04 (Social Graph Restoration) — PARTIALLY DONE (Sprint 33)
+    - RSS integration: YouTube/Reddit/Mastodon feeds working
+    - FollowingScreen with source filter tabs
+    - RSS items in main feed
+    - **DEFERRED:** Instagram/Threads/Facebook RSS (requires RSS-Bridge integration on production server)
+    - **DEFERRED:** Import-results compact page (04.3), Import-history page (04.4)
 
 ## Backlog
 - [x] P1: Scenario 01 — Explorer's First Import — DONE
 - [ ] P1: Scenario 02 — Explorer's Media Archive (5 pages)
 - [ ] P1: Scenario 03 — Explorer's Quick Look (2 pages)
-- [ ] P1: Scenario 04 — Exile's Social Graph Restoration (5 pages)
+- [x] P1: Scenario 04 — Exile's Social Graph Restoration (5 pages) — PARTIALLY DONE (Sprint 33)
 - [ ] P1: Scenario 05 — Tired's Unified Timeline (3 pages)
 - [ ] P2: Scenario 06 — Pioneer's Discovery (4 pages)
 - [ ] P2: Scenario 07 — Tired's Community Hub (4 pages)
