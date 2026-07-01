@@ -1190,7 +1190,81 @@ pub async fn upload_blob_to_bluesky(
     Ok(json)
 }
 
-/// Build an image embed for Bluesky from media URLs (downloads + uploads blobs).
+/// Compress an image to fit under Bluesky's 2MB blob limit.
+/// Re-encodes as JPEG with progressively lower quality until under the limit.
+/// Returns the compressed bytes.
+fn compress_image_for_bluesky(data: &[u8], original_size: usize) -> Result<Vec<u8>, String> {
+    use image::codecs::jpeg::JpegEncoder;
+
+    if original_size <= 2 * 1024 * 1024 {
+        return Ok(data.to_vec());
+    }
+
+    tracing::info!(
+        "[bluesky] Image is {} bytes (>{:.1} MB), compressing...",
+        original_size,
+        2.0
+    );
+
+    let img = image::load_from_memory(data)
+        .map_err(|e| format!("Failed to decode image for compression: {}", e))?;
+
+    // Try progressively lower quality until under 2MB
+    for quality in [90, 80, 70, 60, 50] {
+        let mut buf = Vec::new();
+        let encoder = JpegEncoder::new_with_quality(&mut buf, quality);
+        img.write_with_encoder(encoder)
+            .map_err(|e| format!("JPEG encode failed at quality {}: {}", quality, e))?;
+
+        tracing::info!(
+            "[bluesky] Compressed at quality {}: {} bytes",
+            quality,
+            buf.len()
+        );
+
+        if buf.len() <= 2 * 1024 * 1024 {
+            tracing::info!(
+                "[bluesky] Compression succeeded: {} -> {} bytes ({:.1} MB -> {:.1} MB)",
+                original_size,
+                buf.len(),
+                original_size as f64 / 1_048_576.0,
+                buf.len() as f64 / 1_048_576.0,
+            );
+            return Ok(buf);
+        }
+    }
+
+    // If still over 2MB, resize the image
+    tracing::warn!(
+        "[bluesky] Quality reduction alone insufficient, resizing image"
+    );
+    let max_dim = 2048u32;
+    let resized = img.resize(max_dim, max_dim, image::imageops::FilterType::Lanczos3);
+    for quality in [80, 60, 40] {
+        let mut buf = Vec::new();
+        let encoder = JpegEncoder::new_with_quality(&mut buf, quality);
+        resized
+            .write_with_encoder(encoder)
+            .map_err(|e| format!("JPEG encode failed at quality {}: {}", quality, e))?;
+
+        if buf.len() <= 2 * 1024 * 1024 {
+            tracing::info!(
+                "[bluesky] Compressed (resized + quality {}): {} -> {} bytes",
+                quality,
+                original_size,
+                buf.len()
+            );
+            return Ok(buf);
+        }
+    }
+
+    Err(format!(
+        "Could not compress image below 2MB (smallest attempt: still too large)"
+    ))
+}
+
+/// Build an image embed for Bluesky from media URLs (reads from disk + uploads blobs).
+/// Handles local /uploads/ paths and compresses images over 2MB.
 pub async fn build_image_embed(
     http: &reqwest::Client,
     pds_url: &str,
@@ -1198,17 +1272,59 @@ pub async fn build_image_embed(
     media_urls: &[String],
 ) -> Result<serde_json::Value, String> {
     let mut images = Vec::new();
+    let upload_root = std::env::current_dir().unwrap_or_else(|_| std::path::PathBuf::from("."));
+
     for url in media_urls {
-        let resp = http.get(url).send().await
-            .map_err(|e| format!("Failed to download media: {}", e))?;
-        let mime = resp.headers()
-            .get("content-type")
-            .and_then(|v| v.to_str().ok())
-            .unwrap_or("image/jpeg")
-            .to_string();
-        let bytes = resp.bytes().await
-            .map_err(|e| format!("Failed to read media bytes: {}", e))?;
-        let blob = upload_blob_to_bluesky(http, pds_url, access_token, bytes.to_vec(), &mime).await?;
+        let (bytes, mime) = if url.starts_with("/uploads/") {
+            // Read from local filesystem
+            let rel_path = url.trim_start_matches("/uploads/");
+            let file_path = upload_root.join("uploads").join(rel_path);
+            tracing::info!("[bluesky] Reading media from disk: {}", file_path.display());
+            let file_bytes = std::fs::read(&file_path).map_err(|e| {
+                let msg = format!("Failed to read {}: {}", file_path.display(), e);
+                tracing::error!("[bluesky] {}", msg);
+                msg
+            })?;
+            let mime = if url.ends_with(".png") { "image/png" }
+                else if url.ends_with(".gif") { "image/gif" }
+                else if url.ends_with(".webp") { "image/webp" }
+                else { "image/jpeg" };
+            (file_bytes, mime.to_string())
+        } else if url.starts_with("http://") || url.starts_with("https://") {
+            // Download from HTTP (for external URLs)
+            let resp = http.get(url).send().await
+                .map_err(|e| {
+                    let msg = format!("Failed to download media {}: {}", url, e);
+                    tracing::error!("[bluesky] {}", msg);
+                    msg
+                })?;
+            let mime = resp.headers()
+                .get("content-type")
+                .and_then(|v| v.to_str().ok())
+                .unwrap_or("image/jpeg")
+                .to_string();
+            let bytes = resp.bytes().await
+                .map_err(|e| {
+                    let msg = format!("Failed to read media bytes from {}: {}", url, e);
+                    tracing::error!("[bluesky] {}", msg);
+                    msg
+                })?;
+            (bytes.to_vec(), mime)
+        } else {
+            let msg = format!("Unsupported media URL format: {}", url);
+            tracing::error!("[bluesky] {}", msg);
+            return Err(msg);
+        };
+
+        // Compress if over 2MB
+        let final_bytes = if bytes.len() > 2 * 1024 * 1024 {
+            compress_image_for_bluesky(&bytes, bytes.len())?
+        } else {
+            bytes
+        };
+
+        tracing::info!("[bluesky] Uploading {} bytes (mime={}) as blob", final_bytes.len(), mime);
+        let blob = upload_blob_to_bluesky(http, pds_url, access_token, final_bytes, &mime).await?;
         images.push(serde_json::json!({
             "image": blob["blob"],
             "alt": "",
