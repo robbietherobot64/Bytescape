@@ -427,20 +427,22 @@ impl MastodonApiClient {
         serde_json::from_str(&text).map_err(|e| format!("JSON parse failed: {} — body: {}", e, text))
     }
 
-    /// Post a new status to Mastodon. Returns the status URL.
+    /// Post a new status to Mastodon. Returns (status_id, status_url).
     pub async fn post_status(
         &self,
         text: &str,
         media_ids: Vec<String>,
         visibility: &str,
-    ) -> Result<String, String> {
+    ) -> Result<(String, String), String> {
         let body = serde_json::json!({
             "status": text,
             "media_ids": media_ids,
             "visibility": visibility,
         });
         let result = self.post_json("/api/v1/statuses", &body).await?;
-        Ok(result["url"].as_str().unwrap_or("").to_string())
+        let status_id = result["id"].as_str().unwrap_or("").to_string();
+        let status_url = result["url"].as_str().unwrap_or("").to_string();
+        Ok((status_id, status_url))
     }
 
     /// Upload media to Mastodon. Returns the media ID.

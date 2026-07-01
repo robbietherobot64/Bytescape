@@ -190,9 +190,11 @@ async fn create_post_handler(
             .await
             {
                 Ok(uri) => {
-                    // Store cross-post URL
+                    // Store cross-post URL + external_id + external_handle
+                    let external_handle = format!("@{}", acct.external_username);
                     let _ = db::cross_posts::CrossPostRow::create(
                         &state.db, post.id, user_id, "bluesky", &uri,
+                        Some(&uri), Some(&external_handle),
                     ).await;
                     cross_posts.push(CrossPostResult {
                         platform: "bluesky".into(),
@@ -281,10 +283,12 @@ async fn create_post_handler(
             };
 
             match client.post_status(&req.content, media_ids, mastodon_visibility).await {
-                Ok(status_url) => {
-                    // Store cross-post URL
+                Ok((status_id, status_url)) => {
+                    // Store cross-post URL + external_id + external_handle
+                    let external_handle = format!("@{}@{}", acct.external_username, instance);
                     let _ = db::cross_posts::CrossPostRow::create(
                         &state.db, post.id, user_id, "mastodon", &status_url,
+                        Some(&status_id), Some(&external_handle),
                     ).await;
                     cross_posts.push(CrossPostResult {
                         platform: "mastodon".into(),
