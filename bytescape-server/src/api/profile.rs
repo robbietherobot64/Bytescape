@@ -307,6 +307,7 @@ pub fn post_row_to_feed_post(row: &db::posts::PostRow, author_info: &AuthorInfo,
         is_reshare: Some(row.reshared_post_id.is_some()),
         original_post: original_post.map(Box::new),
         is_own: None,
+        cross_posts: vec![],
     }
 }
 

@@ -337,6 +337,7 @@ async fn rss_feed(
                 action_text: None,
                 group_name: None,
                 is_own: None,
+                cross_posts: vec![],
             }
         })
         .collect();

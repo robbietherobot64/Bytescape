@@ -66,6 +66,8 @@ pub struct FeedPost {
     pub original_post: Option<Box<FeedPost>>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub is_own: Option<bool>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub cross_posts: Vec<CrossPostBadge>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -92,6 +94,13 @@ pub struct EmbedInfo {
     pub title: Option<String>,
     pub description: Option<String>,
     pub thumbnail: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct CrossPostBadge {
+    pub platform: String,
+    pub external_url: String,
+    pub ok: bool,
 }
 
 #[derive(Debug, Serialize)]
@@ -290,6 +299,7 @@ pub(crate) fn normalize_bluesky_post(item: &serde_json::Value) -> Option<FeedPos
         action_text: None,
         group_name: None,
         is_own: None,
+        cross_posts: vec![],
     })
 }
 
@@ -429,6 +439,7 @@ pub(crate) fn normalize_mastodon_post(raw: &serde_json::Value) -> Option<FeedPos
         action_text: None,
         group_name: None,
         is_own: None,
+        cross_posts: vec![],
     })
 }
 
@@ -551,6 +562,7 @@ fn normalize_lemmy_post(item: &serde_json::Value) -> Option<FeedPost> {
         action_text: None,
         group_name: None,
         is_own: None,
+        cross_posts: vec![],
     })
 }
 
@@ -658,6 +670,35 @@ async fn aggregated_feed(
         }
     }
 
+    // BS-287: Dedup own cross-posts from timeline
+    // Query all cross_posts for this user and build lookup sets for dedup
+    if let Ok(user_cross_posts) = db::cross_posts::CrossPostRow::find_by_user(&state.db, user_id).await {
+        let mut bluesky_ids: std::collections::HashSet<String> = std::collections::HashSet::new();
+        let mut mastodon_ids: std::collections::HashSet<String> = std::collections::HashSet::new();
+        for cp in &user_cross_posts {
+            if let Some(ref eid) = cp.external_id {
+                match cp.platform.as_str() {
+                    "bluesky" => { bluesky_ids.insert(eid.clone()); }
+                    "mastodon" => { mastodon_ids.insert(eid.clone()); }
+                    _ => {}
+                }
+            }
+        }
+        all_posts.retain(|post| {
+            match post.source.as_str() {
+                "bluesky" => {
+                    // post.id is the AT-URI for Bluesky posts
+                    !bluesky_ids.contains(&post.id)
+                }
+                "mastodon" => {
+                    // post.id is the numeric status ID for Mastodon posts
+                    !mastodon_ids.contains(&post.id)
+                }
+                _ => true,
+            }
+        });
+    }
+
     // RSS feed items
     if let Ok(items) = crate::db::rss::RssFeedItemRow::feed_for_user_with_labels(&state.db, user_id, 50, 0).await {
         for item in items {
@@ -711,8 +752,10 @@ async fn aggregated_feed(
         action_text: None,
         group_name: None,
         is_own: None,
+        cross_posts: vec![],
     })
 }
+
     }
 
     // If no linked accounts, return discover content
@@ -761,6 +804,25 @@ async fn aggregated_feed(
             }
         }
     }
+
+    // BS-288: Populate cross_posts badges for local Bytescape posts
+    for post in &mut all_posts {
+        if post.source == "bytescape" {
+            // Parse the Bytescape post UUID from the id field
+            if let Ok(post_uuid) = uuid::Uuid::parse_str(&post.id) {
+                if let Ok(cross_post_rows) = db::cross_posts::CrossPostRow::find_by_post(&state.db, post_uuid).await {
+                    post.cross_posts = cross_post_rows.iter().map(|cp| CrossPostBadge {
+                        platform: cp.platform.clone(),
+                        external_url: cp.external_url.clone(),
+                        ok: true,
+                    }).collect();
+                }
+            }
+        }
+    }
+
+    // BS-288: Exclude own posts from aggregated feed (own posts appear on profile only)
+    all_posts.retain(|post| post.is_own != Some(true));
 
     Ok(Json(FeedResponse {
         cursor: None,
@@ -1217,6 +1279,7 @@ async fn combined_feed(
                         action_text: None,
                         group_name: None,
                         is_own: None,
+                        cross_posts: vec![],
                     });
                 }
             }
