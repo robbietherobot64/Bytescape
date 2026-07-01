@@ -768,16 +768,14 @@ async fn public_feed(
             for acct in &viewer_accounts {
                 let provider = &acct.provider;
                 if post.source.starts_with(provider) {
-                    let external_handle = acct.external_id.trim_start_matches('@').to_lowercase();
                     let post_handle = post.author.handle.trim_start_matches('@').to_lowercase();
+                    let external_handle = acct.external_id.trim_start_matches('@').to_lowercase();
                     if post_handle == external_handle || post_handle.starts_with(&format!("{}@", external_handle)) {
                         post.is_own = Some(true);
                     }
-                    if let Some(handle) = acct.metadata.get("handle").and_then(|v| v.as_str()) {
-                        let acct_handle = handle.trim_start_matches('@').to_lowercase();
-                        if post_handle == acct_handle || post_handle.starts_with(&format!("{}@", acct_handle)) {
-                            post.is_own = Some(true);
-                        }
+                    let ext_user = acct.external_username.trim_start_matches('@').to_lowercase();
+                    if post_handle == ext_user || post_handle.starts_with(&format!("{}@", ext_user)) {
+                        post.is_own = Some(true);
                     }
                 }
             }

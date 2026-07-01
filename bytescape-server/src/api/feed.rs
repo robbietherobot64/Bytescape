@@ -747,18 +747,16 @@ async fn aggregated_feed(
         for acct in &accounts {
             let provider = &acct.provider;
             if post.source.starts_with(provider) {
-                // For linked accounts, check if the external_id or handle matches
-                let external_handle = acct.external_id.trim_start_matches('@').to_lowercase();
                 let post_handle = post.author.handle.trim_start_matches('@').to_lowercase();
+                // Check external_id (numeric Mastodon ID) — won't match handles
+                let external_handle = acct.external_id.trim_start_matches('@').to_lowercase();
                 if post_handle == external_handle || post_handle.starts_with(&format!("{}@", external_handle)) {
                     post.is_own = Some(true);
                 }
-                // Also check metadata for handle
-                if let Some(handle) = acct.metadata.get("handle").and_then(|v| v.as_str()) {
-                    let acct_handle = handle.trim_start_matches('@').to_lowercase();
-                    if post_handle == acct_handle || post_handle.starts_with(&format!("{}@", acct_handle)) {
-                        post.is_own = Some(true);
-                    }
+                // Check external_username (e.g., "@user@mastodon.social") — this is the actual handle
+                let ext_user = acct.external_username.trim_start_matches('@').to_lowercase();
+                if post_handle == ext_user || post_handle.starts_with(&format!("{}@", ext_user)) {
+                    post.is_own = Some(true);
                 }
             }
         }
@@ -798,16 +796,14 @@ async fn bluesky_feed(
     for post in &mut posts {
         for acct in &all_accounts {
             if acct.provider == "bluesky" {
-                let external_handle = acct.external_id.trim_start_matches('@').to_lowercase();
                 let post_handle = post.author.handle.trim_start_matches('@').to_lowercase();
+                let external_handle = acct.external_id.trim_start_matches('@').to_lowercase();
                 if post_handle == external_handle || post_handle.starts_with(&format!("{}@", external_handle)) {
                     post.is_own = Some(true);
                 }
-                if let Some(handle) = acct.metadata.get("handle").and_then(|v| v.as_str()) {
-                    let acct_handle = handle.trim_start_matches('@').to_lowercase();
-                    if post_handle == acct_handle || post_handle.starts_with(&format!("{}@", acct_handle)) {
-                        post.is_own = Some(true);
-                    }
+                let ext_user = acct.external_username.trim_start_matches('@').to_lowercase();
+                if post_handle == ext_user || post_handle.starts_with(&format!("{}@", ext_user)) {
+                    post.is_own = Some(true);
                 }
             }
         }
@@ -847,16 +843,14 @@ async fn mastodon_feed(
     for post in &mut posts {
         for acct in &all_accounts {
             if acct.provider == "mastodon" {
-                let external_handle = acct.external_id.trim_start_matches('@').to_lowercase();
                 let post_handle = post.author.handle.trim_start_matches('@').to_lowercase();
+                let external_handle = acct.external_id.trim_start_matches('@').to_lowercase();
                 if post_handle == external_handle || post_handle.starts_with(&format!("{}@", external_handle)) {
                     post.is_own = Some(true);
                 }
-                if let Some(handle) = acct.metadata.get("handle").and_then(|v| v.as_str()) {
-                    let acct_handle = handle.trim_start_matches('@').to_lowercase();
-                    if post_handle == acct_handle || post_handle.starts_with(&format!("{}@", acct_handle)) {
-                        post.is_own = Some(true);
-                    }
+                let ext_user = acct.external_username.trim_start_matches('@').to_lowercase();
+                if post_handle == ext_user || post_handle.starts_with(&format!("{}@", ext_user)) {
+                    post.is_own = Some(true);
                 }
             }
         }
