@@ -1,8 +1,0 @@
-{
-  "id": "bug_sprint-26-facebook-import-parser-rework_20260620_c01a",
-  "type": "bug",
-  "status": "pending",
-  "created_at": "2026-06-20T20:15:53.975Z",
-  "updated_at": "2026-06-20T20:15:53.975Z",
-  "description": "Rework the Facebook HTML archive parser to fix doubled videos, doubled links, metadata leaking, non-post entries, and missing posts from unprocessed HTML files."
-}

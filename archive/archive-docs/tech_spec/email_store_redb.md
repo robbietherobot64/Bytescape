@@ -1,5 +1,0 @@
-## Email store (redb)
-- `EMAIL_HEADERS_TABLE`: envelope metadata (uid, message_id, threading refs, flags, snippet)
-- `EMAIL_BODIES_TABLE`: full text/html bodies (fetched lazily from IMAP, cached locally)
-- `EMAIL_ACCOUNTS_TABLE`: linked account config (credentials in encrypted keychain, not here)
-- Attachments: downloaded on demand, stored in Iroh blob cache (content-addressed)

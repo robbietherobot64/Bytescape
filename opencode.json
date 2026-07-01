@@ -21,31 +21,59 @@
       "type": "local",
       "command": ["npx", "-y", "@modelcontextprotocol/server-sequential-thinking"],
       "enabled": true
-    },
+    }
   },
   "agent": {
     "backend-executor": {
       "mode": "subagent",
-      "model": "opencode/glm-5.1",
-      "description": "Executes backend Rust/axum sprint work for Bytescape.",
+      "model": "opencode/mimo-v2.5-free",
+      "description": "Executes backend Rust/axum sprint work for Bytescape. Use ONLY when handed a sprint doc from sprints/ by the PM agent.",
       "permission": {
         "write": {
           ".opencode/plans/*": "allow",
-          ".kanban/*": "allow",
-          ".vibe-kanban/*": "allow"
+          ".kanban/*": "allow"
         }
       }
     },
     "frontend-executor": {
       "mode": "subagent",
-      "model": "opencode/glm-5.1",
-      "description": "Executes frontend TSX/React/CSS sprint work for Bytescape.",
+      "model": "opencode/mimo-v2.5-free",
+      "description": "Executes frontend TSX/React/CSS sprint work for Bytescape. Use ONLY when handed a sprint doc from sprints/ by the PM agent.",
       "permission": {
         "write": {
           ".opencode/plans/*": "allow",
-          ".kanban/*": "allow",
-          ".vibe-kanban/*": "allow"
+          ".kanban/*": "allow"
         }
+      }
+    },
+    "code-review": {
+      "mode": "subagent",
+      "model": "opencode/mimo-v2.5-free",
+      "description": "Reviews code against Bytescape conventions and catches regressions before merge",
+      "permission": {
+        "edit": "deny",
+        "write": "deny",
+        "bash": "allow",
+        "read": "allow",
+        "grep": "allow",
+        "glob": "allow"
+      }
+    },
+    "tutor": {
+      "mode": "primary",
+      "model": "opencode/mimo-v2.5-free",
+      "description": "Interactive tutor for the Bytescape Onboarding Curriculum. Guides the user through 26 weeks of lessons with real Bytescape code examples, assesses understanding, and keeps them engaged.",
+      "permission": {
+        "read": "allow",
+        "bash": "allow",
+        "grep": "allow",
+        "glob": "allow",
+        "edit": "allow",
+        "write": {
+          "Bytescape Onboarding/*": "allow"
+        },
+        "todowrite": "allow",
+        "webfetch": "allow"
       }
     }
   }

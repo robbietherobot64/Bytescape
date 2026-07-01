@@ -8,6 +8,7 @@ node_modules/
 dist/
 build/
 .env
+.env.*
 .DS_Store
 
 # Editors
@@ -38,3 +39,20 @@ bytescape-server/uploads/import/
 
 # Magic Context historian artifacts
 .opencode/magic-context/
+
+# Personal/AI agent configuration (not for general contributors)
+.opencode/
+.claude/
+.github/
+archive/
+_bmad-output/
+_bmad/
+skills/
+sprints/
+tests/fixtures/
+tauri-browser/
+magic-context.jsonc
+CLAUDE.md
+kanban-viewer.html
+start-kanban-viewer.sh
+session_*.zip
