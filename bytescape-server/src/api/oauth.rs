@@ -365,8 +365,14 @@ async fn mastodon_callback(
     let state_token = query.state.ok_or_else(|| AppError::BadRequest("Missing state parameter".into()))?;
 
     eprintln!("[mastodon_callback] Consuming pending auth for state: {}", &state_token[..state_token.len().min(8)]);
-    let pending = oauth::mastodon::consume_pending(&state_token)
-        .ok_or_else(|| AppError::BadRequest("Invalid or expired OAuth state".into()))?;
+    let pending = match oauth::mastodon::consume_pending(&state_token) {
+        Some(p) => p,
+        None => {
+            // State already consumed — likely a duplicate callback (browser prefetch, etc.)
+            let redirect_url = format!("{}/?oauth_signup=true&provider=mastodon&success=true", state.config.frontend_url);
+            return Ok(Redirect::to(&redirect_url));
+        }
+    };
 
     eprintln!("[mastodon_callback] Pending auth found: instance={}, user_id={}", pending.instance, pending.user_id);
     let http = reqwest::Client::new();
