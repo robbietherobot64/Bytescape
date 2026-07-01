@@ -17,7 +17,7 @@ use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
 use crate::api::interest_sources;
-use crate::{auth, error::AppError, oauth, AppState};
+use crate::{auth, db, error::AppError, oauth, AppState};
 
 // ---------------------------------------------------------------------------
 // Unified post format
@@ -116,6 +116,7 @@ pub fn routes() -> Router<AppState> {
         .route("/api/discover", get(discover_feed))
         .route("/api/feed/comments", get(post_comments).post(create_reply))
         .route("/api/feed/reaction", post(post_reaction))
+        .route("/api/feed/follow", post(feed_follow))
 }
 
 // ---------------------------------------------------------------------------
@@ -1903,4 +1904,154 @@ async fn perform_platform_unreact(
         }
         _ => {}
     }
+}
+
+// ---------------------------------------------------------------------------
+// Platform-aware follow
+// ---------------------------------------------------------------------------
+
+#[derive(Deserialize)]
+struct FeedFollowReq {
+    handle: String,       // e.g., "@user@mastodon.social" or "user.bsky.social"
+    source: String,       // e.g., "mastodon", "bluesky", "bytescape"
+}
+
+#[derive(Serialize)]
+struct FeedFollowStatusReq {
+    handle: String,
+    source: String,
+}
+
+async fn feed_follow(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Json(req): Json<FeedFollowReq>,
+) -> Result<Json<serde_json::Value>, AppError> {
+    let user_id = extract_user_id(&headers, &state.config.jwt_secret)?;
+    let http = reqwest::Client::new();
+
+    let handle = req.handle.trim_start_matches('@');
+    let source = req.source.to_lowercase();
+
+    if source.starts_with("mastodon") {
+        // Find user's linked Mastodon account
+        let accounts = crate::db::accounts::LinkedAccountRow::find_by_provider(&state.db, user_id, "mastodon")
+            .await
+            .map_err(AppError::Database)?;
+        let account = accounts.first()
+            .ok_or_else(|| AppError::NotFound("No Mastodon account linked".into()))?;
+        let instance = account.metadata.get("instance")
+            .and_then(|v| v.as_str())
+            .unwrap_or("https://mastodon.social");
+        let instance = if instance.starts_with("http") { instance.to_string() } else { format!("https://{}", instance) };
+
+        // Resolve the target account to get their Mastodon ID
+        let acct_url = format!("{}/api/v1/accounts/search?q={}&limit=1", instance, urlencoding::encode(handle));
+        let search_resp = http.get(&acct_url)
+            .header("Authorization", format!("Bearer {}", account.access_token))
+            .send().await
+            .map_err(|e| AppError::Internal(format!("Mastodon search failed: {}", e)))?;
+        let search_json: serde_json::Value = search_resp.json().await
+            .map_err(|e| AppError::Internal(format!("Mastodon search parse failed: {}", e)))?;
+
+        let target_id = search_json.as_array()
+            .and_then(|arr| arr.first())
+            .and_then(|a| a["id"].as_str())
+            .ok_or_else(|| AppError::NotFound(format!("Could not find Mastodon user: {}", handle)))?;
+
+        // Follow via Mastodon API
+        let follow_url = format!("{}/api/v1/accounts/{}/follow", instance, target_id);
+        let follow_resp = http.post(&follow_url)
+            .header("Authorization", format!("Bearer {}", account.access_token))
+            .send().await
+            .map_err(|e| AppError::Internal(format!("Mastodon follow failed: {}", e)))?;
+
+        if follow_resp.status().is_success() {
+            Ok(Json(serde_json::json!({ "status": "ok", "platform": "mastodon" })))
+        } else {
+            let err_text = follow_resp.text().await.unwrap_or_default();
+            Err(AppError::Internal(format!("Mastodon follow error: {}", err_text)))
+        }
+    } else if source.starts_with("bluesky") {
+        let accounts = crate::db::accounts::LinkedAccountRow::find_by_provider(&state.db, user_id, "bluesky")
+            .await
+            .map_err(AppError::Database)?;
+        let account = accounts.first()
+            .ok_or_else(|| AppError::NotFound("No Bluesky account linked".into()))?;
+
+        let instance = account.metadata.get("instance")
+            .and_then(|v| v.as_str())
+            .unwrap_or("https://bsky.social");
+        let pds_url = if instance.starts_with("http") { instance.to_string() } else { format!("https://{}", instance) };
+
+        // Resolve handle to DID using public API
+        let resolve_url = format!("https://public.api.bsky.app/xrpc/com.atproto.identity.resolveHandle?handle={}", urlencoding::encode(handle));
+        let resolve_resp = http.get(&resolve_url).send().await
+            .map_err(|e| AppError::Internal(format!("Bluesky resolve failed: {}", e)))?;
+        let resolve_json: serde_json::Value = resolve_resp.json().await
+            .map_err(|e| AppError::Internal(format!("Bluesky resolve parse failed: {}", e)))?;
+        let did = resolve_json["did"].as_str()
+            .ok_or_else(|| AppError::NotFound(format!("Could not resolve Bluesky handle: {}", handle)))?;
+
+        // Follow via AT Protocol createRecord
+        let create_url = format!("{}/xrpc/com.atproto.repo.createRecord", pds_url);
+        let body = serde_json::json!({
+            "repo": account.external_id,
+            "collection": "app.bsky.graph.follow",
+            "record": {
+                "subject": did,
+                "createdAt": chrono::Utc::now().to_rfc3339(),
+            }
+        });
+        let resp = http.post(&create_url)
+            .header("Authorization", format!("Bearer {}", account.access_token))
+            .json(&body)
+            .send().await
+            .map_err(|e| AppError::Internal(format!("Bluesky follow failed: {}", e)))?;
+
+        if resp.status().is_success() {
+            Ok(Json(serde_json::json!({ "status": "ok", "platform": "bluesky" })))
+        } else {
+            let err_text = resp.text().await.unwrap_or_default();
+            Err(AppError::Internal(format!("Bluesky follow error: {}", err_text)))
+        }
+    } else {
+        // Local Bytescape follow
+        let username = handle.split('@').next().unwrap_or(handle);
+        let target: Option<db::users::UserRow> = db::users::UserRow::find_by_username(&state.db, username)
+            .await?;
+        let target = target.ok_or_else(|| AppError::NotFound(format!("User {} not found", handle)))?;
+        let target_actor_url = format!("https://{}/@{}", state.config.domain, target.username);
+        db::follows::FollowRow::create(&state.db, user_id, &target_actor_url, "native", None).await?;
+        db::follows::FollowRow::set_accepted(&state.db, user_id, &target_actor_url).await?;
+        Ok(Json(serde_json::json!({ "status": "ok", "platform": "bytescape" })))
+    }
+}
+
+async fn feed_follow_status(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(req): Query<FeedFollowStatusReq>,
+) -> Result<Json<serde_json::Value>, AppError> {
+    let user_id = extract_user_id(&headers, &state.config.jwt_secret)?;
+
+    let handle = req.handle.trim_start_matches('@');
+    let source = req.source.to_lowercase();
+
+    // Check local follows table first
+    let actor_url = if source.starts_with("mastodon") {
+        // For Mastodon, the actor URL is the Mastodon profile URL
+        let instance = handle.split('@').nth(1).unwrap_or("mastodon.social");
+        let username = handle.split('@').next().unwrap_or(handle);
+        format!("https://{}/@{}", instance, username)
+    } else if source.starts_with("bluesky") {
+        format!("https://bsky.app/profile/{}", handle)
+    } else {
+        format!("https://{}/@{}", state.config.domain, handle.split('@').next().unwrap_or(handle))
+    };
+
+    let existing: Option<db::follows::FollowRow> = db::follows::FollowRow::find_by_follower_and_actor(&state.db, user_id, &actor_url).await?;
+    let following = existing.is_some();
+
+    Ok(Json(serde_json::json!({ "following": following })))
 }

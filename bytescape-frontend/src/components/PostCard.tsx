@@ -289,12 +289,16 @@ export default function PostCard({ post, currentUserHandle }: { post: FeedPost; 
                   e.stopPropagation();
                   try {
                     const token = localStorage.getItem('bytescape_token');
-                    // Extract username from handle (e.g., @rob@bytescape.social -> rob)
-                    const handle = post.author.handle.replace(/^@/, '');
-                    const username = handle.split('@')[0];
-                    await fetch(`${API}/api/profile/${encodeURIComponent(username)}/follow`, {
+                    const handle = post.author.handle;
+                    const source = post.source.startsWith('mastodon') ? 'mastodon' :
+                                   post.source.startsWith('bluesky') ? 'bluesky' : 'bytescape';
+                    await fetch(`${API}/api/feed/follow`, {
                       method: 'POST',
-                      headers: { Authorization: `Bearer ${token}` },
+                      headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json',
+                      },
+                      body: JSON.stringify({ handle, source }),
                     });
                   } catch {}
                 }}
