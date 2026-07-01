@@ -51,8 +51,9 @@ skills/
 sprints/
 tests/fixtures/
 tauri-browser/
-magic-context.jsonc
+AGENTS.md
 CLAUDE.md
+magic-context.jsonc
 kanban-viewer.html
 start-kanban-viewer.sh
 session_*.zip
