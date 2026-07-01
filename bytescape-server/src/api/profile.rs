@@ -593,11 +593,13 @@ async fn public_feed(
     State(state): State<AppState>,
     Path(username): Path<String>,
     Query(query): Query<FeedQuery>,
+    headers: HeaderMap,
 ) -> Result<Json<FeedResponse>, AppError> {
     let user = db::users::UserRow::find_by_username(&state.db, &username)
         .await?
         .ok_or_else(|| AppError::NotFound(format!("User {} not found", username)))?;
 
+    let viewer_id = extract_user_id(&headers, &state.config.jwt_secret).ok();
     let limit = query.limit.unwrap_or(20).min(100);
     let offset = query.offset.unwrap_or(0);
 
@@ -749,7 +751,40 @@ async fn public_feed(
     // 4. Sort by created_at descending
     all_posts.sort_by(|a, b| b.created_at.cmp(&a.created_at));
 
-    // 5. In-memory pagination
+    // 5. Set is_own for all posts on the user's profile
+    let is_own_profile = viewer_id.map(|v| v == user.id).unwrap_or(false);
+    if is_own_profile {
+        for post in &mut all_posts {
+            post.is_own = Some(true);
+        }
+    } else {
+        // For external platform posts on someone else's profile, check if they're from linked accounts
+        let viewer_accounts = if let Some(vid) = viewer_id {
+            crate::db::accounts::LinkedAccountRow::find_by_user(&state.db, vid).await.unwrap_or_default()
+        } else {
+            vec![]
+        };
+        for post in &mut all_posts {
+            for acct in &viewer_accounts {
+                let provider = &acct.provider;
+                if post.source.starts_with(provider) {
+                    let external_handle = acct.external_id.trim_start_matches('@').to_lowercase();
+                    let post_handle = post.author.handle.trim_start_matches('@').to_lowercase();
+                    if post_handle == external_handle || post_handle.starts_with(&format!("{}@", external_handle)) {
+                        post.is_own = Some(true);
+                    }
+                    if let Some(handle) = acct.metadata.get("handle").and_then(|v| v.as_str()) {
+                        let acct_handle = handle.trim_start_matches('@').to_lowercase();
+                        if post_handle == acct_handle || post_handle.starts_with(&format!("{}@", acct_handle)) {
+                            post.is_own = Some(true);
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // 6. In-memory pagination
     let total = all_posts.len() as i64;
     let items: Vec<FeedPost> = all_posts.into_iter().skip(offset as usize).take(limit as usize).collect();
     let returned = items.len() as i64;

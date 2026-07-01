@@ -792,6 +792,26 @@ async fn bluesky_feed(
 
     enrich_with_reactions(&state.db, &mut posts, user_id).await;
 
+    // Set is_own for linked Bluesky account posts
+    let all_accounts = crate::db::accounts::LinkedAccountRow::find_by_user(&state.db, user_id).await.unwrap_or_default();
+    for post in &mut posts {
+        for acct in &all_accounts {
+            if acct.provider == "bluesky" {
+                let external_handle = acct.external_id.trim_start_matches('@').to_lowercase();
+                let post_handle = post.author.handle.trim_start_matches('@').to_lowercase();
+                if post_handle == external_handle || post_handle.starts_with(&format!("{}@", external_handle)) {
+                    post.is_own = Some(true);
+                }
+                if let Some(handle) = acct.metadata.get("handle").and_then(|v| v.as_str()) {
+                    let acct_handle = handle.trim_start_matches('@').to_lowercase();
+                    if post_handle == acct_handle || post_handle.starts_with(&format!("{}@", acct_handle)) {
+                        post.is_own = Some(true);
+                    }
+                }
+            }
+        }
+    }
+
     Ok(Json(FeedResponse {
         cursor: None,
         has_more: false,
@@ -820,6 +840,26 @@ async fn mastodon_feed(
         .map_err(|e| AppError::Internal(format!("Failed to fetch Mastodon timeline: {}", e)))?;
 
     enrich_with_reactions(&state.db, &mut posts, user_id).await;
+
+    // Set is_own for linked Mastodon account posts
+    let all_accounts = crate::db::accounts::LinkedAccountRow::find_by_user(&state.db, user_id).await.unwrap_or_default();
+    for post in &mut posts {
+        for acct in &all_accounts {
+            if acct.provider == "mastodon" {
+                let external_handle = acct.external_id.trim_start_matches('@').to_lowercase();
+                let post_handle = post.author.handle.trim_start_matches('@').to_lowercase();
+                if post_handle == external_handle || post_handle.starts_with(&format!("{}@", external_handle)) {
+                    post.is_own = Some(true);
+                }
+                if let Some(handle) = acct.metadata.get("handle").and_then(|v| v.as_str()) {
+                    let acct_handle = handle.trim_start_matches('@').to_lowercase();
+                    if post_handle == acct_handle || post_handle.starts_with(&format!("{}@", acct_handle)) {
+                        post.is_own = Some(true);
+                    }
+                }
+            }
+        }
+    }
 
     Ok(Json(FeedResponse {
         cursor: None,
