@@ -191,13 +191,22 @@ export default function PostCard({ post, currentUserHandle }: { post: FeedPost; 
     setDeleting(true);
     try {
       const token = localStorage.getItem('bytescape_token');
-      await fetch(`${API}/api/posts/${post.id}`, {
+      const res = await fetch(`${API}/api/posts/${post.id}`, {
         method: 'DELETE',
         headers: { Authorization: `Bearer ${token}` },
       });
-      window.dispatchEvent(new CustomEvent('bytescape:refreshFeed'));
-    } catch { /* silent */ }
-    finally { setDeleting(false); }
+      const data = await res.json().catch(() => null);
+      if (data?.deleted === true) {
+        window.dispatchEvent(new CustomEvent('bytescape:refreshFeed'));
+      } else if (data?.deleted === false) {
+        const errMsg = Array.isArray(data.errors) ? data.errors.join('\n') : 'Remote deletion failed';
+        alert(`Failed to delete:\n${errMsg}`);
+      } else {
+        alert('Failed to delete: unexpected server response');
+      }
+    } catch {
+      alert('Failed to delete: network error');
+    } finally { setDeleting(false); }
   };
 
   const handleReply = async () => {

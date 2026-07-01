@@ -1276,3 +1276,34 @@ pub async fn create_post(
     Ok(json["uri"].as_str().unwrap_or("").to_string())
 }
 
+/// Delete a Bluesky record (com.atproto.repo.deleteRecord).
+pub async fn delete_record(
+    http: &reqwest::Client,
+    pds_url: &str,
+    access_token: &str,
+    did: &str,
+    collection: &str,
+    rkey: &str,
+) -> Result<(), String> {
+    let url = format!("{}/xrpc/com.atproto.repo.deleteRecord", pds_url);
+    let body = serde_json::json!({
+        "repo": did,
+        "collection": collection,
+        "rkey": rkey,
+    });
+    let resp = http.post(&url)
+        .header("Authorization", format!("Bearer {}", access_token))
+        .json(&body)
+        .send()
+        .await
+        .map_err(|e| format!("Bluesky deleteRecord failed: {}", e))?;
+
+    if !resp.status().is_success() {
+        let status = resp.status().as_u16();
+        let text = resp.text().await.unwrap_or_default();
+        return Err(format!("Bluesky deleteRecord failed ({}): {}", status, &text[..text.len().min(200)]));
+    }
+
+    Ok(())
+}
+

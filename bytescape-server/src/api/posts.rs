@@ -525,107 +525,201 @@ async fn media_upload_handler(
 async fn delete_post_handler(
     State(state): State<AppState>,
     headers: HeaderMap,
-    Path(post_id): Path<Uuid>,
+    Path(post_id): Path<String>,
 ) -> Result<Json<serde_json::Value>, AppError> {
     let user_id = extract_user_id(&headers, &state.config.jwt_secret)?;
+    let http = reqwest::Client::new();
 
-    // Try local post first
-    let row = sqlx::query_as::<_, db::posts::PostRow>("SELECT * FROM posts WHERE id = $1")
-        .bind(post_id)
-        .fetch_optional(&state.db)
-        .await
-        .map_err(AppError::Database)?;
-
-    if let Some(post) = row {
-        if post.user_id != user_id {
-            return Err(AppError::Auth("Cannot delete another user's post".into()));
-        }
-
-        // Federation: enqueue Delete activity for public posts
-        if post.visibility == "public" {
-            let domain = &state.config.domain;
-            let user_row = db::users::UserRow::find_by_id(&state.db, user_id).await?;
-            if let Some(u) = &user_row {
-                let actor_url = format!("https://{}/@{}", domain, u.username);
-                let object_url = format!("{}/notes/{}", actor_url, post.id);
-                let delete_activity = activities::delete(&actor_url, &object_url);
-                let activity_json = serde_json::to_value(&delete_activity).unwrap_or_default();
-
-                if let Ok(inboxes) = db::followers::FollowerRow::inboxes_for_user(&state.db, user_id).await {
-                    for inbox_url in inboxes {
-                        if let Err(e) = db::delivery::DeliveryRow::enqueue(&state.db, user_id, &activity_json, &inbox_url).await {
-                            tracing::warn!("Failed to enqueue Delete delivery to {}: {}", inbox_url, e);
-                        }
-                    }
-                }
-            }
-        }
-
-        // Delete cross-posted copies on external platforms (Mastodon, Bluesky, etc.)
-        let cross_posts = db::cross_posts::CrossPostRow::find_by_post(&state.db, post_id).await.unwrap_or_default();
-        let accounts = db::accounts::LinkedAccountRow::find_by_user(&state.db, user_id).await.unwrap_or_default();
-        let http = reqwest::Client::new();
-
-        for cp in &cross_posts {
-            match cp.platform.as_str() {
-                "mastodon" => {
-                    if let Some(acct) = accounts.iter().find(|a| a.provider == "mastodon") {
-                        let instance = acct.metadata["instance"].as_str().unwrap_or("mastodon.social");
-                        // Extract status ID from URL: https://instance/@user/123456
-                        if let Some(status_id) = cp.external_url.split('/').last() {
-                            let api_url = format!("https://{}/api/v1/statuses/{}", instance, status_id);
-                            let client = oauth::mastodon::MastodonApiClient::new(&acct.access_token, instance);
-                            if let Err(e) = client.delete_status(status_id).await {
-                                tracing::warn!("Failed to delete Mastodon post {}: {}", cp.external_url, e);
-                            }
-                        }
-                    }
-                }
-                "bluesky" => {
-                    if let Some(acct) = accounts.iter().find(|a| a.provider == "bluesky") {
-                        // Extract rkey from AT-URI: at://did/app.bsky.feed.post/rkey
-                        if let Some(rkey) = cp.external_url.split('/').last() {
-                            let pds = acct.metadata["instance"].as_str().unwrap_or("https://bsky.social");
-                            let did = acct.metadata["did"].as_str().unwrap_or(&acct.external_id);
-                            let delete_url = format!("{}/xrpc/com.atproto.repo.deleteRecord", pds);
-                            let body = serde_json::json!({
-                                "repo": did,
-                                "collection": "app.bsky.feed.post",
-                                "rkey": rkey,
-                            });
-                            if let Err(e) = http.post(&delete_url)
-                                .header("Authorization", format!("Bearer {}", acct.access_token))
-                                .json(&body)
-                                .send()
-                                .await
-                            {
-                                tracing::warn!("Failed to delete Bluesky post {}: {}", cp.external_url, e);
-                            }
-                        }
-                    }
-                }
-                _ => {}
-            }
-        }
-        // Clean up cross-post records
-        let _ = db::cross_posts::CrossPostRow::delete_by_post(&state.db, post_id).await;
-
-        sqlx::query("DELETE FROM posts WHERE id = $1")
-            .bind(post_id)
-            .execute(&state.db)
+    // ── 1. Local Bytescape post (UUID) ───────────────────────────────────
+    if let Ok(uuid) = Uuid::parse_str(&post_id) {
+        let row = sqlx::query_as::<_, db::posts::PostRow>("SELECT * FROM posts WHERE id = $1")
+            .bind(uuid)
+            .fetch_optional(&state.db)
             .await
             .map_err(AppError::Database)?;
-        return Ok(Json(serde_json::json!({"deleted": true, "id": post_id.to_string()})));
+
+        if let Some(post) = row {
+            if post.user_id != user_id {
+                return Err(AppError::Auth("Cannot delete another user's post".into()));
+            }
+
+            let cross_posts = db::cross_posts::CrossPostRow::find_by_post(&state.db, uuid).await.unwrap_or_default();
+            let accounts = db::accounts::LinkedAccountRow::find_by_user(&state.db, user_id).await.unwrap_or_default();
+            let mut errors: Vec<String> = Vec::new();
+
+            // Federate delete to each external platform
+            for cp in &cross_posts {
+                match cp.platform.as_str() {
+                    "mastodon" => {
+                        if let Some(acct) = accounts.iter().find(|a| a.provider == "mastodon") {
+                            let instance = acct.metadata["instance"].as_str().unwrap_or("mastodon.social");
+                            let status_id = cp.external_id.as_deref()
+                                .or_else(|| cp.external_url.rsplit('/').next())
+                                .unwrap_or("");
+                            if !status_id.is_empty() {
+                                let client = oauth::mastodon::MastodonApiClient::new(&acct.access_token, instance);
+                                if let Err(e) = client.delete_status(status_id).await {
+                                    tracing::error!("Failed to delete Mastodon post {}: {}", cp.external_url, e);
+                                    errors.push(format!("Mastodon: {}", e));
+                                }
+                            }
+                        }
+                    }
+                    "bluesky" => {
+                        if let Some(acct) = accounts.iter().find(|a| a.provider == "bluesky") {
+                            let pds_raw = acct.metadata["instance"].as_str().unwrap_or("https://bsky.social");
+                            let pds = if !pds_raw.starts_with("http") { format!("https://{}", pds_raw) } else { pds_raw.to_string() };
+                            let did = acct.metadata["did"].as_str().unwrap_or(&acct.external_id);
+                            // Extract rkey from AT-URI or external_id
+                            let rkey = cp.external_id.as_deref()
+                                .or_else(|| cp.external_url.rsplit('/').next())
+                                .unwrap_or("")
+                                .trim_start_matches("at://")
+                                .split('/')
+                                .last()
+                                .unwrap_or("");
+                            if !rkey.is_empty() {
+                                if let Err(e) = oauth::bluesky::delete_record(&http, &pds, &acct.access_token, did, "app.bsky.feed.post", rkey).await {
+                                    tracing::error!("Failed to delete Bluesky post {}: {}", cp.external_url, e);
+                                    errors.push(format!("Bluesky: {}", e));
+                                }
+                            }
+                        }
+                    }
+                    "lemmy" => {
+                        if let Some(acct) = accounts.iter().find(|a| a.provider == "lemmy") {
+                            let instance = acct.metadata["instance"].as_str().unwrap_or("");
+                            let jwt = &acct.access_token;
+                            let lemmy_post_id: i64 = cp.external_id.as_deref()
+                                .unwrap_or("")
+                                .parse()
+                                .or_else(|_| cp.external_url.rsplit('/').next().unwrap_or("").parse())
+                                .unwrap_or(0);
+                            if lemmy_post_id > 0 && !instance.is_empty() {
+                                if let Err(e) = oauth::lemmy::delete_post(&http, instance, jwt, lemmy_post_id).await {
+                                    tracing::error!("Failed to delete Lemmy post {}: {}", cp.external_url, e);
+                                    errors.push(format!("Lemmy: {}", e));
+                                }
+                            }
+                        }
+                    }
+                    _ => {}
+                }
+            }
+
+            if !errors.is_empty() {
+                return Ok(Json(serde_json::json!({
+                    "deleted": false,
+                    "errors": errors,
+                })));
+            }
+
+            // All remote deletes succeeded — enqueue ActivityPub Delete for public posts
+            if post.visibility == "public" {
+                let domain = &state.config.domain;
+                let user_row = db::users::UserRow::find_by_id(&state.db, user_id).await?;
+                if let Some(u) = &user_row {
+                    let actor_url = format!("https://{}/@{}", domain, u.username);
+                    let object_url = format!("{}/notes/{}", actor_url, post.id);
+                    let delete_activity = activities::delete(&actor_url, &object_url);
+                    let activity_json = serde_json::to_value(&delete_activity).unwrap_or_default();
+
+                    if let Ok(inboxes) = db::followers::FollowerRow::inboxes_for_user(&state.db, user_id).await {
+                        for inbox_url in inboxes {
+                            if let Err(e) = db::delivery::DeliveryRow::enqueue(&state.db, user_id, &activity_json, &inbox_url).await {
+                                tracing::warn!("Failed to enqueue Delete delivery to {}: {}", inbox_url, e);
+                            }
+                        }
+                    }
+                }
+            }
+
+            let _ = db::cross_posts::CrossPostRow::delete_by_post(&state.db, uuid).await;
+
+            sqlx::query("DELETE FROM posts WHERE id = $1")
+                .bind(uuid)
+                .execute(&state.db)
+                .await
+                .map_err(AppError::Database)?;
+
+            return Ok(Json(serde_json::json!({"deleted": true, "id": uuid.to_string()})));
+        }
     }
 
-    // Fall back to cached external post (Bluesky/Mastodon/etc. mirrored on profile)
-    let cached_rows = db::cached_posts::CachedPost::list(&state.db, user_id, 1, None).await?;
-    if cached_rows.iter().any(|p| p.id == post_id) {
-        let deleted = db::cached_posts::CachedPost::delete_by_id(&state.db, post_id, user_id)
-            .await
-            .map_err(AppError::Database)?;
-        if deleted > 0 {
-            return Ok(Json(serde_json::json!({"deleted": true, "id": post_id.to_string()})));
+    // ── 2. Bluesky cached post (at:// URI) ───────────────────────────────
+    if post_id.starts_with("at://") {
+        let accounts = db::accounts::LinkedAccountRow::find_by_user(&state.db, user_id).await.unwrap_or_default();
+        if let Some(acct) = accounts.iter().find(|a| a.provider == "bluesky") {
+            let pds_raw = acct.metadata["instance"].as_str().unwrap_or("https://bsky.social");
+            let pds = if !pds_raw.starts_with("http") { format!("https://{}", pds_raw) } else { pds_raw.to_string() };
+            let did = acct.metadata["did"].as_str().unwrap_or(&acct.external_id);
+            // Extract rkey from AT-URI: at://did/collection/rkey
+            let rkey = post_id.rsplit('/').next().unwrap_or("");
+            if !rkey.is_empty() {
+                if let Err(e) = oauth::bluesky::delete_record(&http, &pds, &acct.access_token, did, "app.bsky.feed.post", rkey).await {
+                    tracing::error!("Failed to delete cached Bluesky post {}: {}", post_id, e);
+                    return Ok(Json(serde_json::json!({
+                        "deleted": false,
+                        "errors": [format!("Bluesky: {}", e)],
+                    })));
+                }
+                // Delete from cached_posts
+                let _ = sqlx::query("DELETE FROM cached_posts WHERE user_id = $1 AND source = 'bluesky' AND external_id = $2")
+                    .bind(user_id)
+                    .bind(&post_id)
+                    .execute(&state.db)
+                    .await;
+                return Ok(Json(serde_json::json!({"deleted": true, "id": post_id})));
+            }
+        }
+    }
+
+    // ── 3. Mastodon cached post (numeric ID) ─────────────────────────────
+    if post_id.chars().all(|c| c.is_ascii_digit()) && !post_id.is_empty() {
+        let accounts = db::accounts::LinkedAccountRow::find_by_user(&state.db, user_id).await.unwrap_or_default();
+        if let Some(acct) = accounts.iter().find(|a| a.provider == "mastodon") {
+            let instance = acct.metadata["instance"].as_str().unwrap_or("mastodon.social");
+            let client = oauth::mastodon::MastodonApiClient::new(&acct.access_token, instance);
+            if let Err(e) = client.delete_status(&post_id).await {
+                tracing::error!("Failed to delete cached Mastodon post {}: {}", post_id, e);
+                return Ok(Json(serde_json::json!({
+                    "deleted": false,
+                    "errors": [format!("Mastodon: {}", e)],
+                })));
+            }
+            // Delete from cached_posts
+            let _ = sqlx::query("DELETE FROM cached_posts WHERE user_id = $1 AND source = 'mastodon' AND external_id = $2")
+                .bind(user_id)
+                .bind(&post_id)
+                .execute(&state.db)
+                .await;
+            return Ok(Json(serde_json::json!({"deleted": true, "id": post_id})));
+        }
+    }
+
+    // ── 4. Lemmy cached post (lemmy: prefix) ─────────────────────────────
+    if let Some(lemmy_id_str) = post_id.strip_prefix("lemmy:") {
+        if let Ok(lemmy_post_id) = lemmy_id_str.parse::<i64>() {
+            let accounts = db::accounts::LinkedAccountRow::find_by_user(&state.db, user_id).await.unwrap_or_default();
+            if let Some(acct) = accounts.iter().find(|a| a.provider == "lemmy") {
+                let instance = acct.metadata["instance"].as_str().unwrap_or("");
+                if !instance.is_empty() {
+                    if let Err(e) = oauth::lemmy::delete_post(&http, instance, &acct.access_token, lemmy_post_id).await {
+                        tracing::error!("Failed to delete cached Lemmy post {}: {}", post_id, e);
+                        return Ok(Json(serde_json::json!({
+                            "deleted": false,
+                            "errors": [format!("Lemmy: {}", e)],
+                        })));
+                    }
+                    // Delete from cached_posts
+                    let _ = sqlx::query("DELETE FROM cached_posts WHERE user_id = $1 AND source LIKE 'lemmy%' AND external_id = $2")
+                        .bind(user_id)
+                        .bind(lemmy_id_str)
+                        .execute(&state.db)
+                        .await;
+                    return Ok(Json(serde_json::json!({"deleted": true, "id": post_id})));
+                }
+            }
         }
     }
 

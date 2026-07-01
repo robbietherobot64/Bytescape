@@ -202,3 +202,19 @@ pub async fn get_communities(http: &reqwest::Client, instance: &str, jwt: &str, 
     eprintln!("[lemmy] Parsed {} communities total across {} pages", communities.len(), page - 1);
     Ok(communities)
 }
+
+pub async fn delete_post(http: &reqwest::Client, instance: &str, jwt: &str, post_id: i64) -> Result<(), String> {
+    let base = normalize_instance(instance);
+    let url = format!("{}/api/v3/post/delete", base);
+    let body = serde_json::json!({ "post_id": post_id, "deleted": true });
+    let resp = http.post(&url)
+        .header("Authorization", format!("Bearer {}", jwt))
+        .json(&body)
+        .send().await.map_err(|e| format!("Lemmy delete: {}", e))?;
+    let status = resp.status();
+    if !status.is_success() {
+        let text = resp.text().await.unwrap_or_default();
+        return Err(format!("Lemmy delete failed ({}): {}", status.as_u16(), &text[..text.len().min(200)]));
+    }
+    Ok(())
+}
