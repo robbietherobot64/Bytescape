@@ -14,6 +14,134 @@ interface CommentItem {
   likes_count: number;
 }
 
+function normalizeSource(source: string): string {
+  return source.split('|')[0] || source;
+}
+
+function FollowButton({ post }: { post: FeedPost }) {
+  const [status, setStatus] = useState<'none' | 'pending' | 'following'>(
+    post.follow_pending ? 'pending' : post.is_following ? 'following' : 'none'
+  );
+  const [loading, setLoading] = useState(false);
+
+  const handleFollow = async () => {
+    const prev = status;
+    setStatus('pending');
+    setLoading(true);
+    try {
+      const token = localStorage.getItem('bytescape_token');
+      const res = await fetch(`${API}/api/feed/follow`, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          handle: post.author.handle,
+          source: normalizeSource(post.source),
+        }),
+      });
+      if (!res.ok) throw new Error('follow failed');
+      const data = await res.json();
+      setStatus(data.status || 'pending');
+    } catch {
+      setStatus(prev);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleUnfollow = async () => {
+    const prev = status;
+    setStatus('none');
+    setLoading(true);
+    try {
+      const token = localStorage.getItem('bytescape_token');
+      const res = await fetch(`${API}/api/feed/unfollow`, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          handle: post.author.handle,
+          source: normalizeSource(post.source),
+        }),
+      });
+      if (!res.ok) throw new Error('unfollow failed');
+      const data = await res.json();
+      setStatus(data.status || 'none');
+    } catch {
+      setStatus(prev);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const baseBtnStyle = {
+    borderRadius: 4,
+    padding: '2px 8px',
+    fontSize: 11,
+    cursor: loading ? 'wait' as const : 'pointer' as const,
+    whiteSpace: 'nowrap' as const,
+    border: 'none',
+  };
+
+  if (status === 'following') {
+    return (
+      <button
+        className="post-follow-btn"
+        onClick={(e) => { e.stopPropagation(); handleUnfollow(); }}
+        disabled={loading}
+        style={{
+          ...baseBtnStyle,
+          background: 'var(--surface-hover, #333)',
+          color: 'var(--text-secondary, #999)',
+        }}
+      >
+        {loading ? '...' : 'Following'}
+      </button>
+    );
+  }
+
+  if (status === 'pending') {
+    return (
+      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+        <span style={{ fontSize: 11, color: 'var(--text-secondary, #999)' }}>Pending...</span>
+        <button
+          className="post-follow-btn"
+          onClick={(e) => { e.stopPropagation(); handleUnfollow(); }}
+          disabled={loading}
+          style={{
+            ...baseBtnStyle,
+            background: 'none',
+            border: '1px solid var(--border-color, #444)',
+            color: 'var(--text-secondary, #999)',
+          }}
+        >
+          {loading ? '...' : 'Cancel Request'}
+        </button>
+      </span>
+    );
+  }
+
+  return (
+    <button
+      className="post-follow-btn"
+      onClick={(e) => { e.stopPropagation(); handleFollow(); }}
+      disabled={loading}
+      style={{
+        ...baseBtnStyle,
+        background: 'none',
+        border: '1px solid var(--accent-color, #4caf50)',
+        color: 'var(--accent-color, #4caf50)',
+      }}
+    >
+      {loading ? '...' : '+ Follow'}
+    </button>
+  );
+}
+
 export default function PostCard({ post, currentUserHandle }: { post: FeedPost; currentUserHandle?: string }) {
   const time = formatTime(post.created_at);
   const isLong = post.content_type === 'long';
@@ -304,33 +432,7 @@ export default function PostCard({ post, currentUserHandle }: { post: FeedPost; 
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
             {!isOwnPost && post.author.handle && (
-              <button
-                className="post-follow-btn"
-                onClick={async (e) => {
-                  e.stopPropagation();
-                  try {
-                    const token = localStorage.getItem('bytescape_token');
-                    const handle = post.author.handle;
-                    const source = post.source.startsWith('mastodon') ? 'mastodon' :
-                                   post.source.startsWith('bluesky') ? 'bluesky' : 'bytescape';
-                    await fetch(`${API}/api/feed/follow`, {
-                      method: 'POST',
-                      headers: {
-                        'Authorization': `Bearer ${token}`,
-                        'Content-Type': 'application/json',
-                      },
-                      body: JSON.stringify({ handle, source }),
-                    });
-                  } catch {}
-                }}
-                style={{
-                  background: 'none', border: '1px solid var(--border-color, #444)',
-                  borderRadius: 4, padding: '2px 8px', fontSize: 11, cursor: 'pointer',
-                  color: 'var(--text-primary)', whiteSpace: 'nowrap',
-                }}
-              >
-                + Follow
-              </button>
+              <FollowButton post={post} />
             )}
             <span className="post-time">{time}</span>
           </div>

@@ -152,6 +152,8 @@ export interface FeedPost {
   is_reshare?: boolean;
   original_post?: FeedPost;
   is_own?: boolean;
+  is_following?: boolean;
+  follow_pending?: boolean;
   cross_posts?: Array<{ platform: string; external_url: string; ok: boolean }>;
 }
 
