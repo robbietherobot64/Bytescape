@@ -17,13 +17,13 @@ interface CommentItem {
 export default function PostCard({ post, currentUserHandle }: { post: FeedPost; currentUserHandle?: string }) {
   const time = formatTime(post.created_at);
   const isLong = post.content_type === 'long';
-  const ownHandle = currentUserHandle ? `@${currentUserHandle.replace(/^@+/, '')}` : null;
+  const ownHandle = currentUserHandle ? currentUserHandle.replace(/^@+/, '').toLowerCase() : null;
+  const postHandle = post.author.handle ? post.author.handle.replace(/^@+/, '').toLowerCase() : null;
   // Check if the current user is the author of this post
-  const isOwnPost = ownHandle && post.author.handle && (
-    ownHandle === post.author.handle ||
-    ownHandle === `@${post.author.handle}` ||
-    post.author.handle === ownHandle ||
-    post.author.handle === ownHandle.replace(/^@/, '')
+  const isOwnPost = ownHandle && postHandle && (
+    ownHandle === postHandle ||
+    postHandle.startsWith(ownHandle + '@') ||
+    ownHandle.startsWith(postHandle + '@')
   );
   const hasYouTube = post.embeds.some(e => e.kind === 'youtube' || isYouTubeUrl(e.url))
     || isYouTubeUrl(post.content);
@@ -287,7 +287,10 @@ export default function PostCard({ post, currentUserHandle }: { post: FeedPost; 
                   e.stopPropagation();
                   try {
                     const token = localStorage.getItem('bytescape_token');
-                    await fetch(`${API}/api/profile/${encodeURIComponent(post.author.handle)}/follow`, {
+                    // Extract username from handle (e.g., @rob@bytescape.social -> rob)
+                    const handle = post.author.handle.replace(/^@/, '');
+                    const username = handle.split('@')[0];
+                    await fetch(`${API}/api/profile/${encodeURIComponent(username)}/follow`, {
                       method: 'POST',
                       headers: { Authorization: `Bearer ${token}` },
                     });
