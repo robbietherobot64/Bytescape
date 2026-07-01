@@ -236,16 +236,22 @@ async fn create_post_handler(
 
             // Upload media to Mastodon first if there are media URLs
             let mut media_ids: Vec<String> = Vec::new();
-            eprintln!("[mastodon_crosspost] media_urls: {:?}", req.media_urls);
+            let upload_root = std::env::current_dir().unwrap_or_else(|_| std::path::PathBuf::from("."));
+            tracing::info!("[mastodon_crosspost] media_urls: {:?}", req.media_urls);
             for media_url in &req.media_urls {
-                // Convert relative URL to absolute URL, or read directly from disk
                 let bytes_result = if media_url.starts_with("/uploads/") {
-                    // Read from local filesystem directly
-                    let file_path = format!(".{}", media_url);
-                    eprintln!("[mastodon_crosspost] Reading file from disk: {}", file_path);
-                    std::fs::read(&file_path).map_err(|e| format!("Failed to read {}: {}", file_path, e))
+                    let rel_path = media_url.trim_start_matches("/uploads/");
+                    let file_path = upload_root.join("uploads").join(rel_path);
+                    tracing::info!("[mastodon_crosspost] Reading file from disk: {}", file_path.display());
+                    std::fs::read(&file_path).map_err(|e| {
+                        let msg = format!("Failed to read {}: {}", file_path.display(), e);
+                        tracing::error!("[mastodon_crosspost] {}", msg);
+                        msg
+                    })
                 } else {
-                    Err("Unsupported media URL format".into())
+                    let msg = "Unsupported media URL format (expected /uploads/ prefix)".to_string();
+                    tracing::error!("[mastodon_crosspost] {}", msg);
+                    Err(msg)
                 };
                 let (file_bytes_vec, mime) = match bytes_result {
                     Ok(bytes) => {
@@ -257,23 +263,41 @@ async fn create_post_handler(
                         (bytes, mime.to_string())
                     }
                     Err(e) => {
-                        eprintln!("[mastodon_crosspost] Media read failed: {}", e);
                         errors.push(format!("Mastodon media read: {}", e));
                         continue;
                     }
                 };
-                eprintln!("[mastodon_crosspost] Uploading {} bytes (mime={}) to Mastodon", file_bytes_vec.len(), mime);
+                tracing::info!("[mastodon_crosspost] Uploading {} bytes (mime={}) to Mastodon", file_bytes_vec.len(), mime);
                 match client.upload_media(file_bytes_vec, &mime, None).await {
                     Ok(mid) => {
-                        eprintln!("[mastodon_crosspost] Media uploaded, id={}", mid);
+                        tracing::info!("[mastodon_crosspost] Media uploaded, id={}", mid);
                         media_ids.push(mid);
                     }
                     Err(e) => {
-                        eprintln!("[mastodon_crosspost] Mastodon upload failed: {}", e);
-                        errors.push(format!("Mastodon media upload failed: {}", e));
+                        let msg = format!("Mastodon media upload failed: {}", e);
+                        tracing::error!("[mastodon_crosspost] {}", msg);
+                        errors.push(msg);
                     }
                 }
             }
+
+            // Determine status text: use 📷 for media-only posts, error for truly empty
+            let status_text = if req.content.trim().is_empty() && !media_ids.is_empty() {
+                "📷".to_string()
+            } else if req.content.trim().is_empty() && media_ids.is_empty() {
+                let msg = "Mastodon post has no text and no uploaded media".to_string();
+                tracing::error!("[mastodon_crosspost] {}", msg);
+                errors.push(msg.clone());
+                cross_posts.push(CrossPostResult {
+                    platform: "mastodon".into(),
+                    ok: false,
+                    url: None,
+                    error: Some(msg),
+                });
+                String::new()
+            } else {
+                req.content.clone()
+            };
 
             // Map visibility
             let mastodon_visibility = match visibility.as_str() {
@@ -282,30 +306,34 @@ async fn create_post_handler(
                 _ => "public",
             };
 
-            match client.post_status(&req.content, media_ids, mastodon_visibility).await {
-                Ok((status_id, status_url)) => {
-                    // Store cross-post URL + external_id + external_handle
-                    let external_handle = format!("@{}@{}", acct.external_username, instance);
-                    let _ = db::cross_posts::CrossPostRow::create(
-                        &state.db, post.id, user_id, "mastodon", &status_url,
-                        Some(&status_id), Some(&external_handle),
-                    ).await;
-                    cross_posts.push(CrossPostResult {
-                        platform: "mastodon".into(),
-                        ok: true,
-                        url: Some(status_url),
-                        error: None,
-                    });
-                }
-                Err(e) => {
-                    let err_msg = format!("Mastodon cross-post failed: {}", e);
-                    errors.push(err_msg.clone());
-                    cross_posts.push(CrossPostResult {
-                        platform: "mastodon".into(),
-                        ok: false,
-                        url: None,
-                        error: Some(e),
-                    });
+            // Only post if we have text or media to send
+            if !status_text.is_empty() || !media_ids.is_empty() {
+                match client.post_status(&status_text, media_ids, mastodon_visibility).await {
+                    Ok((status_id, status_url)) => {
+                        // Store cross-post URL + external_id + external_handle
+                        let external_handle = format!("@{}@{}", acct.external_username, instance);
+                        let _ = db::cross_posts::CrossPostRow::create(
+                            &state.db, post.id, user_id, "mastodon", &status_url,
+                            Some(&status_id), Some(&external_handle),
+                        ).await;
+                        cross_posts.push(CrossPostResult {
+                            platform: "mastodon".into(),
+                            ok: true,
+                            url: Some(status_url),
+                            error: None,
+                        });
+                    }
+                    Err(e) => {
+                        let err_msg = format!("Mastodon cross-post failed: {}", e);
+                        tracing::error!("[mastodon_crosspost] {}", err_msg);
+                        errors.push(err_msg.clone());
+                        cross_posts.push(CrossPostResult {
+                            platform: "mastodon".into(),
+                            ok: false,
+                            url: None,
+                            error: Some(e),
+                        });
+                    }
                 }
             }
         } else {
