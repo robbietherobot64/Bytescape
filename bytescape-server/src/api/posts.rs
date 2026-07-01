@@ -234,37 +234,41 @@ async fn create_post_handler(
 
             // Upload media to Mastodon first if there are media URLs
             let mut media_ids: Vec<String> = Vec::new();
+            eprintln!("[mastodon_crosspost] media_urls: {:?}", req.media_urls);
             for media_url in &req.media_urls {
-                // Convert relative URL to absolute URL
-                let absolute_url = if media_url.starts_with('/') {
-                    format!("http://localhost:8080{}", media_url)
+                // Convert relative URL to absolute URL, or read directly from disk
+                let bytes_result = if media_url.starts_with("/uploads/") {
+                    // Read from local filesystem directly
+                    let file_path = format!(".{}", media_url);
+                    eprintln!("[mastodon_crosspost] Reading file from disk: {}", file_path);
+                    std::fs::read(&file_path).map_err(|e| format!("Failed to read {}: {}", file_path, e))
                 } else {
-                    media_url.clone()
+                    Err("Unsupported media URL format".into())
                 };
-                match http.get(&absolute_url).send().await {
-                    Ok(resp) => {
-                        let mime = resp
-                            .headers()
-                            .get("content-type")
-                            .and_then(|v| v.to_str().ok())
-                            .unwrap_or("image/jpeg")
-                            .to_string();
-                        match resp.bytes().await {
-                            Ok(bytes) => {
-                                match client.upload_media(bytes.to_vec(), &mime, None).await {
-                                    Ok(mid) => media_ids.push(mid),
-                                    Err(e) => {
-                                        errors.push(format!("Mastodon media upload failed: {}", e));
-                                    }
-                                }
-                            }
-                            Err(e) => {
-                                errors.push(format!("Failed to read media: {}", e));
-                            }
-                        }
+                let (file_bytes_vec, mime) = match bytes_result {
+                    Ok(bytes) => {
+                        let mime = if media_url.ends_with(".png") { "image/png" }
+                            else if media_url.ends_with(".gif") { "image/gif" }
+                            else if media_url.ends_with(".webp") { "image/webp" }
+                            else if media_url.ends_with(".mp4") { "video/mp4" }
+                            else { "image/jpeg" };
+                        (bytes, mime.to_string())
                     }
                     Err(e) => {
-                        errors.push(format!("Failed to download media: {}", e));
+                        eprintln!("[mastodon_crosspost] Media read failed: {}", e);
+                        errors.push(format!("Mastodon media read: {}", e));
+                        continue;
+                    }
+                };
+                eprintln!("[mastodon_crosspost] Uploading {} bytes (mime={}) to Mastodon", file_bytes_vec.len(), mime);
+                match client.upload_media(file_bytes_vec, &mime, None).await {
+                    Ok(mid) => {
+                        eprintln!("[mastodon_crosspost] Media uploaded, id={}", mid);
+                        media_ids.push(mid);
+                    }
+                    Err(e) => {
+                        eprintln!("[mastodon_crosspost] Mastodon upload failed: {}", e);
+                        errors.push(format!("Mastodon media upload failed: {}", e));
                     }
                 }
             }
