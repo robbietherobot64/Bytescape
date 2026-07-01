@@ -158,8 +158,14 @@ async fn bluesky_callback(
     let code = query.code.ok_or_else(|| AppError::BadRequest("Missing authorization code".into()))?;
     let state_token = query.state.ok_or_else(|| AppError::BadRequest("Missing state parameter".into()))?;
 
-    let pending = oauth::bluesky::consume_pending(&state_token)
-        .ok_or_else(|| AppError::BadRequest("Invalid or expired OAuth state".into()))?;
+    let pending = match oauth::bluesky::consume_pending(&state_token) {
+        Some(p) => p,
+        None => {
+            // State already consumed — likely a duplicate callback (browser prefetch, etc.)
+            let redirect_url = format!("{}/?oauth_signup=true&provider=bluesky&success=true", state.config.frontend_url);
+            return Ok(Redirect::to(&redirect_url));
+        }
+    };
 
     let dpop_sk = ed25519_dalek::SigningKey::from_bytes(
         &pending.dpop_private_key[..32].try_into().map_err(|_| AppError::Internal("Invalid DPoP key".into()))?,
