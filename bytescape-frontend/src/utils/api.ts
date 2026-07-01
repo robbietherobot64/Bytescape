@@ -151,6 +151,7 @@ export interface FeedPost {
   action_text?: string;
   is_reshare?: boolean;
   original_post?: FeedPost;
+  is_own?: boolean;
 }
 
 export interface FeedResponse {

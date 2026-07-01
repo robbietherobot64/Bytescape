@@ -17,14 +17,16 @@ interface CommentItem {
 export default function PostCard({ post, currentUserHandle }: { post: FeedPost; currentUserHandle?: string }) {
   const time = formatTime(post.created_at);
   const isLong = post.content_type === 'long';
-  const ownHandle = currentUserHandle ? currentUserHandle.replace(/^@+/, '').toLowerCase() : null;
-  const postHandle = post.author.handle ? post.author.handle.replace(/^@+/, '').toLowerCase() : null;
-  // Check if the current user is the author of this post
-  const isOwnPost = ownHandle && postHandle && (
-    ownHandle === postHandle ||
-    postHandle.startsWith(ownHandle + '@') ||
-    ownHandle.startsWith(postHandle + '@')
-  );
+  // Use backend is_own field if available, otherwise fall back to handle comparison
+  const isOwnPost = post.is_own ?? (() => {
+    const ownHandle = currentUserHandle ? currentUserHandle.replace(/^@+/, '').toLowerCase() : null;
+    const postHandle = post.author.handle ? post.author.handle.replace(/^@+/, '').toLowerCase() : null;
+    return ownHandle && postHandle && (
+      ownHandle === postHandle ||
+      postHandle.startsWith(ownHandle + '@') ||
+      ownHandle.startsWith(postHandle + '@')
+    );
+  })();
   const hasYouTube = post.embeds.some(e => e.kind === 'youtube' || isYouTubeUrl(e.url))
     || isYouTubeUrl(post.content);
   const hasSoundCloud = post.embeds.some(e => e.kind === 'soundcloud' || isSoundCloudUrl(e.url))

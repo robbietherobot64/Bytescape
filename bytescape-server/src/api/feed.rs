@@ -64,6 +64,8 @@ pub struct FeedPost {
     pub is_reshare: Option<bool>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub original_post: Option<Box<FeedPost>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub is_own: Option<bool>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -286,6 +288,7 @@ pub(crate) fn normalize_bluesky_post(item: &serde_json::Value) -> Option<FeedPos
         display_name: None,
         action_text: None,
         group_name: None,
+        is_own: None,
     })
 }
 
@@ -424,6 +427,7 @@ pub(crate) fn normalize_mastodon_post(raw: &serde_json::Value) -> Option<FeedPos
         display_name: None,
         action_text: None,
         group_name: None,
+        is_own: None,
     })
 }
 
@@ -545,6 +549,7 @@ fn normalize_lemmy_post(item: &serde_json::Value) -> Option<FeedPost> {
         display_name: None,
         action_text: None,
         group_name: None,
+        is_own: None,
     })
 }
 
@@ -699,13 +704,14 @@ async fn aggregated_feed(
                 reposted_by: None,
                 boosted_by: None,
                 quoted_post_uri: None,
-                is_reshare: Some(false),
-                original_post: None,
-                display_name: None,
-                action_text: None,
-                group_name: None,
-            });
-        }
+        is_reshare: Some(false),
+        original_post: None,
+        display_name: None,
+        action_text: None,
+        group_name: None,
+        is_own: None,
+    })
+}
     }
 
     // If no linked accounts, return discover content
@@ -720,6 +726,42 @@ async fn aggregated_feed(
     all_posts.truncate(50);
 
     enrich_with_reactions(&state.db, &mut all_posts, user_id).await;
+
+    // Set is_own based on linked accounts and local posts
+    let accounts = crate::db::accounts::LinkedAccountRow::find_by_user(&state.db, user_id).await.unwrap_or_default();
+    for post in &mut all_posts {
+        // Check if it's a local Bytescape post
+        if post.source == "bytescape" {
+            // For local posts, check if the author handle matches the user's username
+            let user = crate::db::users::UserRow::find_by_id(&state.db, user_id).await.unwrap_or(None);
+            if let Some(u) = user {
+                let handle = post.author.handle.trim_start_matches('@').to_lowercase();
+                let username = u.username.to_lowercase();
+                if handle == username || handle.starts_with(&format!("{}@", username)) {
+                    post.is_own = Some(true);
+                }
+            }
+        }
+        // Check if it's from a linked account
+        for acct in &accounts {
+            let provider = &acct.provider;
+            if post.source.starts_with(provider) {
+                // For linked accounts, check if the external_id or handle matches
+                let external_handle = acct.external_id.trim_start_matches('@').to_lowercase();
+                let post_handle = post.author.handle.trim_start_matches('@').to_lowercase();
+                if post_handle == external_handle || post_handle.starts_with(&format!("{}@", external_handle)) {
+                    post.is_own = Some(true);
+                }
+                // Also check metadata for handle
+                if let Some(handle) = acct.metadata.get("handle").and_then(|v| v.as_str()) {
+                    let acct_handle = handle.trim_start_matches('@').to_lowercase();
+                    if post_handle == acct_handle || post_handle.starts_with(&format!("{}@", acct_handle)) {
+                        post.is_own = Some(true);
+                    }
+                }
+            }
+        }
+    }
 
     Ok(Json(FeedResponse {
         cursor: None,
@@ -1139,6 +1181,7 @@ async fn combined_feed(
                         display_name: None,
                         action_text: None,
                         group_name: None,
+                        is_own: None,
                     });
                 }
             }

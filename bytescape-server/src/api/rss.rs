@@ -336,6 +336,7 @@ async fn rss_feed(
                 display_name: None,
                 action_text: None,
                 group_name: None,
+                is_own: None,
             }
         })
         .collect();
