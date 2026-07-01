@@ -152,6 +152,7 @@ export interface FeedPost {
   is_reshare?: boolean;
   original_post?: FeedPost;
   is_own?: boolean;
+  cross_posts?: Array<{ platform: string; external_url: string; ok: boolean }>;
 }
 
 export interface FeedResponse {

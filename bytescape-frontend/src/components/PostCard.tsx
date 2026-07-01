@@ -274,6 +274,18 @@ export default function PostCard({ post, currentUserHandle }: { post: FeedPost; 
             </span>
             <span className="post-author-handle">{post.author.handle}</span>
             <span className="post-source-badge">{post.source}</span>
+            {post.cross_posts && post.cross_posts.length > 0 && post.cross_posts.map((cp, i) => (
+              <a key={i}
+                 href={cp.external_url}
+                 target="_blank"
+                 rel="noopener noreferrer"
+                 className="post-source-badge"
+                 onClick={e => e.stopPropagation()}
+                 title={`Also posted to ${cp.platform}${cp.ok ? '' : ' (failed)'}`}
+                 style={{ opacity: cp.ok ? 1 : 0.5 }}>
+                {cp.platform === 'mastodon' ? '🐘' : cp.platform === 'bluesky' ? '🦋' : cp.platform}
+              </a>
+            ))}
             {post.action_text && (
               <span className="post-action-chip">{post.action_text}</span>
             )}
