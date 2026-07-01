@@ -1059,6 +1059,106 @@ pub async fn delete_like(
     Ok(())
 }
 
+/// Follow a Bluesky user via createRecord (app.bsky.graph.follow).
+/// Returns the rkey of the created follow record.
+pub async fn follow_user(
+    http: &reqwest::Client,
+    pds_url: &str,
+    access_token: &str,
+    did: &str,
+    subject_did: &str,
+) -> Result<String, String> {
+    let url = format!("{}/xrpc/com.atproto.repo.createRecord", pds_url);
+    let body = serde_json::json!({
+        "repo": did,
+        "collection": "app.bsky.graph.follow",
+        "record": {
+            "subject": subject_did,
+            "createdAt": chrono::Utc::now().to_rfc3339(),
+        }
+    });
+    let resp = http.post(&url)
+        .header("Authorization", format!("Bearer {}", access_token))
+        .json(&body)
+        .send().await
+        .map_err(|e| format!("Bluesky follow failed: {}", e))?;
+    let status = resp.status();
+    if !status.is_success() {
+        let text = resp.text().await.unwrap_or_default();
+        return Err(format!("Follow failed ({}): {}", status.as_u16(), &text[..text.len().min(200)]));
+    }
+    let json: serde_json::Value = resp.json().await
+        .map_err(|e| format!("Follow response parse failed: {}", e))?;
+    let rkey = json["uri"].as_str()
+        .and_then(|uri| uri.rsplit('/').next())
+        .unwrap_or("")
+        .to_string();
+    Ok(rkey)
+}
+
+/// Unfollow a Bluesky user by deleting the follow record.
+pub async fn unfollow_user(
+    http: &reqwest::Client,
+    pds_url: &str,
+    access_token: &str,
+    did: &str,
+    follow_rkey: &str,
+) -> Result<(), String> {
+    delete_record(http, pds_url, access_token, did, "app.bsky.graph.follow", follow_rkey).await
+}
+
+/// Resolve a Bluesky handle to a DID using the public API.
+pub async fn resolve_handle(http: &reqwest::Client, handle: &str) -> Result<String, String> {
+    let url = format!("https://public.api.bsky.app/xrpc/com.atproto.identity.resolveHandle?handle={}", urlencoding(handle));
+    let resp = http.get(&url).send().await
+        .map_err(|e| format!("Bluesky resolve failed: {}", e))?;
+    let json: serde_json::Value = resp.json().await
+        .map_err(|e| format!("Bluesky resolve parse failed: {}", e))?;
+    json["did"].as_str()
+        .map(|s| s.to_string())
+        .ok_or_else(|| format!("Could not resolve handle: {}", handle))
+}
+
+/// Get the DIDs that the viewer follows. Returns a set of DIDs.
+pub async fn get_viewer_follows(
+    http: &reqwest::Client,
+    access_token: &str,
+    pds_url: &str,
+) -> Result<std::collections::HashSet<String>, String> {
+    let mut followed_dids = std::collections::HashSet::new();
+    let mut cursor: Option<String> = None;
+    loop {
+        let mut url = format!("{}/xrpc/app.bsky.graph.getFollows?limit=100", pds_url);
+        if let Some(ref c) = cursor {
+            url.push_str(&format!("&cursor={}", c));
+        }
+        let resp = http.get(&url)
+            .header("Authorization", format!("Bearer {}", access_token))
+            .send().await
+            .map_err(|e| format!("Bluesky getFollows failed: {}", e))?;
+        let status = resp.status();
+        if !status.is_success() {
+            let text = resp.text().await.unwrap_or_default();
+            return Err(format!("Bluesky getFollows failed ({}): {}", status.as_u16(), &text[..text.len().min(200)]));
+        }
+        let json: serde_json::Value = resp.json().await
+            .map_err(|e| format!("Bluesky getFollows parse failed: {}", e))?;
+        if let Some(follows) = json["follows"].as_array() {
+            for f in follows {
+                if let Some(did) = f["did"].as_str() {
+                    followed_dids.insert(did.to_string());
+                }
+            }
+        }
+        let next_cursor = json["cursor"].as_str().map(|s| s.to_string());
+        if next_cursor.is_none() || next_cursor == cursor {
+            break;
+        }
+        cursor = next_cursor;
+    }
+    Ok(followed_dids)
+}
+
 // ---------------------------------------------------------------------------
 // Post composer — create a Bluesky post
 // ---------------------------------------------------------------------------

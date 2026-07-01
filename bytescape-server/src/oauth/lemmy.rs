@@ -218,3 +218,55 @@ pub async fn delete_post(http: &reqwest::Client, instance: &str, jwt: &str, post
     }
     Ok(())
 }
+
+/// Follow or unfollow a Lemmy community.
+pub async fn follow_community(http: &reqwest::Client, instance: &str, jwt: &str, community_id: i64, follow: bool) -> Result<(), String> {
+    let base = normalize_instance(instance);
+    let url = format!("{}/api/v3/community/follow", base);
+    let body = serde_json::json!({ "community_id": community_id, "follow": follow });
+    let resp = http.post(&url)
+        .header("Authorization", format!("Bearer {}", jwt))
+        .json(&body)
+        .send().await.map_err(|e| format!("Lemmy follow community: {}", e))?;
+    let status = resp.status();
+    if !status.is_success() {
+        let text = resp.text().await.unwrap_or_default();
+        return Err(format!("Lemmy follow community failed ({}): {}", status.as_u16(), &text[..text.len().min(200)]));
+    }
+    Ok(())
+}
+
+/// Resolve a Lemmy community name to its ID via the site response.
+pub async fn resolve_community_id(http: &reqwest::Client, instance: &str, jwt: &str, community_name: &str) -> Result<i64, String> {
+    let base = normalize_instance(instance);
+    let url = format!("{}/api/v3/community/list?search_name={}&limit=1", base, urlencoding::encode(community_name));
+    let resp = http.get(&url)
+        .header("Authorization", format!("Bearer {}", jwt))
+        .send().await.map_err(|e| format!("Lemmy resolve community: {}", e))?;
+    let status = resp.status();
+    let text = resp.text().await.map_err(|e| format!("Read: {}", e))?;
+    if !status.is_success() {
+        return Err(format!("Lemmy resolve community ({}): {}", status.as_u16(), text));
+    }
+    let json: serde_json::Value = serde_json::from_str(&text).map_err(|e| format!("JSON: {}", e))?;
+    json["communities"]
+        .as_array()
+        .and_then(|arr| arr.first())
+        .and_then(|c| c["community"]["id"].as_i64())
+        .ok_or_else(|| format!("Community not found: {}", community_name))
+}
+
+/// Check if a Lemmy community is followed by the viewer via the site response.
+pub async fn check_community_followed(http: &reqwest::Client, instance: &str, jwt: &str, community_id: i64) -> Result<bool, String> {
+    let base = normalize_instance(instance);
+    let url = format!("{}/api/v3/community?community_id={}&auth={}", base, community_id, jwt);
+    let resp = http.get(&url).send().await.map_err(|e| format!("Lemmy check follow: {}", e))?;
+    let status = resp.status();
+    let text = resp.text().await.map_err(|e| format!("Read: {}", e))?;
+    if !status.is_success() {
+        return Err(format!("Lemmy check follow ({}): {}", status.as_u16(), text));
+    }
+    let json: serde_json::Value = serde_json::from_str(&text).map_err(|e| format!("JSON: {}", e))?;
+    // Check subscription_count or follow state
+    Ok(json["community_view"]["community"]["subscribed"].as_bool().unwrap_or(false))
+}

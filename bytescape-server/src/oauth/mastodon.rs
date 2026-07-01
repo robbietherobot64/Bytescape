@@ -391,6 +391,40 @@ impl MastodonApiClient {
         Ok(())
     }
 
+    /// Follow a Mastodon account by ID. Returns (following, requested) status.
+    pub async fn follow_account(&self, account_id: &str) -> Result<(bool, bool), String> {
+        let result: serde_json::Value = self.post_api_call(&format!("/api/v1/accounts/{}/follow", account_id)).await?;
+        let following = result["following"].as_bool().unwrap_or(false);
+        let requested = result["requested"].as_bool().unwrap_or(false);
+        Ok((following, requested))
+    }
+
+    /// Unfollow a Mastodon account by ID.
+    pub async fn unfollow_account(&self, account_id: &str) -> Result<(), String> {
+        self.post_api_call::<serde_json::Value>(&format!("/api/v1/accounts/{}/unfollow", account_id)).await?;
+        Ok(())
+    }
+
+    /// Search for accounts by query. Returns first result's ID, or None.
+    pub async fn search_accounts(&self, query: &str, limit: u32) -> Result<serde_json::Value, String> {
+        self.api_call(
+            "/api/v1/accounts/search",
+            vec![("q", query), ("limit", &limit.to_string())],
+        ).await
+    }
+
+    /// Get relationships for given account IDs. Returns array with following/requested per account.
+    pub async fn get_relationships(&self, account_ids: &[String]) -> Result<serde_json::Value, String> {
+        if account_ids.is_empty() {
+            return Ok(serde_json::json!([]));
+        }
+        let ids_str = account_ids.join(",");
+        self.api_call(
+            "/api/v1/accounts/relationships",
+            vec![("id", &ids_str)],
+        ).await
+    }
+
     /// Search for a status by URL. Returns the local status ID if found.
     pub async fn resolve_status_id(&self, status_url: &str) -> Result<String, String> {
         let result: serde_json::Value = self.api_call(

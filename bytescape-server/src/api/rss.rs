@@ -337,6 +337,8 @@ async fn rss_feed(
                 action_text: None,
                 group_name: None,
                 is_own: None,
+                is_following: None,
+                follow_pending: None,
                 cross_posts: vec![],
             }
         })
