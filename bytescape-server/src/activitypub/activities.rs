@@ -22,7 +22,7 @@
 //! - `types.rs` — defines `ApActivity` and `ApObject` structs used here
 //! - `actor.rs` — `ApActor` identity referenced by actor IDs
 
-use super::types::{ApObject, ApActivity};
+use super::types::{ApObject, ApActivity, ApMediaLink};
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // CONSTANTS
@@ -185,6 +185,7 @@ pub struct NoteContent {
     pub id: String,
     pub content: String,
     pub original_timestamp: i64,
+    pub media_urls: Vec<String>,
 }
 
 /// Convert a `NoteContent` into an AP Note object for federation.
@@ -200,6 +201,25 @@ pub struct NoteContent {
 /// full media federation support.
 pub fn note_content_to_ap_object(item: &NoteContent, actor_id: &str) -> ApObject {
     let note_id = format!("{}/notes/{}", actor_id, item.id);
+
+    let attachment = if item.media_urls.is_empty() {
+        None
+    } else {
+        let links: Vec<ApMediaLink> = item.media_urls.iter().map(|url| {
+            let mime = detect_mime_from_url(url);
+            let media_type_tag = if mime.starts_with("video/") { "Video" } else { "Image" };
+            ApMediaLink {
+                media_type_tag: media_type_tag.to_string(),
+                media_type: Some(mime),
+                url: url.clone(),
+                name: None,
+                width: None,
+                height: None,
+            }
+        }).collect();
+        Some(links)
+    };
+
     ApObject {
         id: note_id.clone(),
         object_type: "Note".to_string(),
@@ -210,13 +230,35 @@ pub fn note_content_to_ap_object(item: &NoteContent, actor_id: &str) -> ApObject
         cc: Some(vec![format!("{}/followers", actor_id)]),
         published: Some(chrono::DateTime::from_timestamp(item.original_timestamp, 0).map(|dt| dt.to_rfc3339()).unwrap_or_default()),
         updated: None,
-        attachment: None,
+        attachment,
         tag: None,
         in_reply_to: None,
         url: Some(note_id),
         can_reply: None,
         can_search: None,
         expires_at: None,
+    }
+}
+
+/// Detect MIME type from a file URL by extension.
+fn detect_mime_from_url(url: &str) -> String {
+    let lower = url.to_lowercase();
+    if lower.ends_with(".jpg") || lower.ends_with(".jpeg") {
+        "image/jpeg".to_string()
+    } else if lower.ends_with(".png") {
+        "image/png".to_string()
+    } else if lower.ends_with(".gif") {
+        "image/gif".to_string()
+    } else if lower.ends_with(".mp4") {
+        "video/mp4".to_string()
+    } else if lower.ends_with(".webm") {
+        "video/webm".to_string()
+    } else if lower.ends_with(".webp") {
+        "image/webp".to_string()
+    } else if lower.contains("video") {
+        "video/mp4".to_string()
+    } else {
+        "image/jpeg".to_string()
     }
 }
 

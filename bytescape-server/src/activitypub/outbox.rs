@@ -55,6 +55,7 @@ pub async fn get_outbox(
                 id: p.id.to_string(),
                 content: p.content.to_string(),
                 original_timestamp: p.original_ts.timestamp(),
+                media_urls: vec![],
             };
             let ap_obj = activities::note_content_to_ap_object(&note, &actor_url);
             let activity = activities::create_note(&actor_url, &ap_obj);
@@ -81,6 +82,7 @@ pub async fn get_outbox(
                 id: p.id.to_string(),
                 content: p.content.to_string(),
                 original_timestamp: p.original_ts.timestamp(),
+                media_urls: vec![],
             };
             let ap_obj = activities::note_content_to_ap_object(&note, &actor_url);
             let activity = activities::create_note(&actor_url, &ap_obj);
@@ -179,6 +181,7 @@ pub async fn post_outbox(
                 id: post.id.to_string(),
                 content: content.to_string(),
                 original_timestamp: post.created_at.timestamp(),
+                media_urls: vec![],
             };
             let ap_note = activities::note_content_to_ap_object(&note_content, &actor_url);
             let create_activity = activities::create_note(&actor_url, &ap_note);

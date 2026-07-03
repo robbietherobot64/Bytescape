@@ -145,6 +145,7 @@ async fn create_post_handler(
             id: post.id.to_string(),
             content: post_text.to_string(),
             original_timestamp: post.created_at.timestamp(),
+            media_urls: vec![],
         };
         let ap_note = activities::note_content_to_ap_object(&note_content, &actor_url);
         let create_activity = activities::create_note(&actor_url, &ap_note);
@@ -926,6 +927,7 @@ async fn repost_handler(
             id: post.id.to_string(),
             content: post_text.to_string(),
             original_timestamp: post.created_at.timestamp(),
+            media_urls: vec![],
         };
         let ap_note = activities::note_content_to_ap_object(&note_content, &actor_url);
         let create_activity = activities::create_note(&actor_url, &ap_note);
