@@ -389,17 +389,45 @@ async fn handle_undo(
     Ok(())
 }
 
-/// Handle Delete — remove a stored post.
+/// Handle Delete — remove a stored post and its reactions.
 async fn handle_delete(
-    _state: &AppState,
+    state: &AppState,
     user: &db::users::UserRow,
     activity: &Value,
 ) -> Result<(), AppError> {
     let object_id = activity.get("object")
         .and_then(|v| v.as_str())
+        .or_else(|| activity.get("object").and_then(|v| v.get("id")).and_then(|v| v.as_str()))
         .unwrap_or("");
 
-    tracing::info!("inbox: received Delete of {} for @{} (stub)", object_id, user.username);
+    if object_id.is_empty() {
+        tracing::warn!("inbox: Delete activity missing object for @{}", user.username);
+        return Ok(());
+    }
+
+    let post = db::posts::PostRow::find_by_ap_object_id(&state.db, object_id)
+        .await
+        .map_err(|e| AppError::Internal(format!("Failed to look up post: {}", e)))?;
+
+    let post = match post {
+        Some(p) => p,
+        None => {
+            tracing::info!("inbox: Delete for unknown post {}, ignoring", object_id);
+            return Ok(());
+        }
+    };
+
+    sqlx::query("DELETE FROM reactions WHERE post_id = $1")
+        .bind(post.id.to_string())
+        .execute(&state.db)
+        .await
+        .map_err(|e| AppError::Internal(format!("Failed to delete reactions: {}", e)))?;
+
+    db::posts::PostRow::delete_by_id(&state.db, post.id).await
+        .map_err(|e| AppError::Internal(format!("Failed to delete post: {}", e)))?;
+
+    tracing::info!("inbox: deleted post {} for @{} (requested by remote)", post.id, user.username);
+
     Ok(())
 }
 
