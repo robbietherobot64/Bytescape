@@ -306,13 +306,43 @@ async fn handle_create(
     Ok(())
 }
 
-/// Handle a Like activity — record the like (stub).
+/// Handle a Like activity — record the like as a ❤️ reaction and increment likes_count.
 async fn handle_like(
-    _state: &AppState,
+    state: &AppState,
     user: &db::users::UserRow,
-    _activity: &Value,
+    activity: &Value,
 ) -> Result<(), AppError> {
-    tracing::info!("inbox: received Like for @{} (stub)", user.username);
+    let object_url = activity.get("object")
+        .and_then(|v| v.as_str())
+        .ok_or_else(|| AppError::BadRequest("Like activity missing object".into()))?;
+
+    let post = db::posts::PostRow::find_by_ap_object_id(&state.db, object_url)
+        .await
+        .map_err(|e| AppError::Internal(format!("Failed to look up post: {}", e)))?;
+
+    let post = match post {
+        Some(p) => p,
+        None => {
+            tracing::info!("inbox: Like for unknown post {}, ignoring", object_url);
+            return Ok(());
+        }
+    };
+
+    let actor_id = activity.get("actor")
+        .and_then(|v| v.as_str())
+        .unwrap_or("unknown");
+
+    db::reactions::ReactionRow::upsert(&state.db, &post.id.to_string(), user.id, "❤️").await
+        .map_err(|e| AppError::Internal(format!("Failed to upsert reaction: {}", e)))?;
+
+    sqlx::query("UPDATE posts SET likes_count = likes_count + 1 WHERE id = $1")
+        .bind(post.id)
+        .execute(&state.db)
+        .await
+        .map_err(|e| AppError::Internal(format!("Failed to increment likes_count: {}", e)))?;
+
+    tracing::info!("inbox: {} liked post {} (likes_count={})", actor_id, post.id, post.likes_count + 1);
+
     Ok(())
 }
 
