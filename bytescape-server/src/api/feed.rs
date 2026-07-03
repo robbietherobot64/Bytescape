@@ -686,6 +686,68 @@ async fn aggregated_feed(
         }
     }
 
+    // Fetch Bluesky saved feeds
+    if let Ok(feeds) = crate::db::subscriptions::SubscriptionRow::find_by_user_and_category(&state.db, user_id, "bluesky_saved_feed").await {
+        for feed in &feeds {
+            if let Ok(result) = oauth::bluesky::BlueskyPublicApi::get_feed(&feed.source_id, 20).await {
+                if let Some(feed_items) = result["feed"].as_array() {
+                    for item in feed_items {
+                        if let Some(post) = normalize_bluesky_post(item) {
+                            all_posts.push(post);
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // Fetch interest-based content
+    if let Ok(Some(user)) = crate::db::users::UserRow::find_by_id(&state.db, user_id).await {
+        let interest_ids: Vec<String> = user.interests.iter().map(|s| s.trim().to_string()).filter(|s| !s.is_empty()).collect();
+        if !interest_ids.is_empty() {
+            let sources = interest_sources::get_all_sources_for_interests(&interest_ids);
+            for (_interest_id, source) in &sources {
+                if let Some(ref search_term) = source.bluesky_search {
+                    if let Ok(result) = oauth::bluesky::BlueskyPublicApi::search_posts(search_term, 10).await {
+                        if let Some(posts) = result["posts"].as_array() {
+                            for item in posts {
+                                if let Some(post) = normalize_bluesky_post(item) {
+                                    all_posts.push(post);
+                                }
+                            }
+                        }
+                    }
+                }
+                if let Some(ref feed_uri) = source.bluesky_feed {
+                    if let Ok(result) = oauth::bluesky::BlueskyPublicApi::get_feed(feed_uri, 10).await {
+                        if let Some(feed_items) = result["feed"].as_array() {
+                            for item in feed_items {
+                                if let Some(post) = normalize_bluesky_post(item) {
+                                    all_posts.push(post);
+                                }
+                            }
+                        }
+                    }
+                }
+                for hashtag in &source.mastodon_hashtags {
+                    let tag = hashtag.trim_start_matches('#');
+                    let url = format!("https://mastodon.social/api/v1/timelines/tag/{}?limit=10", tag);
+                    if let Ok(resp) = http.get(&url).header("Accept", "application/json").send().await {
+                        if let Ok(statuses) = resp.json::<serde_json::Value>().await {
+                            if let Some(arr) = statuses.as_array() {
+                                for item in arr {
+                                    if let Some(post) = normalize_mastodon_post(item) {
+                                        all_posts.push(post);
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     // BS-287: Dedup own cross-posts from timeline
     // Query all cross_posts for this user and build lookup sets for dedup
     if let Ok(user_cross_posts) = db::cross_posts::CrossPostRow::find_by_user(&state.db, user_id).await {
