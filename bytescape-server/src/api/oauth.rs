@@ -271,7 +271,7 @@ async fn mastodon_app(
         &http,
         &instance,
         &state.config.mastodon_redirect_uri,
-        "read write follow",
+        "read:statuses write:statuses write:media follow",
     )
     .await
     .map_err(AppError::Internal)?;
@@ -288,7 +288,7 @@ async fn mastodon_app(
         &app.client_id,
         &state.config.mastodon_redirect_uri,
         &state_token,
-        "read write follow",
+        "read:statuses write:statuses write:media follow",
     );
 
     Ok(Json(serde_json::json!({
@@ -323,7 +323,7 @@ async fn mastodon_authorize(
         &http,
         &instance,
         &state.config.mastodon_redirect_uri,
-        "read write follow",
+        "read:statuses write:statuses write:media follow",
     )
     .await
     .map_err(AppError::Internal)?;
@@ -574,7 +574,7 @@ async fn oauth_signup_mastodon(
         &http,
         &instance,
         &state.config.mastodon_redirect_uri,
-        "read write follow",
+        "read:statuses write:statuses write:media follow",
     )
     .await
     .map_err(|e| AppError::OAuth(format!("Mastodon app registration failed: {}", e)))?;
@@ -591,7 +591,7 @@ async fn oauth_signup_mastodon(
         &app.client_id,
         &state.config.mastodon_redirect_uri,
         &state_token,
-        "read write follow",
+        "read:statuses write:statuses write:media follow",
     );
 
     Ok(Json(serde_json::json!({

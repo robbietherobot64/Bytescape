@@ -686,8 +686,8 @@ async fn aggregated_feed(
         }
     }
 
-    // Fetch Bluesky saved feeds
-    if let Ok(feeds) = crate::db::subscriptions::SubscriptionRow::find_by_user_and_category(&state.db, user_id, "bluesky_saved_feed").await {
+    // Fetch Bluesky saved feeds (category = 'feeds' for feed generators)
+    if let Ok(feeds) = crate::db::subscriptions::SubscriptionRow::find_by_user_and_category(&state.db, user_id, "feeds").await {
         for feed in &feeds {
             if let Ok(result) = oauth::bluesky::BlueskyPublicApi::get_feed(&feed.source_id, 20).await {
                 if let Some(feed_items) = result["feed"].as_array() {
