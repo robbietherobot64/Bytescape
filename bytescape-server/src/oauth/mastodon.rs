@@ -489,10 +489,12 @@ impl MastodonApiClient {
         let url = format!("{}/api/v1/media", self.instance);
 
         let desc = description.unwrap_or("").to_string();
+        let filename = format!("upload.{}", mime_type.split('/').last().unwrap_or("jpg"));
         let form = reqwest::multipart::Form::new()
             .part("file", reqwest::multipart::Part::bytes(file_bytes)
                 .mime_str(mime_type)
-                .map_err(|e| format!("Invalid mime type: {}", e))?)
+                .map_err(|e| format!("Invalid mime type: {}", e))?
+                .file_name(filename))
             .text("description", desc);
 
         let resp = self.http

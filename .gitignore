@@ -32,7 +32,7 @@ fix_summary.md
 
 # GitNexus index
 .gitnexus/
-bytescape-server/uploads/import/
+bytescape-server/uploads/
 
 # Codebase index (52MB+ SQLite DB, regeneratable)
 .opencode/index/

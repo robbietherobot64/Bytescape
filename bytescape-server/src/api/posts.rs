@@ -192,10 +192,13 @@ async fn create_post_handler(
                 Ok(uri) => {
                     // Store cross-post URL + external_id + external_handle
                     let external_handle = format!("@{}", acct.external_username);
-                    let _ = db::cross_posts::CrossPostRow::create(
+                    match db::cross_posts::CrossPostRow::create(
                         &state.db, post.id, user_id, "bluesky", &uri,
                         Some(&uri), Some(&external_handle),
-                    ).await;
+                    ).await {
+                        Ok(_) => tracing::info!("[cross_post] Stored bluesky cross_post for post {}", post.id),
+                        Err(e) => tracing::error!("[cross_post] Failed to store bluesky cross_post: {}", e),
+                    }
                     cross_posts.push(CrossPostResult {
                         platform: "bluesky".into(),
                         ok: true,
@@ -312,10 +315,13 @@ async fn create_post_handler(
                     Ok((status_id, status_url)) => {
                         // Store cross-post URL + external_id + external_handle
                         let external_handle = format!("@{}@{}", acct.external_username, instance);
-                        let _ = db::cross_posts::CrossPostRow::create(
+                        match db::cross_posts::CrossPostRow::create(
                             &state.db, post.id, user_id, "mastodon", &status_url,
                             Some(&status_id), Some(&external_handle),
-                        ).await;
+                        ).await {
+                            Ok(_) => tracing::info!("[cross_post] Stored mastodon cross_post for post {}", post.id),
+                            Err(e) => tracing::error!("[cross_post] Failed to store mastodon cross_post: {}", e),
+                        }
                         cross_posts.push(CrossPostResult {
                             platform: "mastodon".into(),
                             ok: true,

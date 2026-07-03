@@ -72,6 +72,8 @@ pub struct FeedPost {
     pub follow_pending: Option<bool>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub cross_posts: Vec<CrossPostBadge>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub author_external_id: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -307,6 +309,7 @@ pub(crate) fn normalize_bluesky_post(item: &serde_json::Value) -> Option<FeedPos
         is_following: None,
         follow_pending: None,
         cross_posts: vec![],
+        author_external_id: None,
     })
 }
 
@@ -449,6 +452,7 @@ pub(crate) fn normalize_mastodon_post(raw: &serde_json::Value) -> Option<FeedPos
         is_following: None,
         follow_pending: None,
         cross_posts: vec![],
+        author_external_id: account["id"].as_str().map(|s| s.to_string()),
     })
 }
 
@@ -574,6 +578,7 @@ fn normalize_lemmy_post(item: &serde_json::Value) -> Option<FeedPost> {
         is_following: None,
         follow_pending: None,
         cross_posts: vec![],
+        author_external_id: None,
     })
 }
 
@@ -766,6 +771,7 @@ async fn aggregated_feed(
         is_following: None,
         follow_pending: None,
         cross_posts: vec![],
+        author_external_id: None,
     })
 }
 
@@ -1300,6 +1306,7 @@ async fn combined_feed(
         is_following: None,
         follow_pending: None,
         cross_posts: vec![],
+        author_external_id: None,
     })
 }
             }
@@ -2263,8 +2270,9 @@ async fn enrich_with_follow_status(
 
     for (i, post) in posts.iter().enumerate() {
         if post.source == "mastodon" {
-            // Extract account ID from post.id (numeric Mastodon ID)
-            mastodon_posts.push((i, post.id.clone()));
+            if let Some(ref acct_id) = post.author_external_id {
+                mastodon_posts.push((i, acct_id.clone()));
+            }
         } else if post.source == "bluesky" {
             bluesky_posts.push((i, post.author.handle.clone()));
         } else if post.source.starts_with("lemmy|") {

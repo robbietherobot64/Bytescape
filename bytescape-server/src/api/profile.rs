@@ -310,6 +310,7 @@ pub fn post_row_to_feed_post(row: &db::posts::PostRow, author_info: &AuthorInfo,
         is_following: None,
         follow_pending: None,
         cross_posts: vec![],
+        author_external_id: None,
     }
 }
 
