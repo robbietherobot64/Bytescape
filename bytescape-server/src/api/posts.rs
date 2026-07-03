@@ -553,6 +553,62 @@ async fn media_upload_handler(
     }))
 }
 
+/// Resolve the PDS URL from a DID by querying the PLC directory or did:web document.
+/// Falls back to `fallback_pds` if resolution fails.
+async fn resolve_pds_from_did(http: &reqwest::Client, did: &str, fallback_pds: &str) -> String {
+    if did.starts_with("did:plc:") {
+        let url = format!("https://plc.directory/{}", did);
+        match http.get(&url).send().await {
+            Ok(resp) => {
+                if let Ok(doc) = resp.json::<serde_json::Value>().await {
+                    if let Some(services) = doc["service"].as_array() {
+                        for svc in services {
+                            if let Some(id) = svc["id"].as_str() {
+                                if id.contains("#atproto_pds") {
+                                    if let Some(endpoint) = svc["serviceEndpoint"].as_str() {
+                                        tracing::info!("[bluesky_delete] Resolved PDS from PLC directory: {}", endpoint);
+                                        return endpoint.to_string();
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                tracing::warn!("[bluesky_delete] PLC directory returned no PDS for {}, falling back to {}", did, fallback_pds);
+            }
+            Err(e) => {
+                tracing::warn!("[bluesky_delete] Failed to fetch PLC directory for {}: {}, falling back to {}", did, e, fallback_pds);
+            }
+        }
+    } else if did.starts_with("did:web:") {
+        let domain = did.strip_prefix("did:web:").unwrap_or("");
+        let url = format!("https://{}/.well-known/did.json", domain);
+        match http.get(&url).send().await {
+            Ok(resp) => {
+                if let Ok(doc) = resp.json::<serde_json::Value>().await {
+                    if let Some(services) = doc["service"].as_array() {
+                        for svc in services {
+                            if let Some(id) = svc["id"].as_str() {
+                                if id.contains("#atproto_pds") {
+                                    if let Some(endpoint) = svc["serviceEndpoint"].as_str() {
+                                        tracing::info!("[bluesky_delete] Resolved PDS from did:web: {}", endpoint);
+                                        return endpoint.to_string();
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                tracing::warn!("[bluesky_delete] did:web: document returned no PDS for {}, falling back to {}", did, fallback_pds);
+            }
+            Err(e) => {
+                tracing::warn!("[bluesky_delete] Failed to fetch did:web: document for {}: {}, falling back to {}", did, e, fallback_pds);
+            }
+        }
+    }
+    fallback_pds.to_string()
+}
+
 // ---------------------------------------------------------------------------
 // DELETE /api/posts/{id} — delete own post
 // ---------------------------------------------------------------------------
@@ -591,10 +647,13 @@ async fn delete_post_handler(
                             let status_id = cp.external_id.as_deref()
                                 .or_else(|| cp.external_url.rsplit('/').next())
                                 .unwrap_or("");
-                            if !status_id.is_empty() {
+                            tracing::info!("[mastodon_delete] status_id='{}' instance='{}' external_url='{}'", status_id, instance, cp.external_url);
+                            if status_id.is_empty() {
+                                tracing::error!("[mastodon_delete] Empty status_id for cross_post external_url={}", cp.external_url);
+                            } else {
                                 let client = oauth::mastodon::MastodonApiClient::new(&acct.access_token, instance);
                                 if let Err(e) = client.delete_status(status_id).await {
-                                    tracing::error!("Failed to delete Mastodon post {}: {}", cp.external_url, e);
+                                    tracing::error!("[mastodon_delete] Failed to delete Mastodon post {}: {}", cp.external_url, e);
                                     errors.push(format!("Mastodon: {}", e));
                                 }
                             }
@@ -602,10 +661,7 @@ async fn delete_post_handler(
                     }
                     "bluesky" => {
                         if let Some(acct) = accounts.iter().find(|a| a.provider == "bluesky") {
-                            let pds_raw = acct.metadata["instance"].as_str().unwrap_or("https://bsky.social");
-                            let pds = if !pds_raw.starts_with("http") { format!("https://{}", pds_raw) } else { pds_raw.to_string() };
                             let did = acct.metadata["did"].as_str().unwrap_or(&acct.external_id);
-                            // Extract rkey from AT-URI or external_id
                             let rkey = cp.external_id.as_deref()
                                 .or_else(|| cp.external_url.rsplit('/').next())
                                 .unwrap_or("")
@@ -613,8 +669,19 @@ async fn delete_post_handler(
                                 .split('/')
                                 .last()
                                 .unwrap_or("");
+
+                            // Resolve PDS from DID
+                            let pds_url = match oauth::bluesky::resolve_pds_from_did(&http, did).await {
+                                Ok(pds) => pds,
+                                Err(e) => {
+                                    tracing::warn!("[delete] Cross-post PDS resolution failed: {}", e);
+                                    let pds_raw = acct.metadata["instance"].as_str().unwrap_or("https://bsky.social");
+                                    if !pds_raw.starts_with("http") { format!("https://{}", pds_raw) } else { pds_raw.to_string() }
+                                }
+                            };
+
                             if !rkey.is_empty() {
-                                if let Err(e) = oauth::bluesky::delete_record(&http, &pds, &acct.access_token, did, "app.bsky.feed.post", rkey).await {
+                                if let Err(e) = oauth::bluesky::delete_record(&http, &pds_url, &acct.access_token, did, "app.bsky.feed.post", rkey).await {
                                     tracing::error!("Failed to delete Bluesky post {}: {}", cp.external_url, e);
                                     errors.push(format!("Bluesky: {}", e));
                                 }
@@ -683,21 +750,35 @@ async fn delete_post_handler(
 
     // ── 2. Bluesky cached post (at:// URI) ───────────────────────────────
     if post_id.starts_with("at://") {
+        tracing::info!("[delete] Attempting Bluesky cached post delete: {}", post_id);
         let accounts = db::accounts::LinkedAccountRow::find_by_user(&state.db, user_id).await.unwrap_or_default();
         if let Some(acct) = accounts.iter().find(|a| a.provider == "bluesky") {
-            let pds_raw = acct.metadata["instance"].as_str().unwrap_or("https://bsky.social");
-            let pds = if !pds_raw.starts_with("http") { format!("https://{}", pds_raw) } else { pds_raw.to_string() };
             let did = acct.metadata["did"].as_str().unwrap_or(&acct.external_id);
-            // Extract rkey from AT-URI: at://did/collection/rkey
             let rkey = post_id.rsplit('/').next().unwrap_or("");
-            if !rkey.is_empty() {
-                if let Err(e) = oauth::bluesky::delete_record(&http, &pds, &acct.access_token, did, "app.bsky.feed.post", rkey).await {
-                    tracing::error!("Failed to delete cached Bluesky post {}: {}", post_id, e);
+            tracing::info!("[delete] Bluesky DID={}, rkey={}", did, rkey);
+
+            // Resolve PDS from DID instead of relying on stored instance
+            let pds_url = match oauth::bluesky::resolve_pds_from_did(&http, did).await {
+                Ok(pds) => {
+                    tracing::info!("[delete] Resolved PDS from DID: {}", pds);
+                    pds
+                }
+                Err(e) => {
+                    tracing::warn!("[delete] PDS resolution failed ({}), falling back to stored instance", e);
+                    let pds_raw = acct.metadata["instance"].as_str().unwrap_or("https://bsky.social");
+                    if !pds_raw.starts_with("http") { format!("https://{}", pds_raw) } else { pds_raw.to_string() }
+                }
+            };
+
+            if !rkey.is_empty() && !did.is_empty() {
+                if let Err(e) = oauth::bluesky::delete_record(&http, &pds_url, &acct.access_token, did, "app.bsky.feed.post", rkey).await {
+                    tracing::error!("[delete] Bluesky deleteRecord failed for {}: {}", post_id, e);
                     return Ok(Json(serde_json::json!({
                         "deleted": false,
                         "errors": [format!("Bluesky: {}", e)],
                     })));
                 }
+                tracing::info!("[delete] Bluesky deleteRecord succeeded for {}", post_id);
                 // Delete from cached_posts
                 let _ = sqlx::query("DELETE FROM cached_posts WHERE user_id = $1 AND source = 'bluesky' AND external_id = $2")
                     .bind(user_id)
@@ -706,22 +787,28 @@ async fn delete_post_handler(
                     .await;
                 return Ok(Json(serde_json::json!({"deleted": true, "id": post_id})));
             }
+            tracing::error!("[delete] Bluesky delete skipped: rkey={} did={}", rkey, did);
+        } else {
+            tracing::error!("[delete] No Bluesky linked account found for user {}", user_id);
         }
     }
 
     // ── 3. Mastodon cached post (numeric ID) ─────────────────────────────
     if post_id.chars().all(|c| c.is_ascii_digit()) && !post_id.is_empty() {
+        tracing::info!("[delete] Attempting Mastodon cached post delete: {}", post_id);
         let accounts = db::accounts::LinkedAccountRow::find_by_user(&state.db, user_id).await.unwrap_or_default();
         if let Some(acct) = accounts.iter().find(|a| a.provider == "mastodon") {
             let instance = acct.metadata["instance"].as_str().unwrap_or("mastodon.social");
+            tracing::info!("[delete] Mastodon instance={}, status_id={}", instance, post_id);
             let client = oauth::mastodon::MastodonApiClient::new(&acct.access_token, instance);
             if let Err(e) = client.delete_status(&post_id).await {
-                tracing::error!("Failed to delete cached Mastodon post {}: {}", post_id, e);
+                tracing::error!("[delete] Mastodon delete_status failed for {}: {}", post_id, e);
                 return Ok(Json(serde_json::json!({
                     "deleted": false,
                     "errors": [format!("Mastodon: {}", e)],
                 })));
             }
+            tracing::info!("[delete] Mastodon delete_status succeeded for {}", post_id);
             // Delete from cached_posts
             let _ = sqlx::query("DELETE FROM cached_posts WHERE user_id = $1 AND source = 'mastodon' AND external_id = $2")
                 .bind(user_id)
@@ -729,6 +816,8 @@ async fn delete_post_handler(
                 .execute(&state.db)
                 .await;
             return Ok(Json(serde_json::json!({"deleted": true, "id": post_id})));
+        } else {
+            tracing::error!("[delete] No Mastodon linked account found for user {}", user_id);
         }
     }
 

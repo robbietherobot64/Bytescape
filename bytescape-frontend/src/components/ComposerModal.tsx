@@ -124,22 +124,26 @@ export default function ComposerModal({ onClose, onPost }: ComposerModalProps) {
 
         <div className="composer-platforms">
           <label>Post to:</label>
-          {['bluesky', 'mastodon'].map(platform => (
-            <label key={platform} className="platform-checkbox">
-              <input
-                type="checkbox"
-                checked={selectedPlatforms.includes(platform)}
-                onChange={e => {
-                  if (e.target.checked) {
-                    setSelectedPlatforms(prev => [...prev, platform]);
-                  } else {
-                    setSelectedPlatforms(prev => prev.filter(p => p !== platform));
-                  }
+          <div className="platform-toggles">
+            {[
+              { id: 'bluesky', emoji: '\u{1F98B}', name: 'Bluesky' },
+              { id: 'mastodon', emoji: '\u{1F418}', name: 'Mastodon' },
+            ].map(({ id, emoji, name }) => (
+              <button
+                key={id}
+                type="button"
+                className={`platform-toggle ${selectedPlatforms.includes(id) ? 'selected' : ''}`}
+                onClick={() => {
+                  setSelectedPlatforms(prev =>
+                    prev.includes(id) ? prev.filter(p => p !== id) : [...prev, id]
+                  );
                 }}
-              />
-              {platform}
-            </label>
-          ))}
+              >
+                <span className="platform-toggle-emoji">{emoji}</span>
+                <span className="platform-toggle-name">{name}</span>
+              </button>
+            ))}
+          </div>
         </div>
 
         <div className="composer-visibility">

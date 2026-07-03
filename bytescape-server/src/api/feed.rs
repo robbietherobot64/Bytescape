@@ -1466,12 +1466,23 @@ async fn fetch_bluesky_timeline(
 
     let mut posts = Vec::new();
     if let Some(feed) = result["feed"].as_array() {
-        tracing::info!("Bluesky timeline returned {} posts", feed.len());
+        tracing::info!("[bluesky-feed] Timeline returned {} items from {}", feed.len(), instance);
+        let mut skipped = 0;
         for item in feed {
             if let Some(post) = normalize_bluesky_post(item) {
                 posts.push(post);
+            } else {
+                skipped += 1;
             }
         }
+        tracing::info!("[bluesky-feed] Normalized {} posts, skipped {} ({} bytes)", posts.len(), skipped, text.len());
+        if !posts.is_empty() {
+            for p in posts.iter().take(3) {
+                tracing::debug!("[bluesky-feed] Sample post: id={}, author={}", p.id, p.author.handle);
+            }
+        }
+    } else {
+        tracing::warn!("[bluesky-feed] No 'feed' array in response from {}", instance);
     }
     Ok(posts)
 }

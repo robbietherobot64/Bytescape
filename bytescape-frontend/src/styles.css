@@ -3544,16 +3544,40 @@ button.action-btn {
   font-size: 13px;
   color: var(--text-muted);
 }
-.platform-checkbox {
+.platform-toggles {
+  display: flex;
+  gap: 8px;
+}
+.platform-toggle {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 6px;
+  padding: 6px 14px;
+  border: 1px solid var(--border-dim);
+  background: var(--bg-tertiary);
+  color: var(--text-muted);
+  font-family: var(--font-mono);
   font-size: 13px;
-  color: var(--text-secondary);
   cursor: pointer;
+  transition: var(--transition);
+  border-radius: 4px;
 }
-.platform-checkbox input {
-  accent-color: var(--accent);
+.platform-toggle:hover {
+  border-color: var(--text-muted);
+  color: var(--text-secondary);
+}
+.platform-toggle.selected {
+  background: var(--accent);
+  color: #0a0a0a;
+  border-color: var(--accent);
+  font-weight: bold;
+}
+.platform-toggle-emoji {
+  font-size: 16px;
+  line-height: 1;
+}
+.platform-toggle-name {
+  line-height: 1;
 }
 .composer-visibility {
   display: flex;

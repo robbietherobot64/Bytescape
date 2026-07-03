@@ -1492,6 +1492,40 @@ pub async fn create_post(
     Ok(json["uri"].as_str().unwrap_or("").to_string())
 }
 
+/// Resolve a DID to its PDS URL via PLC directory / DID document.
+pub async fn resolve_pds_from_did(http: &reqwest::Client, did: &str) -> Result<String, String> {
+    let doc_url = if did.starts_with("did:plc:") {
+        format!("https://plc.directory/{}", did)
+    } else if let Some(domain) = did.strip_prefix("did:web:") {
+        format!("https://{}/.well-known/did.json", domain)
+    } else {
+        return Err(format!("Unsupported DID method: {}", did));
+    };
+
+    let resp = http.get(&doc_url).send().await
+        .map_err(|e| format!("DID resolve request failed: {}", e))?;
+    let status = resp.status();
+    let text = resp.text().await.map_err(|e| format!("Read DID doc failed: {}", e))?;
+    if !status.is_success() {
+        return Err(format!("DID resolve error ({}): {}", status.as_u16(), text));
+    }
+
+    let doc: serde_json::Value = serde_json::from_str(&text)
+        .map_err(|e| format!("Parse DID doc failed: {}", e))?;
+
+    if let Some(services) = doc["service"].as_array() {
+        for svc in services {
+            let id = svc["id"].as_str().unwrap_or("");
+            if id.contains("#atproto_pds") || id.contains("atproto_pds") {
+                if let Some(endpoint) = svc["serviceEndpoint"].as_str() {
+                    return Ok(endpoint.to_string());
+                }
+            }
+        }
+    }
+    Err(format!("No PDS service found in DID document for {}", did))
+}
+
 /// Delete a Bluesky record (com.atproto.repo.deleteRecord).
 pub async fn delete_record(
     http: &reqwest::Client,
