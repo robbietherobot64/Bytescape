@@ -319,7 +319,7 @@ export default function PostCard({ post, currentUserHandle }: { post: FeedPost; 
     setDeleting(true);
     try {
       const token = localStorage.getItem('bytescape_token');
-      const res = await fetch(`${API}/api/posts/${post.id}`, {
+      const res = await fetch(`${API}/api/posts/${encodeURIComponent(post.id)}`, {
         method: 'DELETE',
         headers: { Authorization: `Bearer ${token}` },
       });
