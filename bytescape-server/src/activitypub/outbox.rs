@@ -270,8 +270,30 @@ pub async fn post_outbox(
 
             Ok(StatusCode::ACCEPTED.into_response())
         }
-        "Like" | "Announce" | "Update" => {
-            // Accept but don't process yet — these are stubs for future sprints
+        "Like" => {
+            let object_id = activity.get("object")
+                .and_then(|v| v.as_str())
+                .ok_or_else(|| AppError::BadRequest("Like activity missing object".into()))?;
+            let like_activity = activities::like(&actor_url, object_id);
+            let activity_json = serde_json::to_value(&like_activity).unwrap_or_default();
+            if let Ok(inbox_url) = fetch_target_inbox(object_id).await {
+                let _ = db::delivery::DeliveryRow::enqueue(&state.db, user_id, &activity_json, &inbox_url).await;
+            }
+            Ok(StatusCode::ACCEPTED.into_response())
+        }
+        "Announce" => {
+            let object_id = activity.get("object")
+                .and_then(|v| v.as_str())
+                .ok_or_else(|| AppError::BadRequest("Announce activity missing object".into()))?;
+            let followers_url = format!("{}/followers", actor_url);
+            let announce_activity = activities::announce(&actor_url, object_id, &followers_url);
+            let activity_json = serde_json::to_value(&announce_activity).unwrap_or_default();
+            if let Ok(inbox_url) = fetch_target_inbox(object_id).await {
+                let _ = db::delivery::DeliveryRow::enqueue(&state.db, user_id, &activity_json, &inbox_url).await;
+            }
+            Ok(StatusCode::ACCEPTED.into_response())
+        }
+        "Update" => {
             tracing::info!("outbox: received {} from @{} (stub)", activity_type, username);
             Ok(StatusCode::ACCEPTED.into_response())
         }
