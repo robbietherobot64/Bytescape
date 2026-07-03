@@ -196,4 +196,13 @@ impl PostRow {
             .await?;
         Ok(result.rows_affected() > 0)
     }
+
+    /// Delete a post by ID only (for federation: inbound Delete activities).
+    pub async fn delete_by_id(pool: &PgPool, post_id: Uuid) -> Result<u64, sqlx::Error> {
+        sqlx::query("DELETE FROM posts WHERE id = $1")
+            .bind(post_id)
+            .execute(pool)
+            .await
+            .map(|r| r.rows_affected())
+    }
 }
