@@ -137,7 +137,7 @@ pub async fn start_oauth_flow(
     redirect_uri: &str,
 ) -> Result<(String, String), String> {
     eprintln!("[mastodon_oauth] Starting OAuth flow for instance: {}, user: {}", instance, user_id);
-    let scopes = "read:statuses write:statuses write:media follow";
+    let scopes = "read write follow";
     let app = register_app(http, instance, redirect_uri, scopes).await?;
     eprintln!("[mastodon_oauth] App registered successfully, client_id: {}", &app.client_id[..app.client_id.len().min(16)]);
     let state = register_pending(user_id, instance, &app.client_id, &app.client_secret);
@@ -554,7 +554,7 @@ pub async fn login_with_password(
     let params = [
         ("client_name", "Bytescape"),
         ("redirect_uris", redirect_uri),
-        ("scopes", "read:statuses write:statuses write:media follow"),
+        ("scopes", "read write follow"),
         ("website", "https://bytescape.social"),
     ];
     let body = url::form_urlencoded::Serializer::new(String::new())
@@ -580,7 +580,7 @@ pub async fn login_with_password(
         ("client_secret", client_secret),
         ("username", email),
         ("password", password),
-        ("scope", "read:statuses write:statuses write:media follow"),
+        ("scope", "read write follow"),
     ];
     let token_body = url::form_urlencoded::Serializer::new(String::new())
         .extend_pairs(token_params)

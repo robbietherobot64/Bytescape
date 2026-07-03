@@ -839,9 +839,9 @@ async fn aggregated_feed(
 
     }
 
-    // If no linked accounts, return discover content
-    if all_posts.is_empty() {
-        return discover_feed_inner(&http).await;
+    // Always include discover content (Bluesky firehose, Mastodon public)
+    if let Ok(discover) = discover_feed_inner(&http).await {
+        all_posts.extend(discover.0.items);
     }
 
     // Sort by created_at descending
