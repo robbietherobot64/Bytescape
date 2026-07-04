@@ -261,14 +261,17 @@ Registered on plc.directory:
 - NOT per-user AT identity — service account for feed access only
 - Solves the immediate "no Bluesky content in feed" problem
 
-### Phase 3: FEP-ef61 + did:web Per-User AP Identity (1-2 sprints)
-- Implement /.well-known/apgateway endpoint (FEP-ef61 gateway)
-- Serve per-user DID documents at /u/{username}/did.json
-- Each user gets did:web:bytescape.social:u:username (path-based, W3C standard)
-- AP actors served as ap://did:web:bytescape.social:u:username/actor via gateway
-- FEP-8b32 integrity proofs (eddsa-jcs-2022 cryptosuite) on all objects
-- Backward compatible HTTP(S) URIs for existing AP implementations
-- Users get portable AP identity (can migrate to another gateway)
+### Phase 3: FEP-ef61 + did:web Per-User AP Identity (DEFERRED)
+- Deferred until IETF ATP working group resolves the ap:// URI syntax issue
+  (see https://bnewbold.leaflet.pub/3mph4hzvbdc2v)
+- ap:// URIs with DIDs in authority position are not valid RFC-3986 URIs
+  (same issue as at:// URIs) — bnewbold's article documents this
+- IETF target: rough consensus by November 2026 (IETF 127)
+- Until then: API content import (Phases 1.5, 2.5) is sufficient for migration
+- When unblocked: implement /.well-known/apgateway, per-user did:web DID documents,
+  FEP-8b32 integrity proofs, portable ap:// object IDs
+- HTTPS gateway URIs (https://bytescape.social/.well-known/apgateway/...) are valid
+  and work as backward-compatible fallback regardless of ap:// syntax resolution
 
 ### Phase 4: Full AT Protocol PDS (2-3 sprints)
 - Register did:plc per user on plc.directory
