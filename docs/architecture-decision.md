@@ -279,6 +279,21 @@ Registered on plc.directory:
 - Users can migrate to another PDS via rotation keys
 - did:plc document's alsoKnownAs links to did:web:bytescape.social:u:username
 
+### Phase 1.5: Mastodon Content Import (1 sprint)
+- Fetch all user statuses via Mastodon OAuth API (GET /api/v1/accounts/:id/statuses, paginate)
+- Import posts into Bytescape with original timestamps, media URLs, metadata
+- Fetch following list, import as follows
+- Fetch bookmarks, import
+- NOT a real migration (identity stays on old instance) — content import only
+- Can be combined with Phase 1 (AP real instance enables Move activity for follower migration)
+
+### Phase 2.5: Bluesky Content Import (1 sprint)
+- Fetch user's entire repo via com.atproto.sync.getRepo (public API, no auth needed for public repos)
+- Parse repo records (posts, follows, likes, media)
+- Import into Bytescape database with original timestamps and metadata
+- NOT a real migration (DID still points to bsky.social PDS) — content import only
+- User can cross-post going forward from Bytescape
+
 ### Phase 5: Unified Identity Linking (1 sprint)
 - Link did:web:bytescape.social:u:username (AP) + did:plc:xxx (AT) via alsoKnownAs
 - Shared Ed25519 keypair across both protocols
@@ -286,6 +301,37 @@ Registered on plc.directory:
 - Unified follow: follow across protocols
 - Unified reactions: likes/upvotes federate to correct protocol
 - Investigate did:web subdomain per user as unified method (if AT Protocol adds support)
+
+### Phase 6: Account Migration Wizard (1-2 sprints)
+
+The holy grail — full account migration from Mastodon and Bluesky to Bytescape.
+
+**Mastodon Migration (identity + content):**
+- Content: already imported via Phase 1.5 (API export → Bytescape)
+- Followers: AP `Move` activity (FEP-c390, implemented by Mastodon) — old account sends Move to all followers, they auto-refollow at Bytescape
+- Old account: marked as "moved" (redirects to Bytescape actor)
+- Posts: get new IDs on Bytescape (AP limitation — posts are not portable by default). FEP-ef61 portable objects (Phase 3) could make them portable in the future.
+- Limitation: full post ID preservation requires FEP-ef61 adoption by other instances
+
+**Bluesky Migration (complete, lossless):**
+- AT Protocol was designed for this — it's a protocol-level operation, not a hack
+- Process:
+  1. Bytescape fetches user's repo from bsky.social PDS (`com.atproto.sync.getRepo`)
+  2. Bytescape imports the repo (all posts, follows, likes, media — signed, verifiable)
+  3. DID document on plc.directory is updated (via rotation keys) to point PDS = bytescape.social
+  4. Handle updated to `user.bytescape.social` (via `/.well-known/atproto-did`)
+  5. Same DID, same identity, ALL data preserved — the network sees no discontinuity
+- This is the true holy grail — complete, lossless, identity-preserving migration
+- Requires Phase 4 (full PDS) to be complete
+
+**Migration UI:**
+- "Migrate your account to Bytescape" wizard
+- Step 1: Choose platform (Mastodon/Bluesky)
+- Step 2: Authenticate with old account (OAuth)
+- Step 3: Review what will be migrated (posts, follows, followers, media)
+- Step 4: Confirm migration
+- Step 5: Old account handling (redirect for Mastodon, DID update for Bluesky)
+- Post-migration: user is now a full Bytescape citizen with all their history
 
 ## Constraints
 
