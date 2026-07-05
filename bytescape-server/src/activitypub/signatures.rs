@@ -1,9 +1,10 @@
 //! HTTP Signatures for ActivityPub federation (draft-cavage-http-signatures-12).
 //!
-//! Every outbound request is signed with the actor's Ed25519 key, and every
-//! inbound request's signature is verified against the sender's public key.
+//! Every outbound request is signed with the actor's key (RSA preferred for
+//! Mastodon compatibility, Ed25519 as fallback), and every inbound request's
+//! signature is verified against the sender's public key.
 //!
-//! Uses `ed25519-dalek` for all crypto operations (no Iroh dependency).
+//! Uses `rsa` crate for RSA operations and `ed25519-dalek` for Ed25519.
 
 use sha2::{Sha256, Digest};
 use base64::Engine;
@@ -46,7 +47,7 @@ pub fn sign_post_request(
 }
 
 /// Send a signed HTTP POST request to a remote inbox using the actor's key.
-/// Combines sign_post_request with reqwest to create and send the request.
+/// Uses RSA if available (Mastodon-compatible), falls back to Ed25519.
 pub async fn signed_post(
     http: &reqwest::Client,
     inbox_url: &str,
@@ -56,7 +57,11 @@ pub async fn signed_post(
     let domain = &actor.domain;
     let key_id = format!("https://{}/@{}#main-key", domain, actor.username);
 
-    let (signature, date) = sign_post_request(inbox_url, body.as_bytes(), &key_id, &actor.public_key)?;
+    let (signature, date) = if let Some(rsa_priv) = &actor.rsa_private_key {
+        rsa_sign_post_request(inbox_url, body.as_bytes(), &key_id, rsa_priv)?
+    } else {
+        sign_post_request(inbox_url, body.as_bytes(), &key_id, &actor.public_key)?
+    };
 
     let resp = http
         .post(inbox_url)
@@ -133,6 +138,135 @@ pub fn verify_ed25519_signature(
 
     let sig = ed25519::signature_from_bytes(&sig_bytes);
     ed25519::verify(&pk, signing_string.as_bytes(), &sig).is_ok()
+}
+
+/// Verify an incoming HTTP Signature using RSA-SHA256 (PKCS#1 v1.5).
+/// Used for verifying signatures from Mastodon and other AP implementations.
+pub fn verify_rsa_signature(
+    signature_b64: &str,
+    signing_string: &str,
+    public_key_pem: &str,
+) -> bool {
+    use rsa::pkcs1::DecodeRsaPublicKey;
+    use rsa::pkcs1v15::VerifyingKey;
+    use rsa::signature::Verifier;
+
+    let sig_bytes = match base64::engine::general_purpose::STANDARD.decode(signature_b64) {
+        Ok(b) => b,
+        Err(_) => return false,
+    };
+
+    let public_key = match rsa::RsaPublicKey::from_pkcs1_pem(public_key_pem) {
+        Ok(k) => k,
+        Err(_) => return false,
+    };
+
+    let signature = match rsa::pkcs1v15::Signature::try_from(sig_bytes.as_slice()) {
+        Ok(s) => s,
+        Err(_) => return false,
+    };
+
+    let verifier = VerifyingKey::<Sha256>::new(public_key);
+    verifier.verify(signing_string.as_bytes(), &signature).is_ok()
+}
+
+/// Sign an outgoing POST request body with an RSA key (PKCS#1 v1.5, RSA-SHA256).
+pub fn rsa_sign_post_request(
+    target_url: &str,
+    body: &[u8],
+    key_id: &str,
+    rsa_private_key_pem: &str,
+) -> Result<(String, String), String> {
+    use rsa::pkcs1::DecodeRsaPrivateKey;
+    use rsa::pkcs1v15::SigningKey;
+    use rsa::signature::{Signer, SignatureEncoding};
+
+    let parsed = url::Url::parse(target_url)
+        .map_err(|e| format!("Invalid URL: {}", e))?;
+    let host = parsed.host_str().unwrap_or("bytescape.social");
+    let path = parsed.path();
+
+    let body_digest = Sha256::digest(body);
+    let digest_b64 = base64::engine::general_purpose::STANDARD.encode(body_digest);
+    let digest_header = format!("SHA-256={}", digest_b64);
+
+    let date = chrono::Utc::now().format("%a, %d %b %Y %H:%M:%S GMT").to_string();
+
+    let signing_string = format!(
+        "(request-target): post {}\nhost: {}\ndate: {}\ndigest: {}",
+        path, host, date, digest_header
+    );
+
+    let private_key = rsa::RsaPrivateKey::from_pkcs1_pem(rsa_private_key_pem)
+        .map_err(|e| format!("Invalid RSA private key: {}", e))?;
+
+    let signing_key = SigningKey::<Sha256>::new(private_key);
+    let signature = signing_key.sign(signing_string.as_bytes());
+    let sig_b64 = base64::engine::general_purpose::STANDARD.encode(signature.to_bytes());
+
+    let signature_header = format!(
+        r#"keyId="{}",algorithm="rsa-sha256",headers="(request-target) host date",signature="{}""#,
+        key_id, sig_b64
+    );
+
+    Ok((signature_header, date))
+}
+
+/// Sign an outgoing GET request with an RSA key (PKCS#1 v1.5, RSA-SHA256).
+pub fn rsa_sign_get_request(
+    target_url: &str,
+    key_id: &str,
+    rsa_private_key_pem: &str,
+) -> Result<(String, String), String> {
+    use rsa::pkcs1::DecodeRsaPrivateKey;
+    use rsa::pkcs1v15::SigningKey;
+    use rsa::signature::{Signer, SignatureEncoding};
+
+    let parsed = url::Url::parse(target_url)
+        .map_err(|e| format!("Invalid URL: {}", e))?;
+    let host = parsed.host_str().unwrap_or("bytescape.social");
+    let path = parsed.path();
+
+    let date = chrono::Utc::now().format("%a, %d %b %Y %H:%M:%S GMT").to_string();
+
+    let signing_string = format!(
+        "(request-target): get {}\nhost: {}\ndate: {}",
+        path, host, date
+    );
+
+    let private_key = rsa::RsaPrivateKey::from_pkcs1_pem(rsa_private_key_pem)
+        .map_err(|e| format!("Invalid RSA private key: {}", e))?;
+
+    let signing_key = SigningKey::<Sha256>::new(private_key);
+    let signature = signing_key.sign(signing_string.as_bytes());
+    let sig_b64 = base64::engine::general_purpose::STANDARD.encode(signature.to_bytes());
+
+    let signature_header = format!(
+        r#"keyId="{}",algorithm="rsa-sha256",headers="(request-target) host date",signature="{}""#,
+        key_id, sig_b64
+    );
+
+    Ok((signature_header, date))
+}
+
+/// Generate a new RSA-2048 keypair for HTTP Signatures.
+/// Returns (private_key_pem, public_key_pem) in PKCS#1 format.
+pub fn generate_rsa_keypair() -> Result<(String, String), String> {
+    use rsa::pkcs1::{EncodeRsaPrivateKey, EncodeRsaPublicKey};
+    use rsa::RsaPrivateKey;
+    use rsa::rand_core::OsRng;
+
+    let private_key = RsaPrivateKey::new(&mut OsRng, 2048)
+        .map_err(|e| format!("RSA key generation failed: {}", e))?;
+    let public_key = private_key.to_public_key();
+
+    let private_pem = private_key.to_pkcs1_pem(rsa::pkcs1::LineEnding::LF)
+        .map_err(|e| format!("Failed to encode private key: {}", e))?;
+    let public_pem = public_key.to_pkcs1_pem(rsa::pkcs1::LineEnding::LF)
+        .map_err(|e| format!("Failed to encode public key: {}", e))?;
+
+    // to_pkcs1_pem returns Zeroizing<String>, convert to plain String
+    Ok((private_pem.to_string(), public_pem.to_string()))
 }
 
 /// Extract components from an HTTP Signature header.

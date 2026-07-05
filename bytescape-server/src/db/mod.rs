@@ -67,6 +67,7 @@ const MIGRATIONS_029: &str = include_str!("../../migrations/029_social_graph_mat
 const MIGRATIONS_030: &str = include_str!("../../migrations/030_archive_identities.sql");
 const MIGRATIONS_031: &str = include_str!("../../migrations/031_notifications.sql");
 const MIGRATIONS_036: &str = include_str!("../../migrations/036_cross_posts.sql");
+const MIGRATIONS_038: &str = include_str!("../../migrations/038_rsa_keys.sql");
 
 /// Connect to Postgres and run migrations.
 pub async fn connect(database_url: &str) -> DbPool {
@@ -243,6 +244,11 @@ pub async fn run_migrations(pool: &DbPool) {
         .execute(pool)
         .await
         .expect("Migration 036 failed");
+
+    sqlx::raw_sql(MIGRATIONS_038)
+        .execute(pool)
+        .await
+        .expect("Migration 038 failed");
 
     tracing::info!("Migrations applied successfully");
 }

@@ -16,7 +16,7 @@
 //! - Accept/Reject → Record follow response (stub: future)
 
 use axum::extract::{Path, State};
-use axum::http::{HeaderMap, StatusCode};
+use axum::http::{HeaderMap, StatusCode, Uri};
 use crate::error::*;
 use crate::AppState;
 use crate::db;
@@ -28,6 +28,7 @@ pub async fn receive(
     Path(username): Path<String>,
     State(state): State<AppState>,
     headers: HeaderMap,
+    uri: Uri,
     body: String,
 ) -> Result<StatusCode, AppError> {
     // 1. Verify the user exists
@@ -55,9 +56,12 @@ pub async fn receive(
     let remote_public_key = fetch_remote_public_key(actor_id).await
         .unwrap_or_else(|_| String::new());
 
+    // Use the actual request URI path for signature verification
+    let request_path = uri.path();
+
     if !remote_public_key.is_empty() {
         // Verify the signature
-        verify_inbox_signature(&headers, &body, &remote_public_key)?;
+        verify_inbox_signature(&headers, &body, &remote_public_key, request_path)?;
     } else {
         // Can't verify — accept anyway with a warning
         tracing::warn!("inbox: cannot fetch public key for {}, accepting activity without verification", actor_id);
@@ -85,10 +89,12 @@ pub async fn receive(
 }
 
 /// Verify the HTTP Signature on the incoming request.
+/// Supports both RSA-SHA256 (Mastodon) and Ed25519 signatures.
 fn verify_inbox_signature(
     headers: &HeaderMap,
     _body: &str,
     public_key_pem: &str,
+    request_path: &str,
 ) -> Result<(), AppError> {
     let sig_header = headers.get("signature")
         .and_then(|v| v.to_str().ok())
@@ -107,14 +113,23 @@ fn verify_inbox_signature(
 
     let signing_string = signatures::rebuild_signing_string(
         "post",
-        "/inbox",
+        request_path,
         host,
         date,
         None,
         &params.headers,
     );
 
-    if !signatures::verify_ed25519_signature(&params.signature, &signing_string, public_key_pem) {
+    // Detect algorithm from signature header — try RSA first, then Ed25519
+    let is_rsa = sig_header.contains("rsa-sha256");
+
+    let verified = if is_rsa {
+        signatures::verify_rsa_signature(&params.signature, &signing_string, public_key_pem)
+    } else {
+        signatures::verify_ed25519_signature(&params.signature, &signing_string, public_key_pem)
+    };
+
+    if !verified {
         return Err(AppError::Auth("HTTP signature verification failed".into()));
     }
 
@@ -457,6 +472,7 @@ async fn fetch_remote_inbox(actor_url: &str) -> Result<String, AppError> {
 pub async fn shared_receive(
     State(state): State<AppState>,
     headers: HeaderMap,
+    uri: Uri,
     body: String,
 ) -> Result<StatusCode, AppError> {
     // Parse the incoming activity
@@ -471,8 +487,11 @@ pub async fn shared_receive(
     let remote_public_key = fetch_remote_public_key(actor_id).await
         .unwrap_or_else(|_| String::new());
 
+    // Use the actual request URI path for signature verification
+    let request_path = uri.path();
+
     if !remote_public_key.is_empty() {
-        verify_inbox_signature(&headers, &body, &remote_public_key)?;
+        verify_inbox_signature(&headers, &body, &remote_public_key, request_path)?;
     } else {
         tracing::warn!("shared_inbox: cannot fetch public key for {}, accepting without verification", actor_id);
     }

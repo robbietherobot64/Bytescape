@@ -146,6 +146,10 @@ pub fn ed25519_public_key_to_pem(public_key_bytes: &[u8; 32]) -> String {
 }
 
 /// Axum handler: GET /@{username} → actor document JSON-LD.
+///
+/// If the actor has an RSA public key, it is published in the `publicKey`
+/// field for HTTP Signatures compatibility with Mastodon and other AP implementations.
+/// If no RSA key exists yet, one is generated on-the-fly and stored.
 pub async fn actor_json(
     axum::extract::Path(username): axum::extract::Path<String>,
     axum::extract::State(state): axum::extract::State<crate::AppState>,
@@ -157,6 +161,23 @@ pub async fn actor_json(
     let actor_row = crate::db::actors::ActorRow::find_by_user_id(&state.db, user.id)
         .await?
         .ok_or_else(|| crate::error::AppError::NotFound("AP actor".to_string()))?;
+
+    // Generate RSA keypair on-the-fly if not yet stored
+    let rsa_public_pem = if let Some(ref pem) = actor_row.rsa_public_key_pem {
+        Some(pem.clone())
+    } else {
+        let (private_pem, public_pem) = super::signatures::generate_rsa_keypair()
+            .map_err(|e| crate::error::AppError::Internal(e))?;
+        crate::db::actors::ActorRow::update_rsa_keys(
+            &state.db,
+            user.id,
+            &private_pem,
+            &public_pem,
+        ).await
+            .map_err(|e| crate::error::AppError::Internal(e.to_string()))?;
+        tracing::info!("Generated RSA keypair for @{}", username);
+        Some(public_pem)
+    };
 
     let mut actor = ApActor::from_hex(
         &username,
@@ -170,7 +191,19 @@ pub async fn actor_json(
         .unwrap_or_default();
     actor.also_known_as = aka;
 
-    Ok(axum::Json(actor.to_activitystreams()))
+    // If RSA key is available, replace the publicKey with the RSA key
+    // (Mastodon and most AP implementations expect RSA for HTTP Signatures)
+    let mut doc = actor.to_activitystreams();
+    if let Some(rsa_pem) = rsa_public_pem {
+        let key_id = format!("{}#main-key", actor.id);
+        doc["publicKey"] = serde_json::json!({
+            "id": key_id,
+            "owner": actor.id,
+            "publicKeyPem": rsa_pem,
+        });
+    }
+
+    Ok(axum::Json(doc))
 }
 
 #[cfg(test)]

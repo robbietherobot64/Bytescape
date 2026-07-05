@@ -17,6 +17,8 @@ pub struct ActorRow {
     pub followers_count: i32,
     pub following_count: i32,
     pub created_at: chrono::DateTime<chrono::Utc>,
+    pub rsa_private_key: Option<String>,
+    pub rsa_public_key_pem: Option<String>,
 }
 
 impl ActorRow {
@@ -103,6 +105,23 @@ impl ActorRow {
             .bind(user_id)
             .execute(pool)
             .await?;
+        Ok(())
+    }
+
+    pub async fn update_rsa_keys(
+        pool: &PgPool,
+        user_id: Uuid,
+        private_pem: &str,
+        public_pem: &str,
+    ) -> Result<(), sqlx::Error> {
+        sqlx::query(
+            "UPDATE ap_actors SET rsa_private_key = $1, rsa_public_key_pem = $2 WHERE user_id = $3",
+        )
+        .bind(private_pem)
+        .bind(public_pem)
+        .bind(user_id)
+        .execute(pool)
+        .await?;
         Ok(())
     }
 }

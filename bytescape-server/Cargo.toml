@@ -43,7 +43,7 @@ futures = "0.3"
 
 # AP / federation
 rsa = "0.9"
-sha2 = "0.10"
+sha2 = { version = "0.10", features = ["oid"] }
 http-signature-normalization = "0.5"
 
 # Utilities
