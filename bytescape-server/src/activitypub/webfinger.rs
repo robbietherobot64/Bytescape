@@ -22,7 +22,7 @@ pub struct WebFingerLink {
 }
 
 pub fn generate_webfinger(username: &str) -> WebFingerResponse {
-    let domain = crate::activitypub::actor::AP_DOMAIN;
+    let domain = crate::activitypub::actor::ap_domain();
     let actor_url = format!("https://{}/@{}", domain, username);
     WebFingerResponse {
         subject: format!("acct:{}@{}", username, domain),

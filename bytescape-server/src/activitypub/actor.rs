@@ -14,7 +14,11 @@ use serde::{Deserialize, Serialize};
 use super::types::{ApPublicKey, ApMediaLink, ap_context};
 use super::ed25519;
 
-pub const AP_DOMAIN: &str = "bytescape.social";
+/// Returns the ActivityPub domain, read from DOMAIN env var at runtime.
+/// Falls back to "bytescape.social" if not set.
+pub fn ap_domain() -> String {
+    std::env::var("DOMAIN").unwrap_or_else(|_| "bytescape.social".to_string())
+}
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ApActor {
@@ -51,7 +55,8 @@ impl ApActor {
         let pk = ed25519::secret_to_public(&sk);
         let pk_bytes = ed25519::public_to_bytes(&pk);
 
-        let actor_id = format!("https://{}/@{}", AP_DOMAIN, username);
+        let domain = ap_domain();
+        let actor_id = format!("https://{}/@{}", domain, username);
         let key_id = format!("{}#main-key", actor_id);
         let public_key_pem = ed25519_public_key_to_pem(&pk_bytes);
 

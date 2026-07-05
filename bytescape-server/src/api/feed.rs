@@ -1299,7 +1299,7 @@ async fn combined_feed(
         {
             for row in imported {
                 let author_info = AuthorInfo {
-                    handle: format!("@{}@bytescape.social", "user"),
+                    handle: format!("@{}@{}", "user", crate::activitypub::actor::ap_domain()),
                     display_name: Some("User".to_string()),
                     avatar: None,
                 };
@@ -2425,7 +2425,7 @@ async fn enrich_with_follow_status(
     // --- Bytescape local: check follows table ---
     for (idx, handle) in &bytescape_posts {
         let username = handle.trim_start_matches('@').split('@').next().unwrap_or(handle);
-        let actor_url = format!("https://{}/@{}", "bytescape.social", username);
+        let actor_url = format!("https://{}/@{}", crate::activitypub::actor::ap_domain(), username);
         if let Ok(Some(_)) = crate::db::follows::FollowRow::find_by_follower_and_actor(db, user_id, &actor_url).await {
             posts[*idx].is_following = Some(true);
             posts[*idx].follow_pending = Some(false);
