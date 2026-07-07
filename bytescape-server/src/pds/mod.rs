@@ -3,6 +3,7 @@
 //! Uses rsky-repo for MST + signed commits, SqlxPostgresStorage for persistence.
 
 pub mod account;
+pub mod ap_bridge;
 pub mod did_doc;
 pub mod firehose_emit;
 pub mod firehose_consumer;
@@ -151,6 +152,9 @@ async fn create_record(
     let _event = firehose_emit::emit_commit(&state.db, &did, &commit_data, ops)
         .await
         .map_err(|e| crate::error::AppError::Internal(format!("firehose emit failed: {e}")))?;
+
+    // Bridge to AP delivery (PDS write → AP Create to followers)
+    let _ = ap_bridge::bridge_create(&state.db, &did, &req.collection, &rkey, &req.record).await;
 
     let uri = format!("at://{}/{}/{}", did, req.collection, rkey);
     let cid = repo.cid.to_string();
@@ -414,6 +418,9 @@ async fn delete_record(
     let _event = firehose_emit::emit_commit(&state.db, &did, &commit_data, ops)
         .await
         .map_err(|e| crate::error::AppError::Internal(format!("firehose emit failed: {e}")))?;
+
+    // Bridge to AP delivery (PDS delete → AP Delete/Tombstone to followers)
+    let _ = ap_bridge::bridge_delete(&state.db, &did, &req.collection, &req.rkey).await;
 
     let cid = repo.cid.to_string();
     let rev = repo.commit.rev.clone();

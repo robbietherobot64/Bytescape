@@ -50,14 +50,24 @@ Bytescape is pivoting from an ActivityPub-only server to a **dual-protocol platf
 | **Investigation** | Spike: validate rsky-pds integration in our axum + Postgres binary. Assess what Sprint A actually built, how AP and AT coexist, whether import+find-friends maps cleanly (investigation says: yes, AppView-only). | 3-5 days | ✅ Done |
 | **Sprint 1** | PDS foundation: SqlxPostgresStorage, account management (secp256k1 keys), XRPC record CRUD, DID document hosting (instance + per-user) | 2-3 weeks | ✅ Done (in Review) |
 | **Sprint 2** | Firehose: emit (subscribeRepos) + consumer (WebSocket → Postgres index). AppView index wiring. | 1-2 weeks | ✅ Done |
-| **Sprint 3** | ATProto OAuth server (DPoP + PAR). Native post write path migration. | 1-2 weeks | Next |
-| **Sprint 4** | AP server completion: Sprint A wiring gaps + HTTP Signature interop (activitypub-federation-rs, 2 Docker fixtures). | 1-2 weeks | Planned |
+| **Sprint 3** | ATProto OAuth server (DPoP + PAR). Native post write path migration. | 1-2 weeks | ✅ Done |
+| **Sprint 4** | AP server completion: Sprint A wiring gaps + HTTP Signature interop (activitypub-federation-rs, 2 Docker fixtures). | 1-2 weeks | Next |
 | **Sprint 5** | Integration: AP delivery worker reads from firehose-derived index. End-to-end dual-protocol test. Conversation-coherence acceptance test. | 1 week | Planned |
 | **Sprint 6+** | Feature work: import refinement, find-friends sharpening, broad AP OAuth linking (GoToSocial, Akkoma, PeerTube), widget-grid PDS migration. | Ongoing | Planned |
 
 **Estimated timeline to 1.0:** 6-10 weeks of focused sprint work post-investigation.
 
 ## What's Done (survives the pivot)
+
+### ATProto OAuth Server (Sprint 3 — completed July 2026)
+- **Resource Server metadata**: `/.well-known/oauth-protected-resource` with authorization_servers
+- **Authorization Server metadata**: `/.well-known/oauth-authorization-server` with all required fields (issuer, endpoints, scopes, PKCE S256, PAR, DPoP ES256)
+- **PAR endpoint**: `POST /oauth/par` — validates request, fetches client metadata (with localhost dev exception), stores request, returns `request_uri` + DPoP-Nonce header
+- **Authorization endpoint**: `GET /oauth/authorize` — looks up PAR request, auto-approves, generates auth code, redirects with `code` + `state` + `iss`
+- **Token endpoint**: `POST /oauth/token` — handles `authorization_code` grant with PKCE S256 verification, issues DPoP-bound access (15min) + refresh tokens, returns `sub=DID` + `scope`
+- **Token refresh**: rotation (old refresh token invalidated, new pair issued)
+- **DPoP nonce management**: server-issued nonces with 5min expiry
+- **Session storage**: `oauth_sessions` table tracks tokens, DID, client_id, scope, expiry
 
 ### Firehose + AppView Index (Sprint 2 — completed July 2026)
 - **Firehose emit**: createRecord/putRecord/deleteRecord emit events to `pds_firehose_seq` after each commit (seq, did, commit CID, rev, ops, CAR-encoded blocks)

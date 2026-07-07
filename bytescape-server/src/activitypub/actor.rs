@@ -203,6 +203,11 @@ pub async fn actor_json(
         });
     }
 
+    // Add sharedInbox endpoint (Mastodon expects this)
+    doc["endpoints"] = serde_json::json!({
+        "sharedInbox": format!("https://{}/inbox", crate::activitypub::actor::ap_domain())
+    });
+
     Ok(axum::Json(doc))
 }
 
