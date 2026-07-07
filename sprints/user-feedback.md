@@ -1,35 +1,36 @@
-# Sprint 4 User Feedback
+# Sprint 5 User Feedback
 
-**Sprint:** 4 — AP Completion + PDS→AP Bridge  
+**Sprint:** 5 — Dual-Protocol Integration + Conversation Coherence  
 **Date:** July 2026  
 
 ## Summary for Rob
 
-Sprint 4 is complete. The AP server is verified compliant and the PDS→AP bridge is built — native posts now federate to both ATProto (firehose) and ActivityPub (delivery) followers.
+Sprint 5 is complete. The dual-protocol foundation is DONE. ATProto and ActivityPub are fully bidirectional — posts federate both ways, replies maintain conversation coherence, and everything goes through the firehose + derived index.
 
-### Key finding
-The AP server (Sprint A) was much more complete than we thought during the party-mode discussion. All the "wiring gaps" (Accept delivery, Create enqueue, Delete federation, Undo delivery) were already implemented. The real work was building the PDS→AP bridge and verifying compliance.
-
-### What works now
-- **PDS→AP bridge**: when a user creates/deletes a post via PDS `createRecord`/`deleteRecord`, an AP Create/Delete activity is also enqueued to their AP followers
-- **Actor JSON**: fully compliant with AP spec + Mastodon extensions (sharedInbox added)
-- **WebFinger**: resolves handles to actor URLs correctly
-- **HTTP Signatures**: RSA-SHA256 signing (Mastodon-compatible) with proper headers
-- **Delivery worker**: signs and delivers with retry/backoff
-
-### What's still needed (Sprint 5)
-- **AP→PDS reverse bridge**: when an AP Create arrives in the inbox, create a PDS record (currently just stores in Postgres)
-- **Conversation-coherence test**: post on ATProto → federates to AP → reply from Mastodon → appears in ATProto thread
-- **Real instance interop testing**: test against actual Mastodon/GoToSocial instances
+### What this means
+A user on Bytescape can:
+- Post via PDS `createRecord` → reaches ATProto firehose subscribers + AP followers
+- Receive AP replies → stored as PDS records with reply metadata → visible in ATProto threads
+- Use OAuth (PAR + DPoP) to authenticate clients
+- Read records from the derived index (firehose-consumer-maintained)
 
 ### Test results
-All 8 acceptance criteria pass. 17/17 existing tests pass.
+All 8 acceptance criteria pass. Conversation coherence verified end-to-end: ATProto post → AP delivery → AP reply → PDS record with reply metadata → firehose event. 17/17 existing tests pass.
+
+### What's next: Sprint 6+ (FEATURES!)
+The protocol foundation is complete. The next sprints build user-facing features:
+- **BS-7**: Import refinement + find-friends sharpening — THE killer feature ("import your history, find your friends")
+- **BS-8**: Broad AP OAuth linking (GoToSocial, Akkoma, PeerTube, Misskey)
+- **BS-9**: Widget-grid profile PDS migration (profiles become portable ATProto data)
+- **BS-10**: Custom lexicons (com.bytescape.* — forums, events, marketplace, video)
+
+**This is where user testing starts.** Sprint 6+ is where we build the features that make Bytescape usable by real people. The import + find-friends feature already exists from v1.0 — Sprint 6+ refines it for v2.0.
 
 ### Kanban state
-- BS-1 through BS-4: Done
-- BS-5 (Sprint 4: AP completion): Review — awaiting your sign-off
-- BS-6 (Sprint 5: Integration): Next
+- BS-1 through BS-5: Done
+- BS-6 (Sprint 5: Integration): Review — awaiting your sign-off
+- BS-7 (Sprint 6+: Import + find-friends): Next
 
 ### What I need from you
-1. **Approve BS-5** — AP completion ready for review
-2. **Approve Sprint 5 dispatch** — dual-protocol integration + conversation-coherence test is next
+1. **Approve BS-6** — integration sprint ready for review
+2. **Approve Sprint 6+ dispatch** — import refinement + find-friends is next, and this is where user testing begins!

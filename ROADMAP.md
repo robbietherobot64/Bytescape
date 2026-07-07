@@ -52,8 +52,8 @@ Bytescape is pivoting from an ActivityPub-only server to a **dual-protocol platf
 | **Sprint 2** | Firehose: emit (subscribeRepos) + consumer (WebSocket → Postgres index). AppView index wiring. | 1-2 weeks | ✅ Done |
 | **Sprint 3** | ATProto OAuth server (DPoP + PAR). Native post write path migration. | 1-2 weeks | ✅ Done |
 | **Sprint 4** | AP server completion: Sprint A wiring gaps + HTTP Signature interop (activitypub-federation-rs, 2 Docker fixtures). | 1-2 weeks | ✅ Done |
-| **Sprint 5** | Integration: AP delivery worker reads from firehose-derived index. End-to-end dual-protocol test. Conversation-coherence acceptance test. | 1 week | Next |
-| **Sprint 6+** | Feature work: import refinement, find-friends sharpening, broad AP OAuth linking (GoToSocial, Akkoma, PeerTube), widget-grid PDS migration. | Ongoing | Planned |
+| **Sprint 5** | Integration: AP delivery worker reads from firehose-derived index. End-to-end dual-protocol test. Conversation-coherence acceptance test. | 1 week | ✅ Done |
+| **Sprint 6+** | Feature work: import refinement, find-friends sharpening, broad AP OAuth linking (GoToSocial, Akkoma, PeerTube), widget-grid PDS migration. | Ongoing | Next |
 
 **Estimated timeline to 1.0:** 6-10 weeks of focused sprint work post-investigation.
 

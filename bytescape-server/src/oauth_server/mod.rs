@@ -166,7 +166,7 @@ async fn par_endpoint(
 
 #[derive(Debug, Deserialize)]
 struct AuthorizeParams {
-    client_id: String,
+    client_id: Option<String>,
     request_uri: String,
 }
 

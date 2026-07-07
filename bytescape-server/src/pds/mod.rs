@@ -19,6 +19,7 @@ use rsky_repo::{
     types::{RecordCreateOrUpdateOp, RecordWriteEnum, RecordWriteOp, WriteOpAction, Lex},
 };
 use rsky_repo::storage::Ipld;
+use sha2::Digest;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::collections::BTreeMap;
@@ -143,11 +144,19 @@ async fn create_record(
         .map_err(|e| crate::error::AppError::Internal(format!("apply_commit failed: {e}")))?;
 
     // Emit firehose event
-    let record_cid = commit_data.new_blocks.map.keys().last().cloned();
+    // Compute the record's CID by encoding it as DAG-CBOR
+    let record_bytes = serde_ipld_dagcbor::to_vec(&req.record).unwrap_or_default();
+    let mut sha = sha2::Sha256::new();
+    sha.update(&record_bytes);
+    let hash = sha.finalize();
+    let record_cid = lexicon_cid::Cid::new_v1(
+        0x71, // DAG-CBOR codec
+        lexicon_cid::multihash::MultihashGeneric::wrap(0x12, &hash).unwrap(),
+    );
     let ops = vec![(
         rsky_repo::types::CommitAction::Create,
         format!("{}/{}", req.collection, rkey),
-        record_cid.and_then(|s| lexicon_cid::Cid::from_str(&s).ok()),
+        Some(record_cid),
     )];
     let _event = firehose_emit::emit_commit(&state.db, &did, &commit_data, ops)
         .await
@@ -318,7 +327,7 @@ async fn put_record(
     };
 
     let record: BTreeMap<String, Lex> =
-        serde_json::from_value(req.record).unwrap_or_else(|_| {
+        serde_json::from_value(req.record.clone()).unwrap_or_else(|_| {
             let mut m = BTreeMap::new();
             m.insert(
                 "$type".to_string(),
@@ -344,11 +353,19 @@ async fn put_record(
         .await
         .map_err(|e| crate::error::AppError::Internal(format!("putRecord apply_commit failed: {e}")))?;
 
-    let record_cid = commit_data.new_blocks.map.keys().last().cloned();
+    // Compute the record's CID by encoding it as DAG-CBOR
+    let record_bytes = serde_ipld_dagcbor::to_vec(&req.record).unwrap_or_default();
+    let mut sha = sha2::Sha256::new();
+    sha.update(&record_bytes);
+    let hash = sha.finalize();
+    let record_cid = lexicon_cid::Cid::new_v1(
+        0x71,
+        lexicon_cid::multihash::MultihashGeneric::wrap(0x12, &hash).unwrap(),
+    );
     let ops = vec![(
         rsky_repo::types::CommitAction::Update,
         format!("{}/{}", req.collection, req.rkey),
-        record_cid.and_then(|s| lexicon_cid::Cid::from_str(&s).ok()),
+        Some(record_cid),
     )];
     let _event = firehose_emit::emit_commit(&state.db, &did, &commit_data, ops)
         .await

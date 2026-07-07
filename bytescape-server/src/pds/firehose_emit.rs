@@ -28,7 +28,7 @@ pub async fn emit_commit(
 ) -> Result<FirehoseEvent> {
     // Serialize the relevant blocks into a CAR-like byte array
     // For firehose, we send the blocks that are needed to verify the commit
-    let blocks_bytes = serialize_blocks_car(&commit.relevant_blocks);
+    let blocks_bytes = serialize_blocks_car(&commit.new_blocks);
 
     // Build ops JSON
     let ops_json: Vec<Value> = ops
