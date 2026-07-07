@@ -318,6 +318,17 @@ async fn handle_create(
 
     tracing::info!("inbox: stored {} post '{}' for @{}", object_type, object_id, user.username);
 
+    // AP→PDS bridge: create a PDS record for this inbound post
+    // so it appears in the ATProto firehose and derived index
+    if let Err(e) = crate::pds::ap_bridge::bridge_inbound_create(
+        &state.db,
+        &state.config.domain,
+        user,
+        obj,
+    ).await {
+        tracing::warn!("inbox: AP→PDS bridge failed for {}: {}", object_id, e);
+    }
+
     Ok(())
 }
 

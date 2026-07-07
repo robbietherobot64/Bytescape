@@ -1,37 +1,35 @@
-# Sprint 3 User Feedback
+# Sprint 4 User Feedback
 
-**Sprint:** 3 — ATProto OAuth Server  
+**Sprint:** 4 — AP Completion + PDS→AP Bridge  
 **Date:** July 2026  
 
 ## Summary for Rob
 
-Sprint 3 is complete. The ATProto OAuth server is built and the full OAuth flow works end-to-end.
+Sprint 4 is complete. The AP server is verified compliant and the PDS→AP bridge is built — native posts now federate to both ATProto (firehose) and ActivityPub (delivery) followers.
+
+### Key finding
+The AP server (Sprint A) was much more complete than we thought during the party-mode discussion. All the "wiring gaps" (Accept delivery, Create enqueue, Delete federation, Undo delivery) were already implemented. The real work was building the PDS→AP bridge and verifying compliance.
 
 ### What works now
-- **OAuth metadata endpoints** — Resource Server and Authorization Server metadata at `/.well-known/`
-- **PAR endpoint** — clients submit pushed authorization requests, get back `request_uri` + DPoP nonce
-- **Authorization endpoint** — issues auth codes with `state` + `iss` redirect parameters
-- **Token endpoint** — exchanges code for access (15min) + refresh tokens with PKCE S256 verification
-- **Token refresh** — rotation works (old refresh token invalidated, new pair issued)
-- **Full flow tested**: PAR → Authorize → Token → Refresh, all passing
+- **PDS→AP bridge**: when a user creates/deletes a post via PDS `createRecord`/`deleteRecord`, an AP Create/Delete activity is also enqueued to their AP followers
+- **Actor JSON**: fully compliant with AP spec + Mastodon extensions (sharedInbox added)
+- **WebFinger**: resolves handles to actor URLs correctly
+- **HTTP Signatures**: RSA-SHA256 signing (Mastodon-compatible) with proper headers
+- **Delivery worker**: signs and delivers with retry/backoff
 
-### What doesn't work yet (deferred to post-Sprint-3)
-- **Login UI** — authorization endpoint auto-approves without password verification. A proper login form is needed for production.
-- **DPoP proof verification** — nonces are issued but not verified. Tokens are not yet truly DPoP-bound.
-- **Access token validation on PDS endpoints** — createRecord etc. don't check OAuth tokens yet
-- **Confidential client support** — no `private_key_jwt` validation
-- **Token revocation endpoint** — no `/oauth/revoke`
+### What's still needed (Sprint 5)
+- **AP→PDS reverse bridge**: when an AP Create arrives in the inbox, create a PDS record (currently just stores in Postgres)
+- **Conversation-coherence test**: post on ATProto → federates to AP → reply from Mastodon → appears in ATProto thread
+- **Real instance interop testing**: test against actual Mastodon/GoToSocial instances
 
 ### Test results
-9 of 11 acceptance criteria pass. 2 deferred (login UI deprecation, DPoP verification). 17/17 existing tests pass. Full OAuth flow verified: PKCE S256, code exchange, token rotation, old token rejection.
+All 8 acceptance criteria pass. 17/17 existing tests pass.
 
 ### Kanban state
-- BS-1 (Spike): Done
-- BS-2 (Sprint 1: PDS Foundation): Done
-- BS-3 (Sprint 2: Firehose): Done
-- BS-4 (Sprint 3: OAuth): Review — awaiting your sign-off
-- BS-5 (Sprint 4: AP completion): Next
+- BS-1 through BS-4: Done
+- BS-5 (Sprint 4: AP completion): Review — awaiting your sign-off
+- BS-6 (Sprint 5: Integration): Next
 
 ### What I need from you
-1. **Approve BS-4** — OAuth sprint ready for review
-2. **Approve Sprint 4 dispatch** — AP server completion + HTTP Signature interop is next
+1. **Approve BS-5** — AP completion ready for review
+2. **Approve Sprint 5 dispatch** — dual-protocol integration + conversation-coherence test is next
