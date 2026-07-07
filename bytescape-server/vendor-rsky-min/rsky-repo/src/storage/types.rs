@@ -9,27 +9,27 @@ use std::pin::Pin;
 
 pub trait RepoStorage: ReadableBlockstore + Send + Sync + Debug {
     // Writeable
-    fn get_root<'a>(&'a self) -> Pin<Box<dyn Future<Output = Option<Cid>> + Send + Sync + 'a>>;
+    fn get_root<'a>(&'a self) -> Pin<Box<dyn Future<Output = Option<Cid>> + Send + 'a>>;
     fn put_block<'a>(
         &'a self,
         cid: Cid,
         bytes: Vec<u8>,
         rev: String,
-    ) -> Pin<Box<dyn Future<Output = Result<()>> + Send + Sync + 'a>>;
+    ) -> Pin<Box<dyn Future<Output = Result<()>> + Send + 'a>>;
     fn put_many<'a>(
         &'a self,
         to_put: BlockMap,
         rev: String,
-    ) -> Pin<Box<dyn Future<Output = Result<()>> + Send + Sync + 'a>>;
+    ) -> Pin<Box<dyn Future<Output = Result<()>> + Send + 'a>>;
     fn update_root<'a>(
         &'a self,
         cid: Cid,
         rev: String,
         is_create: Option<bool>,
-    ) -> Pin<Box<dyn Future<Output = Result<()>> + Send + Sync + 'a>>;
+    ) -> Pin<Box<dyn Future<Output = Result<()>> + Send + 'a>>;
     fn apply_commit<'a>(
         &'a self,
         commit: CommitData,
         is_create: Option<bool>,
-    ) -> Pin<Box<dyn Future<Output = Result<()>> + Send + Sync + 'a>>;
+    ) -> Pin<Box<dyn Future<Output = Result<()>> + Send + 'a>>;
 }

@@ -23,10 +23,10 @@ use tokio::sync::RwLock;
 // todo: determine which of these fields are necessary to keep around
 #[allow(dead_code)]
 pub struct CommitRecord {
-    collection: String,
-    rkey: String,
-    cid: Cid,
-    record: RepoRecord,
+    pub collection: String,
+    pub rkey: String,
+    pub cid: Cid,
+    pub record: RepoRecord,
 }
 
 pub struct Repo {

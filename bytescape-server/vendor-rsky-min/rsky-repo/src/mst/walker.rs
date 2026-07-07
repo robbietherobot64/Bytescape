@@ -58,7 +58,7 @@ impl MstWalker {
     }
 
     /// move to the next node in the subtree, skipping over the subtree
-    #[async_recursion(Sync)]
+    #[async_recursion]
     pub async fn step_over(&mut self) -> Result<()> {
         match self.status {
             WalkerStatus::WalkerStatusDone(_) => return Ok(()),

@@ -26,7 +26,7 @@ impl ReadableBlockstore for SyncStorage {
     fn get_bytes<'a>(
         &'a self,
         cid: &'a Cid,
-    ) -> Pin<Box<dyn Future<Output = Result<Option<Vec<u8>>>> + Send + Sync + 'a>> {
+    ) -> Pin<Box<dyn Future<Output = Result<Option<Vec<u8>>>> + Send + 'a>> {
         Box::pin(async move {
             let staged_guard = self.staged.read().await;
             match staged_guard.get_bytes(cid).await {
@@ -42,7 +42,7 @@ impl ReadableBlockstore for SyncStorage {
     fn has<'a>(
         &'a self,
         cid: Cid,
-    ) -> Pin<Box<dyn Future<Output = Result<bool>> + Send + Sync + 'a>> {
+    ) -> Pin<Box<dyn Future<Output = Result<bool>> + Send + 'a>> {
         Box::pin(async move {
             let staged_guard = self.staged.read().await;
             let saved_guard = self.saved.read().await;
@@ -53,7 +53,7 @@ impl ReadableBlockstore for SyncStorage {
     fn get_blocks<'a>(
         &'a self,
         cids: Vec<Cid>,
-    ) -> Pin<Box<dyn Future<Output = Result<BlocksAndMissing>> + Send + Sync + 'a>> {
+    ) -> Pin<Box<dyn Future<Output = Result<BlocksAndMissing>> + Send + 'a>> {
         Box::pin(async move {
             let staged_guard = self.staged.read().await;
             let saved_guard = self.saved.read().await;
@@ -72,7 +72,7 @@ impl ReadableBlockstore for SyncStorage {
 // Ideally this would only implement ReadableBlockstore but at the time
 // trait upcasting was not yet available
 impl RepoStorage for SyncStorage {
-    fn get_root<'a>(&'a self) -> Pin<Box<dyn Future<Output = Option<Cid>> + Send + Sync + 'a>> {
+    fn get_root<'a>(&'a self) -> Pin<Box<dyn Future<Output = Option<Cid>> + Send + 'a>> {
         unimplemented!()
     }
 
@@ -81,7 +81,7 @@ impl RepoStorage for SyncStorage {
         _cid: Cid,
         _bytes: Vec<u8>,
         _rev: String,
-    ) -> Pin<Box<dyn Future<Output = Result<()>> + Send + Sync + 'a>> {
+    ) -> Pin<Box<dyn Future<Output = Result<()>> + Send + 'a>> {
         unimplemented!()
     }
 
@@ -89,7 +89,7 @@ impl RepoStorage for SyncStorage {
         &'a self,
         _to_put: BlockMap,
         _rev: String,
-    ) -> Pin<Box<dyn Future<Output = Result<()>> + Send + Sync + 'a>> {
+    ) -> Pin<Box<dyn Future<Output = Result<()>> + Send + 'a>> {
         unimplemented!()
     }
 
@@ -98,7 +98,7 @@ impl RepoStorage for SyncStorage {
         _cid: Cid,
         _rev: String,
         _is_create: Option<bool>,
-    ) -> Pin<Box<dyn Future<Output = Result<()>> + Send + Sync + 'a>> {
+    ) -> Pin<Box<dyn Future<Output = Result<()>> + Send + 'a>> {
         unimplemented!()
     }
 
@@ -106,7 +106,7 @@ impl RepoStorage for SyncStorage {
         &'a self,
         _commit: CommitData,
         _is_create: Option<bool>,
-    ) -> Pin<Box<dyn Future<Output = Result<()>> + Send + Sync + 'a>> {
+    ) -> Pin<Box<dyn Future<Output = Result<()>> + Send + 'a>> {
         unimplemented!()
     }
 }

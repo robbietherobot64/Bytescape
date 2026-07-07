@@ -63,7 +63,7 @@ impl NodeIter {
         }
     }
 
-    #[async_recursion(Sync)]
+    #[async_recursion]
     async fn next(&mut self) -> Option<NodeEntry> {
         match self.entries.first() {
             None => {
@@ -142,7 +142,7 @@ impl NodeIterReachable {
         }
     }
 
-    #[async_recursion(Sync)]
+    #[async_recursion]
     async fn next(&mut self) -> Option<Result<NodeEntry>> {
         match self.entries.first() {
             None => {
@@ -621,7 +621,7 @@ impl MST {
 
     // We don't hash the node on every mutation for performance reasons
     // Instead we keep track of whether the pointer is outdated and only (recursively) calculate when needed
-    #[async_recursion(Sync)]
+    #[async_recursion]
     pub async fn get_pointer(&self) -> Result<Cid> {
         let mut outdated = self.outdated_pointer.write().await;
         if !*outdated {
@@ -672,7 +672,7 @@ impl MST {
         Ok(self.layer.unwrap_or(0))
     }
 
-    #[async_recursion(Sync)]
+    #[async_recursion]
     pub async fn attempt_get_layer(&mut self) -> Result<Option<u32>> {
         if self.layer.is_some() {
             return Ok(self.layer);
@@ -699,7 +699,7 @@ impl MST {
     // -------------------
 
     /// Return the necessary blocks to persist the MST to repo storage
-    #[async_recursion(Sync)]
+    #[async_recursion]
     pub async fn get_unstored_blocks(&self) -> Result<UnstoredBlocks> {
         let mut blocks = BlockMap::new();
         let pointer = self.get_pointer().await?;
@@ -731,7 +731,7 @@ impl MST {
     /// Adds a new leaf for the given key/value pair
     /// Throws if a leaf with that key already exists
     #[allow(clippy::comparison_chain)]
-    #[async_recursion(Sync)]
+    #[async_recursion]
     pub async fn add(&mut self, key: &str, value: Cid, known_zeros: Option<u32>) -> Result<Self> {
         util::ensure_valid_mst_key(key)?;
         let key_zeros: u32;
@@ -831,7 +831,7 @@ impl MST {
     }
 
     /// Gets the value at the given key
-    #[async_recursion(Sync)]
+    #[async_recursion]
     pub async fn get(&mut self, key: &String) -> Result<Option<Cid>> {
         let index = self.find_gt_or_equal_leaf_index(key).await?;
         let found = self.at_index(index).await?;
@@ -849,7 +849,7 @@ impl MST {
 
     /// Edits the value at the given key
     /// Throws if the given key does not exist
-    #[async_recursion(Sync)]
+    #[async_recursion]
     pub async fn update(&mut self, key: &str, value: Cid) -> Result<Self> {
         util::ensure_valid_mst_key(key)?;
         let index = self.find_gt_or_equal_leaf_index(key).await?;
@@ -883,7 +883,7 @@ impl MST {
         altered.trim_top().await
     }
 
-    #[async_recursion(Sync)]
+    #[async_recursion]
     pub async fn delete_recurse(&mut self, key: &String) -> Result<Self> {
         let index = self.find_gt_or_equal_leaf_index(key).await?;
         let found = self.at_index(index).await?;
@@ -1071,7 +1071,7 @@ impl MST {
     }
 
     /// if the topmost node in the tree only points to another tree, trim the top and return the subtree
-    #[async_recursion(Sync)]
+    #[async_recursion]
     pub async fn trim_top(self) -> Result<Self> {
         let entries = self.get_entries().await?;
         return if entries.len() == 1 {
@@ -1088,7 +1088,7 @@ impl MST {
     // -------------------
 
     /// Recursively splits a subtree around a given key
-    #[async_recursion(Sync)]
+    #[async_recursion]
     pub async fn split_around(&mut self, key: &str) -> Result<(Option<Self>, Option<Self>)> {
         let index = self.find_gt_or_equal_leaf_index(key).await?;
         // split tree around key
@@ -1136,7 +1136,7 @@ impl MST {
 
     /// The simple merge case where every key in the right tree is greater than every key in the left tree
     /// (used primarily for deletes)
-    #[async_recursion(Sync)]
+    #[async_recursion]
     pub async fn append_merge(&mut self, mut to_merge: Self) -> Result<Self> {
         if self.get_layer().await? != to_merge.get_layer().await? {
             return Err(anyhow!(
@@ -1210,7 +1210,7 @@ impl MST {
     /// Walk tree starting at key
     /// @Rudy Note: This may be suboptimal since we always traverse the tree even though external
     /// controls might stop earlier.
-    #[async_recursion(Sync)]
+    #[async_recursion]
     pub async fn walk_leaves_from(&mut self, key: &String) -> impl Iterator<Item = Leaf> {
         let mut iter: Vec<Leaf> = Vec::new();
         let index = self.find_gt_or_equal_leaf_index(key).await.unwrap() as usize;
@@ -1282,7 +1282,7 @@ impl MST {
     }
 
     /// Walk full tree & emit nodes, consumer can bail at any point by returning None
-    #[async_recursion(Sync)]
+    #[async_recursion]
     pub async fn paths(self) -> Result<Vec<Vec<NodeEntry>>> {
         let mut paths: Vec<Vec<NodeEntry>> = Vec::new();
         let mut stream = Box::pin(self.walk());
@@ -1320,7 +1320,7 @@ impl MST {
     }
 
     /// Walks tree & returns all cids
-    #[async_recursion(Sync)]
+    #[async_recursion]
     pub async fn all_cids(self) -> Result<CidSet> {
         let mut cids = CidSet::new(None);
         let mut stream = Box::pin(self.clone().walk());
@@ -1429,7 +1429,7 @@ impl MST {
         Ok(car)
     }
 
-    #[async_recursion(Sync)]
+    #[async_recursion]
     pub async fn cids_for_path(&mut self, key: String) -> Result<Vec<Cid>> {
         let mut cids: Vec<Cid> = vec![self.get_pointer().await?];
         let index = self.find_gt_or_equal_leaf_index(&key).await?;
@@ -1448,7 +1448,7 @@ impl MST {
         Ok(cids)
     }
 
-    #[async_recursion(Sync)]
+    #[async_recursion]
     pub async fn add_blocks_for_path(&mut self, key: String, blocks: &mut BlockMap) -> Result<()> {
         let serialized = self.serialize().await?;
         blocks.set(serialized.cid, serialized.bytes);

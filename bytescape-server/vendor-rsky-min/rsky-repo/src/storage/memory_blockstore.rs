@@ -42,7 +42,7 @@ impl ReadableBlockstore for MemoryBlockstore {
     fn get_bytes<'a>(
         &'a self,
         cid: &'a Cid,
-    ) -> Pin<Box<dyn Future<Output = Result<Option<Vec<u8>>>> + Send + Sync + 'a>> {
+    ) -> Pin<Box<dyn Future<Output = Result<Option<Vec<u8>>>> + Send + 'a>> {
         Box::pin(async move {
             let block_guard = self.blocks.read().await;
             match block_guard.get(*cid) {
@@ -55,7 +55,7 @@ impl ReadableBlockstore for MemoryBlockstore {
     fn has<'a>(
         &'a self,
         cid: Cid,
-    ) -> Pin<Box<dyn Future<Output = Result<bool>> + Send + Sync + 'a>> {
+    ) -> Pin<Box<dyn Future<Output = Result<bool>> + Send + 'a>> {
         Box::pin(async move {
             let block_guard = self.blocks.read().await;
             Ok(block_guard.has(cid))
@@ -65,7 +65,7 @@ impl ReadableBlockstore for MemoryBlockstore {
     fn get_blocks<'a>(
         &'a self,
         cids: Vec<Cid>,
-    ) -> Pin<Box<dyn Future<Output = Result<BlocksAndMissing>> + Send + Sync + 'a>> {
+    ) -> Pin<Box<dyn Future<Output = Result<BlocksAndMissing>> + Send + 'a>> {
         Box::pin(async move {
             let mut block_guard = self.blocks.write().await;
             block_guard.get_many(cids)
@@ -74,7 +74,7 @@ impl ReadableBlockstore for MemoryBlockstore {
 }
 
 impl RepoStorage for MemoryBlockstore {
-    fn get_root<'a>(&'a self) -> Pin<Box<dyn Future<Output = Option<Cid>> + Send + Sync + 'a>> {
+    fn get_root<'a>(&'a self) -> Pin<Box<dyn Future<Output = Option<Cid>> + Send + 'a>> {
         Box::pin(async move {
             let root_guard = self.root.read().await;
             *root_guard
@@ -86,7 +86,7 @@ impl RepoStorage for MemoryBlockstore {
         cid: Cid,
         bytes: Vec<u8>,
         _rev: String,
-    ) -> Pin<Box<dyn Future<Output = Result<()>> + Send + Sync + 'a>> {
+    ) -> Pin<Box<dyn Future<Output = Result<()>> + Send + 'a>> {
         Box::pin(async move {
             let mut block_guard = self.blocks.write().await;
             block_guard.set(cid, bytes);
@@ -98,7 +98,7 @@ impl RepoStorage for MemoryBlockstore {
         &'a self,
         to_put: BlockMap,
         _rev: String,
-    ) -> Pin<Box<dyn Future<Output = Result<()>> + Send + Sync + 'a>> {
+    ) -> Pin<Box<dyn Future<Output = Result<()>> + Send + 'a>> {
         Box::pin(async move {
             let mut block_guard = self.blocks.write().await;
             block_guard.add_map(to_put)
@@ -110,7 +110,7 @@ impl RepoStorage for MemoryBlockstore {
         cid: Cid,
         rev: String,
         _is_create: Option<bool>,
-    ) -> Pin<Box<dyn Future<Output = Result<()>> + Send + Sync + 'a>> {
+    ) -> Pin<Box<dyn Future<Output = Result<()>> + Send + 'a>> {
         Box::pin(async move {
             let mut root_guard = self.root.write().await;
             *root_guard = Some(cid);
@@ -124,7 +124,7 @@ impl RepoStorage for MemoryBlockstore {
         &'a self,
         commit: CommitData,
         _is_create: Option<bool>,
-    ) -> Pin<Box<dyn Future<Output = Result<()>> + Send + Sync + 'a>> {
+    ) -> Pin<Box<dyn Future<Output = Result<()>> + Send + 'a>> {
         Box::pin(async move {
             let mut root_guard = self.root.write().await;
             *root_guard = Some(commit.cid);
