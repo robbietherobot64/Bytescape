@@ -46,6 +46,23 @@ rsa = "0.9"
 sha2 = { version = "0.10", features = ["oid"] }
 http-signature-normalization = "0.5"
 
+# AT Protocol / PDS (spike — rsky library crates for MST, repo, DID, crypto)
+# rsky crates are not all published to crates.io; use path deps to vendored copy
+rsky-repo = { path = "vendor-rsky-min/rsky-repo" }
+rsky-crypto = { path = "vendor-rsky-min/rsky-crypto" }
+rsky-identity = { path = "vendor-rsky-min/rsky-identity" }
+rsky-syntax = { path = "vendor-rsky-min/rsky-syntax" }
+rsky-common = { path = "vendor-rsky-min/rsky-common" }
+secp256k1 = { version = "0.28", features = ["global-context", "serde", "rand", "hashes", "rand-std"] }
+lexicon_cid = { package = "cid", version = "0.11", features = ["serde-codec"] }
+serde_ipld_dagcbor = { version = "0.6", features = ["codec"] }
+ipld-core = "0.4"
+serde_cbor = "0.11"
+indexmap = { version = "1.9", features = ["serde-1"] }
+multihash = "0.19"
+async-trait = "0.1"
+iroh-car = "0.5"
+
 # Utilities
 chrono = { version = "0.4", features = ["serde"] }
 atom_syndication = "0.12"
@@ -83,3 +100,8 @@ image = { version = "0.25", default-features = false, features = ["jpeg", "png",
 
 [dev-dependencies]
 tower-http = { version = "0.6", features = ["validate-request"] }
+
+# Patch: core2 0.4.0 is yanked on crates.io; multihash 0.19 depends on it.
+# Shim re-exports std::io traits (core2 is only needed for no_std; we're on std).
+[patch.crates-io]
+core2 = { path = "vendor-rsky-min/core2-shim" }

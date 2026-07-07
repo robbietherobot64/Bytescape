@@ -1,338 +1,321 @@
-# Bytescape Architecture
+# Bytescape Architecture (v2.0 — Dual-Protocol Native)
+
+> **Architectural decision:** July 2026. Replaces v1 (archived at `docs/archives/architecture-v1.md`).
+> Decided via multi-agent party-mode discussion (Winston/John/Mary/Amelia, 4 rounds), Rob's review, and codebase investigation.
 
 ## Overview
 
-Bytescape is a federated social network where imported digital history becomes part of your living presence on the web. A Rust/axum server powers a React SPA frontend with ActivityPub federation, Bluesky/Mastodon/Lemmy integration, and a Matrix-compatible chat system.
+Bytescape is a **dual-protocol federated social platform**: an AT Protocol Personal Data Server (PDS) and an ActivityPub server running in one Rust/axum binary, sharing one Postgres database and one media store. Users get one identity (a DID), one set of canonical content (a PDS repo), and two federation faces — visible to the Bluesky network via firehose and to the entire ActivityPub fediverse via a standard AP actor.
+
+The primary user is the **walled-garden refugee** — someone leaving Facebook/Instagram who expects feature-rich social (customizable profiles, groups, forums, events, marketplace) on the open web. The killer feature is **import your history, find your friends**: archive import + social graph matching + RSS subscriptions for people not yet on the open web. This feature is AppView-layer and survives the pivot intact.
+
+**Core principle:** The PDS repo is the source of truth for natively-authored content. The AP actor is a projection of that same content translated to AS2 JSON-LD. Imported content (Facebook/Instagram archives) and AppView-internal data (social graph matches, contacts, RSS) live in Postgres as derived index data — they are not PDS records and never should be.
 
 ## System Map
 
 ```
-┌─────────────────────────────────────────────────────────────────────┐
-│                      bytescape-frontend (React/Vite)                │
-│  Port 1420                                                         │
-│  ┌─────────┐ ┌──────────┐ ┌──────────┐ ┌──────────┐ ┌─────────┐   │
-│  │ Login   │ │ Feed     │ │ Profile  │ │ Events   │ │ Chat    │   │
-│  │ Flow    │ │ (3-col)  │ │ (Widget  │ │ (3-col)  │ │ (Matrix │   │
-│  │         │ │          │ │  Grid)   │ │          │ │  SDK)   │   │
-│  └─────────┘ └──────────┘ └──────────┘ └──────────┘ └─────────┘   │
-│         │              │              │              │              │
-│         └──────────────┴──────────────┴──────────────┘              │
-│                            │ HTTP (port 8080)                       │
-└────────────────────────────┼────────────────────────────────────────┘
+┌─────────────────────────────────────────────────────────────────────────┐
+│                   bytescape-frontend (React/Vite/TypeScript)             │
+│  Port 1420                                                              │
+│  ┌─────────┐ ┌──────────┐ ┌──────────┐ ┌──────────┐ ┌──────────┐       │
+│  │ OAuth   │ │ Feed     │ │ Profile  │ │ Forums   │ │ Import   │       │
+│  │ Login   │ │ (Aggreg.) │ │ (Widget  │ │ Events   │ │ FB/IG    │       │
+│  │ (AT     │ │          │ │  Grid)   │ │ Market   │ │ Archives │       │
+│  │ Proto + │ │          │ │          │ │          │ │ + Find   │       │
+│  │ AP)     │ │          │ │          │ │          │ │ Friends  │       │
+│  └─────────┘ └──────────┘ └──────────┘ └──────────┘ └──────────┘       │
+│         │              │              │              │            │      │
+│         └──────────────┴──────────────┴──────────────┴────────────┘      │
+│                            │                                            │
+│         XRPC (read/write PDS) + HTTP /api/* (read AppView)                │
+└────────────────────────────┼────────────────────────────────────────────┘
                              │
-┌────────────────────────────┼──────────────────────────────────────┐
-│                 bytescape-server (Rust/Axum)                     │
-│  Port 8080                                                      │
-│  ┌──────────┐ ┌──────────┐ ┌──────────┐ ┌──────────┐           │
-│  │ Auth     │ │ Profile  │ │ Feed     │ │ Accounts │           │
-│  │ JWT +    │ │ CRUD +   │ │ Aggreg.  │ │ BS/MA/   │           │
-│  │ Argon2   │ │ Follow   │ │ + Cross  │ │ Lemmy    │           │
-│  └──────────┘ └──────────┘ └──────────┘ └──────────┘           │
-│  ┌──────────┐ ┌──────────┐ ┌──────────┐ ┌──────────┐           │
-│  │ Events   │ │ RSS      │ │ Import   │ │ Chat     │           │
-│  │ + RSVP   │ │ Sync     │ │ Google   │ │ BS DMs   │           │
-│  └──────────┘ └──────────┘ └──────────┘ └──────────┘           │
-│  ┌──────────┐ ┌──────────────────────────────────────┐          │
-│  │ Matrix   │ │ ActivityPub Federation                │          │
-│  │ Mini-CS  │ │ Inbox/Outbox/Signatures/WebFinger     │          │
-│  └──────────┘ └──────────────────────────────────────┘          │
-│                            │                                     │
-│                            ▼                                     │
-│                    ┌──────────────┐                              │
-│                    │  PostgreSQL  │                              │
-│                    │  20+ tables  │                              │
-│                    └──────────────┘                              │
-└─────────────────────────────────────────────────────────────────┘
-                             │
-              ┌──────────────┼──────────────────┐
-              ▼              ▼                  ▼
-        Bluesky AT      Mastodon/          ActivityPub
-        Protocol        Lemmy REST         Federation
-        (XRPC/OAuth)    (OAuth/API)        (HTTP Sig)
+┌────────────────────────────┼────────────────────────────────────────────┐
+│                   bytescape-server (Rust/Axum)                           │
+│  Port 8080 — one binary, three route groups                              │
+│                                                                          │
+│  ┌─────────────────────────────────────────────────────────────────────┐ │
+│  │ PDS (source of truth) — adapted from rsky-pds (Apache-2.0)           │ │
+│  │  • Signed repo (MST + commit chaining)                              │ │
+│  │  • DID document hosting (did:web + did:plc)                        │ │
+│  │  • ATProto OAuth server (DPoP + PAR)                               │ │
+│  │  • Blob storage (CID-addressed, S3-backed)                         │ │
+│  │  • Firehose emit (com.atproto.sync.subscribeRepos)                 │ │
+│  │  • XRPC surface: com.atproto.repo.*, com.atproto.server.*          │ │
+│  └──────────────────────────┬──────────────────────────────────────────┘ │
+│                             │ canonical records                           │
+│                             ▼                                            │
+│  ┌─────────────────────────────────────────────────────────────────────┐ │
+│  │ Postgres (AppView derived index — rebuildable from firehose)        │ │
+│  │  • Firehose consumer writes here (native posts, follows, etc.)     │ │
+│  │  • Imported posts (FB/IG archives) — AppView-only, NOT PDS records  │ │
+│  │  • Social graph matches, imported contacts — AppView-internal       │ │
+│  │  • RSS subscriptions, cached posts, reactions, forums, events      │ │
+│  └──────────────────────────┬──────────────────────────────────────────┘ │
+│                             │ reads                                       │
+│              ┌──────────────┴──────────────┐                                │
+│              ▼                             ▼                                │
+│  ┌────────────────────┐     ┌──────────────────────────────┐             │
+│  │ AP server (adapter)│     │ AppView query APIs           │             │
+│  │ — Sprint A, 80%    │     │  • Feed aggregation           │             │
+│  │   built             │     │  • Profile (widget grid)      │             │
+│  │                     │     │  • Import + find-friends      │             │
+│  │  • WebFinger        │     │  • Search, discover           │             │
+│  │  • Inbox (HTTP Sig) │     │  • XRPC wrappers for ATProto  │             │
+│  │  • Outbox           │     │    AppView queries            │             │
+│  │  • Delivery worker  │     │  • HTTP /api/* for frontend   │             │
+│  │  • Actor document   │     │                              │             │
+│  │  • NodeInfo         │     │                              │             │
+│  └─────────┬──────────┘     └──────────────┬───────────────┘             │
+│            │                               │                             │
+└────────────┼───────────────────────────────┼─────────────────────────────┘
+             │                               │
+   ┌─────────▼──────────┐          ┌──────────▼──────────────┐
+   │  ActivityPub       │          │  Bluesky / ATProto      │
+   │  fediverse         │          │  network                │
+   │  (Mastodon,        │          │  (relays consume our    │
+   │   GoToSocial,      │          │   firehose, other       │
+   │   Akkoma, Pleroma, │          │   AppViews see our      │
+   │   PeerTube, Lemmy, │          │   users, 44M reachable) │
+   │   Misskey…)        │          │                         │
+   └────────────────────┘          └─────────────────────────┘
+```
+
+## Key Architectural Decisions
+
+### 1. Dual-protocol, not AP-replaced-by-AT
+
+Bytescape serves **both** AT Protocol (as a PDS) and ActivityPub (as a standard AP server) from one binary. This is not "AT Protocol with AP as a fallback" — it's a genuine dual-protocol implementation where a user's content is simultaneously visible to both networks.
+
+**Rationale (from party-mode discussion, July 2026):**
+- Sprint A already built a working AP server (~2,400 lines: inbox, outbox, HTTP Signatures, delivery, WebFinger, NodeInfo). Throwing it away wastes completed work.
+- AT Protocol provides identity portability, data sovereignty, and access to the Bluesky network (44M users via firehose). This is the "firmest foundation" Rob named.
+- The two protocols serve different network populations: AT reaches the Bluesky ecosystem; AP reaches the broader fediverse (Mastodon, GoToSocial, Akkoma, Lemmy, PeerTube, Misskey). Together they solve the cold-start problem — a new user can reach both networks on day one.
+- Getting AT/AP to coexist is an **integration problem** ("work it out from the start and make sure it works together"), not a bolt-on-later problem. Deferring AP creates a retrofit burden.
+
+**What this means concretely:** The PDS repo holds canonical records. The AP actor at `@username@bytescape.social` reads from the same Postgres-derived index and serves AS2 JSON-LD. When a user posts natively, the write goes to the PDS repo; the firehose consumer updates the Postgres index; the AP delivery worker reads the new post and sends `Create` activities to AP followers. One post, two federation paths, one source of truth.
+
+### 2. PDS repo is source of truth; Postgres is derived cache
+
+All natively-authored content (posts, follows, likes, profile data) lives in the user's PDS repo as ATProto records. The Postgres database is a **derived index** that can be rebuilt entirely from a firehose replay. This gives us:
+
+- **Portability:** Users can move their PDS to another provider and take their content with them.
+- **Rebuildability:** Schema changes, migrations, and disaster recovery all work via firehose replay — no dual-write windows, no backfill sprints.
+- **Data sovereignty:** The user's canonical data is theirs, not trapped in our database.
+
+**Exception — AppView-only data:** Imported content (Facebook/Instagram archives), social graph matches, imported contacts, and RSS subscriptions are **AppView-internal data** that lives only in Postgres. These are not the user's authored content and do not belong in their PDS repo. They are derived from archive parsing and cross-referencing against the Bytescape user table. If the Postgres index is lost, this data is re-derivable from the original archive imports (which should be re-importable), not from firehose replay.
+
+### 3. PDS hosting pulled to pre-1.0
+
+Rob's directive: "Get the hard problem solved first." The PDS is the hardest single component (signed repos, MST, OAuth server, firehose emit). Building it first means the lexicon work, the AppView queries, and the AP adapter all have a correct foundation to sit on. Deferring it risks "defer-forever" and leaves Bytescape as a tenant on other people's PDSes.
+
+**Implementation strategy:** Use [`rsky`](https://github.com/blacksky-algorithms/rsky) library crates (`rsky-repo`, `rsky-crypto`, `rsky-identity`, `rsky-syntax`, `rsky-common`) for the hard algorithmic parts (MST, commit chaining, secp256k1 signing, DID resolution). Build the PDS *service layer* (XRPC endpoints, OAuth, account management, blob storage, firehose emit) ourselves in axum, using `rsky-pds` as a reference implementation. This is NOT "adapt rsky-pds" — rsky-pds is a standalone Rocket+Diesel service that can't be imported into our axum+sqlx binary. The library crates are framework-agnostic and integrate cleanly (validated by spike, July 2026 — see `sprints/spike-assessment.md`).
+
+**PDS signing uses secp256k1**, not Ed25519. This is a different key system from our AP HTTP Signatures (which use Ed25519 via `ed25519-dalek`). A Bytescape user has both keypairs: secp256k1 for PDS repo signing, Ed25519 for AP federation. They coexist without conflict.
+
+### 4. AP server stays in from the start (not deferred to 1.1)
+
+**Revised from party-mode consensus:** The original party-mode discussion leaned toward deferring AP to 1.1. Rob corrected this: AP is already 80% built, and getting AT/AP working together is a design-in-from-the-start problem, not a bolt-on-later problem. Deferring creates a retrofit burden where the AP adapter has to be wired into a PDS-first architecture that was never designed to accommodate it.
+
+**What ships at 1.0:** Both protocols, integrated. The AP server (Sprint A) completes its remaining wiring gaps (Accept delivery, Create enqueues, Delete federation, Undo delivery — all small, days not sprints) and the HTTP Signature interop is verified against ≥2 real implementations using `activitypub-federation-rs` (Lemmy's library, MIT/Apache, production-tested).
+
+### 5. Broad AP support, not Mastodon-only
+
+**Federation layer (our AP actor):** Already broad. Our inbox/outbox/HTTP Signature implementation speaks the W3C ActivityPub spec, so any conformant AP server can follow/interact with Bytescape users. This is protocol-level, not implementation-specific.
+
+**Account linking layer (OAuth client):** Currently Mastodon-specific (`oauth/mastodon.rs`). Broadening means adding OAuth client modules for:
+- **GoToSocial:** Mastodon-compatible API → high reuse of existing code
+- **Akkoma/Pleroma:** Similar but distinct API → moderate new code
+- **PeerTube:** Video-focused API → new OAuth + API module
+- **Misskey:** Distinct API → new module
+- **Lemmy:** Already have `oauth/lemmy.rs`
+
+The `oauth/` directory is already structured per-platform. Each new platform is a few days of OAuth flow + API adaptation. This is additive sprint work, not architectural rework.
+
+### 6. Import + find-friends is AppView-only (not PDS records)
+
+The killer feature — import your history, find your friends — stays in Postgres as AppView-derived data. It does not get a PDS-record representation. Reasons:
+
+- **Imported posts are not the user's authored content.** They're mirrors of content authored on Facebook/Instagram. Putting them in the PDS repo as `com.bytescape.imported.post` records would pollute the user's canonical repo with third-party content.
+- **Social graph matches and contacts are AppView-internal matching artifacts.** They're derived from cross-referencing archive data against the user table. ATProto has no "find friends from your Facebook archive" lexicon, and there shouldn't be one — it's an application feature, not a protocol primitive.
+- **The feed aggregation is real-time fan-out across external APIs + local DB.** It's not a firehose-derived cache (except for the native-post slice). It pulls from Bluesky XRPC, Mastodon REST, RSS, and Postgres at query time.
+
+**What this means:** The import pipeline (`api/import.rs`, `api/import_facebook.rs`, `api/import_instagram.rs`), contact matching (`db/imported_contacts.rs`, `db/social_graph_matches.rs`), RSS subscriptions (`api/rss.rs`, `api/rss_sync.rs`), and feed aggregation (`api/feed.rs`) all survive the pivot **unchanged**. They are AppView features reading from Postgres, not PDS-record features.
+
+### 7. Custom lexicons deferred; consume standard lexicons first
+
+For 1.0, consume standard ATProto lexicons (`app.bsky.feed.post`, `app.bsky.actor.profile`, `app.bsky.graph.follow`) rather than publishing custom `com.bytescape.*` lexicons. Rationale:
+
+- **Consume-only = zero freeze risk.** We read/write standard records that Bluesky already defines. No namespace to maintain, no backward-compat contract with other PDSes/AppViews.
+- **Custom lexicons are a protocol contract.** Once published to the registry and referenced by other clients/PDSes, breaking a record schema is a network-level break. This is not the same as evolving a Postgres table.
+- **Defer publish to post-1.0.** When we do publish `com.bytescape.*` lexicons (widget-grid profiles, forums, events, marketplace), they ship with versioned schemas from day one and a written compat policy (append-only fields, no rename, no removal without v1). A regression test asserts published lexicon JSON matches the pinned file byte-for-byte (CID stability).
+
+**Reuse before extend:** Can a feature be expressed as `app.bsky.feed.post` + embeds + threads, or does it need a custom record? If the former, no lexicon work. This applies to galleries, albums, and link cards — try standard records first.
+
+## Data Flow
+
+### Native post (dual-protocol federation)
+
+```
+User composes post
+  → POST /api/posts/create
+  → Server writes app.bsky.feed.post record to user's PDS repo (signed commit)
+  → PDS emits repo event on firehose
+  → Firehose consumer (background task) updates Postgres index
+  → AP delivery worker reads new post from Postgres
+  → Translates to AS2 Create activity
+  → Delivers to all AP followers' inboxes (HTTP Signed)
+  → ATProto relays pick up firehose event → other AppViews see it → Bluesky users see it
+```
+
+One post, two federation paths, one source of truth.
+
+### Imported post (AppView-only, no PDS)
+
+```
+User uploads Facebook/Instagram ZIP
+  → POST /api/import (multipart streaming to disk)
+  → ZIP auto-detection (facebook / instagram / threads)
+  → Parser extracts posts, media, contacts
+  → Posts INSERT INTO posts (is_imported=true, source='facebook')
+  → Contacts INSERT INTO imported_contacts
+  → Social graph matching runs (cross-ref contacts vs users table)
+  → Posts appear in user's feed + profile alongside native posts
+  → NO PDS write — imported content is AppView-derived, not canonical
+```
+
+### Find friends (AppView-internal)
+
+```
+User completes archive import
+  → imported_contacts populated with names, handles, platform URLs
+  → categorize_contacts() runs:
+    - 'matched': contact exists in Bytescape users table → social_graph_matches
+    - 'rss_candidate': contact has Mastodon/Reddit handle → RSS subscription offer
+    - 'unreachable': no match, no RSS path
+  → GET /api/import/{session_id}/social-graph returns matches + candidates
+  → Frontend shows "People you may know" + "Subscribe to their content elsewhere"
 ```
 
 ## Stack
 
 | Layer | Technology | Purpose |
 |-------|-----------|---------|
-| **Backend** | Rust (axum 0.8, tokio, sqlx) | HTTP API, federation, integrations |
-| **Database** | PostgreSQL 16 | 20 tables, JSONB for flexible fields |
-| **Frontend** | React 19 + Vite 7 + TypeScript | SPA with tab-based navigation |
-| **Auth** | JWT (30-day), Argon2id, Ed25519 | Local + OAuth federated auth |
-| **Integrations** | Bluesky AT Protocol (XRPC), Mastodon/Lemmy REST, ActivityPub (HTTP Sig + Ed25519) | OAuth + credential-based linking |
-| **Storage** | S3/MinIO or local filesystem | Avatars, headers, media uploads |
-| **Chat** | Custom Matrix C-S API + `matrix-js-sdk` | In-app DMs via Bluesky/Mini-Matrix |
+| **Backend** | Rust (axum 0.8, tokio, sqlx) | HTTP API, PDS, AP federation, AppView |
+| **PDS core** | Adapted from rsky-pds (Apache-2.0) | MST, signed repos, firehose emit, OAuth server |
+| **AP federation** | activitypub-federation-rs (Lemmy, MIT/Apache) | HTTP Signature verification interop |
+| **ATProto client** | atrium-rs (MIT) | XRPC typed models (for AppView queries) |
+| **Database** | PostgreSQL 16 | Derived index (rebuildable from firehose) + AppView-only data |
+| **Media** | S3-compatible (MinIO/AWS) | PDS blob storage (CID-addressed) + AP media |
+| **Frontend** | React 19 + Vite 7 + TypeScript | SPA, tab-based navigation, widget-grid profiles |
+| **CSS** | Single styles.css (3,536 lines) | CSS variables + class overrides, no preprocessors |
 
-## Directory Structure
+## What Gets Deleted / Kept / Built
 
-```
-bytescape-server/                    # Backend (Rust)
-├── src/
-│   ├── main.rs                      # Entry: config, DB, router, bg tasks
-│   ├── config.rs                    # AppConfig + env vars (16 vars)
-│   ├── auth.rs                      # JWT + Argon2 password hashing
-│   ├── error.rs                     # AppError enum (7 variants → JSON)
-│   ├── identity.rs                  # did:web DID Document generation
-│   ├── api/                         # HTTP route handlers (15 modules)
-│   │   ├── auth.rs                  # signup, login, google, delete account
-│   │   ├── profile.rs              # profile CRUD, follow/unfollow, wall, relationships
-│   │   ├── feed.rs                  # aggregated feed, cross-platform reactions, comments
-│   │   ├── accounts.rs             # linked account management
-│   │   ├── subscriptions.rs        # interest subscriptions CRUD
-│   │   ├── oauth.rs                # Bluesky/Mastodon OAuth flows
-│   │   ├── events.rs              # event CRUD, discover, RSVP, comments
-│   │   ├── event_sources.rs        # hardcoded event platform sources
-│   │   ├── interest_sources.rs     # 55 interests → platform source mappings
-│   │   ├── posts.rs               # composer, cross-posting, media upload
-│   │   ├── rss.rs                 # RSS subscriptions + feed display
-│   │   ├── rss_sync.rs            # 5-min background RSS polling
-│   │   ├── import.rs              # Google Takeout ZIP import
-│   │   ├── bluesky_chat.rs        # Bluesky DM integration + bg sync
-│   │   └── matrix.rs              # Mini-Matrix C-S API
-│   ├── db/                         # Database layer (19 files)
-│   │   ├── mod.rs                  # Pool type, migration runner
-│   │   ├── users.rs, actors.rs, posts.rs, follows.rs, followers.rs
-│   │   ├── accounts.rs, subscriptions.rs, delivery.rs, wall.rs
-│   │   ├── reactions.rs, events.rs, event_rsvps.rs, event_comments.rs
-│   │   ├── media.rs, imports.rs, rss.rs, matrix.rs, chat.rs, chat_profiles.rs
-│   ├── activitypub/                # ActivityPub federation
-│   │   ├── actor.rs, inbox.rs, outbox.rs, activities.rs
-│   │   ├── types.rs, signatures.rs, webfinger.rs, ed25519.rs
-│   │   └── follow_collections.rs
-│   └── oauth/                      # External OAuth clients
-│       ├── bluesky.rs              # DPoP + Bearer auth, XRPC calls
-│       ├── mastodon.rs             # OAuth + Bearer, REST API calls
-│       ├── lemmy.rs                # JWT auth, Lemmy API
-│       ├── mobilizon.rs            # (stub)
-│       └── nodeinfo.rs             # Fediverse platform detection
-├── migrations/                     # SQL migration files
-└── Cargo.toml
+### Deleted (from v1)
 
-bytescape-frontend/                  # Frontend (React/Vite)
-├── src/
-│   ├── main.tsx                     # Entry, global error handler
-│   ├── App.tsx                      # Root: phase/tab state machine, event bus
-│   ├── styles.css                   # 3536-line single CSS file
-│   ├── components/
-│   │   ├── TabBar.tsx              # Tab navigation + hamburger menu
-│   │   ├── FeedLayout.tsx          # 3-column feed orchestrator
-│   │   ├── FeedColumn.tsx          # Center feed: posts/interestpicker
-│   │   ├── CategorySidebar.tsx     # Left: search + categorized items
-│   │   ├── SocialPanel.tsx         # Right: friends + inline chat
-│   │   ├── PostCard.tsx            # Post card: reactions, embeds, lightbox, comments
-│   │   ├── ComposerModal.tsx       # Post composer modal
-│   │   ├── EventsLayout.tsx        # 3-column events orchestrator
-│   │   ├── EventsSidebar.tsx       # Event filters
-│   │   ├── EventsColumn.tsx        # Event cards + create form
-│   │   ├── EventsRightPanel.tsx    # RSVP list
-│   │   ├── OAuthCallback.tsx       # OAuth redirect handler
-│   │   ├── TerminalBoot.tsx        # Terminal boot animation
-│   │   ├── TerminalMenu.tsx        # Keyboard-navigable menu
-│   │   └── profile/               # Profile widget system (14 files)
-│   │       ├── ProfileGrid.tsx     # react-grid-layout wrapper
-│   │       ├── ProfileToolbar.tsx  # Edit/preview/save controls
-│   │       ├── WidgetThemeEditor.tsx
-│   │       ├── ProfileLayout.tsx, ProfileHeader.tsx, ProfileTabs.tsx
-│   │       ├── ProfileDetails.tsx, ProfileEditForm.tsx
-│   │       ├── ProfileWall.tsx, ProfilePosts.tsx
-│   │       ├── ProfileSidebarLeft.tsx, ProfileSidebarRight.tsx
-│   │       ├── widgetTypes.ts
-│   │       └── widgets/            # 12 widget components
-│   ├── screens/
-│   │   ├── LoginFlow.tsx           # 12-phase login wizard
-│   │   ├── LoginScreen.tsx         # Legacy login
-│   │   ├── AccountSetup.tsx        # Initial profile setup
-│   │   ├── FeedScreen.tsx          # Feed wrapper
-│   │   ├── ProfileScreen.tsx       # Profile + widget layout
-│   │   ├── AccountsScreen.tsx      # Linked accounts + RSS + import
-│   │   ├── ChatScreen.tsx          # Full-screen chat
-│   │   ├── EventsScreen.tsx        # Standalone events
-│   │   └── Placeholder.tsx         # Future tab placeholder
-│   └── utils/
-│       ├── api.ts                  # Core client, auth, all API objects
-│       ├── apiChat.ts              # Chat-specific API
-│       ├── matrix.ts               # Matrix SDK client
-│       ├── interests.ts            # 10 categories, 50+ interests
-│       └── crypto.ts               # Ed25519 key generation
-└── package.json
+| Module | Reason |
+|--------|--------|
+| `api/matrix.rs` + `db/matrix.rs` + `db/chat.rs` + `db/chat_profiles.rs` | Matrix mini-CS removed; E2EE DMs use vodozemac (separate decision) |
+| `api/bluesky_chat.rs` | Bluesky DM bridge removed; native chat via chat.bsky.convo when needed |
 
-sprints/                             # 71 planning/retro documents
-├── 00-framing.md → 31-*.md
-├── context-summary.md
-├── user-feedback.md
-└── 05-sprint-protocol.md
-```
+### Kept (unchanged or refined)
 
-## Key Architecture Decisions
+| Module | Status | Notes |
+|--------|--------|-------|
+| `activitypub/*` (12 files, ~2,400 lines) | ~80% built → finish wiring | Sprint A's AP server. Complete Accept/Create/Delete/Undo delivery, verify HTTP Sig interop |
+| `api/import.rs` + `import_facebook.rs` + `import_instagram.rs` (~3,900 lines) | 100% built — unchanged | The killer feature. AppView-only, no PDS rework needed |
+| `db/imported_contacts.rs` + `social_graph_matches.rs` | 100% built — unchanged | Find-friends matching. AppView-internal |
+| `api/rss.rs` + `rss_sync.rs` | 100% built — unchanged | RSS subscriptions for people not on the open web |
+| `api/feed.rs` (2,434 lines) | 100% built — refine | Feed aggregation. Add firehose-derived native-post slice alongside existing real-time fan-out |
+| `api/profile.rs` (1,305 lines) | 100% built — migrate data source | Widget-grid profiles. Data source migrates from direct DB reads to PDS-record reads for native fields; imported fields stay DB |
+| `oauth/bluesky.rs` (1,559 lines) | 100% built — repurpose | Currently an ATProto *client*. Becomes the account-linking layer (cross-posting, timeline fetch). The PDS server is new code (rsky-pds adaptation) |
+| `oauth/mastodon.rs` + `lemmy.rs` | 100% built — broaden | Add GoToSocial, Akkoma, PeerTube, Misskey modules |
+| `auth/*` (jwt, password, refresh_token) | Kept — bridge role | Local auth stays for now; ATProto OAuth is added alongside, not replacing. Eventually local auth may be deprecated once PDS OAuth is proven |
+| `identity.rs` | Kept — expand | Currently generates did:web stubs. Add did:plc, real key management, PDS-backed DID docs |
+| `db/posts.rs`, `db/users.rs`, `db/follows.rs`, `db/followers.rs`, `db/actors.rs`, `db/delivery.rs` | Kept — evolve | These become the AppView index tables. Posts table gains a `pds_record_uri` column linking to the PDS record. The `ap_actors` table gains PDS DID + signing key columns |
 
-### No Global State Library
-Frontend manages all state via React `useState`/`useEffect` + `localStorage` + custom DOM events. No Redux/Zustand. Thoughtful context in future, but hasn't been necessary yet.
+### Built new (the gap)
 
-### Tab-Based Navigation (No React Router)
-The app uses a phase/tab state machine in App.tsx. No URL routing. OAuth callbacks use `?provider=X&success=true` params detected by `useEffect`. Tab names: Feed (always open), Forums, Exchange, Events, Accounts, Profile, Chat.
+| Component | Source | Effort |
+|-----------|--------|--------|
+| **PDS core** (MST, signed repos, commit chaining) | Adapt rsky-pds (Apache-2.0, Rust, Postgres) | 5-7 days integration |
+| **ATProto OAuth server** (DPoP + PAR) | Adapt rsky-pds / atrium-oauth | 5-7 days |
+| **XRPC endpoints** (com.atproto.repo.*, com.atproto.server.*) | Adapt rsky-pds | 3-5 days |
+| **Firehose emit** (subscribeRepos) | Adapt rsky-pds / rsky-firehose | 3-5 days |
+| **DID:plc integration** | Adapt rsky-identity | 2-3 days |
+| **Firehose consumer** (WebSocket client → Postgres index) | New, using rsky-firehose as reference | 3-5 days |
+| **Native post write path migration** (composer → PDS → firehose → index) | Rework `api/posts.rs` create handler | 3-5 days |
+| **AP wiring completion** (Accept/Create/Delete/Undo delivery) | Finish Sprint A's gaps | 2-3 days |
+| **HTTP Signature interop** | Use activitypub-federation-rs, 2 Docker fixtures | 5-7 days |
+| **Account migration** (repo export as CAR) | Adapt rsky-repo | 3-5 days (post-1.0 acceptable) |
 
-### Custom Event Bus
-Cross-component communication uses `window.dispatchEvent` with custom events: `bytescape:viewProfile`, `bytescape:accountLinked`, `bytescape:refreshFeed`, `bytescape:openInterests`.
+## Hosting Overhead
 
-### Widget Grid Profile
-Profile uses `react-grid-layout` (20 columns, 10px row height) with `compactType: null` + `preventCollision: true` — widgets stay exactly where placed. 13 widget types. Editable in Edit mode with per-widget theme editor (colors, fonts, padding, shadow, border radius).
+**One process, one Postgres, one media store.** Not two services. The PDS and AP server are route groups in the same axum binary.
 
-### Three Profile Themes
-1. **Terminal** (default) — black/green monospace
-2. **1999 GeoCities** — starfield, Comic Sans, hot pink
-3. **XP Aero** — white/blue gradient, Segoe UI
+| Resource | v1 (current) | v2.0 (PDS + AP) | Increase |
+|----------|-------------|-----------------|----------|
+| CPU | AP delivery + feed aggregation | + MST maintenance + firehose consumer + firehose emit + PDS signing | Moderate |
+| Memory | Feed cache + AP delivery | + Firehose consumer buffer + MST cache | Moderate |
+| Disk | Postgres + media | + Repo block storage (MST nodes are small; blobs are the bulk, already stored) | Low |
+| Network | AP delivery (1 stream) | + Firehose emit to relays + firehose consume from own PDS (3 streams) | Moderate |
+| Ops complexity | Server + DB | + Data custodian (repo integrity, key management, export SLAs, DID uptime) | **Significant** |
 
-### ActivityPub Federation
-Inbox receives Follow, Create(Note/Article/Event), Like, Announce, Undo(Follow), Delete. Outbox returns paginated OrderedCollection. HTTP Signatures for inbound verification (Ed25519 + PEM). Outbound delivery queue with backoff retry (5 max).
+The PDS makes Bytescape a **data custodian**. This is a new category of operational responsibility: repo integrity monitoring, key rotation procedures, GDPR-compliant export/portability SLAs, DID document uptime, abuse handling on hosted repos. This is the real cost of "get the hard problem solved first" — not the implementation effort, but the ongoing operational burden of being someone's identity provider.
 
-### Bluesky OAuth with DPoP
-Uses OAuth 2.0 with DPoP (Demonstration of Proof-of-Possession). Ed25519 keypair generated client-side, DPoP proof JWT signed with private key. Falls back to app passwords (Bearer token) via `com.atproto.server.createSession`.
+## Primary User and Product Definition
 
-### Mastodon/Lemmy via OAuth/REST
-Mastodon: OAuth app registration → authorize → code exchange → Bearer token for REST API calls. Lemmy: JWT via `POST /api/v3/user/login`. Platform detection via `.well-known/nodeinfo` (detects Mastodon, Pixelfed, Lemmy, PeerTube, PieFed).
+**Primary user:** Walled-garden refugees — billions of people trapped in Facebook/Instagram who want to leave but have nowhere feature-rich enough to go.
 
-### Single CSS File
-3536 lines, all styles in one file. No CSS modules, CSS-in-JS, or preprocessors. Theme system via CSS variables and class overrides.
+**Product:** "AT Protocol application with novel custom lexicons, external archive import, and OAuth linking of ActivityPub accounts." Three feature surfaces serving one buyer persona:
+1. **Import + find-friends** (the wedge / north star): "Import your history, find your friends." Facebook/Instagram archive import → feed → find friends who joined or subscribe via RSS. This is what users join for.
+2. **Feature-rich social** (retention, 3-year roadmap): customizable profiles, groups, forums, events, marketplace, video, livestreaming, stories, check-ins. The 1.0 release is the wedge; the feature list is the roadmap.
+3. **Protocol bridging** (credibility + contributor layer): ATProto native + AP federation + OAuth account linking. This serves the open-web community — not as the primary buyer, but as the credibility/contributor base that validates Bytescape as "real open web" and builds the features the refugee needs.
 
-## Database Schema (20 tables)
+**Protocol is secondary to UX.** Users do not care about protocols. The protocol delivers the experience; the experience is customizable profiles, groups, forums, events, marketplace. "Bytescape is an AT Protocol application" is meaningless to the user. "Import your Facebook archive and find your friends" is the value proposition.
 
-| Table | Purpose | Key Relationships |
-|-------|---------|-------------------|
-| `users` | Local accounts (21 profile fields) | PK for most tables |
-| `ap_actors` | ActivityPub actor identities | FK → users |
-| `posts` | Local + imported posts | FK → users, import_sessions |
-| `follows` | Outgoing follows (local + remote) | FK → users |
-| `followers` | Incoming AP followers | FK → users |
-| `linked_accounts` | Bluesky/Mastodon/Lemmy bindings | FK → users |
-| `subscriptions` | Interest/feed subscriptions | FK → users |
-| `wall_posts` | Profile guestbook | FK → users (owner + author) |
-| `reactions` | Emoji reactions on posts/events | FK → users |
-| `events` | Calendar events | FK → users (received_by) |
-| `event_rsvps` | Event RSVPs | FK → users, events |
-| `event_comments` | Event comments | FK → users, events |
-| `delivery_queue` | Outbound AP delivery | FK → users |
-| `media` | Media attachment metadata | FK → posts, users |
-| `import_sessions` | Data import tracking | FK → users |
-| `rss_feed_items` | Cached RSS items | FK → users, subscriptions |
-| `matrix_events` | Matrix protocol events | — |
-| `matrix_room_members` | Matrix room membership | — |
-| `chat_messages` | Bluesky chat cache | — |
-| `chat_profiles` | Chat participant profiles | — |
+## Migration from v1
 
-## Environment Variables (16 total)
+The database can be **wiped** — there are no production users. This eliminates all migration cost:
+- No account bridge sprint (no existing users to migrate to DIDs)
+- No dual-write window (no data to keep in sync)
+- No backfill (no posts to rewrite as PDS records)
+- Sprint A's migrations become suggestions, not constraints — the schema can be reshaped freely
 
-| Required | Variable | Default | Purpose |
-|----------|----------|---------|---------|
-| ✓ | `DATABASE_URL` | — | Postgres connection string |
-| ✓ | `JWT_SECRET` | — | JWT signing secret |
-| | `DOMAIN` | `bytescape.social` | Server domain |
-| | `RUST_LOG` | `info` | Log level |
-| | `S3_ENDPOINT` | `http://localhost:9000` | S3/MinIO endpoint |
-| | `S3_ACCESS_KEY` | `minioadmin` | S3 access key |
-| | `S3_SECRET_KEY` | `minioadmin` | S3 secret key |
-| | `S3_BUCKET` | `bytescape-media` | S3 bucket (empty = local files) |
-| | `S3_PUBLIC_BASE_URL` | `""` | Public S3 URL prefix |
-| | `GOOGLE_CLIENT_ID` | `""` | Google OAuth client ID |
-| | `GOOGLE_CLIENT_SECRET` | `""` | Google OAuth secret |
-| | `BLUESKY_CLIENT_ID` | `http://localhost:8080/...` | AT Protocol OAuth client ID |
-| | `BLUESKY_REDIRECT_URI` | `http://localhost:8080/...` | Bluesky OAuth redirect |
-| | `MASTODON_REDIRECT_URI` | `http://localhost:8080/...` | Mastodon OAuth redirect |
-| | `FRONTEND_URL` | `http://localhost:5173` | Frontend URL for callbacks |
+**What the wipe buys us:** Freedom to redesign the `ap_actors`, `delivery_queue`, `posts`, and `users` tables to accommodate PDS columns (DID, signing key, PDS record URI) without ALTER TABLE migrations. One clean baseline migration, no legacy.
 
-## API Routes Summary (70+ endpoints)
+## Sprint Sequencing (proposed)
 
-### Auth (4)
-`POST /api/auth/signup`, `/login`, `/google` · `DELETE /api/account`
+| Sprint | Focus | Duration estimate |
+|--------|-------|-------------------|
+| **Sprint 1** | PDS foundation: integrate rsky-pds modules, DID hosting (did:web + did:plc), repo writes, MST, XRPC record endpoints | 2-3 weeks |
+| **Sprint 2** | Firehose: emit (subscribeRepos) + consumer (WebSocket → Postgres index). AppView index wiring. | 1-2 weeks |
+| **Sprint 3** | ATProto OAuth server (DPoP + PAR). Native post write path migration (composer → PDS → firehose → index). | 1-2 weeks |
+| **Sprint 4** | AP server completion: finish Sprint A wiring gaps + HTTP Signature interop (activitypub-federation-rs, 2 Docker fixtures). | 1-2 weeks |
+| **Sprint 5** | Integration: AP delivery worker reads from firehose-derived index. End-to-end dual-protocol test (one post → both networks). Conversation-coherence acceptance test. | 1 week |
+| **Sprint 6+** | Feature work: import refinement, find-friends sharpening, broad AP OAuth linking (GoToSocial, Akkoma, PeerTube), widget-grid profile PDS migration. | Ongoing |
 
-### Profile (12)
-`GET/PUT /api/profile/me` · `GET /api/profile/{username}` · `GET /api/profile/{username}/feed` · `GET /api/profile/relationships` · `POST /api/profile/{username}/{follow,unfollow}` · `GET/POST /api/profile/{username}/wall` · `GET /api/profile/{username}/{following,friends}` · `POST /api/profile/me/{avatar,header}`
+**Estimated timeline to 1.0 (dual-protocol + import + find-friends):** 6-10 weeks of focused sprint work, pending investigation sprint to validate rsky-pds integration feasibility against our specific axum + Postgres setup.
 
-### Feed (8)
-`GET /api/feed`, `/api/feed/{bluesky,mastodon,hashtag,search,interests,combined}` · `GET /api/discover` · `GET /api/feed/comments` · `POST /api/feed/reaction`
+## Known Issues and Risks
 
-### Accounts (6)
-`GET /api/accounts` · `POST /api/accounts/link` · `POST /api/accounts/refresh-follows` · `DELETE /api/accounts/{id}` · `GET /api/accounts/stats` · `GET /api/friends`
+| Risk | Severity | Mitigation |
+|------|----------|------------|
+| rsky-pds integration friction (different axum patterns, Postgres schema assumptions) | Medium | Sprint 1 starts with a spike: build a minimal PDS endpoint using rsky-pds modules in our binary. If integration is clean, proceed; if not, reassess build-vs-adapt. |
+| HTTP Signature interop quirks across AP implementations | Medium | Use activitypub-federation-rs (Lemmy's library, production-tested across the fediverse). Two Docker integration fixtures (GoToSocial + Mastodon) as the gate. 5-7 day timebox. |
+| PDS operational burden (key management, repo integrity, export SLAs) | High | Accept as the cost of "get the hard problem solved first." Document runbooks before launch. Monitor repo integrity with automated checks. |
+| Firehose lag → entire product lag (firehose is systemic, not per-instance) | Medium | Read-after-write compensation for the native-post path (optimistic update + firehose confirmation). Lag monitoring with alerts. |
+| Broad AP OAuth linking scope creep | Low | Each platform is additive (new module in `oauth/`). Ship Mastodon + Bluesky first, add others incrementally. |
+| Custom lexicon freeze-gate discipline | Low | Consume-only for 1.0. Defer publish to post-1.0 with versioned schemas + compat policy. |
 
-### Subscriptions (5)
-`GET/POST /api/subscriptions` · `POST /api/subscriptions/bootstrap` · `PATCH /api/subscriptions/{id}` · `DELETE /api/subscriptions/{id}`
+## References
 
-### Events (12)
-`GET/POST /api/events` · `POST /api/events/upload-image` · `GET /api/events/discover` · `GET /api/events/my-rsvps` · `POST/DELETE /api/events/{id}/rsvp` · `POST/DELETE /api/events/{id}/reaction` · `GET/POST/DELETE /api/events/{id}/comments/{?id}`
-
-### Posts (3)
-`POST /api/posts/create` · `POST /api/media/upload` · `DELETE /api/posts/{id}`
-
-### RSS (4)
-`GET/POST/DELETE /api/rss/subscriptions` · `GET /api/rss/feed`
-
-### Import (1)
-`POST /api/import/google`
-
-### Chat (6)
-`GET/POST /api/chat/conversations` · `GET/POST /api/chat/conversations/{id}/messages` · `POST /api/chat/sync`
-
-### Matrix (6)
-`GET /.well-known/matrix/client` · `POST /_matrix/{v}/login` · `GET /_matrix/{v}/account/whoami` · `POST /_matrix/{v}/createRoom` · `POST /_matrix/{v}/rooms/{id}/{join,invite}` · `GET /_matrix/{v}/rooms/{id}/messages` · `PUT /_matrix/{v}/rooms/{id}/send/{type}/{txn}` · `GET /_matrix/{v}/sync`
-
-### OAuth (7)
-`GET /api/auth/{bluesky,mastodon,fediverse}/authorize` · `GET /api/auth/{bluesky,mastodon}/callback` · `GET /api/oauth/{bluesky,mastodon}/check` · `GET /oauth/client-metadata.json`
-
-### Identity (2)
-`GET /api/identity/did` · `GET/POST /api/identity/also-known-as` (TODO)
-
-### ActivityPub (6)
-`GET /@{username}` · `POST /@{username}/inbox` · `GET /@{username}/outbox` · `GET /@{username}/{followers,following}` · `GET /.well-known/webfinger`
-
-### Vault (2, stubs)
-`GET /api/vault` · `GET /api/vault/media/{id}`
-
-## Kanban Board — Completed Features (29 cards)
-
-All completed sprints are tracked on the **Bytescape** kanban board in the `Done` column. Run `kanban .kanban/data.json` to view.
-
-### Feature Groups on Board
-
-| # | Feature | Sprints |
-|---|---------|---------|
-| 1 | Server Foundation | 01-02 |
-| 2 | Auth & Signup | 03 |
-| 3 | Frontend Foundation + Login | 04-05 |
-| 4 | Feed Layout + Sidebar + Content | 06-08 |
-| 5 | Interest System | 09 |
-| 6 | Bluesky Account Linking | 10 |
-| 7 | Fediverse Account Linking | 11 |
-| 8 | Fediverse Login Fixes | 12-13 |
-| 9 | Feedback Fixes | 14 |
-| 10 | User Profiles (Backend + Frontend) | 15 |
-| 11 | Events Backend | 16a |
-| 12 | Profile Rebuild (Frontend) | 16b |
-| 13 | Profile Linked-Data Aggregation | 17a |
-| 14 | Modular Profile Widget Grid | 18 |
-| 15 | Event RSVP + Widget Coords | 19 |
-| 16 | Event Display + Interactions | 20 |
-| 17 | Bluesky Like (Backend) | 21a |
-| 18 | Mini-Matrix Backend | 21a |
-| 19 | Chat UI + Bluesky Profile Links | 21b |
-| 20 | Bluesky Reactions CID + Chat (Backend) | 21c-22a |
-| 21 | Bluesky Chat Frontend | 22b |
-| 22 | Post Composer (Backend + Frontend) | 22a-b |
-| 23 | Emoji Reactions | XX |
-| 24 | Chat Realtime Backend | 23a |
-| 25 | Chat Realtime Frontend | 23b |
-| 26 | Chat Stability | 24 |
-| 27 | RSS Feeds + Google Takeout Import | 30a-b |
-| 28 | Restore Field Visibility | 31 |
-| 29 | Hotfixes | — |
-
-## Known Issues
-
-1. **Media gallery** — `GET /api/vault` endpoints are stubs
-2. **Mastodon stats** — Existing linked accounts need unlink/re-link to populate
-3. **Redirect URL port** — `frontend_url` must match Vite dev server (usually 5173)
-4. **Inactive Lemmy communities** — Feed shows posts only for active communities
-5. **PieFed** — No API support for app registration; needs token-based approach
-6. **Profile wall** — Backend persistence exists, no edit/delete for wall posts
-7. **Event descriptions** — Batch description fetch may fail silently; content/content_html NULL for old events
-8. **Only Mobilizon events** — No events from Gancio, Mastodon, or other sources
-9. **Profile filters** — Source/date filters look functional but don't actually filter
-10. **Up/down arrows** — Widget editing has arrow buttons; user requested drag/drop only
+- **rsky-pds** (PDS reference, Apache-2.0): https://github.com/blacksky-algorithms/rsky
+- **atrium-rs** (ATProto Rust libraries, MIT): https://github.com/atrium-rs/atrium
+- **activitypub-federation-rs** (Lemmy's AP library, MIT/Apache): https://github.com/LemmyNet/lemmy-federation
+- **AT Protocol specs**: https://atproto.com/specs
+- **ActivityPub spec (W3C)**: https://www.w3.org/TR/activitypub/
+- **Party-mode discussion transcript** (this decision's origin): 4 rounds, Winston/John/Mary/Amelia, July 2026
+- **v1 architecture (archived)**: `docs/archives/architecture-v1.md`
+- **v2.0 proposal docx (Rob's input)**: "Bytescape Protocol Choice" framework document

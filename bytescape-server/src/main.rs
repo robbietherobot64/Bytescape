@@ -9,6 +9,7 @@ mod db;
 mod error;
 pub mod identity;
 mod oauth;
+mod pds;
 
 use axum::Router;
 use config::AppConfig;
@@ -88,6 +89,7 @@ async fn main() {
         .nest("/_matrix", api::matrix::routes())
         .merge(api::routes())
         .merge(activitypub::routes())
+        .merge(pds::routes())
         .merge(api::og::routes())
         .with_state(state);
 
