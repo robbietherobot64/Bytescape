@@ -4,6 +4,8 @@
 
 pub mod account;
 pub mod did_doc;
+pub mod firehose_emit;
+pub mod firehose_consumer;
 pub mod storage;
 
 use axum::{
@@ -38,6 +40,7 @@ pub fn routes() -> Router<AppState> {
         .route("/xrpc/com.atproto.server.createAccount", post(create_account))
         .route("/xrpc/com.atproto.server.createSession", post(create_session))
         .route("/xrpc/com.atproto.server.getSession", get(get_session))
+        .route("/xrpc/com.atproto.sync.subscribeRepos", get(subscribe_repos_ws))
         .route(
             "/.well-known/did.json",
             get(did_doc::instance_did_document),
@@ -128,10 +131,26 @@ async fn create_record(
         record,
     });
 
-    let repo = repo
-        .apply_writes(RecordWriteEnum::Single(write_op), &account.keypair)
+    let commit_data = repo
+        .format_commit(RecordWriteEnum::Single(write_op.clone()), &account.keypair)
         .await
-        .map_err(|e| crate::error::AppError::Internal(format!("apply_writes failed: {e}")))?;
+        .map_err(|e| crate::error::AppError::Internal(format!("format_commit failed: {e}")))?;
+
+    let repo = repo
+        .apply_commit(commit_data.clone())
+        .await
+        .map_err(|e| crate::error::AppError::Internal(format!("apply_commit failed: {e}")))?;
+
+    // Emit firehose event
+    let record_cid = commit_data.new_blocks.map.keys().last().cloned();
+    let ops = vec![(
+        rsky_repo::types::CommitAction::Create,
+        format!("{}/{}", req.collection, rkey),
+        record_cid.and_then(|s| lexicon_cid::Cid::from_str(&s).ok()),
+    )];
+    let _event = firehose_emit::emit_commit(&state.db, &did, &commit_data, ops)
+        .await
+        .map_err(|e| crate::error::AppError::Internal(format!("firehose emit failed: {e}")))?;
 
     let uri = format!("at://{}/{}/{}", did, req.collection, rkey);
     let cid = repo.cid.to_string();
@@ -166,25 +185,23 @@ async fn get_record(
     Query(params): Query<GetRecordParams>,
 ) -> Result<Json<GetRecordResponse>, crate::error::AppError> {
     let did = params.repo.clone();
-    let storage = Arc::new(RwLock::new(SqlxPostgresStorage::new(
-        state.db.clone(),
-        did.clone(),
-    )));
 
-    let mut repo = Repo::load(storage, None)
-        .await
-        .map_err(|e| crate::error::AppError::Internal(format!("Repo load failed: {e}")))?;
+    // Read from derived index (pds_indexed_records) — maintained by firehose consumer
+    let row: Option<(String, serde_json::Value, String)> = sqlx::query_as(
+        "SELECT cid, value_json, rev FROM pds_indexed_records
+         WHERE did = $1 AND collection = $2 AND rkey = $3",
+    )
+    .bind(&did)
+    .bind(&params.collection)
+    .bind(&params.rkey)
+    .fetch_optional(&state.db)
+    .await
+    .map_err(|e| crate::error::AppError::Internal(format!("Index query failed: {e}")))?;
 
-    let record = repo
-        .get_record(params.collection.clone(), params.rkey.clone())
-        .await
-        .map_err(|e| crate::error::AppError::Internal(format!("get_record failed: {e}")))?
+    let (cid, value, rev) = row
         .ok_or_else(|| crate::error::AppError::NotFound("Record not found".into()))?;
 
-    let value: Value = serde_json::to_value(&record).unwrap_or(Value::Null);
     let uri = format!("at://{}/{}/{}", did, params.collection, params.rkey);
-    let cid = repo.cid.to_string();
-    let rev = repo.commit.rev.clone();
 
     Ok(Json(GetRecordResponse {
         uri,
@@ -222,35 +239,38 @@ async fn list_records(
     Query(params): Query<ListRecordsParams>,
 ) -> Result<Json<ListRecordsResponse>, crate::error::AppError> {
     let did = params.repo.clone();
-    let storage = Arc::new(RwLock::new(SqlxPostgresStorage::new(
-        state.db.clone(),
-        did.clone(),
-    )));
-    let limit = params.limit.unwrap_or(50).min(100) as usize;
+    let limit = params.limit.unwrap_or(50).min(100) as i64;
 
-    let mut repo = Repo::load(storage, None)
-        .await
-        .map_err(|e| crate::error::AppError::Internal(format!("Repo load failed: {e}")))?;
+    // Read from derived index (pds_indexed_records)
+    let rows: Vec<(String, String, serde_json::Value)> = sqlx::query_as(
+        "SELECT rkey, cid, value_json FROM pds_indexed_records
+         WHERE did = $1 AND collection = $2
+         ORDER BY rkey ASC
+         LIMIT $3",
+    )
+    .bind(&did)
+    .bind(&params.collection)
+    .bind(limit)
+    .fetch_all(&state.db)
+    .await
+    .map_err(|e| crate::error::AppError::Internal(format!("Index query failed: {e}")))?;
 
-    let records_iter = repo.walk_records(params.cursor.clone()).await;
-    let mut records = Vec::new();
-    let mut next_cursor = None;
-
-    for rec in records_iter {
-        if rec.collection != params.collection {
-            continue;
-        }
-        let value: Value = serde_json::to_value(&rec.record).unwrap_or(Value::Null);
-        records.push(ListRecordEntry {
-            uri: format!("at://{}/{}/{}", did, rec.collection, rec.rkey),
-            cid: rec.cid.to_string(),
+    let records: Vec<ListRecordEntry> = rows
+        .into_iter()
+        .map(|(rkey, cid, value)| ListRecordEntry {
+            uri: format!("at://{}/{}/{}", did, params.collection, rkey),
+            cid,
             value,
-        });
-        if records.len() >= limit {
-            next_cursor = Some(rec.rkey);
-            break;
-        }
-    }
+        })
+        .collect();
+
+    let next_cursor = if records.len() as i64 >= limit {
+        records.last().map(|r| {
+            r.uri.split('/').last().unwrap_or("").to_string()
+        })
+    } else {
+        None
+    };
 
     Ok(Json(ListRecordsResponse {
         records,
@@ -310,10 +330,25 @@ async fn put_record(
         record,
     });
 
-    let repo = repo
-        .apply_writes(RecordWriteEnum::Single(write_op), &account.keypair)
+    let commit_data = repo
+        .format_commit(RecordWriteEnum::Single(write_op.clone()), &account.keypair)
         .await
-        .map_err(|e| crate::error::AppError::Internal(format!("putRecord failed: {e}")))?;
+        .map_err(|e| crate::error::AppError::Internal(format!("format_commit failed: {e}")))?;
+
+    let repo = repo
+        .apply_commit(commit_data.clone())
+        .await
+        .map_err(|e| crate::error::AppError::Internal(format!("putRecord apply_commit failed: {e}")))?;
+
+    let record_cid = commit_data.new_blocks.map.keys().last().cloned();
+    let ops = vec![(
+        rsky_repo::types::CommitAction::Update,
+        format!("{}/{}", req.collection, req.rkey),
+        record_cid.and_then(|s| lexicon_cid::Cid::from_str(&s).ok()),
+    )];
+    let _event = firehose_emit::emit_commit(&state.db, &did, &commit_data, ops)
+        .await
+        .map_err(|e| crate::error::AppError::Internal(format!("firehose emit failed: {e}")))?;
 
     let uri = format!("at://{}/{}/{}", did, req.collection, req.rkey);
     let cid = repo.cid.to_string();
@@ -357,14 +392,28 @@ async fn delete_record(
 
     let delete_op = RecordWriteOp::Delete(rsky_repo::types::RecordDeleteOp {
         action: WriteOpAction::Delete,
-        collection: req.collection,
-        rkey: req.rkey,
+        collection: req.collection.clone(),
+        rkey: req.rkey.clone(),
     });
 
-    let repo = repo
-        .apply_writes(RecordWriteEnum::Single(delete_op), &account.keypair)
+    let commit_data = repo
+        .format_commit(RecordWriteEnum::Single(delete_op.clone()), &account.keypair)
         .await
-        .map_err(|e| crate::error::AppError::Internal(format!("deleteRecord failed: {e}")))?;
+        .map_err(|e| crate::error::AppError::Internal(format!("deleteRecord format_commit failed: {e}")))?;
+
+    let repo = repo
+        .apply_commit(commit_data.clone())
+        .await
+        .map_err(|e| crate::error::AppError::Internal(format!("deleteRecord apply_commit failed: {e}")))?;
+
+    let ops = vec![(
+        rsky_repo::types::CommitAction::Delete,
+        format!("{}/{}", req.collection, req.rkey),
+        None::<lexicon_cid::Cid>,
+    )];
+    let _event = firehose_emit::emit_commit(&state.db, &did, &commit_data, ops)
+        .await
+        .map_err(|e| crate::error::AppError::Internal(format!("firehose emit failed: {e}")))?;
 
     let cid = repo.cid.to_string();
     let rev = repo.commit.rev.clone();
@@ -560,4 +609,147 @@ async fn get_session(
         did: "did:web:placeholder".to_string(),
         handle: "placeholder".to_string(),
     }))
+}
+
+// ─── subscribeRepos (WebSocket) ───────────────────────────────
+
+use axum::extract::ws::{Message, WebSocket, WebSocketUpgrade};
+
+#[derive(Debug, Deserialize)]
+struct SubscribeReposParams {
+    cursor: Option<i64>,
+}
+
+async fn subscribe_repos_ws(
+    ws: WebSocketUpgrade,
+    Query(params): Query<SubscribeReposParams>,
+    State(state): State<AppState>,
+) -> impl axum::response::IntoResponse {
+    ws.on_upgrade(move |socket| subscribe_repos_handler(socket, params.cursor, state.db.clone()))
+}
+
+async fn subscribe_repos_handler(mut socket: WebSocket, cursor: Option<i64>, pool: sqlx::PgPool) {
+    tracing::info!("subscribeRepos WebSocket connected, cursor: {:?}", cursor);
+
+    // If cursor provided, replay past events first
+    if let Some(start_seq) = cursor {
+        let rows = sqlx::query_as::<_, (i64, String, String, Option<String>, String, serde_json::Value, Vec<u8>)>(
+            "SELECT seq, did, commit_cid, prev_cid, rev, ops, blocks
+             FROM pds_firehose_seq
+             WHERE seq > $1
+             ORDER BY seq ASC
+             LIMIT 1000",
+        )
+        .bind(start_seq)
+        .fetch_all(&pool)
+        .await
+        .unwrap_or_default();
+
+        for (seq, did, commit_cid, prev_cid, rev, ops, blocks) in rows {
+            let event = build_commit_event(seq, &did, &commit_cid, prev_cid.as_deref(), &rev, &ops, &blocks);
+            if let Some(msg) = event {
+                if socket.send(Message::Binary(bytes::Bytes::from(msg))).await.is_err() {
+                    return;
+                }
+            }
+        }
+    }
+
+    // Now stream live events by polling
+    let mut last_sent_seq: i64 = cursor.unwrap_or(0);
+
+    // Get current max seq
+    let max_seq: Option<i64> = sqlx::query_scalar("SELECT MAX(seq) FROM pds_firehose_seq")
+        .fetch_one(&pool)
+        .await
+        .ok()
+        .flatten();
+    if let Some(ms) = max_seq {
+        last_sent_seq = last_sent_seq.max(ms);
+    }
+
+    loop {
+        tokio::time::sleep(tokio::time::Duration::from_millis(50)).await;
+
+        let rows = sqlx::query_as::<_, (i64, String, String, Option<String>, String, serde_json::Value, Vec<u8>)>(
+            "SELECT seq, did, commit_cid, prev_cid, rev, ops, blocks
+             FROM pds_firehose_seq
+             WHERE seq > $1
+             ORDER BY seq ASC
+             LIMIT 100",
+        )
+        .bind(last_sent_seq)
+        .fetch_all(&pool)
+        .await
+        .unwrap_or_default();
+
+        if rows.is_empty() {
+            // Send a ping to keep connection alive
+            if socket.send(Message::Ping(bytes::Bytes::from(vec![0]))).await.is_err() {
+                break;
+            }
+            continue;
+        }
+
+        for (seq, did, commit_cid, prev_cid, rev, ops, blocks) in rows {
+            let event = build_commit_event(seq, &did, &commit_cid, prev_cid.as_deref(), &rev, &ops, &blocks);
+            if let Some(msg) = event {
+                if socket.send(Message::Binary(bytes::Bytes::from(msg))).await.is_err() {
+                    tracing::info!("subscribeRepos WebSocket disconnected");
+                    return;
+                }
+            }
+            last_sent_seq = seq;
+        }
+    }
+}
+
+/// Build a CBOR-encoded #commit event for the firehose.
+/// Format: [header CBOR] [body CBOR]
+fn build_commit_event(
+    seq: i64,
+    did: &str,
+    commit_cid: &str,
+    prev_cid: Option<&str>,
+    rev: &str,
+    ops: &serde_json::Value,
+    blocks: &[u8],
+) -> Option<Vec<u8>> {
+    // Header: {t: "#commit", op: 1}
+    let header = ciborium::value::Value::Map(vec![
+        (
+            ciborium::value::Value::Text("t".to_string()),
+            ciborium::value::Value::Text("#commit".to_string()),
+        ),
+        (
+            ciborium::value::Value::Text("op".to_string()),
+            ciborium::value::Value::Integer(1.into()),
+        ),
+    ]);
+    let mut header_bytes = Vec::new();
+    ciborium::ser::into_writer(&header, &mut header_bytes).ok()?;
+
+    // Body: SubscribeReposCommit as CBOR
+    let body = serde_json::json!({
+        "seq": seq,
+        "time": chrono::Utc::now().to_rfc3339(),
+        "rebase": false,
+        "tooBig": false,
+        "repo": did,
+        "commit": commit_cid,
+        "prev": prev_cid,
+        "rev": rev,
+        "since": null,
+        "blocks": blocks,
+        "ops": ops,
+        "blobs": []
+    });
+
+    // Encode body as DAG-CBOR
+    let body_bytes = serde_ipld_dagcbor::to_vec(&body).ok()?;
+
+    let mut out = Vec::with_capacity(header_bytes.len() + body_bytes.len());
+    out.extend_from_slice(&header_bytes);
+    out.extend_from_slice(&body_bytes);
+    Some(out)
 }

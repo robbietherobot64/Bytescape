@@ -47,9 +47,9 @@ Bytescape is pivoting from an ActivityPub-only server to a **dual-protocol platf
 
 | Sprint | Focus | Duration | Status |
 |--------|-------|----------|--------|
-| **Investigation** | Spike: validate rsky-pds integration in our axum + Postgres binary. Assess what Sprint A actually built, how AP and AT coexist, whether import+find-friends maps cleanly (investigation says: yes, AppView-only). | 3-5 days | Next |
-| **Sprint 1** | PDS foundation: integrate rsky-pds modules, DID hosting (did:web + did:plc), repo writes, MST, XRPC record endpoints | 2-3 weeks | Planned |
-| **Sprint 2** | Firehose: emit (subscribeRepos) + consumer (WebSocket → Postgres index). AppView index wiring. | 1-2 weeks | Planned |
+| **Investigation** | Spike: validate rsky-pds integration in our axum + Postgres binary. Assess what Sprint A actually built, how AP and AT coexist, whether import+find-friends maps cleanly (investigation says: yes, AppView-only). | 3-5 days | ✅ Done |
+| **Sprint 1** | PDS foundation: SqlxPostgresStorage, account management (secp256k1 keys), XRPC record CRUD, DID document hosting (instance + per-user) | 2-3 weeks | ✅ Done (in Review) |
+| **Sprint 2** | Firehose: emit (subscribeRepos) + consumer (WebSocket → Postgres index). AppView index wiring. | 1-2 weeks | Next |
 | **Sprint 3** | ATProto OAuth server (DPoP + PAR). Native post write path migration. | 1-2 weeks | Planned |
 | **Sprint 4** | AP server completion: Sprint A wiring gaps + HTTP Signature interop (activitypub-federation-rs, 2 Docker fixtures). | 1-2 weeks | Planned |
 | **Sprint 5** | Integration: AP delivery worker reads from firehose-derived index. End-to-end dual-protocol test. Conversation-coherence acceptance test. | 1 week | Planned |
@@ -58,6 +58,14 @@ Bytescape is pivoting from an ActivityPub-only server to a **dual-protocol platf
 **Estimated timeline to 1.0:** 6-10 weeks of focused sprint work post-investigation.
 
 ## What's Done (survives the pivot)
+
+### PDS Foundation (Sprint 1 — completed July 2026)
+- **SqlxPostgresStorage**: rsky-repo's `RepoStorage` + `ReadableBlockstore` traits implemented against Postgres (pds_ipld_blocks, pds_repo_roots, pds_accounts tables)
+- **Account management**: `createAccount` endpoint generates secp256k1 keypair, creates `did:web` DID, stores account, initializes empty signed repo
+- **XRPC record CRUD**: createRecord, getRecord, listRecords, putRecord, deleteRecord — all persisted via signed MST commits using rsky-repo
+- **DID document hosting**: instance (`/.well-known/did.json`) + per-user (`/{handle}.{domain}/.well-known/did.json`) with real secp256k1 keys, persisted across restarts
+- **createSession + getSession**: stub auth (OAuth in Sprint 3)
+- Records persist across server restarts (Postgres-backed, verified)
 
 ### Server Foundation
 - Axum server skeleton, Postgres schema (26 migrations), config, unified error types

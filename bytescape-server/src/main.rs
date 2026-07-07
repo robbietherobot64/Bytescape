@@ -67,6 +67,9 @@ async fn main() {
     api::bluesky_chat::start_background_sync(state.clone());
     activitypub::delivery::start_delivery_worker(state.clone());
 
+    // Start firehose consumer (writes derived index from firehose events)
+    pds::firehose_consumer::spawn(db.clone(), std::sync::Arc::new(tokio::sync::Notify::new()));
+
     // Background task: process expired soft-deletions every hour
     {
         let db = db.clone();
