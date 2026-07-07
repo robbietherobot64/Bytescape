@@ -49,8 +49,8 @@ Bytescape is pivoting from an ActivityPub-only server to a **dual-protocol platf
 |--------|-------|----------|--------|
 | **Investigation** | Spike: validate rsky-pds integration in our axum + Postgres binary. Assess what Sprint A actually built, how AP and AT coexist, whether import+find-friends maps cleanly (investigation says: yes, AppView-only). | 3-5 days | ✅ Done |
 | **Sprint 1** | PDS foundation: SqlxPostgresStorage, account management (secp256k1 keys), XRPC record CRUD, DID document hosting (instance + per-user) | 2-3 weeks | ✅ Done (in Review) |
-| **Sprint 2** | Firehose: emit (subscribeRepos) + consumer (WebSocket → Postgres index). AppView index wiring. | 1-2 weeks | Next |
-| **Sprint 3** | ATProto OAuth server (DPoP + PAR). Native post write path migration. | 1-2 weeks | Planned |
+| **Sprint 2** | Firehose: emit (subscribeRepos) + consumer (WebSocket → Postgres index). AppView index wiring. | 1-2 weeks | ✅ Done |
+| **Sprint 3** | ATProto OAuth server (DPoP + PAR). Native post write path migration. | 1-2 weeks | Next |
 | **Sprint 4** | AP server completion: Sprint A wiring gaps + HTTP Signature interop (activitypub-federation-rs, 2 Docker fixtures). | 1-2 weeks | Planned |
 | **Sprint 5** | Integration: AP delivery worker reads from firehose-derived index. End-to-end dual-protocol test. Conversation-coherence acceptance test. | 1 week | Planned |
 | **Sprint 6+** | Feature work: import refinement, find-friends sharpening, broad AP OAuth linking (GoToSocial, Akkoma, PeerTube), widget-grid PDS migration. | Ongoing | Planned |
@@ -58,6 +58,14 @@ Bytescape is pivoting from an ActivityPub-only server to a **dual-protocol platf
 **Estimated timeline to 1.0:** 6-10 weeks of focused sprint work post-investigation.
 
 ## What's Done (survives the pivot)
+
+### Firehose + AppView Index (Sprint 2 — completed July 2026)
+- **Firehose emit**: createRecord/putRecord/deleteRecord emit events to `pds_firehose_seq` after each commit (seq, did, commit CID, rev, ops, CAR-encoded blocks)
+- **subscribeRepos WebSocket**: `GET /xrpc/com.atproto.sync.subscribeRepos` with cursor support for replay + live streaming
+- **Firehose consumer**: background task polls `pds_firehose_seq`, decodes CAR blocks, writes to `pds_indexed_records` (derived index)
+- **Consumer offset tracking**: `pds_consumer_offset` table for restart recovery
+- **AppView query migration**: `getRecord` and `listRecords` read from `pds_indexed_records` (derived index) instead of loading MST directly
+- **CAR block decoder**: uvarint + CID parsing + DAG-CBOR decode in consumer
 
 ### PDS Foundation (Sprint 1 — completed July 2026)
 - **SqlxPostgresStorage**: rsky-repo's `RepoStorage` + `ReadableBlockstore` traits implemented against Postgres (pds_ipld_blocks, pds_repo_roots, pds_accounts tables)

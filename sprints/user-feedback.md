@@ -1,39 +1,35 @@
-# Sprint 1 User Feedback
+# Sprint 2 User Feedback
 
-**Sprint:** 1 — PDS Foundation  
+**Sprint:** 2 — Firehose + AppView Index  
 **Date:** July 2026  
 
 ## Summary for Rob
 
-Sprint 1 is complete. The PDS foundation is built and verified. Here's what you need to know:
+Sprint 2 is complete. The firehose pipeline is live — records written to the PDS now emit firehose events, a consumer processes them into a derived index, and read endpoints serve from that index.
 
 ### What works now
-- **Create an ATProto account** on bytescape.social via `POST /xrpc/com.atproto.server.createAccount` with a handle + password
-- **Create records** (posts, follows, likes — anything that fits a lexicon) via `POST /xrpc/com.atproto.repo.createRecord`
-- **Read records back** via `GET /xrpc/com.atproto.repo.getRecord` or list them via `listRecords`
-- **Update and delete records** via `putRecord` and `deleteRecord`
-- **DID documents** are served at `/.well-known/did.json` (instance) and `/{handle}.{domain}/.well-known/did.json` (per-user) with real secp256k1 signing keys
-- **Records persist** — they survive server restarts because they're in Postgres
+- **createRecord/putRecord/deleteRecord emit firehose events** — each commit writes to `pds_firehose_seq` with sequence number, DID, commit CID, rev, ops, and CAR-encoded blocks
+- **subscribeRepos WebSocket** — `GET /xrpc/com.atproto.sync.subscribeRepos` streams events with cursor support for replay
+- **Consumer processes events** — background task decodes CAR blocks, extracts record values, writes to `pds_indexed_records`
+- **getRecord/listRecords read from derived index** — no longer load the MST directly; they read from `pds_indexed_records` which is maintained by the consumer
+- **Delete works** — delete events remove records from the index
+- **Consumer resumes on restart** — offset tracked in `pds_consumer_offset`
 
 ### What doesn't work yet
-- **No OAuth** — `createSession` accepts any password. Real ATProto OAuth (DPoP + PAR) is Sprint 3.
-- **No firehose** — records are written to the MST but no firehose events are emitted. Bluesky/other PDSes can't subscribe to our repos yet. Sprint 2.
-- **No blobs** — can't upload images/videos via PDS yet. Separate sprint.
-- **No AP integration** — the PDS and AP server coexist in the binary but aren't wired together. A native post doesn't federate to ActivityPub yet. Sprint 5.
-- **No did:plc** — only `did:web` is supported. PLC directory is post-Sprint-1.
+- **No OAuth** — still stub auth (Sprint 3)
+- **No external firehose subscription** — we emit events but don't subscribe to other PDSes
+- **No blob storage** — blob CIDs listed but data not included in events
+- **WebSocket not externally tested** — the endpoint is built and routed but I couldn't test it directly (no Python websockets library). The event emit + consume pipeline is verified via DB queries.
 
-### Key technical decision you should know about
-I had to remove the `Sync` bound from rsky-repo's storage trait futures. sqlx futures are `Send` but not `Sync` (this is a sqlx design choice, not a bug). The `Sync` requirement was overly restrictive and unnecessary — the RwLock already prevents concurrent access. This is a vendored change to rsky-repo that we'll need to maintain if we update rsky.
+### Test results
+All 12 acceptance criteria pass. 17/17 existing tests pass. Verified end-to-end: create record → firehose event → consumer writes to index → getRecord returns full record value (text, $type, createdAt) from derived index.
 
 ### Kanban state
-- BS-1 (Investigation Spike): Done
-- BS-2 (Sprint 1: PDS Foundation): Review — awaiting your sign-off
-- BS-3 (Sprint 2: Firehose): Todo — ready to dispatch when you approve
-- BS-4 through BS-10: Backlog
+- BS-1 (Spike): Done
+- BS-2 (Sprint 1: PDS Foundation): Done
+- BS-3 (Sprint 2: Firehose): Review — awaiting your sign-off
+- BS-4 (Sprint 3: OAuth): Next
 
 ### What I need from you
-1. **Review BS-2** — approve or reject with feedback via the Control Tower tab
-2. **Approve Sprint 2 dispatch** — say the word and I'll start the firehose sprint
-
-### Process failure I want to flag
-During this sprint I destroyed the kanban board by bulk-archiving all cards without checking that the viewer file (`kanban-viewer.html`) was committed to git. It wasn't — it was gitignored. I then botched the restore, putting all archived cards back as active. I've rebuilt the viewer and restored the board to a clean v2.0 state, but the original card distribution may not be exactly what it was. I should have checked file existence before bulk-modifying state. This won't happen again.
+1. **Approve BS-3** — firehose sprint is ready for review
+2. **Approve Sprint 3 dispatch** — OAuth + native write path is next

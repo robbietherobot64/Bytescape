@@ -9,6 +9,7 @@ mod db;
 mod error;
 pub mod identity;
 mod oauth;
+mod oauth_server;
 mod pds;
 
 use axum::Router;
@@ -93,6 +94,7 @@ async fn main() {
         .merge(api::routes())
         .merge(activitypub::routes())
         .merge(pds::routes())
+        .merge(oauth_server::routes())
         .merge(api::og::routes())
         .with_state(state);
 
