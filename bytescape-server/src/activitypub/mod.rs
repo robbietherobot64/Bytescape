@@ -15,6 +15,7 @@ pub mod follow_collections;
 pub mod inbox;
 pub mod delivery;
 pub mod nodeinfo;
+pub mod ap_response;
 
 pub fn routes() -> Router<AppState> {
     Router::new()

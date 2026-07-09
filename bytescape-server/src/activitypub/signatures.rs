@@ -21,6 +21,13 @@ pub fn sign_post_request(
     let parsed = url::Url::parse(target_url)
         .map_err(|e| format!("Invalid URL: {}", e))?;
     let host = parsed.host_str().unwrap_or("bytescape.social");
+    // Include port in host if present (HTTP Signatures spec requires the Host header value,
+    // which includes the port for non-standard ports)
+    let host = if let Some(port) = parsed.port() {
+        format!("{}:{}", host, port)
+    } else {
+        host.to_string()
+    };
     let path = parsed.path();
 
     let body_digest = Sha256::digest(body);
@@ -63,16 +70,51 @@ pub async fn signed_post(
         sign_post_request(inbox_url, body.as_bytes(), &key_id, &actor.public_key)?
     };
 
+    tracing::info!(
+        "signed_post: to={} key_id={} sig_len={} body_len={}",
+        inbox_url, key_id, signature.len(), body.len()
+    );
+
+    let digest_b64 = base64::engine::general_purpose::STANDARD.encode(Sha256::digest(body.as_bytes()));
+
     let resp = http
         .post(inbox_url)
         .header("Content-Type", "application/activity+json")
+        .header("Accept", "application/activity+json")
+        .header("User-Agent", "Bytescape/1.0")
         .header("Signature", &signature)
         .header("Date", &date)
-        .header("Digest", format!("SHA-256={}", {
-            let digest = Sha256::digest(body.as_bytes());
-            base64::engine::general_purpose::STANDARD.encode(digest)
-        }))
+        .header("Digest", format!("SHA-256={}", digest_b64))
         .body(body.to_string())
+        .send()
+        .await?;
+
+    tracing::info!("signed_post: response status={}", resp.status());
+
+    Ok(resp)
+}
+
+/// Send a signed HTTP GET request using an actor's key.
+/// Required for instances with "secure mode" (authorized fetch) like GoToSocial.
+pub async fn signed_get(
+    http: &reqwest::Client,
+    target_url: &str,
+    actor: &ActorRow,
+) -> Result<reqwest::Response, Box<dyn std::error::Error + Send + Sync>> {
+    let domain = &actor.domain;
+    let key_id = format!("https://{}/@{}#main-key", domain, actor.username);
+
+    let (signature, date) = if let Some(rsa_priv) = &actor.rsa_private_key {
+        rsa_sign_get_request(target_url, &key_id, rsa_priv)?
+    } else {
+        sign_get_request(target_url, &key_id, &actor.public_key)?
+    };
+
+    let resp = http
+        .get(target_url)
+        .header("Accept", "application/activity+json")
+        .header("Signature", &signature)
+        .header("Date", &date)
         .send()
         .await?;
 
@@ -88,6 +130,13 @@ pub fn sign_get_request(
     let parsed = url::Url::parse(target_url)
         .map_err(|e| format!("Invalid URL: {}", e))?;
     let host = parsed.host_str().unwrap_or("bytescape.social");
+    // Include port in host if present (HTTP Signatures spec requires the Host header value,
+    // which includes the port for non-standard ports)
+    let host = if let Some(port) = parsed.port() {
+        format!("{}:{}", host, port)
+    } else {
+        host.to_string()
+    };
     let path = parsed.path();
 
     let date = chrono::Utc::now().format("%a, %d %b %Y %H:%M:%S GMT").to_string();
@@ -184,6 +233,13 @@ pub fn rsa_sign_post_request(
     let parsed = url::Url::parse(target_url)
         .map_err(|e| format!("Invalid URL: {}", e))?;
     let host = parsed.host_str().unwrap_or("bytescape.social");
+    // Include port in host if present (HTTP Signatures spec requires the Host header value,
+    // which includes the port for non-standard ports)
+    let host = if let Some(port) = parsed.port() {
+        format!("{}:{}", host, port)
+    } else {
+        host.to_string()
+    };
     let path = parsed.path();
 
     let body_digest = Sha256::digest(body);
@@ -205,7 +261,7 @@ pub fn rsa_sign_post_request(
     let sig_b64 = base64::engine::general_purpose::STANDARD.encode(signature.to_bytes());
 
     let signature_header = format!(
-        r#"keyId="{}",algorithm="rsa-sha256",headers="(request-target) host date",signature="{}""#,
+        r#"keyId="{}",algorithm="rsa-sha256",headers="(request-target) host date digest",signature="{}""#,
         key_id, sig_b64
     );
 
@@ -225,6 +281,13 @@ pub fn rsa_sign_get_request(
     let parsed = url::Url::parse(target_url)
         .map_err(|e| format!("Invalid URL: {}", e))?;
     let host = parsed.host_str().unwrap_or("bytescape.social");
+    // Include port in host if present (HTTP Signatures spec requires the Host header value,
+    // which includes the port for non-standard ports)
+    let host = if let Some(port) = parsed.port() {
+        format!("{}:{}", host, port)
+    } else {
+        host.to_string()
+    };
     let path = parsed.path();
 
     let date = chrono::Utc::now().format("%a, %d %b %Y %H:%M:%S GMT").to_string();
@@ -250,9 +313,11 @@ pub fn rsa_sign_get_request(
 }
 
 /// Generate a new RSA-2048 keypair for HTTP Signatures.
-/// Returns (private_key_pem, public_key_pem) in PKCS#1 format.
+/// Returns (private_key_pem, public_key_pem). Private key is PKCS#1,
+/// public key is PKCS#8/SPKI (required by GoToSocial, Mastodon, etc.).
 pub fn generate_rsa_keypair() -> Result<(String, String), String> {
-    use rsa::pkcs1::{EncodeRsaPrivateKey, EncodeRsaPublicKey};
+    use rsa::pkcs1::EncodeRsaPrivateKey;
+    use rsa::pkcs8::EncodePublicKey;
     use rsa::RsaPrivateKey;
     use rsa::rand_core::OsRng;
 
@@ -262,7 +327,7 @@ pub fn generate_rsa_keypair() -> Result<(String, String), String> {
 
     let private_pem = private_key.to_pkcs1_pem(rsa::pkcs1::LineEnding::LF)
         .map_err(|e| format!("Failed to encode private key: {}", e))?;
-    let public_pem = public_key.to_pkcs1_pem(rsa::pkcs1::LineEnding::LF)
+    let public_pem = public_key.to_public_key_pem(rsa::pkcs8::LineEnding::LF)
         .map_err(|e| format!("Failed to encode public key: {}", e))?;
 
     // to_pkcs1_pem returns Zeroizing<String>, convert to plain String

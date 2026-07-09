@@ -53,8 +53,18 @@ pub async fn receive(
         .unwrap_or("");
 
     // 3. Fetch the remote actor's public key for signature verification
-    let remote_public_key = fetch_remote_public_key(actor_id).await
-        .unwrap_or_else(|_| String::new());
+    // Load the inbox owner's actor row for signed GET (secure mode support)
+    let local_actor = db::actors::ActorRow::find_by_user_id(&state.db, user.id)
+        .await
+        .ok()
+        .flatten();
+    let remote_public_key = match local_actor {
+        Some(ref actor) => fetch_remote_public_key(actor_id, actor).await.unwrap_or_else(|_| String::new()),
+        None => {
+            tracing::warn!("inbox: no local actor for {}, cannot sign GET", user.username);
+            String::new()
+        }
+    };
 
     // Use the actual request URI path for signature verification
     let request_path = uri.path();
@@ -137,8 +147,10 @@ fn verify_inbox_signature(
 }
 
 /// Fetch a remote actor's public key PEM from their actor document.
-async fn fetch_remote_public_key(actor_url: &str) -> Result<String, AppError> {
-    let resp = reqwest::get(actor_url).await
+/// Uses signed GET (required for instances with secure mode like GoToSocial).
+async fn fetch_remote_public_key(actor_url: &str, actor: &db::actors::ActorRow) -> Result<String, AppError> {
+    let http = reqwest::Client::new();
+    let resp = crate::activitypub::signatures::signed_get(&http, actor_url, actor).await
         .map_err(|e| AppError::Internal(format!("Failed to fetch remote actor: {}", e)))?;
 
     let actor_doc: Value = resp.json().await
@@ -495,8 +507,20 @@ pub async fn shared_receive(
         .unwrap_or("unknown");
 
     // Fetch the remote actor's public key for signature verification
-    let remote_public_key = fetch_remote_public_key(actor_id).await
-        .unwrap_or_else(|_| String::new());
+    // For shared inbox, use the instance actor (or first available actor) for signed GET
+    let default_actor = db::actors::ActorRow::find_by_user_id(&state.db, 
+        sqlx::query_as::<_, (uuid::Uuid,)>("SELECT id FROM users LIMIT 1")
+            .fetch_one(&state.db).await
+            .map(|(id,)| id).unwrap_or_default()
+    ).await.ok().flatten();
+
+    let remote_public_key = match default_actor {
+        Some(ref actor) => fetch_remote_public_key(actor_id, actor).await.unwrap_or_else(|_| String::new()),
+        None => {
+            tracing::warn!("shared_inbox: no actor available for signed GET");
+            String::new()
+        }
+    };
 
     // Use the actual request URI path for signature verification
     let request_path = uri.path();

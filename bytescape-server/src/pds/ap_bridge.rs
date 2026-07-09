@@ -58,6 +58,7 @@ pub async fn bridge_create(
     });
 
     let create_activity = serde_json::json!({
+        "@context": ["https://www.w3.org/ns/activitystreams"],
         "id": format!("{}/activities/{}", actor_url, rkey),
         "type": "Create",
         "actor": actor_url,
@@ -121,6 +122,7 @@ pub async fn bridge_delete(
     let object_id = format!("{}/objects/{}", actor_url, rkey);
 
     let delete_activity = serde_json::json!({
+        "@context": ["https://www.w3.org/ns/activitystreams"],
         "id": format!("{}/activities/delete-{}", actor_url, rkey),
         "type": "Delete",
         "actor": actor_url,

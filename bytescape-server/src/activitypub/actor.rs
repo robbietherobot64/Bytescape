@@ -153,7 +153,7 @@ pub fn ed25519_public_key_to_pem(public_key_bytes: &[u8; 32]) -> String {
 pub async fn actor_json(
     axum::extract::Path(username): axum::extract::Path<String>,
     axum::extract::State(state): axum::extract::State<crate::AppState>,
-) -> Result<axum::Json<serde_json::Value>, crate::error::AppError> {
+) -> Result<axum::response::Response, crate::error::AppError> {
     let user = crate::db::users::UserRow::find_by_username(&state.db, &username)
         .await?
         .ok_or_else(|| crate::error::AppError::NotFound(format!("User {}", username)))?;
@@ -208,7 +208,14 @@ pub async fn actor_json(
         "sharedInbox": format!("https://{}/inbox", crate::activitypub::actor::ap_domain())
     });
 
-    Ok(axum::Json(doc))
+    // Return with proper ActivityPub Content-Type (required by GoToSocial, Akkoma, etc.)
+    let body = serde_json::to_string(&doc).unwrap_or_default();
+    let mut resp = axum::response::Response::new(axum::body::Body::from(body));
+    resp.headers_mut().insert(
+        axum::http::header::CONTENT_TYPE,
+        axum::http::HeaderValue::from_static("application/activity+json; charset=utf-8"),
+    );
+    Ok(resp)
 }
 
 #[cfg(test)]

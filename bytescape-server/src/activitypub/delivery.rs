@@ -41,7 +41,10 @@ pub fn start_delivery_worker(state: AppState) {
                     }
                 };
 
-                let http = reqwest::Client::new();
+                let http = reqwest::Client::builder()
+                    .http1_only()
+                    .build()
+                    .unwrap_or_default();
                 let body = item.activity.to_string();
                 let result = signatures::signed_post(&http, &item.inbox_url, &body, &actor).await;
 

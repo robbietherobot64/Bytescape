@@ -8,13 +8,13 @@
 
 use axum::extract::{Path, Query, State};
 use axum::http::{HeaderMap, StatusCode};
-use axum::response::IntoResponse;
+use axum::response::{IntoResponse, Response};
 use axum::Json;
 use serde::Deserialize;
 use serde_json::json;
 use crate::error::*;
 use crate::AppState;
-use crate::activitypub::{activities, types};
+use crate::activitypub::{activities, types, ap_response::ap_json};
 use crate::db;
 use uuid::Uuid;
 
@@ -30,7 +30,7 @@ pub async fn get_outbox(
     Path(username): Path<String>,
     Query(params): Query<OutboxQuery>,
     State(state): State<AppState>,
-) -> Result<Json<serde_json::Value>, AppError> {
+) -> Result<Response, AppError> {
     let user = db::users::UserRow::find_by_username(&state.db, &username)
         .await?
         .ok_or_else(|| AppError::NotFound(format!("User {}", username)))?;
@@ -74,7 +74,7 @@ pub async fn get_outbox(
             collection["orderedItems"] = serde_json::Value::Array(ordered_items);
         }
 
-        Ok(Json(collection))
+        Ok(ap_json(&collection))
     } else {
         // Subsequent pages: return ordered collection page
         let ordered_items: Vec<serde_json::Value> = posts.into_iter().map(|p| {
@@ -103,7 +103,7 @@ pub async fn get_outbox(
             );
         }
 
-        Ok(Json(page_json))
+        Ok(ap_json(&page_json))
     }
 }
 
@@ -138,6 +138,12 @@ pub async fn post_outbox(
     if user.username != username {
         return Err(AppError::Auth("Cannot post to another user's outbox".into()));
     }
+
+    // Load the actor row for signed GET requests
+    let actor_row = db::actors::ActorRow::find_by_user_id(&state.db, user.id)
+        .await
+        .ok()
+        .flatten();
 
     // Validate activity has required fields
     let activity_type = activity.get("type")
@@ -228,7 +234,7 @@ pub async fn post_outbox(
             let activity_json = serde_json::to_value(&follow_activity).unwrap_or_default();
 
             // Fetch target's inbox
-            if let Ok(inbox_url) = fetch_target_inbox(object_id).await {
+            if let Ok(inbox_url) = fetch_target_inbox(&state, object_id, &actor_row.ok_or_else(|| AppError::Internal("Actor not found".into()))?).await {
                 let _ = db::delivery::DeliveryRow::enqueue(&state.db, user_id, &activity_json, &inbox_url).await;
             }
 
@@ -256,7 +262,7 @@ pub async fn post_outbox(
                     let undo_activity = activities::undo(&actor_url, &follow_activity);
                     let activity_json = serde_json::to_value(&undo_activity).unwrap_or_default();
 
-                    if let Ok(inbox_url) = fetch_target_inbox(target_id).await {
+                    if let Ok(inbox_url) = fetch_target_inbox(&state, target_id, &actor_row.ok_or_else(|| AppError::Internal("Actor not found".into()))?).await {
                         let _ = db::delivery::DeliveryRow::enqueue(&state.db, user_id, &activity_json, &inbox_url).await;
                     }
 
@@ -276,7 +282,7 @@ pub async fn post_outbox(
                 .ok_or_else(|| AppError::BadRequest("Like activity missing object".into()))?;
             let like_activity = activities::like(&actor_url, object_id);
             let activity_json = serde_json::to_value(&like_activity).unwrap_or_default();
-            if let Ok(inbox_url) = fetch_target_inbox(object_id).await {
+            if let Ok(inbox_url) = fetch_target_inbox(&state, object_id, &actor_row.ok_or_else(|| AppError::Internal("Actor not found".into()))?).await {
                 let _ = db::delivery::DeliveryRow::enqueue(&state.db, user_id, &activity_json, &inbox_url).await;
             }
             Ok(StatusCode::ACCEPTED.into_response())
@@ -288,7 +294,7 @@ pub async fn post_outbox(
             let followers_url = format!("{}/followers", actor_url);
             let announce_activity = activities::announce(&actor_url, object_id, &followers_url);
             let activity_json = serde_json::to_value(&announce_activity).unwrap_or_default();
-            if let Ok(inbox_url) = fetch_target_inbox(object_id).await {
+            if let Ok(inbox_url) = fetch_target_inbox(&state, object_id, &actor_row.ok_or_else(|| AppError::Internal("Actor not found".into()))?).await {
                 let _ = db::delivery::DeliveryRow::enqueue(&state.db, user_id, &activity_json, &inbox_url).await;
             }
             Ok(StatusCode::ACCEPTED.into_response())
@@ -304,8 +310,11 @@ pub async fn post_outbox(
 }
 
 /// Fetch a remote actor's inbox URL from their actor document.
-async fn fetch_target_inbox(actor_url: &str) -> Result<String, AppError> {
-    let resp = reqwest::get(actor_url).await
+/// Fetch a remote actor's inbox URL using a signed GET request.
+/// Required for instances with "secure mode" (GoToSocial, authorized-fetch Mastodon).
+async fn fetch_target_inbox(state: &AppState, actor_url: &str, actor: &db::actors::ActorRow) -> Result<String, AppError> {
+    let http = reqwest::Client::new();
+    let resp = crate::activitypub::signatures::signed_get(&http, actor_url, actor).await
         .map_err(|e| AppError::Internal(format!("Failed to fetch remote actor: {}", e)))?;
 
     let actor_doc: serde_json::Value = resp.json().await
