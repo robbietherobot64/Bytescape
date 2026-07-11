@@ -46,6 +46,7 @@ pub fn create_note(
 ) -> ApActivity {
     let activity_id = format!("{}/activities/{}", actor_id, uuid::Uuid::new_v4());
     ApActivity {
+        context: serde_json::json!("https://www.w3.org/ns/activitystreams"),
         id: activity_id,
         activity_type: "Create".to_string(),
         actor: actor_id.to_string(),
@@ -62,6 +63,7 @@ pub fn create_note(
 /// respond with Accept or Reject.
 pub fn follow(actor_id: &str, target_id: &str) -> ApActivity {
     ApActivity {
+        context: serde_json::json!("https://www.w3.org/ns/activitystreams"),
         id: format!("{}/activities/{}", actor_id, uuid::Uuid::new_v4()),
         activity_type: "Follow".to_string(),
         actor: actor_id.to_string(),
@@ -77,6 +79,7 @@ pub fn follow(actor_id: &str, target_id: &str) -> ApActivity {
 /// → Called from `inbox.rs` when processing Follow activities.
 pub fn accept(actor_id: &str, original_activity: &serde_json::Value) -> ApActivity {
     ApActivity {
+        context: serde_json::json!("https://www.w3.org/ns/activitystreams"),
         id: format!("{}/activities/{}", actor_id, uuid::Uuid::new_v4()),
         activity_type: "Accept".to_string(),
         actor: actor_id.to_string(),
@@ -91,6 +94,7 @@ pub fn accept(actor_id: &str, original_activity: &serde_json::Value) -> ApActivi
 /// → Called from `inbox.rs` when the user declines a Follow.
 pub fn reject(actor_id: &str, original_activity: &serde_json::Value) -> ApActivity {
     ApActivity {
+        context: serde_json::json!("https://www.w3.org/ns/activitystreams"),
         id: format!("{}/activities/{}", actor_id, uuid::Uuid::new_v4()),
         activity_type: "Reject".to_string(),
         actor: actor_id.to_string(),
@@ -104,6 +108,7 @@ pub fn reject(actor_id: &str, original_activity: &serde_json::Value) -> ApActivi
 /// Like a remote object. Addressed publicly so the like count is visible.
 pub fn like(actor_id: &str, object_id: &str) -> ApActivity {
     ApActivity {
+        context: serde_json::json!("https://www.w3.org/ns/activitystreams"),
         id: format!("{}/activities/{}", actor_id, uuid::Uuid::new_v4()),
         activity_type: "Like".to_string(),
         actor: actor_id.to_string(),
@@ -118,6 +123,7 @@ pub fn like(actor_id: &str, object_id: &str) -> ApActivity {
 /// the actor's followers collection in `cc` for proper distribution.
 pub fn announce(actor_id: &str, object_id: &str, followers_collection: &str) -> ApActivity {
     ApActivity {
+        context: serde_json::json!("https://www.w3.org/ns/activitystreams"),
         id: format!("{}/activities/{}", actor_id, uuid::Uuid::new_v4()),
         activity_type: "Announce".to_string(),
         actor: actor_id.to_string(),
@@ -136,6 +142,7 @@ pub fn delete(actor_id: &str, object_id: &str) -> ApActivity {
         "type": "Tombstone",
     });
     ApActivity {
+        context: serde_json::json!("https://www.w3.org/ns/activitystreams"),
         id: format!("{}/activities/{}", actor_id, uuid::Uuid::new_v4()),
         activity_type: "Delete".to_string(),
         actor: actor_id.to_string(),
@@ -150,6 +157,7 @@ pub fn delete(actor_id: &str, object_id: &str) -> ApActivity {
 /// Wraps the original activity as the object.
 pub fn undo(actor_id: &str, original_activity: &ApActivity) -> ApActivity {
     ApActivity {
+        context: serde_json::json!("https://www.w3.org/ns/activitystreams"),
         id: format!("{}/activities/{}", actor_id, uuid::Uuid::new_v4()),
         activity_type: "Undo".to_string(),
         actor: actor_id.to_string(),
@@ -164,6 +172,7 @@ pub fn undo(actor_id: &str, original_activity: &ApActivity) -> ApActivity {
 /// Copies addressing from the updated object.
 pub fn update(actor_id: &str, object: &ApObject) -> ApActivity {
     ApActivity {
+        context: serde_json::json!("https://www.w3.org/ns/activitystreams"),
         id: format!("{}/activities/{}", actor_id, uuid::Uuid::new_v4()),
         activity_type: "Update".to_string(),
         actor: actor_id.to_string(),

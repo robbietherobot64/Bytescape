@@ -45,7 +45,9 @@ pub async fn bridge_create(
     // Build AP Note from PDS record
     let domain = crate::activitypub::actor::ap_domain();
     let actor_url = format!("https://{}/@{}", domain, handle);
-    let text = record.get("text").and_then(|v| v.as_str()).unwrap_or("");
+    let text = record.as_str()
+        .or_else(|| record.get("text").and_then(|v| v.as_str()))
+        .unwrap_or("");
     let object_id = format!("at://{}/{}/{}", did, collection, rkey);
 
     let note = serde_json::json!({

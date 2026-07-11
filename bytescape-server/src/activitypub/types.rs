@@ -108,6 +108,8 @@ pub struct ApObject {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ApActivity {
+    #[serde(rename = "@context", default = "default_context")]
+    pub context: serde_json::Value,
     pub id: String,
     #[serde(rename = "type")]
     pub activity_type: String,
@@ -120,6 +122,10 @@ pub struct ApActivity {
     pub cc: Option<Vec<String>>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub published: Option<String>,
+}
+
+fn default_context() -> serde_json::Value {
+    serde_json::json!("https://www.w3.org/ns/activitystreams")
 }
 
 /// An ActivityPub Collection — an ordered list of items.

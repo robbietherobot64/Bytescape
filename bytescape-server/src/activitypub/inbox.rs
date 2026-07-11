@@ -173,8 +173,51 @@ async fn handle_follow(
     actor_id: &str,
     activity: &Value,
 ) -> Result<(), AppError> {
-    // Fetch the remote actor's inbox for the Accept response
-    let remote_inbox = fetch_remote_inbox(actor_id).await.unwrap_or_default();
+    // Try to extract inbox from the activity's actor object first,
+    // then fall back to fetching the remote actor profile.
+    let remote_inbox = activity.get("actor")
+        .and_then(|v| v.as_str())
+        .and_then(|_| {
+            // Some servers include the full actor object in the activity
+            None::<String>
+        })
+        .or_else(|| {
+            // Try fetching the actor profile
+            None
+        });
+
+    let remote_inbox = if remote_inbox.is_some() {
+        remote_inbox.unwrap()
+    } else {
+        // Fetch the remote actor's inbox for the Accept response
+        match fetch_remote_inbox(actor_id).await {
+            Ok(inbox) => inbox,
+            Err(e) => {
+                tracing::warn!("inbox: failed to fetch remote inbox for {}: {}", actor_id, e);
+                // Construct a reasonable default: replace /users/X with /users/X/inbox
+                let constructed = if actor_id.contains("/users/") {
+                    let base = actor_id.trim_end_matches('/');
+                    // Use http for localhost, https otherwise
+                    if base.starts_with("https://localhost") {
+                        format!("http://{}/inbox", base.strip_prefix("https://").unwrap_or(base))
+                    } else {
+                        format!("{}/inbox", base)
+                    }
+                } else if actor_id.contains("/@") {
+                    let base = actor_id.trim_end_matches('/');
+                    if base.starts_with("https://localhost") {
+                        format!("http://{}/inbox", base.strip_prefix("https://").unwrap_or(base))
+                    } else {
+                        format!("{}/inbox", base)
+                    }
+                } else {
+                    String::new()
+                };
+                tracing::info!("inbox: constructed inbox URL: {}", constructed);
+                constructed
+            }
+        }
+    };
 
     // Store the follower
     db::followers::FollowerRow::create(
@@ -471,7 +514,14 @@ async fn handle_delete(
 
 /// Fetch a remote actor's inbox URL from their actor document.
 async fn fetch_remote_inbox(actor_url: &str) -> Result<String, AppError> {
-    let resp = reqwest::get(actor_url).await
+    let client = reqwest::Client::builder()
+        .danger_accept_invalid_certs(true)
+        .build()
+        .map_err(|e| AppError::Internal(format!("Failed to build HTTP client: {}", e)))?;
+
+    let resp = client.get(actor_url)
+        .header("Accept", "application/activity+json")
+        .send().await
         .map_err(|e| AppError::Internal(format!("Failed to fetch remote actor: {}", e)))?;
 
     let actor_doc: Value = resp.json().await

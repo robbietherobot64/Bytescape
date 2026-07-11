@@ -136,25 +136,69 @@ async fn create_post_handler(
     )
     .await?;
 
-    // Federation: enqueue Create activity for all followers
+    // ── PDS Integration: createRecord triggers firehose → AP bridge → delivery ──
     if visibility == "public" {
+        let username = &user.username;
         let domain = &state.config.domain;
-        let actor_url = format!("https://{}/@{}", domain, user.username);
-        let post_text = content_json.get("text").and_then(|v| v.as_str()).unwrap_or("");
-        let note_content = activities::NoteContent {
-            id: post.id.to_string(),
-            content: post_text.to_string(),
-            original_timestamp: post.created_at.timestamp(),
-            media_urls: vec![],
-        };
-        let ap_note = activities::note_content_to_ap_object(&note_content, &actor_url);
-        let create_activity = activities::create_note(&actor_url, &ap_note);
-        let activity_json = serde_json::to_value(&create_activity).unwrap_or_default();
 
-        if let Ok(inboxes) = db::followers::FollowerRow::inboxes_for_user(&state.db, user_id).await {
-            for inbox_url in inboxes {
-                if let Err(e) = db::delivery::DeliveryRow::enqueue(&state.db, user_id, &activity_json, &inbox_url).await {
-                    tracing::warn!("Failed to enqueue Create delivery to {}: {}", inbox_url, e);
+        // Find the user's PDS account
+        let pds_account = sqlx::query_as::<_, (String,)>(
+            "SELECT did FROM pds_accounts WHERE handle = $1"
+        )
+        .bind(username)
+        .fetch_optional(&state.db)
+        .await
+        .ok()
+        .flatten();
+
+        if let Some((did,)) = pds_account {
+            // Call PDS createRecord — this triggers the full v2.0 pipeline:
+            // MST commit → firehose event → AP bridge → delivery to followers
+            let record = serde_json::json!({
+                "$type": "app.bsky.feed.post",
+                "text": &req.content,
+                "createdAt": chrono::Utc::now().to_rfc3339(),
+            });
+
+            let rkey = format!("{}", post.id);
+            match crate::pds::create_record_internal(
+                &state.db, &did, "app.bsky.feed.post", Some(&rkey), &record,
+            ).await {
+                Ok((uri, cid, _rev)) => {
+                    tracing::info!("PDS createRecord: {} (cid={})", uri, cid);
+                }
+                Err(e) => {
+                    tracing::warn!("PDS createRecord failed (post still stored in DB): {}", e);
+                }
+            }
+        } else {
+            // No PDS account — fall back to direct AP delivery (v1.0 path)
+            tracing::info!("No PDS account for {}, using direct AP delivery", username);
+
+            let actor_url = format!("https://{}/@{}", domain, username);
+            let post_text = content_json.get("text").and_then(|v| v.as_str()).unwrap_or("");
+            let create_activity = serde_json::json!({
+                "@context": ["https://www.w3.org/ns/activitystreams"],
+                "id": format!("{}/activities/{}", actor_url, post.id),
+                "type": "Create",
+                "actor": actor_url,
+                "object": {
+                    "id": format!("{}/objects/{}", actor_url, post.id),
+                    "type": "Note",
+                    "attributedTo": actor_url,
+                    "content": post_text,
+                    "published": chrono::Utc::now().to_rfc3339(),
+                    "to": ["https://www.w3.org/ns/activitystreams#Public"],
+                },
+                "to": ["https://www.w3.org/ns/activitystreams#Public"],
+                "published": chrono::Utc::now().to_rfc3339(),
+            });
+
+            if let Ok(inboxes) = db::followers::FollowerRow::inboxes_for_user(&state.db, user_id).await {
+                for inbox_url in inboxes {
+                    if let Err(e) = db::delivery::DeliveryRow::enqueue(&state.db, user_id, &create_activity, &inbox_url).await {
+                        tracing::warn!("Failed to enqueue Create delivery to {}: {}", inbox_url, e);
+                    }
                 }
             }
         }

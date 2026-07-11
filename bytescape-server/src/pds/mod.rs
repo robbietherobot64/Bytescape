@@ -80,43 +80,66 @@ async fn create_record(
     State(state): State<AppState>,
     Json(req): Json<CreateRecordRequest>,
 ) -> Result<Json<CreateRecordResponse>, crate::error::AppError> {
-    let did = req.repo.clone();
+    let rkey = req.rkey.clone();
+    let (uri, cid, rev) = create_record_internal(
+        &state.db,
+        &req.repo,
+        &req.collection,
+        rkey.as_deref(),
+        &req.record,
+    ).await?;
 
-    let account = PdsAccount::load(&state.db, &did)
+    Ok(Json(CreateRecordResponse {
+        uri,
+        cid: cid.clone(),
+        commit: CommitInfo { cid, rev },
+    }))
+}
+
+/// Internal createRecord logic — callable from other modules (e.g. /api/posts/create).
+/// Creates a PDS record, emits firehose event, and triggers PDS→AP bridge.
+pub async fn create_record_internal(
+    db: &sqlx::PgPool,
+    did: &str,
+    collection: &str,
+    rkey: Option<&str>,
+    record: &serde_json::Value,
+) -> Result<(String, String, String), crate::error::AppError> {
+    let account = PdsAccount::load(db, did)
         .await
         .map_err(|e| crate::error::AppError::Internal(format!("Account load failed: {e}")))?
         .ok_or_else(|| crate::error::AppError::NotFound("Account not found".into()))?;
 
     let storage = Arc::new(RwLock::new(SqlxPostgresStorage::new(
-        state.db.clone(),
-        did.clone(),
+        db.clone(),
+        did.to_string(),
     )));
 
     let mut repo = match Repo::load(storage.clone(), None).await {
         Ok(r) => r,
         Err(_) => {
-            Repo::create(storage.clone(), did.clone(), &account.keypair, None)
+            Repo::create(storage.clone(), did.to_string(), &account.keypair, None)
                 .await
                 .map_err(|e| crate::error::AppError::Internal(format!("Repo create failed: {e}")))?
         }
     };
 
-    let rkey = req.rkey.unwrap_or_else(|| {
+    let rkey = rkey.map(|s| s.to_string()).unwrap_or_else(|| {
         use rsky_common::tid::Ticker;
         Ticker::new().next(None).0
     });
 
-    let record: BTreeMap<String, Lex> =
-        serde_json::from_value(req.record.clone()).unwrap_or_else(|_| {
+    let record_map: BTreeMap<String, Lex> =
+        serde_json::from_value(record.clone()).unwrap_or_else(|_| {
             let mut m = BTreeMap::new();
             m.insert(
                 "$type".to_string(),
-                Lex::Ipld(Ipld::String(req.collection.clone())),
+                Lex::Ipld(Ipld::String(collection.to_string())),
             );
             m.insert(
                 "text".to_string(),
                 Lex::Ipld(Ipld::String(
-                    req.record
+                    record
                         .get("text")
                         .and_then(|t| t.as_str())
                         .unwrap_or("")
@@ -128,9 +151,9 @@ async fn create_record(
 
     let write_op = RecordWriteOp::Create(RecordCreateOrUpdateOp {
         action: WriteOpAction::Create,
-        collection: req.collection.clone(),
+        collection: collection.to_string(),
         rkey: rkey.clone(),
-        record,
+        record: record_map,
     });
 
     let commit_data = repo
@@ -144,36 +167,32 @@ async fn create_record(
         .map_err(|e| crate::error::AppError::Internal(format!("apply_commit failed: {e}")))?;
 
     // Emit firehose event
-    // Compute the record's CID by encoding it as DAG-CBOR
-    let record_bytes = serde_ipld_dagcbor::to_vec(&req.record).unwrap_or_default();
+    let record_bytes = serde_ipld_dagcbor::to_vec(record).unwrap_or_default();
     let mut sha = sha2::Sha256::new();
     sha.update(&record_bytes);
     let hash = sha.finalize();
     let record_cid = lexicon_cid::Cid::new_v1(
-        0x71, // DAG-CBOR codec
+        0x71,
         lexicon_cid::multihash::MultihashGeneric::wrap(0x12, &hash).unwrap(),
     );
     let ops = vec![(
         rsky_repo::types::CommitAction::Create,
-        format!("{}/{}", req.collection, rkey),
+        format!("{}/{}", collection, rkey),
         Some(record_cid),
     )];
-    let _event = firehose_emit::emit_commit(&state.db, &did, &commit_data, ops)
+    let _event = firehose_emit::emit_commit(db, did, &commit_data, ops)
         .await
         .map_err(|e| crate::error::AppError::Internal(format!("firehose emit failed: {e}")))?;
 
     // Bridge to AP delivery (PDS write → AP Create to followers)
-    let _ = ap_bridge::bridge_create(&state.db, &did, &req.collection, &rkey, &req.record).await;
+    let text = record.get("text").and_then(|t| t.as_str()).unwrap_or("");
+    let _ = ap_bridge::bridge_create(db, did, collection, &rkey, &serde_json::Value::String(text.to_string())).await;
 
-    let uri = format!("at://{}/{}/{}", did, req.collection, rkey);
+    let uri = format!("at://{}/{}/{}", did, collection, rkey);
     let cid = repo.cid.to_string();
     let rev = repo.commit.rev.clone();
 
-    Ok(Json(CreateRecordResponse {
-        uri,
-        cid: cid.clone(),
-        commit: CommitInfo { cid, rev },
-    }))
+    Ok((uri, cid, rev))
 }
 
 // ─── getRecord ──────────────────────────────────────────────────

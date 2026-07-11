@@ -144,6 +144,17 @@ async fn signup(
         &req.public_key,
     ).await?;
 
+    // Create PDS account (v2.0 — DID + secp256k1 signing key + repo)
+    let handle = &req.username;
+    match crate::pds::account::PdsAccount::create(&state.db, handle, domain).await {
+        Ok(account) => {
+            tracing::info!("[AUTH] Created PDS account: did={} handle={}", account.did, account.handle);
+        }
+        Err(e) => {
+            tracing::warn!("[AUTH] PDS account creation failed (user still created): {}", e);
+        }
+    }
+
     // Generate and send verification code
     let code = auth::email_verification::generate_code(&state.db, &req.email).await?;
     let email_sent = auth::email_verification::send_verification_email(
