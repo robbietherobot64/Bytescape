@@ -689,11 +689,34 @@ async fn aggregated_feed(
     // Fetch Bluesky saved feeds (category = 'feeds' for feed generators)
     if let Ok(feeds) = crate::db::subscriptions::SubscriptionRow::find_by_user_and_category(&state.db, user_id, "feeds").await {
         for feed in &feeds {
-            if let Ok(result) = oauth::bluesky::BlueskyPublicApi::get_feed(&feed.source_id, 20).await {
-                if let Some(feed_items) = result["feed"].as_array() {
-                    for item in feed_items {
-                        if let Some(post) = normalize_bluesky_post(item) {
-                            all_posts.push(post);
+            if feed.source_id.starts_with("at://") {
+                // Valid AT URI — fetch via getFeed
+                if let Ok(result) = oauth::bluesky::BlueskyPublicApi::get_feed(&feed.source_id, 20).await {
+                    if let Some(feed_items) = result["feed"].as_array() {
+                        for item in feed_items {
+                            if let Some(post) = normalize_bluesky_post(item) {
+                                all_posts.push(post);
+                            }
+                        }
+                    }
+                }
+            } else {
+                // Text label — search for actors matching this label, then fetch their posts
+                let search_term = &feed.source_id;
+                if let Ok(result) = oauth::bluesky::BlueskyPublicApi::search_actors(search_term, 5).await {
+                    if let Some(actors) = result["actors"].as_array() {
+                        for actor in actors {
+                            if let Some(did) = actor["did"].as_str() {
+                                if let Ok(feed_result) = oauth::bluesky::BlueskyPublicApi::get_author_feed(did, 5).await {
+                                    if let Some(feed_items) = feed_result["feed"].as_array() {
+                                        for item in feed_items {
+                                            if let Some(post) = normalize_bluesky_post(item) {
+                                                all_posts.push(post);
+                                            }
+                                        }
+                                    }
+                                }
+                            }
                         }
                     }
                 }
@@ -708,11 +731,20 @@ async fn aggregated_feed(
             let sources = interest_sources::get_all_sources_for_interests(&interest_ids);
             for (_interest_id, source) in &sources {
                 if let Some(ref search_term) = source.bluesky_search {
-                    if let Ok(result) = oauth::bluesky::BlueskyPublicApi::search_posts(search_term, 10).await {
-                        if let Some(posts) = result["posts"].as_array() {
-                            for item in posts {
-                                if let Some(post) = normalize_bluesky_post(item) {
-                                    all_posts.push(post);
+                    // searchPosts is 403'd on public API — use searchActors + getAuthorFeed instead
+                    if let Ok(result) = oauth::bluesky::BlueskyPublicApi::search_actors(search_term, 3).await {
+                        if let Some(actors) = result["actors"].as_array() {
+                            for actor in actors {
+                                if let Some(did) = actor["did"].as_str() {
+                                    if let Ok(feed_result) = oauth::bluesky::BlueskyPublicApi::get_author_feed(did, 5).await {
+                                        if let Some(feed_items) = feed_result["feed"].as_array() {
+                                            for item in feed_items {
+                                                if let Some(post) = normalize_bluesky_post(item) {
+                                                    all_posts.push(post);
+                                                }
+                                            }
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -1377,16 +1409,27 @@ async fn combined_feed(
 
     // 4. Interest-based public content (fill remaining slots)
     for (_interest_id, source) in &sources {
-        if let Some(search_term) = &source.bluesky_search
-            && let Ok(result) = oauth::bluesky::BlueskyPublicApi::search_posts(search_term, 20).await
-                && let Some(posts) = result["posts"].as_array() {
-                    for item in posts {
-                        if let Some(post) = normalize_bluesky_post(item)
-                            && seen_ids.insert(post.id.clone()) {
-                                all_posts.push(post);
+        if let Some(search_term) = &source.bluesky_search {
+            // searchPosts is 403'd on public API — use searchActors + getAuthorFeed
+            if let Ok(result) = oauth::bluesky::BlueskyPublicApi::search_actors(search_term, 3).await {
+                if let Some(actors) = result["actors"].as_array() {
+                    for actor in actors {
+                        if let Some(did) = actor["did"].as_str() {
+                            if let Ok(feed_result) = oauth::bluesky::BlueskyPublicApi::get_author_feed(did, 5).await {
+                                if let Some(feed_items) = feed_result["feed"].as_array() {
+                                    for item in feed_items {
+                                        if let Some(post) = normalize_bluesky_post(item)
+                                            && seen_ids.insert(post.id.clone()) {
+                                                all_posts.push(post);
+                                            }
+                                    }
+                                }
                             }
+                        }
                     }
                 }
+            }
+        }
 
         for hashtag in &source.mastodon_hashtags {
             let tag = hashtag.trim_start_matches('#');

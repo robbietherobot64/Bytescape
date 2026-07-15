@@ -15,60 +15,60 @@ The primary user is the **walled-garden refugee** — someone leaving Facebook/I
 
 ```
 ┌─────────────────────────────────────────────────────────────────────────┐
-│                   bytescape-frontend (React/Vite/TypeScript)             │
+│                   bytescape-frontend (React/Vite/TypeScript)            │
 │  Port 1420                                                              │
-│  ┌─────────┐ ┌──────────┐ ┌──────────┐ ┌──────────┐ ┌──────────┐       │
-│  │ OAuth   │ │ Feed     │ │ Profile  │ │ Forums   │ │ Import   │       │
-│  │ Login   │ │ (Aggreg.) │ │ (Widget  │ │ Events   │ │ FB/IG    │       │
-│  │ (AT     │ │          │ │  Grid)   │ │ Market   │ │ Archives │       │
-│  │ Proto + │ │          │ │          │ │          │ │ + Find   │       │
-│  │ AP)     │ │          │ │          │ │          │ │ Friends  │       │
-│  └─────────┘ └──────────┘ └──────────┘ └──────────┘ └──────────┘       │
-│         │              │              │              │            │      │
-│         └──────────────┴──────────────┴──────────────┴────────────┘      │
+│  ┌─────────┐ ┌──────────┐ ┌──────────┐ ┌──────────┐ ┌──────────┐        │
+│  │ OAuth   │ │ Feed     │ │ Profile  │ │ Forums   │ │ Import   │        │
+│  │ Login   │ │ (Aggreg.)│ │ (Widget  │ │ Events   │ │ FB/IG    │        │
+│  │ (AT     │ │          │ │  Grid)   │ │ Market   │ │ Archives │        │
+│  │ Proto + │ │          │ │          │ │          │ │ + Find   │        │
+│  │ AP)     │ │          │ │          │ │          │ │ Friends  │        │
+│  └─────────┘ └──────────┘ └──────────┘ └──────────┘ └──────────┘        │
+│         │         │             │            │            │             │
+│         └─────────┴─────────────┴────────────┴────────────┘             │
 │                            │                                            │
-│         XRPC (read/write PDS) + HTTP /api/* (read AppView)                │
+│         XRPC (read/write PDS) + HTTP /api/* (read AppView)              │
 └────────────────────────────┼────────────────────────────────────────────┘
                              │
 ┌────────────────────────────┼────────────────────────────────────────────┐
-│                   bytescape-server (Rust/Axum)                           │
-│  Port 8080 — one binary, three route groups                              │
-│                                                                          │
-│  ┌─────────────────────────────────────────────────────────────────────┐ │
-│  │ PDS (source of truth) — adapted from rsky-pds (Apache-2.0)           │ │
-│  │  • Signed repo (MST + commit chaining)                              │ │
-│  │  • DID document hosting (did:web + did:plc)                        │ │
-│  │  • ATProto OAuth server (DPoP + PAR)                               │ │
-│  │  • Blob storage (CID-addressed, S3-backed)                         │ │
-│  │  • Firehose emit (com.atproto.sync.subscribeRepos)                 │ │
-│  │  • XRPC surface: com.atproto.repo.*, com.atproto.server.*          │ │
-│  └──────────────────────────┬──────────────────────────────────────────┘ │
-│                             │ canonical records                           │
-│                             ▼                                            │
-│  ┌─────────────────────────────────────────────────────────────────────┐ │
-│  │ Postgres (AppView derived index — rebuildable from firehose)        │ │
-│  │  • Firehose consumer writes here (native posts, follows, etc.)     │ │
-│  │  • Imported posts (FB/IG archives) — AppView-only, NOT PDS records  │ │
-│  │  • Social graph matches, imported contacts — AppView-internal       │ │
-│  │  • RSS subscriptions, cached posts, reactions, forums, events      │ │
-│  └──────────────────────────┬──────────────────────────────────────────┘ │
-│                             │ reads                                       │
-│              ┌──────────────┴──────────────┐                                │
-│              ▼                             ▼                                │
-│  ┌────────────────────┐     ┌──────────────────────────────┐             │
-│  │ AP server (adapter)│     │ AppView query APIs           │             │
-│  │ — Sprint A, 80%    │     │  • Feed aggregation           │             │
-│  │   built             │     │  • Profile (widget grid)      │             │
-│  │                     │     │  • Import + find-friends      │             │
-│  │  • WebFinger        │     │  • Search, discover           │             │
-│  │  • Inbox (HTTP Sig) │     │  • XRPC wrappers for ATProto  │             │
-│  │  • Outbox           │     │    AppView queries            │             │
-│  │  • Delivery worker  │     │  • HTTP /api/* for frontend   │             │
-│  │  • Actor document   │     │                              │             │
-│  │  • NodeInfo         │     │                              │             │
-│  └─────────┬──────────┘     └──────────────┬───────────────┘             │
-│            │                               │                             │
-└────────────┼───────────────────────────────┼─────────────────────────────┘
+│                   bytescape-server (Rust/Axum)                          │
+│  Port 8080 — one binary, three route groups                             │
+│                                                                         │
+│  ┌─────────────────────────────────────────────────────────────────────┐│
+│  │ PDS (source of truth) — adapted from rsky-pds (Apache-2.0)          ││
+│  │  • Signed repo (MST + commit chaining)                              ││
+│  │  • DID document hosting (did:web + did:plc)                         ││
+│  │  • ATProto OAuth server (DPoP + PAR)                                ││
+│  │  • Blob storage (CID-addressed, S3-backed)                          ││
+│  │  • Firehose emit (com.atproto.sync.subscribeRepos)                  ││
+│  │  • XRPC surface: com.atproto.repo.*, com.atproto.server.*           ││
+│  └──────────────────────────┬──────────────────────────────────────────┘│
+│                             │ canonical records                         │
+│                             ▼                                           │
+│  ┌─────────────────────────────────────────────────────────────────────┐│
+│  │ Postgres (AppView derived index — rebuildable from firehose)        ││
+│  │  • Firehose consumer writes here (native posts, follows, etc.)      ││
+│  │  • Imported posts (FB/IG archives) — AppView-only, NOT PDS records  ││
+│  │  • Social graph matches, imported contacts — AppView-internal       ││
+│  │  • RSS subscriptions, cached posts, reactions, forums, events       ││
+│  └──────────────────────────┬──────────────────────────────────────────┘│
+│                             │ reads                                     │
+│              ┌──────────────┴──────────────┐                            │
+│              ▼                             ▼                            │
+│  ┌────────────────────┐     ┌──────────────────────────────┐            │
+│  │ AP server (adapter)│     │ AppView query APIs           │            │
+│  │ — Sprint A, 80%    │     │  • Feed aggregation          │            │
+│  │   built            │     │  • Profile (widget grid)     │            │
+│  │                    │     │  • Import + find-friends     │            │
+│  │  • WebFinger       │     │  • Search, discover          │            │
+│  │  • Inbox (HTTP Sig)│     │  • XRPC wrappers for ATProto │            │
+│  │  • Outbox          │     │    AppView queries           │            │
+│  │  • Delivery worker │     │  • HTTP /api/* for frontend  │            │
+│  │  • Actor document  │     │                              │            │
+│  │  • NodeInfo        │     │                              │            │
+│  └─────────┬──────────┘     └──────────────┬───────────────┘            │
+│            │                               │                            │
+└────────────┼───────────────────────────────┼────────────────────────────┘
              │                               │
    ┌─────────▼──────────┐          ┌──────────▼──────────────┐
    │  ActivityPub       │          │  Bluesky / ATProto      │
@@ -86,10 +86,6 @@ The primary user is the **walled-garden refugee** — someone leaving Facebook/I
 ### 1. Dual-protocol, not AP-replaced-by-AT
 
 Bytescape serves **both** AT Protocol (as a PDS) and ActivityPub (as a standard AP server) from one binary. This is not "AT Protocol with AP as a fallback" — it's a genuine dual-protocol implementation where a user's content is simultaneously visible to both networks.
-
-**Rationale (from party-mode discussion, July 2026):**
-- Sprint A already built a working AP server (~2,400 lines: inbox, outbox, HTTP Signatures, delivery, WebFinger, NodeInfo). Throwing it away wastes completed work.
-- AT Protocol provides identity portability, data sovereignty, and access to the Bluesky network (44M users via firehose). This is the "firmest foundation" Rob named.
 - The two protocols serve different network populations: AT reaches the Bluesky ecosystem; AP reaches the broader fediverse (Mastodon, GoToSocial, Akkoma, Lemmy, PeerTube, Misskey). Together they solve the cold-start problem — a new user can reach both networks on day one.
 - Getting AT/AP to coexist is an **integration problem** ("work it out from the start and make sure it works together"), not a bolt-on-later problem. Deferring AP creates a retrofit burden.
 

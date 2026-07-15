@@ -15,6 +15,8 @@ pub struct PdsAccount {
 
 impl PdsAccount {
     /// Create a new PDS account with a did:web DID and secp256k1 signing key.
+    /// Also creates an initial app.bsky.actor.profile record so the user
+    /// appears on Bluesky search immediately.
     pub async fn create(pool: &PgPool, handle: &str, domain: &str) -> Result<Self> {
         let secp = Secp256k1::new();
         let mut rng = OsRng;
@@ -34,6 +36,24 @@ impl PdsAccount {
         .bind(&public_key_multibase)
         .execute(pool)
         .await?;
+
+        // Create initial profile record so the user shows up on Bluesky
+        let profile_record = serde_json::json!({
+            "$type": "app.bsky.actor.profile",
+            "displayName": handle,
+            "description": "",
+            "createdAt": chrono::Utc::now().to_rfc3339(),
+        });
+
+        if let Err(e) = crate::pds::create_record_internal(
+            pool,
+            &did,
+            "app.bsky.actor.profile",
+            Some("self"),
+            &profile_record,
+        ).await {
+            tracing::warn!("[PDS] Failed to create initial profile record for {}: {}", handle, e);
+        }
 
         Ok(Self {
             did,

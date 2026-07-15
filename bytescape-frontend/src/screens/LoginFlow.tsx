@@ -47,6 +47,7 @@ export default function LoginFlow({ onComplete }: Props) {
   const [fedPlatformDetected, setFedPlatformDetected] = useState(false);
 
   const [captchaToken, setCaptchaToken] = useState('');
+  const [inviteCode, setInviteCode] = useState('');
   const captchaRef = useRef<any>(null);
   const [verificationCode, setVerificationCode] = useState('');
   const [devVerificationCode, setDevVerificationCode] = useState('');
@@ -217,14 +218,14 @@ export default function LoginFlow({ onComplete }: Props) {
     } finally { setLoading(false); }
   };
 
-  // ── Email Signup — now expects { status: "pending" } ──
+  // ── Email Signup — now expects { status: "pending" or "active" } ──
   const handleEmailSignup = async () => {
     if (!email.trim() || !password.trim()) { setError('Email and password required.'); return; }
     if (!username.trim()) { setError('Username is required.'); return; }
     if (username.length < 2 || username.length > 32) { setError('Username must be 2-32 characters.'); return; }
     if (!/^[a-z0-9_-]+$/.test(username)) { setError('Username may only contain lowercase letters, numbers, hyphens, underscores.'); return; }
     if (password.length < 8) { setError('Password must be at least 8 characters.'); return; }
-    if (!captchaToken) { setError('Please complete the captcha.'); return; }
+    if (!inviteCode.trim()) { setError('Invite code is required.'); return; }
     setLoading(true); setError('');
     try {
       const { publicKeyHex } = await generateSigningKey(password);
@@ -236,6 +237,7 @@ export default function LoginFlow({ onComplete }: Props) {
           password: password.trim(),
           public_key: publicKeyHex,
           captcha_token: captchaToken,
+          invite_code: inviteCode.trim(),
         }),
       });
       if (r.status === 'pending') {
@@ -1168,15 +1170,11 @@ export default function LoginFlow({ onComplete }: Props) {
         <label>Password (min 8 chars)</label>
         <input className="input-field" type="password" placeholder="Choose a strong password" value={password} onChange={e => setPassword(e.target.value)} onKeyDown={e => e.key === 'Enter' && handleEmailSignup()} />
         <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>Your keypair is generated in-browser. Server never sees your private key.</div>
-        <div style={{ margin: '12px 0', display: 'flex', justifyContent: 'center' }}>
-          <HCaptcha
-            ref={captchaRef}
-            sitekey={import.meta.env.VITE_HCAPTCHA_SITE_KEY || '10000000-ffff-ffff-ffff-000000000001'}
-            onVerify={(token: string) => setCaptchaToken(token)}
-          />
-        </div>
+        <label>Invite Code</label>
+        <input className="input-field" placeholder="XXXX-XXXX" value={inviteCode} onChange={e => setInviteCode(e.target.value.toUpperCase())} onKeyDown={e => e.key === 'Enter' && handleEmailSignup()} />
+        <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>Signup requires an invite code. Get one from the admin.</div>
         {error && <div className="error-text">{'>'} {error}</div>}
-        <button className="btn btn-block" onClick={handleEmailSignup} disabled={loading || !captchaToken} style={{ marginTop: 8 }}>{loading ? '> CREATING...' : '> CREATE ACCOUNT'}</button>
+        <button className="btn btn-block" onClick={handleEmailSignup} disabled={loading} style={{ marginTop: 8 }}>{loading ? '> CREATING...' : '> CREATE ACCOUNT'}</button>
         <button className="btn-link" onClick={() => { setPhase('welcome'); setError(''); setCaptchaToken(''); captchaRef.current?.resetCaptcha(); }} style={{ marginTop: 8 }}>← Back</button>
       </div>
     </div>

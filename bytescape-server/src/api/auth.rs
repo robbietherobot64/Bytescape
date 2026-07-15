@@ -5,7 +5,7 @@
 //! POST /api/auth/google      — Sign in / sign up with Google OAuth
 //! POST /api/auth/refresh     — Refresh access token using refresh token
 
-use axum::{Json, Router, extract::State, routing::post};
+use axum::{Json, Router, extract::State, routing::{post, get}};
 use serde::{Deserialize, Serialize};
 use crate::{AppState, auth, error::AppError};
 
@@ -16,6 +16,9 @@ pub fn routes() -> Router<AppState> {
         .route("/api/auth/login", post(login))
         .route("/api/auth/google", post(google_auth))
         .route("/api/auth/refresh", post(refresh))
+        .route("/api/admin/invite-codes", get(list_invite_codes).post(create_invite_code))
+        .route("/api/admin/logs", get(get_logs))
+        .route("/admin/logs", get(log_viewer_page))
 }
 
 #[derive(Deserialize)]
@@ -26,6 +29,8 @@ pub struct SignupRequest {
     pub public_key: String,
     #[serde(default)]
     pub captcha_token: String,
+    #[serde(default)]
+    pub invite_code: String,
 }
 
 #[derive(Serialize)]
@@ -97,11 +102,23 @@ async fn signup(
     State(state): State<AppState>,
     Json(req): Json<SignupRequest>,
 ) -> Result<Json<serde_json::Value>, AppError> {
-    // Validate CAPTCHA
-    if !req.captcha_token.is_empty() {
-        validate_captcha(&state.config.hcaptcha_secret, &req.captcha_token).await?;
-    } else if !state.config.hcaptcha_secret.is_empty() {
-        return Err(AppError::BadRequest("CAPTCHA verification required".into()));
+    // Validate invite code (if required)
+    if state.config.require_invite_code {
+        if req.invite_code.is_empty() {
+            return Err(AppError::BadRequest("Invite code required".into()));
+        }
+        if !crate::db::invite_codes::InviteCodeRow::is_valid(&state.db, &req.invite_code).await? {
+            return Err(AppError::BadRequest("Invalid or expired invite code".into()));
+        }
+    }
+
+    // Validate CAPTCHA (skip when invite codes are required — invite code is the bot gate)
+    if !state.config.require_invite_code {
+        if !req.captcha_token.is_empty() {
+            validate_captcha(&state.config.hcaptcha_secret, &req.captcha_token).await?;
+        } else if !state.config.hcaptcha_secret.is_empty() {
+            return Err(AppError::BadRequest("CAPTCHA verification required".into()));
+        }
     }
 
     if req.username.len() < 2 || req.username.len() > 32 {
@@ -125,14 +142,32 @@ async fn signup(
     let password_hash = auth::hash_password(&req.password)?;
     tracing::error!("[AUTH DEBUG] Signup hash for {}: prefix={:?}, email={:?}", req.username, &password_hash[..20.min(password_hash.len())], req.email);
 
-    let user = crate::db::users::UserRow::create(
-        &state.db,
-        &req.username,
-        &req.email,
-        &password_hash,
-        &req.public_key,
-    ).await?;
+    // When invite codes are required, skip email verification — invite code is the gate
+    let skip_email_verify = state.config.require_invite_code;
+
+    let user = if skip_email_verify {
+        crate::db::users::UserRow::create_active(
+            &state.db,
+            &req.username,
+            &req.email,
+            &password_hash,
+            &req.public_key,
+        ).await?
+    } else {
+        crate::db::users::UserRow::create(
+            &state.db,
+            &req.username,
+            &req.email,
+            &password_hash,
+            &req.public_key,
+        ).await?
+    };
     tracing::error!("[AUTH DEBUG] User created: id={}, stored_hash_prefix={:?}", user.id, &user.password_hash[..20.min(user.password_hash.len())]);
+
+    // Consume invite code after successful user creation
+    if state.config.require_invite_code && !req.invite_code.is_empty() {
+        let _ = crate::db::invite_codes::InviteCodeRow::validate_and_consume(&state.db, &req.invite_code, user.id).await;
+    }
 
     // Create AP actor for the user
     let domain = &state.config.domain;
@@ -155,7 +190,25 @@ async fn signup(
         }
     }
 
-    // Generate and send verification code
+    // When invite-only: return tokens immediately (no email verification)
+    if skip_email_verify {
+        let username = user.username.clone();
+        let manager = auth::RefreshTokenManager { db: state.db.clone() };
+        let access_token = auth::create_token(user.id, &username, &state.config.jwt_secret)?;
+        let (refresh_token, _family) = manager.create(user.id).await?;
+
+        return Ok(Json(serde_json::json!({
+            "status": "active",
+            "access_token": access_token,
+            "refresh_token": refresh_token,
+            "expires_in": 900,
+            "token_type": "Bearer",
+            "user_id": user.id.to_string(),
+            "username": username,
+        })));
+    }
+
+    // Otherwise: generate and send verification code
     let code = auth::email_verification::generate_code(&state.db, &req.email).await?;
     let email_sent = auth::email_verification::send_verification_email(
         &state.config.smtp_host,
@@ -396,5 +449,175 @@ async fn refresh(
         token_type: "Bearer",
     }))
 }
+
+// ─── Admin: Invite Codes ─────────────────────────────────
+
+#[derive(Deserialize)]
+pub struct CreateInviteCodeRequest {
+    #[serde(default = "default_max_uses")]
+    pub max_uses: i32,
+}
+
+fn default_max_uses() -> i32 { 1 }
+
+async fn create_invite_code(
+    State(state): State<AppState>,
+    axum::extract::Query(params): axum::extract::Query<CreateInviteCodeRequest>,
+) -> Result<Json<serde_json::Value>, AppError> {
+    let code = crate::db::invite_codes::InviteCodeRow::create(&state.db, None, params.max_uses)
+        .await
+        .map_err(|e| AppError::Internal(format!("Failed to create invite code: {e}")))?;
+    Ok(Json(serde_json::json!({ "code": code, "max_uses": params.max_uses })))
+}
+
+async fn list_invite_codes(
+    State(state): State<AppState>,
+) -> Result<Json<serde_json::Value>, AppError> {
+    let codes = crate::db::invite_codes::InviteCodeRow::list(&state.db)
+        .await
+        .map_err(|e| AppError::Internal(format!("Failed to list invite codes: {e}")))?;
+    let result: Vec<serde_json::Value> = codes.iter().map(|c| {
+        serde_json::json!({
+            "code": c.code,
+            "max_uses": c.max_uses,
+            "use_count": c.use_count,
+            "is_active": c.is_active,
+            "used_at": c.used_at,
+        })
+    }).collect();
+    Ok(Json(serde_json::json!({ "codes": result })))
+}
+
+// ─── Admin: Log Viewer ────────────────────────────────────
+
+/// GET /api/admin/logs — returns recent journal logs (JSON, requires admin token)
+async fn get_logs(
+    State(state): State<AppState>,
+    axum::extract::Query(params): axum::extract::Query<LogQuery>,
+) -> Result<Json<serde_json::Value>, AppError> {
+    let token = params.token.as_deref().unwrap_or("");
+    if token != state.config.admin_token {
+        return Err(AppError::BadRequest("Invalid admin token".into()));
+    }
+    let lines = params.lines.unwrap_or(100);
+    let output = tokio::process::Command::new("journalctl")
+        .arg("-u").arg("bytescape")
+        .arg("--no-pager")
+        .arg("-n").arg(lines.to_string())
+        .output()
+        .await
+        .map_err(|e| AppError::Internal(format!("Failed to read logs: {e}")))?;
+    let log_text = String::from_utf8_lossy(&output.stdout);
+    Ok(Json(serde_json::json!({ "lines": lines, "logs": log_text })))
+}
+
+/// GET /admin/logs — serves the HTML log viewer page (token in query param)
+async fn log_viewer_page(
+    State(state): State<AppState>,
+    axum::extract::Query(params): axum::extract::Query<LogQuery>,
+) -> Result<axum::response::Html<&'static str>, AppError> {
+    let token = params.token.as_deref().unwrap_or("");
+    if token != state.config.admin_token {
+        return Err(AppError::BadRequest("Invalid admin token".into()));
+    }
+    Ok(axum::response::Html(LOG_VIEWER_HTML))
+}
+
+#[derive(Deserialize)]
+pub struct LogQuery {
+    pub token: Option<String>,
+    pub lines: Option<u32>,
+}
+
+const LOG_VIEWER_HTML: &str = r#"<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Bytescape Logs</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { background: #0d1117; color: #8b949e; font-family: "SF Mono","Fira Code","Cascadia Code",monospace; font-size: 12px; height: 100vh; display: flex; flex-direction: column; }
+  .header { background: #161b22; padding: 8px 16px; border-bottom: 1px solid #30363d; display: flex; align-items: center; gap: 12px; }
+  .header h1 { font-size: 13px; color: #58a6ff; font-weight: 500; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: #3fb950; animation: pulse 2s infinite; }
+  .dot.paused { background: #f85149; animation: none; }
+  @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.4; } }
+  .controls { margin-left: auto; display: flex; align-items: center; gap: 8px; font-size: 11px; }
+  .controls label { color: #8b949e; }
+  .controls select { background: #0d1117; color: #c9d1d9; border: 1px solid #30363d; border-radius: 4px; padding: 2px 6px; font-size: 11px; }
+  .controls button { background: #21262d; color: #c9d1d9; border: 1px solid #30363d; border-radius: 4px; padding: 3px 10px; font-size: 11px; cursor: pointer; }
+  .controls button:hover { background: #30363d; }
+  .controls button.active { background: #1f6feb; border-color: #1f6feb; color: #fff; }
+  .log-wrap { flex: 1; overflow: hidden; position: relative; }
+  .log-list { overflow-y: auto; height: 100%; padding: 8px 16px; scroll-behavior: smooth; }
+  .log-line { padding: 1px 0; white-space: pre-wrap; word-break: break-word; line-height: 1.6; }
+  .log-line.error { color: #f85149; }
+  .log-line.warn { color: #d29922; }
+  .log-line.info { color: #58a6ff; }
+  .log-line.debug { color: #8b949e; }
+  .log-line.system { color: #3fb950; }
+  .ts-sep { color: #484f58; border-top: 1px solid #21262d; margin: 8px 0 4px; padding-top: 4px; font-size: 10px; }
+</style>
+</head>
+<body>
+<div class="header">
+  <span class="dot" id="status-dot"></span>
+  <h1>Bytescape Server Logs</h1>
+  <div class="controls">
+    <label>Lines</label>
+    <select id="line-count">
+      <option value="50">50</option>
+      <option value="100" selected>100</option>
+      <option value="200">200</option>
+      <option value="500">500</option>
+    </select>
+    <button id="pause-btn" onclick="togglePause()">Pause</button>
+  </div>
+</div>
+<div class="log-wrap"><div class="log-list" id="logs"></div></div>
+<script>
+  const params = new URLSearchParams(location.search);
+  const token = params.get('token') || '';
+  let paused = false;
+  let lastLogs = '';
+
+  function togglePause() {
+    paused = !paused;
+    const btn = document.getElementById('pause-btn');
+    const dot = document.getElementById('status-dot');
+    btn.textContent = paused ? 'Resume' : 'Pause';
+    btn.classList.toggle('active', paused);
+    dot.classList.toggle('paused', paused);
+  }
+
+  async function fetchLogs() {
+    if (paused) return;
+    try {
+      const lines = document.getElementById('line-count').value;
+      const res = await fetch('/api/admin/logs?token=' + encodeURIComponent(token) + '&lines=' + lines);
+      const data = await res.json();
+      const text = data.logs || '';
+      if (text === lastLogs) return;
+      lastLogs = text;
+      const el = document.getElementById('logs');
+      const wasAtBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 50;
+      const lineArr = text.trim().split('\n');
+      el.innerHTML = lineArr.map(l => {
+        let cls = '';
+        if (/error|panic|crash/i.test(l)) cls = 'error';
+        else if (/warn/i.test(l)) cls = 'warn';
+        else if (/\binfo\b/i.test(l)) cls = 'info';
+        else if (/debug/i.test(l)) cls = 'debug';
+        else if (/systemd|Started|Stopped|active/i.test(l)) cls = 'system';
+        return '<div class="log-line ' + cls + '">' + l.replace(/</g,'&lt;') + '</div>';
+      }).join('');
+      if (wasAtBottom) el.scrollTop = el.scrollHeight;
+    } catch(e) {}
+  }
+  fetchLogs();
+  setInterval(fetchLogs, 3000);
+</script>
+</body>
+</html>"#;
 
 

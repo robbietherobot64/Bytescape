@@ -36,6 +36,12 @@ pub struct AppConfig {
     // hCaptcha verification
     pub hcaptcha_secret: String,
     pub hcaptcha_site_key: String,
+
+    // Invite codes — when set, signup requires a valid invite code
+    pub require_invite_code: bool,
+
+    // Admin token for protected endpoints (log viewer, etc.)
+    pub admin_token: String,
 }
 
 impl AppConfig {
@@ -71,6 +77,8 @@ impl AppConfig {
 
             hcaptcha_secret: env::var("HCAPTCHA_SECRET").unwrap_or_default(),
             hcaptcha_site_key: env::var("HCAPTCHA_SITE_KEY").unwrap_or_default(),
+            require_invite_code: env::var("REQUIRE_INVITE_CODE").unwrap_or_else(|_| "true".to_string()) == "true",
+            admin_token: env::var("ADMIN_TOKEN").unwrap_or_else(|_| "changeme-admin-token".to_string()),
         })
     }
 }

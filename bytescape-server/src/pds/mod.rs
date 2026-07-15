@@ -51,6 +51,14 @@ pub fn routes() -> Router<AppState> {
             "/{handle}/.well-known/did.json",
             get(did_doc::user_did_document),
         )
+        .route(
+            "/.well-known/atproto-did",
+            get(did_doc::atproto_did_instance),
+        )
+        .route(
+            "/{handle}/.well-known/atproto-did",
+            get(did_doc::atproto_did),
+        )
 }
 
 // ─── createRecord ───────────────────────────────────────────────

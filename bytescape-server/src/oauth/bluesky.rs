@@ -745,6 +745,52 @@ impl BlueskyPublicApi {
         serde_json::from_str(&text).map_err(|e| format!("JSON parse failed: {} — body: {}", e, text))
     }
 
+    /// Search for actors (accounts) on the network. Still works without auth.
+    pub async fn search_actors(query: &str, limit: u32) -> Result<Value, String> {
+        let url = format!(
+            "{}/xrpc/app.bsky.actor.searchActors?q={}&limit={}",
+            BSKY_PUBLIC_API,
+            urlencoding(query),
+            limit
+        );
+
+        let resp = reqwest::get(&url)
+            .await
+            .map_err(|e| format!("Actor search request failed: {}", e))?;
+
+        let status = resp.status();
+        let text = resp.text().await.map_err(|e| format!("Read failed: {}", e))?;
+
+        if !status.is_success() {
+            return Err(format!("Actor search error ({}): {}", status.as_u16(), text));
+        }
+
+        serde_json::from_str(&text).map_err(|e| format!("JSON parse failed: {} — body: {}", e, text))
+    }
+
+    /// Get a user's posts (author feed). Works without auth for public accounts.
+    pub async fn get_author_feed(actor_did: &str, limit: u32) -> Result<Value, String> {
+        let url = format!(
+            "{}/xrpc/app.bsky.feed.getAuthorFeed?actor={}&limit={}",
+            BSKY_PUBLIC_API,
+            urlencoding(actor_did),
+            limit
+        );
+
+        let resp = reqwest::get(&url)
+            .await
+            .map_err(|e| format!("Author feed request failed: {}", e))?;
+
+        let status = resp.status();
+        let text = resp.text().await.map_err(|e| format!("Read failed: {}", e))?;
+
+        if !status.is_success() {
+            return Err(format!("Author feed error ({}): {}", status.as_u16(), text));
+        }
+
+        serde_json::from_str(&text).map_err(|e| format!("JSON parse failed: {} — body: {}", e, text))
+    }
+
     /// Get timeline-like feed from the network (not user-specific, just public).
     pub async fn get_timeline(limit: u32) -> Result<Value, String> {
         // Use the what's hot feed as a public timeline alternative

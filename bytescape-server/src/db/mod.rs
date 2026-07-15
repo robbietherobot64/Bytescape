@@ -31,6 +31,7 @@ pub mod social_graph_matches;
 pub mod archive_identities;
 pub mod notifications;
 pub mod cross_posts;
+pub mod invite_codes;
 
 /// A connection pool for Postgres.
 pub type DbPool = PgPool;
