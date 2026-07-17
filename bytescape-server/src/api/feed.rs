@@ -3216,7 +3216,10 @@ async fn search_communities(
             "label": name,
             "source_id": community["actor_id"].as_str().unwrap_or(""),
             "description": community["title"].as_str().unwrap_or(""),
-            "instance": community["actor_id"].as_str().unwrap_or("").split('@').nth(1).unwrap_or("").to_string(),
+            "instance": url::Url::parse(community["actor_id"].as_str().unwrap_or(""))
+                .ok()
+                .and_then(|u| u.host_str().map(|h| h.to_string()))
+                .unwrap_or_default(),
         }));
     }
     // If multiple instances have the same name, merge them into one result with all instances listed

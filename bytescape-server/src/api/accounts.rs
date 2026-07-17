@@ -587,14 +587,15 @@ async fn mutual_friends(
 
     let mut all_mutual = Vec::new();
 
-    // Include native Bytescape follows (not just linked account mutuals)
-    let native_follows = sqlx::query_as::<_, (String, Option<String>)>(
-        "SELECT f.followed_actor, u.display_name
+    // Include native Bytescape follows — get the FOLLOWED user's info, not the follower
+    let native_follows: Vec<(String, Option<String>)> = sqlx::query_as(
+        r#"SELECT f.followed_actor,
+           u.display_name
          FROM follows f
-         JOIN users u ON u.id = f.follower_id
+         LEFT JOIN users u ON u.username = REPLACE(REPLACE(f.followed_actor, 'https://bytescape.social/@', ''), 'http://bytescape.social/@', '')
          WHERE f.status = 'accepted'
          AND f.follower_id = $1
-         AND f.follow_type = 'native'"
+         AND f.follow_type = 'native'"#
     )
     .bind(user_id)
     .fetch_all(&state.db)
@@ -602,10 +603,10 @@ async fn mutual_friends(
     .map_err(AppError::Database)?;
 
     for (actor, display) in native_follows {
-        let handle = actor.split('/').last().unwrap_or(&actor).to_string();
+        let handle = actor.split('/').last().unwrap_or(&actor).trim_start_matches('@').to_string();
         all_mutual.push(MutualFriend {
             handle: handle.clone(),
-            display_name: display.unwrap_or(handle),
+            display_name: display.unwrap_or_else(|| handle.clone()),
             avatar: None,
         });
     }

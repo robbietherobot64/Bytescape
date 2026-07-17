@@ -102,7 +102,7 @@ export default function CategorySidebar({ categories, onToggleExpand, onToggleIt
                     <input
                       className="input-field category-search-input"
                       type="text"
-                      placeholder={`> Search/add ${cat.searchPlaceholder || cat.label.toLowerCase()}...`}
+                      placeholder={cat.id === 'rss' ? `> ${cat.searchPlaceholder || 'Enter URL'}...` : `> Search/add ${cat.searchPlaceholder || cat.label.toLowerCase()}...`}
                       value={searchTexts[cat.id] || ''}
                       onChange={e => handleSearch(cat.id, e.target.value)}
                     />
@@ -114,7 +114,9 @@ export default function CategorySidebar({ categories, onToggleExpand, onToggleIt
                     <div className="search-results">
                       {searchResults[cat.id].map((result, i) => (
                         <div key={i} className="search-result-item" title={result.description || result.source_id || ''} onClick={() => onAddSource(cat.id, result)}>
-                          {result.avatar && <img className="search-result-avatar" src={result.avatar} alt="" />}
+                          {result.avatar && typeof result.avatar === 'string' && result.avatar.length > 0 && (
+                          <img className="search-result-avatar" src={result.avatar} alt="" onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} />
+                        )}
                           <div className="search-result-main">
                             <span className="search-result-label">{result.label || result.handle || result.name || result.tag}</span>
                             {result.description && <span className="search-result-desc">{result.description.slice(0, 80)}</span>}
