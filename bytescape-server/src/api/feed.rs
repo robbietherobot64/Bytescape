@@ -2092,120 +2092,26 @@ async fn combined_feed(
                 }
     }
 
-    // 5. Fallback: if fewer than 20 posts, fetch recent AppView posts so feed is never empty
+    // 5. Fallback: if fewer than 20 posts, fetch from popular hashtags so feed shows
+    //    relevant content instead of random firehose junk
     if all_posts.len() < 20 {
-        let fallback_rows = sqlx::query_as::<_, (String, String, String, Option<String>, Option<chrono::DateTime<chrono::Utc>>, Option<serde_json::Value>, Option<String>)>(
-            r#"SELECT uri, cid, author_did, text, created_at, embeds, author_handle
-               FROM appview_posts
-               WHERE reply_parent IS NULL AND text IS NOT NULL AND text != ''
-                 AND (labels IS NULL OR labels::text NOT LIKE '%nsfw%')
-               ORDER BY created_at DESC NULLS LAST
-               LIMIT 30"#,
-        )
-        .fetch_all(&state.db)
-        .await;
+        let popular_tags = ["dogs", "cats", "art", "music", "photography", "nature", "gaming", "books"];
+        let mut fallback_posts = vec![];
+        let mut fallback_seen = std::collections::HashSet::new();
 
-        if let Ok(rows) = fallback_rows {
-            // Batch-resolve handles for DIDs that don't have author_handle
-            let unresolved_dids: Vec<String> = rows.iter()
-                .filter(|(_, _, did, _, _, _, h)| h.as_deref().filter(|s| !s.is_empty()).is_none())
-                .map(|(_, _, did, _, _, _, _)| did.clone())
-                .collect();
-            let handle_map = resolve_handles_map(&state.db, &unresolved_dids).await;
-
-            for (uri, cid, did, text, created, embeds, author_handle) in rows {
-                // NSFW text filter
-                let is_nsfw = text.as_ref().map(|t| {
-                    let lower = t.to_lowercase();
-                    ["#nsfw", "#porn", "#adultcontent", "#sexual", "#nude", "#lewd",
-                     "#18plus", "#xxx", "#boobs", "#nipples", "#pussy", "#dick",
-                     "#anal", "#cum", "#gayporn", "#furrynsfw", "#rule34", "#onlyfans"
-                    ].iter().any(|tag| lower.contains(tag))
-                }).unwrap_or(false);
-                if is_nsfw { continue; }
-
-                let display_handle = author_handle
-                    .as_deref().filter(|s| !s.is_empty()).map(|s| s.to_string())
-                    .or_else(|| handle_map.get(&did).map(|s| s.clone()))
-                    .unwrap_or_else(|| "unknown".to_string());
-
-                // Parse embeds (images, videos, links, quotes)
-                let mut media = vec![];
-                let mut embed_info = vec![];
-                if let Some(ref emb) = embeds {
-                    if let Some(arr) = emb.as_array() {
-                        for e in arr {
-                            let etype = e.get("type").and_then(|v| v.as_str()).unwrap_or("");
-                            match etype {
-                                "image" => {
-                                    let img_cid = e.get("cid").and_then(|v| v.as_str()).unwrap_or("");
-                                    if !img_cid.is_empty() {
-                                        media.push(MediaAttachment {
-                                            url: format!("https://cdn.bsky.app/img/feed_fullsize/plain/{}/{}@jpeg", did, img_cid),
-                                            thumbnail_url: Some(format!("https://cdn.bsky.app/img/feed_thumbnail/plain/{}/{}@jpeg", did, img_cid)),
-                                            mime_type: Some("image/jpeg".to_string()),
-                                            width: None, height: None, alt_text: None,
-                                        });
-                                    }
-                                }
-                                "video" => {
-                                    let vid_cid = e.get("cid").and_then(|v| v.as_str()).unwrap_or("");
-                                    if !vid_cid.is_empty() {
-                                        media.push(MediaAttachment {
-                                            url: format!("https://video.bsky.app/watch/{}/{}/playlist.m3u8", did, vid_cid),
-                                            thumbnail_url: None,
-                                            mime_type: Some("video/mp4".to_string()),
-                                            width: None, height: None, alt_text: None,
-                                        });
-                                    }
-                                }
-                                "link" => {
-                                    let url = e.get("url").and_then(|v| v.as_str()).unwrap_or("");
-                                    let title = e.get("title").and_then(|v| v.as_str());
-                                    let desc = e.get("description").and_then(|v| v.as_str());
-                                    let thumb = e.get("thumbnail").and_then(|v| v.as_str()).filter(|s| !s.is_empty());
-                                    embed_info.push(EmbedInfo {
-                                        kind: "link".to_string(), url: url.to_string(),
-                                        title: title.map(|s| s.to_string()), description: desc.map(|s| s.to_string()),
-                                        thumbnail: thumb.map(|s| s.to_string()),
-                                    });
-                                }
-                                "quote" => {
-                                    let quote_uri = e.get("uri").and_then(|v| v.as_str()).unwrap_or("");
-                                    if !quote_uri.is_empty() {
-                                        embed_info.push(EmbedInfo {
-                                            kind: "quote".to_string(), url: quote_uri.to_string(),
-                                            title: None, description: None, thumbnail: None,
-                                        });
-                                    }
-                                }
-                                _ => {}
-                            }
-                        }
-                    }
+        for tag in &popular_tags {
+            let posts = appview_search(&state.db, tag, 10).await;
+            for post in posts {
+                if fallback_seen.insert(post.id.clone()) {
+                    fallback_posts.push(post);
                 }
+            }
+            if fallback_posts.len() >= 40 { break; }
+        }
 
-                let post = FeedPost {
-                    id: uri.clone(), source: "bluesky".to_string(),
-                    author: AuthorInfo { handle: format!("@{}", display_handle), display_name: None, avatar: None },
-                    content: text.unwrap_or_default(),
-                    content_type: if !media.is_empty() { "image" } else { "short" }.to_string(),
-                    media, embeds: embed_info,
-                    likes_count: 0, shares_count: 0, replies_count: 0,
-                    created_at: created.map(|c| c.to_rfc3339()).unwrap_or_default(),
-                    url: Some(uri.clone()), thread_id: Some(format!("bluesky:{}", uri)),
-                    start_time: None, end_time: None, location: None,
-                    display_name: None, action_text: None, group_name: None,
-                    reaction_counts: None, user_reaction: None,
-                    cid: Some(cid), author_url: Some(format!("https://bsky.app/profile/{}", did)),
-                    reposted_by: None, boosted_by: None, quoted_post_uri: None,
-                    is_reshare: Some(false), original_post: None,
-                    is_own: None, is_following: None, follow_pending: None,
-                    cross_posts: vec![], author_external_id: Some(did),
-                };
-                if seen_ids.insert(post.id.clone()) {
-                    all_posts.push(post);
-                }
+        for post in fallback_posts {
+            if seen_ids.insert(post.id.clone()) {
+                all_posts.push(post);
             }
         }
     }
