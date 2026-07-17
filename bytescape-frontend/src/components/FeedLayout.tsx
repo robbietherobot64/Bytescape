@@ -256,6 +256,19 @@ export default function FeedLayout({ onExpandChat }: Props) {
         next.delete(sourceId);
         return next;
       });
+      // Also remove from localStorage interests if it's an interest-based subscription
+      try {
+        const raw = localStorage.getItem('bytescape_interests');
+        if (raw) {
+          const ids = JSON.parse(raw) as string[];
+          // Check if this subscription's source_id matches an interest ID
+          const interestId = sub.source_id.replace(/^mastodon:/, '').replace(/^#/, '');
+          const updated = ids.filter((id) => id !== interestId && id !== sub.source_id);
+          if (updated.length !== ids.length) {
+            localStorage.setItem('bytescape_interests', JSON.stringify(updated));
+          }
+        }
+      } catch {}
     }
   };
 

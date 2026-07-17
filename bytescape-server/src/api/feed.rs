@@ -2061,9 +2061,22 @@ async fn combined_feed(
 
     // 4. Interest-based public content (fill remaining slots)
     for (_interest_id, source) in &sources {
-        if let Some(search_term) = &source.bluesky_search {
-            // Search local AppView index for posts matching the interest
-            let posts = appview_search(&state.db, search_term, 10).await;
+        // Search AppView for each hashtag in the interest (not the multi-word search term)
+        // The bluesky_search field is a multi-word string like "ai ml machinelearning"
+        // which doesn't match any single hashtag. Use the mastodon_hashtags instead,
+        // plus individual words from bluesky_search.
+        let mut appview_tags: Vec<String> = source.mastodon_hashtags.iter()
+            .map(|h| h.trim_start_matches('#').to_string())
+            .collect();
+        if let Some(ref search_term) = source.bluesky_search {
+            for word in search_term.split_whitespace() {
+                if !appview_tags.contains(&word.to_string()) {
+                    appview_tags.push(word.to_string());
+                }
+            }
+        }
+        for tag in &appview_tags {
+            let posts = appview_search(&state.db, tag, 10).await;
             for post in posts {
                 if seen_ids.insert(post.id.clone()) {
                     all_posts.push(post);
