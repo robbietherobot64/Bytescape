@@ -415,11 +415,13 @@ export const feedApi = {
         label: a.handle,
         source_id: a.did,
         description: a.description,
+        avatar: a.avatar,
       }));
       const mastResults = (mast.accounts || []).map((a: any) => ({
         label: `@${a.acct}`,
         source_id: a.acct,
         description: a.display_name,
+        avatar: a.avatar,
       }));
       return [...bskyResults, ...mastResults];
     });

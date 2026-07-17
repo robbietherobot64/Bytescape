@@ -430,7 +430,7 @@ export default function FeedLayout({ onExpandChat }: Props) {
       id: 'rss',
       label: 'RSS Feeds',
       icon: '📰',
-      searchPlaceholder: 'RSS feed URL',
+      searchPlaceholder: 'Enter URL',
       expanded: !!expandedCats['rss'],
       items: rssSubscriptions.map(s => ({
         id: s.id,

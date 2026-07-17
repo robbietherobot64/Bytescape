@@ -3207,13 +3207,30 @@ async fn search_communities(
     let data: serde_json::Value = resp.json().await.map_err(|e| AppError::Internal(format!("JSON error: {e}")))?;
 
     let communities = data["communities"].as_array().cloned().unwrap_or_default();
-    let results: Vec<serde_json::Value> = communities.iter().map(|c| {
+    // Group by community name — multiple instances can host the same community name
+    let mut grouped: std::collections::HashMap<String, Vec<serde_json::Value>> = std::collections::HashMap::new();
+    for c in &communities {
         let community = &c["community"];
-        serde_json::json!({
-            "label": community["name"].as_str().unwrap_or(""),
+        let name = community["name"].as_str().unwrap_or("").to_string();
+        grouped.entry(name.clone()).or_default().push(serde_json::json!({
+            "label": name,
             "source_id": community["actor_id"].as_str().unwrap_or(""),
             "description": community["title"].as_str().unwrap_or(""),
-        })
+            "instance": community["actor_id"].as_str().unwrap_or("").split('@').nth(1).unwrap_or("").to_string(),
+        }));
+    }
+    // If multiple instances have the same name, merge them into one result with all instances listed
+    let results: Vec<serde_json::Value> = grouped.into_iter().map(|(name, entries)| {
+        if entries.len() == 1 {
+            entries.into_iter().next().unwrap()
+        } else {
+            let instances: Vec<String> = entries.iter().filter_map(|e| e["instance"].as_str().map(|s| s.to_string())).collect();
+            serde_json::json!({
+                "label": name,
+                "source_id": entries[0]["source_id"].as_str().unwrap_or(""),
+                "description": format!("Available on: {}", instances.join(", ")),
+            })
+        }
     }).collect();
 
     Ok(Json(serde_json::json!({ "communities": results })))

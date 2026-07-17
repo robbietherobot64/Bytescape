@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { friendsApi, type MutualFriend } from '../utils/api';
+import { friendsApi, api as authedFetch, type MutualFriend } from '../utils/api';
 import { chatApi, type Conversation, type ChatMessage } from '../utils/apiChat';
 
 type SocialTab = 'friends' | 'chat';
@@ -20,8 +20,25 @@ export default function SocialPanel({ onExpandChat }: Props) {
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
 
   useEffect(() => {
-    friendsApi.mutual().then(f => {
-      setFriends(f);
+    // Load mutual friends AND native follows
+    Promise.all([
+      friendsApi.mutual().catch(() => []),
+      authedFetch<{ follows: any[] }>('/api/feed/follows').catch(() => ({ follows: [] })),
+    ]).then(([mutuals, followsData]) => {
+      const follows = (followsData.follows || []).map((f: any) => ({
+        handle: f.label || f.actor?.split('/').pop() || 'Unknown',
+        display_name: f.label || f.handle || 'Unknown',
+        avatar: null,
+      } as MutualFriend));
+      // Merge, dedup by handle
+      const seen = new Set<string>();
+      const all = [...mutuals, ...follows].filter((f: MutualFriend) => {
+        const key = f.handle.toLowerCase();
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      });
+      setFriends(all);
     }).catch(() => {}).finally(() => setLoading(false));
   }, []);
 

@@ -113,7 +113,8 @@ export default function CategorySidebar({ categories, onToggleExpand, onToggleIt
                   {searchResults[cat.id] && searchResults[cat.id].length > 0 && (
                     <div className="search-results">
                       {searchResults[cat.id].map((result, i) => (
-                        <div key={i} className="search-result-item" onClick={() => onAddSource(cat.id, result)}>
+                        <div key={i} className="search-result-item" title={result.description || result.source_id || ''} onClick={() => onAddSource(cat.id, result)}>
+                          {result.avatar && <img className="search-result-avatar" src={result.avatar} alt="" />}
                           <div className="search-result-main">
                             <span className="search-result-label">{result.label || result.handle || result.name || result.tag}</span>
                             {result.description && <span className="search-result-desc">{result.description.slice(0, 80)}</span>}
@@ -126,7 +127,7 @@ export default function CategorySidebar({ categories, onToggleExpand, onToggleIt
 
                   {/* RSS URL paste hint */}
                   {cat.id === 'rss' && (!searchResults[cat.id] || searchResults[cat.id].length === 0) && (
-                    <div className="category-empty">Paste an RSS feed URL in the search box, then hit Enter.</div>
+                    <div className="category-empty">Enter an RSS feed URL above, then click + to subscribe.</div>
                   )}
 
                   {/* Existing items */}

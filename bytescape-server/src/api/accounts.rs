@@ -587,6 +587,29 @@ async fn mutual_friends(
 
     let mut all_mutual = Vec::new();
 
+    // Include native Bytescape follows (not just linked account mutuals)
+    let native_follows = sqlx::query_as::<_, (String, Option<String>)>(
+        "SELECT f.followed_actor, u.display_name
+         FROM follows f
+         JOIN users u ON u.id = f.follower_id
+         WHERE f.status = 'accepted'
+         AND f.follower_id = $1
+         AND f.follow_type = 'native'"
+    )
+    .bind(user_id)
+    .fetch_all(&state.db)
+    .await
+    .map_err(AppError::Database)?;
+
+    for (actor, display) in native_follows {
+        let handle = actor.split('/').last().unwrap_or(&actor).to_string();
+        all_mutual.push(MutualFriend {
+            handle: handle.clone(),
+            display_name: display.unwrap_or(handle),
+            avatar: None,
+        });
+    }
+
     for acct in &accounts {
         if acct.provider == "bluesky" {
             let pds = acct.metadata["instance"].as_str().unwrap_or("https://bsky.social");
