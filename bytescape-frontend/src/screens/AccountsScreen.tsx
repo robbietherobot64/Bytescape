@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import { accountApi, apiRaw, rssApi, importApi, userFromToken, type LinkedAccount } from '../utils/api';
+import { accountApi, apiRaw, rssApi, importApi, userFromToken, oauthApi, type LinkedAccount } from '../utils/api';
 
 function displayExternalName(username: string): string {
   return username.replace(/@https?:\/\//g, '@').replace(/https?:\/\//g, '');
@@ -83,28 +83,20 @@ export default function AccountsScreen() {
   }, [loadAccounts]);
 
   const handleBlueskyLink = async () => {
-    const trimmed = bsHandle.trim().replace(/^@+/, '');
-    if (!trimmed || !bsPassword) { setFormError('Handle and app password are required.'); return; }
     setSubmitting(true);
     setFormError('');
     setFormSuccess('');
     try {
-      const result = await accountApi.linkWithCredentials({
-        provider: 'bluesky',
-        identifier: trimmed,
-        password: bsPassword,
-      });
-      setFormSuccess(`Linked @${displayExternalName(result.external_username)}`);
-      setBsHandle('');
-      setBsPassword('');
-      setAddMethod('none');
-      try { await accountApi.refreshFollows(); } catch {}
-      loadAccounts();
-      localStorage.setItem('last_linked_provider', 'Bluesky');
-      window.dispatchEvent(new CustomEvent('bytescape:accountLinked'));
+      const result = await oauthApi.blueskyAuthorize();
+      if (result.url) {
+        sessionStorage.setItem('oauth_method', 'bluesky');
+        window.location.href = result.url;
+      } else {
+        setFormError('Failed to start Bluesky OAuth flow');
+        setSubmitting(false);
+      }
     } catch (e: any) {
       setFormError(e.message || 'Failed to link Bluesky account');
-    } finally {
       setSubmitting(false);
     }
   };
@@ -261,7 +253,7 @@ export default function AccountsScreen() {
                 <span className="link-card-icon">🦋</span>
                 <div className="link-card-info">
                   <span className="link-card-title">Bluesky</span>
-                  <span className="link-card-desc">Link with handle + app password</span>
+                  <span className="link-card-desc">Link with OAuth (secure)</span>
                 </div>
               </div>
               <div className="link-card" onClick={() => setAddMethod('fediverse')}>
@@ -278,22 +270,14 @@ export default function AccountsScreen() {
             <div className="link-form">
               <h3 className="link-form-title">🦋 Link Bluesky Account</h3>
               <p className="link-form-help">
-                Create an <strong>app password</strong> in your Bluesky settings (Settings → App Passwords).
-                Enter your handle and that password below.
+                You'll be redirected to Bluesky to authorize Bytescape.
+                No password needed — uses secure OAuth.
               </p>
-              <div className="form-group">
-                <label>Handle</label>
-                <input className="input-field" placeholder="you.bsky.social" value={bsHandle} onChange={e => setBsHandle(e.target.value)} onKeyDown={e => e.key === 'Enter' && handleBlueskyLink()} />
-              </div>
-              <div className="form-group">
-                <label>App Password</label>
-                <input className="input-field" type="password" placeholder="xxxx-xxxx-xxxx-xxxx" value={bsPassword} onChange={e => setBsPassword(e.target.value)} onKeyDown={e => e.key === 'Enter' && handleBlueskyLink()} />
-              </div>
               <div style={{ display: 'flex', gap: 8, marginTop: 12 }}>
                 <button className="btn" onClick={handleBlueskyLink} disabled={submitting}>
-                  {submitting ? 'Linking...' : 'Link Bluesky'}
+                  {submitting ? 'Redirecting...' : '> CONNECT WITH BLUESKY'}
                 </button>
-                <button className="btn" onClick={() => { setAddMethod('none'); setFormError(''); setBsHandle(''); setBsPassword(''); }}>Cancel</button>
+                <button className="btn" onClick={() => { setAddMethod('none'); setFormError(''); }}>Cancel</button>
               </div>
             </div>
           )}
