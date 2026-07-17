@@ -57,3 +57,4 @@ magic-context.jsonc
 kanban-viewer.html
 start-kanban-viewer.sh
 session_*.zip
+bytescape-server/.env
