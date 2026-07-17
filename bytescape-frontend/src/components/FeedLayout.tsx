@@ -124,9 +124,21 @@ export default function FeedLayout({ onExpandChat }: Props) {
     // No filters — load combined feed from interests
     try {
       const savedIds = loadSavedInterests();
-      if (savedIds.length === 0 || !hasConfiguredInterests()) {
-        // No interests configured — redirect to interest picker
+      // Only force interest picker if no interests AND no sidebar subscriptions
+      const hasSidebarSources = subscriptions.length > 0 || rssSubscriptions.length > 0;
+      if (savedIds.length === 0 && !hasSidebarSources && !hasConfiguredInterests()) {
+        // No interests and no sidebar sources — redirect to interest picker
         window.dispatchEvent(new CustomEvent('bytescape:openInterests'));
+        setLoading(false);
+        return;
+      }
+      if (savedIds.length === 0 && hasSidebarSources) {
+        // User has sidebar sources but no interests — use sources feed instead
+        const discover = await feedApi.discover();
+        setPosts(discover.items);
+        setFeedMode('discover');
+        setCursor(discover.cursor || undefined);
+        setHasMore(discover.has_more);
         setLoading(false);
         return;
       }

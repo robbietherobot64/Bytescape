@@ -5231,3 +5231,68 @@ button.action-btn {
   object-fit: cover;
   border-radius: 6px;
 }
+
+/* ═══ Mobile Feed Layout Fix ═══ */
+@media (max-width: 900px) {
+  .feed-layout {
+    grid-template-columns: 1fr !important;
+  }
+  .feed-layout > .sidebar-column {
+    position: fixed;
+    left: -280px;
+    top: 0;
+    bottom: 0;
+    width: 280px;
+    max-width: 85vw;
+    z-index: 1000;
+    transition: left 0.2s ease-out;
+    box-shadow: 4px 0 16px rgba(0,0,0,0.3);
+    background: var(--bg-secondary);
+  }
+  .feed-layout > .sidebar-column.mobile-open {
+    left: 0;
+  }
+  /* Hide social panel on mobile — show only when chat is explicitly opened */
+  .feed-layout > div:last-child:not(.sidebar-column):not(.feed-column) {
+    display: none;
+  }
+  /* Feed column takes full width */
+  .feed-column {
+    width: 100%;
+    max-width: 100%;
+  }
+  /* Tab bar adjustments */
+  .tab-bar-left {
+    width: 280px !important;
+    flex-shrink: 0;
+  }
+  /* Post cards use full width */
+  .post-card {
+    max-width: 100% !important;
+    margin: 0 4px !important;
+  }
+  /* Media embeds use full width */
+  .post-media img,
+  .post-media video,
+  .media-carousel img {
+    max-width: 100% !important;
+  }
+  /* Link cards full width */
+  .link-card {
+    max-width: 100% !important;
+  }
+  /* Image carousel controls bigger for touch */
+  .carousel-arrow {
+    width: 40px;
+    height: 40px;
+    font-size: 20px;
+  }
+  /* Search results full width */
+  .search-result-item {
+    padding: 10px 12px;
+  }
+  .search-result-avatar {
+    width: 32px;
+    height: 32px;
+  }
+}
