@@ -1528,13 +1528,19 @@ async fn sources_feed(
             .await
             .unwrap_or_default();
 
-            // Skip per-hashtag handle resolution for speed — use author_handle from DB
-            // Handles are resolved asynchronously by the firehose consumer #handle events
+            // Resolve handles for DIDs that don't have author_handle in DB
+            let unresolved_dids: Vec<String> = rows.iter()
+                .filter(|(_, _, did, _, _, _, h)| h.as_deref().filter(|s| !s.is_empty()).is_none())
+                .map(|(_, _, did, _, _, _, _)| did.clone())
+                .collect();
+            let handle_map = resolve_handles_map(&db, &unresolved_dids).await;
+
             for (uri, cid, did, text, created, embeds, author_handle) in rows {
                 let display_handle = author_handle
                     .as_deref()
                     .filter(|s| !s.is_empty())
                     .map(|s| s.to_string())
+                    .or_else(|| handle_map.get(&did).map(|s| s.clone()))
                     .unwrap_or_else(|| "unknown".to_string());
                 let mut media = vec![];
                 let mut embed_info = vec![];
