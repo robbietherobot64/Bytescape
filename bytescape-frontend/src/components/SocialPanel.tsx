@@ -28,7 +28,7 @@ export default function SocialPanel({ onExpandChat }: Props) {
       const follows = (followsData.follows || []).map((f: any) => ({
         handle: f.label || f.actor?.split('/').pop() || 'Unknown',
         display_name: f.label || f.handle || 'Unknown',
-        avatar: null,
+        avatar: undefined,
       } as MutualFriend));
       // Merge, dedup by handle
       const seen = new Set<string>();
