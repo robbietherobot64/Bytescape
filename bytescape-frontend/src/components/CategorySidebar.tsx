@@ -36,6 +36,12 @@ export default function CategorySidebar({ categories, onToggleExpand, onToggleIt
   const [mobileOpen, setMobileOpen] = useState(false);
   const debounceRef = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
 
+  useEffect(() => {
+    const handler = () => setMobileOpen(true);
+    window.addEventListener('bytescape:openSidebar', handler);
+    return () => window.removeEventListener('bytescape:openSidebar', handler);
+  }, []);
+
   const handleSearch = (catId: string, text: string) => {
     setSearchTexts(prev => ({ ...prev, [catId]: text }));
     if (debounceRef.current[catId]) clearTimeout(debounceRef.current[catId]);
@@ -72,7 +78,7 @@ export default function CategorySidebar({ categories, onToggleExpand, onToggleIt
     <>
       {/* Mobile hamburger button */}
       <button className="mobile-sidebar-toggle" onClick={() => setMobileOpen(true)}>
-        ☰
+        ⊞
       </button>
 
       {/* Mobile overlay */}

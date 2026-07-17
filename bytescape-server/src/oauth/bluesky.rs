@@ -693,10 +693,9 @@ impl BlueskyApiClient {
         let mut count = 0u32;
         for (followed_did, handle, display_name) in follows {
             let actor_url = format!("https://bsky.app/profile/{}", handle);
-            sqlx::query("INSERT INTO follows (user_id, followed_actor, platform, external_id, display_name) VALUES ($1, $2, 'bluesky', $3, $4) ON CONFLICT DO NOTHING")
+            sqlx::query("INSERT INTO follows (follower_id, followed_actor, follow_type, status, source, source_platform, label) VALUES ($1, $2, 'person', 'accepted', 'import', 'bluesky', $3) ON CONFLICT DO NOTHING")
                 .bind(user_id)
                 .bind(&actor_url)
-                .bind(&followed_did)
                 .bind(&display_name)
                 .execute(db)
                 .await

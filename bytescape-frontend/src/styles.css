@@ -5527,3 +5527,45 @@ button.action-btn {
   border-right: none;
   border-left: 1px solid var(--border-dim);
 }
+
+/* Hide floating hamburger on mobile — replaced by toolbar filter button */
+@media (max-width: 900px) {
+  .mobile-sidebar-toggle {
+    display: none !important;
+  }
+  .feed-filter-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--bg-tertiary);
+    border: 1px solid var(--border-dim);
+    border-radius: 4px;
+    color: var(--text-primary);
+    font-size: 16px;
+    cursor: pointer;
+    padding: 6px 10px;
+    flex-shrink: 0;
+  }
+  .feed-filter-btn:hover {
+    border-color: var(--accent);
+  }
+  .feed-attach-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--bg-tertiary);
+    border: 1px solid var(--border-dim);
+    border-radius: 4px;
+    color: var(--text-primary);
+    font-size: 16px;
+    cursor: pointer;
+    padding: 6px 10px;
+    flex-shrink: 0;
+  }
+  .feed-attach-btn:hover {
+    border-color: var(--accent);
+  }
+}
+.feed-filter-btn, .feed-attach-btn {
+  display: none;
+}

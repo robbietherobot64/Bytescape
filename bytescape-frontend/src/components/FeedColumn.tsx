@@ -222,6 +222,16 @@ export default function FeedColumn({ posts, loading, error, feedMode, viewMode, 
     <div className="feed-column">
       <div className="feed-column-header">
         <div className="feed-toolbar">
+          <button
+            className="feed-filter-btn"
+            onClick={() => window.dispatchEvent(new CustomEvent('bytescape:openSidebar'))}
+            title="Filter sources"
+          >☰</button>
+          <button
+            className="feed-attach-btn"
+            onClick={() => window.dispatchEvent(new CustomEvent('bytescape:openComposer'))}
+            title="Create a post"
+          >+</button>
           <input
             className="feed-post-input"
             placeholder="Say something..."
