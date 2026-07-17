@@ -5475,3 +5475,55 @@ button.action-btn {
     font-size: 20px;
   }
 }
+
+/* ═══ Feed Toolbar (single line) ═══ */
+.feed-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border-dim);
+}
+.feed-post-input {
+  flex: 1;
+  padding: 8px 14px;
+  background: var(--bg-tertiary);
+  border: 1px solid var(--border-dim);
+  border-radius: 20px;
+  color: var(--text-muted);
+  font-size: 13px;
+  font-family: var(--font-retro);
+  cursor: pointer;
+  outline: none;
+  transition: border-color 0.15s;
+}
+.feed-post-input:hover {
+  border-color: var(--accent);
+  color: var(--text-primary);
+}
+.feed-source-select {
+  padding: 6px 10px;
+  background: var(--bg-tertiary);
+  border: 1px solid var(--border-dim);
+  border-radius: 4px;
+  color: var(--text-primary);
+  font-size: 12px;
+  font-family: var(--font-retro);
+  cursor: pointer;
+  outline: none;
+}
+.feed-source-select:hover {
+  border-color: var(--accent);
+}
+
+/* ═══ Tab Bar Right (bell + hamburger) ═══ */
+.tab-bar-right {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+}
+.tab-bar-right .tab-bar-hamburger {
+  border-right: none;
+  border-left: 1px solid var(--border-dim);
+}

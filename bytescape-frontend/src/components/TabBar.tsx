@@ -35,8 +35,6 @@ export default function TabBar({ openTabs, activeTab, onSelectTab, onCloseTab, o
 
   return (
     <div className="tab-bar">
-      <button className="tab-bar-hamburger" onClick={() => setMenuOpen(!menuOpen)}>☰</button>
-
       {openTabs.map(t => (
         <button
           key={t}
@@ -51,7 +49,10 @@ export default function TabBar({ openTabs, activeTab, onSelectTab, onCloseTab, o
         </button>
       ))}
 
-      <NotificationBell />
+      <div className="tab-bar-right">
+        <NotificationBell />
+        <button className="tab-bar-hamburger" onClick={() => setMenuOpen(!menuOpen)}>☰</button>
+      </div>
 
       {menuOpen && (
         <>

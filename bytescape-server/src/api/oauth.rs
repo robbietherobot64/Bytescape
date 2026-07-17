@@ -189,13 +189,19 @@ async fn bluesky_callback(
     let did = token.sub.as_deref().unwrap_or("unknown");
     let existing_user = crate::db::users::UserRow::find_by_id(&state.db, pending.user_id).await?;
 
+    // Resolve handle from DID
+    let handle = {
+        let bsky = oauth::bluesky::BlueskyApiClient::new_bearer(&token.access_token, "https://bsky.social");
+        bsky.resolve_handle_from_did(did).await.unwrap_or_else(|_| did.to_string())
+    };
+
     if let Some(_user) = existing_user {
         crate::db::accounts::LinkedAccountRow::create(
             &state.db,
             pending.user_id,
             "bluesky",
             did,
-            did,
+            &handle,
             &token.access_token,
             token.refresh_token.as_deref(),
             token.expires_in.map(|exp| chrono::Utc::now() + chrono::Duration::seconds(exp)),
@@ -205,7 +211,14 @@ async fn bluesky_callback(
         .await
         .map_err(AppError::Database)?;
 
-        tracing::info!(user_id = %pending.user_id, did = %did, "Bluesky account linked");
+        // Import follows from Bluesky
+        let bsky_session = oauth::bluesky::BlueskyApiClient::new_bearer(&token.access_token, "https://bsky.social");
+        match bsky_session.import_follows(&state.db, pending.user_id, did).await {
+            Ok(count) => tracing::info!(user_id = %pending.user_id, count, "Bluesky follows imported"),
+            Err(e) => tracing::warn!(user_id = %pending.user_id, error = %e, "Failed to import Bluesky follows"),
+        }
+
+        tracing::info!(user_id = %pending.user_id, did = %did, handle = %handle, "Bluesky account linked");
         Ok(Redirect::to(&format!("{}/?provider=bluesky&success=true", state.config.frontend_url)))
     } else {
         let temp_token = auth::oauth_signup::create_temp_token(
@@ -215,7 +228,7 @@ async fn bluesky_callback(
             &token.access_token,
             token.refresh_token,
             None,
-            serde_json::json!({"did": did, "display_name": did}),
+            serde_json::json!({"did": did, "display_name": handle, "handle": handle}),
         )?;
 
         let encoded_token = urlencoding::encode(&temp_token);

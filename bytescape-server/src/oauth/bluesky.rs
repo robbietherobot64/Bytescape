@@ -680,6 +680,32 @@ impl BlueskyApiClient {
         res["did"].as_str().map(|s| s.to_string()).ok_or_else(|| "No did in resolveHandle response".into())
     }
 
+    /// Resolve a DID to a handle using getProfile.
+    pub async fn resolve_handle_from_did(&self, did: &str) -> Result<String, String> {
+        let params = vec![("actor", did)];
+        let res = self.xrpc_call("app.bsky.actor.getProfile", params).await?;
+        res["handle"].as_str().map(|s| s.to_string()).ok_or_else(|| "No handle in getProfile response".into())
+    }
+
+    /// Import follows from Bluesky — stores them in the follows table.
+    pub async fn import_follows(&self, db: &sqlx::PgPool, user_id: uuid::Uuid, my_did: &str) -> Result<u32, String> {
+        let follows = get_follows(&self.http, my_did, &self.access_token, &self.pds_url).await?;
+        let mut count = 0u32;
+        for (followed_did, handle, display_name) in follows {
+            let actor_url = format!("https://bsky.app/profile/{}", handle);
+            sqlx::query("INSERT INTO follows (user_id, followed_actor, platform, external_id, display_name) VALUES ($1, $2, 'bluesky', $3, $4) ON CONFLICT DO NOTHING")
+                .bind(user_id)
+                .bind(&actor_url)
+                .bind(&followed_did)
+                .bind(&display_name)
+                .execute(db)
+                .await
+                .map_err(|e| format!("Follow insert failed: {}", e))?;
+            count += 1;
+        }
+        Ok(count)
+    }
+
     /// Get or create a 1-on-1 conversation by member DIDs.
     pub async fn get_convo_for_members(&self, members: &[&str]) -> Result<Value, String> {
         let params: Vec<(&str, &str)> = members.iter().map(|m| ("members", *m)).collect();

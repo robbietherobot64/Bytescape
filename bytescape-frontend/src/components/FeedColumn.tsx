@@ -221,52 +221,42 @@ export default function FeedColumn({ posts, loading, error, feedMode, viewMode, 
   return (
     <div className="feed-column">
       <div className="feed-column-header">
-        <div className="feed-header-row">
-          <button
-            className="btn post-action-btn"
+        <div className="feed-toolbar">
+          <input
+            className="feed-post-input"
+            placeholder="Say something..."
+            readOnly
             onClick={() => window.dispatchEvent(new CustomEvent('bytescape:openComposer'))}
-            title="Create a post"
+          />
+          <select
+            className="feed-source-select"
+            value={sourceFilter || ''}
+            onChange={e => setSourceFilter(e.target.value || null)}
           >
-            ✚ POST
-          </button>
+            <option value="">All Sources</option>
+            {PLATFORM_CHIPS.map(c => (
+              <option key={c.key} value={c.key}>{c.label}</option>
+            ))}
+            {importSources.map(s => (
+              <option key={s} value={s}>{s.charAt(0).toUpperCase() + s.slice(1)}</option>
+            ))}
+          </select>
           <button className="feed-gear-btn" onClick={onOpenInterests} title="Edit Interests">⚙</button>
         </div>
-        <div className="source-filter-bar">
-          {/* Active source filter chips */}
-          {activeFilters && activeFilters.size > 0 && (
-            <div className="active-filters-bar">
-              {Array.from(activeFilters).map(filter => {
-                const [type, id] = filter.split(':');
-                return (
-                  <span key={filter} className="active-filter-chip" onClick={() => onClearFilters?.()}>
-                    {type === 'hashtag' ? `#${id}` : id.length > 20 ? id.slice(0, 20) + '...' : id}
-                    <span className="filter-chip-x">✕</span>
-                  </span>
-                );
-              })}
-              <button className="clear-filters-btn" onClick={() => onClearFilters?.()}>Clear all</button>
-            </div>
-          )}
-          <span className="source-filter-label">Source:</span>
-          <button
-            className={`source-filter-chip ${sourceFilter === null ? 'active' : ''}`}
-            onClick={() => setSourceFilter(null)}
-          >All</button>
-          {PLATFORM_CHIPS.map(c => (
-            <button
-              key={c.key}
-              className={`source-filter-chip ${sourceFilter === c.key ? 'active' : ''}`}
-              onClick={() => setSourceFilter(sourceFilter === c.key ? null : c.key)}
-            >{c.label}</button>
-          ))}
-          {importSources.map(s => (
-            <button
-              key={s}
-              className={`source-filter-chip ${sourceFilter === s ? 'active' : ''}`}
-              onClick={() => setSourceFilter(sourceFilter === s ? null : s)}
-            >{s.charAt(0).toUpperCase() + s.slice(1)}</button>
-          ))}
-        </div>
+        {activeFilters && activeFilters.size > 0 && (
+          <div className="active-filters-bar">
+            {Array.from(activeFilters).map(filter => {
+              const [type, id] = filter.split(':');
+              return (
+                <span key={filter} className="active-filter-chip" onClick={() => onClearFilters?.()}>
+                  {type === 'hashtag' ? `#${id}` : id.length > 20 ? id.slice(0, 20) + '...' : id}
+                  <span className="filter-chip-x">✕</span>
+                </span>
+              );
+            })}
+            <button className="clear-filters-btn" onClick={() => onClearFilters?.()}>Clear all</button>
+          </div>
+        )}
       </div>
       <div className="feed-column-scroll">
         <div className="post-list">
