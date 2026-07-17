@@ -3,6 +3,7 @@
 
 mod api;
 mod activitypub;
+mod appview;
 pub mod auth;
 mod config;
 mod db;
@@ -71,6 +72,10 @@ async fn main() {
     // Start firehose consumer (writes derived index from firehose events)
     pds::firehose_consumer::spawn(db.clone(), std::sync::Arc::new(tokio::sync::Notify::new()));
 
+    // Start AppView relay firehose consumer (indexes Bluesky network posts)
+    eprintln!("[AppView] About to call start_consumer...");
+    appview::consumer::start_consumer(db.clone());
+
     // Background task: process expired soft-deletions every hour
     {
         let db = db.clone();
@@ -94,6 +99,7 @@ async fn main() {
         .merge(api::routes())
         .merge(activitypub::routes())
         .merge(pds::routes())
+        .merge(appview::endpoints::routes())
         .merge(oauth_server::routes())
         .merge(api::og::routes())
         .with_state(state);

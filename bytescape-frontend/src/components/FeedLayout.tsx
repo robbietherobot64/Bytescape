@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
-import CategorySidebar from './CategorySidebar';
+import CategorySidebar, { type CategoryItem } from './CategorySidebar';
 import FeedColumn, { loadSavedInterests } from './FeedColumn';
 import SocialPanel from './SocialPanel';
 import OAuthCallback from './OAuthCallback';
@@ -18,17 +18,44 @@ export default function FeedLayout({ onExpandChat }: Props) {
   const [subscriptions, setSubscriptions] = useState<Subscription[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [feedMode, setFeedMode] = useState<'aggregated' | 'discover' | 'interests' | 'combined' | 'rss'>('aggregated');
+  const [feedMode, setFeedMode] = useState<'aggregated' | 'discover' | 'interests' | 'combined' | 'sources' | 'rss'>('aggregated');
   const [rssSubscriptions, setRssSubscriptions] = useState<RssSubscription[]>([]);
-  const [expandedCats, setExpandedCats] = useState<Record<string, boolean>>({});
+  const [expandedCats, setExpandedCats] = useState<Record<string, boolean>>({
+    follows: true, feeds: true, hashtags: true, subscriptions: false, rss: false,
+  });
   const [viewMode, setViewMode] = useState<ViewMode>('feed');
   const [hasLinkedAccounts, setHasLinkedAccounts] = useState(false);
+  const [activeFilters, setActiveFilters] = useState<Set<string>>(new Set());
 
   // Pagination state
   const [cursor, setCursor] = useState<string | undefined>(undefined);
   const [hasMore, setHasMore] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   const sentinelRef = useRef<HTMLDivElement | null>(null);
+
+  const loadMore = useCallback(async () => {
+    if (loadingMore || !hasMore) return;
+    setLoadingMore(true);
+    try {
+      if (activeFilters.size > 0) {
+        const sourcesStr = Array.from(activeFilters).join(',');
+        const result = await feedApi.sources(sourcesStr, cursor);
+        setPosts(prev => [...prev, ...result.items]);
+        setCursor(result.cursor || undefined);
+        setHasMore(result.has_more);
+      } else {
+        const savedIds = loadSavedInterests();
+        const result = await feedApi.combined(savedIds, cursor);
+        setPosts(prev => [...prev, ...result.items]);
+        setCursor(result.cursor || undefined);
+        setHasMore(result.has_more);
+      }
+    } catch (e) {
+      console.warn('Failed to load more:', e);
+    } finally {
+      setLoadingMore(false);
+    }
+  }, [loadingMore, hasMore, cursor, activeFilters]);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -61,36 +88,30 @@ export default function FeedLayout({ onExpandChat }: Props) {
     } catch {}
   }, []);
 
-  const loadRssFeed = useCallback(async () => {
-    setLoading(true);
-    setError('');
-    try {
-      const result = await rssApi.feed();
-      setPosts(result.items);
-      setFeedMode('rss');
-    } catch (e: any) {
-      setError(e.message || 'Failed to load RSS feed');
-      setPosts([]);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  const [activeRssIds, setActiveRssIds] = useState<string[]>(() => {
-    try {
-      const raw = localStorage.getItem('bytescape_active_rss');
-      return raw ? JSON.parse(raw) : [];
-    } catch { return []; }
-  });
-
   const loadFeed = useCallback(async () => {
-    const activeRss = activeRssIds.length > 0;
-    if (activeRss) {
-      return loadRssFeed();
-    }
     setLoading(true);
     setError('');
     setCursor(undefined);
+
+    // If we have active filters, use the sources endpoint
+    if (activeFilters.size > 0) {
+      try {
+        const sourcesStr = Array.from(activeFilters).join(',');
+        const result = await feedApi.sources(sourcesStr);
+        setPosts(result.items);
+        setFeedMode('sources');
+        setCursor(result.cursor || undefined);
+        setHasMore(result.has_more);
+      } catch (e: any) {
+        setError(e.message || 'Failed to load feed');
+        setPosts([]);
+      } finally {
+        setLoading(false);
+      }
+      return;
+    }
+
+    // No filters — load combined feed from interests
     try {
       const savedIds = loadSavedInterests();
       const result = await feedApi.combined(savedIds);
@@ -121,34 +142,17 @@ export default function FeedLayout({ onExpandChat }: Props) {
     } finally {
       setLoading(false);
     }
-  }, [activeRssIds, loadRssFeed]);
-
-  const loadMore = useCallback(async () => {
-    if (loadingMore || !hasMore || !cursor) return;
-    setLoadingMore(true);
-    try {
-      const savedIds = loadSavedInterests();
-      const result = await feedApi.combined(savedIds, cursor);
-      setPosts(prev => [...prev, ...result.items]);
-      setCursor(result.cursor || undefined);
-      setHasMore(result.has_more);
-    } catch (e: any) {
-      console.warn('Failed to load more:', e);
-    } finally {
-      setLoadingMore(false);
-    }
-  }, [cursor, hasMore, loadingMore]);
+  }, [activeFilters]);
 
   useEffect(() => {
     const handler = () => {
       loadSubscriptions();
       loadFeed();
     };
-    const refreshHandler = () => {
-      loadFeed();
-    };
+    const refreshHandler = () => loadFeed();
     window.addEventListener('bytescape:accountLinked', handler);
     window.addEventListener('bytescape:refreshFeed', refreshHandler);
+    window.addEventListener('bytescape:loadMore', () => loadMore());
     return () => {
       window.removeEventListener('bytescape:accountLinked', handler);
       window.removeEventListener('bytescape:refreshFeed', refreshHandler);
@@ -166,9 +170,7 @@ export default function FeedLayout({ onExpandChat }: Props) {
         }).catch(() => {});
       }
     });
-    rssApi.list().then(rssSubs => {
-      setRssSubscriptions(rssSubs);
-    }).catch(() => {});
+    rssApi.list().then(rssSubs => setRssSubscriptions(rssSubs)).catch(() => {});
     loadFeed();
   }, [loadFeed]);
 
@@ -197,52 +199,110 @@ export default function FeedLayout({ onExpandChat }: Props) {
     setExpandedCats(prev => ({ ...prev, [id]: !prev[id] }));
   };
 
+  // Build source_id for each item
+  const buildSourceId = (sub: Subscription): string => {
+    if (sub.category === 'hashtags') return `hashtag:${sub.source_id.replace('#', '')}`;
+    if (sub.category === 'feeds') {
+      if (sub.source_id.startsWith('at://')) return `feed:${sub.source_id}`;
+      return `hashtag:${sub.source_id}`;
+    }
+    if (sub.category === 'follows') return `follows:${sub.source_id}`;
+    if (sub.category === 'subscriptions') return `follows:${sub.source_id}`;
+    return sub.source_id;
+  };
+
   const handleToggleItem = (categoryId: string, itemId: string) => {
-    if (categoryId === 'rss') {
-      setActiveRssIds(prev => {
-        const next = prev.includes(itemId)
-          ? prev.filter(id => id !== itemId)
-          : [...prev, itemId];
-        localStorage.setItem('bytescape_active_rss', JSON.stringify(next));
+    const sub = subscriptions.find(s => s.id === itemId);
+    if (!sub) return;
+    const sourceId = buildSourceId(sub);
+    setActiveFilters(prev => {
+      const next = new Set(prev);
+      if (next.has(sourceId)) {
+        next.delete(sourceId);
+      } else {
+        next.add(sourceId);
+      }
+      return next;
+    });
+  };
+
+  const handleDeleteItem = async (categoryId: string, itemId: string) => {
+    // Delete from subscriptions
+    try {
+      await subscriptionApi.delete(itemId);
+      setSubscriptions(prev => prev.filter(s => s.id !== itemId));
+    } catch {}
+    // Also remove from active filters
+    const sub = subscriptions.find(s => s.id === itemId);
+    if (sub) {
+      const sourceId = buildSourceId(sub);
+      setActiveFilters(prev => {
+        const next = new Set(prev);
+        next.delete(sourceId);
         return next;
       });
     }
   };
 
-  const handleToggleCategory = (categoryId: string) => {
-    toggleExpand(categoryId);
-    if (categoryId === 'rss' && rssSubscriptions.length > 0) {
-      const allIds = rssSubscriptions.map(s => s.id);
-      setActiveRssIds(allIds);
-      localStorage.setItem('bytescape_active_rss', JSON.stringify(allIds));
-    }
-  };
-
-  const handleDeleteItem = async (categoryId: string, itemId: string) => {
-    if (categoryId === 'rss') {
+  // Search handler — searches per category
+  const handleSearch = async (categoryId: string, query: string): Promise<any[]> => {
+    if (categoryId === 'follows') {
+      // Search for people on Bluesky + Mastodon
       try {
-        await rssApi.delete(itemId);
-        setRssSubscriptions(prev => prev.filter(s => s.id !== itemId));
-        setActiveRssIds(prev => {
-          const next = prev.filter(id => id !== itemId);
-          localStorage.setItem('bytescape_active_rss', JSON.stringify(next));
-          return next;
-        });
-      } catch {}
+        const results = await feedApi.searchPeople(query);
+        return results;
+      } catch { return []; }
+    } else if (categoryId === 'hashtags') {
+      // Search Mastodon hashtags
+      try {
+        const results = await feedApi.searchHashtags(query);
+        return results;
+      } catch { return []; }
+    } else if (categoryId === 'feeds') {
+      // Search Bluesky feed generators
+      try {
+        const results = await feedApi.searchFeeds(query);
+        return results;
+      } catch { return []; }
+    }
+    return [];
+  };
+
+  // Add a source from search results
+  const handleAddSource = async (categoryId: string, source: any) => {
+    try {
+      await subscriptionApi.create({
+        category: categoryId,
+        source_id: source.source_id || source.id || source.tag || source.uri || source.did,
+        label: source.label || source.handle || source.name || source.tag || source.displayName,
+        source: categoryId === 'follows' ? 'bluesky_follow' : categoryId === 'hashtags' ? 'hashtag' : 'bluesky_feed',
+      });
+      await loadSubscriptions();
+      // Clear search
+      setSearchTexts_helper(categoryId);
+    } catch (e) {
+      console.warn('Failed to add source:', e);
     }
   };
 
+  const [searchTexts_state, setSearchTexts_state] = useState<Record<string, string>>({});
+  const setSearchTexts_helper = (catId: string) => {
+    setSearchTexts_state(prev => ({ ...prev, [catId]: '' }));
+  };
+
+  // Build categories for sidebar
   const categories = [
     {
       id: 'follows',
       label: 'Following',
       icon: '👤',
       expanded: !!expandedCats['follows'],
-      enabled: true,
       items: subscriptions.filter(s => s.category === 'follows').map(s => ({
         id: s.id,
         label: s.label,
-        enabled: s.enabled,
+        enabled: true,
+        source_type: 'follows',
+        source_id: buildSourceId(s),
       })),
     },
     {
@@ -250,11 +310,12 @@ export default function FeedLayout({ onExpandChat }: Props) {
       label: 'Feeds',
       icon: '📡',
       expanded: !!expandedCats['feeds'],
-      enabled: true,
       items: subscriptions.filter(s => s.category === 'feeds').map(s => ({
         id: s.id,
         label: s.label,
-        enabled: s.enabled,
+        enabled: true,
+        source_type: 'feed',
+        source_id: buildSourceId(s),
       })),
     },
     {
@@ -262,11 +323,12 @@ export default function FeedLayout({ onExpandChat }: Props) {
       label: 'Hashtags',
       icon: '#',
       expanded: !!expandedCats['hashtags'],
-      enabled: true,
       items: subscriptions.filter(s => s.category === 'hashtags').map(s => ({
         id: s.id,
         label: s.label,
-        enabled: s.enabled,
+        enabled: true,
+        source_type: 'hashtag',
+        source_id: buildSourceId(s),
       })),
     },
     {
@@ -274,11 +336,12 @@ export default function FeedLayout({ onExpandChat }: Props) {
       label: 'Subscriptions',
       icon: '🔔',
       expanded: !!expandedCats['subscriptions'],
-      enabled: true,
       items: subscriptions.filter(s => s.category === 'subscriptions').map(s => ({
         id: s.id,
         label: s.label,
-        enabled: s.enabled,
+        enabled: true,
+        source_type: 'follows',
+        source_id: buildSourceId(s),
       })),
     },
     {
@@ -286,11 +349,12 @@ export default function FeedLayout({ onExpandChat }: Props) {
       label: 'RSS Feeds',
       icon: '📰',
       expanded: !!expandedCats['rss'],
-      enabled: true,
       items: rssSubscriptions.map(s => ({
         id: s.id,
         label: s.label,
-        enabled: activeRssIds.includes(s.id),
+        enabled: true,
+        source_type: 'rss',
+        source_id: `rss:${s.id}`,
       })),
     },
   ];
@@ -299,10 +363,12 @@ export default function FeedLayout({ onExpandChat }: Props) {
     <div className="feed-layout">
       <CategorySidebar
         categories={categories}
-        onToggleCategory={handleToggleCategory}
-        onToggleItem={handleToggleItem}
         onToggleExpand={toggleExpand}
+        onToggleItem={handleToggleItem}
         onDelete={handleDeleteItem}
+        onSearch={handleSearch}
+        onAddSource={handleAddSource}
+        activeFilters={activeFilters}
       />
 
       <FeedColumn
@@ -317,6 +383,8 @@ export default function FeedLayout({ onExpandChat }: Props) {
         onRetry={loadFeed}
         onInterestsSelected={handleInterestsSelected}
         onOpenInterests={() => setViewMode('interests')}
+        activeFilters={activeFilters}
+        onClearFilters={() => setActiveFilters(new Set())}
       />
       <SocialPanel onExpandChat={onExpandChat} />
     </div>

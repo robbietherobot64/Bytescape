@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
+import Hls from 'hls.js';
 import type { FeedPost } from '../utils/api';
 import { feedApi } from '../utils/api';
 
@@ -161,7 +162,7 @@ export default function PostCard({ post, currentUserHandle }: { post: FeedPost; 
     || isSoundCloudUrl(post.content);
   const hasBandcamp = post.embeds.some(e => e.kind === 'bandcamp' || isBandcampUrl(e.url))
     || isBandcampUrl(post.content);
-  const hasLinkEmbeds = post.embeds.some(e => !['youtube', 'soundcloud', 'bandcamp'].includes(e.kind));
+  const hasLinkEmbeds = post.embeds.some(e => !['youtube', 'soundcloud', 'bandcamp', 'quote'].includes(e.kind));
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
   const [expanded, setExpanded] = useState(false);
   const [comments, setComments] = useState<CommentItem[] | null>(null);
@@ -440,23 +441,22 @@ export default function PostCard({ post, currentUserHandle }: { post: FeedPost; 
       )}
 
       <div className={`post-body ${isLong ? 'post-body-long' : ''}`}>
-        {bodyContent}
-        {post.quoted_post_uri && (
-          <div className="quote-card">
-            <div className="quote-label">💬 Quoted post</div>
-            <div className="quote-handle">{extractHandleFromUri(post.quoted_post_uri)}</div>
-          </div>
-        )}
+        <LinkifiedText text={bodyContent} />
         {post.is_reshare && post.original_post && (
-          <div className="quote-card" style={{ marginTop: 10, padding: 12, border: '1px solid var(--border-dim)', borderRadius: 8, background: 'var(--bg-tertiary)' }}>
-            <div className="quote-label">🔁 Originally posted by @{post.original_post.author?.handle}</div>
-            <p style={{ whiteSpace: 'pre-wrap', margin: '8px 0 0', fontSize: 13, color: 'var(--text-secondary)' }}>{post.original_post.content}</p>
+          <div className="repost-embed">
+            <div className="repost-embed-header">
+              <span className="repost-icon">🔁</span>
+              <span className="repost-author">@{post.original_post.author?.handle || 'unknown'}</span>
+            </div>
+            <div className="repost-embed-content">{post.original_post.content}</div>
             {post.original_post.media && post.original_post.media.length > 0 && (
-              <div style={{ display: 'flex', gap: 6, marginTop: 8, flexWrap: 'wrap' }}>
+              <div className="repost-embed-media">
                 {post.original_post.media.slice(0, 4).map((m, i) => (
-                  <div key={i} style={{ width: 80, height: 80, borderRadius: 6, overflow: 'hidden', background: '#000', flexShrink: 0 }}>
-                    {m.mime_type?.startsWith('video') ? <video src={m.url} style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : <img src={m.url} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />}
-                  </div>
+                  m.mime_type?.startsWith('video') ? (
+                    <video key={i} src={m.url} style={{ width: 80, height: 80, objectFit: 'cover', borderRadius: 6 }} muted />
+                  ) : (
+                    <img key={i} src={m.url} style={{ width: 80, height: 80, objectFit: 'cover', borderRadius: 6 }} loading="lazy" />
+                  )
                 ))}
               </div>
             )}
@@ -464,70 +464,113 @@ export default function PostCard({ post, currentUserHandle }: { post: FeedPost; 
         )}
       </div>
 
-      {post.media.length > 0 && (
-        <div className={`post-media ${post.media.length === 1 ? 'single' : 'gallery'}`}>
-          {(() => {
-            const items = post.media.slice(0, post.media.length > 1 ? 1 : post.media.length);
-            return items.map((m, i) => (
-              <div key={i} className="post-media-item" style={{ position: 'relative' }}>
-                {m.mime_type?.startsWith('video') ? (
-                  <video src={m.url} className="post-media-video" autoPlay muted loop playsInline />
-                ) : (
-                  <img src={m.url} alt={m.alt_text || ''} className="post-media-img" loading="lazy"
-                       onClick={e => { e.stopPropagation(); setLightboxIndex(i); }} />
-                )}
-                {post.media.length > 1 && (
-                  <div className="media-count-badge"
-                       onClick={e => { e.stopPropagation(); setLightboxIndex(i); }}>
-                    1 / {post.media.length}
-                  </div>
-                )}
-              </div>
-            ));
-          })()}
-        </div>
-      )}
+      {/* ═══ MEDIA + EMBEDS — single unified rendering pipeline ═══ */}
+      {(() => {
+        const videoItems = post.media.filter(m => m.mime_type?.startsWith('video'));
+        const imageItems = post.media.filter(m => !m.mime_type?.startsWith('video'));
 
-      {lightboxIndex !== null && post.media[lightboxIndex] && !post.media[lightboxIndex].mime_type?.startsWith('video') && (
+        // Collect all known URLs to avoid duplicates
+        const knownUrls = new Set<string>();
+        post.media.forEach(m => knownUrls.add(m.url));
+        post.embeds.forEach(e => knownUrls.add(e.url));
+
+        // Extract URLs from content ONLY if the post has no media and no embeds
+        // (Bluesky/Mastodon posts already have proper embeds — don't double-render)
+        const shouldExtractContentUrls = post.media.length === 0 && post.embeds.length === 0;
+        const contentUrls = shouldExtractContentUrls ? extractUrls(post.content) : [];
+        const contentImageUrls = contentUrls.filter(u => /\.(gif|png|jpg|jpeg|webp)(\?|$)/i.test(u));
+        const contentYouTubeUrls = contentUrls.filter(u => isYouTubeUrl(u));
+        const contentLinkUrls = contentUrls.filter(u =>
+          !isYouTubeUrl(u) && !/\.(gif|png|jpg|jpeg|webp)(\?|$)/i.test(u)
+        );
+
+        // YouTube embeds from embeds[]
+        const ytEmbeds = post.embeds.filter(e => e.kind === 'youtube' || isYouTubeUrl(e.url));
+        // Link embeds from embeds[] (exclude youtube, soundcloud, bandcamp, quote)
+        const linkEmbeds = post.embeds.filter(e => !['youtube', 'soundcloud', 'bandcamp', 'quote'].includes(e.kind));
+        // Quote embeds
+        const quoteEmbeds = post.embeds.filter(e => e.kind === 'quote');
+
+        return (
+          <>
+          {/* 1. Videos from media[] */}
+          {videoItems.map((m, i) => (
+            <div key={`vid-${i}`} className="post-media" style={{ padding: '0 14px 10px' }}>
+              <HlsVideo src={m.url} poster={m.thumbnail_url} />
+            </div>
+          ))}
+
+          {/* 2. Images from media[] — carousel style: single cover, arrows to browse */}
+          {imageItems.length > 0 && (
+            <ImageCarousel
+              images={imageItems}
+              onExpand={(idx) => setLightboxIndex(idx)}
+            />
+          )}
+
+          {/* 3. YouTube embeds */}
+          {ytEmbeds.map((e, i) => (
+            <div key={`yt-${i}`} className="post-embed">
+              <YouTubeEmbed url={e.url} />
+            </div>
+          ))}
+          {/* YouTube from content (only if no embeds) */}
+          {contentYouTubeUrls.map((url, i) => (
+            <div key={`ct-yt-${i}`} className="post-embed">
+              <YouTubeEmbed url={url} />
+            </div>
+          ))}
+
+          {/* 4. SoundCloud */}
+          {hasSoundCloud && post.embeds.filter(e => e.kind === 'soundcloud' || isSoundCloudUrl(e.url)).map((e, i) => (
+            <div key={`sc-${i}`} className="post-embed">
+              <iframe src={`https://w.soundcloud.com/player/?url=${encodeURIComponent(e.url)}&color=%2300ff41&auto_play=false`}
+                      className="soundcloud-embed" allow="autoplay" loading="lazy" />
+            </div>
+          ))}
+
+          {/* 5. Bandcamp */}
+          {hasBandcamp && post.embeds.filter(e => e.kind === 'bandcamp' || isBandcampUrl(e.url)).map((e, i) => (
+            <div key={`bc-${i}`} className="post-embed">
+              <BandcampEmbed url={e.url} />
+            </div>
+          ))}
+
+          {/* Link cards from embeds[] — exclude YouTube (already rendered above) */}
+          {linkEmbeds.filter(e => !isYouTubeUrl(e.url)).map((e, i) => (
+            <LinkPreview key={`link-${i}`} url={e.url} title={e.title} description={e.description} thumbnail={e.thumbnail} />
+          ))}
+
+          {/* 7. Image URLs from content (only if no media/embeds) */}
+          {contentImageUrls.map((url, i) => (
+            <div key={`ct-img-${i}`} className="post-media" style={{ padding: '0 14px 10px' }}>
+              <img src={url} alt="" className="post-media-img" loading="lazy" style={{ width: '100%', height: 'auto', borderRadius: '8px' }} />
+            </div>
+          ))}
+
+          {/* 8. Link previews from content (only if no media/embeds) */}
+          {contentLinkUrls.map((url, i) => (
+            <LinkPreview key={`ct-link-${i}`} url={url} />
+          ))}
+
+          {/* 9. Quote posts */}
+          {quoteEmbeds.map((e, i) => (
+            <QuotePostEmbed key={`quote-${i}`} uri={e.url} />
+          ))}
+          {post.quoted_post_uri && quoteEmbeds.length === 0 && (
+            <QuotePostEmbed uri={post.quoted_post_uri} />
+          )}
+          </>
+        );
+      })()}
+
+      {lightboxIndex !== null && post.media.filter(m => !m.mime_type?.startsWith('video'))[lightboxIndex] && (
         <CarouselLightbox
           post={post}
           startIndex={lightboxIndex}
           onClose={() => setLightboxIndex(null)}
         />
       )}
-
-      {post.embeds.filter(e => e.kind === 'youtube' || isYouTubeUrl(e.url)).map((e, i) => (
-        <div key={i} className="post-embed">
-          <YouTubeEmbed url={e.url} />
-        </div>
-      ))}
-
-      {/* Detect YouTube URLs in content text (imported posts) */}
-      {(() => {
-        const knownEmbedUrls = new Set(post.embeds.map(e => e.url));
-        return extractUrls(post.content).filter(u => isYouTubeUrl(u) && !knownEmbedUrls.has(u));
-      })().map((url, i) => (
-        <div key={`ct-yt-${i}`} className="post-embed">
-          <YouTubeEmbed url={url} />
-        </div>
-      ))}
-
-      {hasSoundCloud && post.embeds.filter(e => e.kind === 'soundcloud' || isSoundCloudUrl(e.url)).map((e, i) => (
-        <div key={i} className="post-embed">
-          <iframe src={`https://w.soundcloud.com/player/?url=${encodeURIComponent(e.url)}&color=%2300ff41&auto_play=false`}
-                  className="soundcloud-embed" allow="autoplay" loading="lazy" />
-        </div>
-      ))}
-
-      {hasBandcamp && post.embeds.filter(e => e.kind === 'bandcamp' || isBandcampUrl(e.url)).map((e, i) => (
-        <div key={i} className="post-embed">
-          <BandcampEmbed url={e.url} />
-        </div>
-      ))}
-
-      {hasLinkEmbeds && post.embeds.filter(e => !['youtube', 'soundcloud', 'bandcamp'].includes(e.kind)).map((e, i) => (
-        <LinkPreview key={i} url={e.url} title={e.title} description={e.description} thumbnail={e.thumbnail} />
-      ))}
 
       <div className="post-actions">
         <div className="reaction-picker" style={{ position: 'relative' }} onClick={e => e.stopPropagation()}>
@@ -786,6 +829,35 @@ function extractUrls(text: string): string[] {
   return [...text.matchAll(urlRe)].map(m => m[0]);
 }
 
+// ── LinkifiedText — renders text with clickable URLs and preserved newlines ──
+function LinkifiedText({ text }: { text: string }) {
+  const urlRe = /(https?:\/\/(?:www\.)?[-a-zA-Z0-9@:%._\+~#=]{1,256}\.[a-zA-Z0-9()]{1,6}\b(?:[-a-zA-Z0-9()@:%_\+.~#?&//=]*))/g;
+  const parts: React.ReactNode[] = [];
+  let lastIndex = 0;
+  let match: RegExpExecArray | null;
+  let key = 0;
+
+  while ((match = urlRe.exec(text)) !== null) {
+    if (match.index > lastIndex) {
+      parts.push(text.slice(lastIndex, match.index));
+    }
+    const url = match[0];
+    parts.push(
+      <a key={`link-${key++}`} href={url} target="_blank" rel="noopener noreferrer"
+         onClick={(e) => e.stopPropagation()}
+         style={{ color: 'var(--accent)', textDecoration: 'none' }}>
+        {url}
+      </a>
+    );
+    lastIndex = match.index + url.length;
+  }
+  if (lastIndex < text.length) {
+    parts.push(text.slice(lastIndex));
+  }
+
+  return <>{parts}</>;
+}
+
 function extractHandleFromUri(uri: string): string {
   try {
     const parts = uri.replace('at://', '').split('/');
@@ -866,5 +938,240 @@ function LinkPreview({ url, title, description, thumbnail }: { url: string; titl
         <span style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 4, display: 'block' }}>{domain}</span>
       </div>
     </a>
+  );
+}
+
+// ── HLS Video Player (for Bluesky videos) ──
+function HlsVideo({ src, poster }: { src: string; poster?: string | null }) {
+  const videoRef = useRef<HTMLVideoElement>(null);
+
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video) return;
+
+    if (src.endsWith('.m3u8')) {
+      if (Hls.isSupported()) {
+        const hls = new Hls({ enableWorker: true });
+        hls.loadSource(src);
+        hls.attachMedia(video);
+        return () => { hls.destroy(); };
+      } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
+        video.src = src;
+      }
+    } else {
+      video.src = src;
+    }
+  }, [src]);
+
+  return (
+    <video
+      ref={videoRef}
+      className="post-media-video"
+      autoPlay
+      muted
+      controls
+      playsInline
+      loop
+      poster={poster || undefined}
+      style={{ width: '100%', maxHeight: '600px', objectFit: 'contain', borderRadius: '8px' }}
+    />
+  );
+}
+
+// ── Image Carousel (single cover, arrows to browse, swipe on mobile) ──
+function ImageCarousel({ images, onExpand }: { images: any[]; onExpand: (idx: number) => void }) {
+  const [index, setIndex] = useState(0);
+  const touchStartX = useRef<number | null>(null);
+
+  const goPrev = (e: React.MouseEvent) => { e.stopPropagation(); setIndex(i => Math.max(0, i - 1)); };
+  const goNext = (e: React.MouseEvent) => { e.stopPropagation(); setIndex(i => Math.min(images.length - 1, i + 1)); };
+
+  const onTouchStart = (e: React.TouchEvent) => { touchStartX.current = e.touches[0].clientX; };
+  const onTouchEnd = (e: React.TouchEvent) => {
+    if (touchStartX.current === null) return;
+    const diff = e.changedTouches[0].clientX - touchStartX.current;
+    if (Math.abs(diff) > 50) {
+      if (diff > 0) setIndex(i => Math.max(0, i - 1));
+      else setIndex(i => Math.min(images.length - 1, i + 1));
+    }
+    touchStartX.current = null;
+  };
+
+  const img = images[index];
+
+  return (
+    <div className="post-media" style={{ padding: '0 14px 10px' }}>
+      <div
+        className="image-carousel"
+        style={{ position: 'relative', borderRadius: '8px', overflow: 'hidden' }}
+        onTouchStart={onTouchStart}
+        onTouchEnd={onTouchEnd}
+        onClick={(e) => { e.stopPropagation(); onExpand(index); }}
+      >
+        <img
+          src={img.url}
+          alt={img.alt_text || ''}
+          className="post-media-img"
+          loading="lazy"
+          style={{ width: '100%', height: 'auto', display: 'block', cursor: 'pointer' }}
+        />
+
+        {/* Left arrow */}
+        {images.length > 1 && index > 0 && (
+          <button
+            className="carousel-arrow carousel-prev"
+            onClick={goPrev}
+            style={{
+              position: 'absolute', left: 8, top: '50%', transform: 'translateY(-50%)',
+              background: 'rgba(0,0,0,0.6)', color: '#fff', border: 'none', borderRadius: '50%',
+              width: 32, height: 32, fontSize: 18, cursor: 'pointer', display: 'flex',
+              alignItems: 'center', justifyContent: 'center'
+            }}
+          >‹</button>
+        )}
+
+        {/* Right arrow */}
+        {images.length > 1 && index < images.length - 1 && (
+          <button
+            className="carousel-arrow carousel-next"
+            onClick={goNext}
+            style={{
+              position: 'absolute', right: 8, top: '50%', transform: 'translateY(-50%)',
+              background: 'rgba(0,0,0,0.6)', color: '#fff', border: 'none', borderRadius: '50%',
+              width: 32, height: 32, fontSize: 18, cursor: 'pointer', display: 'flex',
+              alignItems: 'center', justifyContent: 'center'
+            }}
+          >›</button>
+        )}
+
+        {/* Counter */}
+        {images.length > 1 && (
+          <div style={{
+            position: 'absolute', bottom: 8, right: 8,
+            background: 'rgba(0,0,0,0.6)', color: '#fff',
+            fontSize: 12, padding: '2px 8px', borderRadius: 12,
+            fontFamily: 'var(--font-mono)'
+          }}>
+            {index + 1} / {images.length}
+          </div>
+        )}
+
+        {/* Dots */}
+        {images.length > 1 && images.length <= 8 && (
+          <div style={{
+            position: 'absolute', bottom: 8, left: '50%', transform: 'translateX(-50%)',
+            display: 'flex', gap: 4
+          }}>
+            {images.map((_, i) => (
+              <div key={i} style={{
+                width: 6, height: 6, borderRadius: '50%',
+                background: i === index ? '#fff' : 'rgba(255,255,255,0.4)'
+              }} />
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// ── Quote Post Embed ──
+function QuotePostEmbed({ uri }: { uri: string }) {
+  const [quotedPost, setQuotedPost] = useState<any>(null);
+  const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    // Extract the DID and rkey from the at:// URI
+    const match = uri.match(/^at:\/\/([^/]+)\/app\.bsky\.feed\.post\/(.+)$/);
+    if (!match) { setFailed(true); setLoading(false); return; }
+
+    const [, did, rkey] = match;
+
+    // Fetch the quoted post via our server proxy (avoids CORS/rate-limit issues)
+    const url = `${API}/api/bluesky/post?uri=${encodeURIComponent(uri)}`;
+
+    fetch(url)
+      .then(r => r.ok ? r.json() : Promise.reject())
+      .then(d => {
+        if (cancelled) return;
+        const post = d.posts?.[0];
+        if (post) {
+          setQuotedPost(post);
+        } else {
+          setFailed(true);
+        }
+        setLoading(false);
+      })
+      .catch(() => {
+        if (!cancelled) { setFailed(true); setLoading(false); }
+      });
+
+    return () => { cancelled = true; };
+  }, [uri]);
+
+  if (loading) return <div className="quote-embed loading">Loading quoted post...</div>;
+  if (failed || !quotedPost) {
+    // Fallback: show a link to the post on bsky.app
+    const bskyUrl = uri.replace(/^at:\/\//, 'https://bsky.app/profile/').replace(/app\.bsky\.feed\.post\//, 'post/');
+    return (
+      <a href={bskyUrl} target="_blank" rel="noopener noreferrer" className="quote-embed failed" onClick={e => e.stopPropagation()}>
+        Quoted post unavailable — view on Bluesky
+      </a>
+    );
+  }
+
+  const author = quotedPost.author || {};
+  const record = quotedPost.record || {};
+  const embed = quotedPost.embed || {};
+
+  // Extract all images from the quoted post
+  let quoteImages: string[] = [];
+  if (embed?.$type?.includes('images') && embed?.images) {
+    quoteImages = embed.images.map((img: any) => {
+      const imgRef = img.image?.ref?.$link || img.image?.ref?.['$link'];
+      return imgRef ? `https://cdn.bsky.app/img/feed_fullsize/plain/${author.did}/${imgRef}@jpeg` : null;
+    }).filter((url: string | null) => url !== null);
+  }
+
+  // Extract video thumbnail
+  let quoteVideoUrl: string | null = null;
+  if (embed?.$type?.includes('video') && embed?.video?.ref?.$link) {
+    quoteVideoUrl = `https://video.bsky.app/watch/${author.did}/${embed.video.ref.$link}/playlist.m3u8`;
+  }
+
+  const bskyProfileUrl = `https://bsky.app/profile/${author.handle || author.did}`;
+
+  return (
+    <div className="quote-embed" onClick={e => e.stopPropagation()}>
+      <a href={bskyProfileUrl} target="_blank" rel="noopener noreferrer" style={{ textDecoration: 'none', color: 'inherit' }}>
+        <div className="quote-header">
+          {author.avatar && <img src={author.avatar} className="quote-avatar" alt="" />}
+          <span className="quote-author">{author.displayName || author.handle || 'Unknown'}</span>
+          <span className="quote-handle">@{author.handle || 'unknown'}</span>
+        </div>
+      </a>
+      <div className="quote-content">{record.text || ''}</div>
+      {quoteImages.length > 0 && (
+        <div className="quote-media">
+          {quoteImages.length === 1 ? (
+            <img src={quoteImages[0]} alt="" className="quote-media-img" loading="lazy" />
+          ) : (
+            <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
+              {quoteImages.map((url, i) => (
+                <img key={i} src={url} alt="" style={{ width: 'calc(50% - 2px)', height: 'auto', borderRadius: 6, objectFit: 'cover' }} loading="lazy" />
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+      {quoteVideoUrl && (
+        <div className="quote-media">
+          <HlsVideo src={quoteVideoUrl} />
+        </div>
+      )}
+    </div>
   );
 }

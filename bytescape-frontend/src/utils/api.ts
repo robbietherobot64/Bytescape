@@ -399,6 +399,52 @@ export const feedApi = {
         ? `/api/feed/combined?ids=${interestIds.map(encodeURIComponent).join(',')}${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`
         : `/api/feed/combined${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ''}`
     ),
+  sources: (sources: string, cursor?: string) =>
+    api<FeedResponse>(
+      `/api/feed/sources?sources=${encodeURIComponent(sources)}${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`
+    ),
+  searchPeople: (q: string) => {
+    // Search Bluesky actors + Mastodon accounts
+    return Promise.all([
+      fetch(`https://public.api.bsky.app/xrpc/app.bsky.actor.searchActors?q=${encodeURIComponent(q)}&limit=10`)
+        .then(r => r.json()).catch(() => ({ actors: [] })),
+      fetch(`https://mastodon.social/api/v2/search?q=${encodeURIComponent(q)}&type=accounts&limit=5`)
+        .then(r => r.json()).catch(() => ({ accounts: [] })),
+    ]).then(([bsky, mast]) => {
+      const bskyResults = (bsky.actors || []).map((a: any) => ({
+        label: a.handle,
+        source_id: a.did,
+        description: a.description,
+      }));
+      const mastResults = (mast.accounts || []).map((a: any) => ({
+        label: `@${a.acct}`,
+        source_id: a.acct,
+        description: a.display_name,
+      }));
+      return [...bskyResults, ...mastResults];
+    });
+  },
+  searchHashtags: (q: string) => {
+    return fetch(`https://mastodon.social/api/v2/search?q=${encodeURIComponent(q)}&type=hashtags&limit=10`)
+      .then(r => r.json())
+      .then(d => (d.hashtags || []).map((t: any) => ({
+        label: `#${t.name}`,
+        source_id: t.name,
+        description: `${t.history?.[0]?.uses || 0} recent uses`,
+      })))
+      .catch(() => []);
+  },
+  searchFeeds: (q: string) => {
+    // Get popular feed generators (no keyword search available)
+    return fetch(`https://public.api.bsky.app/xrpc/app.bsky.unspecced.getPopularFeedGenerators?limit=10`)
+      .then(r => r.json())
+      .then(d => (d.feeds || []).map((f: any) => ({
+        label: f.displayName,
+        source_id: f.uri,
+        description: f.description,
+      })))
+      .catch(() => []);
+  },
   reply: (postId: string, source: string, content: string, parentReplyId?: string) =>
     api<any>('/api/feed/comments', {
       method: 'POST',

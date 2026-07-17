@@ -7,7 +7,7 @@ interface Props {
   posts: FeedPost[];
   loading: boolean;
   error: string;
-  feedMode: 'aggregated' | 'discover' | 'interests' | 'combined' | 'rss';
+  feedMode: 'aggregated' | 'discover' | 'interests' | 'combined' | 'sources' | 'rss';
   viewMode?: 'feed' | 'interests';
   hasLinkedAccounts?: boolean;
   loadingMore?: boolean;
@@ -15,6 +15,8 @@ interface Props {
   onRetry: () => void;
   onInterestsSelected?: (ids: string[]) => Promise<void>;
   onOpenInterests?: () => void;
+  activeFilters?: Set<string>;
+  onClearFilters?: () => void;
 }
 
 export function loadSavedInterests(): string[] {
@@ -33,7 +35,7 @@ export function saveInterests(ids: string[]) {
   localStorage.setItem('bytescape_interests_configured', 'true');
 }
 
-export default function FeedColumn({ posts, loading, error, feedMode, viewMode, hasLinkedAccounts, loadingMore, sentinelRef, onRetry, onInterestsSelected, onOpenInterests }: Props) {
+export default function FeedColumn({ posts, loading, error, feedMode, viewMode, hasLinkedAccounts, loadingMore, sentinelRef, onRetry, onInterestsSelected, onOpenInterests, activeFilters, onClearFilters }: Props) {
   const [configured] = useState(hasConfiguredInterests);
   const [savedIds, setSavedIds] = useState<string[]>(loadSavedInterests);
   const [expandedCat, setExpandedCat] = useState<string | null>(INTEREST_CATEGORIES[0]?.id || null);
@@ -230,6 +232,21 @@ export default function FeedColumn({ posts, loading, error, feedMode, viewMode, 
           <button className="feed-gear-btn" onClick={onOpenInterests} title="Edit Interests">⚙</button>
         </div>
         <div className="source-filter-bar">
+          {/* Active source filter chips */}
+          {activeFilters && activeFilters.size > 0 && (
+            <div className="active-filters-bar">
+              {Array.from(activeFilters).map(filter => {
+                const [type, id] = filter.split(':');
+                return (
+                  <span key={filter} className="active-filter-chip" onClick={() => onClearFilters?.()}>
+                    {type === 'hashtag' ? `#${id}` : id.length > 20 ? id.slice(0, 20) + '...' : id}
+                    <span className="filter-chip-x">✕</span>
+                  </span>
+                );
+              })}
+              <button className="clear-filters-btn" onClick={() => onClearFilters?.()}>Clear all</button>
+            </div>
+          )}
           <span className="source-filter-label">Source:</span>
           <button
             className={`source-filter-chip ${sourceFilter === null ? 'active' : ''}`}
@@ -257,7 +274,16 @@ export default function FeedColumn({ posts, loading, error, feedMode, viewMode, 
               <PostCard key={post.id} post={post} currentUserHandle={currentUserHandle() || undefined} />
             ))}
           {loadingMore && <div className="loading-more">Loading more...</div>}
-          {<div ref={sentinelRef} style={{ height: 1 }} />}
+          <div ref={sentinelRef} style={{ height: 1 }} />
+          {!loadingMore && filteredPosts.length > 0 && (
+            <button
+              className="btn load-more-btn"
+              style={{ display: 'block', margin: '12px auto' }}
+              onClick={() => window.dispatchEvent(new CustomEvent('bytescape:loadMore'))}
+            >
+              {'>'} LOAD MORE POSTS
+            </button>
+          )}
         </div>
       </div>
     </div>
