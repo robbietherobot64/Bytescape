@@ -3202,7 +3202,7 @@ async fn search_communities(
 
     let http = reqwest::Client::new();
     // Search Lemmy.world communities
-    let url = format!("https://lemmy.world/api/v3/search?q={}&type_=communities&limit=10", urlencoding::encode(q));
+    let url = format!("https://lemmy.world/api/v3/search?q={}&&type_=Communities&sort=TopAll&limit=10", urlencoding::encode(q));
     let resp = http.get(&url).send().await.map_err(|e| AppError::Internal(format!("Lemmy search error: {e}")))?;
     let data: serde_json::Value = resp.json().await.map_err(|e| AppError::Internal(format!("JSON error: {e}")))?;
 

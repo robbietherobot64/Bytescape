@@ -114,12 +114,19 @@ export default function CategorySidebar({ categories, onToggleExpand, onToggleIt
                     <div className="search-results">
                       {searchResults[cat.id].map((result, i) => (
                         <div key={i} className="search-result-item" onClick={() => onAddSource(cat.id, result)}>
-                          <span className="search-result-label">{result.label || result.handle || result.name || result.tag}</span>
-                          {result.description && <span className="search-result-desc">{result.description.slice(0, 50)}</span>}
-                          <span className="search-result-add">+</span>
+                          <div className="search-result-main">
+                            <span className="search-result-label">{result.label || result.handle || result.name || result.tag}</span>
+                            {result.description && <span className="search-result-desc">{result.description.slice(0, 80)}</span>}
+                          </div>
+                          <span className="search-result-add" title="Add to your feed">+</span>
                         </div>
                       ))}
                     </div>
+                  )}
+
+                  {/* RSS URL paste hint */}
+                  {cat.id === 'rss' && (!searchResults[cat.id] || searchResults[cat.id].length === 0) && (
+                    <div className="category-empty">Paste an RSS feed URL in the search box, then hit Enter.</div>
                   )}
 
                   {/* Existing items */}

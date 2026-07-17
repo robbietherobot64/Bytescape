@@ -3,7 +3,7 @@ import CategorySidebar, { type CategoryItem } from './CategorySidebar';
 import FeedColumn, { loadSavedInterests } from './FeedColumn';
 import SocialPanel from './SocialPanel';
 import OAuthCallback from './OAuthCallback';
-import { feedApi, subscriptionApi, rssApi, accountApi, type FeedPost, type Subscription, type RssSubscription } from '../utils/api';
+import { feedApi, subscriptionApi, rssApi, accountApi, api as authedFetch, type FeedPost, type Subscription, type RssSubscription } from '../utils/api';
 
 const API = window.location.hostname === 'localhost' ? 'http://localhost:8080' : '';
 import { hasConfiguredInterests } from './FeedColumn';
@@ -93,14 +93,8 @@ export default function FeedLayout({ onExpandChat }: Props) {
     } catch {}
     // Load native follows
     try {
-      const token = localStorage.getItem('bytescape_token');
-      const resp = await fetch(`${API}/api/feed/follows`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      if (resp.ok) {
-        const data = await resp.json();
-        setNativeFollows(data.follows || []);
-      }
+      const data = await authedFetch<{ follows: any[] }>('/api/feed/follows');
+      setNativeFollows(data.follows || []);
     } catch {}
   }, []);
 
@@ -314,6 +308,16 @@ export default function FeedLayout({ onExpandChat }: Props) {
         const data = await resp.json();
         return data.communities || [];
       } catch { return []; }
+    } else if (categoryId === 'rss') {
+      // RSS — just return the URL as a searchable result if it looks like a URL
+      if (query.startsWith('http://') || query.startsWith('https://')) {
+        return [{
+          label: query,
+          source_id: query,
+          description: 'Click + to subscribe to this RSS feed',
+        }];
+      }
+      return [];
     }
     return [];
   };
@@ -321,12 +325,25 @@ export default function FeedLayout({ onExpandChat }: Props) {
   // Add a source from search results
   const handleAddSource = async (categoryId: string, source: any) => {
     try {
-      await subscriptionApi.create({
-        category: categoryId,
-        source_id: source.source_id || source.id || source.tag || source.uri || source.did,
-        label: source.label || source.handle || source.name || source.tag || source.displayName,
-        source: categoryId === 'follows' ? 'bluesky_follow' : categoryId === 'hashtags' ? 'hashtag' : 'bluesky_feed',
-      });
+      if (categoryId === 'rss') {
+        // RSS — subscribe via rssApi
+        await rssApi.create(source.source_id || source.label);
+      } else if (categoryId === 'subscriptions') {
+        // Lemmy community
+        await subscriptionApi.create({
+          category: categoryId,
+          source_id: source.source_id,
+          label: source.label,
+          source: 'lemmy_community',
+        });
+      } else {
+        await subscriptionApi.create({
+          category: categoryId,
+          source_id: source.source_id || source.id || source.tag || source.uri || source.did,
+          label: source.label || source.handle || source.name || source.tag || source.displayName,
+          source: categoryId === 'follows' ? 'bluesky_follow' : categoryId === 'hashtags' ? 'hashtag' : 'bluesky_feed',
+        });
+      }
       await loadSubscriptions();
       // Clear search
       setSearchTexts_helper(categoryId);
