@@ -1661,11 +1661,22 @@ async fn sources_feed(
                 }
             }
             "follows" => {
-                // AppView author feed by DID
-                let posts = appview_author_feed(&state.db, source_id, 20).await;
-                for post in posts {
-                    if seen_ids.insert(post.id.clone()) {
-                        all_posts.push(post);
+                // Check if source_id is a Lemmy community URL or a Bluesky DID
+                if source_id.starts_with("http") {
+                    // Lemmy community
+                    let posts = lemmy_community_feed(source_id, 20).await;
+                    for post in posts {
+                        if seen_ids.insert(post.id.clone()) {
+                            all_posts.push(post);
+                        }
+                    }
+                } else {
+                    // Bluesky DID — AppView author feed
+                    let posts = appview_author_feed(&state.db, source_id, 20).await;
+                    for post in posts {
+                        if seen_ids.insert(post.id.clone()) {
+                            all_posts.push(post);
+                        }
                     }
                 }
             }
@@ -3237,4 +3248,115 @@ async fn search_communities(
     }).collect();
 
     Ok(Json(serde_json::json!({ "communities": results })))
+}
+
+/// Fetch posts from a Lemmy community
+async fn lemmy_community_feed(community_actor_id: &str, limit: i64) -> Vec<FeedPost> {
+    let http = reqwest::Client::new();
+    let base_url = url::Url::parse(community_actor_id).ok();
+    let (base, community_name) = match base_url {
+        Some(u) => {
+            let scheme = u.scheme();
+            let host = u.host_str().unwrap_or("lemmy.world");
+            let path = u.path().trim_start_matches("/c/");
+            (format!("{}://{}", scheme, host), path.to_string())
+        }
+        None => return vec![],
+    };
+
+    let url = format!("{}/api/v3/post/list?community_name={}&sort=New&limit={}", base, urlencoding::encode(&community_name), limit);
+    let resp = match http.get(&url).send().await {
+        Ok(r) => r,
+        Err(_) => return vec![],
+    };
+    let data: serde_json::Value = match resp.json().await {
+        Ok(d) => d,
+        Err(_) => return vec![],
+    };
+
+    let posts = data["posts"].as_array().cloned().unwrap_or_default();
+    posts.into_iter().filter_map(|p| {
+        let post = &p["post"];
+        let name = post["name"].as_str().unwrap_or("").to_string();
+        let body = post["body"].as_str().unwrap_or("").to_string();
+        let content = if body.is_empty() { format!("{}\n", name) } else { format!("{}\n\n{}", name, body) };
+        if content.trim().is_empty() { return None; }
+
+        let creator = &p["creator"];
+        let handle = creator["name"].as_str().unwrap_or("unknown").to_string();
+        let display = creator["display_name"].as_str().or(creator["title"].as_str()).unwrap_or(&handle).to_string();
+        let avatar = creator["avatar"].as_str().map(|s| s.to_string());
+
+        let url = post["ap_id"].as_str().unwrap_or("").to_string();
+        let created = post["published"].as_str()
+            .and_then(|s| chrono::DateTime::parse_from_rfc3339(s).ok())
+            .map(|dt| dt.with_timezone(&chrono::Utc))
+            .unwrap_or_else(chrono::Utc::now);
+
+        let mut media = vec![];
+        if let Some(img_url) = post["url"].as_str() {
+            let lower = img_url.to_lowercase();
+            if lower.ends_with(".jpg") || lower.ends_with(".png") || lower.ends_with(".gif") || lower.ends_with(".webp") || lower.ends_with(".jpeg") {
+                media.push(MediaAttachment {
+                    url: img_url.to_string(),
+                    thumbnail_url: Some(img_url.to_string()),
+                    mime_type: Some("image/jpeg".to_string()),
+                    width: None,
+                    height: None,
+                    alt_text: Some(name.clone()),
+                });
+            }
+        }
+
+        let community = &p["community"];
+        let community_title = community["title"].as_str().unwrap_or(&community_name).to_string();
+        let upvotes = p["counts"]["upvotes"].as_i64().unwrap_or(0) as u32;
+        let comments = p["counts"]["comments"].as_i64().unwrap_or(0) as u32;
+
+        Some(FeedPost {
+            id: url.clone(),
+            source: "lemmy".to_string(),
+            author: AuthorInfo {
+                handle: format!("@{}", handle),
+                display_name: Some(display),
+                avatar,
+            },
+            content,
+            content_type: "long".to_string(),
+            media,
+            embeds: vec![EmbedInfo {
+                kind: "link".to_string(),
+                url: post["url"].as_str().unwrap_or("").to_string(),
+                title: Some(community_title.clone()),
+                description: None,
+                thumbnail: None,
+            }],
+            likes_count: upvotes,
+            shares_count: 0,
+            replies_count: comments,
+            created_at: created.to_rfc3339(),
+            url: Some(url),
+            thread_id: None,
+            start_time: None,
+            end_time: None,
+            location: None,
+            display_name: None,
+            action_text: None,
+            group_name: Some(community_title),
+            reaction_counts: None,
+            user_reaction: None,
+            cid: None,
+            author_url: None,
+            reposted_by: None,
+            boosted_by: None,
+            quoted_post_uri: None,
+            is_reshare: None,
+            original_post: None,
+            is_own: None,
+            is_following: None,
+            follow_pending: None,
+            cross_posts: vec![],
+            author_external_id: None,
+        })
+    }).collect()
 }
