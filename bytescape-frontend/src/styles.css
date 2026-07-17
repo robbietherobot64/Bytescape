@@ -5296,3 +5296,182 @@ button.action-btn {
     height: 32px;
   }
 }
+
+/* ═══ Mobile Bottom Nav Bar ═══ */
+.mobile-bottom-nav {
+  display: none;
+}
+@media (max-width: 900px) {
+  /* Hide top tab bar on mobile — keep only hamburger + bell */
+  .tab-bar {
+    height: 48px;
+  }
+  .tab-bar .tab {
+    display: none;
+  }
+  .tab-bar .tab.active {
+    display: flex !important;
+    align-items: center;
+    font-size: 14px;
+    padding: 8px 12px;
+  }
+  .tab-bar .tab.active .tab-close {
+    display: none;
+  }
+  .tab-bar .tab-bar-hamburger {
+    padding: 8px 12px;
+    font-size: 18px;
+  }
+  /* Show bottom nav */
+  .mobile-bottom-nav {
+    display: flex;
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 56px;
+    background: var(--bg-secondary);
+    border-top: 1px solid var(--border-dim);
+    z-index: 998;
+    justify-content: space-around;
+    align-items: center;
+    padding-bottom: env(safe-area-inset-bottom, 0);
+  }
+  .mobile-nav-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    background: none;
+    border: none;
+    color: var(--text-muted);
+    font-size: 10px;
+    cursor: pointer;
+    padding: 6px 8px;
+    flex: 1;
+    transition: color 0.15s;
+  }
+  .mobile-nav-item.active {
+    color: var(--accent);
+  }
+  .mobile-nav-icon {
+    font-size: 20px;
+  }
+  .mobile-nav-label {
+    font-size: 10px;
+    font-family: var(--font-retro);
+  letter-spacing: 0.5px;
+  }
+  /* More sheet */
+  .mobile-more-overlay {
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(0,0,0,0.5);
+    z-index: 999;
+  }
+  .mobile-more-sheet {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background: var(--bg-secondary);
+    border-radius: 12px 12px 0 0;
+    z-index: 1000;
+    padding: 16px;
+    padding-bottom: calc(16px + env(safe-area-inset-bottom, 0));
+    box-shadow: 0 -4px 20px rgba(0,0,0,0.4);
+    animation: slideUp 0.2s ease-out;
+  }
+  @keyframes slideUp {
+    from { transform: translateY(100%); }
+    to { transform: translateY(0); }
+  }
+  .mobile-more-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--border-dim);
+    margin-bottom: 12px;
+    font-size: 18px;
+    font-family: var(--font-retro);
+    color: var(--text-primary);
+  }
+  .mobile-more-header button {
+    background: none;
+    border: none;
+    color: var(--text-muted);
+    font-size: 20px;
+    cursor: pointer;
+  }
+  .mobile-more-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    padding: 14px 16px;
+    background: none;
+    border: none;
+    color: var(--text-primary);
+    font-size: 16px;
+    font-family: var(--font-retro);
+    cursor: pointer;
+    text-align: left;
+    transition: background 0.15s;
+  }
+  .mobile-more-item:hover, .mobile-more-item:active {
+    background: var(--bg-tertiary);
+  }
+  .mobile-more-item.logout {
+    color: var(--danger);
+    border-top: 1px solid var(--border-dim);
+    margin-top: 8px;
+  }
+  /* Tab content gets bottom padding for nav bar */
+  .tab-content {
+    padding-bottom: 56px !important;
+  }
+  /* Feed layout: hide social panel, feed takes full width */
+  .feed-layout {
+    grid-template-columns: 1fr !important;
+  }
+  .feed-layout > .sidebar-column {
+    position: fixed;
+    left: -280px;
+    top: 48px;
+    bottom: 56px;
+    width: 280px;
+    max-width: 85vw;
+    z-index: 1000;
+    transition: left 0.2s ease-out;
+    box-shadow: 4px 0 16px rgba(0,0,0,0.3);
+    background: var(--bg-secondary);
+  }
+  .feed-layout > .sidebar-column.mobile-open {
+    left: 0;
+  }
+  /* Hide social panel on mobile */
+  .feed-layout > div:last-child:not(.sidebar-column):not(.feed-column) {
+    display: none;
+  }
+  .feed-column {
+    width: 100%;
+    max-width: 100%;
+  }
+  /* Post cards full width */
+  .post-card {
+    max-width: 100% !important;
+    margin: 0 4px !important;
+  }
+  .post-media img, .post-media video, .media-carousel img {
+    max-width: 100% !important;
+  }
+  .link-card {
+    max-width: 100% !important;
+  }
+  .carousel-arrow {
+    width: 40px;
+    height: 40px;
+    font-size: 20px;
+  }
+}

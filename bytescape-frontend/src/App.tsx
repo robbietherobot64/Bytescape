@@ -3,6 +3,7 @@ import LoginFlow from './screens/LoginFlow';
 import FeedScreen from './screens/FeedScreen';
 import { refreshAccessToken } from './utils/api';
 import TabBar, { TabName } from './components/TabBar';
+import MobileNav from './components/MobileNav';
 
 const EventsLayout = React.lazy(() => import('./components/EventsLayout'));
 const AccountsScreen = React.lazy(() => import('./screens/AccountsScreen'));
@@ -53,6 +54,7 @@ export default function App() {
   const [activeTab, setActiveTab] = React.useState<TabName>('Feed');
   const [notification, setNotification] = useState<string | null>(null);
   const [viewedProfile, setViewedProfile] = useState<string | null>(null);
+  const [mobileMoreOpen, setMobileMoreOpen] = useState(false);
 
   // On mount: if no token but refresh token exists, try to auto-refresh
   useEffect(() => {
@@ -237,6 +239,45 @@ export default function App() {
           {activeTab === 'Following' && <FollowingScreen />}
         </Suspense>
       </div>
+      {/* Mobile bottom nav */}
+      <MobileNav
+        activeTab={activeTab}
+        onSelectTab={(t) => { if (!openTabs.includes(t)) openTab(t); selectTab(t); }}
+        onOpenMore={() => setMobileMoreOpen(true)}
+      />
+      {/* Mobile "More" sheet */}
+      {mobileMoreOpen && (
+        <>
+          <div className="mobile-more-overlay" onClick={() => setMobileMoreOpen(false)} />
+          <div className="mobile-more-sheet">
+            <div className="mobile-more-header">
+              <span>More</span>
+              <button onClick={() => setMobileMoreOpen(false)}>✕</button>
+            </div>
+            <button className="mobile-more-item" onClick={() => { if (!openTabs.includes('Forums')) openTab('Forums'); selectTab('Forums'); setMobileMoreOpen(false); }}>
+              💬 Forums
+            </button>
+            <button className="mobile-more-item" onClick={() => { if (!openTabs.includes('Exchange')) openTab('Exchange'); selectTab('Exchange'); setMobileMoreOpen(false); }}>
+              🔁 Exchange
+            </button>
+            <button className="mobile-more-item" onClick={() => { if (!openTabs.includes('Events')) openTab('Events'); selectTab('Events'); setMobileMoreOpen(false); }}>
+              📅 Events
+            </button>
+            <button className="mobile-more-item" onClick={() => { if (!openTabs.includes('Vault')) openTab('Vault'); selectTab('Vault'); setMobileMoreOpen(false); }}>
+              🖼️ Vault
+            </button>
+            <button className="mobile-more-item" onClick={() => { if (!openTabs.includes('Following')) openTab('Following'); selectTab('Following'); setMobileMoreOpen(false); }}>
+              👥 Following
+            </button>
+            <button className="mobile-more-item" onClick={() => { handleInterests?.(); setMobileMoreOpen(false); }}>
+              ⭐ Interests
+            </button>
+            <button className="mobile-more-item logout" onClick={() => { handleLogout?.(); setMobileMoreOpen(false); }}>
+              🚪 Logout
+            </button>
+          </div>
+        </>
+      )}
     </div>
   );
 }
