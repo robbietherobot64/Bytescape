@@ -208,10 +208,18 @@ export default function FeedLayout({ onExpandChat }: Props) {
 
   // Build source_id for each item
   const buildSourceId = (sub: Subscription): string => {
-    if (sub.category === 'hashtags') return `hashtag:${sub.source_id.replace('#', '')}`;
+    if (sub.category === 'hashtags') {
+      // Strip "mastodon:" prefix if present (DB stores "mastodon:tagname")
+      const tag = sub.source_id.replace('#', '').replace(/^mastodon:/, '');
+      return `hashtag:${tag}`;
+    }
     if (sub.category === 'feeds') {
       if (sub.source_id.startsWith('at://')) return `feed:${sub.source_id}`;
-      return `hashtag:${sub.source_id}`;
+      // Text-based feeds are search terms — use as hashtag (the interest's keyword)
+      const tag = sub.source_id.replace('#', '').replace(/^mastodon:/, '');
+      // Multi-word search terms: use the first word as the hashtag
+      const firstWord = tag.split(/[\s,]+/)[0];
+      return `hashtag:${firstWord}`;
     }
     if (sub.category === 'follows') return `follows:${sub.source_id}`;
     if (sub.category === 'subscriptions') return `follows:${sub.source_id}`;
