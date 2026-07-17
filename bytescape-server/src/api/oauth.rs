@@ -189,11 +189,14 @@ async fn bluesky_callback(
     let did = token.sub.as_deref().unwrap_or("unknown");
     let existing_user = crate::db::users::UserRow::find_by_id(&state.db, pending.user_id).await?;
 
-    // Resolve handle from DID
-    let handle = {
-        let bsky = oauth::bluesky::BlueskyApiClient::new_bearer(&token.access_token, "https://bsky.social");
-        bsky.resolve_handle_from_did(did).await.unwrap_or_else(|_| did.to_string())
-    };
+    // Resolve handle from DID — use DPoP-bound token with the dpop key
+    let bsky = oauth::bluesky::BlueskyApiClient::new(
+        &token.access_token,
+        &pending.dpop_private_key,
+        "https://bsky.social",
+    ).map_err(|e| AppError::Internal(format!("Bluesky client creation failed: {}", e)))?;
+
+    let handle = bsky.resolve_handle_from_did(did).await.unwrap_or_else(|_| did.to_string());
 
     if let Some(_user) = existing_user {
         crate::db::accounts::LinkedAccountRow::create(
@@ -212,8 +215,7 @@ async fn bluesky_callback(
         .map_err(AppError::Database)?;
 
         // Import follows from Bluesky
-        let bsky_session = oauth::bluesky::BlueskyApiClient::new_bearer(&token.access_token, "https://bsky.social");
-        match bsky_session.import_follows(&state.db, pending.user_id, did).await {
+        match bsky.import_follows(&state.db, pending.user_id, did).await {
             Ok(count) => tracing::info!(user_id = %pending.user_id, count, "Bluesky follows imported"),
             Err(e) => tracing::warn!(user_id = %pending.user_id, error = %e, "Failed to import Bluesky follows"),
         }

@@ -257,7 +257,7 @@ body {
 .hamburger-dropdown {
   position: absolute;
   top: 100%;
-  left: 0;
+  right: 0;
   z-index: 302;
   background: var(--bg-secondary);
   border: 1px solid var(--border-color);
