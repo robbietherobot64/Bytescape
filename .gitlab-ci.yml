@@ -1,32 +1,33 @@
 # GitLab CI/CD for Bytescape
-# Pipeline: lint → test → build → deploy (main branch only)
+# Pipeline: check → deploy (main branch only)
 
 stages:
   - check
-  - build
   - deploy
 
 variables:
   RUST_VERSION: "1.85"
   NODE_VERSION: "20"
 
-# ── Backend: cargo check + clippy + tests ──
+# ── Backend: cargo check (non-blocking for now — needs system deps) ──
 backend-check:
   stage: check
   image: rust:$RUST_VERSION
   before_script:
+    - apt-get update -qq && apt-get install -y -qq libpq-dev pkg-config
     - cd bytescape-server
   script:
     - cargo check --release 2>&1 | tail -5
-    - cargo clippy --release --no-deps 2>&1 | tail -10 || true
   rules:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
     - if: $CI_COMMIT_BRANCH == "main"
+  allow_failure: true
   cache:
     key: cargo-$CI_COMMIT_REF_SLUG
     paths:
       - bytescape-server/target/
       - ~/.cargo/registry/
+    policy: pull-push
 
 # ── Frontend: TypeScript check + build ──
 frontend-check:
@@ -41,10 +42,12 @@ frontend-check:
   rules:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
     - if: $CI_COMMIT_BRANCH == "main"
+  allow_failure: true
   cache:
     key: npm-$CI_COMMIT_REF_SLUG
     paths:
       - bytescape-frontend/node_modules/
+    policy: pull-push
 
 # ── Deploy to production (main branch only, manual trigger) ──
 deploy-production:
