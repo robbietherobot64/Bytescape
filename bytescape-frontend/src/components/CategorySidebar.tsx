@@ -15,6 +15,7 @@ export interface Category {
   icon: string;
   expanded: boolean;
   items: CategoryItem[];
+  searchPlaceholder?: string;
 }
 
 interface Props {
@@ -101,7 +102,7 @@ export default function CategorySidebar({ categories, onToggleExpand, onToggleIt
                     <input
                       className="input-field category-search-input"
                       type="text"
-                      placeholder={`> Search ${cat.label.toLowerCase()}...`}
+                      placeholder={`> Search/add ${cat.searchPlaceholder || cat.label.toLowerCase()}...`}
                       value={searchTexts[cat.id] || ''}
                       onChange={e => handleSearch(cat.id, e.target.value)}
                     />

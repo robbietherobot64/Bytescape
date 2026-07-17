@@ -520,6 +520,8 @@ pub fn routes() -> Router<AppState> {
         .route("/api/feed/reaction", post(post_reaction))
         .route("/api/feed/follow", post(feed_follow))
         .route("/api/feed/unfollow", post(feed_unfollow))
+        .route("/api/feed/follows", get(list_follows))
+        .route("/api/feed/search-communities", get(search_communities))
         .route("/api/bluesky/post", get(get_bluesky_post))
 }
 
@@ -3161,4 +3163,58 @@ async fn enrich_with_follow_status(
             posts[*idx].follow_pending = Some(false);
         }
     }
+}
+
+/// GET /api/feed/follows — list the user's native follows
+async fn list_follows(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+) -> Result<Json<serde_json::Value>, AppError> {
+    let user_id = extract_user_id(&headers, &state.config.jwt_secret)?;
+    let rows = sqlx::query_as::<_, (uuid::Uuid, String, Option<String>, String, Option<String>)>(
+        "SELECT id, followed_actor, label, status, source_platform FROM follows WHERE follower_id = $1 ORDER BY created_at DESC"
+    )
+    .bind(user_id)
+    .fetch_all(&state.db)
+    .await
+    .map_err(AppError::Database)?;
+
+    let follows: Vec<serde_json::Value> = rows.into_iter().map(|(id, actor, label, status, platform)| {
+        serde_json::json!({
+            "id": id.to_string(),
+            "actor": actor,
+            "label": label.unwrap_or_else(|| actor.split('/').last().unwrap_or(&actor).to_string()),
+            "status": status,
+            "platform": platform.unwrap_or_default(),
+        })
+    }).collect();
+
+    Ok(Json(serde_json::json!({ "follows": follows })))
+}
+
+/// GET /api/feed/search-communities?q=query — search Lemmy communities
+async fn search_communities(
+    State(_state): State<AppState>,
+    Query(params): Query<std::collections::HashMap<String, String>>,
+) -> Result<Json<serde_json::Value>, AppError> {
+    let q = params.get("q").map(|s| s.as_str()).unwrap_or("");
+    if q.len() < 2 { return Ok(Json(serde_json::json!({ "communities": [] }))); }
+
+    let http = reqwest::Client::new();
+    // Search Lemmy.world communities
+    let url = format!("https://lemmy.world/api/v3/search?q={}&type_=communities&limit=10", urlencoding::encode(q));
+    let resp = http.get(&url).send().await.map_err(|e| AppError::Internal(format!("Lemmy search error: {e}")))?;
+    let data: serde_json::Value = resp.json().await.map_err(|e| AppError::Internal(format!("JSON error: {e}")))?;
+
+    let communities = data["communities"].as_array().cloned().unwrap_or_default();
+    let results: Vec<serde_json::Value> = communities.iter().map(|c| {
+        let community = &c["community"];
+        serde_json::json!({
+            "label": community["name"].as_str().unwrap_or(""),
+            "source_id": community["actor_id"].as_str().unwrap_or(""),
+            "description": community["title"].as_str().unwrap_or(""),
+        })
+    }).collect();
+
+    Ok(Json(serde_json::json!({ "communities": results })))
 }

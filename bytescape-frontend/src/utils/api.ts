@@ -425,14 +425,35 @@ export const feedApi = {
     });
   },
   searchHashtags: (q: string) => {
-    return fetch(`https://mastodon.social/api/v2/search?q=${encodeURIComponent(q)}&type=hashtags&limit=10`)
-      .then(r => r.json())
-      .then(d => (d.hashtags || []).map((t: any) => ({
+    // Search both Mastodon hashtags and Bluesky AppView posts with #q
+    return Promise.all([
+      fetch(`https://mastodon.social/api/v2/search?q=${encodeURIComponent(q)}&type=hashtags&limit=10`)
+        .then(r => r.json()).catch(() => ({ hashtags: [] })),
+      // Also search our local AppView for posts with this hashtag to verify content exists
+      fetch(`${API}/api/feed/sources?sources=hashtag:${encodeURIComponent(q)}&limit=1`)
+        .then(r => r.json()).catch(() => ({ items: [] })),
+    ]).then(([mast, appview]) => {
+      const mastResults = (mast.hashtags || []).map((t: any) => ({
         label: `#${t.name}`,
         source_id: t.name,
-        description: `${t.history?.[0]?.uses || 0} recent uses`,
-      })))
-      .catch(() => []);
+        description: `${t.history?.[0]?.uses || 0} recent uses (Mastodon)`,
+        platform: 'mastodon',
+      }));
+      // If AppView has posts with this hashtag, add it as a Bluesky source
+      const appviewCount = (appview.items || []).length;
+      if (appviewCount > 0) {
+        // Check if already in mastResults
+        if (!mastResults.some((r: any) => r.source_id === q)) {
+          mastResults.unshift({
+            label: `#${q}`,
+            source_id: q,
+            description: `${appviewCount}+ posts (Bluesky)`,
+            platform: 'bluesky',
+          });
+        }
+      }
+      return mastResults;
+    });
   },
   searchFeeds: (q: string) => {
     // Get popular feed generators (no keyword search available)
