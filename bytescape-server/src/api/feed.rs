@@ -2092,30 +2092,6 @@ async fn combined_feed(
                 }
     }
 
-    // 5. Fallback: if fewer than 20 posts, fetch from popular hashtags so feed shows
-    //    relevant content instead of random firehose junk
-    if all_posts.len() < 20 {
-        let popular_tags = ["dogs", "cats", "art", "music", "photography", "nature", "gaming", "books"];
-        let mut fallback_posts = vec![];
-        let mut fallback_seen = std::collections::HashSet::new();
-
-        for tag in &popular_tags {
-            let posts = appview_search(&state.db, tag, 10).await;
-            for post in posts {
-                if fallback_seen.insert(post.id.clone()) {
-                    fallback_posts.push(post);
-                }
-            }
-            if fallback_posts.len() >= 40 { break; }
-        }
-
-        for post in fallback_posts {
-            if seen_ids.insert(post.id.clone()) {
-                all_posts.push(post);
-            }
-        }
-    }
-
     all_posts.sort_by(|a, b| b.created_at.cmp(&a.created_at));
     all_posts.truncate(200);
 

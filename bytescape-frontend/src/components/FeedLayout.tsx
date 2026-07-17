@@ -4,6 +4,7 @@ import FeedColumn, { loadSavedInterests } from './FeedColumn';
 import SocialPanel from './SocialPanel';
 import OAuthCallback from './OAuthCallback';
 import { feedApi, subscriptionApi, rssApi, accountApi, type FeedPost, type Subscription, type RssSubscription } from '../utils/api';
+import { hasConfiguredInterests } from './FeedColumn';
 
 type FeedPhase = 'loading' | 'callback' | 'feed';
 type ViewMode = 'feed' | 'interests';
@@ -114,6 +115,12 @@ export default function FeedLayout({ onExpandChat }: Props) {
     // No filters — load combined feed from interests
     try {
       const savedIds = loadSavedInterests();
+      if (savedIds.length === 0 || !hasConfiguredInterests()) {
+        // No interests configured — redirect to interest picker
+        window.dispatchEvent(new CustomEvent('bytescape:openInterests'));
+        setLoading(false);
+        return;
+      }
       const result = await feedApi.combined(savedIds);
       if (result.items.length > 0) {
         setPosts(result.items);
