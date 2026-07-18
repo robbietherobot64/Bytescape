@@ -458,15 +458,36 @@ export const feedApi = {
     });
   },
   searchFeeds: (q: string) => {
-    // Get popular feed generators (no keyword search available)
-    return fetch(`https://public.api.bsky.app/xrpc/app.bsky.unspecced.getPopularFeedGenerators?limit=10`)
-      .then(r => r.json())
-      .then(d => (d.feeds || []).map((f: any) => ({
-        label: f.displayName,
-        source_id: f.uri,
-        description: f.description,
-      })))
-      .catch(() => []);
+    // Search Bluesky feed generators by keyword + local AppView posts
+    return Promise.all([
+      fetch(`https://public.api.bsky.app/xrpc/app.bsky.unspecced.getPopularFeedGenerators?limit=25`)
+        .then(r => r.json()).catch(() => ({ feeds: [] })),
+      fetch(`${API}/api/feed/search?q=${encodeURIComponent(q)}&limit=5`)
+        .then(r => r.json()).catch(() => ({ items: [] })),
+    ]).then(([popular, appview]) => {
+      // Filter popular feeds by keyword match on displayName or description
+      const lowerQ = q.toLowerCase();
+      const feedResults = (popular.feeds || [])
+        .filter((f: any) => {
+          const name = (f.displayName || '').toLowerCase();
+          const desc = (f.description || '').toLowerCase();
+          return name.includes(lowerQ) || desc.includes(lowerQ);
+        })
+        .map((f: any) => ({
+          label: f.displayName,
+          source_id: f.uri,
+          description: f.description,
+          avatar: f.avatar,
+        }));
+      // Add unique hashtag search terms from AppView posts
+      const hashtagResult = {
+        label: `#${q}`,
+        source_id: q,
+        description: `${(appview.items || []).length}+ posts on Bluesky`,
+        platform: 'bluesky',
+      };
+      return [hashtagResult, ...feedResults];
+    });
   },
   reply: (postId: string, source: string, content: string, parentReplyId?: string) =>
     api<any>('/api/feed/comments', {

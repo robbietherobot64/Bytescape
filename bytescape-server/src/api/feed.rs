@@ -340,8 +340,8 @@ async fn resolve_handles_map(pool: &sqlx::PgPool, dids: &[String]) -> std::colle
 }
 
 async fn appview_author_feed(pool: &sqlx::PgPool, did: &str, limit: i64) -> Vec<FeedPost> {
-    let rows = sqlx::query_as::<_, (String, String, Option<String>, Option<chrono::DateTime<chrono::Utc>>)>(
-        r#"SELECT uri, cid, text, created_at
+    let rows = sqlx::query_as::<_, (String, String, Option<String>, Option<chrono::DateTime<chrono::Utc>>, Option<serde_json::Value>, Option<String>)>(
+        r#"SELECT uri, cid, text, created_at, embeds, author_handle
            FROM appview_posts
            WHERE author_did = $1 AND reply_parent IS NULL
            ORDER BY created_at DESC NULLS LAST
@@ -353,20 +353,76 @@ async fn appview_author_feed(pool: &sqlx::PgPool, did: &str, limit: i64) -> Vec<
     .await
     .unwrap_or_default();
 
-    rows.into_iter().map(|(uri, cid, text, created)| {
-        let handle = did.split('.').next().unwrap_or(did);
+    let dids = vec![did.to_string()];
+    let handle_map = resolve_handles_map(pool, &dids).await;
+    let resolved_handle = handle_map.get(did).cloned().unwrap_or_else(|| did.to_string());
+
+    rows.into_iter().map(|(uri, cid, text, created, embeds, author_handle)| {
+        let display_handle = author_handle
+            .as_deref().filter(|s| !s.is_empty()).map(|s| s.to_string())
+            .unwrap_or_else(|| resolved_handle.clone());
+
+        // Parse embeds into MediaAttachment + EmbedInfo
+        let mut media = vec![];
+        let mut embed_info = vec![];
+        if let Some(ref emb) = embeds {
+            if let Some(arr) = emb.as_array() {
+                for e in arr {
+                    let etype = e.get("type").and_then(|v| v.as_str()).unwrap_or("");
+                    if etype == "image" {
+                        let img_cid = e.get("cid").and_then(|v| v.as_str()).unwrap_or("");
+                        if !img_cid.is_empty() {
+                            media.push(MediaAttachment {
+                                url: format!("https://cdn.bsky.app/img/feed_fullsize/plain/{}/{}@jpeg", did, img_cid),
+                                thumbnail_url: Some(format!("https://cdn.bsky.app/img/feed_thumbnail/plain/{}/{}@jpeg", did, img_cid)),
+                                mime_type: Some("image/jpeg".to_string()),
+                                width: None, height: None, alt_text: None,
+                            });
+                        }
+                    } else if etype == "video" {
+                        let vid_cid = e.get("cid").and_then(|v| v.as_str()).unwrap_or("");
+                        if !vid_cid.is_empty() {
+                            media.push(MediaAttachment {
+                                url: format!("https://video.bsky.app/watch/{}/{}/playlist.m3u8", did, vid_cid),
+                                thumbnail_url: None,
+                                mime_type: Some("video/mp4".to_string()),
+                                width: None, height: None, alt_text: None,
+                            });
+                        }
+                    } else if etype == "quote" {
+                        let quote_uri = e.get("uri").and_then(|v| v.as_str()).unwrap_or("");
+                        if !quote_uri.is_empty() {
+                            embed_info.push(EmbedInfo {
+                                kind: "quote".to_string(), url: quote_uri.to_string(),
+                                title: None, description: None, thumbnail: None,
+                            });
+                        }
+                    } else if etype == "link" {
+                        let url = e.get("url").and_then(|v| v.as_str()).unwrap_or("");
+                        let title = e.get("title").and_then(|v| v.as_str());
+                        let desc = e.get("description").and_then(|v| v.as_str());
+                        let thumb = e.get("thumbnail").and_then(|v| v.as_str()).filter(|s| !s.is_empty());
+                        embed_info.push(EmbedInfo {
+                            kind: "link".to_string(), url: url.to_string(),
+                            title: title.map(|s| s.to_string()), description: desc.map(|s| s.to_string()),
+                            thumbnail: thumb.map(|s| s.to_string()),
+                        });
+                    }
+                }
+            }
+        }
+
         FeedPost {
             id: uri.clone(),
             source: "bluesky".to_string(),
             author: AuthorInfo {
-                handle: format!("@{}.bsky.social", handle),
+                handle: format!("@{}", display_handle),
                 display_name: None,
                 avatar: None,
             },
             content: text.unwrap_or_default(),
-            content_type: "short".to_string(),
-            media: vec![],
-            embeds: vec![],
+            content_type: if !media.is_empty() { "image" } else { "short" }.to_string(),
+            media, embeds: embed_info,
             likes_count: 0,
             shares_count: 0,
             replies_count: 0,
@@ -1864,6 +1920,11 @@ async fn interest_feed(
         match fallback_rows {
             Ok(rows) => {
                 tracing::info!("[FEED] Fallback query returned {} rows", rows.len());
+
+                // Pre-resolve handles for all DIDs in the fallback result set
+                let fallback_dids: Vec<String> = rows.iter().map(|(_, _, did, _, _, _, _)| did.clone()).collect();
+                let fallback_handle_map = resolve_handles_map(&state.db, &fallback_dids).await;
+
                 for (uri, cid, did, text, created, embeds, author_handle) in rows {
                     // NSFW text filter in Rust
                     let is_nsfw = text.as_ref().map(|t| {
@@ -1877,6 +1938,7 @@ async fn interest_feed(
 
                     let display_handle = author_handle
                         .as_deref().filter(|s| !s.is_empty()).map(|s| s.to_string())
+                        .or_else(|| fallback_handle_map.get(&did).map(|s| s.clone()))
                         .unwrap_or_else(|| "unknown".to_string());
 
                     let post = FeedPost {
@@ -2142,8 +2204,8 @@ async fn discover_feed_inner(http: &reqwest::Client, pool: &sqlx::PgPool) -> Res
     let mut all_posts: Vec<FeedPost> = Vec::new();
 
     // Bluesky discover feed — get recent posts from local AppView index (NSFW filtered)
-    let rows = sqlx::query_as::<_, (String, String, String, Option<String>, Option<chrono::DateTime<chrono::Utc>>)>(
-        r#"SELECT uri, cid, author_did, text, created_at
+    let rows = sqlx::query_as::<_, (String, String, String, Option<String>, Option<chrono::DateTime<chrono::Utc>>, Option<serde_json::Value>, Option<String>)>(
+        r#"SELECT uri, cid, author_did, text, created_at, embeds, author_handle
            FROM appview_posts
            WHERE text IS NOT NULL AND text != '' AND reply_parent IS NULL
              AND (labels IS NULL OR labels::text NOT LIKE '%nsfw%'
@@ -2157,19 +2219,77 @@ async fn discover_feed_inner(http: &reqwest::Client, pool: &sqlx::PgPool) -> Res
     .await
     .unwrap_or_default();
 
-    for (uri, cid, did, text, created) in rows {
-        let handle = did.split('.').next().unwrap_or(&did);
+    // Resolve handles for all DIDs in the result set
+    let did_set: Vec<String> = rows.iter().map(|(_, _, did, _, _, _, _)| did.clone()).collect();
+    let handle_map = resolve_handles_map(pool, &did_set).await;
+
+    for (uri, cid, did, text, created, embeds, author_handle) in rows {
+        let display_handle = author_handle
+            .as_deref().filter(|s| !s.is_empty()).map(|s| s.to_string())
+            .or_else(|| handle_map.get(&did).map(|s| s.clone()))
+            .unwrap_or_else(|| "unknown".to_string());
+
+        // Parse embeds into MediaAttachment + EmbedInfo
+        let mut media = vec![];
+        let mut embed_info = vec![];
+        if let Some(ref emb) = embeds {
+            if let Some(arr) = emb.as_array() {
+                for e in arr {
+                    let etype = e.get("type").and_then(|v| v.as_str()).unwrap_or("");
+                    if etype == "image" {
+                        let img_cid = e.get("cid").and_then(|v| v.as_str()).unwrap_or("");
+                        if !img_cid.is_empty() {
+                            media.push(MediaAttachment {
+                                url: format!("https://cdn.bsky.app/img/feed_fullsize/plain/{}/{}@jpeg", did, img_cid),
+                                thumbnail_url: Some(format!("https://cdn.bsky.app/img/feed_thumbnail/plain/{}/{}@jpeg", did, img_cid)),
+                                mime_type: Some("image/jpeg".to_string()),
+                                width: None, height: None, alt_text: None,
+                            });
+                        }
+                    } else if etype == "video" {
+                        let vid_cid = e.get("cid").and_then(|v| v.as_str()).unwrap_or("");
+                        if !vid_cid.is_empty() {
+                            media.push(MediaAttachment {
+                                url: format!("https://video.bsky.app/watch/{}/{}/playlist.m3u8", did, vid_cid),
+                                thumbnail_url: None,
+                                mime_type: Some("video/mp4".to_string()),
+                                width: None, height: None, alt_text: None,
+                            });
+                        }
+                    } else if etype == "link" {
+                        let url = e.get("url").and_then(|v| v.as_str()).unwrap_or("");
+                        let title = e.get("title").and_then(|v| v.as_str());
+                        let desc = e.get("description").and_then(|v| v.as_str());
+                        let thumb = e.get("thumbnail").and_then(|v| v.as_str()).filter(|s| !s.is_empty());
+                        embed_info.push(EmbedInfo {
+                            kind: "link".to_string(), url: url.to_string(),
+                            title: title.map(|s| s.to_string()), description: desc.map(|s| s.to_string()),
+                            thumbnail: thumb.map(|s| s.to_string()),
+                        });
+                    } else if etype == "quote" {
+                        let quote_uri = e.get("uri").and_then(|v| v.as_str()).unwrap_or("");
+                        if !quote_uri.is_empty() {
+                            embed_info.push(EmbedInfo {
+                                kind: "quote".to_string(), url: quote_uri.to_string(),
+                                title: None, description: None, thumbnail: None,
+                            });
+                        }
+                    }
+                }
+            }
+        }
+
         all_posts.push(FeedPost {
             id: uri.clone(),
             source: "bluesky".to_string(),
             author: AuthorInfo {
-                handle: format!("@{}.bsky.social", handle),
+                handle: format!("@{}", display_handle),
                 display_name: None,
                 avatar: None,
             },
             content: text.unwrap_or_default(),
-            content_type: "short".to_string(),
-            media: vec![], embeds: vec![],
+            content_type: if !media.is_empty() { "image" } else { "short" }.to_string(),
+            media, embeds: embed_info,
             likes_count: 0, shares_count: 0, replies_count: 0,
             created_at: created.map(|c| c.to_rfc3339()).unwrap_or_default(),
             url: Some(uri.clone()),

@@ -1137,11 +1137,11 @@ body {
   }
   .sidebar-column {
     position: fixed;
-    left: -280px;
+    left: -320px;
     top: 0;
     bottom: 0;
-    width: 280px;
-    max-width: 85vw;
+    width: 85vw;
+    max-width: 320px;
     z-index: 1000;
     transition: left 0.2s ease-out;
     box-shadow: 4px 0 16px rgba(0, 0, 0, 0.3);
@@ -5528,6 +5528,11 @@ button.action-btn {
   border-left: 1px solid var(--border-dim);
 }
 
+/* Hidden by default; shown on mobile via the media query below */
+.feed-filter-btn, .feed-attach-btn {
+  display: none;
+}
+
 /* Hide floating hamburger on mobile — replaced by toolbar filter button */
 @media (max-width: 900px) {
   .mobile-sidebar-toggle {
@@ -5565,7 +5570,4 @@ button.action-btn {
   .feed-attach-btn:hover {
     border-color: var(--accent);
   }
-}
-.feed-filter-btn, .feed-attach-btn {
-  display: none;
 }
