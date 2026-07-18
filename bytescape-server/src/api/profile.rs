@@ -325,9 +325,25 @@ async fn build_profile_response(
     let (followers_count, following_count) = if let Some(actor) =
         db::actors::ActorRow::find_by_user_id(pool, user.id).await?
     {
-        (actor.followers_count, actor.following_count)
+        // Add Bluesky/Mastodon follows from the follows table
+        let external_following = sqlx::query_scalar::<_, i32>(
+            "SELECT count(*) FROM follows WHERE follower_id = $1 AND source_platform IN ('bluesky', 'mastodon', 'lemmy')"
+        )
+        .bind(user.id)
+        .fetch_one(pool)
+        .await
+        .unwrap_or(0);
+        (actor.followers_count, actor.following_count + external_following)
     } else {
-        (0, 0)
+        // No AP actor — count from follows table only
+        let external_following = sqlx::query_scalar::<_, i32>(
+            "SELECT count(*) FROM follows WHERE follower_id = $1 AND source_platform IN ('bluesky', 'mastodon', 'lemmy')"
+        )
+        .bind(user.id)
+        .fetch_one(pool)
+        .await
+        .unwrap_or(0);
+        (0, external_following)
     };
 
     let is_own_profile = viewer_id.map(|v| v == user.id).unwrap_or(false);
