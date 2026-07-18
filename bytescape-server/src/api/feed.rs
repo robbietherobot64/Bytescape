@@ -2197,6 +2197,16 @@ async fn combined_feed(
                 }
     }
 
+    // Debug: log source breakdown before sort
+    let mut source_counts: std::collections::HashMap<String, usize> = std::collections::HashMap::new();
+    for p in &all_posts {
+        *source_counts.entry(p.source.clone()).or_default() += 1;
+    }
+    tracing::info!("[FEED] combined_feed returning {} posts: {:?}", all_posts.len(), source_counts);
+    for p in all_posts.iter().take(10) {
+        tracing::info!("[FEED] sample: source={} author={} content={}", p.source, p.author.handle, p.content.chars().take(60).collect::<String>());
+    }
+
     all_posts.sort_by(|a, b| b.created_at.cmp(&a.created_at));
     all_posts.truncate(200);
 
