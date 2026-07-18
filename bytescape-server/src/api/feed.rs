@@ -3312,14 +3312,59 @@ async fn list_follows(
     .await
     .map_err(AppError::Database)?;
 
+    // Collect Bluesky handles to batch-resolve avatars
+    let mut bsky_handles: Vec<String> = Vec::new();
+    for (_, actor, _, _, platform) in &rows {
+        let plat = platform.as_deref().unwrap_or("");
+        if plat == "bluesky" || actor.contains("bsky.app/profile/") {
+            if let Some(handle) = actor.split("/profile/").last() {
+                bsky_handles.push(handle.to_string());
+            }
+        }
+    }
+
+    // Batch-resolve avatars from Bluesky public API (max 25 per request)
+    let mut avatar_map: std::collections::HashMap<String, String> = std::collections::HashMap::new();
+    for chunk in bsky_handles.chunks(25) {
+        let url = format!(
+            "https://public.api.bsky.app/xrpc/app.bsky.actor.getProfiles?{}",
+            chunk.iter().map(|h| format!("actors={}", h)).collect::<Vec<_>>().join("&")
+        );
+        if let Ok(resp) = reqwest::get(&url).await {
+            if let Ok(profiles) = resp.json::<serde_json::Value>().await {
+                if let Some(arr) = profiles["profiles"].as_array() {
+                    for profile in arr {
+                        let handle = profile["handle"].as_str().unwrap_or("");
+                        let avatar = profile["avatar"].as_str().unwrap_or("");
+                        if !handle.is_empty() && !avatar.is_empty() {
+                            avatar_map.insert(handle.to_string(), avatar.to_string());
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     let follows: Vec<serde_json::Value> = rows.into_iter().map(|(id, actor, label, status, platform)| {
-        serde_json::json!({
+        let plat = platform.as_deref().unwrap_or("");
+        // Extract avatar for Bluesky follows
+        let avatar = if plat == "bluesky" || actor.contains("bsky.app/profile/") {
+            actor.split("/profile/").last()
+                .and_then(|handle| avatar_map.get(handle).cloned())
+        } else {
+            None
+        };
+        let mut val = serde_json::json!({
             "id": id.to_string(),
             "actor": actor,
             "label": label.unwrap_or_else(|| actor.split('/').last().unwrap_or(&actor).to_string()),
             "status": status,
-            "platform": platform.unwrap_or_default(),
-        })
+            "platform": plat,
+        });
+        if let Some(av) = avatar {
+            val["avatar"] = serde_json::json!(av);
+        }
+        val
     }).collect();
 
     Ok(Json(serde_json::json!({ "follows": follows })))

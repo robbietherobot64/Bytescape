@@ -188,6 +188,7 @@ export default function FeedLayout({ onExpandChat }: Props) {
   }, [loadSubscriptions, loadFeed]);
 
   useEffect(() => {
+    loadSubscriptions();
     subscriptionApi.list().then(subs => {
       setSubscriptions(subs);
       const hasBootstrapSubs = subs.some(s => s.source === 'bluesky_search' || s.source === 'bluesky_feed' || s.source === 'hashtag');
@@ -385,6 +386,7 @@ export default function FeedLayout({ onExpandChat }: Props) {
           enabled: true,
           source_type: 'follows',
           source_id: `follows:${f.actor}`,
+          avatar: f.avatar,
         })),
         // Subscription-based follows
         ...subscriptions.filter(s => s.category === 'follows').map(s => ({

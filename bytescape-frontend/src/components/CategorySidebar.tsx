@@ -7,6 +7,7 @@ export interface CategoryItem {
   enabled: boolean;
   source_type: string; // 'hashtag', 'feed', 'follows', 'rss', 'subscription'
   source_id: string;   // the ID to pass to /api/feed/sources
+  avatar?: string;     // optional avatar URL for follows
 }
 
 export interface Category {
@@ -148,8 +149,12 @@ export default function CategorySidebar({ categories, onToggleExpand, onToggleIt
                           key={item.id}
                           className={`chip ${activeFilters.has(item.source_id) ? 'selected' : ''}`}
                           onClick={() => onToggleItem(cat.id, item.id)}
+                          title={item.label}
                         >
-                          {item.label}
+                          {item.avatar && (
+                            <img className="chip-avatar" src={item.avatar} alt="" onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} />
+                          )}
+                          <span className="chip-label">{item.label}</span>
                           <span
                             className="chip-x"
                             onClick={e => handleDeleteClick(e, cat.id, item)}
