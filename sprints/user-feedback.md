@@ -34,3 +34,31 @@ The protocol foundation is complete. The next sprints build user-facing features
 ### What I need from you
 1. **Approve BS-6** — integration sprint ready for review
 2. **Approve Sprint 6+ dispatch** — import refinement + find-friends is next, and this is where user testing begins!
+## Sprint 7: Native AT Protocol AppView + Feed Redesign
+
+- [W] Bluesky relay firehose consumer (6M+ posts indexed)
+- [W] Local AppView search endpoints (searchPosts, getAuthorFeed, getFeed)
+- [W] Hashtag-based feed matching (no more "hot dogs" matching "dogs")
+- [W] Reply posts filtered from topic feeds
+- [W] NSFW label filtering
+- [W] Image embeds with CDN URLs
+- [W] HLS video player (hls.js)
+- [W] Quote post embeds
+- [W] Link previews with thumbnails
+- [W] Image carousel (single cover, arrows, swipe)
+- [W] Clickable links in post content
+- [W] Left panel with 5 categories (Following, Feeds, Hashtags, Communities, RSS)
+- [W] Per-category search bars
+- [W] Multi-select filtering
+- [W] Delete confirmation popup
+- [W] Mobile slide-out drawer
+- [W] Mobile bottom nav bar
+- [W] Bluesky OAuth (full flow, handle resolution, follows import)
+- [W] Git/CI/CD setup (GitLab, deploy script, pipeline)
+- [B] Feed load time (15-20s, needs background worker optimization)
+- [B] Mobile dropdown context-specific content (Sprint 8)
+- [B] Profile follower/following counts not showing Bluesky data
+- [B] Bluesky timeline fetch (may still fail with scope errors for some endpoints)
+- [B] Chat sync (401 "unknown auth scheme" — needs DPoP fix for chat endpoints)
+
+Notes: Bluesky OAuth required 4 layers of fixes (PDS endpoint, DPoP nonce, PAR scopes, client metadata scopes). Feed performance is the top priority for Sprint 8 — Oracle analysis recommends pre-computed feed tables + background worker.
