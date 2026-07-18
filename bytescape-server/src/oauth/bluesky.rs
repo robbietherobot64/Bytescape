@@ -13,6 +13,37 @@ pub const BSKY_AUTH: &str = "https://bsky.social";
 const BSKY_PUBLIC_API: &str = "https://public.api.bsky.app";
 const BSKY_CHAT: &str = "https://api.bsky.chat";
 
+/// Base scopes plus all RPC scopes needed for our XRPC calls.
+/// The `#` in audience DIDs is URL-encoded as `%23`.
+const BSKY_OAUTH_SCOPES: &str = concat!(
+    "atproto transition:generic:basic",
+    // AppView — actor
+    " rpc:app.bsky.actor.getProfile?aud=did:web:api.bsky.app%23bsky_appview",
+    " rpc:app.bsky.actor.getProfiles?aud=did:web:api.bsky.app%23bsky_appview",
+    // AppView — graph
+    " rpc:app.bsky.graph.getFollows?aud=did:web:api.bsky.app%23bsky_appview",
+    " rpc:app.bsky.graph.getFollowers?aud=did:web:api.bsky.app%23bsky_appview",
+    // AppView — feed
+    " rpc:app.bsky.feed.getTimeline?aud=did:web:api.bsky.app%23bsky_appview",
+    " rpc:app.bsky.feed.getAuthorFeed?aud=did:web:api.bsky.app%23bsky_appview",
+    " rpc:app.bsky.feed.getFeed?aud=did:web:api.bsky.app%23bsky_appview",
+    " rpc:app.bsky.feed.getFeedGenerator?aud=did:web:api.bsky.app%23bsky_appview",
+    " rpc:app.bsky.feed.searchActors?aud=did:web:api.bsky.app%23bsky_appview",
+    " rpc:app.bsky.feed.post?aud=did:web:api.bsky.app%23bsky_appview",
+    // AppView — repo
+    " rpc:com.atproto.repo.createRecord?aud=did:web:api.bsky.app%23bsky_appview",
+    " rpc:com.atproto.repo.deleteRecord?aud=did:web:api.bsky.app%23bsky_appview",
+    " rpc:com.atproto.repo.putRecord?aud=did:web:api.bsky.app%23bsky_appview",
+    // Identity
+    " rpc:com.atproto.identity.resolveHandle?aud=did:web:api.bsky.app%23bsky_appview",
+    // Chat
+    " rpc:chat.bsky.convo.getConvoForMembers?aud=did:web:api.bsky.chat%23bsky_chat",
+    " rpc:chat.bsky.convo.getConvo?aud=did:web:api.bsky.chat%23bsky_chat",
+    " rpc:chat.bsky.convo.listConvos?aud=did:web:api.bsky.chat%23bsky_chat",
+    " rpc:chat.bsky.convo.getMessages?aud=did:web:api.bsky.chat%23bsky_chat",
+    " rpc:chat.bsky.convo.sendMessage?aud=did:web:api.bsky.chat%23bsky_chat",
+);
+
 // ---------------------------------------------------------------------------
 // Pending OAuth sessions (in-memory, keyed by state)
 // ---------------------------------------------------------------------------
@@ -64,10 +95,11 @@ pub fn authorize_url(
     code_challenge: &str,
 ) -> String {
     format!(
-        "{}/oauth/authorize?client_id={}&redirect_uri={}&response_type=code&scope=atproto+transition:generic:basic&state={}&code_challenge={}&code_challenge_method=S256&login_hint=",
+        "{}/oauth/authorize?client_id={}&redirect_uri={}&response_type=code&scope={}&state={}&code_challenge={}&code_challenge_method=S256&login_hint=",
         BSKY_AUTH,
         urlencoding(client_id),
         urlencoding(redirect_uri),
+        urlencoding(BSKY_OAUTH_SCOPES),
         urlencoding(state),
         urlencoding(code_challenge),
     )
@@ -90,7 +122,7 @@ pub async fn send_par_request(
         ("client_id", client_id),
         ("redirect_uri", redirect_uri),
         ("response_type", "code"),
-        ("scope", "atproto transition:generic:basic"),
+        ("scope", BSKY_OAUTH_SCOPES),
         ("state", state),
         ("code_challenge", code_challenge),
         ("code_challenge_method", "S256"),
