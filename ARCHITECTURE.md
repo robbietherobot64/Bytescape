@@ -1,15 +1,12 @@
-# Bytescape Architecture (v2.0 — Dual-Protocol Native)
-
-> **Architectural decision:** July 2026. Replaces v1 (archived at `docs/archives/architecture-v1.md`).
-> Decided via multi-agent party-mode discussion (Winston/John/Mary/Amelia, 4 rounds), Rob's review, and codebase investigation.
+# Bytescape Architecture V2.0
 
 ## Overview
 
 Bytescape is a **dual-protocol federated social platform**: an AT Protocol Personal Data Server (PDS) and an ActivityPub server running in one Rust/axum binary, sharing one Postgres database and one media store. Users get one identity (a DID), one set of canonical content (a PDS repo), and two federation faces — visible to the Bluesky network via firehose and to the entire ActivityPub fediverse via a standard AP actor.
 
-The primary user is the **walled-garden refugee** — someone leaving Facebook/Instagram who expects feature-rich social (customizable profiles, groups, forums, events, marketplace) on the open web. The killer feature is **import your history, find your friends**: archive import + social graph matching + RSS subscriptions for people not yet on the open web. This feature is AppView-layer and survives the pivot intact.
+The primary user is the **walled-garden refugee** — someone leaving Facebook/Instagram who expects feature-rich social (customizable profiles, groups, forums, events, marketplace) on the open web. The killer feature is **import your history, find your friends**: archive import + social graph matching + RSS subscriptions for people not yet on the open web. This feature is AppView-layer and can adapt to a variety of different federation configurations.
 
-**Core principle:** The PDS repo is the source of truth for natively-authored content. The AP actor is a projection of that same content translated to AS2 JSON-LD. Imported content (Facebook/Instagram archives) and AppView-internal data (social graph matches, contacts, RSS) live in Postgres as derived index data — they are not PDS records and never should be.
+**Core principle:** The PDS repo is the source of truth for natively-authored content. The AP actor is a projection of that same content translated to AS2 JSON-LD. Imported content (Facebook/Instagram archives) and AppView-internal data (social graph matches, contacts, RSS) live in Postgres as derived index data — they are not PDS records.
 
 ## System Map
 
@@ -83,15 +80,14 @@ The primary user is the **walled-garden refugee** — someone leaving Facebook/I
 
 ## Key Architectural Decisions
 
-### 1. Dual-protocol, not AP-replaced-by-AT
+### 1. Dual-protocol
 
-Bytescape serves **both** AT Protocol (as a PDS) and ActivityPub (as a standard AP server) from one binary. This is not "AT Protocol with AP as a fallback" — it's a genuine dual-protocol implementation where a user's content is simultaneously visible to both networks.
+Bytescape serves **both** AT Protocol (as a PDS) and ActivityPub (as a standard AP server) from one binary.
 - The two protocols serve different network populations: AT reaches the Bluesky ecosystem; AP reaches the broader fediverse (Mastodon, GoToSocial, Akkoma, Lemmy, PeerTube, Misskey). Together they solve the cold-start problem — a new user can reach both networks on day one.
-- Getting AT/AP to coexist is an **integration problem** ("work it out from the start and make sure it works together"), not a bolt-on-later problem. Deferring AP creates a retrofit burden.
 
 **What this means concretely:** The PDS repo holds canonical records. The AP actor at `@username@bytescape.social` reads from the same Postgres-derived index and serves AS2 JSON-LD. When a user posts natively, the write goes to the PDS repo; the firehose consumer updates the Postgres index; the AP delivery worker reads the new post and sends `Create` activities to AP followers. One post, two federation paths, one source of truth.
 
-### 2. PDS repo is source of truth; Postgres is derived cache
+### 2. PDS repo as source of truth; Postgres as derived cache
 
 All natively-authored content (posts, follows, likes, profile data) lives in the user's PDS repo as ATProto records. The Postgres database is a **derived index** that can be rebuilt entirely from a firehose replay. This gives us:
 
@@ -101,23 +97,17 @@ All natively-authored content (posts, follows, likes, profile data) lives in the
 
 **Exception — AppView-only data:** Imported content (Facebook/Instagram archives), social graph matches, imported contacts, and RSS subscriptions are **AppView-internal data** that lives only in Postgres. These are not the user's authored content and do not belong in their PDS repo. They are derived from archive parsing and cross-referencing against the Bytescape user table. If the Postgres index is lost, this data is re-derivable from the original archive imports (which should be re-importable), not from firehose replay.
 
-### 3. PDS hosting pulled to pre-1.0
+### 3. PDS hosting
 
-Rob's directive: "Get the hard problem solved first." The PDS is the hardest single component (signed repos, MST, OAuth server, firehose emit). Building it first means the lexicon work, the AppView queries, and the AP adapter all have a correct foundation to sit on. Deferring it risks "defer-forever" and leaves Bytescape as a tenant on other people's PDSes.
-
-**Implementation strategy:** Use [`rsky`](https://github.com/blacksky-algorithms/rsky) library crates (`rsky-repo`, `rsky-crypto`, `rsky-identity`, `rsky-syntax`, `rsky-common`) for the hard algorithmic parts (MST, commit chaining, secp256k1 signing, DID resolution). Build the PDS *service layer* (XRPC endpoints, OAuth, account management, blob storage, firehose emit) ourselves in axum, using `rsky-pds` as a reference implementation. This is NOT "adapt rsky-pds" — rsky-pds is a standalone Rocket+Diesel service that can't be imported into our axum+sqlx binary. The library crates are framework-agnostic and integrate cleanly (validated by spike, July 2026 — see `sprints/spike-assessment.md`).
+**Implementation strategy:** Use [`rsky`](https://github.com/blacksky-algorithms/rsky) library crates (`rsky-repo`, `rsky-crypto`, `rsky-identity`, `rsky-syntax`, `rsky-common`) for the hard algorithmic parts (MST, commit chaining, secp256k1 signing, DID resolution). Build the PDS *service layer* (XRPC endpoints, OAuth, account management, blob storage, firehose emit) ourselves in axum, using `rsky-pds` as a reference implementation. rsky-pds is a standalone Rocket+Diesel service that can't be imported into our axum+sqlx binary, but the library crates are framework-agnostic and integrate cleanly (validated July 2026 — see `sprints/spike-assessment.md`).
 
 **Sprint 1 status (completed July 2026):** PDS foundation is built and verified. `SqlxPostgresStorage` implements `RepoStorage` + `ReadableBlockstore` against Postgres. XRPC record CRUD (createRecord/getRecord/listRecords/putRecord/deleteRecord) works end-to-end with signed MST commits. DID document hosting (instance + per-user) serves real secp256k1 keys. Records persist across server restarts. The `Sync` bound was removed from rsky-repo's storage traits because sqlx futures are `Send` but not `Sync` — this was an overly restrictive bound that didn't affect correctness. See `sprints/01a-sprint-pds-foundation.md` and `sprints/01-pds-foundation-postmortem.md`.
 
 **PDS signing uses secp256k1**, not Ed25519. This is a different key system from our AP HTTP Signatures (which use Ed25519 via `ed25519-dalek`). A Bytescape user has both keypairs: secp256k1 for PDS repo signing, Ed25519 for AP federation. They coexist without conflict.
 
-### 4. AP server stays in from the start (not deferred to 1.1)
+### 4. AP server
 
-**Revised from party-mode consensus:** The original party-mode discussion leaned toward deferring AP to 1.1. Rob corrected this: AP is already 80% built, and getting AT/AP working together is a design-in-from-the-start problem, not a bolt-on-later problem. Deferring creates a retrofit burden where the AP adapter has to be wired into a PDS-first architecture that was never designed to accommodate it.
-
-**What ships at 1.0:** Both protocols, integrated. The AP server (Sprint A) completes its remaining wiring gaps (Accept delivery, Create enqueues, Delete federation, Undo delivery — all small, days not sprints) and the HTTP Signature interop is verified against ≥2 real implementations using `activitypub-federation-rs` (Lemmy's library, MIT/Apache, production-tested).
-
-### 5. Broad AP support, not Mastodon-only
+**Current status:** The AP server (Sprint A) completes its remaining wiring gaps (Accept delivery, Create enqueues, Delete federation, Undo delivery — all small, days not sprints) and the HTTP Signature interop is verified against ≥2 real implementations using `activitypub-federation-rs` (Lemmy's library, MIT/Apache, production-tested).
 
 **Federation layer (our AP actor):** Already broad. Our inbox/outbox/HTTP Signature implementation speaks the W3C ActivityPub spec, so any conformant AP server can follow/interact with Bytescape users. This is protocol-level, not implementation-specific.
 
@@ -130,17 +120,17 @@ Rob's directive: "Get the hard problem solved first." The PDS is the hardest sin
 
 The `oauth/` directory is already structured per-platform. Each new platform is a few days of OAuth flow + API adaptation. This is additive sprint work, not architectural rework.
 
-### 6. Import + find-friends is AppView-only (not PDS records)
+### 5. Import + find-friends is AppView-only
 
 The killer feature — import your history, find your friends — stays in Postgres as AppView-derived data. It does not get a PDS-record representation. Reasons:
 
 - **Imported posts are not the user's authored content.** They're mirrors of content authored on Facebook/Instagram. Putting them in the PDS repo as `com.bytescape.imported.post` records would pollute the user's canonical repo with third-party content.
-- **Social graph matches and contacts are AppView-internal matching artifacts.** They're derived from cross-referencing archive data against the user table. ATProto has no "find friends from your Facebook archive" lexicon, and there shouldn't be one — it's an application feature, not a protocol primitive.
+- **Social graph matches and contacts are AppView-internal matching artifacts.** They're derived from cross-referencing archive data against the user table. ATProto has no "find friends from your Facebook archive" lexicon — it's an application feature, not a protocol primitive.
 - **The feed aggregation is real-time fan-out across external APIs + local DB.** It's not a firehose-derived cache (except for the native-post slice). It pulls from Bluesky XRPC, Mastodon REST, RSS, and Postgres at query time.
 
-**What this means:** The import pipeline (`api/import.rs`, `api/import_facebook.rs`, `api/import_instagram.rs`), contact matching (`db/imported_contacts.rs`, `db/social_graph_matches.rs`), RSS subscriptions (`api/rss.rs`, `api/rss_sync.rs`), and feed aggregation (`api/feed.rs`) all survive the pivot **unchanged**. They are AppView features reading from Postgres, not PDS-record features.
+**What this means:** The import pipeline (`api/import.rs`, `api/import_facebook.rs`, `api/import_instagram.rs`), contact matching (`db/imported_contacts.rs`, `db/social_graph_matches.rs`), RSS subscriptions (`api/rss.rs`, `api/rss_sync.rs`), and feed aggregation (`api/feed.rs`) combine to create a cohesive user profile feed that includes imported content, connected accounts, and native posts.
 
-### 7. Custom lexicons deferred; consume standard lexicons first
+### 7. Standard lexicons first, custom lexicons later
 
 For 1.0, consume standard ATProto lexicons (`app.bsky.feed.post`, `app.bsky.actor.profile`, `app.bsky.graph.follow`) rather than publishing custom `com.bytescape.*` lexicons. Rationale:
 
@@ -250,7 +240,7 @@ User completes archive import
 
 ## Hosting Overhead
 
-**One process, one Postgres, one media store.** Not two services. The PDS and AP server are route groups in the same axum binary.
+**One process, one Postgres, one media store.** The PDS and AP server are route groups in the same axum binary.
 
 | Resource | v1 (current) | v2.0 (PDS + AP) | Increase |
 |----------|-------------|-----------------|----------|
@@ -261,27 +251,6 @@ User completes archive import
 | Ops complexity | Server + DB | + Data custodian (repo integrity, key management, export SLAs, DID uptime) | **Significant** |
 
 The PDS makes Bytescape a **data custodian**. This is a new category of operational responsibility: repo integrity monitoring, key rotation procedures, GDPR-compliant export/portability SLAs, DID document uptime, abuse handling on hosted repos. This is the real cost of "get the hard problem solved first" — not the implementation effort, but the ongoing operational burden of being someone's identity provider.
-
-## Primary User and Product Definition
-
-**Primary user:** Walled-garden refugees — billions of people trapped in Facebook/Instagram who want to leave but have nowhere feature-rich enough to go.
-
-**Product:** "AT Protocol application with novel custom lexicons, external archive import, and OAuth linking of ActivityPub accounts." Three feature surfaces serving one buyer persona:
-1. **Import + find-friends** (the wedge / north star): "Import your history, find your friends." Facebook/Instagram archive import → feed → find friends who joined or subscribe via RSS. This is what users join for.
-2. **Feature-rich social** (retention, 3-year roadmap): customizable profiles, groups, forums, events, marketplace, video, livestreaming, stories, check-ins. The 1.0 release is the wedge; the feature list is the roadmap.
-3. **Protocol bridging** (credibility + contributor layer): ATProto native + AP federation + OAuth account linking. This serves the open-web community — not as the primary buyer, but as the credibility/contributor base that validates Bytescape as "real open web" and builds the features the refugee needs.
-
-**Protocol is secondary to UX.** Users do not care about protocols. The protocol delivers the experience; the experience is customizable profiles, groups, forums, events, marketplace. "Bytescape is an AT Protocol application" is meaningless to the user. "Import your Facebook archive and find your friends" is the value proposition.
-
-## Migration from v1
-
-The database can be **wiped** — there are no production users. This eliminates all migration cost:
-- No account bridge sprint (no existing users to migrate to DIDs)
-- No dual-write window (no data to keep in sync)
-- No backfill (no posts to rewrite as PDS records)
-- Sprint A's migrations become suggestions, not constraints — the schema can be reshaped freely
-
-**What the wipe buys us:** Freedom to redesign the `ap_actors`, `delivery_queue`, `posts`, and `users` tables to accommodate PDS columns (DID, signing key, PDS record URI) without ALTER TABLE migrations. One clean baseline migration, no legacy.
 
 ## Sprint Sequencing (proposed)
 

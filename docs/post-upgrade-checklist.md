@@ -1,7 +1,9 @@
 # Post-Upgrade Optimization Checklist
-## Ryzen 5900XT + DDR4-3200 + Arc B580 (12GB VRAM)
+## Ryzen 5900XT + DDR4-3200 + Radeon 9060XT (16GB VRAM)
 
 Run through this checklist after installing the new hardware. Each section is independent — tackle them in order.
+
+> **Hardware Update (July 2026):** GPU upgraded to Radeon RX 9060XT (16GB VRAM, RDNA 4) instead of the originally planned Arc B580 (12GB VRAM). All VRAM calculations updated accordingly.
 
 ---
 
@@ -31,7 +33,7 @@ cat /proc/cpuinfo | grep "cpu MHz" | head -4
 
 ## 2. LM Studio Reconfiguration
 
-### 2a. Model Inventory for 12GB VRAM
+### 2a. Model Inventory for 16GB VRAM
 
 | Model | Size (Q4_K_M) | Role | Fit? |
 |-------|---------------|------|------|
@@ -39,26 +41,23 @@ cat /proc/cpuinfo | grep "cpu MHz" | head -4
 | nomic-embed-text | ~0.3 GB | Embeddings (CPU-offloaded) | ✅ Already CPU |
 | Qwen3-8B | ~5.5 GB | Dreamer / backup historian | ✅ Fits alongside 4B |
 | Qwen2.5-Coder-14B | ~8.0 GB | Subagent executor (code) | ✅ Fits if 4B + 14B = 11GB |
-| Qwen3-32B | ~19 GB | — | ❌ Too big for 12GB |
+| Qwen3-14B | ~8.5 GB | Subagent executor (alternative) | ✅ Fits if 4B + 14B = 11.5GB |
+| Qwen3-30B | ~16 GB | — | ⚠️ Tight, single model only |
 
 ### 2b. Recommended Loading Strategy
 
-**Option A: Two-Model Static (Recommended)**
-- Slot 1: **Qwen3-4B** (historian) — always loaded
-- Slot 2: **Qwen2.5-Coder-14B** (subagent executor) — loaded when coding
-
-**Option B: Three-Model Rotation**
-- Slot 1: **Qwen3-4B** (historian)
-- Slot 2: **Qwen3-8B** (dreamer, 02:00–05:00 window)
-- Manually unload 8B, load 14B when executor runs
+**Current Setup: Single Model**
+- **Ornith-1.0-35B Q4_K_M** (~21.2 GB) — partial GPU offload (~16 GB GPU + ~5 GB RAM)
+- Serves Explorer + Librarian for OMO-slim agents
+- Only one local model loaded at a time (35B cannot coexist with 9B on 16 GB VRAM)
 
 ### 2c. LM Studio Settings
 
 1. Open LM Studio → Settings
-2. **GPU offloading**: Set to max layers for all models (all GPU layers)
-3. **Context length**: 32K for Qwen3-4B, 64K for Qwen2.5-Coder-14B
+2. **GPU offloading**: Set to max layers (fully saturates 16 GB VRAM, the rest spills to RAM)
+3. **Context length**: 64K for Ornith-1.0-35B
 4. **API Server**: Enable, port `1234`, OpenAI-compatible endpoint
-5. **Batch size**: Increase to `512` (more VRAM headroom)
+5. **Batch size**: 1024 (16 GB VRAM allows this comfortably)
 
 ---
 
@@ -272,23 +271,21 @@ done
 
 With multiple models loaded, track VRAM so you don’t accidentally OOM the GPU:
 
-### 8a. Install `nvtop` (or `intel_gpu_top` for Arc)
+### 8a. Install `nvtop` (GPU Monitoring)
 
 ```bash
-# For Arc B580 (Intel)
-sudo apt install intel-gpu-tools
+# For AMD Radeon 9060XT (RDNA 4)
+sudo apt install nvtop
 
 # Monitor
-tail -f /sys/class/drm/card0/gt_cur_freq_mhz  # GPU frequency
-intel_gpu_top  # Real-time usage (requires sudo)
+nvtop  # Real-time GPU/VRAM usage
 ```
 
 ### 8a. LM Studio VRAM Display
 
 LM Studio shows loaded model VRAM in the UI. Keep an eye on:
-- **Qwen3-4B**: ~3.0 GB
-- **Qwen2.5-Coder-14B**: ~8.0 GB
-- **Total loaded**: Should stay under ~11 GB (leave 1 GB headroom)
+- **Ornith-1.0-35B**: ~21.2 GB total (~16 GB GPU + ~5 GB RAM)
+- Single model; cannot load 9B simultaneously when 35B is loaded
 
 ---
 
@@ -341,13 +338,13 @@ If anything breaks:
 
 ## Summary of Expected Gains
 
-| Metric | Before (3600 + 2100 + RX 6600) | After (5900XT + 3200 + Arc B580) |
+| Metric | Before (3600 + 2100 + RX 6600) | After (5900XT + 3200 + RX 9060XT) |
 |--------|-------------------------------|----------------------------------|
 | `cargo build` clean | ~3 min | ~75 sec |
 | `cargo test` | ~90 sec | ~40 sec |
 | `gitnexus analyze` | ~340 sec | ~120 sec |
 | Subagent model | Cloud API (latency) | Local 14B (zero latency) |
-| VRAM available | 8 GB | 12 GB |
+| VRAM available | 8 GB | 16 GB |
 | Concurrent models | 1 small | 2 medium |
 | Dreamer | Disabled | Enabled (test) |
 | System threads | 12 | 32 |
@@ -357,5 +354,74 @@ If anything breaks:
 
 ---
 
-*Document version: 2026-06-01*
+## 11. oh-my-opencode-slim (OMO-slim) Integration
+
+Installed July 2026. Multi-agent orchestration plugin for OpenCode.
+
+### 11a. Installed Configuration
+
+**Preset:** `bytescape` (hybrid local/cloud)
+
+| Agent | Model | Source | Cost |
+|-------|-------|--------|------|
+| Orchestrator | `opencode/glm-5.2` | Cloud | Paid |
+| Oracle | `opencode/glm-5.2` | Cloud | Paid |
+| Explorer | `ornith/deepreinforce-ai/Ornith-1.0-35B` | Local GPU+RAM | Free |
+| Librarian | `ornith/deepreinforce-ai/Ornith-1.0-35B` | Local GPU+RAM | Free |
+| Designer | `opencode/mimo-v2.5-pro` | Cloud | Paid |
+| Fixer | `opencode/mimo-v2.5-pro` | Cloud | Paid |
+| Observer | `opencode/kimi-k2.6` | Cloud | Paid |
+
+**Council (multi-model consensus):**
+- Councillors: MiMo v2.5 Free (OpenCode Zen) + DeepSeek V4 Flash (OpenCode Zen) + Kimi K2.6
+- Synthesizer: GLM 5.2 (via Orchestrator)
+
+### 11b. Skills Installed
+
+- `codemap` — Hierarchical repository maps
+- `deepwork` — Structured workflow for large coding sessions
+- `verification-planning` — Evidence path planning before changes
+- `simplify` — Behavior-preserving simplification
+- `worktrees` — Git worktrees as isolated coding lanes
+- `clonedeps` — Clone dependency source locally
+- `reflect` — Turn workflow friction into reusable skills
+- `oh-my-opencode-slim` — Plugin self-configuration
+
+### 11c. Usage
+
+```
+# Start OpenCode with OMO-slim
+opencode
+
+# Orchestrate a task (Orchestrator dispatches specialists automatically)
+> Implement the health check endpoint
+
+# Use Council for architecture decisions
+@council compare these two approaches for the import parser
+
+# Use Oracle for hard debugging
+@oracle why is the federation delivery queue failing silently?
+
+# Use Explorer for codebase scouting
+@explorer find all places where follow status is checked
+```
+
+### 11d. Config Location
+
+`~/.config/opencode/oh-my-opencode-slim.json`
+
+### 11e. No Conflicts With Existing Plugins
+
+OMO-slim coexists with:
+- Magic Context (memory)
+- GitNexus (code intelligence)
+- Codebase Index (semantic search)
+- Plan Manager (filesystem planning)
+- Kanban MCP (sprint board)
+- Sequential Thinking MCP (structured reasoning)
+
+---
+
+*Document version: 2026-07-18*
+*Hardware: Ryzen 5900XT + Radeon RX 9060XT (16GB VRAM)*
 *Update when hardware arrives — check off each box as you go.*

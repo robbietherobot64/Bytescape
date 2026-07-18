@@ -687,21 +687,69 @@ impl BlueskyApiClient {
         res["handle"].as_str().map(|s| s.to_string()).ok_or_else(|| "No handle in getProfile response".into())
     }
 
+    /// Fetch follows using the authenticated (DPoP-bound) client.
+    /// Unlike the standalone `get_follows`, this uses `xrpc_call` which adds
+    /// the correct DPoP headers when `dpop_sk` is set.
+    async fn get_follows_auth(&self, actor: &str) -> Result<Vec<(String, String, String)>, String> {
+        let mut all: Vec<(String, String, String)> = Vec::new();
+        let mut cursor: Option<String> = None;
+        let mut page = 0u32;
+        loop {
+            page += 1;
+            let limit_str = "100".to_string();
+            let mut params: Vec<(String, String)> = vec![
+                ("actor".to_string(), actor.to_string()),
+                ("limit".to_string(), limit_str),
+            ];
+            if let Some(ref c) = cursor {
+                params.push(("cursor".to_string(), c.clone()));
+            }
+            let params_ref: Vec<(&str, &str)> = params.iter().map(|(k, v)| (k.as_str(), v.as_str())).collect();
+            let res = self.xrpc_call("app.bsky.graph.getFollows", params_ref).await?;
+
+            let page_count = res["follows"].as_array().map_or(0, |a| a.len());
+            eprintln!("[get_follows_auth] page {} returned {} follows", page, page_count);
+
+            if let Some(arr) = res["follows"].as_array() {
+                for f in arr {
+                    let follow_did = f["did"].as_str().unwrap_or("").to_string();
+                    let handle = f["handle"].as_str().unwrap_or("").to_string();
+                    let display = f["displayName"].as_str().unwrap_or("").to_string();
+                    all.push((follow_did, handle, display));
+                }
+            }
+            cursor = res["cursor"].as_str().map(|s| s.to_string());
+            eprintln!("[get_follows_auth] page {} cursor: {:?}", page, cursor);
+            if cursor.is_none() { break; }
+        }
+        eprintln!("[get_follows_auth] FINAL: {} total follows across {} pages", all.len(), page);
+        Ok(all)
+    }
+
     /// Import follows from Bluesky — stores them in the follows table.
+    /// Uses DPoP-aware authenticated API calls.
     pub async fn import_follows(&self, db: &sqlx::PgPool, user_id: uuid::Uuid, my_did: &str) -> Result<u32, String> {
-        let follows = get_follows(&self.http, my_did, &self.access_token, &self.pds_url).await?;
+        let follows = self.get_follows_auth(my_did).await?;
+        eprintln!("[import_follows] fetched {} follows for DID {}", follows.len(), my_did);
         let mut count = 0u32;
-        for (followed_did, handle, display_name) in follows {
+        for (_followed_did, handle, display_name) in follows {
             let actor_url = format!("https://bsky.app/profile/{}", handle);
-            sqlx::query("INSERT INTO follows (follower_id, followed_actor, follow_type, status, source, source_platform, label) VALUES ($1, $2, 'person', 'accepted', 'import', 'bluesky', $3) ON CONFLICT DO NOTHING")
+            let label = if display_name.is_empty() { &handle } else { &display_name };
+            match sqlx::query("INSERT INTO follows (follower_id, followed_actor, follow_type, status, source, source_platform, label) VALUES ($1, $2, 'person', 'accepted', 'import', 'bluesky', $3) ON CONFLICT DO NOTHING")
                 .bind(user_id)
                 .bind(&actor_url)
-                .bind(&display_name)
+                .bind(label)
                 .execute(db)
                 .await
-                .map_err(|e| format!("Follow insert failed: {}", e))?;
-            count += 1;
+            {
+                Ok(_) => { count += 1; }
+                Err(e) => {
+                    eprintln!("[import_follows] DB insert failed for {}: {}", actor_url, e);
+                    return Err(format!("Follow insert failed for {}: {}", actor_url, e));
+                }
+            }
         }
+        eprintln!("[import_follows] DONE: {} follows imported for user {}", count, user_id);
         Ok(count)
     }
 

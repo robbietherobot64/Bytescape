@@ -187,6 +187,9 @@ async fn bluesky_callback(
     .map_err(|e| AppError::OAuth(format!("BLUESKY_TOKEN_EXPIRED: Token exchange failed: {}", e)))?;
 
     let did = token.sub.as_deref().unwrap_or("unknown");
+    eprintln!("[bluesky_callback] token exchange OK — DID: {}, dpop_key_len: {}, access_token_len: {}",
+        did, pending.dpop_private_key.len(), token.access_token.len());
+
     let existing_user = crate::db::users::UserRow::find_by_id(&state.db, pending.user_id).await?;
 
     // Resolve handle from DID — use DPoP-bound token with the dpop key
@@ -196,7 +199,16 @@ async fn bluesky_callback(
         "https://bsky.social",
     ).map_err(|e| AppError::Internal(format!("Bluesky client creation failed: {}", e)))?;
 
-    let handle = bsky.resolve_handle_from_did(did).await.unwrap_or_else(|_| did.to_string());
+    let handle = match bsky.resolve_handle_from_did(did).await {
+        Ok(h) => {
+            eprintln!("[bluesky_callback] resolved handle: {} → {}", did, h);
+            h
+        }
+        Err(e) => {
+            eprintln!("[bluesky_callback] FAILED to resolve handle for DID {}: {}", did, e);
+            did.to_string()
+        }
+    };
 
     if let Some(_user) = existing_user {
         crate::db::accounts::LinkedAccountRow::create(
@@ -215,9 +227,16 @@ async fn bluesky_callback(
         .map_err(AppError::Database)?;
 
         // Import follows from Bluesky
+        eprintln!("[bluesky_callback] importing follows for user {} DID {} handle {}", pending.user_id, did, handle);
         match bsky.import_follows(&state.db, pending.user_id, did).await {
-            Ok(count) => tracing::info!(user_id = %pending.user_id, count, "Bluesky follows imported"),
-            Err(e) => tracing::warn!(user_id = %pending.user_id, error = %e, "Failed to import Bluesky follows"),
+            Ok(count) => {
+                eprintln!("[bluesky_callback] SUCCESS: imported {} Bluesky follows for user {}", count, pending.user_id);
+                tracing::info!(user_id = %pending.user_id, count, "Bluesky follows imported");
+            }
+            Err(e) => {
+                eprintln!("[bluesky_callback] FAILED to import Bluesky follows for user {}: {}", pending.user_id, e);
+                tracing::warn!(user_id = %pending.user_id, error = %e, "Failed to import Bluesky follows");
+            }
         }
 
         tracing::info!(user_id = %pending.user_id, did = %did, handle = %handle, "Bluesky account linked");
