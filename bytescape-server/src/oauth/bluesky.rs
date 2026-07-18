@@ -390,6 +390,8 @@ pub struct BlueskyApiClient {
     dpop_sk: Option<SigningKey>,
     pds_url: String,
     chat_url: String,
+    /// Cached DPoP nonce received from the PDS. Used in subsequent requests.
+    dpop_nonce: Mutex<Option<String>>,
 }
 
 impl BlueskyApiClient {
@@ -407,6 +409,7 @@ impl BlueskyApiClient {
             dpop_sk: Some(dpop_sk),
             pds_url: pds_url.to_string(),
             chat_url: BSKY_CHAT.to_string(),
+            dpop_nonce: Mutex::new(None),
         })
     }
 
@@ -417,11 +420,75 @@ impl BlueskyApiClient {
             dpop_sk: None,
             pds_url: pds_url.to_string(),
             chat_url: BSKY_CHAT.to_string(),
+            dpop_nonce: Mutex::new(None),
         }
     }
 
     pub fn set_chat_url(&mut self, url: &str) {
         self.chat_url = url.to_string();
+    }
+
+    /// Read cached DPoP nonce (if any).
+    fn cached_dpop_nonce(&self) -> Option<String> {
+        self.dpop_nonce.lock().ok().and_then(|n| n.clone())
+    }
+
+    /// Cache a DPoP nonce received from the server.
+    fn set_cached_dpop_nonce(&self, nonce: String) {
+        if let Ok(mut guard) = self.dpop_nonce.lock() {
+            *guard = Some(nonce);
+        }
+    }
+
+    /// Send an HTTP request with DPoP proof. On 400/401 `use_dpop_nonce`, retries once with
+    /// the server-provided nonce and caches it for future calls.
+    async fn send_dpop_request_with_retry<F>(
+        &self,
+        sk: &SigningKey,
+        method: &str,
+        url: &str,
+        build_request: F,
+    ) -> Result<reqwest::Response, String>
+    where
+        F: Fn(&str) -> reqwest::RequestBuilder,
+    {
+        let ath = oauth::dpop_ath(&self.access_token);
+        let nonce = self.cached_dpop_nonce();
+        let dpop = oauth::create_dpop_proof(sk, method, url, Some(&ath), nonce.as_deref())?;
+        let resp = build_request(&dpop)
+            .send()
+            .await
+            .map_err(|e| format!("DPoP request failed: {}", e))?;
+
+        // Check for DPoP nonce challenge: 400 or 401 with "use_dpop_nonce" error
+        let status = resp.status();
+        if status == reqwest::StatusCode::UNAUTHORIZED || status == reqwest::StatusCode::BAD_REQUEST {
+            // Clone the nonce header value before consuming resp via .text()
+            let server_nonce = resp
+                .headers()
+                .get("dpop-nonce")
+                .and_then(|v| v.to_str().ok())
+                .map(|s| s.to_string());
+            if let Some(server_nonce) = server_nonce {
+                let body = resp.text().await.unwrap_or_default();
+                if let Ok(json) = serde_json::from_str::<serde_json::Value>(&body) {
+                    if json["error"].as_str() == Some("use_dpop_nonce") {
+                        // Cache the nonce and retry with it
+                        self.set_cached_dpop_nonce(server_nonce.clone());
+                        let dpop2 = oauth::create_dpop_proof(sk, method, url, Some(&ath), Some(&server_nonce))?;
+                        return build_request(&dpop2)
+                            .send()
+                            .await
+                            .map_err(|e| format!("DPoP request retry failed: {}", e));
+                    }
+                }
+                // Not a nonce challenge — return the error with the body we already read
+                return Err(format!("DPoP request failed ({}): {}", status, body));
+            }
+            // No nonce header — fall through to let caller handle the error
+        }
+
+        Ok(resp)
     }
 
     /// Make an authenticated AT Protocol XRPC GET call.
@@ -438,14 +505,15 @@ impl BlueskyApiClient {
 
         let resp = match &self.dpop_sk {
             Some(sk) => {
-            let ath = oauth::dpop_ath(&self.access_token);
-                let dpop_proof = oauth::create_dpop_proof(sk, "GET", &url, Some(&ath), None)?;
-                self.http
-                    .get(&full_url)
-                    .header("Authorization", format!("DPoP {}", self.access_token))
-                    .header("DPoP", &dpop_proof)
-                    .send()
-                    .await
+                let http = &self.http;
+                let full = full_url.clone();
+                let at = &self.access_token;
+                self.send_dpop_request_with_retry(sk, "GET", &url, |dpop| {
+                    http.get(&full)
+                        .header("Authorization", format!("DPoP {}", at))
+                        .header("DPoP", dpop)
+                })
+                .await
             }
             None => {
                 self.http
@@ -453,6 +521,7 @@ impl BlueskyApiClient {
                     .header("Authorization", format!("Bearer {}", self.access_token))
                     .send()
                     .await
+                    .map_err(|e| format!("XRPC call failed: {}", e))
             }
         }
         .map_err(|e| format!("XRPC call failed: {}", e))?;
@@ -473,16 +542,18 @@ impl BlueskyApiClient {
 
         let resp = match &self.dpop_sk {
             Some(sk) => {
-            let ath = oauth::dpop_ath(&self.access_token);
-                let dpop_proof = oauth::create_dpop_proof(sk, "POST", &url, Some(&ath), None)?;
-                self.http
-                    .post(&url)
-                    .header("Authorization", format!("DPoP {}", self.access_token))
-                    .header("DPoP", &dpop_proof)
-                    .header("Content-Type", "application/json")
-                    .json(body)
-                    .send()
-                    .await
+                let http = &self.http;
+                let u = url.clone();
+                let at = &self.access_token;
+                let b = body.clone();
+                self.send_dpop_request_with_retry(sk, "POST", &u, |dpop| {
+                    http.post(&u)
+                        .header("Authorization", format!("DPoP {}", at))
+                        .header("DPoP", dpop)
+                        .header("Content-Type", "application/json")
+                        .json(&b)
+                })
+                .await
             }
             None => {
                 self.http
@@ -492,6 +563,7 @@ impl BlueskyApiClient {
                     .json(body)
                     .send()
                     .await
+                    .map_err(|e| format!("XRPC POST failed: {}", e))
             }
         }
         .map_err(|e| format!("XRPC POST failed: {}", e))?;
@@ -521,14 +593,15 @@ impl BlueskyApiClient {
 
         let resp = match &self.dpop_sk {
             Some(sk) => {
-                let ath = oauth::dpop_ath(&self.access_token);
-                let dpop_proof = oauth::create_dpop_proof(sk, "GET", &url, Some(&ath), None)?;
-                self.http
-                    .get(&full_url)
-                    .header("Authorization", format!("DPoP {}", self.access_token))
-                    .header("DPoP", &dpop_proof)
-                    .send()
-                    .await
+                let http = &self.http;
+                let full = full_url.clone();
+                let at = &self.access_token;
+                self.send_dpop_request_with_retry(sk, "GET", &url, |dpop| {
+                    http.get(&full)
+                        .header("Authorization", format!("DPoP {}", at))
+                        .header("DPoP", dpop)
+                })
+                .await
             }
             None => {
                 self.http
@@ -536,6 +609,7 @@ impl BlueskyApiClient {
                     .header("Authorization", format!("Bearer {}", self.access_token))
                     .send()
                     .await
+                    .map_err(|e| format!("XRPC chat call failed: {}", e))
             }
         }
         .map_err(|e| format!("XRPC chat call failed: {}", e))?;
@@ -556,16 +630,18 @@ impl BlueskyApiClient {
 
         let resp = match &self.dpop_sk {
             Some(sk) => {
-                let ath = oauth::dpop_ath(&self.access_token);
-                let dpop_proof = oauth::create_dpop_proof(sk, "POST", &url, Some(&ath), None)?;
-                self.http
-                    .post(&url)
-                    .header("Authorization", format!("DPoP {}", self.access_token))
-                    .header("DPoP", &dpop_proof)
-                    .header("Content-Type", "application/json")
-                    .json(body)
-                    .send()
-                    .await
+                let http = &self.http;
+                let u = url.clone();
+                let at = &self.access_token;
+                let b = body.clone();
+                self.send_dpop_request_with_retry(sk, "POST", &u, |dpop| {
+                    http.post(&u)
+                        .header("Authorization", format!("DPoP {}", at))
+                        .header("DPoP", dpop)
+                        .header("Content-Type", "application/json")
+                        .json(&b)
+                })
+                .await
             }
             None => {
                 self.http
@@ -575,6 +651,7 @@ impl BlueskyApiClient {
                     .json(body)
                     .send()
                     .await
+                    .map_err(|e| format!("XRPC chat POST failed: {}", e))
             }
         }
         .map_err(|e| format!("XRPC chat POST failed: {}", e))?;
