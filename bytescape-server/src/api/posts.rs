@@ -216,16 +216,14 @@ async fn create_post_handler(
     // Cross-post to Bluesky
     if req.platforms.iter().any(|p| p == "bluesky") {
         if let Some(acct) = accounts.iter().find(|a| a.provider == "bluesky") {
-            let pds = acct.metadata["instance"]
-                .as_str()
-                .unwrap_or("https://bsky.social");
+            let pds = crate::oauth::bluesky::get_pds_url(&acct.metadata);
             let did = acct.metadata["did"]
                 .as_str()
                 .unwrap_or(&acct.external_id);
 
             match oauth::bluesky::create_post(
                 &http,
-                pds,
+                &pds,
                 &acct.access_token,
                 did,
                 &req.content,
@@ -719,8 +717,7 @@ async fn delete_post_handler(
                                 Ok(pds) => pds,
                                 Err(e) => {
                                     tracing::warn!("[delete] Cross-post PDS resolution failed: {}", e);
-                                    let pds_raw = acct.metadata["instance"].as_str().unwrap_or("https://bsky.social");
-                                    if !pds_raw.starts_with("http") { format!("https://{}", pds_raw) } else { pds_raw.to_string() }
+                                    crate::oauth::bluesky::get_pds_url(&acct.metadata)
                                 }
                             };
 
@@ -808,9 +805,8 @@ async fn delete_post_handler(
                     pds
                 }
                 Err(e) => {
-                    tracing::warn!("[delete] PDS resolution failed ({}), falling back to stored instance", e);
-                    let pds_raw = acct.metadata["instance"].as_str().unwrap_or("https://bsky.social");
-                    if !pds_raw.starts_with("http") { format!("https://{}", pds_raw) } else { pds_raw.to_string() }
+                    tracing::warn!("[delete] PDS resolution failed ({}), falling back to stored PDS URL", e);
+                    crate::oauth::bluesky::get_pds_url(&acct.metadata)
                 }
             };
 

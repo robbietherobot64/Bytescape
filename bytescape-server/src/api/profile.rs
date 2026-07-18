@@ -655,7 +655,7 @@ async fn public_feed(
     for acct in &accounts {
         match acct.provider.as_str() {
             "bluesky" => {
-                let instance = acct.metadata["instance"].as_str().unwrap_or("https://bsky.social");
+                let instance = crate::oauth::bluesky::get_pds_url(&acct.metadata);
                 let mut bsky_posts: Vec<FeedPost> = Vec::new();
 
                 // Try DPoP auth first
@@ -663,7 +663,7 @@ async fn public_feed(
                     && !dpop_hex.is_empty()
                         && let Ok(dpop_bytes) = hex::decode(dpop_hex)
                             && let Ok(client) = crate::oauth::bluesky::BlueskyApiClient::new(
-                                &acct.access_token, &dpop_bytes, instance,
+                                &acct.access_token, &dpop_bytes, &instance,
                             )
                                 && let Ok(result) = client.get_author_feed(&acct.external_id, fetch_limit as u32).await
                                     && let Some(feed) = result["feed"].as_array() {
@@ -972,9 +972,9 @@ async fn list_following(
     for acct in &accounts {
         match acct.provider.as_str() {
             "bluesky" => {
-                let pds = acct.metadata["instance"].as_str().unwrap_or("https://bsky.social");
+                let pds = crate::oauth::bluesky::get_pds_url(&acct.metadata);
                 if let Ok(bsky_follows) = crate::oauth::bluesky::get_follows(
-                    &http, &acct.external_id, &acct.access_token, pds,
+                    &http, &acct.external_id, &acct.access_token, &pds,
                 ).await {
                     for (did, handle, display) in &bsky_follows {
                         if seen.insert(handle.clone()) {
@@ -1075,15 +1075,15 @@ async fn list_friends(
         if acct.provider != "bluesky" {
             continue;
         }
-        let pds = acct.metadata["instance"].as_str().unwrap_or("https://bsky.social");
+        let pds = crate::oauth::bluesky::get_pds_url(&acct.metadata);
 
         let bsky_follows = crate::oauth::bluesky::get_follows(
-            &http, &acct.external_id, &acct.access_token, pds,
+            &http, &acct.external_id, &acct.access_token, &pds,
         )
         .await
         .unwrap_or_default();
         let bsky_followers = crate::oauth::bluesky::get_followers(
-            &http, &acct.external_id, &acct.access_token, pds,
+            &http, &acct.external_id, &acct.access_token, &pds,
         )
         .await
         .unwrap_or_default();

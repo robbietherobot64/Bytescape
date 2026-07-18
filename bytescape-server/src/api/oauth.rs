@@ -190,13 +190,26 @@ async fn bluesky_callback(
     eprintln!("[bluesky_callback] token exchange OK — DID: {}, dpop_key_len: {}, access_token_len: {}",
         did, pending.dpop_private_key.len(), token.access_token.len());
 
+    // Resolve the user's actual PDS endpoint from their DID document.
+    // OAuth tokens are PDS-specific — they only work on the user's PDS, NOT on bsky.social.
+    let pds_url = match oauth::bluesky::resolve_pds_endpoint(&http, did).await {
+        Ok(url) => {
+            eprintln!("[bluesky_callback] resolved PDS endpoint for {}: {}", did, url);
+            url
+        }
+        Err(e) => {
+            eprintln!("[bluesky_callback] WARN: could not resolve PDS for {}: {} — falling back to bsky.social", did, e);
+            "https://bsky.social".to_string()
+        }
+    };
+
     let existing_user = crate::db::users::UserRow::find_by_id(&state.db, pending.user_id).await?;
 
-    // Resolve handle from DID — use DPoP-bound token with the dpop key
+    // Use the resolved PDS URL (not bsky.social) for authenticated API calls
     let bsky = oauth::bluesky::BlueskyApiClient::new(
         &token.access_token,
         &pending.dpop_private_key,
-        "https://bsky.social",
+        &pds_url,
     ).map_err(|e| AppError::Internal(format!("Bluesky client creation failed: {}", e)))?;
 
     let handle = match bsky.resolve_handle_from_did(did).await {
@@ -221,7 +234,7 @@ async fn bluesky_callback(
             token.refresh_token.as_deref(),
             token.expires_in.map(|exp| chrono::Utc::now() + chrono::Duration::seconds(exp)),
             Some(&hex::encode(&pending.dpop_private_key)),
-            &serde_json::json!({}),
+            &serde_json::json!({"pds_url": pds_url}),
         )
         .await
         .map_err(AppError::Database)?;
@@ -249,7 +262,7 @@ async fn bluesky_callback(
             &token.access_token,
             token.refresh_token,
             None,
-            serde_json::json!({"did": did, "display_name": handle, "handle": handle}),
+            serde_json::json!({"did": did, "display_name": handle, "handle": handle, "pds_url": pds_url}),
         )?;
 
         let encoded_token = urlencoding::encode(&temp_token);
@@ -696,8 +709,9 @@ async fn oauth_status(
                     .timeout(std::time::Duration::from_secs(5))
                     .build()
                     .unwrap_or_else(|_| reqwest::Client::new());
+                let pds_url = oauth::bluesky::get_pds_url(&acct.metadata);
                 let resp = http
-                    .get("https://bsky.social/xrpc/com.atproto.server.getSession")
+                    .get(format!("{}/xrpc/com.atproto.server.getSession", pds_url))
                     .bearer_auth(&acct.access_token)
                     .send()
                     .await;

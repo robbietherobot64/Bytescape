@@ -2215,7 +2215,7 @@ async fn fetch_bluesky_timeline(
     http: &reqwest::Client,
     acct: &crate::db::accounts::LinkedAccountRow,
 ) -> Result<Vec<FeedPost>, String> {
-    let instance = acct.metadata["instance"].as_str().unwrap_or("https://bsky.social");
+    let instance = crate::oauth::bluesky::get_pds_url(&acct.metadata);
 
     if let Some(dpop_hex) = &acct.dpop_private_key
         && !dpop_hex.is_empty() {
@@ -2223,7 +2223,7 @@ async fn fetch_bluesky_timeline(
             let client = oauth::bluesky::BlueskyApiClient::new(
                 &acct.access_token,
                 &dpop_bytes,
-                instance,
+                &instance,
             )?;
             match client.get_timeline(100, None).await {
                 Ok(result) => {
@@ -2505,7 +2505,7 @@ async fn create_reply(
         "bluesky" => {
             let acct = accounts.iter().find(|a| a.provider == "bluesky")
                 .ok_or_else(|| AppError::NotFound("No Bluesky account linked".into()))?;
-            let pds = acct.metadata["instance"].as_str().unwrap_or("https://bsky.social");
+            let pds = crate::oauth::bluesky::get_pds_url(&acct.metadata);
             let did = acct.metadata["did"].as_str().unwrap_or(&acct.external_id);
             let http = reqwest::Client::new();
 
@@ -2683,11 +2683,11 @@ async fn perform_platform_react(
     match source {
         "bluesky" | "bsky" => {
             if let Some(acct) = accounts.iter().find(|a| a.provider == "bluesky") {
-                let pds = acct.metadata["instance"].as_str().unwrap_or("https://bsky.social");
+                let pds = crate::oauth::bluesky::get_pds_url(&acct.metadata);
                 let did = acct.metadata["did"].as_str().unwrap_or(&acct.external_id);
                 let http = reqwest::Client::new();
                 if !is_negative {
-                    match oauth::bluesky::like_post(&http, pds, &acct.access_token, did, post_id, cid.unwrap_or("")).await {
+                    match oauth::bluesky::like_post(&http, &pds, &acct.access_token, did, post_id, cid.unwrap_or("")).await {
                         Ok(rkey) => {
                             tracing::info!("[REACTION] Bluesky like OK: {}", post_id);
                             return Some(rkey);
@@ -2765,12 +2765,12 @@ async fn perform_platform_unreact(
     match source {
         "bluesky" | "bsky" => {
             if let Some(acct) = accounts.iter().find(|a| a.provider == "bluesky") {
-                let pds = acct.metadata["instance"].as_str().unwrap_or("https://bsky.social");
+                let pds = crate::oauth::bluesky::get_pds_url(&acct.metadata);
                 let did = acct.metadata["did"].as_str().unwrap_or(&acct.external_id);
                 if let Ok(Some(reaction)) = crate::db::reactions::ReactionRow::find_by_user_post_platform(db, user_id, post_id, "bluesky").await
                     && let Some(rkey) = reaction.metadata["bluesky_like_rkey"].as_str() {
                         let http = reqwest::Client::new();
-                        if let Err(e) = oauth::bluesky::delete_like(&http, pds, &acct.access_token, did, rkey).await {
+                        if let Err(e) = oauth::bluesky::delete_like(&http, &pds, &acct.access_token, did, rkey).await {
                             tracing::warn!("Bluesky unlike FAILED: {} — {}", post_id, e);
                         } else {
                             tracing::info!("[REACTION] Bluesky unlike OK: {}", post_id);
@@ -2866,10 +2866,7 @@ async fn feed_follow(
         let account = accounts.first()
             .ok_or_else(|| AppError::NotFound("No Bluesky account linked".into()))?;
 
-        let instance = account.metadata.get("instance")
-            .and_then(|v| v.as_str())
-            .unwrap_or("https://bsky.social");
-        let pds_url = if instance.starts_with("http") { instance.to_string() } else { format!("https://{}", instance) };
+        let pds_url = crate::oauth::bluesky::get_pds_url(&account.metadata);
         let did = account.metadata["did"].as_str().unwrap_or(&account.external_id);
 
         // Resolve handle to DID
@@ -2960,10 +2957,7 @@ async fn feed_unfollow(
         let account = accounts.first()
             .ok_or_else(|| AppError::NotFound("No Bluesky account linked".into()))?;
 
-        let instance = account.metadata.get("instance")
-            .and_then(|v| v.as_str())
-            .unwrap_or("https://bsky.social");
-        let pds_url = if instance.starts_with("http") { instance.to_string() } else { format!("https://{}", instance) };
+        let pds_url = crate::oauth::bluesky::get_pds_url(&account.metadata);
         let did = account.metadata["did"].as_str().unwrap_or(&account.external_id);
 
         // Resolve handle to DID
@@ -3133,10 +3127,7 @@ async fn enrich_with_follow_status(
 
     // --- Bluesky: get viewer's follows list and match ---
     if let Some(bluesky_acct) = accounts.iter().find(|a| a.provider == "bluesky") {
-        let instance = bluesky_acct.metadata.get("instance")
-            .and_then(|v| v.as_str())
-            .unwrap_or("https://bsky.social");
-        let pds_url = if instance.starts_with("http") { instance.to_string() } else { format!("https://{}", instance) };
+        let pds_url = crate::oauth::bluesky::get_pds_url(&bluesky_acct.metadata);
 
         if let Ok(followed_dids) = oauth::bluesky::get_viewer_follows(http, &bluesky_acct.access_token, &pds_url).await {
             // For each Bluesky post, resolve the author's DID and check

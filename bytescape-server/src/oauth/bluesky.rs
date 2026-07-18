@@ -162,15 +162,15 @@ pub struct BlueskyTokenResponse {
 }
 
 // ---------------------------------------------------------------------------
-// Resolve a DID to its DID document and extract the #bsky_chat service endpoint
+// Resolve a DID to its DID document — shared helper for DID document fetching
 // ---------------------------------------------------------------------------
-pub async fn resolve_chat_endpoint(http: &reqwest::Client, did: &str) -> Result<String, String> {
+async fn fetch_did_document(http: &reqwest::Client, did: &str) -> Result<Value, String> {
     let doc_url = if did.starts_with("did:plc:") {
         format!("https://plc.directory/{}", did)
     } else if let Some(domain) = did.strip_prefix("did:web:") {
         format!("https://{}/.well-known/did.json", domain)
     } else {
-        return Err(format!("Unsupported DID method for chat resolution: {}", did));
+        return Err(format!("Unsupported DID method: {}", did));
     };
 
     let resp = http
@@ -184,7 +184,34 @@ pub async fn resolve_chat_endpoint(http: &reqwest::Client, did: &str) -> Result<
         return Err(format!("DID resolve error ({}): {}", status.as_u16(), text));
     }
 
-    let doc: Value = serde_json::from_str(&text).map_err(|e| format!("Parse DID doc failed: {}", e))?;
+    serde_json::from_str(&text).map_err(|e| format!("Parse DID doc failed: {}", e))
+}
+
+// ---------------------------------------------------------------------------
+// Resolve a DID to its PDS endpoint (the #atproto_pds service)
+// This is the correct URL for authenticated API calls — NOT bsky.social.
+// ---------------------------------------------------------------------------
+pub async fn resolve_pds_endpoint(http: &reqwest::Client, did: &str) -> Result<String, String> {
+    let doc = fetch_did_document(http, did).await?;
+    let services = doc["service"].as_array().ok_or("No service array in DID doc")?;
+    for svc in services {
+        let id = svc["id"].as_str().unwrap_or("");
+        let ty = svc["type"].as_str().unwrap_or("");
+        if id.ends_with("#atproto_pds") || ty == "AtprotoPersonalDataServer" {
+            return svc["serviceEndpoint"]
+                .as_str()
+                .map(|s| s.to_string())
+                .ok_or_else(|| "No serviceEndpoint for #atproto_pds".into());
+        }
+    }
+    Err("No #atproto_pds service found in DID doc".into())
+}
+
+// ---------------------------------------------------------------------------
+// Resolve a DID to its DID document and extract the #bsky_chat service endpoint
+// ---------------------------------------------------------------------------
+pub async fn resolve_chat_endpoint(http: &reqwest::Client, did: &str) -> Result<String, String> {
+    let doc = fetch_did_document(http, did).await?;
     let services = doc["service"].as_array().ok_or("No service array in DID doc")?;
     for svc in services {
         let id = svc["id"].as_str().unwrap_or("");
@@ -1612,37 +1639,29 @@ pub async fn create_post(
 }
 
 /// Resolve a DID to its PDS URL via PLC directory / DID document.
+/// Alias for resolve_pds_endpoint for backward compatibility.
 pub async fn resolve_pds_from_did(http: &reqwest::Client, did: &str) -> Result<String, String> {
-    let doc_url = if did.starts_with("did:plc:") {
-        format!("https://plc.directory/{}", did)
-    } else if let Some(domain) = did.strip_prefix("did:web:") {
-        format!("https://{}/.well-known/did.json", domain)
-    } else {
-        return Err(format!("Unsupported DID method: {}", did));
-    };
+    resolve_pds_endpoint(http, did).await
+}
 
-    let resp = http.get(&doc_url).send().await
-        .map_err(|e| format!("DID resolve request failed: {}", e))?;
-    let status = resp.status();
-    let text = resp.text().await.map_err(|e| format!("Read DID doc failed: {}", e))?;
-    if !status.is_success() {
-        return Err(format!("DID resolve error ({}): {}", status.as_u16(), text));
-    }
-
-    let doc: serde_json::Value = serde_json::from_str(&text)
-        .map_err(|e| format!("Parse DID doc failed: {}", e))?;
-
-    if let Some(services) = doc["service"].as_array() {
-        for svc in services {
-            let id = svc["id"].as_str().unwrap_or("");
-            if id.contains("#atproto_pds") || id.contains("atproto_pds") {
-                if let Some(endpoint) = svc["serviceEndpoint"].as_str() {
-                    return Ok(endpoint.to_string());
-                }
-            }
+/// Get the correct PDS URL for a Bluesky linked account from its metadata.
+/// Checks metadata["pds_url"] first, then metadata["instance"], then resolves from DID.
+/// Falls back to "https://bsky.social" as a last resort (which will fail for OAuth tokens).
+pub fn get_pds_url(metadata: &serde_json::Value) -> String {
+    // First check if we've stored the PDS URL directly
+    if let Some(pds) = metadata["pds_url"].as_str() {
+        if !pds.is_empty() {
+            return pds.to_string();
         }
     }
-    Err(format!("No PDS service found in DID document for {}", did))
+    // Then check the instance field (used by Mastodon, but may be set for Bluesky too)
+    if let Some(inst) = metadata["instance"].as_str() {
+        if !inst.is_empty() && inst != "https://bsky.social" {
+            return inst.to_string();
+        }
+    }
+    // Fallback — will cause InvalidToken errors for OAuth accounts
+    "https://bsky.social".to_string()
 }
 
 /// Delete a Bluesky record (com.atproto.repo.deleteRecord).

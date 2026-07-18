@@ -691,9 +691,7 @@ fn find_in_json<'a>(root: &'a Value, target_did: &str) -> Option<&'a Value> {
 async fn build_bluesky_client(
     account: &db::accounts::LinkedAccountRow,
 ) -> Option<crate::oauth::bluesky::BlueskyApiClient> {
-    let pds_url = account.metadata["instance"]
-        .as_str()
-        .unwrap_or("https://bsky.social");
+    let pds_url = crate::oauth::bluesky::get_pds_url(&account.metadata);
 
     let client = if let Some(dpop_hex) = &account.dpop_private_key {
         if !dpop_hex.is_empty() {
@@ -701,17 +699,17 @@ async fn build_bluesky_client(
             crate::oauth::bluesky::BlueskyApiClient::new(
                 &account.access_token,
                 &dpop_seed,
-                pds_url,
+                &pds_url,
             )
             .ok()?
         } else {
             crate::oauth::bluesky::BlueskyApiClient::new_bearer(
                 &account.access_token,
-                pds_url,
+                &pds_url,
             )
         }
     } else {
-        crate::oauth::bluesky::BlueskyApiClient::new_bearer(&account.access_token, pds_url)
+        crate::oauth::bluesky::BlueskyApiClient::new_bearer(&account.access_token, &pds_url)
     };
 
     match crate::oauth::bluesky::resolve_chat_endpoint(

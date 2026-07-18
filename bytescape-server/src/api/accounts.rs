@@ -613,11 +613,11 @@ async fn mutual_friends(
 
     for acct in &accounts {
         if acct.provider == "bluesky" {
-            let pds = acct.metadata["instance"].as_str().unwrap_or("https://bsky.social");
+            let pds = crate::oauth::bluesky::get_pds_url(&acct.metadata);
             let http = reqwest::Client::new();
 
-            let follows = oauth::bluesky::get_follows(&http, &acct.external_id, &acct.access_token, pds).await.unwrap_or_default();
-            let followers = oauth::bluesky::get_followers(&http, &acct.external_id, &acct.access_token, pds).await.unwrap_or_default();
+            let follows = oauth::bluesky::get_follows(&http, &acct.external_id, &acct.access_token, &pds).await.unwrap_or_default();
+            let followers = oauth::bluesky::get_followers(&http, &acct.external_id, &acct.access_token, &pds).await.unwrap_or_default();
 
             let follows_set: std::collections::HashSet<String> = follows.iter().map(|(did, _, _)| did.clone()).collect();
             for (did, handle, display, avatar) in &followers {
@@ -673,9 +673,9 @@ async fn refresh_follows(
     for acct in &accounts {
         match acct.provider.as_str() {
             "bluesky" => {
-                let pds = acct.metadata["instance"].as_str().unwrap_or("https://bsky.social");
+                let pds = crate::oauth::bluesky::get_pds_url(&acct.metadata);
 
-                let follows = match oauth::bluesky::get_follows(&http, &acct.external_id, &acct.access_token, pds).await {
+                let follows = match oauth::bluesky::get_follows(&http, &acct.external_id, &acct.access_token, &pds).await {
                     Ok(f) => f,
                     Err(e) => {
                         tracing::warn!("Failed to fetch follows for {}: {}", acct.external_username, e);
@@ -694,7 +694,7 @@ async fn refresh_follows(
                 }
 
                 // Also refresh saved Bluesky feeds
-                match oauth::bluesky::get_saved_feeds(&http, pds, &acct.access_token).await {
+                match oauth::bluesky::get_saved_feeds(&http, &pds, &acct.access_token).await {
                     Ok(feed_uris) => {
                         for uri in &feed_uris {
                             let label = match oauth::bluesky::BlueskyPublicApi::get_feed_generator(uri).await {
