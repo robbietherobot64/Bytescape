@@ -15,7 +15,7 @@ const BSKY_CHAT: &str = "https://api.bsky.chat";
 
 /// Base scopes plus all RPC scopes needed for our XRPC calls.
 /// The `#` in audience DIDs is URL-encoded as `%23`.
-const BSKY_OAUTH_SCOPES: &str = concat!(
+pub const BSKY_OAUTH_SCOPES: &str = concat!(
     "atproto transition:generic:basic",
     // AppView — actor
     " rpc:app.bsky.actor.getProfile?aud=did:web:api.bsky.app%23bsky_appview",

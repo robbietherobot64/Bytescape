@@ -749,7 +749,7 @@ async fn client_metadata(
         "tos_uri": "https://bytescape.social/tos",
         "policy_uri": "https://bytescape.social/privacy",
         "redirect_uris": [state.config.bluesky_redirect_uri],
-        "scope": "atproto transition:generic:basic",
+        "scope": oauth::bluesky::BSKY_OAUTH_SCOPES,
         "grant_types": ["authorization_code", "refresh_token"],
         "response_types": ["code"],
         "token_endpoint_auth_method": "none",
