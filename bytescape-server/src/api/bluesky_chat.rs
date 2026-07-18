@@ -102,7 +102,7 @@ async fn list_conversations(
         let convos = match client.list_convos(50, None::<&str>).await {
             Ok(c) => c,
             Err(e) => {
-                tracing::warn!("list_convos failed for {}: {}", account.external_id, e);
+                tracing::debug!("list_convos failed for {}: {}", account.external_id, e);
                 continue;
             }
         };
@@ -527,7 +527,7 @@ async fn process_log_entries(
 pub fn start_background_sync(state: AppState) {
     tokio::spawn(async move {
         let mut cursors: HashMap<Uuid, String> = HashMap::new();
-        let mut interval = tokio::time::interval(Duration::from_secs(5));
+        let mut interval = tokio::time::interval(Duration::from_secs(60));
 
         loop {
             interval.tick().await;
@@ -556,7 +556,13 @@ pub fn start_background_sync(state: AppState) {
                     Ok(l) => l,
                     Err(e) => {
                         let err_str = e.to_string();
-                        if err_str.contains("ExpiredToken") && account.refresh_token.is_some() {
+                        // Treat ExpiredToken and 401 AuthenticationRequired as
+                        // expired-session conditions that may be recoverable via refresh.
+                        let needs_refresh = err_str.contains("ExpiredToken")
+                            || err_str.contains("AuthenticationRequired")
+                            || err_str.contains("unknown auth scheme");
+
+                        if needs_refresh && account.refresh_token.is_some() {
                             tracing::info!(
                                 "background_sync: refreshing token for account {}",
                                 account.external_id
@@ -583,7 +589,7 @@ pub fn start_background_sync(state: AppState) {
                                             }
                                         }
                                         Err(e2) => {
-                                            tracing::warn!(
+                                            tracing::debug!(
                                                 "background_sync: retry still failed for {}: {}",
                                                 account.external_id, e2
                                             );
@@ -591,19 +597,19 @@ pub fn start_background_sync(state: AppState) {
                                     }
                                 }
                                 Err(refresh_err) => {
-                                    tracing::warn!(
+                                    tracing::debug!(
                                         "background_sync: refresh failed for {}: {}",
                                         account.external_id, refresh_err
                                     );
                                 }
                             }
-                        } else if err_str.contains("ExpiredToken") {
-                            tracing::warn!(
-                                "background_sync: expired token for {} and no refresh_token",
+                        } else if needs_refresh {
+                            tracing::debug!(
+                                "background_sync: auth expired for {} and no refresh_token",
                                 account.external_id
                             );
                         } else {
-                            tracing::warn!(
+                            tracing::debug!(
                                 "background_sync: get_log failed for {}: {}",
                                 account.external_id, e
                             );
@@ -725,7 +731,7 @@ async fn build_bluesky_client(
             Some(c)
         }
         Err(e) => {
-            tracing::warn!(
+            tracing::debug!(
                 "failed to resolve chat endpoint for {}: {}",
                 account.external_id,
                 e

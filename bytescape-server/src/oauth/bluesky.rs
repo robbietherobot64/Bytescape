@@ -244,18 +244,21 @@ pub async fn resolve_pds_endpoint(http: &reqwest::Client, did: &str) -> Result<S
 // ---------------------------------------------------------------------------
 pub async fn resolve_chat_endpoint(http: &reqwest::Client, did: &str) -> Result<String, String> {
     let doc = fetch_did_document(http, did).await?;
-    let services = doc["service"].as_array().ok_or("No service array in DID doc")?;
-    for svc in services {
-        let id = svc["id"].as_str().unwrap_or("");
-        let ty = svc["type"].as_str().unwrap_or("");
-        if id.ends_with("#bsky_chat") || ty == "BskyChat" {
-            return svc["serviceEndpoint"]
-                .as_str()
-                .map(|s| s.to_string())
-                .ok_or_else(|| "No serviceEndpoint for #bsky_chat".into());
+    if let Some(services) = doc["service"].as_array() {
+        for svc in services {
+            let id = svc["id"].as_str().unwrap_or("");
+            let ty = svc["type"].as_str().unwrap_or("");
+            if id.ends_with("#bsky_chat") || ty == "BskyChat" {
+                return svc["serviceEndpoint"]
+                    .as_str()
+                    .map(|s| s.to_string())
+                    .ok_or_else(|| "No serviceEndpoint for #bsky_chat".into());
+            }
         }
     }
-    Err("No #bsky_chat service found in DID doc".into())
+    // Many DIDs don't have #bsky_chat in their document — fall back to the
+    // canonical Bluesky chat proxy endpoint instead of failing.
+    Ok(BSKY_CHAT.to_string())
 }
 
 // ---------------------------------------------------------------------------
