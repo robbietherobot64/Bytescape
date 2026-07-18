@@ -33,6 +33,15 @@ export function hasConfiguredInterests(): boolean {
 export function saveInterests(ids: string[]) {
   localStorage.setItem('bytescape_interests', JSON.stringify(ids));
   localStorage.setItem('bytescape_interests_configured', 'true');
+  // Also persist to the backend so the server knows the user's interests
+  fetch('/api/profile/me', {
+    method: 'PUT',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${localStorage.getItem('bytescape_access_token') || ''}`,
+    },
+    body: JSON.stringify({ interests: ids }),
+  }).catch(e => console.warn('Failed to persist interests to backend:', e));
 }
 
 export default function FeedColumn({ posts, loading, error, feedMode, viewMode, hasLinkedAccounts, loadingMore, sentinelRef, onRetry, onInterestsSelected, onOpenInterests, activeFilters, onClearFilters }: Props) {
