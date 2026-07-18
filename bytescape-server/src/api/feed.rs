@@ -1996,7 +1996,7 @@ async fn combined_feed(
     headers: HeaderMap,
     Query(query): Query<CombinedQuery>,
 ) -> Result<Json<FeedResponse>, AppError> {
-    let interest_ids: Vec<String> = query
+    let mut interest_ids: Vec<String> = query
         .ids
         .as_deref()
         .unwrap_or("")
@@ -2004,6 +2004,17 @@ async fn combined_feed(
         .map(|s| s.trim().to_string())
         .filter(|s| !s.is_empty())
         .collect();
+
+    // If no interest IDs were passed in the query, load them from the user's profile
+    if interest_ids.is_empty() {
+        if let Ok(user_id) = extract_user_id(&headers, &state.config.jwt_secret)
+            && let Ok(Some(user)) = crate::db::users::UserRow::find_by_id(&state.db, user_id).await {
+                interest_ids = user.interests.clone();
+                if !interest_ids.is_empty() {
+                    tracing::info!("[FEED] Loaded {} interests from user profile", interest_ids.len());
+                }
+            }
+    }
 
     let sources = if !interest_ids.is_empty() {
         interest_sources::get_all_sources_for_interests(&interest_ids)

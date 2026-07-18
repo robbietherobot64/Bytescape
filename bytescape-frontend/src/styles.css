@@ -5318,10 +5318,6 @@ button.action-btn {
   .tab-bar .tab.active .tab-close {
     display: none;
   }
-  .tab-bar .tab-bar-hamburger {
-    padding: 8px 12px;
-    font-size: 18px;
-  }
   /* Show bottom nav */
   .mobile-bottom-nav {
     display: flex;
@@ -5526,6 +5522,12 @@ button.action-btn {
 .tab-bar-right .tab-bar-hamburger {
   border-right: none;
   border-left: 1px solid var(--border-dim);
+}
+/* Hide hamburger button and dropdown on mobile */
+@media (max-width: 900px) {
+  .tab-bar-hamburger-desktop, .hamburger-dropdown-desktop {
+    display: none !important;
+  }
 }
 
 /* Hidden by default; shown on mobile via the media query below */

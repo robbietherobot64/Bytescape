@@ -51,13 +51,13 @@ export default function TabBar({ openTabs, activeTab, onSelectTab, onCloseTab, o
 
       <div className="tab-bar-right">
         <NotificationBell />
-        <button className="tab-bar-hamburger" onClick={() => setMenuOpen(!menuOpen)}>☰</button>
+        <button className="tab-bar-hamburger tab-bar-hamburger-desktop" onClick={() => setMenuOpen(!menuOpen)}>☰</button>
       </div>
 
       {menuOpen && (
         <>
-          <div className="hamburger-overlay" onClick={() => setMenuOpen(false)} />
-          <div className="hamburger-dropdown">
+          <div className="hamburger-overlay hamburger-dropdown-desktop" onClick={() => setMenuOpen(false)} />
+          <div className="hamburger-dropdown hamburger-dropdown-desktop">
             {availableHamburgerTabs.map(t => (
               <button
                 key={t}
