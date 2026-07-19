@@ -233,7 +233,11 @@ impl MastodonApiClient {
     pub fn new(access_token: &str, instance: &str) -> Self {
         let base = instance.trim_end_matches('/');
         Self {
-            http: reqwest::Client::new(),
+            http: reqwest::Client::builder()
+                .connect_timeout(std::time::Duration::from_secs(5))
+                .timeout(std::time::Duration::from_secs(10))
+                .build()
+                .unwrap_or_else(|_| reqwest::Client::new()),
             access_token: access_token.to_string(),
             instance: if !base.starts_with("http") {
                 format!("https://{}", base)

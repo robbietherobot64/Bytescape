@@ -439,7 +439,11 @@ impl BlueskyApiClient {
             &dpop_seed.try_into().map_err(|_| "Invalid DPoP key seed (need 32 bytes)")?,
         );
         Ok(Self {
-            http: reqwest::Client::new(),
+            http: reqwest::Client::builder()
+                .connect_timeout(std::time::Duration::from_secs(5))
+                .timeout(std::time::Duration::from_secs(10))
+                .build()
+                .unwrap_or_else(|_| reqwest::Client::new()),
             access_token: access_token.to_string(),
             dpop_sk: Some(dpop_sk),
             pds_url: pds_url.to_string(),
@@ -450,7 +454,11 @@ impl BlueskyApiClient {
 
     pub fn new_bearer(access_token: &str, pds_url: &str) -> Self {
         Self {
-            http: reqwest::Client::new(),
+            http: reqwest::Client::builder()
+                .connect_timeout(std::time::Duration::from_secs(5))
+                .timeout(std::time::Duration::from_secs(10))
+                .build()
+                .unwrap_or_else(|_| reqwest::Client::new()),
             access_token: access_token.to_string(),
             dpop_sk: None,
             pds_url: pds_url.to_string(),
@@ -874,7 +882,7 @@ impl BlueskyApiClient {
         for (_followed_did, handle, display_name) in follows {
             let actor_url = format!("https://bsky.app/profile/{}", handle);
             let label = if display_name.is_empty() { &handle } else { &display_name };
-            match sqlx::query("INSERT INTO follows (follower_id, followed_actor, follow_type, status, source, source_platform, label) VALUES ($1, $2, 'person', 'accepted', 'import', 'bluesky', $3) ON CONFLICT DO NOTHING")
+            match sqlx::query("INSERT INTO follows (follower_id, followed_actor, follow_type, status, source, source_platform, label) VALUES ($1, $2, 'person', 'accepted', 'import', 'bluesky', $3) ON CONFLICT (follower_id, followed_actor) DO UPDATE SET source = 'import', source_platform = 'bluesky', label = EXCLUDED.label")
                 .bind(user_id)
                 .bind(&actor_url)
                 .bind(label)

@@ -7,9 +7,12 @@
 //! GET /api/feed/search?q=X      — Search across platforms
 //! GET /api/discover             — Trending/discover content
 
+use std::time::Duration;
+
 use axum::{
     extract::{Query, State},
     http::HeaderMap,
+    response::IntoResponse,
     routing::{get, post},
     Json, Router,
 };
@@ -1995,7 +1998,7 @@ async fn combined_feed(
     State(state): State<AppState>,
     headers: HeaderMap,
     Query(query): Query<CombinedQuery>,
-) -> Result<Json<FeedResponse>, AppError> {
+) -> Result<impl IntoResponse, AppError> {
     let mut interest_ids: Vec<String> = query
         .ids
         .as_deref()
@@ -2022,7 +2025,11 @@ async fn combined_feed(
         Vec::new()
     };
 
-    let http = reqwest::Client::new();
+    let http = reqwest::Client::builder()
+        .connect_timeout(Duration::from_secs(5))
+        .timeout(Duration::from_secs(10))
+        .build()
+        .unwrap_or_else(|_| reqwest::Client::new());
     let mut all_posts: Vec<FeedPost> = Vec::new();
     let mut seen_ids: std::collections::HashSet<String> = std::collections::HashSet::new();
 
@@ -2032,30 +2039,42 @@ async fn combined_feed(
             for acct in &accounts {
                 match acct.provider.as_str() {
                     "bluesky" => {
-                        if let Ok(posts) = fetch_bluesky_timeline(&http, acct).await {
-                            for post in posts {
-                                if seen_ids.insert(post.id.clone()) {
-                                    all_posts.push(post);
+                        match tokio::time::timeout(Duration::from_secs(5), fetch_bluesky_timeline(&http, acct)).await {
+                            Ok(Ok(posts)) => {
+                                for post in posts {
+                                    if seen_ids.insert(post.id.clone()) {
+                                        all_posts.push(post);
+                                    }
                                 }
                             }
+                            Ok(Err(e)) => tracing::warn!("[FEED] Bluesky timeline error: {}", e),
+                            Err(_) => tracing::warn!("[FEED] Bluesky timeline timed out"),
                         }
                     }
                     "mastodon" => {
-                        if let Ok(posts) = fetch_mastodon_timeline(&http, acct).await {
-                            for post in posts {
-                                if seen_ids.insert(post.id.clone()) {
-                                    all_posts.push(post);
+                        match tokio::time::timeout(Duration::from_secs(5), fetch_mastodon_timeline(&http, acct)).await {
+                            Ok(Ok(posts)) => {
+                                for post in posts {
+                                    if seen_ids.insert(post.id.clone()) {
+                                        all_posts.push(post);
+                                    }
                                 }
                             }
+                            Ok(Err(e)) => tracing::warn!("[FEED] Mastodon timeline error: {}", e),
+                            Err(_) => tracing::warn!("[FEED] Mastodon timeline timed out"),
                         }
                     }
                     "lemmy" => {
-                        if let Ok(posts) = fetch_lemmy_timeline(&http, acct).await {
-                            for post in posts {
-                                if seen_ids.insert(post.id.clone()) {
-                                    all_posts.push(post);
+                        match tokio::time::timeout(Duration::from_secs(5), fetch_lemmy_timeline(&http, acct)).await {
+                            Ok(Ok(posts)) => {
+                                for post in posts {
+                                    if seen_ids.insert(post.id.clone()) {
+                                        all_posts.push(post);
+                                    }
                                 }
                             }
+                            Ok(Err(e)) => tracing::warn!("[FEED] Lemmy timeline error: {}", e),
+                            Err(_) => tracing::warn!("[FEED] Lemmy timeline timed out"),
                         }
                     }
                     _ => {}
@@ -2173,28 +2192,39 @@ async fn combined_feed(
         for hashtag in &source.mastodon_hashtags {
             let tag = hashtag.trim_start_matches('#');
             let url = format!("https://mastodon.social/api/v1/timelines/tag/{}?limit=20", tag);
-            if let Ok(resp) = http.get(&url).header("Accept", "application/json").send().await
-                && let Ok(statuses) = resp.json::<serde_json::Value>().await
-                    && let Some(arr) = statuses.as_array() {
-                        for item in arr {
-                            if let Some(post) = normalize_mastodon_post(item)
+            let tag_result = tokio::time::timeout(Duration::from_secs(5), http.get(&url).header("Accept", "application/json").send()).await;
+            match tag_result {
+                Ok(Ok(resp)) => {
+                    if let Ok(statuses) = resp.json::<serde_json::Value>().await
+                        && let Some(arr) = statuses.as_array() {
+                            for item in arr {
+                                if let Some(post) = normalize_mastodon_post(item)
+                                    && seen_ids.insert(post.id.clone()) {
+                                        all_posts.push(post);
+                                    }
+                            }
+                        }
+                }
+                _ => tracing::warn!("[FEED] Mastodon hashtag #{} timed out or failed", tag),
+            }
+        }
+
+        if let Some(feed_uri) = &source.bluesky_feed {
+            match tokio::time::timeout(Duration::from_secs(5), oauth::bluesky::BlueskyPublicApi::get_feed(feed_uri, 20)).await {
+                Ok(Ok(result)) => {
+                    if let Some(feed_items) = result["feed"].as_array() {
+                        for item in feed_items {
+                            if let Some(post) = normalize_bluesky_post(item)
                                 && seen_ids.insert(post.id.clone()) {
                                     all_posts.push(post);
                                 }
                         }
                     }
-        }
-
-        if let Some(feed_uri) = &source.bluesky_feed
-            && let Ok(result) = oauth::bluesky::BlueskyPublicApi::get_feed(feed_uri, 20).await
-                && let Some(feed_items) = result["feed"].as_array() {
-                    for item in feed_items {
-                        if let Some(post) = normalize_bluesky_post(item)
-                            && seen_ids.insert(post.id.clone()) {
-                                all_posts.push(post);
-                            }
-                    }
                 }
+                Ok(Err(e)) => tracing::warn!("[FEED] Bluesky feed generator error for {}: {}", feed_uri, e),
+                Err(_) => tracing::warn!("[FEED] Bluesky feed generator timed out for {}", feed_uri),
+            }
+        }
     }
 
     // Debug: log source breakdown before sort
@@ -2214,11 +2244,13 @@ async fn combined_feed(
         enrich_with_reactions(&state.db, &mut all_posts, user_id).await;
     }
 
-    Ok(Json(FeedResponse {
+    let mut resp_headers = HeaderMap::new();
+    resp_headers.insert("Cache-Control", "no-store".parse().unwrap());
+    Ok((resp_headers, Json(FeedResponse {
         cursor: None,
         has_more: all_posts.len() >= 100,
         items: all_posts,
-    }))
+    })))
 }
 
 async fn discover_feed_inner(http: &reqwest::Client, pool: &sqlx::PgPool) -> Result<Json<FeedResponse>, AppError> {
@@ -2328,17 +2360,22 @@ async fn discover_feed_inner(http: &reqwest::Client, pool: &sqlx::PgPool) -> Res
 
     // Mastodon public timeline (from mastodon.social)
     let mastodon_url = "https://mastodon.social/api/v1/timelines/public?limit=20&local=false";
-    if let Ok(resp) = http.get(mastodon_url).header("Accept", "application/json").send().await
-        && let Ok(statuses) = resp.json::<serde_json::Value>().await
-            && let Some(arr) = statuses.as_array() {
-                for item in arr {
-                    if let Some(post) = normalize_mastodon_post(item) {
-                        all_posts.push(post);
+    let mastodon_result = tokio::time::timeout(Duration::from_secs(5), http.get(mastodon_url).header("Accept", "application/json").send()).await;
+    match mastodon_result {
+        Ok(Ok(resp)) => {
+            if let Ok(statuses) = resp.json::<serde_json::Value>().await
+                && let Some(arr) = statuses.as_array() {
+                    for item in arr {
+                        if let Some(post) = normalize_mastodon_post(item) {
+                            all_posts.push(post);
+                        }
                     }
                 }
+        }
+        _ => tracing::warn!("[DISCOVER] Mastodon public timeline timed out or failed"),
     }
 
-all_posts.sort_by(|a, b| b.created_at.cmp(&a.created_at));
+    all_posts.sort_by(|a, b| b.created_at.cmp(&a.created_at));
     all_posts.truncate(50);
 
     Ok(Json(FeedResponse {
