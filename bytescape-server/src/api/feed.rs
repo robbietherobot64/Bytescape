@@ -2118,7 +2118,6 @@ async fn combined_feed(
 
         // Step 1: Get user's followed Bluesky handles from the follows table.
         // followed_actor contains URLs like "https://bsky.app/profile/handle.bsky.social"
-        // We extract the handle and query appview_posts.author_handle.
         let followed_handles: Vec<String> = if let Ok(user_id) = extract_user_id(&headers, &state.config.jwt_secret) {
             sqlx::query_scalar::<_, Option<String>>(
                 "SELECT DISTINCT
@@ -2148,19 +2147,90 @@ async fn combined_feed(
 
         tracing::info!("[FEED] seed phase: {} followed Bluesky handles", followed_handles.len());
 
-        // Step 2: Query recent posts from followed accounts by author_handle (fast with index)
-        let seed_rows: Vec<SeedRow> = if !followed_handles.is_empty() {
+        // Step 1b: Resolve followed handles to DIDs via appview_did_handle table.
+        // Most appview_posts have author_did but not author_handle, so we need DIDs.
+        let followed_dids: Vec<String> = if !followed_handles.is_empty() {
+            // First try the local mapping table
+            let local_dids: Vec<String> = sqlx::query_scalar(
+                "SELECT DISTINCT d.did FROM appview_did_handle d
+                 WHERE d.handle = ANY($1::text[])"
+            )
+            .bind(&followed_handles)
+            .fetch_all(&state.db)
+            .await
+            .unwrap_or_default();
+
+            tracing::info!("[FEED] seed phase: {} DIDs resolved locally from handles", local_dids.len());
+
+            // For handles not resolved locally, batch-resolve via Bluesky getProfiles API
+            let unresolved: Vec<String> = followed_handles.iter()
+                .filter(|h| !local_dids.iter().any(|d| d == h))
+                .cloned()
+                .collect();
+
+            let mut all_dids = local_dids;
+            if !unresolved.is_empty() {
+                // Batch resolve via Bluesky API (up to 50 at a time)
+                for chunk in unresolved.chunks(50) {
+                    let actors = chunk.join(",");
+                    let url = format!("https://public.api.bsky.app/xrpc/app.bsky.actor.getProfiles?actors={}", actors);
+                    match reqwest::Client::new()
+                        .get(&url)
+                        .timeout(std::time::Duration::from_secs(3))
+                        .send()
+                        .await
+                    {
+                        Ok(resp) if resp.status().is_success() => {
+                            if let Ok(json) = resp.json::<serde_json::Value>().await {
+                                if let Some(profiles) = json.get("profiles").and_then(|p| p.as_array()) {
+                                    for profile in profiles {
+                                        if let (Some(handle), Some(did)) = (
+                                            profile.get("handle").and_then(|h| h.as_str()),
+                                            profile.get("did").and_then(|d| d.as_str())
+                                        ) {
+                                            // Cache the resolution
+                                            let _ = sqlx::query(
+                                                "INSERT INTO appview_did_handle (did, handle) VALUES ($1, $2)
+                                                 ON CONFLICT (did) DO UPDATE SET handle = $2"
+                                            )
+                                            .bind(did).bind(handle)
+                                            .execute(&state.db).await;
+                                            all_dids.push(did.to_string());
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        Ok(resp) => {
+                            tracing::warn!("[FEED] getProfiles returned {} for {} handles", resp.status(), chunk.len());
+                        }
+                        Err(e) => {
+                            tracing::warn!("[FEED] getProfiles failed: {}", e);
+                        }
+                    }
+                }
+            }
+
+            all_dids
+        } else {
+            vec![]
+        };
+
+        tracing::info!("[FEED] seed phase: {} followed DIDs resolved", followed_dids.len());
+
+        // Step 2: Query recent posts from followed accounts by author_did (fast with index)
+        let seed_rows: Vec<SeedRow> = if !followed_dids.is_empty() {
             sqlx::query_as(
                 r#"SELECT uri, cid, author_did, text, created_at, embeds, labels, author_handle
                    FROM appview_posts
-                   WHERE author_handle = ANY($1::text[])
+                   WHERE author_did = ANY($1::text[])
                      AND reply_parent IS NULL
                      AND text IS NOT NULL AND text != ''
                      AND created_at <= now()
                    ORDER BY created_at DESC NULLS LAST
                    LIMIT 60"#,
             )
-            .bind(&followed_handles)
+            .bind(&followed_dids)
             .fetch_all(&state.db)
             .await
             .unwrap_or_else(|e| { tracing::error!("[FEED] seed follows query error: {}", e); vec![] })
