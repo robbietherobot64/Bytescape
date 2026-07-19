@@ -2368,12 +2368,12 @@ async fn combined_feed(
                 thread_id: Some(format!("bluesky:{}", uri)),
                 start_time: None, end_time: None, location: None, display_name: None, action_text: None, group_name: None,
                 reaction_counts: None, user_reaction: None,
-                cid: Some(cid),
+                cid: Some(cid.clone()),
                 author_url: Some(format!("https://bsky.app/profile/{}", did)),
                 reposted_by: None, boosted_by: None, quoted_post_uri: None,
                 is_reshare: Some(false), original_post: None,
                 is_own: None, is_following: None, follow_pending: None,
-                cross_posts: vec![], author_external_id: Some(did),
+                cross_posts: vec![], author_external_id: Some(did.clone()),
             }
         }).collect();
 
