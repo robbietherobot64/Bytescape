@@ -2026,61 +2026,56 @@ async fn combined_feed(
     };
 
     let http = reqwest::Client::builder()
-        .connect_timeout(Duration::from_secs(5))
-        .timeout(Duration::from_secs(10))
+        .connect_timeout(Duration::from_secs(3))
+        .timeout(Duration::from_secs(5))
         .build()
         .unwrap_or_else(|_| reqwest::Client::new());
     let mut all_posts: Vec<FeedPost> = Vec::new();
     let mut seen_ids: std::collections::HashSet<String> = std::collections::HashSet::new();
 
-    // 1. Linked-account timelines first (so follows are never squeezed out)
-    if let Ok(user_id) = extract_user_id(&headers, &state.config.jwt_secret)
-        && let Ok(accounts) = crate::db::accounts::LinkedAccountRow::find_by_user(&state.db, user_id).await {
-            for acct in &accounts {
-                match acct.provider.as_str() {
-                    "bluesky" => {
-                        match tokio::time::timeout(Duration::from_secs(5), fetch_bluesky_timeline(&http, acct)).await {
-                            Ok(Ok(posts)) => {
-                                for post in posts {
-                                    if seen_ids.insert(post.id.clone()) {
-                                        all_posts.push(post);
-                                    }
-                                }
+    // 1. Linked-account timelines — fetch all in parallel (so follows are never squeezed out)
+    if let Ok(user_id) = extract_user_id(&headers, &state.config.jwt_secret) {
+        if let Ok(accounts) = crate::db::accounts::LinkedAccountRow::find_by_user(&state.db, user_id).await {
+            let timeline_futs: Vec<_> = accounts.iter().map(|acct| {
+                let http = &http;
+                async move {
+                    match acct.provider.as_str() {
+                        "bluesky" => {
+                            match tokio::time::timeout(Duration::from_secs(3), fetch_bluesky_timeline(http, acct)).await {
+                                Ok(Ok(posts)) => posts,
+                                Ok(Err(e)) => { tracing::warn!("[FEED] Bluesky timeline error: {}", e); vec![] }
+                                Err(_) => { tracing::warn!("[FEED] Bluesky timeline timed out"); vec![] }
                             }
-                            Ok(Err(e)) => tracing::warn!("[FEED] Bluesky timeline error: {}", e),
-                            Err(_) => tracing::warn!("[FEED] Bluesky timeline timed out"),
                         }
-                    }
-                    "mastodon" => {
-                        match tokio::time::timeout(Duration::from_secs(5), fetch_mastodon_timeline(&http, acct)).await {
-                            Ok(Ok(posts)) => {
-                                for post in posts {
-                                    if seen_ids.insert(post.id.clone()) {
-                                        all_posts.push(post);
-                                    }
-                                }
+                        "mastodon" => {
+                            match tokio::time::timeout(Duration::from_secs(3), fetch_mastodon_timeline(http, acct)).await {
+                                Ok(Ok(posts)) => posts,
+                                Ok(Err(e)) => { tracing::warn!("[FEED] Mastodon timeline error: {}", e); vec![] }
+                                Err(_) => { tracing::warn!("[FEED] Mastodon timeline timed out"); vec![] }
                             }
-                            Ok(Err(e)) => tracing::warn!("[FEED] Mastodon timeline error: {}", e),
-                            Err(_) => tracing::warn!("[FEED] Mastodon timeline timed out"),
                         }
-                    }
-                    "lemmy" => {
-                        match tokio::time::timeout(Duration::from_secs(5), fetch_lemmy_timeline(&http, acct)).await {
-                            Ok(Ok(posts)) => {
-                                for post in posts {
-                                    if seen_ids.insert(post.id.clone()) {
-                                        all_posts.push(post);
-                                    }
-                                }
+                        "lemmy" => {
+                            match tokio::time::timeout(Duration::from_secs(3), fetch_lemmy_timeline(http, acct)).await {
+                                Ok(Ok(posts)) => posts,
+                                Ok(Err(e)) => { tracing::warn!("[FEED] Lemmy timeline error: {}", e); vec![] }
+                                Err(_) => { tracing::warn!("[FEED] Lemmy timeline timed out"); vec![] }
                             }
-                            Ok(Err(e)) => tracing::warn!("[FEED] Lemmy timeline error: {}", e),
-                            Err(_) => tracing::warn!("[FEED] Lemmy timeline timed out"),
                         }
+                        _ => vec![],
                     }
-                    _ => {}
+                }
+            }).collect();
+
+            let timeline_results: Vec<Vec<FeedPost>> = futures::future::join_all(timeline_futs).await;
+            for posts in timeline_results {
+                for post in posts {
+                    if seen_ids.insert(post.id.clone()) {
+                        all_posts.push(post);
+                    }
                 }
             }
         }
+    }
 
     // 2. Imported posts (Facebook, Instagram, etc.)
     if let Ok(user_id) = extract_user_id(&headers, &state.config.jwt_secret)
@@ -2165,11 +2160,8 @@ async fn combined_feed(
     }
 
     // 4. Interest-based public content (fill remaining slots)
+    // Phase 4a: AppView searches first (fast local DB, <1s total)
     for (_interest_id, source) in &sources {
-        // Search AppView for each hashtag in the interest (not the multi-word search term)
-        // The bluesky_search field is a multi-word string like "ai ml machinelearning"
-        // which doesn't match any single hashtag. Use the mastodon_hashtags instead,
-        // plus individual words from bluesky_search.
         let mut appview_tags: Vec<String> = source.mastodon_hashtags.iter()
             .map(|h| h.trim_start_matches('#').to_string())
             .collect();
@@ -2188,41 +2180,65 @@ async fn combined_feed(
                 }
             }
         }
+    }
 
-        for hashtag in &source.mastodon_hashtags {
-            let tag = hashtag.trim_start_matches('#');
-            let url = format!("https://mastodon.social/api/v1/timelines/tag/{}?limit=20", tag);
-            let tag_result = tokio::time::timeout(Duration::from_secs(5), http.get(&url).header("Accept", "application/json").send()).await;
-            match tag_result {
-                Ok(Ok(resp)) => {
-                    if let Ok(statuses) = resp.json::<serde_json::Value>().await
-                        && let Some(arr) = statuses.as_array() {
-                            for item in arr {
-                                if let Some(post) = normalize_mastodon_post(item)
-                                    && seen_ids.insert(post.id.clone()) {
-                                        all_posts.push(post);
+    // Phase 4b: External API calls — ALL in parallel with 3s timeout each
+    {
+        let mut external_futs: Vec<std::pin::Pin<Box<dyn std::future::Future<Output = Vec<FeedPost>> + Send>>> = Vec::new();
+
+        for (_interest_id, source) in &sources {
+            for hashtag in &source.mastodon_hashtags {
+                let tag = hashtag.trim_start_matches('#').to_string();
+                let url = format!("https://mastodon.social/api/v1/timelines/tag/{}?limit=20", &tag);
+                let http_clone = http.clone();
+                external_futs.push(Box::pin(async move {
+                    let tag_result = tokio::time::timeout(Duration::from_secs(3), http_clone.get(&url).header("Accept", "application/json").send()).await;
+                    let mut posts = Vec::new();
+                    match tag_result {
+                        Ok(Ok(resp)) => {
+                            if let Ok(statuses) = resp.json::<serde_json::Value>().await
+                                && let Some(arr) = statuses.as_array() {
+                                    for item in arr {
+                                        if let Some(post) = normalize_mastodon_post(item) {
+                                            posts.push(post);
+                                        }
                                     }
+                                }
+                        }
+                        _ => tracing::warn!("[FEED] Mastodon hashtag #{} timed out or failed", tag),
+                    }
+                    posts
+                }));
+            }
+
+            if let Some(feed_uri) = source.bluesky_feed.clone() {
+                external_futs.push(Box::pin(async move {
+                    let mut posts = Vec::new();
+                    match tokio::time::timeout(Duration::from_secs(3), oauth::bluesky::BlueskyPublicApi::get_feed(&feed_uri, 20)).await {
+                        Ok(Ok(result)) => {
+                            if let Some(feed_items) = result["feed"].as_array() {
+                                for item in feed_items {
+                                    if let Some(post) = normalize_bluesky_post(item) {
+                                        posts.push(post);
+                                    }
+                                }
                             }
                         }
-                }
-                _ => tracing::warn!("[FEED] Mastodon hashtag #{} timed out or failed", tag),
+                        Ok(Err(e)) => tracing::warn!("[FEED] Bluesky feed generator error for {}: {}", feed_uri, e),
+                        Err(_) => tracing::warn!("[FEED] Bluesky feed generator timed out for {}", feed_uri),
+                    }
+                    posts
+                }));
             }
         }
 
-        if let Some(feed_uri) = &source.bluesky_feed {
-            match tokio::time::timeout(Duration::from_secs(5), oauth::bluesky::BlueskyPublicApi::get_feed(feed_uri, 20)).await {
-                Ok(Ok(result)) => {
-                    if let Some(feed_items) = result["feed"].as_array() {
-                        for item in feed_items {
-                            if let Some(post) = normalize_bluesky_post(item)
-                                && seen_ids.insert(post.id.clone()) {
-                                    all_posts.push(post);
-                                }
-                        }
-                    }
+        // Await all external API calls concurrently
+        let external_results = futures::future::join_all(external_futs).await;
+        for posts in external_results {
+            for post in posts {
+                if seen_ids.insert(post.id.clone()) {
+                    all_posts.push(post);
                 }
-                Ok(Err(e)) => tracing::warn!("[FEED] Bluesky feed generator error for {}: {}", feed_uri, e),
-                Err(_) => tracing::warn!("[FEED] Bluesky feed generator timed out for {}", feed_uri),
             }
         }
     }
