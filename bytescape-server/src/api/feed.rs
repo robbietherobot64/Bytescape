@@ -144,26 +144,56 @@ async fn appview_recent(pool: &sqlx::PgPool, limit: i64) -> Vec<FeedPost> {
     }).collect()
 }
 
-async fn appview_search(pool: &sqlx::PgPool, query: &str, limit: i64) -> Vec<FeedPost> {
+async fn appview_search(
+    pool: &sqlx::PgPool,
+    query: &str,
+    limit: i64,
+    cursor: Option<(&str, &str)>,
+) -> Vec<FeedPost> {
     let hashtag_pattern = format!("%#{}%", query.replace('%', "\\%").replace('_', "\\_"));
     
-    let rows = sqlx::query_as::<_, (String, String, String, Option<String>, Option<chrono::DateTime<chrono::Utc>>, Option<serde_json::Value>, Option<serde_json::Value>, Option<String>)>(
-        r#"SELECT uri, cid, author_did, text, created_at, embeds, labels, author_handle
-           FROM appview_posts
-           WHERE text ILIKE $1 AND text IS NOT NULL AND text != ''
-             AND reply_parent IS NULL
-             AND (labels IS NULL OR labels::text NOT LIKE '%nsfw%'
-                  AND labels::text NOT LIKE '%porn%'
-                  AND labels::text NOT LIKE '%sexual%'
-                  AND labels::text NOT LIKE '%!warn%')
-           ORDER BY created_at DESC NULLS LAST
-           LIMIT $2"#,
-    )
-    .bind(&hashtag_pattern)
-    .bind(limit)
-    .fetch_all(pool)
-    .await
-    .unwrap_or_default();
+    let rows = if let Some((ca, uri)) = cursor {
+        sqlx::query_as::<_, (String, String, String, Option<String>, Option<chrono::DateTime<chrono::Utc>>, Option<serde_json::Value>, Option<serde_json::Value>, Option<String>)>(
+            r#"SELECT uri, cid, author_did, text, created_at, embeds, labels, author_handle
+               FROM appview_posts
+               WHERE text ILIKE $1 AND text IS NOT NULL AND text != ''
+                 AND reply_parent IS NULL
+                 AND created_at <= now()
+                 AND (labels IS NULL OR labels::text NOT LIKE '%nsfw%'
+                      AND labels::text NOT LIKE '%porn%'
+                      AND labels::text NOT LIKE '%sexual%'
+                      AND labels::text NOT LIKE '%!warn%')
+                 AND (created_at, uri) < ($3::timestamptz, $4::text)
+               ORDER BY created_at DESC NULLS LAST
+               LIMIT $2"#,
+        )
+        .bind(&hashtag_pattern)
+        .bind(limit)
+        .bind(ca)
+        .bind(uri)
+        .fetch_all(pool)
+        .await
+        .unwrap_or_default()
+    } else {
+        sqlx::query_as::<_, (String, String, String, Option<String>, Option<chrono::DateTime<chrono::Utc>>, Option<serde_json::Value>, Option<serde_json::Value>, Option<String>)>(
+            r#"SELECT uri, cid, author_did, text, created_at, embeds, labels, author_handle
+               FROM appview_posts
+               WHERE text ILIKE $1 AND text IS NOT NULL AND text != ''
+                 AND reply_parent IS NULL
+                 AND created_at <= now()
+                 AND (labels IS NULL OR labels::text NOT LIKE '%nsfw%'
+                      AND labels::text NOT LIKE '%porn%'
+                      AND labels::text NOT LIKE '%sexual%'
+                      AND labels::text NOT LIKE '%!warn%')
+               ORDER BY created_at DESC NULLS LAST
+               LIMIT $2"#,
+        )
+        .bind(&hashtag_pattern)
+        .bind(limit)
+        .fetch_all(pool)
+        .await
+        .unwrap_or_default()
+    };
 
     // NSFW text filtering in Rust (much faster than 20+ SQL NOT ILIKE)
     const NSFW_TAGS: &[&str] = &["#nsfw", "#porn", "#adultcontent", "#sexual", "#nude", "#lewd",
@@ -1162,7 +1192,7 @@ async fn aggregated_feed(
             } else {
                 // Text label — search local AppView index
                 let search_term = &feed.source_id;
-                all_posts.extend(appview_search(&state.db, search_term, 20).await);
+                all_posts.extend(appview_search(&state.db, search_term, 20, None).await);
             }
         }
     }
@@ -1175,7 +1205,7 @@ async fn aggregated_feed(
             for (_interest_id, source) in &sources {
                 if let Some(ref search_term) = source.bluesky_search {
                     // Search local AppView index for posts matching the interest
-                    all_posts.extend(appview_search(&state.db, search_term, 10).await);
+                    all_posts.extend(appview_search(&state.db, search_term, 10, None).await);
                 }
                 if let Some(ref feed_uri) = source.bluesky_feed {
                     if let Ok(result) = oauth::bluesky::BlueskyPublicApi::get_feed(feed_uri, 10).await {
@@ -1992,6 +2022,7 @@ async fn interest_feed(
 #[derive(Deserialize)]
 struct CombinedQuery {
     ids: Option<String>,
+    cursor: Option<String>,
 }
 
 /// GET /api/feed/combined?ids=cats,dogs — Merges interest-based public content + linked-account timeline
@@ -2025,6 +2056,17 @@ async fn combined_feed(
     } else {
         Vec::new()
     };
+
+    // Parse cursor (base64-encoded JSON {"ca":"...","uri":"..."})
+    let parsed_cursor: Option<(String, String)> = query.cursor.as_deref().and_then(|raw| {
+        use base64::Engine;
+        let bytes = base64::engine::general_purpose::URL_SAFE_NO_PAD.decode(raw).ok()?;
+        let obj: serde_json::Value = serde_json::from_slice(&bytes).ok()?;
+        let ca = obj.get("ca")?.as_str()?.to_string();
+        let uri = obj.get("uri")?.as_str()?.to_string();
+        Some((ca, uri))
+    });
+    let cursor_ref = parsed_cursor.as_ref().map(|(ca, uri)| (ca.as_str(), uri.as_str()));
 
     let http = reqwest::Client::builder()
         .connect_timeout(Duration::from_secs(3))
@@ -2182,12 +2224,17 @@ async fn combined_feed(
         
         tracing::info!("[FEED] Phase 4a: searching AppView for {} unique hashtags", all_tags.len());
         
-        // Run ALL appview_search calls in parallel
+        // Run appview_search calls in parallel, throttled to 8 concurrent
+        // (DB pool is ~10 connections; leave headroom for other queries)
+        let sem = std::sync::Arc::new(tokio::sync::Semaphore::new(8));
         let search_futs: Vec<_> = all_tags.iter().map(|tag| {
             let tag = tag.clone();
             let pool = state.db.clone();
+            let sem = sem.clone();
+            let cur = cursor_ref;
             async move {
-                let posts = appview_search(&pool, &tag, 15).await;
+                let _permit = sem.acquire().await.unwrap();
+                let posts = appview_search(&pool, &tag, 15, cur).await;
                 (tag, posts)
             }
         }).collect();
@@ -2226,11 +2273,22 @@ async fn combined_feed(
         enrich_with_reactions(&state.db, &mut all_posts, user_id).await;
     }
 
+    // Build cursor from the oldest post in the result set
+    let response_cursor = if !all_posts.is_empty() {
+        let oldest = all_posts.last().unwrap();
+        let payload = serde_json::json!({"ca": oldest.created_at, "uri": oldest.id});
+        use base64::Engine;
+        Some(base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(payload.to_string()))
+    } else {
+        None
+    };
+
+    let has_more = all_posts.len() >= 100;
     let mut resp_headers = HeaderMap::new();
     resp_headers.insert("Cache-Control", "no-store".parse().unwrap());
     Ok((resp_headers, Json(FeedResponse {
-        cursor: None,
-        has_more: all_posts.len() >= 100,
+        cursor: if has_more { response_cursor } else { None },
+        has_more,
         items: all_posts,
     })))
 }

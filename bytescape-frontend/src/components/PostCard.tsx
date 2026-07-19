@@ -872,7 +872,14 @@ function formatTime(iso: string): string {
   try {
     const d = new Date(iso);
     const now = Date.now();
-    const diff = now - d.getTime();
+    const postTime = d.getTime();
+    // If post is in the future (spam/scam with fake timestamps), show as "now"
+    // but cap it so it doesn't show future dates as "now" forever
+    const diff = now - postTime;
+    if (diff < 0) {
+      // Future-dated post — treat as "now" but don't show future dates
+      return 'now';
+    }
     const mins = Math.floor(diff / 60000);
     if (mins < 1) return 'now';
     if (mins < 60) return `${mins}m`;
