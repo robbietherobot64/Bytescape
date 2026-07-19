@@ -62,3 +62,21 @@ The protocol foundation is complete. The next sprints build user-facing features
 - [B] Chat sync (401 "unknown auth scheme" — needs DPoP fix for chat endpoints)
 
 Notes: Bluesky OAuth required 4 layers of fixes (PDS endpoint, DPoP nonce, PAR scopes, client metadata scopes). Feed performance is the top priority for Sprint 8 — Oracle analysis recommends pre-computed feed tables + background worker.
+
+## Sprint 7: AppView + Feed Redesign
+- [W] Bluesky OAuth (handle + 203 follows imported)
+- [W] AppView firehose consumer (14M+ posts indexed)
+- [W] Local search endpoints
+- [W] NSFW filtering
+- [W] Image/video/quote embeds
+- [W] Handle resolution (DIDs → handles)
+- [W] Left panel: 5 categories, search, multi-select, delete
+- [W] Mobile: bottom nav, hamburger dropdown, slide-out drawer
+- [W] Git/CI/CD pipeline
+- [W] Profile following count (203)
+- [B] Feed load speed (30-60s — needs architectural improvement)
+- [B] Feed shows same posts on refresh (needs discovery/ranking)
+- [B] Timestamps show "now" instead of actual time
+- [B] Mobile dropdown context-specific content
+- [B] External API calls disabled (Mastodon hashtags, Bluesky feeds)
+- Notes: Feed architecture needs rework — pre-computed tables, background prefetch, ranking algorithm
