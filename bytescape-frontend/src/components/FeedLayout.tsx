@@ -34,13 +34,27 @@ export default function FeedLayout({ onExpandChat }: Props) {
   const [cursor, setCursor] = useState<string | undefined>(undefined);
   const [hasMore, setHasMore] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
+  const [prefetchedPage, setPrefetchedPage] = useState<FeedPost[] | null>(null);
   const sentinelRef = useRef<HTMLDivElement | null>(null);
 
   const loadMore = useCallback(async () => {
     if (loadingMore || !hasMore) return;
     setLoadingMore(true);
     try {
-      if (activeFilters.size > 0) {
+      // If we have a pre-fetched page from Phase 2, use it instantly
+      if (prefetchedPage && prefetchedPage.length > 0) {
+        const seen = new Set(posts.map(p => p.id));
+        const newPosts = prefetchedPage.filter(p => !seen.has(p.id));
+        setPosts(prev => [...prev, ...newPosts]);
+        setPrefetchedPage(null);  // consumed
+        // Pre-fetch the next page in the background
+        const savedIds = loadSavedInterests();
+        feedApi.combined(savedIds, cursor).then(result => {
+          setPrefetchedPage(result.items);
+          setCursor(result.cursor || undefined);
+          setHasMore(result.has_more);
+        }).catch(() => {});
+      } else if (activeFilters.size > 0) {
         const sourcesStr = Array.from(activeFilters).join(',');
         const result = await feedApi.sources(sourcesStr, cursor);
         setPosts(prev => [...prev, ...result.items]);
@@ -58,7 +72,7 @@ export default function FeedLayout({ onExpandChat }: Props) {
     } finally {
       setLoadingMore(false);
     }
-  }, [loadingMore, hasMore, cursor, activeFilters]);
+  }, [loadingMore, hasMore, cursor, activeFilters, prefetchedPage, posts]);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -171,22 +185,20 @@ export default function FeedLayout({ onExpandChat }: Props) {
       return;
     }
 
-    // PHASE 2 — full (fire-and-forget, runs while user reads seed)
+    // PHASE 2 — full (pre-fetch next page in background, DON'T merge into visible feed)
+    // The full results are stored as a pre-fetched "next page" that loads seamlessly
+    // when the user scrolls to the bottom, instead of jarringly replacing the feed.
     try {
       const full = await feedApi.combined(savedIds, undefined, 'full', seedCursor);
-      setPosts(prev => {
-        const seen = new Set(prev.map(p => p.id));
-        const merged = [...prev];
-        for (const p of full.items) {
-          if (!seen.has(p.id)) merged.push(p);
-        }
-        merged.sort((a, b) => (b.created_at || '').localeCompare(a.created_at || ''));
-        return merged;
-      });
-      setCursor(full.cursor || undefined);
+      // Store as pre-fetched next page — don't merge into visible posts
+      setPrefetchedPage(full.items);
+      setCursor(full.cursor || seedCursor);
       setHasMore(full.has_more);
     } catch (e) {
-      console.warn('Phase 2 fill failed, continuing with seed only:', e);
+      console.warn('Phase 2 pre-fetch failed, continuing with seed only:', e);
+      // Keep seed cursor for scroll-based pagination
+      setCursor(seedCursor);
+      setHasMore(true);
     }
   }, [activeFilters]);
 

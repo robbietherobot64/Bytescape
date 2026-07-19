@@ -2271,8 +2271,9 @@ async fn combined_feed(
             seed_rows
         };
 
-        // Step 4: NSFW filtering in Rust (labels + text hashtags + conservative video filter)
-        let seed_posts: Vec<FeedPost> = seed_rows.into_iter().filter(|row| {
+        // Step 4: NSFW filtering + deduplication in Rust
+        // First pass: filter NSFW and conservative video
+        let filtered: Vec<&SeedRow> = seed_rows.iter().filter(|row| {
             if is_nsfw_post(&row.3, &row.6) { return false; }
             // Conservative: if this is a fallback post (not from follows) with a video embed
             // and no labels at all, skip it — we can't verify video content.
@@ -2281,12 +2282,26 @@ async fn combined_feed(
                 if let Some(ref emb) = row.5 {
                     if let Some(arr) = emb.as_array() {
                         let has_video = arr.iter().any(|e| e.get("type").and_then(|v| v.as_str()) == Some("video"));
-                        let is_followed = followed_handles.iter().any(|h| row.7.as_deref() == Some(h.as_str()));
+                        let is_followed = followed_dids.iter().any(|d| row.2 == *d);
                         if has_video && !is_followed { return false; }
                     }
                 }
             }
             true
+        }).collect();
+
+        // Second pass: deduplicate by (author_did + normalized text) to remove
+        // automated repeated posts (e.g., "just went live" notifications)
+        let mut seen_content: std::collections::HashSet<(String, String)> = std::collections::HashSet::new();
+        let seed_posts: Vec<FeedPost> = filtered.into_iter().filter(|row| {
+            let text_key = row.3.as_deref().unwrap_or("").to_lowercase();
+            // Normalize: strip URLs and whitespace for dedup comparison
+            let normalized = text_key
+                .split_whitespace()
+                .filter(|w| !w.starts_with("http"))
+                .collect::<Vec<_>>().join(" ");
+            let key = (row.2.clone(), normalized);
+            seen_content.insert(key)
         }).take(30).map(|(uri, cid, did, text, created, embeds, _labels, author_handle)| {
             let display_handle = author_handle
                 .as_deref().filter(|s| !s.is_empty()).map(|s| s.to_string())
