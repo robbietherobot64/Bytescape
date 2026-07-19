@@ -2086,12 +2086,12 @@ async fn combined_feed(
 
         // NSFW label values (from self-labels in appview_posts.labels JSON array)
         const NSFW_LABELS: &[&str] = &["nsfw", "porn", "sexual", "nudity", "graphic-media", "adult"];
-        // NSFW hashtag patterns (checked against post text)
+        // NSFW hashtag patterns (checked against post text) — use word-boundary-safe tags only
         const NSFW_TAGS: &[&str] = &["#nsfw", "#porn", "#adultcontent", "#sexual", "#nude", "#lewd",
-            "#18plus", "#xxx", "#boobs", "#nipples", "#pussy", "#dick",
-            "#anal", "#cum", "#gayporn", "#furrynsfw", "#rule34", "#onlyfans",
-            "#horny", "#kink", "#bdsm", "#fetish", "#milf", "#cock", "#tits",
-            "#ass", "#thot", "#slut", "#escort", "#camgirl", "#naked"];
+            "#18plus", "#xxx", "#boobs", "#nipples", "#pussy",
+            "#gayporn", "#furrynsfw", "#rule34", "#onlyfans",
+            "#horny", "#kink", "#bdsm", "#fetish", "#milf",
+            "#thot", "#slut", "#camgirl", "#naked"];
 
         /// Check if a post should be filtered as NSFW (labels + text hashtags).
         fn is_nsfw_post(text: &Option<String>, labels: &Option<serde_json::Value>) -> bool {
@@ -2201,9 +2201,22 @@ async fn combined_feed(
             seed_rows
         };
 
-        // Step 4: NSFW filtering in Rust (labels + text hashtags)
+        // Step 4: NSFW filtering in Rust (labels + text hashtags + conservative video filter)
         let seed_posts: Vec<FeedPost> = seed_rows.into_iter().filter(|row| {
-            !is_nsfw_post(&row.3, &row.6)
+            if is_nsfw_post(&row.3, &row.6) { return false; }
+            // Conservative: if this is a fallback post (not from follows) with a video embed
+            // and no labels at all, skip it — we can't verify video content.
+            // Posts from followed accounts are trusted (user curated them).
+            if row.6.is_none() || row.6.as_ref().map(|v| v.is_null()).unwrap_or(true) {
+                if let Some(ref emb) = row.5 {
+                    if let Some(arr) = emb.as_array() {
+                        let has_video = arr.iter().any(|e| e.get("type").and_then(|v| v.as_str()) == Some("video"));
+                        let is_followed = followed_handles.iter().any(|h| row.7.as_deref() == Some(h.as_str()));
+                        if has_video && !is_followed { return false; }
+                    }
+                }
+            }
+            true
         }).take(30).map(|(uri, cid, did, text, created, embeds, _labels, author_handle)| {
             let display_handle = author_handle
                 .as_deref().filter(|s| !s.is_empty()).map(|s| s.to_string())
