@@ -2161,6 +2161,7 @@ async fn combined_feed(
 
     // 4. Interest-based public content (fill remaining slots)
     // Phase 4a: AppView searches first (fast local DB, <1s total)
+    tracing::info!("[FEED] Phase 4a: searching AppView for {} interests, sources={}", interest_ids.len(), sources.len());
     for (_interest_id, source) in &sources {
         let mut appview_tags: Vec<String> = source.mastodon_hashtags.iter()
             .map(|h| h.trim_start_matches('#').to_string())
@@ -2172,8 +2173,10 @@ async fn combined_feed(
                 }
             }
         }
+        tracing::info!("[FEED] interest={} appview_tags={:?}", _interest_id, appview_tags);
         for tag in &appview_tags {
             let posts = appview_search(&state.db, tag, 10).await;
+            tracing::info!("[FEED] appview_search('{}') returned {} posts", tag, posts.len());
             for post in posts {
                 if seen_ids.insert(post.id.clone()) {
                     all_posts.push(post);
