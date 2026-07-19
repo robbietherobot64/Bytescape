@@ -102,6 +102,7 @@ export default function FeedLayout({ onExpandChat }: Props) {
     setLoading(true);
     setError('');
     setCursor(undefined);
+    setPosts([]);
 
     // If we have active filters, use the sources endpoint
     if (activeFilters.size > 0) {
@@ -121,41 +122,41 @@ export default function FeedLayout({ onExpandChat }: Props) {
       return;
     }
 
-    // No filters — load combined feed from interests
+    // No filters — two-phase combined feed from interests
+    const savedIds = loadSavedInterests();
+    const hasSidebarSources = subscriptions.length > 0 || rssSubscriptions.length > 0;
+    if (savedIds.length === 0 && !hasSidebarSources && !hasConfiguredInterests()) {
+      window.dispatchEvent(new CustomEvent('bytescape:openInterests'));
+      setLoading(false);
+      return;
+    }
+
+    if (savedIds.length === 0 && hasSidebarSources) {
+      try {
+        const discover = await feedApi.discover();
+        setPosts(discover.items);
+        setFeedMode('discover');
+        setCursor(discover.cursor || undefined);
+        setHasMore(discover.has_more);
+      } catch (e: any) {
+        setError(e.message || 'Failed to load feed');
+      }
+      setLoading(false);
+      return;
+    }
+
+    // PHASE 1 — seed (block UI, must be <500ms)
+    let seedCursor: string | undefined;
     try {
-      const savedIds = loadSavedInterests();
-      // Only force interest picker if no interests AND no sidebar subscriptions
-      const hasSidebarSources = subscriptions.length > 0 || rssSubscriptions.length > 0;
-      if (savedIds.length === 0 && !hasSidebarSources && !hasConfiguredInterests()) {
-        // No interests and no sidebar sources — redirect to interest picker
-        window.dispatchEvent(new CustomEvent('bytescape:openInterests'));
-        setLoading(false);
-        return;
-      }
-      if (savedIds.length === 0 && hasSidebarSources) {
-        // User has sidebar sources but no interests — use sources feed instead
-        const discover = await feedApi.discover();
-        setPosts(discover.items);
-        setFeedMode('discover');
-        setCursor(discover.cursor || undefined);
-        setHasMore(discover.has_more);
-        setLoading(false);
-        return;
-      }
-      const result = await feedApi.combined(savedIds);
-      if (result.items.length > 0) {
-        setPosts(result.items);
-        setFeedMode('combined');
-        setCursor(result.cursor || undefined);
-        setHasMore(result.has_more);
-      } else {
-        const discover = await feedApi.discover();
-        setPosts(discover.items);
-        setFeedMode('discover');
-        setCursor(discover.cursor || undefined);
-        setHasMore(discover.has_more);
-      }
-    } catch (e: any) {
+      const seed = await feedApi.combined(savedIds, undefined, 'seed');
+      setPosts(seed.items);
+      seedCursor = seed.cursor || undefined;
+      setCursor(seedCursor);
+      setHasMore(seed.has_more);
+      setFeedMode('combined');
+      setLoading(false);  // first paint happens here
+    } catch (e) {
+      // fall back to discover
       try {
         const discover = await feedApi.discover();
         setPosts(discover.items);
@@ -165,10 +166,27 @@ export default function FeedLayout({ onExpandChat }: Props) {
       } catch (e2: any) {
         setError(e2.message || 'Failed to load feed');
         setPosts([]);
-        setHasMore(false);
       }
-    } finally {
       setLoading(false);
+      return;
+    }
+
+    // PHASE 2 — full (fire-and-forget, runs while user reads seed)
+    try {
+      const full = await feedApi.combined(savedIds, undefined, 'full', seedCursor);
+      setPosts(prev => {
+        const seen = new Set(prev.map(p => p.id));
+        const merged = [...prev];
+        for (const p of full.items) {
+          if (!seen.has(p.id)) merged.push(p);
+        }
+        merged.sort((a, b) => (b.created_at || '').localeCompare(a.created_at || ''));
+        return merged;
+      });
+      setCursor(full.cursor || undefined);
+      setHasMore(full.has_more);
+    } catch (e) {
+      console.warn('Phase 2 fill failed, continuing with seed only:', e);
     }
   }, [activeFilters]);
 

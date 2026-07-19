@@ -352,6 +352,7 @@ async fn rss_feed(
         items: posts,
         cursor: None,
         has_more,
+        phase: None,
     }))
 }
 

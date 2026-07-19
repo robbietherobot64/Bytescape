@@ -158,7 +158,6 @@ async fn appview_search(
                FROM appview_posts
                WHERE text ILIKE $1 AND text IS NOT NULL AND text != ''
                  AND reply_parent IS NULL
-                 AND created_at <= now()
                  AND (labels IS NULL OR labels::text NOT LIKE '%nsfw%'
                       AND labels::text NOT LIKE '%porn%'
                       AND labels::text NOT LIKE '%sexual%'
@@ -180,7 +179,6 @@ async fn appview_search(
                FROM appview_posts
                WHERE text ILIKE $1 AND text IS NOT NULL AND text != ''
                  AND reply_parent IS NULL
-                 AND created_at <= now()
                  AND (labels IS NULL OR labels::text NOT LIKE '%nsfw%'
                       AND labels::text NOT LIKE '%porn%'
                       AND labels::text NOT LIKE '%sexual%'
@@ -577,6 +575,8 @@ pub struct FeedResponse {
     pub items: Vec<FeedPost>,
     pub cursor: Option<String>,
     pub has_more: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub phase: Option<String>,
 }
 
 /// GET /api/bluesky/post?uri=at://did:plc:.../app.bsky.feed.post/...
@@ -1396,6 +1396,7 @@ async fn aggregated_feed(
         cursor: None,
         has_more: false,
         items: all_posts,
+        phase: None,
     }))
 }
 
@@ -1443,6 +1444,7 @@ async fn bluesky_feed(
         cursor: None,
         has_more: false,
         items: posts,
+        phase: None,
     }))
 }
 
@@ -1492,6 +1494,7 @@ async fn mastodon_feed(
         cursor: None,
         has_more: false,
         items: posts,
+        phase: None,
     }))
 }
 
@@ -1544,6 +1547,7 @@ async fn hashtag_feed(
         cursor: None,
         has_more: false,
         items: all_posts,
+        phase: None,
     }))
 }
 
@@ -1789,6 +1793,7 @@ async fn sources_feed(
         cursor: None,
         has_more: all_posts.len() >= 100,
         items: all_posts,
+        phase: None,
     }))
 }
 
@@ -1819,6 +1824,7 @@ async fn search_feed(Query(query): Query<SearchQuery>) -> Result<Json<FeedRespon
         cursor: None,
         has_more: false,
         items: all_posts,
+        phase: None,
     }))
 }
 
@@ -2016,6 +2022,7 @@ async fn interest_feed(
         cursor: None,
         has_more: all_posts.len() >= 100,
         items: all_posts,
+        phase: None,
     }))
 }
 
@@ -2023,6 +2030,8 @@ async fn interest_feed(
 struct CombinedQuery {
     ids: Option<String>,
     cursor: Option<String>,
+    phase: Option<String>,
+    since: Option<String>,
 }
 
 /// GET /api/feed/combined?ids=cats,dogs — Merges interest-based public content + linked-account timeline
@@ -2067,6 +2076,167 @@ async fn combined_feed(
         Some((ca, uri))
     });
     let cursor_ref = parsed_cursor.as_ref().map(|(ca, uri)| (ca.as_str(), uri.as_str()));
+
+    // -------------------------------------------------------------------------
+    // PHASE: seed — single fast query, no timelines, no RSS, <500ms target
+    // -------------------------------------------------------------------------
+    if query.phase.as_deref() == Some("seed") {
+        // Collect all hashtags from interests
+        let mut seen_interests: std::collections::HashSet<String> = std::collections::HashSet::new();
+        let unique_sources: Vec<&(_, _)> = sources.iter().filter(|(id, _)| seen_interests.insert(id.clone())).collect();
+
+        let mut all_tags: Vec<String> = Vec::new();
+        for (_, source) in &unique_sources {
+            for hashtag in &source.mastodon_hashtags {
+                let tag = hashtag.trim_start_matches('#').to_string();
+                if !all_tags.contains(&tag) { all_tags.push(tag); }
+            }
+            if let Some(ref search_term) = source.bluesky_search {
+                for word in search_term.split_whitespace() {
+                    if !all_tags.iter().any(|t| t == word) { all_tags.push(word.to_string()); }
+                }
+            }
+        }
+
+        let patterns: Vec<String> = all_tags.iter().map(|t| format!("%#{}%", t)).collect();
+
+        tracing::info!("[FEED] seed phase: {} hashtags → {} patterns", all_tags.len(), patterns.len());
+
+        let seed_rows: Vec<(String, String, String, Option<String>, Option<chrono::DateTime<chrono::Utc>>, Option<serde_json::Value>, Option<serde_json::Value>, Option<String>)> = if patterns.is_empty() {
+            vec![]
+        } else {
+            sqlx::query_as(
+                r#"SELECT uri, cid, author_did, text, created_at, embeds, labels, author_handle
+                   FROM appview_posts
+                   WHERE text ILIKE ANY($1::text[]) AND text IS NOT NULL AND text != ''
+                     AND reply_parent IS NULL
+                     AND (labels IS NULL OR labels::text NOT LIKE '%nsfw%'
+                          AND labels::text NOT LIKE '%porn%'
+                          AND labels::text NOT LIKE '%sexual%'
+                          AND labels::text NOT LIKE '%!warn%')
+                   ORDER BY created_at DESC NULLS LAST
+                   LIMIT 30"#,
+            )
+            .bind(&patterns)
+            .fetch_all(&state.db)
+            .await
+            .unwrap_or_else(|e| { tracing::error!("[FEED] seed query error: {}", e); vec![] })
+        };
+
+        // NSFW text filter in Rust
+        const NSFW_TAGS: &[&str] = &["#nsfw", "#porn", "#adultcontent", "#sexual", "#nude", "#lewd",
+            "#18plus", "#xxx", "#boobs", "#nipples", "#pussy", "#dick",
+            "#anal", "#cum", "#gayporn", "#furrynsfw", "#rule34", "#onlyfans"];
+
+        let seed_posts: Vec<FeedPost> = seed_rows.into_iter().filter(|row| {
+            if let Some(ref t) = row.3 {
+                let lower = t.to_lowercase();
+                !NSFW_TAGS.iter().any(|tag| lower.contains(tag))
+            } else { false }
+        }).map(|(uri, cid, did, text, created, embeds, _labels, author_handle)| {
+            let display_handle = author_handle
+                .as_deref().filter(|s| !s.is_empty()).map(|s| s.to_string())
+                .unwrap_or_else(|| "unknown".to_string());
+
+            let mut media = vec![];
+            let mut embed_info = vec![];
+            if let Some(ref emb) = embeds {
+                if let Some(arr) = emb.as_array() {
+                    for e in arr {
+                        let etype = e.get("type").and_then(|v| v.as_str()).unwrap_or("");
+                        match etype {
+                            "image" => {
+                                let cid = e.get("cid").and_then(|v| v.as_str()).unwrap_or("");
+                                if !cid.is_empty() {
+                                    media.push(MediaAttachment {
+                                        url: format!("https://cdn.bsky.app/img/feed_fullsize/plain/{}/{}@jpeg", did, cid),
+                                        thumbnail_url: Some(format!("https://cdn.bsky.app/img/feed_thumbnail/plain/{}/{}@jpeg", did, cid)),
+                                        mime_type: Some("image/jpeg".to_string()),
+                                        width: None, height: None, alt_text: None,
+                                    });
+                                }
+                            }
+                            "video" => {
+                                let vid_cid = e.get("cid").and_then(|v| v.as_str()).unwrap_or("");
+                                if !vid_cid.is_empty() {
+                                    media.push(MediaAttachment {
+                                        url: format!("https://video.bsky.app/watch/{}/{}/playlist.m3u8", did, vid_cid),
+                                        thumbnail_url: None,
+                                        mime_type: Some("video/mp4".to_string()),
+                                        width: None, height: None, alt_text: None,
+                                    });
+                                }
+                            }
+                            "link" => {
+                                let url = e.get("url").and_then(|v| v.as_str()).unwrap_or("");
+                                let title = e.get("title").and_then(|v| v.as_str());
+                                embed_info.push(EmbedInfo {
+                                    kind: "link".to_string(),
+                                    url: url.to_string(),
+                                    title: title.map(|s| s.to_string()),
+                                    description: None, thumbnail: None,
+                                });
+                            }
+                            _ => {}
+                        }
+                    }
+                }
+            }
+
+            FeedPost {
+                id: uri.clone(),
+                source: "bluesky".to_string(),
+                author: AuthorInfo {
+                    handle: format!("@{}", display_handle),
+                    display_name: None, avatar: None,
+                },
+                content: text.unwrap_or_default(),
+                content_type: if !media.is_empty() { "image" } else { "short" }.to_string(),
+                media, embeds: embed_info,
+                likes_count: 0, shares_count: 0, replies_count: 0,
+                created_at: created.map(|c| c.to_rfc3339()).unwrap_or_default(),
+                url: Some(uri.clone()),
+                thread_id: Some(format!("bluesky:{}", uri)),
+                start_time: None, end_time: None, location: None, display_name: None, action_text: None, group_name: None,
+                reaction_counts: None, user_reaction: None,
+                cid: Some(cid),
+                author_url: Some(format!("https://bsky.app/profile/{}", did)),
+                reposted_by: None, boosted_by: None, quoted_post_uri: None,
+                is_reshare: Some(false), original_post: None,
+                is_own: None, is_following: None, follow_pending: None,
+                cross_posts: vec![], author_external_id: Some(did),
+            }
+        }).collect();
+
+        let seed_cursor = if !seed_posts.is_empty() {
+            let oldest = seed_posts.last().unwrap();
+            let payload = serde_json::json!({"ca": oldest.created_at, "uri": oldest.id});
+            use base64::Engine;
+            Some(base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(payload.to_string()))
+        } else {
+            None
+        };
+
+        tracing::info!("[FEED] seed phase returning {} posts", seed_posts.len());
+        let mut resp_headers = HeaderMap::new();
+        resp_headers.insert("Cache-Control", "no-store".parse().unwrap());
+        return Ok((resp_headers, Json(FeedResponse {
+            cursor: seed_cursor,
+            has_more: true,
+            items: seed_posts,
+            phase: Some("seed".to_string()),
+        })));
+    }
+
+    // -------------------------------------------------------------------------
+    // PHASE: full (default) — existing 27-way parallel fanout
+    // -------------------------------------------------------------------------
+    let since_ca: Option<String> = query.since.as_ref().and_then(|raw| {
+        use base64::Engine;
+        let bytes = base64::engine::general_purpose::URL_SAFE_NO_PAD.decode(raw).ok()?;
+        let obj: serde_json::Value = serde_json::from_slice(&bytes).ok()?;
+        obj.get("ca")?.as_str().map(|s| s.to_string())
+    });
 
     let http = reqwest::Client::builder()
         .connect_timeout(Duration::from_secs(3))
@@ -2243,6 +2413,12 @@ async fn combined_feed(
         for (tag, posts) in results {
             tracing::info!("[FEED] appview_search('{}') returned {} posts", tag, posts.len());
             for post in posts {
+                // Skip posts already returned in seed phase
+                if let Some(ref since) = since_ca {
+                    if post.created_at.as_str() >= since.as_str() {
+                        continue;
+                    }
+                }
                 if seen_ids.insert(post.id.clone()) {
                     all_posts.push(post);
                 }
@@ -2290,6 +2466,7 @@ async fn combined_feed(
         cursor: if has_more { response_cursor } else { None },
         has_more,
         items: all_posts,
+        phase: Some("full".to_string()),
     })))
 }
 
@@ -2422,6 +2599,7 @@ async fn discover_feed_inner(http: &reqwest::Client, pool: &sqlx::PgPool) -> Res
         cursor: None,
         has_more: false,
         items: all_posts,
+        phase: None,
     }))
 }
 

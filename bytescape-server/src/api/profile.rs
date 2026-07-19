@@ -826,6 +826,7 @@ async fn public_feed(
         items,
         cursor: None,
         has_more,
+        phase: None,
     }))
 }
 
