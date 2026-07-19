@@ -178,16 +178,9 @@ async fn appview_search(pool: &sqlx::PgPool, query: &str, limit: i64) -> Vec<Fee
     }).collect();
 
     // Pre-resolve handles for all DIDs in the result set
-    // Only resolve DIDs that don't already have a handle in the DB
-    let unresolved_dids: Vec<String> = rows.iter()
-        .filter(|(_, _, _, _, _, _, _, handle)| handle.as_deref().filter(|s| !s.is_empty()).is_none())
-        .map(|(_, _, did, _, _, _, _, _)| did.clone())
-        .collect();
-    let handle_map = if unresolved_dids.is_empty() {
-        std::collections::HashMap::new()
-    } else {
-        resolve_handles_map(pool, &unresolved_dids).await
-    };
+    // DISABLED: resolve_handles_map hits public.api.bsky.app which returns 403 from Hetzner IP.
+    // Handle resolution happens in the AppView consumer instead. Posts without a handle show as @unknown.
+    let handle_map: std::collections::HashMap<String, String> = std::collections::HashMap::new();
 
     rows.into_iter().map(|(uri, cid, did, text, created, embeds, _labels, author_handle)| {
         let display_handle = author_handle
