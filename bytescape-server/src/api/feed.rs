@@ -2081,35 +2081,18 @@ async fn combined_feed(
     // PHASE: seed — single fast query, no timelines, no RSS, <500ms target
     // -------------------------------------------------------------------------
     if query.phase.as_deref() == Some("seed") {
-        // Collect all hashtags from interests
-        let mut seen_interests: std::collections::HashSet<String> = std::collections::HashSet::new();
-        let unique_sources: Vec<&(_, _)> = sources.iter().filter(|(id, _)| seen_interests.insert(id.clone())).collect();
+        // Seed phase: grab the 30 most recent posts with NO hashtag filter.
+        // Uses the btree index (created_at DESC, uri DESC) — ~5ms.
+        // Phase 2 (full) does the real hashtag filtering.
+        tracing::info!("[FEED] seed phase: fetching 30 most recent posts (no hashtag filter)");
 
-        let mut all_tags: Vec<String> = Vec::new();
-        for (_, source) in &unique_sources {
-            for hashtag in &source.mastodon_hashtags {
-                let tag = hashtag.trim_start_matches('#').to_string();
-                if !all_tags.contains(&tag) { all_tags.push(tag); }
-            }
-            if let Some(ref search_term) = source.bluesky_search {
-                for word in search_term.split_whitespace() {
-                    if !all_tags.iter().any(|t| t == word) { all_tags.push(word.to_string()); }
-                }
-            }
-        }
-
-        let patterns: Vec<String> = all_tags.iter().map(|t| format!("%#{}%", t)).collect();
-
-        tracing::info!("[FEED] seed phase: {} hashtags → {} patterns", all_tags.len(), patterns.len());
-
-        let seed_rows: Vec<(String, String, String, Option<String>, Option<chrono::DateTime<chrono::Utc>>, Option<serde_json::Value>, Option<serde_json::Value>, Option<String>)> = if patterns.is_empty() {
-            vec![]
-        } else {
+        let seed_rows: Vec<(String, String, String, Option<String>, Option<chrono::DateTime<chrono::Utc>>, Option<serde_json::Value>, Option<serde_json::Value>, Option<String>)> =
             sqlx::query_as(
                 r#"SELECT uri, cid, author_did, text, created_at, embeds, labels, author_handle
                    FROM appview_posts
-                   WHERE text ILIKE ANY($1::text[]) AND text IS NOT NULL AND text != ''
-                     AND reply_parent IS NULL
+                   WHERE reply_parent IS NULL
+                     AND text IS NOT NULL AND text != ''
+                     AND created_at <= now()
                      AND (labels IS NULL OR labels::text NOT LIKE '%nsfw%'
                           AND labels::text NOT LIKE '%porn%'
                           AND labels::text NOT LIKE '%sexual%'
@@ -2117,11 +2100,9 @@ async fn combined_feed(
                    ORDER BY created_at DESC NULLS LAST
                    LIMIT 30"#,
             )
-            .bind(&patterns)
             .fetch_all(&state.db)
             .await
-            .unwrap_or_else(|e| { tracing::error!("[FEED] seed query error: {}", e); vec![] })
-        };
+            .unwrap_or_else(|e| { tracing::error!("[FEED] seed query error: {}", e); vec![] });
 
         // NSFW text filter in Rust
         const NSFW_TAGS: &[&str] = &["#nsfw", "#porn", "#adultcontent", "#sexual", "#nude", "#lewd",
