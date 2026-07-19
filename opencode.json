@@ -49,8 +49,8 @@
     },
     "code-review": {
       "mode": "subagent",
-      "model": "opencode/mimo-v2.5-free",
-      "description": "Reviews code against Bytescape conventions and catches regressions before merge",
+      "model": "ornith/ornith-1.0-35b",
+      "description": "Reviews code against Bytescape conventions and catches regressions before merge. Dispatched by the Orchestrator after every Fixer sprint. Outputs review findings to the Orchestrator who decides whether to fix directly or dispatch a Fixer.",
       "permission": {
         "edit": "deny",
         "write": "deny",

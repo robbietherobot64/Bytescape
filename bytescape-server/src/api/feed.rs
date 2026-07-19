@@ -2085,11 +2085,13 @@ async fn combined_feed(
         // All NSFW filtering happens in Rust so SQL queries can use indexes.
 
         // NSFW label values (from self-labels in appview_posts.labels JSON array)
-        const NSFW_LABELS: &[&str] = &["nsfw", "porn", "sexual"];
+        const NSFW_LABELS: &[&str] = &["nsfw", "porn", "sexual", "nudity", "graphic-media", "adult"];
         // NSFW hashtag patterns (checked against post text)
         const NSFW_TAGS: &[&str] = &["#nsfw", "#porn", "#adultcontent", "#sexual", "#nude", "#lewd",
             "#18plus", "#xxx", "#boobs", "#nipples", "#pussy", "#dick",
-            "#anal", "#cum", "#gayporn", "#furrynsfw", "#rule34", "#onlyfans"];
+            "#anal", "#cum", "#gayporn", "#furrynsfw", "#rule34", "#onlyfans",
+            "#horny", "#kink", "#bdsm", "#fetish", "#milf", "#cock", "#tits",
+            "#ass", "#thot", "#slut", "#escort", "#camgirl", "#naked"];
 
         /// Check if a post should be filtered as NSFW (labels + text hashtags).
         fn is_nsfw_post(text: &Option<String>, labels: &Option<serde_json::Value>) -> bool {
@@ -2114,13 +2116,18 @@ async fn combined_feed(
         // Row type: (uri, cid, author_did, text, created_at, embeds, labels, author_handle)
         type SeedRow = (String, String, String, Option<String>, Option<chrono::DateTime<chrono::Utc>>, Option<serde_json::Value>, Option<serde_json::Value>, Option<String>);
 
-        // Step 1: Get user's followed Bluesky DIDs from the follows table
-        let followed_dids: Vec<String> = if let Ok(user_id) = extract_user_id(&headers, &state.config.jwt_secret) {
+        // Step 1: Get user's followed Bluesky handles from the follows table.
+        // followed_actor contains URLs like "https://bsky.app/profile/handle.bsky.social"
+        // We extract the handle and query appview_posts.author_handle.
+        let followed_handles: Vec<String> = if let Ok(user_id) = extract_user_id(&headers, &state.config.jwt_secret) {
             sqlx::query_scalar::<_, Option<String>>(
                 "SELECT DISTINCT
                     CASE
+                        WHEN followed_actor LIKE 'https://bsky.app/profile/%' THEN
+                            substring(followed_actor from 'https://bsky\\.app/profile/(.+)')
+                        WHEN followed_actor LIKE 'http://bsky.app/profile/%' THEN
+                            substring(followed_actor from 'http://bsky\\.app/profile/(.+)')
                         WHEN followed_actor LIKE 'did:plc:%' THEN followed_actor
-                        WHEN followed_actor LIKE '%did:plc:%' THEN substring(followed_actor from 'did:plc:[a-z0-9]+')
                         ELSE NULL
                     END
                  FROM follows
@@ -2139,21 +2146,21 @@ async fn combined_feed(
             vec![]
         };
 
-        tracing::info!("[FEED] seed phase: {} followed Bluesky DIDs", followed_dids.len());
+        tracing::info!("[FEED] seed phase: {} followed Bluesky handles", followed_handles.len());
 
-        // Step 2: Query recent posts from followed accounts (fast with author_did index)
-        let seed_rows: Vec<SeedRow> = if !followed_dids.is_empty() {
+        // Step 2: Query recent posts from followed accounts by author_handle (fast with index)
+        let seed_rows: Vec<SeedRow> = if !followed_handles.is_empty() {
             sqlx::query_as(
                 r#"SELECT uri, cid, author_did, text, created_at, embeds, labels, author_handle
                    FROM appview_posts
-                   WHERE author_did = ANY($1::text[])
+                   WHERE author_handle = ANY($1::text[])
                      AND reply_parent IS NULL
                      AND text IS NOT NULL AND text != ''
                      AND created_at <= now()
                    ORDER BY created_at DESC NULLS LAST
                    LIMIT 60"#,
             )
-            .bind(&followed_dids)
+            .bind(&followed_handles)
             .fetch_all(&state.db)
             .await
             .unwrap_or_else(|e| { tracing::error!("[FEED] seed follows query error: {}", e); vec![] })
@@ -2163,9 +2170,8 @@ async fn combined_feed(
 
         tracing::info!("[FEED] seed phase: {} raw rows from followed accounts", seed_rows.len());
 
-        // Step 3: If not enough posts from follows, fall back to most recent posts (no filter).
-        // This query matches the partial index idx_appview_posts_created_uri exactly,
-        // so PostgreSQL uses the index instead of scanning 14M rows.
+        // Step 3: If not enough posts from follows, fall back to most recent posts.
+        // Fetch 100 rows (extra for NSFW filtering), then filter in Rust, take 30.
         let seed_rows: Vec<SeedRow> = if seed_rows.len() < 20 {
             let fallback: Vec<SeedRow> = sqlx::query_as(
                 r#"SELECT uri, cid, author_did, text, created_at, embeds, labels, author_handle
@@ -2174,7 +2180,7 @@ async fn combined_feed(
                      AND text IS NOT NULL AND text != ''
                      AND created_at <= now()
                    ORDER BY created_at DESC NULLS LAST
-                   LIMIT 30"#,
+                   LIMIT 100"#,
             )
             .fetch_all(&state.db)
             .await
@@ -2189,7 +2195,6 @@ async fn combined_feed(
                 if seen.insert(row.0.clone()) {
                     merged.push(row);
                 }
-                if merged.len() >= 30 { break; }
             }
             merged
         } else {
