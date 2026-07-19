@@ -2160,22 +2160,39 @@ async fn combined_feed(
     }
 
     // 4. Interest-based public content (fill remaining slots)
-    // Phase 4a: AppView searches first (fast local DB, <1s total)
-    tracing::info!("[FEED] Phase 4a: searching AppView for {} interests, sources={}", interest_ids.len(), sources.len());
-    for (_interest_id, source) in &sources {
-        let mut appview_tags: Vec<String> = source.mastodon_hashtags.iter()
-            .map(|h| h.trim_start_matches('#').to_string())
-            .collect();
-        if let Some(ref search_term) = source.bluesky_search {
-            for word in search_term.split_whitespace() {
-                if !appview_tags.contains(&word.to_string()) {
-                    appview_tags.push(word.to_string());
+    // Phase 4a: AppView searches — ALL IN PARALLEL (fast local DB)
+    {
+        // Dedupe interests — the user's interests list may have duplicates
+        let mut seen_interests: std::collections::HashSet<String> = std::collections::HashSet::new();
+        let unique_sources: Vec<&(_, _)> = sources.iter().filter(|(id, _)| seen_interests.insert(id.clone())).collect();
+        
+        // Collect all unique hashtags across all interests
+        let mut all_tags: std::collections::HashSet<String> = std::collections::HashSet::new();
+        for (_, source) in &unique_sources {
+            for hashtag in &source.mastodon_hashtags {
+                all_tags.insert(hashtag.trim_start_matches('#').to_string());
+            }
+            if let Some(ref search_term) = source.bluesky_search {
+                for word in search_term.split_whitespace() {
+                    all_tags.insert(word.to_string());
                 }
             }
         }
-        tracing::info!("[FEED] interest={} appview_tags={:?}", _interest_id, appview_tags);
-        for tag in &appview_tags {
-            let posts = appview_search(&state.db, tag, 10).await;
+        
+        tracing::info!("[FEED] Phase 4a: searching AppView for {} unique hashtags", all_tags.len());
+        
+        // Run ALL appview_search calls in parallel
+        let search_futs: Vec<_> = all_tags.iter().map(|tag| {
+            let tag = tag.clone();
+            let pool = state.db.clone();
+            async move {
+                let posts = appview_search(&pool, &tag, 15).await;
+                (tag, posts)
+            }
+        }).collect();
+        
+        let results = futures::future::join_all(search_futs).await;
+        for (tag, posts) in results {
             tracing::info!("[FEED] appview_search('{}') returned {} posts", tag, posts.len());
             for post in posts {
                 if seen_ids.insert(post.id.clone()) {
