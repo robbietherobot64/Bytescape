@@ -1984,7 +1984,7 @@ async fn interest_feed(
                     let post = FeedPost {
                         id: uri.clone(), source: "bluesky".to_string(),
                         author: AuthorInfo { handle: format!("@{}", display_handle), display_name: None, avatar: None },
-                        content: text.unwrap_or_default(),
+                content: text.clone().unwrap_or_default(),
                         content_type: "short".to_string(),
                         media: vec![], embeds: vec![],
                         likes_count: 0, shares_count: 0, replies_count: 0,
@@ -2359,7 +2359,7 @@ async fn combined_feed(
                     handle: format!("@{}", display_handle),
                     display_name: None, avatar: None,
                 },
-                content: text.unwrap_or_default(),
+                content: text.clone().unwrap_or_default(),
                 content_type: if !media.is_empty() { "image" } else { "short" }.to_string(),
                 media, embeds: embed_info,
                 likes_count: 0, shares_count: 0, replies_count: 0,
