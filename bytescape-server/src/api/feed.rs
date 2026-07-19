@@ -2182,66 +2182,11 @@ async fn combined_feed(
         }
     }
 
-    // Phase 4b: External API calls — ALL in parallel with 3s timeout each
-    {
-        let mut external_futs: Vec<std::pin::Pin<Box<dyn std::future::Future<Output = Vec<FeedPost>> + Send>>> = Vec::new();
-
-        for (_interest_id, source) in &sources {
-            for hashtag in &source.mastodon_hashtags {
-                let tag = hashtag.trim_start_matches('#').to_string();
-                let url = format!("https://mastodon.social/api/v1/timelines/tag/{}?limit=20", &tag);
-                let http_clone = http.clone();
-                external_futs.push(Box::pin(async move {
-                    let tag_result = tokio::time::timeout(Duration::from_secs(3), http_clone.get(&url).header("Accept", "application/json").send()).await;
-                    let mut posts = Vec::new();
-                    match tag_result {
-                        Ok(Ok(resp)) => {
-                            if let Ok(statuses) = resp.json::<serde_json::Value>().await
-                                && let Some(arr) = statuses.as_array() {
-                                    for item in arr {
-                                        if let Some(post) = normalize_mastodon_post(item) {
-                                            posts.push(post);
-                                        }
-                                    }
-                                }
-                        }
-                        _ => tracing::warn!("[FEED] Mastodon hashtag #{} timed out or failed", tag),
-                    }
-                    posts
-                }));
-            }
-
-            if let Some(feed_uri) = source.bluesky_feed.clone() {
-                external_futs.push(Box::pin(async move {
-                    let mut posts = Vec::new();
-                    match tokio::time::timeout(Duration::from_secs(3), oauth::bluesky::BlueskyPublicApi::get_feed(&feed_uri, 20)).await {
-                        Ok(Ok(result)) => {
-                            if let Some(feed_items) = result["feed"].as_array() {
-                                for item in feed_items {
-                                    if let Some(post) = normalize_bluesky_post(item) {
-                                        posts.push(post);
-                                    }
-                                }
-                            }
-                        }
-                        Ok(Err(e)) => tracing::warn!("[FEED] Bluesky feed generator error for {}: {}", feed_uri, e),
-                        Err(_) => tracing::warn!("[FEED] Bluesky feed generator timed out for {}", feed_uri),
-                    }
-                    posts
-                }));
-            }
-        }
-
-        // Await all external API calls concurrently
-        let external_results = futures::future::join_all(external_futs).await;
-        for posts in external_results {
-            for post in posts {
-                if seen_ids.insert(post.id.clone()) {
-                    all_posts.push(post);
-                }
-            }
-        }
-    }
+    // Phase 4b: External API calls — DISABLED for performance
+    // The AppView has 14M+ posts indexed locally — external API calls (Mastodon hashtags,
+    // Bluesky feed generators) are too slow and cause 30s+ feed load times.
+    // These will be re-enabled as a background pre-fetch job in Sprint 8.
+    // For now, AppView local DB searches (Phase 4a) provide all the content.
 
     // Debug: log source breakdown before sort
     let mut source_counts: std::collections::HashMap<String, usize> = std::collections::HashMap::new();
