@@ -2078,43 +2078,128 @@ async fn combined_feed(
     let cursor_ref = parsed_cursor.as_ref().map(|(ca, uri)| (ca.as_str(), uri.as_str()));
 
     // -------------------------------------------------------------------------
-    // PHASE: seed — single fast query, no timelines, no RSS, <500ms target
+    // PHASE: seed — social-graph-priority fast load, <500ms target
     // -------------------------------------------------------------------------
     if query.phase.as_deref() == Some("seed") {
-        // Seed phase: grab the 30 most recent posts with NO hashtag filter.
-        // Uses the btree index (created_at DESC, uri DESC) — ~5ms.
-        // Phase 2 (full) does the real hashtag filtering.
-        tracing::info!("[FEED] seed phase: fetching 30 most recent posts (no hashtag filter)");
+        // Seed phase: load posts from the user's social graph first (mutuals → follows → global).
+        // All NSFW filtering happens in Rust so SQL queries can use indexes.
 
-        let seed_rows: Vec<(String, String, String, Option<String>, Option<chrono::DateTime<chrono::Utc>>, Option<serde_json::Value>, Option<serde_json::Value>, Option<String>)> =
+        // NSFW label values (from self-labels in appview_posts.labels JSON array)
+        const NSFW_LABELS: &[&str] = &["nsfw", "porn", "sexual"];
+        // NSFW hashtag patterns (checked against post text)
+        const NSFW_TAGS: &[&str] = &["#nsfw", "#porn", "#adultcontent", "#sexual", "#nude", "#lewd",
+            "#18plus", "#xxx", "#boobs", "#nipples", "#pussy", "#dick",
+            "#anal", "#cum", "#gayporn", "#furrynsfw", "#rule34", "#onlyfans"];
+
+        /// Check if a post should be filtered as NSFW (labels + text hashtags).
+        fn is_nsfw_post(text: &Option<String>, labels: &Option<serde_json::Value>) -> bool {
+            // Check labels JSON array: ["nsfw", "porn", ...]
+            if let Some(lbl) = labels {
+                if let Some(arr) = lbl.as_array() {
+                    if arr.iter().filter_map(|v| v.as_str()).any(|l| NSFW_LABELS.contains(&l)) {
+                        return true;
+                    }
+                }
+            }
+            // Check text for NSFW hashtags
+            if let Some(t) = text {
+                let lower = t.to_lowercase();
+                if NSFW_TAGS.iter().any(|tag| lower.contains(tag)) {
+                    return true;
+                }
+            }
+            false
+        }
+
+        // Row type: (uri, cid, author_did, text, created_at, embeds, labels, author_handle)
+        type SeedRow = (String, String, String, Option<String>, Option<chrono::DateTime<chrono::Utc>>, Option<serde_json::Value>, Option<serde_json::Value>, Option<String>);
+
+        // Step 1: Get user's followed Bluesky DIDs from the follows table
+        let followed_dids: Vec<String> = if let Ok(user_id) = extract_user_id(&headers, &state.config.jwt_secret) {
+            sqlx::query_scalar::<_, Option<String>>(
+                "SELECT DISTINCT
+                    CASE
+                        WHEN followed_actor LIKE 'did:plc:%' THEN followed_actor
+                        WHEN followed_actor LIKE '%did:plc:%' THEN substring(followed_actor from 'did:plc:[a-z0-9]+')
+                        ELSE NULL
+                    END
+                 FROM follows
+                 WHERE follower_id = $1
+                   AND source_platform = 'bluesky'
+                   AND followed_actor IS NOT NULL"
+            )
+            .bind(user_id)
+            .fetch_all(&state.db)
+            .await
+            .unwrap_or_default()
+            .into_iter()
+            .flatten()
+            .collect()
+        } else {
+            vec![]
+        };
+
+        tracing::info!("[FEED] seed phase: {} followed Bluesky DIDs", followed_dids.len());
+
+        // Step 2: Query recent posts from followed accounts (fast with author_did index)
+        let seed_rows: Vec<SeedRow> = if !followed_dids.is_empty() {
             sqlx::query_as(
+                r#"SELECT uri, cid, author_did, text, created_at, embeds, labels, author_handle
+                   FROM appview_posts
+                   WHERE author_did = ANY($1::text[])
+                     AND reply_parent IS NULL
+                     AND text IS NOT NULL AND text != ''
+                     AND created_at <= now()
+                   ORDER BY created_at DESC NULLS LAST
+                   LIMIT 60"#,
+            )
+            .bind(&followed_dids)
+            .fetch_all(&state.db)
+            .await
+            .unwrap_or_else(|e| { tracing::error!("[FEED] seed follows query error: {}", e); vec![] })
+        } else {
+            vec![]
+        };
+
+        tracing::info!("[FEED] seed phase: {} raw rows from followed accounts", seed_rows.len());
+
+        // Step 3: If not enough posts from follows, fall back to most recent posts (no filter).
+        // This query matches the partial index idx_appview_posts_created_uri exactly,
+        // so PostgreSQL uses the index instead of scanning 14M rows.
+        let seed_rows: Vec<SeedRow> = if seed_rows.len() < 20 {
+            let fallback: Vec<SeedRow> = sqlx::query_as(
                 r#"SELECT uri, cid, author_did, text, created_at, embeds, labels, author_handle
                    FROM appview_posts
                    WHERE reply_parent IS NULL
                      AND text IS NOT NULL AND text != ''
                      AND created_at <= now()
-                     AND (labels IS NULL OR labels::text NOT LIKE '%nsfw%'
-                          AND labels::text NOT LIKE '%porn%'
-                          AND labels::text NOT LIKE '%sexual%'
-                          AND labels::text NOT LIKE '%!warn%')
                    ORDER BY created_at DESC NULLS LAST
                    LIMIT 30"#,
             )
             .fetch_all(&state.db)
             .await
-            .unwrap_or_else(|e| { tracing::error!("[FEED] seed query error: {}", e); vec![] });
+            .unwrap_or_else(|e| { tracing::error!("[FEED] seed fallback query error: {}", e); vec![] });
 
-        // NSFW text filter in Rust
-        const NSFW_TAGS: &[&str] = &["#nsfw", "#porn", "#adultcontent", "#sexual", "#nude", "#lewd",
-            "#18plus", "#xxx", "#boobs", "#nipples", "#pussy", "#dick",
-            "#anal", "#cum", "#gayporn", "#furrynsfw", "#rule34", "#onlyfans"];
+            tracing::info!("[FEED] seed phase: fallback returned {} rows", fallback.len());
 
+            // Merge: followed posts first (deduped by URI), then fallback fill
+            let mut seen: std::collections::HashSet<String> = seed_rows.iter().map(|r| r.0.clone()).collect();
+            let mut merged = seed_rows;
+            for row in fallback {
+                if seen.insert(row.0.clone()) {
+                    merged.push(row);
+                }
+                if merged.len() >= 30 { break; }
+            }
+            merged
+        } else {
+            seed_rows
+        };
+
+        // Step 4: NSFW filtering in Rust (labels + text hashtags)
         let seed_posts: Vec<FeedPost> = seed_rows.into_iter().filter(|row| {
-            if let Some(ref t) = row.3 {
-                let lower = t.to_lowercase();
-                !NSFW_TAGS.iter().any(|tag| lower.contains(tag))
-            } else { false }
-        }).map(|(uri, cid, did, text, created, embeds, _labels, author_handle)| {
+            !is_nsfw_post(&row.3, &row.6)
+        }).take(30).map(|(uri, cid, did, text, created, embeds, _labels, author_handle)| {
             let display_handle = author_handle
                 .as_deref().filter(|s| !s.is_empty()).map(|s| s.to_string())
                 .unwrap_or_else(|| "unknown".to_string());
