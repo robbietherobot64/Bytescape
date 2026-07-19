@@ -326,24 +326,36 @@ async fn build_profile_response(
         db::actors::ActorRow::find_by_user_id(pool, user.id).await?
     {
         // Add Bluesky/Mastodon follows from the follows table
-        let external_following = sqlx::query_scalar::<_, i32>(
+        let external_following = match sqlx::query_scalar::<_, i32>(
             "SELECT count(*) FROM follows WHERE follower_id = $1 AND source_platform IN ('bluesky', 'mastodon', 'lemmy')"
         )
         .bind(user.id)
         .fetch_one(pool)
         .await
-        .unwrap_or(0);
+        {
+            Ok(n) => n,
+            Err(e) => {
+                tracing::error!("[PROFILE] user={} id={} external_following query error: {}", user.username, user.id, e);
+                0
+            }
+        };
         tracing::info!("[PROFILE] user={} id={} actor found: followers={}, following={}, external_following={}", user.username, user.id, actor.followers_count, actor.following_count, external_following);
         (actor.followers_count, actor.following_count + external_following)
     } else {
         // No AP actor — count from follows table only
-        let external_following = sqlx::query_scalar::<_, i32>(
+        let external_following = match sqlx::query_scalar::<_, i32>(
             "SELECT count(*) FROM follows WHERE follower_id = $1 AND source_platform IN ('bluesky', 'mastodon', 'lemmy')"
         )
         .bind(user.id)
         .fetch_one(pool)
         .await
-        .unwrap_or(0);
+        {
+            Ok(n) => n,
+            Err(e) => {
+                tracing::error!("[PROFILE] user={} id={} external_following query error: {}", user.username, user.id, e);
+                0
+            }
+        };
         tracing::info!("[PROFILE] user={} id={} no actor, external_following={}", user.username, user.id, external_following);
         (0, external_following)
     };
