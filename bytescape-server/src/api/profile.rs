@@ -333,6 +333,7 @@ async fn build_profile_response(
         .fetch_one(pool)
         .await
         .unwrap_or(0);
+        tracing::info!("[PROFILE] user={} actor found: followers={}, following={}, external_following={}", user.username, actor.followers_count, actor.following_count, external_following);
         (actor.followers_count, actor.following_count + external_following)
     } else {
         // No AP actor — count from follows table only
@@ -343,6 +344,7 @@ async fn build_profile_response(
         .fetch_one(pool)
         .await
         .unwrap_or(0);
+        tracing::info!("[PROFILE] user={} no actor, external_following={}", user.username, external_following);
         (0, external_following)
     };
 
