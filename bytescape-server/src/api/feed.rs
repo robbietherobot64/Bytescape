@@ -178,8 +178,16 @@ async fn appview_search(pool: &sqlx::PgPool, query: &str, limit: i64) -> Vec<Fee
     }).collect();
 
     // Pre-resolve handles for all DIDs in the result set
-    let did_set: Vec<String> = rows.iter().map(|(_, _, did, _, _, _, _, _)| did.clone()).collect();
-    let handle_map = resolve_handles_map(pool, &did_set).await;
+    // Only resolve DIDs that don't already have a handle in the DB
+    let unresolved_dids: Vec<String> = rows.iter()
+        .filter(|(_, _, _, _, _, _, _, handle)| handle.as_deref().filter(|s| !s.is_empty()).is_none())
+        .map(|(_, _, did, _, _, _, _, _)| did.clone())
+        .collect();
+    let handle_map = if unresolved_dids.is_empty() {
+        std::collections::HashMap::new()
+    } else {
+        resolve_handles_map(pool, &unresolved_dids).await
+    };
 
     rows.into_iter().map(|(uri, cid, did, text, created, embeds, _labels, author_handle)| {
         let display_handle = author_handle
