@@ -2164,7 +2164,7 @@ async fn combined_feed(
 
             // For handles not resolved locally, batch-resolve via Bluesky getProfiles API
             let unresolved: Vec<String> = followed_handles.iter()
-                .filter(|h| !local_dids.iter().any(|d| d == h))
+                .filter(|h| !local_dids.iter().any(|d| d == *h))
                 .cloned()
                 .collect();
 
