@@ -547,9 +547,9 @@ async fn combined_feed(
             // Query appview_posts directly by author_handle or author_did
             let author_posts: Vec<FeedPost> = sqlx::query_as::<
                 _,
-                (String, String, String, Option<String>, Option<chrono::DateTime<chrono::Utc>>, Option<serde_json::Value>, Option<String>),
+                (String, String, String, Option<String>, Option<String>, Option<chrono::DateTime<chrono::Utc>>, Option<serde_json::Value>, Option<i32>, Option<i32>, Option<i32>),
             >(
-                r#"SELECT uri, cid, author_did, text, created_at, embeds, author_handle
+                r#"SELECT uri, cid, author_did, author_handle, text, created_at, embeds, like_count, repost_count, reply_count
                    FROM appview_posts
                    WHERE (lower(author_handle) = $1 OR lower(author_did) = $1)
                      AND author_handle IS NOT NULL AND author_handle != ''
@@ -563,9 +563,10 @@ async fn combined_feed(
             .await
             .unwrap_or_default()
             .into_iter()
-            .filter_map(|(uri, cid, did, text, created, embeds, author_handle)| {
+            .filter_map(|(uri, cid, did, author_handle, text, created, embeds, likes, reposts, replies)| {
                 normalize::normalize_appview_post(
-                    uri, cid, did, text, created, embeds, author_handle,
+                    uri, cid, did, author_handle, text, created, embeds,
+                    likes.unwrap_or(0), reposts.unwrap_or(0), replies.unwrap_or(0),
                 )
             })
             .collect();
