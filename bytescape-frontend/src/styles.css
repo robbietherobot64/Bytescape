@@ -1187,12 +1187,25 @@ body {
   .inline-interest-picker {
     width: 100% !important;
     max-width: 100% !important;
-    padding: 0 8px;
+    padding: 0 4px;
     box-sizing: border-box;
+    overflow-x: hidden;
   }
   .feed-column-scroll {
     width: 100%;
     overflow-x: hidden;
+    padding: 8px 4px;
+  }
+  .feed-column-header {
+    padding: 12px 8px 8px;
+  }
+  .onboarding-cat-interests {
+    flex-wrap: wrap;
+    overflow-x: hidden;
+  }
+  .onboarding-cat-header {
+    width: 100%;
+    box-sizing: border-box;
   }
 }
 /* ═══ Post Cards ═══ */

@@ -1630,6 +1630,8 @@ async fn interest_feed(
             r#"SELECT uri, cid, author_did, text, created_at, embeds, author_handle
                FROM appview_posts
                WHERE reply_parent IS NULL AND text IS NOT NULL AND text != ''
+                 AND author_handle IS NOT NULL AND author_handle != ''
+                 AND created_at <= now()
                  AND (labels IS NULL OR labels::text NOT LIKE '%nsfw%')
                ORDER BY created_at DESC NULLS LAST
                LIMIT 30"#,
@@ -1789,6 +1791,8 @@ async fn sources_feed(
                 r#"SELECT uri, cid, author_did, text, created_at, embeds, author_handle
                    FROM appview_posts
                    WHERE text ILIKE $1 AND reply_parent IS NULL
+                     AND author_handle IS NOT NULL AND author_handle != ''
+                     AND created_at <= now()
                      AND (labels IS NULL OR labels::text NOT LIKE '%nsfw%'
                           AND labels::text NOT LIKE '%porn%'
                           AND labels::text NOT LIKE '%sexual%'
@@ -1983,6 +1987,8 @@ async fn discover_feed_inner(
         r#"SELECT uri, cid, author_did, text, created_at, embeds, author_handle
            FROM appview_posts
            WHERE text IS NOT NULL AND text != '' AND reply_parent IS NULL
+             AND author_handle IS NOT NULL AND author_handle != ''
+             AND created_at <= now()
              AND (labels IS NULL OR labels::text NOT LIKE '%nsfw%'
                   AND labels::text NOT LIKE '%porn%'
                   AND labels::text NOT LIKE '%sexual%'

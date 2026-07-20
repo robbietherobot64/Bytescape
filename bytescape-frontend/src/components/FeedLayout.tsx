@@ -649,8 +649,7 @@ export default function FeedLayout({ onExpandChat }: Props) {
           setPrefetchedPage(null);
           setCursor(undefined);
           setSortMode(newSort);
-        }}
-      />
+        }}      />
       <SocialPanel onExpandChat={onExpandChat} />
     </div>
   );
