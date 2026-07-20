@@ -274,7 +274,6 @@ export default function FeedColumn({ posts, loading, error, feedMode, viewMode, 
             title="Sort feed"
           >
             <option value="popular">Popular</option>
-            <option value="chronological">Chronological</option>
             <option value="new">New</option>
           </select>
           <button className="feed-gear-btn" onClick={onOpenInterests} title="Edit Interests">⚙</button>
@@ -282,10 +281,14 @@ export default function FeedColumn({ posts, loading, error, feedMode, viewMode, 
         {activeFilters && activeFilters.size > 0 && (
           <div className="active-filters-bar">
             {Array.from(activeFilters).map(filter => {
-              const [type, id] = filter.split(':');
+              const [type, ...rest] = filter.split(':');
+              const id = rest.join(':');
+              const displayLabel = type === 'hashtag' ? `#${id}`
+                : type === 'follows' ? `@${id.split('/').pop() || id}`
+                : id.length > 20 ? id.slice(0, 20) + '...' : id;
               return (
                 <span key={filter} className="active-filter-chip" onClick={() => onClearFilters?.()}>
-                  {type === 'hashtag' ? `#${id}` : id.length > 20 ? id.slice(0, 20) + '...' : id}
+                  {displayLabel}
                   <span className="filter-chip-x">✕</span>
                 </span>
               );

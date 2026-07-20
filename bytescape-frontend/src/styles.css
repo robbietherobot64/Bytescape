@@ -1182,6 +1182,19 @@ body {
     display: block;
   }
 }
+
+@media (max-width: 768px) {
+  .inline-interest-picker {
+    width: 100% !important;
+    max-width: 100% !important;
+    padding: 0 8px;
+    box-sizing: border-box;
+  }
+  .feed-column-scroll {
+    width: 100%;
+    overflow-x: hidden;
+  }
+}
 /* ═══ Post Cards ═══ */
 .post-list {
   display: flex;
@@ -1521,6 +1534,12 @@ body {
   color: var(--accent);
 }
 /* ═══ Onboarding Interest Picker ═══ */
+.inline-interest-picker {
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  overflow-x: hidden;
+}
 .onboarding-container {
   flex: 1;
   overflow-y: auto;

@@ -161,6 +161,7 @@ pub struct CombinedQuery {
     pub phase: Option<String>,
     pub since: Option<String>,
     pub sort: Option<String>,
+    pub author: Option<String>,
 }
 
 // ---------------------------------------------------------------------------
@@ -537,6 +538,19 @@ async fn combined_feed(
         // Sort
         sort.sort_posts(&mut posts);
 
+        // Filter by author if specified
+        if let Some(ref author_filter) = query.author {
+            let author_lower = author_filter.trim_start_matches('@').to_lowercase();
+            posts.retain(|p| {
+                let handle = p.author.handle.trim_start_matches('@').to_lowercase();
+                let did = p.author_external_id.as_deref().unwrap_or("").to_lowercase();
+                handle == author_lower
+                    || did == author_lower
+                    || handle.contains(&author_lower)
+                    || did.contains(&author_lower)
+            });
+        }
+
         // Truncate to 30
         posts.truncate(30);
 
@@ -835,6 +849,19 @@ async fn combined_feed(
 
     // Sort
     sort.sort_posts(&mut posts);
+
+    // Filter by author if specified
+    if let Some(ref author_filter) = query.author {
+        let author_lower = author_filter.trim_start_matches('@').to_lowercase();
+        posts.retain(|p| {
+            let handle = p.author.handle.trim_start_matches('@').to_lowercase();
+            let did = p.author_external_id.as_deref().unwrap_or("").to_lowercase();
+            handle == author_lower
+                || did == author_lower
+                || handle.contains(&author_lower)
+                || did.contains(&author_lower)
+        });
+    }
 
     // Truncate
     posts.truncate(200);

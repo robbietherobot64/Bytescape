@@ -30,7 +30,13 @@ export default function FeedLayout({ onExpandChat }: Props) {
   const [hasLinkedAccounts, setHasLinkedAccounts] = useState(false);
   const [activeFilters, setActiveFilters] = useState<Set<string>>(new Set());
   const [sortMode, setSortMode] = useState<string>(() => {
-    return localStorage.getItem('bytescape_feed_sort') || 'popular';
+    const stored = localStorage.getItem('bytescape_feed_sort') || 'popular';
+    // "chronological" was removed — fall back to "popular"
+    if (stored === 'chronological') {
+      localStorage.setItem('bytescape_feed_sort', 'popular');
+      return 'popular';
+    }
+    return stored;
   });
 
   // Pagination state
@@ -85,13 +91,36 @@ export default function FeedLayout({ onExpandChat }: Props) {
           console.warn('[loadMore] pre-fetch failed:', e);
         });
       } else if (activeFilters.size > 0) {
-        console.log('[loadMore] fetching filtered sources with cursor:', cursor);
-        const sourcesStr = Array.from(activeFilters).join(',');
-        const result = await feedApi.sources(sourcesStr, cursor);
-        setPosts(prev => [...prev, ...result.items]);
-        setCursor(result.cursor || undefined);
-        setHasMore(result.has_more);
-        console.log('[loadMore] filtered fetch done —', { newCursor: result.cursor, hasMore: result.has_more, items: result.items.length });
+        // Check for author/follows filters
+        const authorFilter = Array.from(activeFilters).find(f => f.startsWith('author:') || f.startsWith('follows:'));
+        if (authorFilter) {
+          const author = authorFilter.startsWith('author:')
+            ? authorFilter.slice(7)
+            : authorFilter.slice(8);
+          console.log('[loadMore] fetching author-filtered combined with cursor:', cursor);
+          const savedIds = loadSavedInterests();
+          const result = await feedApi.combined(savedIds, cursor, undefined, cursor, sortMode, author);
+          const seen = new Set(posts.map(p => p.id));
+          const newPosts = result.items.filter(p => !seen.has(p.id));
+          if (newPosts.length === 0) {
+            setHasMore(false);
+          } else {
+            setPosts(prev => [...prev, ...newPosts]);
+          }
+          setCursor(result.cursor || undefined);
+          if (newPosts.length > 0) {
+            setHasMore(result.has_more);
+          }
+          console.log('[loadMore] author-filtered fetch done —', { newCursor: result.cursor, hasMore: result.has_more, items: result.items.length });
+        } else {
+          console.log('[loadMore] fetching filtered sources with cursor:', cursor);
+          const sourcesStr = Array.from(activeFilters).join(',');
+          const result = await feedApi.sources(sourcesStr, cursor);
+          setPosts(prev => [...prev, ...result.items]);
+          setCursor(result.cursor || undefined);
+          setHasMore(result.has_more);
+          console.log('[loadMore] filtered fetch done —', { newCursor: result.cursor, hasMore: result.has_more, items: result.items.length });
+        }
       } else {
         console.log('[loadMore] fetching normal combined with cursor:', cursor);
         const savedIds = loadSavedInterests();
@@ -165,8 +194,41 @@ export default function FeedLayout({ onExpandChat }: Props) {
     setCursor(undefined);
     setPosts([]);
 
-    // If we have active filters, use the sources endpoint
+    // If we have active filters, check for author/follows filters first
     if (activeFilters.size > 0) {
+      const authorFilter = Array.from(activeFilters).find(f => f.startsWith('author:') || f.startsWith('follows:'));
+      if (authorFilter) {
+        // Extract author identifier from the filter
+        const author = authorFilter.startsWith('author:')
+          ? authorFilter.slice(7)
+          : authorFilter.slice(8); // Remove 'follows:' prefix
+        try {
+          const savedIds = loadSavedInterests();
+          const seed = await feedApi.combined(savedIds, undefined, 'seed', undefined, sortMode, author);
+          setPosts(seed.items);
+          setFeedMode('combined');
+          setCursor(seed.cursor || undefined);
+          setHasMore(seed.has_more);
+          setLoading(false);
+          // Phase 2 pre-fetch in background
+          try {
+            const full = await feedApi.combined(savedIds, undefined, 'full', seed.cursor || undefined, sortMode, author);
+            setPrefetchedPage(full.items);
+            setCursor(full.cursor || seed.cursor || undefined);
+            setHasMore(full.has_more);
+          } catch (e) {
+            console.warn('Phase 2 pre-fetch failed:', e);
+            setCursor(seed.cursor);
+            setHasMore(true);
+          }
+        } catch (e: any) {
+          setError(e.message || 'Failed to load feed');
+          setPosts([]);
+          setLoading(false);
+        }
+        return;
+      }
+      // Non-author filters — use sources endpoint
       try {
         const sourcesStr = Array.from(activeFilters).join(',');
         const result = await feedApi.sources(sourcesStr);
@@ -329,18 +391,35 @@ export default function FeedLayout({ onExpandChat }: Props) {
   };
 
   const handleToggleItem = (categoryId: string, itemId: string) => {
+    // Check subscriptions first
     const sub = subscriptions.find(s => s.id === itemId);
-    if (!sub) return;
-    const sourceId = buildSourceId(sub);
-    setActiveFilters(prev => {
-      const next = new Set(prev);
-      if (next.has(sourceId)) {
-        next.delete(sourceId);
-      } else {
-        next.add(sourceId);
-      }
-      return next;
-    });
+    if (sub) {
+      const sourceId = buildSourceId(sub);
+      setActiveFilters(prev => {
+        const next = new Set(prev);
+        if (next.has(sourceId)) {
+          next.delete(sourceId);
+        } else {
+          next.add(sourceId);
+        }
+        return next;
+      });
+      return;
+    }
+    // Check native follows
+    const follow = nativeFollows.find((f: any) => f.id === itemId);
+    if (follow) {
+      const sourceId = `follows:${follow.actor}`;
+      setActiveFilters(prev => {
+        const next = new Set(prev);
+        if (next.has(sourceId)) {
+          next.delete(sourceId);
+        } else {
+          next.add(sourceId);
+        }
+        return next;
+      });
+    }
   };
 
   const handleDeleteItem = async (categoryId: string, itemId: string) => {
