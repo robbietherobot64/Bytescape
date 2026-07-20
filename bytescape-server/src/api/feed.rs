@@ -2331,7 +2331,7 @@ async fn combined_feed(
             // Fall back to did_to_handle map if backfill hasn't committed yet.
             let display_handle = author_handle
                 .as_deref().filter(|s| !s.is_empty()).map(|s| s.to_string())
-                .or_else(|| did_to_handle.get(&did).cloned())
+                .or_else(|| did_to_handle.get(did).cloned())
                 .unwrap_or_else(|| "unknown".to_string());
 
             let mut media = vec![];
