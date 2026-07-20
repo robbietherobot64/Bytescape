@@ -158,6 +158,56 @@ pub async fn fetch_appview_recent(
     Ok(posts)
 }
 
+/// Fetch AppView posts matching any of the user's interest hashtags.
+/// Uses ILIKE ANY(array) for a single efficient query.
+pub async fn fetch_appview_hashtags(
+    db: &sqlx::PgPool,
+    interest_tags: &[String],
+    limit: i64,
+) -> Vec<FeedPost> {
+    if interest_tags.is_empty() {
+        return Vec::new();
+    }
+
+    let patterns: Vec<String> = interest_tags.iter().map(|t| format!("%#{}%", t)).collect();
+
+    let rows = sqlx::query_as::<
+        _,
+        (String, String, String, Option<String>, Option<String>, Option<chrono::DateTime<chrono::Utc>>, Option<serde_json::Value>, Option<i32>, Option<i32>, Option<i32>),
+    >(
+        r#"SELECT uri, cid, author_did, author_handle, text, created_at, embeds, like_count, repost_count, reply_count
+           FROM appview_posts
+           WHERE text ILIKE ANY($1::text[])
+             AND reply_parent IS NULL
+             AND author_handle IS NOT NULL AND author_handle != ''
+             AND created_at <= now()
+             AND (labels IS NULL OR labels::text NOT LIKE '%nsfw%'
+                  AND labels::text NOT LIKE '%porn%'
+                  AND labels::text NOT LIKE '%sexual%'
+                  AND labels::text NOT LIKE '%!warn%')
+           ORDER BY created_at DESC
+           LIMIT $2"#,
+    )
+    .bind(&patterns)
+    .bind(limit)
+    .fetch_all(db)
+    .await
+    .unwrap_or_default();
+
+    let posts: Vec<FeedPost> = rows
+        .into_iter()
+        .filter_map(|(uri, cid, did, handle, text, created, embeds, likes, reposts, replies)| {
+            normalize::normalize_appview_post(
+                uri, cid, did, handle, text, created, embeds,
+                likes.unwrap_or(0), reposts.unwrap_or(0), replies.unwrap_or(0),
+            )
+        })
+        .collect();
+
+    tracing::info!("[FEED] fetch_appview_hashtags: {} posts from {} tags", posts.len(), interest_tags.len());
+    posts
+}
+
 /// Fetch Bluesky hot-classic feed (for sort=popular).
 /// Public API, no auth required.
 pub async fn fetch_bluesky_popular(

@@ -462,7 +462,8 @@ async fn combined_feed(
 
         match sort {
             SortMode::Popular => {
-                // Fetch Bluesky hot-classic + Mastodon trending in parallel
+                // Popular: fetch from Bluesky hot-classic + Mastodon trending,
+                // then filter by following + hashtags (NO unfiltered fallback)
                 let (bluesky_result, mastodon_result) = tokio::join!(
                     sources::fetch_bluesky_popular(&http, 100),
                     async {
@@ -479,53 +480,43 @@ async fn combined_feed(
                 posts.extend(bluesky_result.unwrap_or_default());
                 posts.extend(mastodon_result);
 
-                // Filter by interest hashtags, but fall back to unfiltered if too few
+                // Filter by interest hashtags — NO unfiltered fallback
                 if !interest_tags.is_empty() {
-                    let total = posts.len();
-                    let filtered = filter_by_interests(posts, &interest_tags);
-                    if filtered.len() < 10 && total > 10 {
-                        tracing::info!("[FEED] popular: only {} matched interests, using unfiltered", filtered.len());
-                        // Re-fetch unfiltered — we consumed `posts` in filter_by_interests
-                        // Just use the filtered set + fetch more unfiltered from Bluesky
-                        posts = filtered;
-                        // Add more unfiltered Bluesky posts to fill the feed
-                        let extra = sources::fetch_bluesky_popular(
-                            &http,
-                            30,
-                        ).await.unwrap_or_default();
-                        // Deduplicate against existing posts
-                        let seen: std::collections::HashSet<String> = posts.iter().map(|p| p.id.clone()).collect();
-                        for p in extra {
-                            if !seen.contains(&p.id) {
-                                posts.push(p);
-                            }
-                        }
-                    } else {
-                        posts = filtered;
-                    }
+                    posts = filter_by_interests(posts, &interest_tags);
+                    tracing::info!("[FEED] popular: after interest filter, {} posts", posts.len());
                 }
             }
             _ => {
-                // Chronological/New: fetch from AppView DB (followed accounts)
-                let appview_posts = sources::fetch_appview_follows(
-                    &state.db,
-                    &followed_dids,
-                    sort,
-                    &cursor,
-                    30,
-                )
-                .await
-                .unwrap_or_default();
-                posts.extend(appview_posts);
-
-                // Also fetch Mastodon timeline
-                if let Some(uid) = user_id {
-                    let mastodon_posts = sources::fetch_mastodon_timeline_for_user(
-                        &state.db, &http, uid, 30,
-                    )
-                    .await;
-                    posts.extend(mastodon_posts);
-                }
+                // New: fetch from followed accounts + hashtag-matched posts
+                // Both sources are filtered by the user's interests/follows
+                let (appview_follows, appview_hashtags, mastodon_posts) = tokio::join!(
+                    sources::fetch_appview_follows(
+                        &state.db,
+                        &followed_dids,
+                        sort,
+                        &cursor,
+                        30,
+                    ),
+                    async {
+                        if !interest_tags.is_empty() {
+                            sources::fetch_appview_hashtags(&state.db, &interest_tags, 30).await
+                        } else {
+                            Vec::new()
+                        }
+                    },
+                    async {
+                        if let Some(uid) = user_id {
+                            sources::fetch_mastodon_timeline_for_user(
+                                &state.db, &http, uid, 30,
+                            ).await
+                        } else {
+                            Vec::new()
+                        }
+                    }
+                );
+                posts.extend(appview_follows.unwrap_or_default());
+                posts.extend(appview_hashtags);
+                posts.extend(mastodon_posts);
             }
         }
 
