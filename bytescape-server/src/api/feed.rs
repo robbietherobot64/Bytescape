@@ -1640,7 +1640,7 @@ async fn sources_feed(
                     .unwrap_or_else(|| "unknown".to_string());
                 let mut media = vec![];
                 let mut embed_info = vec![];
-                if let Some(ref emb) = embeds {
+            if let Some(emb) = &embeds {
                     if let Some(arr) = emb.as_array() {
                         for e in arr {
                             let etype = e.get("type").and_then(|v| v.as_str()).unwrap_or("");
@@ -2279,7 +2279,7 @@ async fn combined_feed(
             // and no labels at all, skip it — we can't verify video content.
             // Posts from followed accounts are trusted (user curated them).
             if row.6.is_none() || row.6.as_ref().map(|v| v.is_null()).unwrap_or(true) {
-                if let Some(ref emb) = row.5 {
+                if let Some(emb) = &row.5 {
                     if let Some(arr) = emb.as_array() {
                         let has_video = arr.iter().any(|e| e.get("type").and_then(|v| v.as_str()) == Some("video"));
                         let is_followed = followed_dids.iter().any(|d| row.2 == *d);
@@ -2309,7 +2309,7 @@ async fn combined_feed(
 
             let mut media = vec![];
             let mut embed_info = vec![];
-            if let Some(ref emb) = embeds {
+            if let Some(emb) = &embeds {
                 if let Some(arr) = emb.as_array() {
                     for e in arr {
                         let etype = e.get("type").and_then(|v| v.as_str()).unwrap_or("");
