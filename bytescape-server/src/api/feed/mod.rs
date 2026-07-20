@@ -397,6 +397,7 @@ async fn combined_feed(
     Query(query): Query<CombinedQuery>,
 ) -> Result<impl IntoResponse, AppError> {
     let sort = SortMode::from_query(query.sort.as_deref());
+    tracing::info!("[FEED] combined_feed sort={:?} phase={:?} author={:?}", sort, query.phase, query.author);
     let cursor = Cursor::decode(query.cursor.as_deref())?;
 
     let http = reqwest::Client::builder()
