@@ -2286,13 +2286,32 @@ async fn combined_feed(
 
         // ──────────────────────────────────────────────────────────────────────
         // Real "popular" feed: Bluesky hot-classic + Mastodon trending statuses
+        // Filtered by user's interest hashtags for a tailored discover feed
         // ──────────────────────────────────────────────────────────────────────
         if query.sort.as_deref() == Some("popular") {
             let http = reqwest::Client::new();
             let mut popular_posts: Vec<FeedPost> = Vec::new();
 
+            // Collect user's interest hashtags for filtering
+            let mut interest_tags: Vec<String> = Vec::new();
+            for (_, source) in &sources {
+                for hashtag in &source.mastodon_hashtags {
+                    let tag = hashtag.trim_start_matches('#').to_lowercase();
+                    if !interest_tags.contains(&tag) { interest_tags.push(tag); }
+                }
+                if let Some(ref search_term) = source.bluesky_search {
+                    for word in search_term.split_whitespace() {
+                        let w = word.to_lowercase();
+                        if !interest_tags.contains(&w) { interest_tags.push(w); }
+                    }
+                }
+            }
+
+            tracing::info!("[FEED] popular: filtering by {} interest tags: {:?}", interest_tags.len(), interest_tags.iter().take(10).collect::<Vec<_>>());
+
             // 1. Fetch Bluesky hot-classic feed (public, no auth required)
-            let hot_url = "https://public.api.bsky.app/xrpc/app.bsky.feed.getFeed?feed=at://did:plc:z72i7hdynmk6r22z27h6tvur/app.bsky.feed.generator/hot-classic&limit=30";
+            // Fetch more (100) so we have enough after hashtag filtering
+            let hot_url = "https://public.api.bsky.app/xrpc/app.bsky.feed.getFeed?feed=at://did:plc:z72i7hdynmk6r22z27h6tvur/app.bsky.feed.generator/hot-classic&limit=100";
             match http.get(hot_url).timeout(std::time::Duration::from_secs(5)).send().await {
                 Ok(resp) if resp.status().is_success() => {
                     if let Ok(json) = resp.json::<serde_json::Value>().await {
@@ -2318,7 +2337,7 @@ async fn combined_feed(
                             .unwrap_or_else(|| {
                                 acct.external_username.rsplit('@').next().unwrap_or("mastodon.social")
                             });
-                        let trending_url = format!("https://{}/api/v1/trends/statuses?limit=20", instance);
+                        let trending_url = format!("https://{}/api/v1/trends/statuses?limit=40", instance);
                         match http.get(&trending_url)
                             .timeout(std::time::Duration::from_secs(5))
                             .header("Authorization", format!("Bearer {}", acct.access_token))
@@ -2352,7 +2371,22 @@ async fn combined_feed(
                 !muted_dids.iter().any(|m| m.to_lowercase() == handle_clean)
             });
 
-            // 4. Sort by engagement score (likes×3 + reposts×2 + replies×1)
+            // 4. Filter by interest hashtags (if user has interests)
+            if !interest_tags.is_empty() {
+                let before = popular_posts.len();
+                popular_posts.retain(|p| {
+                    let content_lower = p.content.to_lowercase();
+                    // Check if post contains any of the user's interest hashtags
+                    interest_tags.iter().any(|tag| {
+                        content_lower.contains(&format!("#{}", tag)) ||
+                        content_lower.contains(&format!(" {}", tag)) ||
+                        content_lower.starts_with(tag)
+                    })
+                });
+                tracing::info!("[FEED] popular: hashtag filter {} → {} posts", before, popular_posts.len());
+            }
+
+            // 5. Sort by engagement score (likes×3 + reposts×2 + replies×1)
             popular_posts.sort_by(|a, b| {
                 let score_a = a.likes_count as i64 * 3 + a.shares_count as i64 * 2 + a.replies_count as i64;
                 let score_b = b.likes_count as i64 * 3 + b.shares_count as i64 * 2 + b.replies_count as i64;
@@ -2360,7 +2394,7 @@ async fn combined_feed(
             });
             popular_posts.truncate(30);
 
-            tracing::info!("[FEED] popular: returning {} posts (Bluesky hot-classic + Mastodon trending)", popular_posts.len());
+            tracing::info!("[FEED] popular: returning {} posts (filtered by interests)", popular_posts.len());
             let mut resp_headers = HeaderMap::new();
             resp_headers.insert("Cache-Control", "no-store".parse().unwrap());
             return Ok((resp_headers, Json(FeedResponse {
