@@ -2267,7 +2267,7 @@ async fn combined_feed(
         // Step 2b: Fetch Mastodon timeline (if linked) in parallel with the DB query.
         // This adds Mastodon content to the seed without blocking on it.
         let mastodon_posts: Vec<FeedPost> = if let Ok(user_id) = extract_user_id(&headers, &state.config.jwt_secret) {
-            if let Ok(accounts) = crate::db::linked_accounts::LinkedAccountRow::find_by_user(&state.db, user_id).await {
+            if let Ok(accounts) = crate::db::accounts::LinkedAccountRow::find_by_user(&state.db, user_id).await {
                 let mastodon_accts: Vec<_> = accounts.iter().filter(|a| a.provider == "mastodon").collect();
                 if !mastodon_accts.is_empty() {
                     let http = reqwest::Client::new();
