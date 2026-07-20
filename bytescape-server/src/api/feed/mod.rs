@@ -477,9 +477,30 @@ async fn combined_feed(
                 posts.extend(bluesky_result.unwrap_or_default());
                 posts.extend(mastodon_result);
 
-                // Filter by interest hashtags
+                // Filter by interest hashtags, but fall back to unfiltered if too few
                 if !interest_tags.is_empty() {
-                    posts = filter_by_interests(posts, &interest_tags);
+                    let total = posts.len();
+                    let filtered = filter_by_interests(posts, &interest_tags);
+                    if filtered.len() < 10 && total > 10 {
+                        tracing::info!("[FEED] popular: only {} matched interests, using unfiltered", filtered.len());
+                        // Re-fetch unfiltered — we consumed `posts` in filter_by_interests
+                        // Just use the filtered set + fetch more unfiltered from Bluesky
+                        posts = filtered;
+                        // Add more unfiltered Bluesky posts to fill the feed
+                        let extra = sources::fetch_bluesky_popular(
+                            &http,
+                            30,
+                        ).await.unwrap_or_default();
+                        // Deduplicate against existing posts
+                        let seen: std::collections::HashSet<String> = posts.iter().map(|p| p.id.clone()).collect();
+                        for p in extra {
+                            if !seen.contains(&p.id) {
+                                posts.push(p);
+                            }
+                        }
+                    } else {
+                        posts = filtered;
+                    }
                 }
             }
             _ => {

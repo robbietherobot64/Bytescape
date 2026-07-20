@@ -240,7 +240,7 @@ pub async fn fetch_mastodon_trending(
     limit: i64,
 ) -> Result<Vec<FeedPost>, crate::error::AppError> {
     // Extract instance from metadata first, then fall back to external_username
-    let instance = acct
+    let raw_instance = acct
         .metadata
         .get("instance")
         .and_then(|v| v.as_str())
@@ -250,6 +250,12 @@ pub async fn fetch_mastodon_trending(
                 .next()
                 .unwrap_or("mastodon.social")
         });
+
+    // Strip any protocol prefix — we add it ourselves
+    let instance = raw_instance
+        .trim_start_matches("https://")
+        .trim_start_matches("http://")
+        .trim_end_matches('/');
 
     let trending_url = format!(
         "https://{}/api/v1/trends/statuses?limit={}",

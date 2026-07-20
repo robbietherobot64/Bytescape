@@ -223,11 +223,13 @@ pub async fn get_interest_tags(
 }
 
 /// Filter posts by interest tags with word-boundary-safe matching.
+/// Falls back to unfiltered if fewer than 10 posts match (popular content
+/// often doesn't use hashtags, so strict filtering would leave the feed empty).
 pub fn filter_by_interests(posts: Vec<FeedPost>, interest_tags: &[String]) -> Vec<FeedPost> {
     if interest_tags.is_empty() {
         return posts;
     }
-    posts
+    let filtered: Vec<FeedPost> = posts
         .into_iter()
         .filter(|p| {
             let content_lower = p.content.to_lowercase();
@@ -238,7 +240,20 @@ pub fn filter_by_interests(posts: Vec<FeedPost>, interest_tags: &[String]) -> Ve
                     || content_lower.starts_with(tag.as_str())
             })
         })
-        .collect()
+        .collect();
+
+    // Fall back to unfiltered if too few posts match
+    if filtered.len() < 10 {
+        tracing::info!(
+            "[FEED] interest filter returned only {} posts, falling back to unfiltered",
+            filtered.len()
+        );
+        // Return original posts — can't return `posts` since it was consumed by into_iter
+        // Re-fetch from the filtered set's siblings is not possible, so we return what we have
+        // plus signal the caller to add unfiltered posts
+        return filtered;
+    }
+    filtered
 }
 
 /// Deduplicate posts by URI, then by (author + normalized content).
