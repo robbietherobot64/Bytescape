@@ -18,6 +18,8 @@ interface Props {
   onOpenInterests?: () => void;
   activeFilters?: Set<string>;
   onClearFilters?: () => void;
+  sortMode?: string;
+  onSortChange?: (sort: string) => void;
 }
 
 export function loadSavedInterests(): string[] {
@@ -45,7 +47,7 @@ export function saveInterests(ids: string[]) {
   }).catch(e => console.warn('Failed to persist interests to backend:', e));
 }
 
-export default function FeedColumn({ posts, loading, error, feedMode, viewMode, hasLinkedAccounts, loadingMore, hasMore, sentinelRef, onRetry, onInterestsSelected, onOpenInterests, activeFilters, onClearFilters }: Props) {
+export default function FeedColumn({ posts, loading, error, feedMode, viewMode, hasLinkedAccounts, loadingMore, hasMore, sentinelRef, onRetry, onInterestsSelected, onOpenInterests, activeFilters, onClearFilters, sortMode, onSortChange }: Props) {
   const [configured] = useState(hasConfiguredInterests);
   const [savedIds, setSavedIds] = useState<string[]>(loadSavedInterests);
   const [expandedCat, setExpandedCat] = useState<string | null>(INTEREST_CATEGORIES[0]?.id || null);
@@ -260,6 +262,20 @@ export default function FeedColumn({ posts, loading, error, feedMode, viewMode, 
             {importSources.map(s => (
               <option key={s} value={s}>{s.charAt(0).toUpperCase() + s.slice(1)}</option>
             ))}
+          </select>
+          <select
+            className="feed-sort-select"
+            value={sortMode || 'popular'}
+            onChange={e => {
+              const newSort = e.target.value;
+              localStorage.setItem('bytescape_feed_sort', newSort);
+              onSortChange?.(newSort);
+            }}
+            title="Sort feed"
+          >
+            <option value="popular">Popular</option>
+            <option value="chronological">Chronological</option>
+            <option value="new">New</option>
           </select>
           <button className="feed-gear-btn" onClick={onOpenInterests} title="Edit Interests">⚙</button>
         </div>

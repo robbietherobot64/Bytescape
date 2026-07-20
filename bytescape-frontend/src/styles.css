@@ -5540,6 +5540,21 @@ button.action-btn {
 .feed-source-select:hover {
   border-color: var(--accent);
 }
+.feed-sort-select {
+  padding: 6px 10px;
+  background: var(--bg-tertiary);
+  border: 1px solid var(--border-dim);
+  border-radius: 4px;
+  color: var(--text-primary);
+  font-size: 12px;
+  font-family: var(--font-retro);
+  cursor: pointer;
+  outline: none;
+  min-width: 90px;
+}
+.feed-sort-select:hover {
+  border-color: var(--accent);
+}
 
 /* ═══ Tab Bar Right (bell + hamburger) ═══ */
 .tab-bar-right {

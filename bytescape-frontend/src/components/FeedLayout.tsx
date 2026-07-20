@@ -100,7 +100,7 @@ export default function FeedLayout({ onExpandChat }: Props) {
     } finally {
       setLoadingMore(false);
     }
-  }, [loadingMore, hasMore, cursor, activeFilters, prefetchedPage, posts]);
+  }, [loadingMore, hasMore, cursor, activeFilters, prefetchedPage, posts, sortMode]);
 
   // Keep the ref pointing at the latest loadMore on every render
   loadMoreRef.current = loadMore;
@@ -220,7 +220,7 @@ export default function FeedLayout({ onExpandChat }: Props) {
     // The full results are stored as a pre-fetched "next page" that loads seamlessly
     // when the user scrolls to the bottom, instead of jarringly replacing the feed.
     try {
-      const full = await feedApi.combined(savedIds, undefined, 'full', seedCursor);
+      const full = await feedApi.combined(savedIds, undefined, 'full', seedCursor, sortMode);
       // Store as pre-fetched next page — don't merge into visible posts
       setPrefetchedPage(full.items);
       setCursor(full.cursor || seedCursor);
@@ -231,7 +231,7 @@ export default function FeedLayout({ onExpandChat }: Props) {
       setCursor(seedCursor);
       setHasMore(true);
     }
-  }, [activeFilters]);
+  }, [activeFilters, sortMode]);
 
   useEffect(() => {
     const handler = () => {
@@ -547,6 +547,8 @@ export default function FeedLayout({ onExpandChat }: Props) {
         onOpenInterests={() => setViewMode('interests')}
         activeFilters={activeFilters}
         onClearFilters={() => setActiveFilters(new Set())}
+        sortMode={sortMode}
+        onSortChange={setSortMode}
       />
       <SocialPanel onExpandChat={onExpandChat} />
     </div>
