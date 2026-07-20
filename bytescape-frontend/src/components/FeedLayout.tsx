@@ -643,7 +643,13 @@ export default function FeedLayout({ onExpandChat }: Props) {
         activeFilters={activeFilters}
         onClearFilters={() => setActiveFilters(new Set())}
         sortMode={sortMode}
-        onSortChange={setSortMode}
+        onSortChange={(newSort) => {
+          setPosts([]);
+          setHasMore(false);
+          setPrefetchedPage(null);
+          setCursor(undefined);
+          setSortMode(newSort);
+        }}
       />
       <SocialPanel onExpandChat={onExpandChat} />
     </div>

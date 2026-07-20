@@ -270,8 +270,7 @@ export default function FeedColumn({ posts, loading, error, feedMode, viewMode, 
               const newSort = e.target.value;
               localStorage.setItem('bytescape_feed_sort', newSort);
               onSortChange?.(newSort);
-            }}
-            title="Sort feed"
+            }}            title="Sort feed"
           >
             <option value="popular">Popular</option>
             <option value="new">New</option>
