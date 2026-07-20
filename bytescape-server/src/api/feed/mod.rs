@@ -539,17 +539,39 @@ async fn combined_feed(
         // Sort
         sort.sort_posts(&mut posts);
 
-        // Filter by author if specified
+        // Filter by author if specified — query appview_posts directly by handle
         if let Some(ref author_filter) = query.author {
             let author_lower = author_filter.trim_start_matches('@').to_lowercase();
-            posts.retain(|p| {
-                let handle = p.author.handle.trim_start_matches('@').to_lowercase();
-                let did = p.author_external_id.as_deref().unwrap_or("").to_lowercase();
-                handle == author_lower
-                    || did == author_lower
-                    || handle.contains(&author_lower)
-                    || did.contains(&author_lower)
-            });
+            tracing::info!("[FEED] author filter: {}", author_lower);
+            
+            // Query appview_posts directly by author_handle or author_did
+            let author_posts: Vec<FeedPost> = sqlx::query_as::<
+                _,
+                (String, String, String, Option<String>, Option<chrono::DateTime<chrono::Utc>>, Option<serde_json::Value>, Option<String>),
+            >(
+                r#"SELECT uri, cid, author_did, text, created_at, embeds, author_handle
+                   FROM appview_posts
+                   WHERE (lower(author_handle) = $1 OR lower(author_did) = $1)
+                     AND author_handle IS NOT NULL AND author_handle != ''
+                     AND reply_parent IS NULL
+                     AND created_at <= now()
+                   ORDER BY created_at DESC
+                   LIMIT 30"#,
+            )
+            .bind(&author_lower)
+            .fetch_all(&state.db)
+            .await
+            .unwrap_or_default()
+            .into_iter()
+            .filter_map(|(uri, cid, did, text, created, embeds, author_handle)| {
+                normalize::normalize_appview_post(
+                    uri, cid, did, text, created, embeds, author_handle,
+                )
+            })
+            .collect();
+            
+            tracing::info!("[FEED] author filter returned {} posts", author_posts.len());
+            posts = author_posts;
         }
 
         // Truncate to 30
