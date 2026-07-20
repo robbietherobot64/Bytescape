@@ -2752,7 +2752,7 @@ async fn combined_feed(
         
         let results = futures::future::join_all(search_futs).await;
         for (tag, posts) in results {
-            tracing::info!("[FEED] appview_search('{}') returned {} posts", tag, posts.len());
+            tracing::debug!("[FEED] appview_search('{}') returned {} posts", tag, posts.len());
             for post in posts {
                 // Skip posts already returned in seed phase
                 if let Some(ref since) = since_ca {
@@ -2778,9 +2778,9 @@ async fn combined_feed(
     for p in &all_posts {
         *source_counts.entry(p.source.clone()).or_default() += 1;
     }
-    tracing::info!("[FEED] combined_feed returning {} posts: {:?}", all_posts.len(), source_counts);
+    tracing::debug!("[FEED] combined_feed returning {} posts: {:?}", all_posts.len(), source_counts);
     for p in all_posts.iter().take(10) {
-        tracing::info!("[FEED] sample: source={} author={} content={}", p.source, p.author.handle, p.content.chars().take(60).collect::<String>());
+        tracing::debug!("[FEED] sample: source={} author={} content={}", p.source, p.author.handle, p.content.chars().take(60).collect::<String>());
     }
 
     // Filter out muted accounts from full phase results
