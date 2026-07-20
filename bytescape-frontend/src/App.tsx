@@ -4,6 +4,7 @@ import FeedScreen from './screens/FeedScreen';
 import { refreshAccessToken } from './utils/api';
 import TabBar, { TabName } from './components/TabBar';
 import MobileNav from './components/MobileNav';
+import MobileContextPanel from './components/MobileContextPanel';
 
 const EventsLayout = React.lazy(() => import('./components/EventsLayout'));
 const AccountsScreen = React.lazy(() => import('./screens/AccountsScreen'));
@@ -245,15 +246,17 @@ export default function App() {
         onSelectTab={(t) => { if (!openTabs.includes(t)) openTab(t); selectTab(t); }}
         onOpenMore={() => setMobileMoreOpen(true)}
       />
-      {/* Mobile "More" sheet */}
+      {/* Mobile context dropdown — slides in from right, content varies by active screen */}
       {mobileMoreOpen && (
         <>
           <div className="mobile-more-overlay" onClick={() => setMobileMoreOpen(false)} />
-          <div className="mobile-more-sheet">
+          <div className="mobile-context-sheet">
             <div className="mobile-more-header">
-              <span>More</span>
+              <span>{activeTab}</span>
               <button onClick={() => setMobileMoreOpen(false)}>✕</button>
             </div>
+            <MobileContextPanel screen={activeTab} onClose={() => setMobileMoreOpen(false)} />
+            <div className="context-panel-divider" />
             <button className="mobile-more-item" onClick={() => { if (!openTabs.includes('Forums')) openTab('Forums'); selectTab('Forums'); setMobileMoreOpen(false); }}>
               💬 Forums
             </button>

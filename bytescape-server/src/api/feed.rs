@@ -629,6 +629,22 @@ fn extract_user_id(headers: &HeaderMap, secret: &str) -> Result<Uuid, AppError> 
     Uuid::parse_str(&claims.sub).map_err(|_| AppError::Auth("Invalid user ID in token".into()))
 }
 
+// ---------------------------------------------------------------------------
+// Muted accounts helper
+// ---------------------------------------------------------------------------
+/// Fetch muted DIDs for the current user. Returns empty vec on any error.
+async fn get_muted_dids(db: &sqlx::PgPool, headers: &HeaderMap, secret: &str) -> Vec<String> {
+    if let Ok(user_id) = extract_user_id(headers, secret) {
+        sqlx::query_scalar("SELECT muted_did FROM muted_accounts WHERE user_id = $1 AND muted_did IS NOT NULL")
+            .bind(user_id)
+            .fetch_all(db)
+            .await
+            .unwrap_or_default()
+    } else {
+        vec![]
+    }
+}
+
 fn format_handle(raw_handle: &str, source: &str) -> String {
     if raw_handle.starts_with('@') {
         raw_handle.to_string()
@@ -1326,6 +1342,21 @@ async fn aggregated_feed(
     // Always include discover content (Bluesky firehose, Mastodon public)
     if let Ok(discover) = discover_feed_inner(&http, &state.db).await {
         all_posts.extend(discover.0.items);
+    }
+
+    // Filter out muted accounts
+    let muted_dids = get_muted_dids(&state.db, &headers, &state.config.jwt_secret).await;
+    if !muted_dids.is_empty() {
+        let muted_set: std::collections::HashSet<String> = muted_dids.iter().cloned().collect();
+        all_posts.retain(|post| {
+            // Filter by author_external_id (DID for Bluesky, numeric ID for Mastodon)
+            if let Some(ref ext_id) = post.author_external_id {
+                if muted_set.contains(ext_id) { return false; }
+            }
+            // Also filter by handle match
+            let handle_clean = post.author.handle.trim_start_matches('@').to_lowercase();
+            !muted_dids.iter().any(|m| m.to_lowercase() == handle_clean)
+        });
     }
 
     // Sort by created_at descending
@@ -2243,6 +2274,16 @@ async fn combined_feed(
 
         tracing::info!("[FEED] seed phase: {} followed DIDs resolved", followed_dids.len());
 
+        // Step 1c: Fetch muted DIDs and filter them from followed list
+        let muted_dids = get_muted_dids(&state.db, &headers, &state.config.jwt_secret).await;
+        let muted_did_set: std::collections::HashSet<String> = muted_dids.iter().cloned().collect();
+        let followed_dids: Vec<String> = followed_dids.into_iter()
+            .filter(|d| !muted_did_set.contains(d))
+            .collect();
+        if !muted_did_set.is_empty() {
+            tracing::info!("[FEED] seed phase: filtered {} muted DIDs from followed list", muted_did_set.len());
+        }
+
         // Step 2: Query recent posts from followed accounts by author_did (fast with index)
         let sort_mode = query.sort.as_deref().unwrap_or("popular");
         let seed_rows: Vec<SeedRow> = if !followed_dids.is_empty() {
@@ -2346,10 +2387,11 @@ async fn combined_feed(
             tracing::info!("[FEED] seed phase: fallback returned {} rows", fallback.len());
 
             // Merge: followed posts first (deduped by URI), then fallback fill
+            // Also filter out muted DIDs from fallback results
             let mut seen: std::collections::HashSet<String> = seed_rows.iter().map(|r| r.0.clone()).collect();
             let mut merged = seed_rows;
             for row in fallback {
-                if seen.insert(row.0.clone()) {
+                if seen.insert(row.0.clone()) && !muted_did_set.contains(&row.2) {
                     merged.push(row);
                 }
             }
@@ -2358,9 +2400,11 @@ async fn combined_feed(
             seed_rows
         };
 
-        // Step 4: NSFW filtering + deduplication in Rust
-        // First pass: filter NSFW and conservative video
+        // Step 4: NSFW filtering, mute filtering, and deduplication in Rust
+        // First pass: filter NSFW, muted accounts, and conservative video
         let filtered: Vec<&SeedRow> = seed_rows.iter().filter(|row| {
+            // Filter muted accounts by DID
+            if !muted_did_set.is_empty() && muted_did_set.contains(&row.2) { return false; }
             if is_nsfw_post(&row.3, &row.6) { return false; }
             // Conservative: if this is a fallback post (not from follows) with a video embed
             // and no labels at all, skip it — we can't verify video content.
@@ -2469,8 +2513,19 @@ async fn combined_feed(
             }
         }).collect();
 
-        // Merge Mastodon posts into the seed
+        // Merge Mastodon posts into the seed, filtering muted accounts
         let mut all_seed_posts = seed_posts;
+        let mastodon_posts: Vec<FeedPost> = mastodon_posts.into_iter()
+            .filter(|p| {
+                // Filter by author_external_id (Mastodon numeric ID) if muted
+                if let Some(ref ext_id) = p.author_external_id {
+                    if muted_did_set.contains(ext_id) { return false; }
+                }
+                // Also filter by handle match against muted handles
+                let handle_clean = p.author.handle.trim_start_matches('@').to_lowercase();
+                !muted_dids.iter().any(|m| m.to_lowercase() == handle_clean)
+            })
+            .collect();
         all_seed_posts.extend(mastodon_posts);
         // Sort by the selected mode
         match sort_mode {
@@ -2725,6 +2780,19 @@ async fn combined_feed(
     tracing::info!("[FEED] combined_feed returning {} posts: {:?}", all_posts.len(), source_counts);
     for p in all_posts.iter().take(10) {
         tracing::info!("[FEED] sample: source={} author={} content={}", p.source, p.author.handle, p.content.chars().take(60).collect::<String>());
+    }
+
+    // Filter out muted accounts from full phase results
+    let muted_dids_full = get_muted_dids(&state.db, &headers, &state.config.jwt_secret).await;
+    if !muted_dids_full.is_empty() {
+        let muted_set: std::collections::HashSet<String> = muted_dids_full.iter().cloned().collect();
+        all_posts.retain(|post| {
+            if let Some(ref ext_id) = post.author_external_id {
+                if muted_set.contains(ext_id) { return false; }
+            }
+            let handle_clean = post.author.handle.trim_start_matches('@').to_lowercase();
+            !muted_dids_full.iter().any(|m| m.to_lowercase() == handle_clean)
+        });
     }
 
     all_posts.sort_by(|a, b| b.created_at.cmp(&a.created_at));

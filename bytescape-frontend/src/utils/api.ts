@@ -790,6 +790,29 @@ export const followApi = {
   },
 };
 
+// ── Mute API ──
+export interface MutedAccount {
+  id: string;
+  muted_did: string | null;
+  muted_handle: string | null;
+  muted_type: string;
+  muted_at: string;
+}
+
+export const muteApi = {
+  mute: (did: string | null, handle: string | null, type: 'mute' | 'block' = 'mute') =>
+    api<{ ok: boolean; muted_did: string | null; muted_handle: string | null; type: string }>('/api/mute', {
+      method: 'POST',
+      body: JSON.stringify({ did, handle, type }),
+    }),
+  unmute: (did: string) =>
+    api<{ ok: boolean; unmuted_did: string }>('/api/unmute', {
+      method: 'POST',
+      body: JSON.stringify({ did }),
+    }),
+  list: () => api<{ accounts: MutedAccount[] }>('/api/muted'),
+};
+
 // ── Events API ──
 export const eventsApi = {
   list: (status: 'upcoming' | 'past' | 'all' = 'all', limit = 20, offset = 0) =>

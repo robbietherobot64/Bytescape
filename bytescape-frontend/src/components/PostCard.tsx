@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import Hls from 'hls.js';
 import type { FeedPost } from '../utils/api';
-import { feedApi } from '../utils/api';
+import { feedApi, muteApi } from '../utils/api';
 
 const API = window.location.hostname === 'localhost' ? 'http://localhost:8080' : '';
 
@@ -178,6 +178,8 @@ export default function PostCard({ post, currentUserHandle }: { post: FeedPost; 
   const [deleting, setDeleting] = useState(false);
   const [replyContent, setReplyContent] = useState('');
   const [replySubmitting, setReplySubmitting] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [muting, setMuting] = useState(false);
   const EMOJIS = ['❤️', '👍', '🔥', '😄', '😂', '😮', '😢', '😡', '👎'];
 
   const isLemmy = post.source.startsWith('lemmy');
@@ -349,6 +351,31 @@ export default function PostCard({ post, currentUserHandle }: { post: FeedPost; 
       await fetchComments();
     } catch { /* silent */ }
     finally { setReplySubmitting(false); }
+  };
+
+  const handleMute = async () => {
+    if (muting) return;
+    setMuting(true);
+    setMenuOpen(false);
+    try {
+      const did = post.author_external_id || null;
+      const handle = post.author.handle?.replace(/^@+/, '') || null;
+      await muteApi.mute(did, handle, 'mute');
+      // Optimistic: remove post from feed
+      window.dispatchEvent(new CustomEvent('bytescape:refreshFeed'));
+      // Show toast
+      const toast = document.createElement('div');
+      toast.textContent = `Muted ${post.author.handle}`;
+      toast.style.cssText = 'position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#333;color:#fff;padding:10px 20px;border-radius:8px;z-index:9999;font-size:14px;';
+      document.body.appendChild(toast);
+      setTimeout(() => toast.remove(), 2500);
+    } catch (e: any) {
+      const toast = document.createElement('div');
+      toast.textContent = `Failed to mute: ${e.message || 'unknown error'}`;
+      toast.style.cssText = 'position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#c0392b;color:#fff;padding:10px 20px;border-radius:8px;z-index:9999;font-size:14px;';
+      document.body.appendChild(toast);
+      setTimeout(() => toast.remove(), 3000);
+    } finally { setMuting(false); }
   };
 
   return (
