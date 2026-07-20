@@ -2284,6 +2284,93 @@ async fn combined_feed(
             tracing::info!("[FEED] seed phase: filtered {} muted DIDs from followed list", muted_did_set.len());
         }
 
+        // ──────────────────────────────────────────────────────────────────────
+        // Real "popular" feed: Bluesky hot-classic + Mastodon trending statuses
+        // ──────────────────────────────────────────────────────────────────────
+        if query.sort.as_deref() == Some("popular") {
+            let http = reqwest::Client::new();
+            let mut popular_posts: Vec<FeedPost> = Vec::new();
+
+            // 1. Fetch Bluesky hot-classic feed (public, no auth required)
+            let hot_url = "https://public.api.bsky.app/xrpc/app.bsky.feed.getFeed?feed=at://did:plc:z72i7hdynmk6r22z27h6tvur/app.bsky.feed.generator/hot-classic&limit=30";
+            match http.get(hot_url).timeout(std::time::Duration::from_secs(5)).send().await {
+                Ok(resp) if resp.status().is_success() => {
+                    if let Ok(json) = resp.json::<serde_json::Value>().await {
+                        if let Some(feed) = json.get("feed").and_then(|f| f.as_array()) {
+                            tracing::info!("[FEED] popular: Bluesky hot-classic returned {} items", feed.len());
+                            for item in feed {
+                                if let Some(post) = normalize_bluesky_post(item) {
+                                    popular_posts.push(post);
+                                }
+                            }
+                        }
+                    }
+                }
+                Ok(resp) => tracing::warn!("[FEED] popular: Bluesky hot-classic status {}", resp.status()),
+                Err(e) => tracing::warn!("[FEED] popular: Bluesky hot-classic error: {}", e),
+            }
+
+            // 2. Fetch Mastodon trending statuses from linked instance
+            if let Ok(user_id) = extract_user_id(&headers, &state.config.jwt_secret) {
+                if let Ok(accounts) = crate::db::accounts::LinkedAccountRow::find_by_user(&state.db, user_id).await {
+                    for acct in accounts.iter().filter(|a| a.provider == "mastodon") {
+                        let instance = acct.metadata.get("instance").and_then(|v| v.as_str())
+                            .unwrap_or_else(|| {
+                                acct.external_username.rsplit('@').next().unwrap_or("mastodon.social")
+                            });
+                        let trending_url = format!("https://{}/api/v1/trends/statuses?limit=20", instance);
+                        match http.get(&trending_url)
+                            .timeout(std::time::Duration::from_secs(5))
+                            .header("Authorization", format!("Bearer {}", acct.access_token))
+                            .send().await
+                        {
+                            Ok(resp) if resp.status().is_success() => {
+                                if let Ok(statuses) = resp.json::<serde_json::Value>().await {
+                                    if let Some(arr) = statuses.as_array() {
+                                        tracing::info!("[FEED] popular: Mastodon trending from {} returned {} items", instance, arr.len());
+                                        for status in arr {
+                                            if let Some(post) = normalize_mastodon_post(status) {
+                                                popular_posts.push(post);
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                            Ok(resp) => tracing::warn!("[FEED] popular: Mastodon trending from {} status {}", instance, resp.status()),
+                            Err(e) => tracing::warn!("[FEED] popular: Mastodon trending from {} error: {}", instance, e),
+                        }
+                    }
+                }
+            }
+
+            // 3. Filter muted accounts
+            popular_posts.retain(|p| {
+                if let Some(ref ext_id) = p.author_external_id {
+                    if muted_did_set.contains(ext_id) { return false; }
+                }
+                let handle_clean = p.author.handle.trim_start_matches('@').to_lowercase();
+                !muted_dids.iter().any(|m| m.to_lowercase() == handle_clean)
+            });
+
+            // 4. Sort by engagement score (likes×3 + reposts×2 + replies×1)
+            popular_posts.sort_by(|a, b| {
+                let score_a = a.likes_count as i64 * 3 + a.shares_count as i64 * 2 + a.replies_count as i64;
+                let score_b = b.likes_count as i64 * 3 + b.shares_count as i64 * 2 + b.replies_count as i64;
+                score_b.cmp(&score_a).then_with(|| b.created_at.cmp(&a.created_at))
+            });
+            popular_posts.truncate(30);
+
+            tracing::info!("[FEED] popular: returning {} posts (Bluesky hot-classic + Mastodon trending)", popular_posts.len());
+            let mut resp_headers = HeaderMap::new();
+            resp_headers.insert("Cache-Control", "no-store".parse().unwrap());
+            return Ok((resp_headers, Json(FeedResponse {
+                items: popular_posts,
+                cursor: None,
+                has_more: true,
+                phase: Some("seed".to_string()),
+            })));
+        }
+
         // Step 2: Query recent posts from followed accounts by author_did (fast with index)
         let sort_mode = query.sort.as_deref().unwrap_or("popular");
         let seed_rows: Vec<SeedRow> = if !followed_dids.is_empty() {
