@@ -2170,10 +2170,10 @@ async fn combined_feed(
 
             let mut all_dids = local_dids;
             if !unresolved.is_empty() {
-                // Batch resolve via Bluesky API (up to 50 at a time)
-                for chunk in unresolved.chunks(50) {
-                    let actors = chunk.join(",");
-                    let url = format!("https://public.api.bsky.app/xrpc/app.bsky.actor.getProfiles?actors={}", actors);
+                // Batch resolve via Bluesky API (up to 25 at a time, repeated actors= params)
+                for chunk in unresolved.chunks(25) {
+                    let actors_query = chunk.iter().map(|h| format!("actors={}", h)).collect::<Vec<_>>().join("&");
+                    let url = format!("https://public.api.bsky.app/xrpc/app.bsky.actor.getProfiles?{}", actors_query);
                     match reqwest::Client::new()
                         .get(&url)
                         .timeout(std::time::Duration::from_secs(3))
