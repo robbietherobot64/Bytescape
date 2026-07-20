@@ -2374,6 +2374,7 @@ async fn combined_feed(
                    WHERE reply_parent IS NULL
                      AND text IS NOT NULL AND text != ''
                      AND created_at <= now()
+                     AND author_handle IS NOT NULL AND author_handle != ''
                      {}
                    ORDER BY {}
                    LIMIT 100"#,
@@ -2812,11 +2813,14 @@ async fn combined_feed(
         None
     };
 
-    let has_more = all_posts.len() >= 100;
+    // Use a lower threshold so the "load more" button appears even when Phase 2
+    // returns fewer than 100 posts. The frontend will set has_more=false if a
+    // subsequent loadMore returns no new posts.
+    let has_more = response_cursor.is_some() && all_posts.len() >= 20;
     let mut resp_headers = HeaderMap::new();
     resp_headers.insert("Cache-Control", "no-store".parse().unwrap());
     Ok((resp_headers, Json(FeedResponse {
-        cursor: if has_more { response_cursor } else { None },
+        cursor: response_cursor,
         has_more,
         items: all_posts,
         phase: Some("full".to_string()),

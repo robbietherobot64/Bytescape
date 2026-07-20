@@ -401,7 +401,7 @@ export const feedApi = {
     if (phase) params.set('phase', phase);
     if (since) params.set('since', since);
     if (sort) params.set('sort', sort);
-    return api<FeedResponse>(`/api/feed/combined?${params.toString()}`);
+    return api<FeedResponse>(`/api/feed/combined?${params.toString()}`, { cache: 'no-store' });
   },
   sources: (sources: string, cursor?: string) =>
     api<FeedResponse>(

@@ -61,16 +61,22 @@ export default function FeedLayout({ onExpandChat }: Props) {
         console.log('[loadMore] using pre-fetched page (' + prefetchedPage.length + ' items)');
         const seen = new Set(posts.map(p => p.id));
         const newPosts = prefetchedPage.filter(p => !seen.has(p.id));
-        setPosts(prev => [...prev, ...newPosts]);
+        console.log('[loadMore] after dedup:', newPosts.length, 'new posts out of', prefetchedPage.length);
+        if (newPosts.length === 0) {
+          // All pre-fetched posts are duplicates — stop pagination
+          console.log('[loadMore] no new posts in pre-fetched page, setting hasMore=false');
+          setHasMore(false);
+        } else {
+          setPosts(prev => [...prev, ...newPosts]);
+        }
         setPrefetchedPage(null);  // consumed
-        // Pre-fetch the next page in the background using the latest cursor
-        // We need to read the latest cursor from state since the closure may be stale.
-        // Use a functional update pattern: we'll fetch after setting state.
+        // Pre-fetch the next page in the background using the latest cursor.
+        // Pass the cursor as both cursor and since — the backend uses `since` to
+        // skip AppView posts already shown, and `cursor` for row-level pagination.
         const savedIds = loadSavedInterests();
-        // Get the latest cursor by reading from a ref that we keep in sync
         const latestCursor = cursorRef.current;
         console.log('[loadMore] pre-fetching next page with cursor:', latestCursor);
-        feedApi.combined(savedIds, latestCursor, undefined, undefined, sortMode).then(result => {
+        feedApi.combined(savedIds, latestCursor, undefined, latestCursor, sortMode).then(result => {
           setPrefetchedPage(result.items);
           setCursor(result.cursor || undefined);
           setHasMore(result.has_more);
@@ -89,11 +95,21 @@ export default function FeedLayout({ onExpandChat }: Props) {
       } else {
         console.log('[loadMore] fetching normal combined with cursor:', cursor);
         const savedIds = loadSavedInterests();
-        const result = await feedApi.combined(savedIds, cursor, undefined, undefined, sortMode);
-        setPosts(prev => [...prev, ...result.items]);
+        // Pass cursor as both cursor and since to paginate past already-shown posts
+        const result = await feedApi.combined(savedIds, cursor, undefined, cursor, sortMode);
+        // Deduplicate against existing posts to avoid showing duplicates
+        const seen = new Set(posts.map(p => p.id));
+        const newPosts = result.items.filter(p => !seen.has(p.id));
+        console.log('[loadMore] combined fetch done —', { newCursor: result.cursor, hasMore: result.has_more, items: result.items.length, newAfterDedup: newPosts.length });
+        if (newPosts.length === 0) {
+          setHasMore(false);
+        } else {
+          setPosts(prev => [...prev, ...newPosts]);
+        }
         setCursor(result.cursor || undefined);
-        setHasMore(result.has_more);
-        console.log('[loadMore] combined fetch done —', { newCursor: result.cursor, hasMore: result.has_more, items: result.items.length });
+        if (newPosts.length > 0) {
+          setHasMore(result.has_more);
+        }
       }
     } catch (e) {
       console.warn('[loadMore] Failed to load more:', e);
