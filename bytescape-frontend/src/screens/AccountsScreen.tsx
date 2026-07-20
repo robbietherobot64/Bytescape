@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import { accountApi, apiRaw, rssApi, importApi, userFromToken, oauthApi, type LinkedAccount } from '../utils/api';
+import { accountApi, apiRaw, rssApi, importApi, userFromToken, oauthApi, muteApi, type LinkedAccount, type MutedAccount } from '../utils/api';
 
 function displayExternalName(username: string): string {
   return username.replace(/@https?:\/\//g, '@').replace(/https?:\/\//g, '');
@@ -46,6 +46,10 @@ export default function AccountsScreen() {
   const [rssUrl, setRssUrl] = useState('');
   const [rssSubscriptions, setRssSubscriptions] = useState<any[]>([]);
 
+  // Muted accounts
+  const [mutedAccounts, setMutedAccounts] = useState<MutedAccount[]>([]);
+  const [loadingMuted, setLoadingMuted] = useState(false);
+
   const loadAccounts = useCallback(async () => {
     setLoading(true);
     setError('');
@@ -64,6 +68,15 @@ export default function AccountsScreen() {
   // Load RSS subscriptions
   useEffect(() => {
     rssApi.list().then(setRssSubscriptions).catch(() => {});
+  }, []);
+
+  // Load muted accounts
+  useEffect(() => {
+    setLoadingMuted(true);
+    muteApi.list()
+      .then(res => setMutedAccounts(res.accounts || []))
+      .catch(() => {})
+      .finally(() => setLoadingMuted(false));
   }, []);
 
   useEffect(() => {
@@ -565,6 +578,60 @@ export default function AccountsScreen() {
             <p style={{ color: 'var(--text-muted)', fontSize: 12, textAlign: 'center', padding: '8px 0' }}>
               No RSS feeds yet. Add one above.
             </p>
+          )}
+        </div>
+
+        <div className="accounts-import-section">
+          <h2 className="section-title">🔇 Muted Accounts</h2>
+          <p style={{ color: 'var(--text-muted)', fontSize: 12, marginBottom: 12 }}>
+            Posts from muted accounts are hidden from your feed. You can mute accounts from the ⋯ menu on any post.
+          </p>
+          {loadingMuted && (
+            <p style={{ color: 'var(--text-muted)', fontSize: 12 }}>Loading...</p>
+          )}
+          {!loadingMuted && mutedAccounts.length === 0 && (
+            <p style={{ color: 'var(--text-muted)', fontSize: 12, textAlign: 'center', padding: '8px 0' }}>
+              No muted accounts.
+            </p>
+          )}
+          {mutedAccounts.length > 0 && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 6, maxHeight: 200, overflowY: 'auto' }}>
+              {mutedAccounts.map(ma => (
+                <div key={ma.id} style={{
+                  display: 'flex', alignItems: 'center', gap: 8,
+                  padding: '8px 10px', border: '1px solid var(--border-color)',
+                  borderRadius: 6, background: 'rgba(0,0,0,0.15)',
+                }}>
+                  <span style={{ fontSize: 12 }}>🔇</span>
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <div style={{ fontSize: 13, color: 'var(--text-primary)', fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                      {ma.muted_handle || ma.muted_did || 'Unknown'}
+                    </div>
+                    <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>
+                      {ma.muted_type === 'block' ? 'Blocked' : 'Muted'} · {new Date(ma.muted_at).toLocaleDateString()}
+                    </div>
+                  </div>
+                  <button
+                    onClick={async () => {
+                      if (!ma.muted_did) return;
+                      try {
+                        await muteApi.unmute(ma.muted_did);
+                        setMutedAccounts(prev => prev.filter(a => a.id !== ma.id));
+                        window.dispatchEvent(new CustomEvent('bytescape:refreshFeed'));
+                      } catch {}
+                    }}
+                    style={{
+                      background: 'none', border: '1px solid var(--border-color)',
+                      color: 'var(--text-secondary)', cursor: 'pointer', fontSize: 11,
+                      padding: '4px 10px', borderRadius: 4,
+                    }}
+                    title="Unmute"
+                  >
+                    Unmute
+                  </button>
+                </div>
+              ))}
+            </div>
           )}
         </div>
 

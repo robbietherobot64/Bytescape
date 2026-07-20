@@ -180,9 +180,23 @@ export default function PostCard({ post, currentUserHandle }: { post: FeedPost; 
   const [replySubmitting, setReplySubmitting] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [muting, setMuting] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
   const EMOJIS = ['❤️', '👍', '🔥', '😄', '😂', '😮', '😢', '😡', '👎'];
 
   const isLemmy = post.source.startsWith('lemmy');
+
+  // Close menu on outside click
+  useEffect(() => {
+    if (!menuOpen) return;
+    const handler = (e: MouseEvent) => {
+      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
+        setMenuOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handler);
+    return () => document.removeEventListener('mousedown', handler);
+  }, [menuOpen]);
+
   // Extract instance base from the post's URL (always a valid absolute URL)
   let lemmyBase = '';
   if (isLemmy && post.url) {
@@ -461,6 +475,57 @@ export default function PostCard({ post, currentUserHandle }: { post: FeedPost; 
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
             {!isOwnPost && post.author.handle && (
               <FollowButton post={post} />
+            )}
+            {/* Three-dot menu */}
+            {!isOwnPost && (
+              <div ref={menuRef} style={{ position: 'relative' }} onClick={e => e.stopPropagation()}>
+                <button
+                  onClick={() => setMenuOpen(!menuOpen)}
+                  style={{
+                    background: 'none', border: 'none', cursor: 'pointer',
+                    color: 'var(--text-secondary, #999)', fontSize: 18, padding: '2px 6px',
+                    borderRadius: 4, lineHeight: 1,
+                  }}
+                  title="More options"
+                >
+                  ⋯
+                </button>
+                {menuOpen && (
+                  <div style={{
+                    position: 'absolute', right: 0, top: '100%', zIndex: 100,
+                    background: 'var(--bg-primary, #1a1a1a)', border: '1px solid var(--border-color, #333)',
+                    borderRadius: 8, minWidth: 160, boxShadow: '0 4px 12px rgba(0,0,0,0.4)',
+                    overflow: 'hidden',
+                  }}>
+                    <button
+                      onClick={handleMute}
+                      disabled={muting}
+                      style={{
+                        display: 'block', width: '100%', padding: '10px 14px',
+                        background: 'none', border: 'none', cursor: muting ? 'wait' : 'pointer',
+                        color: 'var(--text-primary, #fff)', fontSize: 13, textAlign: 'left',
+                      }}
+                      onMouseEnter={(e) => (e.currentTarget.style.background = 'var(--surface-hover, #333)')}
+                      onMouseLeave={(e) => (e.currentTarget.style.background = 'none')}
+                    >
+                      🔇 {muting ? 'Muting...' : `Mute ${post.author.handle}`}
+                    </button>
+                    <button
+                      onClick={() => { setMenuOpen(false); alert('Report coming soon'); }}
+                      style={{
+                        display: 'block', width: '100%', padding: '10px 14px',
+                        background: 'none', border: 'none', cursor: 'pointer',
+                        color: 'var(--text-secondary, #999)', fontSize: 13, textAlign: 'left',
+                        borderTop: '1px solid var(--border-color, #333)',
+                      }}
+                      onMouseEnter={(e) => (e.currentTarget.style.background = 'var(--surface-hover, #333)')}
+                      onMouseLeave={(e) => (e.currentTarget.style.background = 'none')}
+                    >
+                      🚩 Report
+                    </button>
+                  </div>
+                )}
+              </div>
             )}
             <span className="post-time">{time}</span>
           </div>
