@@ -159,60 +159,111 @@ async fn process_frame(pool: &PgPool, data: &[u8], cursor: &mut i64) -> Result<(
             let action = cbor_text(op, "action").unwrap_or("");
             let path = cbor_text(op, "path").unwrap_or("");
 
-            if !path.starts_with("app.bsky.feed.post/") {
-                continue;
+            // Handle post indexing (existing logic)
+            if path.starts_with("app.bsky.feed.post/") {
+                let uri = format!("at://{}/{}", did, path);
+
+                if action == "create" || action == "update" {
+                    let cid_bytes = match op {
+                        CborValue::Map(map) => map.get(&CborValue::Text("cid".to_string())).and_then(|v| if let CborValue::Bytes(b) = v { Some(b.clone()) } else { None }),
+                        _ => None,
+                    };
+                    let cid_str = cid_bytes.as_deref().map(hex::encode).unwrap_or_default();
+
+                    if let Some(ref blocks_data) = blocks_bytes {
+                        if let Some(record) = extract_record_from_car(blocks_data) {
+                            let text = cbor_text(&record, "text").unwrap_or("");
+                            let created_at = cbor_text(&record, "createdAt");
+                            let reply_parent = cbor_text_cborecord(&record, "reply", "parent", "uri");
+                            let reply_root = cbor_text_cborecord(&record, "reply", "root", "uri");
+                            let langs = match &record {
+                                CborValue::Map(map) => map.get(&CborValue::Text("langs".to_string())).and_then(|v| if let CborValue::Array(a) = v { Some(a.iter().filter_map(|v| if let CborValue::Text(s) = v { Some(s.clone()) } else { None }).collect::<Vec<_>>()) } else { None }),
+                                _ => None,
+                            };
+
+                            // Extract labels (self-labels for NSFW etc.)
+                            let labels = extract_labels(&record);
+
+                            // Extract embeds (images, videos, link cards)
+                            let (embeds_json, has_media) = extract_embeds(&record, did);
+
+                            let created_ts = created_at.and_then(|s| chrono::DateTime::parse_from_rfc3339(s).ok()).map(|dt| dt.with_timezone(&chrono::Utc));
+
+                            let _ = sqlx::query(
+                                r#"INSERT INTO appview_posts (uri, cid, author_did, author_handle, text, reply_parent, reply_root, languages, created_at, embeds, labels, has_media)
+                                   VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+                                   ON CONFLICT (uri) DO UPDATE SET
+                                     cid = EXCLUDED.cid, text = EXCLUDED.text,
+                                     reply_parent = EXCLUDED.reply_parent, reply_root = EXCLUDED.reply_root,
+                                     embeds = EXCLUDED.embeds, labels = EXCLUDED.labels, has_media = EXCLUDED.has_media,
+                                     indexed_at = now()"#
+                            )
+                            .bind(&uri).bind(&cid_str).bind(did)
+                            .bind::<Option<&str>>(None).bind(text)
+                            .bind(reply_parent.as_deref()).bind(reply_root.as_deref())
+                            .bind(langs.as_deref()).bind(created_ts)
+                            .bind(embeds_json.as_ref().map(|j| j))
+                            .bind(labels.as_ref().map(|j| j))
+                            .bind(has_media)
+                            .execute(pool).await;
+
+                            // Track reply engagement: increment reply_count on parent post
+                            if let Some(ref parent_uri) = reply_parent {
+                                if !parent_uri.is_empty() {
+                                    let _ = sqlx::query(
+                                        "UPDATE appview_posts SET reply_count = reply_count + 1 WHERE uri = $1"
+                                    )
+                                    .bind(parent_uri)
+                                    .execute(pool).await;
+                                }
+                            }
+                        }
+                    }
+                } else if action == "delete" {
+                    let _ = sqlx::query("DELETE FROM appview_posts WHERE uri = $1")
+                        .bind(&uri).execute(pool).await;
+                }
             }
 
-            let uri = format!("at://{}/{}", did, path);
-
-            if action == "create" || action == "update" {
-                let cid_bytes = match op {
-                    CborValue::Map(map) => map.get(&CborValue::Text("cid".to_string())).and_then(|v| if let CborValue::Bytes(b) = v { Some(b.clone()) } else { None }),
-                    _ => None,
-                };
-                let cid_str = cid_bytes.as_deref().map(hex::encode).unwrap_or_default();
-
+            // Handle like events: increment like_count on the referenced post
+            if path.starts_with("app.bsky.feed.like/") && (action == "create" || action == "update") {
                 if let Some(ref blocks_data) = blocks_bytes {
-                    if let Some(record) = extract_record_from_car(blocks_data) {
-                        let text = cbor_text(&record, "text").unwrap_or("");
-                        let created_at = cbor_text(&record, "createdAt");
-                        let reply_parent = cbor_text_cborecord(&record, "reply", "parent", "uri");
-                        let reply_root = cbor_text_cborecord(&record, "reply", "root", "uri");
-                        let langs = match &record {
-                            CborValue::Map(map) => map.get(&CborValue::Text("langs".to_string())).and_then(|v| if let CborValue::Array(a) = v { Some(a.iter().filter_map(|v| if let CborValue::Text(s) = v { Some(s.clone()) } else { None }).collect::<Vec<_>>()) } else { None }),
-                            _ => None,
-                        };
-
-                        // Extract labels (self-labels for NSFW etc.)
-                        let labels = extract_labels(&record);
-
-                        // Extract embeds (images, videos, link cards)
-                        let (embeds_json, has_media) = extract_embeds(&record, did);
-
-                        let created_ts = created_at.and_then(|s| chrono::DateTime::parse_from_rfc3339(s).ok()).map(|dt| dt.with_timezone(&chrono::Utc));
-
-                        let _ = sqlx::query(
-                            r#"INSERT INTO appview_posts (uri, cid, author_did, author_handle, text, reply_parent, reply_root, languages, created_at, embeds, labels, has_media)
-                               VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
-                               ON CONFLICT (uri) DO UPDATE SET
-                                 cid = EXCLUDED.cid, text = EXCLUDED.text,
-                                 reply_parent = EXCLUDED.reply_parent, reply_root = EXCLUDED.reply_root,
-                                 embeds = EXCLUDED.embeds, labels = EXCLUDED.labels, has_media = EXCLUDED.has_media,
-                                 indexed_at = now()"#
-                        )
-                        .bind(&uri).bind(&cid_str).bind(did)
-                        .bind::<Option<&str>>(None).bind(text)
-                        .bind(reply_parent).bind(reply_root)
-                        .bind(langs.as_deref()).bind(created_ts)
-                        .bind(embeds_json.as_ref().map(|j| j))
-                        .bind(labels.as_ref().map(|j| j))
-                        .bind(has_media)
-                        .execute(pool).await;
+                    if let Some(record) = extract_record_from_car_by_field(blocks_data, "subject") {
+                        if let Some(subject_uri) = cbor_text_nested(&record, "subject", "uri") {
+                            if !subject_uri.is_empty() {
+                                let _ = sqlx::query(
+                                    "UPDATE appview_posts SET like_count = like_count + 1 WHERE uri = $1"
+                                )
+                                .bind(subject_uri)
+                                .execute(pool).await;
+                            }
+                        }
                     }
                 }
-            } else if action == "delete" {
-                let _ = sqlx::query("DELETE FROM appview_posts WHERE uri = $1")
-                    .bind(&uri).execute(pool).await;
+            }
+
+            // Handle like deletion: decrement like_count on the referenced post
+            if path.starts_with("app.bsky.feed.like/") && action == "delete" {
+                // For deletes, the subject URI isn't in the record anymore.
+                // We can't easily resolve which post was liked, so we skip.
+                // The like_count will be corrected by periodic re-indexing.
+            }
+
+            // Handle repost events: increment repost_count on the referenced post
+            if path.starts_with("app.bsky.feed.repost/") && (action == "create" || action == "update") {
+                if let Some(ref blocks_data) = blocks_bytes {
+                    if let Some(record) = extract_record_from_car_by_field(blocks_data, "subject") {
+                        if let Some(subject_uri) = cbor_text_nested(&record, "subject", "uri") {
+                            if !subject_uri.is_empty() {
+                                let _ = sqlx::query(
+                                    "UPDATE appview_posts SET repost_count = repost_count + 1 WHERE uri = $1"
+                                )
+                                .bind(subject_uri)
+                                .execute(pool).await;
+                            }
+                        }
+                    }
+                }
             }
         }
     }
@@ -245,6 +296,36 @@ fn extract_record_from_car(data: &[u8]) -> Option<CborValue> {
             if let Ok(val) = serde_cbor::from_slice::<CborValue>(&entry[*cid_len..]) {
                 // Check if this looks like a post record (has "text" field)
                 if cbor_text(&val, "text").is_some() {
+                    return Some(val);
+                }
+            }
+        }
+    }
+    None
+}
+
+/// Extract a record from CAR-encoded blocks by looking for a specific field name.
+/// Used for like/repost records which have a "subject" field instead of "text".
+fn extract_record_from_car_by_field(data: &[u8], field_name: &str) -> Option<CborValue> {
+    let mut pos = 0;
+    let (header_len, n) = read_uvarint(&data[pos..])?;
+    pos += n + header_len as usize;
+    if pos >= data.len() { return None; }
+
+    while pos < data.len() {
+        let (entry_len, n) = match read_uvarint(&data[pos..]) {
+            Some(v) => v, None => break,
+        };
+        pos += n;
+        let entry_end = pos + entry_len as usize;
+        if entry_end > data.len() { break; }
+        let entry = &data[pos..entry_end];
+        pos = entry_end;
+
+        for cid_len in [36, 38, 40, 32, 34, 42, 44, 48, 52].iter() {
+            if *cid_len >= entry.len() { continue; }
+            if let Ok(val) = serde_cbor::from_slice::<CborValue>(&entry[*cid_len..]) {
+                if cbor_text(&val, field_name).is_some() {
                     return Some(val);
                 }
             }
@@ -297,6 +378,24 @@ fn cbor_text_cborecord(val: &CborValue, key1: &str, key2: &str, key3: &str) -> O
                             }),
                             _ => None,
                         }
+                    }),
+                    _ => None,
+                }
+            })
+        }
+        _ => None,
+    }
+}
+
+/// Navigate val[key1][key2] and return the text value.
+/// Used for extracting subject.uri from like/repost records.
+fn cbor_text_nested(val: &CborValue, key1: &str, key2: &str) -> Option<String> {
+    match val {
+        CborValue::Map(map) => {
+            map.get(&CborValue::Text(key1.to_string())).and_then(|v1| {
+                match v1 {
+                    CborValue::Map(m2) => m2.get(&CborValue::Text(key2.to_string())).and_then(|v2| {
+                        if let CborValue::Text(s) = v2 { Some(s.clone()) } else { None }
                     }),
                     _ => None,
                 }

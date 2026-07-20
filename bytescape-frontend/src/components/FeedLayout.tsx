@@ -29,6 +29,9 @@ export default function FeedLayout({ onExpandChat }: Props) {
   const [viewMode, setViewMode] = useState<ViewMode>('feed');
   const [hasLinkedAccounts, setHasLinkedAccounts] = useState(false);
   const [activeFilters, setActiveFilters] = useState<Set<string>>(new Set());
+  const [sortMode, setSortMode] = useState<string>(() => {
+    return localStorage.getItem('bytescape_feed_sort') || 'popular';
+  });
 
   // Pagination state
   const [cursor, setCursor] = useState<string | undefined>(undefined);
@@ -37,42 +40,70 @@ export default function FeedLayout({ onExpandChat }: Props) {
   const [prefetchedPage, setPrefetchedPage] = useState<FeedPost[] | null>(null);
   const sentinelRef = useRef<HTMLDivElement | null>(null);
 
+  // Ref to always point at the latest loadMore (avoids stale event listener closure)
+  const loadMoreRef = useRef<() => Promise<void>>(async () => {});
+
+  // Keep a ref in sync with the latest cursor value so the pre-fetch inside loadMore
+  // doesn't use a stale cursor from the useCallback closure.
+  const cursorRef = useRef<string | undefined>(undefined);
+  useEffect(() => { cursorRef.current = cursor; }, [cursor]);
+
   const loadMore = useCallback(async () => {
-    if (loadingMore || !hasMore) return;
+    console.log('[loadMore] called —', { loadingMore, hasMore, cursor, prefetchedLength: prefetchedPage?.length ?? 0, activeFiltersSize: activeFilters.size });
+    if (loadingMore || !hasMore) {
+      console.log('[loadMore] guard blocked —', { loadingMore, hasMore });
+      return;
+    }
     setLoadingMore(true);
     try {
       // If we have a pre-fetched page from Phase 2, use it instantly
       if (prefetchedPage && prefetchedPage.length > 0) {
+        console.log('[loadMore] using pre-fetched page (' + prefetchedPage.length + ' items)');
         const seen = new Set(posts.map(p => p.id));
         const newPosts = prefetchedPage.filter(p => !seen.has(p.id));
         setPosts(prev => [...prev, ...newPosts]);
         setPrefetchedPage(null);  // consumed
-        // Pre-fetch the next page in the background
+        // Pre-fetch the next page in the background using the latest cursor
+        // We need to read the latest cursor from state since the closure may be stale.
+        // Use a functional update pattern: we'll fetch after setting state.
         const savedIds = loadSavedInterests();
-        feedApi.combined(savedIds, cursor).then(result => {
+        // Get the latest cursor by reading from a ref that we keep in sync
+        const latestCursor = cursorRef.current;
+        console.log('[loadMore] pre-fetching next page with cursor:', latestCursor);
+        feedApi.combined(savedIds, latestCursor, undefined, undefined, sortMode).then(result => {
           setPrefetchedPage(result.items);
           setCursor(result.cursor || undefined);
           setHasMore(result.has_more);
-        }).catch(() => {});
+          console.log('[loadMore] pre-fetch done —', { newCursor: result.cursor, hasMore: result.has_more, items: result.items.length });
+        }).catch(e => {
+          console.warn('[loadMore] pre-fetch failed:', e);
+        });
       } else if (activeFilters.size > 0) {
+        console.log('[loadMore] fetching filtered sources with cursor:', cursor);
         const sourcesStr = Array.from(activeFilters).join(',');
         const result = await feedApi.sources(sourcesStr, cursor);
         setPosts(prev => [...prev, ...result.items]);
         setCursor(result.cursor || undefined);
         setHasMore(result.has_more);
+        console.log('[loadMore] filtered fetch done —', { newCursor: result.cursor, hasMore: result.has_more, items: result.items.length });
       } else {
+        console.log('[loadMore] fetching normal combined with cursor:', cursor);
         const savedIds = loadSavedInterests();
-        const result = await feedApi.combined(savedIds, cursor);
+        const result = await feedApi.combined(savedIds, cursor, undefined, undefined, sortMode);
         setPosts(prev => [...prev, ...result.items]);
         setCursor(result.cursor || undefined);
         setHasMore(result.has_more);
+        console.log('[loadMore] combined fetch done —', { newCursor: result.cursor, hasMore: result.has_more, items: result.items.length });
       }
     } catch (e) {
-      console.warn('Failed to load more:', e);
+      console.warn('[loadMore] Failed to load more:', e);
     } finally {
       setLoadingMore(false);
     }
   }, [loadingMore, hasMore, cursor, activeFilters, prefetchedPage, posts]);
+
+  // Keep the ref pointing at the latest loadMore on every render
+  loadMoreRef.current = loadMore;
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -162,7 +193,7 @@ export default function FeedLayout({ onExpandChat }: Props) {
     // PHASE 1 — seed (block UI, must be <500ms)
     let seedCursor: string | undefined;
     try {
-      const seed = await feedApi.combined(savedIds, undefined, 'seed');
+      const seed = await feedApi.combined(savedIds, undefined, 'seed', undefined, sortMode);
       setPosts(seed.items);
       seedCursor = seed.cursor || undefined;
       setCursor(seedCursor);
@@ -208,12 +239,15 @@ export default function FeedLayout({ onExpandChat }: Props) {
       loadFeed();
     };
     const refreshHandler = () => loadFeed();
+    // Use loadMoreRef so the handler always calls the latest loadMore (avoids stale closure)
+    const loadMoreHandler = () => { console.log('[event] bytescape:loadMore received'); loadMoreRef.current(); };
     window.addEventListener('bytescape:accountLinked', handler);
     window.addEventListener('bytescape:refreshFeed', refreshHandler);
-    window.addEventListener('bytescape:loadMore', () => loadMore());
+    window.addEventListener('bytescape:loadMore', loadMoreHandler);
     return () => {
       window.removeEventListener('bytescape:accountLinked', handler);
       window.removeEventListener('bytescape:refreshFeed', refreshHandler);
+      window.removeEventListener('bytescape:loadMore', loadMoreHandler);
     };
   }, [loadSubscriptions, loadFeed]);
 
@@ -506,6 +540,7 @@ export default function FeedLayout({ onExpandChat }: Props) {
         viewMode={viewMode}
         hasLinkedAccounts={hasLinkedAccounts}
         loadingMore={loadingMore}
+        hasMore={hasMore}
         sentinelRef={sentinelRef}
         onRetry={loadFeed}
         onInterestsSelected={handleInterestsSelected}

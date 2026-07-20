@@ -11,6 +11,7 @@ interface Props {
   viewMode?: 'feed' | 'interests';
   hasLinkedAccounts?: boolean;
   loadingMore?: boolean;
+  hasMore?: boolean;
   sentinelRef?: React.RefObject<HTMLDivElement | null>;
   onRetry: () => void;
   onInterestsSelected?: (ids: string[]) => Promise<void>;
@@ -44,7 +45,7 @@ export function saveInterests(ids: string[]) {
   }).catch(e => console.warn('Failed to persist interests to backend:', e));
 }
 
-export default function FeedColumn({ posts, loading, error, feedMode, viewMode, hasLinkedAccounts, loadingMore, sentinelRef, onRetry, onInterestsSelected, onOpenInterests, activeFilters, onClearFilters }: Props) {
+export default function FeedColumn({ posts, loading, error, feedMode, viewMode, hasLinkedAccounts, loadingMore, hasMore, sentinelRef, onRetry, onInterestsSelected, onOpenInterests, activeFilters, onClearFilters }: Props) {
   const [configured] = useState(hasConfiguredInterests);
   const [savedIds, setSavedIds] = useState<string[]>(loadSavedInterests);
   const [expandedCat, setExpandedCat] = useState<string | null>(INTEREST_CATEGORIES[0]?.id || null);
@@ -284,7 +285,7 @@ export default function FeedColumn({ posts, loading, error, feedMode, viewMode, 
             ))}
           {loadingMore && <div className="loading-more">Loading more...</div>}
           <div ref={sentinelRef} style={{ height: 1 }} />
-          {!loadingMore && filteredPosts.length > 0 && (
+          {hasMore && !loadingMore && filteredPosts.length > 0 && (
             <button
               className="btn load-more-btn"
               style={{ display: 'block', margin: '12px auto' }}
@@ -292,6 +293,11 @@ export default function FeedColumn({ posts, loading, error, feedMode, viewMode, 
             >
               {'>'} LOAD MORE POSTS
             </button>
+          )}
+          {loadingMore && (
+            <div style={{ textAlign: 'center', padding: '8px', color: 'var(--text-muted)', fontSize: 13 }}>
+              Loading more posts...
+            </div>
           )}
         </div>
       </div>

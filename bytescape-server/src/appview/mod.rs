@@ -6,3 +6,4 @@
 
 pub mod consumer;
 pub mod endpoints;
+pub mod handle_resolver;

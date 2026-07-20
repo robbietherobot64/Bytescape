@@ -2032,6 +2032,7 @@ struct CombinedQuery {
     cursor: Option<String>,
     phase: Option<String>,
     since: Option<String>,
+    sort: Option<String>,
 }
 
 /// GET /api/feed/combined?ids=cats,dogs — Merges interest-based public content + linked-account timeline
@@ -2113,8 +2114,8 @@ async fn combined_feed(
             false
         }
 
-        // Row type: (uri, cid, author_did, text, created_at, embeds, labels, author_handle)
-        type SeedRow = (String, String, String, Option<String>, Option<chrono::DateTime<chrono::Utc>>, Option<serde_json::Value>, Option<serde_json::Value>, Option<String>);
+        // Row type: (uri, cid, author_did, text, created_at, embeds, labels, author_handle, like_count, repost_count, reply_count, indexed_at)
+        type SeedRow = (String, String, String, Option<String>, Option<chrono::DateTime<chrono::Utc>>, Option<serde_json::Value>, Option<serde_json::Value>, Option<String>, Option<i32>, Option<i32>, Option<i32>, Option<chrono::DateTime<chrono::Utc>>);
 
         // Step 1: Get user's followed Bluesky handles from the follows table.
         // followed_actor contains URLs like "https://bsky.app/profile/handle.bsky.social"
@@ -2243,17 +2244,36 @@ async fn combined_feed(
         tracing::info!("[FEED] seed phase: {} followed DIDs resolved", followed_dids.len());
 
         // Step 2: Query recent posts from followed accounts by author_did (fast with index)
+        let sort_mode = query.sort.as_deref().unwrap_or("popular");
         let seed_rows: Vec<SeedRow> = if !followed_dids.is_empty() {
-            sqlx::query_as(
-                r#"SELECT uri, cid, author_did, text, created_at, embeds, labels, author_handle
+            let (order_clause, time_filter) = match sort_mode {
+                "popular" => (
+                    "(COALESCE(like_count,0) * 3 + COALESCE(repost_count,0) * 2 + COALESCE(reply_count,0) * 1) DESC, created_at DESC NULLS LAST",
+                    "AND created_at > now() - interval '24 hours'"
+                ),
+                "new" => (
+                    "indexed_at DESC NULLS LAST",
+                    ""
+                ),
+                _ => (
+                    "created_at DESC NULLS LAST",
+                    ""
+                ),
+            };
+            let sql = format!(
+                r#"SELECT uri, cid, author_did, text, created_at, embeds, labels, author_handle,
+                          like_count, repost_count, reply_count, indexed_at
                    FROM appview_posts
                    WHERE author_did = ANY($1::text[])
                      AND reply_parent IS NULL
                      AND text IS NOT NULL AND text != ''
                      AND created_at <= now()
-                   ORDER BY created_at DESC NULLS LAST
+                     {}
+                   ORDER BY {}
                    LIMIT 60"#,
-            )
+                time_filter, order_clause
+            );
+            sqlx::query_as(&sql)
             .bind(&followed_dids)
             .fetch_all(&state.db)
             .await
@@ -2292,15 +2312,33 @@ async fn combined_feed(
         // Step 3: If not enough posts from follows, fall back to most recent posts.
         // Fetch 100 rows (extra for NSFW filtering), then filter in Rust, take 30.
         let seed_rows: Vec<SeedRow> = if seed_rows.len() < 20 {
-            let fallback: Vec<SeedRow> = sqlx::query_as(
-                r#"SELECT uri, cid, author_did, text, created_at, embeds, labels, author_handle
+            let (order_clause, time_filter) = match sort_mode {
+                "popular" => (
+                    "(COALESCE(like_count,0) * 3 + COALESCE(repost_count,0) * 2 + COALESCE(reply_count,0) * 1) DESC, created_at DESC NULLS LAST",
+                    "AND created_at > now() - interval '24 hours'"
+                ),
+                "new" => (
+                    "indexed_at DESC NULLS LAST",
+                    ""
+                ),
+                _ => (
+                    "created_at DESC NULLS LAST",
+                    ""
+                ),
+            };
+            let fallback_sql = format!(
+                r#"SELECT uri, cid, author_did, text, created_at, embeds, labels, author_handle,
+                          like_count, repost_count, reply_count, indexed_at
                    FROM appview_posts
                    WHERE reply_parent IS NULL
                      AND text IS NOT NULL AND text != ''
                      AND created_at <= now()
-                   ORDER BY created_at DESC NULLS LAST
+                     {}
+                   ORDER BY {}
                    LIMIT 100"#,
-            )
+                time_filter, order_clause
+            );
+            let fallback: Vec<SeedRow> = sqlx::query_as(&fallback_sql)
             .fetch_all(&state.db)
             .await
             .unwrap_or_else(|e| { tracing::error!("[FEED] seed fallback query error: {}", e); vec![] });
@@ -2351,7 +2389,7 @@ async fn combined_feed(
                 .collect::<Vec<_>>().join(" ");
             let key = (row.2.clone(), normalized);
             seen_content.insert(key)
-        }).take(30).map(|(uri, cid, did, text, created, embeds, _labels, author_handle)| {
+        }).take(30).map(|(uri, cid, did, text, created, embeds, _labels, author_handle, like_count, repost_count, reply_count, _indexed_at)| {
             // Handle should now be populated by the backfill above.
             // Fall back to did_to_handle map if backfill hasn't committed yet.
             let display_handle = author_handle
@@ -2414,7 +2452,9 @@ async fn combined_feed(
                 content: text.clone().unwrap_or_default(),
                 content_type: if !media.is_empty() { "image" } else { "short" }.to_string(),
                 media, embeds: embed_info,
-                likes_count: 0, shares_count: 0, replies_count: 0,
+                likes_count: like_count.unwrap_or(0) as u32,
+                shares_count: repost_count.unwrap_or(0) as u32,
+                replies_count: reply_count.unwrap_or(0) as u32,
                 created_at: created.map(|c| c.to_rfc3339()).unwrap_or_default(),
                 url: Some(uri.clone()),
                 thread_id: Some(format!("bluesky:{}", uri)),
@@ -2432,8 +2472,24 @@ async fn combined_feed(
         // Merge Mastodon posts into the seed
         let mut all_seed_posts = seed_posts;
         all_seed_posts.extend(mastodon_posts);
-        // Sort by created_at descending
-        all_seed_posts.sort_by(|a, b| b.created_at.cmp(&a.created_at));
+        // Sort by the selected mode
+        match sort_mode {
+            "popular" => {
+                all_seed_posts.sort_by(|a, b| {
+                    let score_a = a.likes_count * 3 + a.shares_count * 2 + a.replies_count;
+                    let score_b = b.likes_count * 3 + b.shares_count * 2 + b.replies_count;
+                    score_b.cmp(&score_a).then_with(|| b.created_at.cmp(&a.created_at))
+                });
+            }
+            "new" => {
+                // For "new" sort, we don't have indexed_at in FeedPost, so fall back to created_at
+                // (the DB query already ordered by indexed_at DESC)
+                all_seed_posts.sort_by(|a, b| b.created_at.cmp(&a.created_at));
+            }
+            _ => {
+                all_seed_posts.sort_by(|a, b| b.created_at.cmp(&a.created_at));
+            }
+        }
         // Take top 30
         all_seed_posts.truncate(30);
 

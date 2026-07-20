@@ -76,6 +76,9 @@ async fn main() {
     eprintln!("[AppView] About to call start_consumer...");
     appview::consumer::start_consumer(db.clone());
 
+    // Start background handle resolver (backfills author_handle for 14M+ posts)
+    appview::handle_resolver::start_handle_resolver(db.clone());
+
     // Background task: process expired soft-deletions every hour
     {
         let db = db.clone();
