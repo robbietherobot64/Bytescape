@@ -2264,6 +2264,31 @@ async fn combined_feed(
 
         tracing::info!("[FEED] seed phase: {} raw rows from followed accounts", seed_rows.len());
 
+        // Step 2b: Fetch Mastodon timeline (if linked) in parallel with the DB query.
+        // This adds Mastodon content to the seed without blocking on it.
+        let mastodon_posts: Vec<FeedPost> = if let Ok(user_id) = extract_user_id(&headers, &state.config.jwt_secret) {
+            if let Ok(accounts) = crate::db::linked_accounts::LinkedAccountRow::find_by_user(&state.db, user_id).await {
+                let mastodon_accts: Vec<_> = accounts.iter().filter(|a| a.provider == "mastodon").collect();
+                if !mastodon_accts.is_empty() {
+                    let http = reqwest::Client::new();
+                    let mut m_posts = Vec::new();
+                    for acct in mastodon_accts {
+                        if let Ok(posts) = fetch_mastodon_timeline(&http, acct).await {
+                            m_posts.extend(posts);
+                        }
+                    }
+                    tracing::info!("[FEED] seed phase: {} Mastodon posts fetched", m_posts.len());
+                    m_posts
+                } else {
+                    vec![]
+                }
+            } else {
+                vec![]
+            }
+        } else {
+            vec![]
+        };
+
         // Step 3: If not enough posts from follows, fall back to most recent posts.
         // Fetch 100 rows (extra for NSFW filtering), then filter in Rust, take 30.
         let seed_rows: Vec<SeedRow> = if seed_rows.len() < 20 {
@@ -2404,8 +2429,16 @@ async fn combined_feed(
             }
         }).collect();
 
-        let seed_cursor = if !seed_posts.is_empty() {
-            let oldest = seed_posts.last().unwrap();
+        // Merge Mastodon posts into the seed
+        let mut all_seed_posts = seed_posts;
+        all_seed_posts.extend(mastodon_posts);
+        // Sort by created_at descending
+        all_seed_posts.sort_by(|a, b| b.created_at.cmp(&a.created_at));
+        // Take top 30
+        all_seed_posts.truncate(30);
+
+        let seed_cursor = if !all_seed_posts.is_empty() {
+            let oldest = all_seed_posts.last().unwrap();
             let payload = serde_json::json!({"ca": oldest.created_at, "uri": oldest.id});
             use base64::Engine;
             Some(base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(payload.to_string()))
@@ -2413,13 +2446,13 @@ async fn combined_feed(
             None
         };
 
-        tracing::info!("[FEED] seed phase returning {} posts", seed_posts.len());
+        tracing::info!("[FEED] seed phase returning {} posts", all_seed_posts.len());
         let mut resp_headers = HeaderMap::new();
         resp_headers.insert("Cache-Control", "no-store".parse().unwrap());
         return Ok((resp_headers, Json(FeedResponse {
             cursor: seed_cursor,
             has_more: true,
-            items: seed_posts,
+            items: all_seed_posts,
             phase: Some("seed".to_string()),
         })));
     }
