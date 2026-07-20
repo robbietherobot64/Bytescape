@@ -2149,16 +2149,22 @@ async fn combined_feed(
 
         // Step 1b: Resolve followed handles to DIDs via appview_did_handle table.
         // Most appview_posts have author_did but not author_handle, so we need DIDs.
+        // Also build a did→handle map for display.
+        let mut did_to_handle: std::collections::HashMap<String, String> = std::collections::HashMap::new();
         let followed_dids: Vec<String> = if !followed_handles.is_empty() {
             // First try the local mapping table
-            let local_dids: Vec<String> = sqlx::query_scalar(
-                "SELECT DISTINCT d.did FROM appview_did_handle d
-                 WHERE d.handle = ANY($1::text[])"
+            let local_rows: Vec<(String, String)> = sqlx::query_as(
+                "SELECT DISTINCT did, handle FROM appview_did_handle WHERE handle = ANY($1::text[])"
             )
             .bind(&followed_handles)
             .fetch_all(&state.db)
             .await
             .unwrap_or_default();
+
+            let local_dids: Vec<String> = local_rows.iter().map(|(d, _)| d.clone()).collect();
+            for (d, h) in &local_rows {
+                did_to_handle.insert(d.clone(), h.clone());
+            }
 
             tracing::info!("[FEED] seed phase: {} DIDs resolved locally from handles", local_dids.len());
 
@@ -2196,6 +2202,7 @@ async fn combined_feed(
                                             .bind(did).bind(handle)
                                             .execute(&state.db).await;
                                             all_dids.push(did.to_string());
+                                            did_to_handle.insert(did.to_string(), handle.to_string());
                                         }
                                     }
                                 }
@@ -2209,6 +2216,23 @@ async fn combined_feed(
                         }
                     }
                 }
+            }
+
+            // Backfill: UPDATE appview_posts.author_handle for all posts by these DIDs.
+            // This fixes the root cause — the consumer never populated author_handle.
+            // Future queries will find the handle directly in the posts table.
+            if !did_to_handle.is_empty() {
+                let dids: Vec<String> = did_to_handle.keys().cloned().collect();
+                let _ = sqlx::query(
+                    "UPDATE appview_posts p SET author_handle = h.handle
+                     FROM appview_did_handle h
+                     WHERE p.author_did = h.did
+                       AND p.author_handle IS NULL
+                       AND h.did = ANY($1::text[])"
+                )
+                .bind(&dids)
+                .execute(&state.db).await;
+                tracing::info!("[FEED] seed phase: backfilled author_handle for {} DIDs", dids.len());
             }
 
             all_dids
@@ -2303,8 +2327,11 @@ async fn combined_feed(
             let key = (row.2.clone(), normalized);
             seen_content.insert(key)
         }).take(30).map(|(uri, cid, did, text, created, embeds, _labels, author_handle)| {
+            // Handle should now be populated by the backfill above.
+            // Fall back to did_to_handle map if backfill hasn't committed yet.
             let display_handle = author_handle
                 .as_deref().filter(|s| !s.is_empty()).map(|s| s.to_string())
+                .or_else(|| did_to_handle.get(&did).cloned())
                 .unwrap_or_else(|| "unknown".to_string());
 
             let mut media = vec![];
