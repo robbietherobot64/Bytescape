@@ -2342,6 +2342,8 @@ async fn appview_search(
                FROM appview_posts
                WHERE text ILIKE $1 AND text IS NOT NULL AND text != ''
                  AND reply_parent IS NULL
+                 AND author_handle IS NOT NULL AND author_handle != ''
+                 AND created_at <= now()
                  AND (labels IS NULL OR labels::text NOT LIKE '%nsfw%'
                       AND labels::text NOT LIKE '%porn%'
                       AND labels::text NOT LIKE '%sexual%'
@@ -2375,6 +2377,8 @@ async fn appview_search(
                FROM appview_posts
                WHERE text ILIKE $1 AND text IS NOT NULL AND text != ''
                  AND reply_parent IS NULL
+                 AND author_handle IS NOT NULL AND author_handle != ''
+                 AND created_at <= now()
                  AND (labels IS NULL OR labels::text NOT LIKE '%nsfw%'
                       AND labels::text NOT LIKE '%porn%'
                       AND labels::text NOT LIKE '%sexual%'
