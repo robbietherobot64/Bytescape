@@ -442,6 +442,9 @@ pub fn normalize_mastodon_api_post(raw: &serde_json::Value) -> Option<FeedPost> 
         "#nsfw", "#porn", "#adultcontent", "#sexual", "#nude", "#lewd", "#18plus", "#xxx",
         "#boobs", "#nipples", "#pussy", "#dick", "#anal", "#cum", "#gayporn", "#furrynsfw",
         "#rule34", "#onlyfans",
+        "#gay", "#sex", "#erotica", "#mature", "#explicit", "#horny", "#fetish", "#kink",
+        "#nsfwcontent", "#adult", "#xxxcontent", "#hardcore", "#nsfwart", "#bdsm",
+        "#sexy", "#nsfwpost", "#nsfwpic", "#afterdark", "#pornhub",
     ];
     if nsfw_tags.iter().any(|tag| content_lower.contains(tag)) {
         return None;

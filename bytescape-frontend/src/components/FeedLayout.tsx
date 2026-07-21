@@ -172,6 +172,17 @@ export default function FeedLayout({ onExpandChat }: Props) {
 
   const [nativeFollows, setNativeFollows] = useState<any[]>([])
 
+  const [toast, setToast] = useState<{ message: string; type: string } | null>(null);
+  useEffect(() => {
+      const handler = (e: Event) => {
+          const detail = (e as CustomEvent).detail;
+          setToast(detail);
+          setTimeout(() => setToast(null), 3000);
+      };
+      window.addEventListener('bytescape:toast', handler);
+      return () => window.removeEventListener('bytescape:toast', handler);
+  }, []);
+
   const loadSubscriptions = useCallback(async () => {
     try {
       const subs = await subscriptionApi.list();
@@ -555,17 +566,20 @@ export default function FeedLayout({ onExpandChat }: Props) {
         });
       }
       await loadSubscriptions();
+      window.dispatchEvent(new CustomEvent('bytescape:toast', { detail: { message: 'Added to your feed!', type: 'success' } }));
       // Clear search
       setSearchTexts_helper(categoryId);
     } catch (e) {
       console.warn('Failed to add source:', e);
+      window.dispatchEvent(new CustomEvent('bytescape:toast', { detail: { message: 'Failed to add source', type: 'error' } }));
     }
   };
 
   // Global add — determines category from source type, then delegates to handleAddSource
   const handleGlobalAdd = async (source: any) => {
     let categoryId = 'follows';
-    if (source.source_type === 'hashtag' || source.tag) categoryId = 'hashtags';
+    const label = source.label || '';
+    if (label.startsWith('#') || source.source_type === 'hashtag' || source.tag) categoryId = 'hashtags';
     else if (source.source_type === 'feed' || source.uri?.startsWith('at://')) categoryId = 'feeds';
     else if (source.source_type === 'community' || source.instance) categoryId = 'subscriptions';
     await handleAddSource(categoryId, source);
@@ -698,6 +712,11 @@ export default function FeedLayout({ onExpandChat }: Props) {
           setSortMode(newSort);
         }}      />
       <SocialPanel onExpandChat={onExpandChat} />
+      {toast && (
+          <div className={`toast toast-${toast.type}`}>
+              {toast.message}
+          </div>
+      )}
     </div>
   );
 }

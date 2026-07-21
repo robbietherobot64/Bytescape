@@ -680,6 +680,23 @@ async fn combined_feed(
         // Truncate to 30
         posts.truncate(30);
 
+        // Final NSFW filter sweep — catch any posts that slipped through
+        posts.retain(|p| {
+            let text = p.content.as_str();
+            let text_lower = text.to_lowercase();
+            // Check text for NSFW hashtags
+            if filter::NSFW_TAGS.iter().any(|tag| text_lower.contains(tag)) {
+                tracing::debug!("[NSFW] Filtered by final sweep (text)");
+                return false;
+            }
+            // Also run the full is_nsfw check
+            if crate::api::feed::filter::FeedFilters::is_nsfw(&Some(p.content.clone()), &None) {
+                tracing::debug!("[NSFW] Filtered by final sweep (is_nsfw)");
+                return false;
+            }
+            true
+        });
+
         let seed_cursor = Cursor::from_oldest(&posts).map(|c| c.encode()).flatten();
 
         tracing::info!("[FEED] seed phase returning {} posts", posts.len());
@@ -1176,6 +1193,23 @@ async fn combined_feed(
     if let Some(uid) = user_id {
         enrich_with_follow_status(&http, &state.db, &mut posts, uid).await;
     }
+
+    // Final NSFW filter sweep — catch any posts that slipped through
+    posts.retain(|p| {
+        let text = p.content.as_str();
+        let text_lower = text.to_lowercase();
+        // Check text for NSFW hashtags
+        if filter::NSFW_TAGS.iter().any(|tag| text_lower.contains(tag)) {
+            tracing::debug!("[NSFW] Filtered by final sweep (text)");
+            return false;
+        }
+        // Also run the full is_nsfw check
+        if crate::api::feed::filter::FeedFilters::is_nsfw(&Some(p.content.clone()), &None) {
+            tracing::debug!("[NSFW] Filtered by final sweep (is_nsfw)");
+            return false;
+        }
+        true
+    });
 
     // Build cursor
     let response_cursor = Cursor::from_oldest(&posts).map(|c| c.encode()).flatten();
@@ -2666,6 +2700,9 @@ async fn appview_search(
         "#nsfw", "#porn", "#adultcontent", "#sexual", "#nude", "#lewd", "#18plus", "#xxx",
         "#boobs", "#nipples", "#pussy", "#dick", "#anal", "#cum", "#gayporn", "#furrynsfw",
         "#rule34", "#onlyfans",
+        "#gay", "#sex", "#erotica", "#mature", "#explicit", "#horny", "#fetish", "#kink",
+        "#nsfwcontent", "#adult", "#xxxcontent", "#hardcore", "#nsfwart", "#bdsm",
+        "#sexy", "#nsfwpost", "#nsfwpic", "#afterdark", "#pornhub",
     ];
     let rows: Vec<_> = rows
         .into_iter()

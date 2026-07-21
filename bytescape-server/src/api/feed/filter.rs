@@ -21,34 +21,13 @@ const NSFW_LABELS: &[&str] = &[
 ];
 
 /// NSFW hashtag patterns (checked against post text).
-const NSFW_TAGS: &[&str] = &[
-    "#nsfw",
-    "#porn",
-    "#adultcontent",
-    "#sexual",
-    "#nude",
-    "#lewd",
-    "#18plus",
-    "#xxx",
-    "#boobs",
-    "#nipples",
-    "#pussy",
-    "#dick",
-    "#anal",
-    "#cum",
-    "#gayporn",
-    "#furrynsfw",
-    "#rule34",
-    "#onlyfans",
-    "#horny",
-    "#kink",
-    "#bdsm",
-    "#fetish",
-    "#milf",
-    "#thot",
-    "#slut",
-    "#camgirl",
-    "#naked",
+pub const NSFW_TAGS: &[&str] = &[
+    "#nsfw", "#porn", "#adultcontent", "#sexual", "#nude", "#lewd", "#18plus", "#xxx",
+    "#boobs", "#nipples", "#pussy", "#dick", "#anal", "#cum", "#gayporn", "#furrynsfw",
+    "#rule34", "#onlyfans",
+    "#gay", "#sex", "#erotica", "#mature", "#explicit", "#horny", "#fetish", "#kink",
+    "#nsfwcontent", "#adult", "#xxxcontent", "#hardcore", "#nsfwart", "#bdsm",
+    "#sexy", "#nsfwpost", "#nsfwpic", "#afterdark", "#pornhub",
 ];
 
 pub struct FeedFilters {
