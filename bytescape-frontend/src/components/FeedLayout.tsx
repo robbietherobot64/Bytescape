@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import CategorySidebar, { type CategoryItem } from './CategorySidebar';
-import FeedColumn, { loadSavedInterests, loadCachedInterests } from './FeedColumn';
+import FeedColumn, { loadSavedInterests, loadCachedInterests, saveInterests } from './FeedColumn';
 import SocialPanel from './SocialPanel';
 import OAuthCallback from './OAuthCallback';
 import { feedApi, subscriptionApi, rssApi, accountApi, api as authedFetch, type FeedPost, type Subscription, type RssSubscription } from '../utils/api';
@@ -566,6 +566,20 @@ export default function FeedLayout({ onExpandChat }: Props) {
         });
       }
       await loadSubscriptions();
+
+      // If it's a hashtag, also save as an interest so the feed picks it up
+      if (categoryId === 'hashtags') {
+        const sourceId = source.source_id || source.id || source.tag || source.uri || source.did;
+        if (sourceId) {
+          const raw = localStorage.getItem('bytescape_interests');
+          const current: string[] = raw ? JSON.parse(raw) : [];
+          if (!current.includes(sourceId)) {
+            current.push(sourceId);
+            await saveInterests(current);
+          }
+        }
+      }
+
       window.dispatchEvent(new CustomEvent('bytescape:toast', { detail: { message: 'Added to your feed!', type: 'success' } }));
       // Clear search
       setSearchTexts_helper(categoryId);
