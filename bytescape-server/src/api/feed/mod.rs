@@ -489,7 +489,7 @@ async fn combined_feed(
             _ => {
                 // New: followed accounts + hashtag-matched posts + Mastodon hashtag timelines
                 // All in parallel, all filtered by user's follows/interests
-                let (appview_follows, appview_recent, mastodon_hashtags, mastodon_timeline) = tokio::join!(
+                let (appview_follows, appview_hashtags, mastodon_hashtags, mastodon_timeline) = tokio::join!(
                     // Followed accounts' posts from AppView DB
                     async {
                         if !followed_dids.is_empty() {
@@ -504,15 +504,10 @@ async fn combined_feed(
                             Vec::new()
                         }
                     },
-                    // Fallback: recent posts when no followed DIDs resolve
+                    // AppView DB hashtag-matched posts (primary discovery source)
                     async {
-                        if followed_dids.is_empty() {
-                            sources::fetch_appview_recent(
-                                &state.db,
-                                sort,
-                                &cursor,
-                                30,
-                            ).await.unwrap_or_default()
+                        if !interest_tags.is_empty() {
+                            sources::fetch_appview_hashtags(&state.db, &interest_tags, 30).await
                         } else {
                             Vec::new()
                         }
@@ -537,17 +532,27 @@ async fn combined_feed(
                     }
                 );
                 posts.extend(appview_follows);
-                posts.extend(appview_recent);
+                posts.extend(appview_hashtags);
                 posts.extend(mastodon_hashtags);
                 posts.extend(mastodon_timeline);
 
-                // Also fetch hashtag-matched posts with a timeout — don't let this block the feed
-                if !interest_tags.is_empty() {
-                    let hashtag_posts = tokio::time::timeout(
+                // Last resort: if all other sources yielded very few posts, pull
+                // recent posts so the feed isn't empty. This replaces the old
+                // raw firehose that ran unconditionally when followed_dids was empty.
+                if posts.len() < 5 {
+                    let recent_posts = tokio::time::timeout(
                         std::time::Duration::from_secs(3),
-                        sources::fetch_appview_hashtags(&state.db, &interest_tags, 30)
-                    ).await.unwrap_or_default();
-                    posts.extend(hashtag_posts);
+                        sources::fetch_appview_recent(&state.db, sort, &cursor, 30)
+                    ).await.unwrap_or(Ok(Vec::new())).unwrap_or_default();
+                    let recent_count = recent_posts.len();
+                    posts.extend(recent_posts);
+                    tracing::info!("[FEED] new: last-resort recent fallback added {} posts (total now {})", recent_count, posts.len());
+                }
+
+                // Filter by interest hashtags (same as Popular)
+                if !interest_tags.is_empty() {
+                    posts = filter_by_interests(posts, &interest_tags);
+                    tracing::info!("[FEED] new: after strict hashtag filter, {} posts from {} tags", posts.len(), interest_tags.len());
                 }
             }
         }
