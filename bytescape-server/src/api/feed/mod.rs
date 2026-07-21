@@ -570,7 +570,16 @@ async fn combined_feed(
         // Filter by author if specified — query appview_posts directly by handle
         if let Some(ref author_filter) = query.author {
             let author_lower = author_filter.trim_start_matches('@').to_lowercase();
-            tracing::info!("[FEED] author filter: {}", author_lower);
+            // Extract handle from URL if it looks like a URL
+            let author_clean = if author_lower.contains("bsky.app/profile/") {
+                author_lower.split("bsky.app/profile/").last().unwrap_or(&author_lower).to_string()
+            } else if author_lower.contains("://") {
+                // Other URL pattern — try to get the last path segment
+                author_lower.split('/').last().unwrap_or(&author_lower).to_string()
+            } else {
+                author_lower.clone()
+            };
+            tracing::info!("[FEED] author filter: {} -> cleaned: {}", author_lower, author_clean);
             
             // Query appview_posts directly by author_handle or author_did (prefix match)
             // Handles are stored as full@domain (e.g. lovingisliving.bsky.social)
@@ -586,9 +595,9 @@ async fn combined_feed(
                      AND reply_parent IS NULL
                      AND created_at <= now()
                    ORDER BY created_at DESC
-                   LIMIT 30"#,
+                   LIMIT 50"#,
             )
-            .bind(&author_lower)
+            .bind(&author_clean)
             .fetch_all(&state.db)
             .await
             .unwrap_or_default()
