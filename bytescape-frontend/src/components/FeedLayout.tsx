@@ -91,13 +91,13 @@ export default function FeedLayout({ onExpandChat }: Props) {
           console.warn('[loadMore] pre-fetch failed:', e);
         });
       } else if (activeFilters.size > 0) {
-        // Check for author/follows filters
-        const authorFilter = Array.from(activeFilters).find(f => f.startsWith('author:') || f.startsWith('follows:'));
-        if (authorFilter) {
-          const author = authorFilter.startsWith('author:')
-            ? authorFilter.slice(7)
-            : authorFilter.slice(8);
-          console.log('[loadMore] fetching author-filtered combined with cursor:', cursor);
+        // Check for author/follows filters (collect ALL, not just first)
+        const authorFilters = Array.from(activeFilters).filter(f => f.startsWith('author:') || f.startsWith('follows:'));
+        if (authorFilters.length > 0) {
+          const author = authorFilters.map(f =>
+            f.startsWith('author:') ? f.slice(7) : f.slice(8)
+          ).join(',');
+          console.log('[loadMore] fetching author-filtered combined with cursor:', cursor, { author });
           const savedIds = await loadSavedInterests();
           const result = await feedApi.combined(savedIds, cursor, undefined, cursor, sortMode, author);
           const seen = new Set(posts.map(p => p.id));
@@ -196,12 +196,12 @@ export default function FeedLayout({ onExpandChat }: Props) {
 
     // If we have active filters, check for author/follows filters first
     if (activeFilters.size > 0) {
-      const authorFilter = Array.from(activeFilters).find(f => f.startsWith('author:') || f.startsWith('follows:'));
-      if (authorFilter) {
-        // Extract author identifier from the filter
-        const author = authorFilter.startsWith('author:')
-          ? authorFilter.slice(7)
-          : authorFilter.slice(8); // Remove 'follows:' prefix
+      const authorFilters = Array.from(activeFilters).filter(f => f.startsWith('author:') || f.startsWith('follows:'));
+      if (authorFilters.length > 0) {
+        // Extract author identifiers from ALL matching filters
+        const author = authorFilters.map(f =>
+          f.startsWith('author:') ? f.slice(7) : f.slice(8) // Remove prefix
+        ).join(',');
         try {
           const savedIds = await loadSavedInterests();
           const seed = await feedApi.combined(savedIds, undefined, 'seed', undefined, sortMode, author);

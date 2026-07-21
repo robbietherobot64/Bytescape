@@ -567,81 +567,114 @@ async fn combined_feed(
         // Sort
         sort.sort_posts(&mut posts);
 
-        // Filter by author if specified — query appview_posts directly by handle
+        // Filter by author if specified — supports multiple comma-separated authors
         if let Some(ref author_filter) = query.author {
-            let author_lower = author_filter.trim_start_matches('@').to_lowercase();
-            // Extract handle from URL if it looks like a URL
-            let author_clean = if author_lower.contains("bsky.app/profile/") {
-                author_lower.split("bsky.app/profile/").last().unwrap_or(&author_lower).to_string()
-            } else if author_lower.contains("://") {
-                // Other URL pattern — try to get the last path segment
-                author_lower.split('/').last().unwrap_or(&author_lower).to_string()
-            } else {
-                author_lower.clone()
-            };
-            tracing::info!("[FEED] author filter: {} -> cleaned: {}", author_lower, author_clean);
-            
-            // Query appview_posts directly by author_handle or author_did (prefix match)
-            // Handles are stored as full@domain (e.g. lovingisliving.bsky.social)
-            // so we use ILIKE with LIKE-style prefix match for handle, and exact for DID
-            let mut author_posts: Vec<FeedPost> = sqlx::query_as::<
-                _,
-                (String, String, String, Option<String>, Option<String>, Option<chrono::DateTime<chrono::Utc>>, Option<serde_json::Value>, Option<i32>, Option<i32>, Option<i32>),
-            >(
-                r#"SELECT uri, cid, author_did, author_handle, text, created_at, embeds, like_count, repost_count, reply_count
-                   FROM appview_posts
-                   WHERE (author_handle ILIKE $1 || '%' OR author_did ILIKE $1 || '%')
-                     AND author_handle IS NOT NULL AND author_handle != ''
-                     AND reply_parent IS NULL
-                     AND created_at <= now()
-                   ORDER BY created_at DESC
-                   LIMIT 50"#,
-            )
-            .bind(&author_clean)
-            .fetch_all(&state.db)
-            .await
-            .unwrap_or_default()
-            .into_iter()
-            .filter_map(|(uri, cid, did, author_handle, text, created, embeds, likes, reposts, replies)| {
-                normalize::normalize_appview_post(
-                    uri, cid, did, author_handle, text, created, embeds,
-                    likes.unwrap_or(0), reposts.unwrap_or(0), replies.unwrap_or(0),
-                )
-            })
-            .collect();
-            
-            tracing::info!("[FEED] author filter DB returned {} posts", author_posts.len());
+            let author_handles: Vec<String> = author_filter
+                .split(',')
+                .map(|a| a.trim().trim_start_matches('@').to_lowercase())
+                .filter(|a| !a.is_empty())
+                .collect();
+            tracing::info!("[FEED] seed author filter: {} handles -> {:?}", author_handles.len(), author_handles);
 
-            // If no posts found in DB, try Bluesky public API
-            if author_posts.is_empty() {
-                let bsky_handle = author_clean.trim().trim_start_matches('@');
-                let feed_url = format!(
-                    "https://public.api.bsky.app/xrpc/app.bsky.feed.getAuthorFeed?actor={}&limit=50",
-                    urlencoding::encode(bsky_handle)
-                );
-                match http.get(&feed_url).timeout(std::time::Duration::from_secs(5)).send().await {
-                    Ok(resp) if resp.status().is_success() => {
-                        if let Ok(json) = resp.json::<serde_json::Value>().await {
-                            if let Some(feed) = json.get("feed").and_then(|f| f.as_array()) {
-                                for item in feed {
-                                    if let Some(post) = normalize::normalize_bluesky_api_post(item) {
-                                        author_posts.push(post);
+            let mut all_author_posts: Vec<FeedPost> = Vec::new();
+            let mut seen_uris: HashSet<String> = HashSet::new();
+
+            for raw_handle in &author_handles {
+                // Extract handle from URL if it looks like a URL
+                let author_clean = if raw_handle.contains("bsky.app/profile/") {
+                    raw_handle.split("bsky.app/profile/").last().unwrap_or(raw_handle).to_string()
+                } else if raw_handle.contains("://") {
+                    // Other URL pattern — try to get the last path segment
+                    raw_handle.split('/').last().unwrap_or(raw_handle).to_string()
+                } else {
+                    raw_handle.clone()
+                };
+                tracing::info!("[FEED] seed author: {} -> cleaned: {}", raw_handle, author_clean);
+
+                // Query appview_posts directly by author_handle or author_did (prefix match)
+                let mut author_posts: Vec<FeedPost> = sqlx::query_as::<
+                    _,
+                    (String, String, String, Option<String>, Option<String>, Option<chrono::DateTime<chrono::Utc>>, Option<serde_json::Value>, Option<i32>, Option<i32>, Option<i32>),
+                >(
+                    r#"SELECT uri, cid, author_did, author_handle, text, created_at, embeds, like_count, repost_count, reply_count
+                       FROM appview_posts
+                       WHERE (author_handle ILIKE $1 || '%' OR author_did ILIKE $1 || '%')
+                         AND author_handle IS NOT NULL AND author_handle != ''
+                         AND reply_parent IS NULL
+                         AND created_at <= now()
+                       ORDER BY created_at DESC
+                       LIMIT 50"#,
+                )
+                .bind(&author_clean)
+                .fetch_all(&state.db)
+                .await
+                .unwrap_or_default()
+                .into_iter()
+                .filter_map(|(uri, cid, did, author_handle, text, created, embeds, likes, reposts, replies)| {
+                    normalize::normalize_appview_post(
+                        uri, cid, did, author_handle, text, created, embeds,
+                        likes.unwrap_or(0), reposts.unwrap_or(0), replies.unwrap_or(0),
+                    )
+                })
+                .collect();
+
+                tracing::info!("[FEED] seed author DB returned {} posts for {}", author_posts.len(), author_clean);
+
+                // If no posts found in DB, try Bluesky public API
+                if author_posts.is_empty() {
+                    let bsky_handle = author_clean.trim().trim_start_matches('@');
+                    let feed_url = format!(
+                        "https://public.api.bsky.app/xrpc/app.bsky.feed.getAuthorFeed?actor={}&limit=50",
+                        urlencoding::encode(bsky_handle)
+                    );
+                    match http.get(&feed_url).timeout(std::time::Duration::from_secs(5)).send().await {
+                        Ok(resp) if resp.status().is_success() => {
+                            if let Ok(json) = resp.json::<serde_json::Value>().await {
+                                if let Some(feed) = json.get("feed").and_then(|f| f.as_array()) {
+                                    for item in feed {
+                                        if let Some(post) = normalize::normalize_bluesky_api_post(item) {
+                                            author_posts.push(post);
+                                        }
                                     }
                                 }
                             }
                         }
+                        Ok(resp) => {
+                            tracing::warn!("[FEED] getAuthorFeed returned {} for {}", resp.status(), bsky_handle);
+                        }
+                        Err(e) => {
+                            tracing::warn!("[FEED] getAuthorFeed error: {}", e);
+                        }
                     }
-                    Ok(resp) => {
-                        tracing::warn!("[FEED] getAuthorFeed returned {} for {}", resp.status(), bsky_handle);
-                    }
-                    Err(e) => {
-                        tracing::warn!("[FEED] getAuthorFeed error: {}", e);
+                    tracing::info!("[FEED] seed author after Bluesky fallback: {} posts for {}", author_posts.len(), author_clean);
+                }
+
+                // Deduplicate by URI across all authors
+                for post in author_posts {
+                    if seen_uris.insert(post.id.clone()) {
+                        all_author_posts.push(post);
                     }
                 }
-                tracing::info!("[FEED] author filter after Bluesky fallback: {} posts", author_posts.len());
             }
 
-            posts = author_posts;
+            // Sort by engagement (popular) or by date (new/chronological)
+            if sort == SortMode::Popular {
+                all_author_posts.sort_by(|a, b| {
+                    let score_a = (a.likes_count as i64 * 3)
+                        + (a.shares_count as i64 * 2)
+                        + (a.replies_count as i64);
+                    let score_b = (b.likes_count as i64 * 3)
+                        + (b.shares_count as i64 * 2)
+                        + (b.replies_count as i64);
+                    score_b.cmp(&score_a)
+                });
+            } else {
+                all_author_posts.sort_by(|a, b| b.created_at.cmp(&a.created_at));
+            }
+            all_author_posts.truncate(50);
+
+            tracing::info!("[FEED] seed author filter: {} total unique posts after sort", all_author_posts.len());
+            posts = all_author_posts;
         }
 
         // Truncate to 30
@@ -943,17 +976,126 @@ async fn combined_feed(
     // Sort
     sort.sort_posts(&mut posts);
 
-    // Filter by author if specified
+    // Filter by author if specified — supports multiple comma-separated authors
+    // Same approach as seed phase: query DB + Bluesky fallback, dedup, sort
     if let Some(ref author_filter) = query.author {
-        let author_lower = author_filter.trim_start_matches('@').to_lowercase();
-        posts.retain(|p| {
-            let handle = p.author.handle.trim_start_matches('@').to_lowercase();
-            let did = p.author_external_id.as_deref().unwrap_or("").to_lowercase();
-            handle == author_lower
-                || did == author_lower
-                || handle.contains(&author_lower)
-                || did.contains(&author_lower)
-        });
+        let author_handles: Vec<String> = author_filter
+            .split(',')
+            .map(|a| a.trim().trim_start_matches('@').to_lowercase())
+            .filter(|a| !a.is_empty())
+            .collect();
+        tracing::info!("[FEED] full phase author filter: {} handles -> {:?}", author_handles.len(), author_handles);
+
+        let mut all_author_posts: Vec<FeedPost> = Vec::new();
+        let mut seen_uris: HashSet<String> = HashSet::new();
+
+        // Build cursor condition for keyset pagination
+        let cursor_condition = cursor.as_ref().map(|c| {
+            format!(
+                "AND (created_at, uri) < ('{}'::timestamptz, '{}')",
+                c.created_at.replace('\'', "''"),
+                c.uri.replace('\'', "''")
+            )
+        }).unwrap_or_default();
+
+        for raw_handle in &author_handles {
+            // Extract handle from URL if it looks like a URL
+            let author_clean = if raw_handle.contains("bsky.app/profile/") {
+                raw_handle.split("bsky.app/profile/").last().unwrap_or(raw_handle).to_string()
+            } else if raw_handle.contains("://") {
+                raw_handle.split('/').last().unwrap_or(raw_handle).to_string()
+            } else {
+                raw_handle.clone()
+            };
+
+            // Query appview_posts with cursor-based pagination
+            let query_sql = format!(
+                r#"SELECT uri, cid, author_did, author_handle, text, created_at, embeds, like_count, repost_count, reply_count
+                   FROM appview_posts
+                   WHERE (author_handle ILIKE $1 || '%' OR author_did ILIKE $1 || '%')
+                     AND author_handle IS NOT NULL AND author_handle != ''
+                     AND reply_parent IS NULL
+                     AND created_at <= now()
+                     {}
+                   ORDER BY created_at DESC
+                   LIMIT 50"#,
+                cursor_condition
+            );
+
+            let mut author_posts: Vec<FeedPost> = sqlx::query_as::<
+                _,
+                (String, String, String, Option<String>, Option<String>, Option<chrono::DateTime<chrono::Utc>>, Option<serde_json::Value>, Option<i32>, Option<i32>, Option<i32>),
+            >(&query_sql)
+            .bind(&author_clean)
+            .fetch_all(&state.db)
+            .await
+            .unwrap_or_default()
+            .into_iter()
+            .filter_map(|(uri, cid, did, author_handle, text, created, embeds, likes, reposts, replies)| {
+                normalize::normalize_appview_post(
+                    uri, cid, did, author_handle, text, created, embeds,
+                    likes.unwrap_or(0), reposts.unwrap_or(0), replies.unwrap_or(0),
+                )
+            })
+            .collect();
+
+            tracing::info!("[FEED] full phase author DB returned {} posts for {}", author_posts.len(), author_clean);
+
+            // If no posts found in DB, try Bluesky public API
+            if author_posts.is_empty() {
+                let bsky_handle = author_clean.trim().trim_start_matches('@');
+                let feed_url = format!(
+                    "https://public.api.bsky.app/xrpc/app.bsky.feed.getAuthorFeed?actor={}&limit=50",
+                    urlencoding::encode(bsky_handle)
+                );
+                match http.get(&feed_url).timeout(std::time::Duration::from_secs(5)).send().await {
+                    Ok(resp) if resp.status().is_success() => {
+                        if let Ok(json) = resp.json::<serde_json::Value>().await {
+                            if let Some(feed) = json.get("feed").and_then(|f| f.as_array()) {
+                                for item in feed {
+                                    if let Some(post) = normalize::normalize_bluesky_api_post(item) {
+                                        author_posts.push(post);
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    Ok(resp) => {
+                        tracing::warn!("[FEED] getAuthorFeed returned {} for {}", resp.status(), bsky_handle);
+                    }
+                    Err(e) => {
+                        tracing::warn!("[FEED] getAuthorFeed error: {}", e);
+                    }
+                }
+                tracing::info!("[FEED] full phase author after Bluesky fallback: {} posts for {}", author_posts.len(), author_clean);
+            }
+
+            // Deduplicate by URI across all authors
+            for post in author_posts {
+                if seen_uris.insert(post.id.clone()) {
+                    all_author_posts.push(post);
+                }
+            }
+        }
+
+        // Sort by engagement (popular) or by date (new/chronological)
+        if sort == SortMode::Popular {
+            all_author_posts.sort_by(|a, b| {
+                let score_a = (a.likes_count as i64 * 3)
+                    + (a.shares_count as i64 * 2)
+                    + (a.replies_count as i64);
+                let score_b = (b.likes_count as i64 * 3)
+                    + (b.shares_count as i64 * 2)
+                    + (b.replies_count as i64);
+                score_b.cmp(&score_a)
+            });
+        } else {
+            all_author_posts.sort_by(|a, b| b.created_at.cmp(&a.created_at));
+        }
+        all_author_posts.truncate(50);
+
+        tracing::info!("[FEED] full phase author filter: {} total unique posts after sort", all_author_posts.len());
+        posts = all_author_posts;
     }
 
     // Truncate
