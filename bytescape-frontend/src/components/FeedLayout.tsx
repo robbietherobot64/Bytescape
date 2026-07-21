@@ -351,7 +351,7 @@ export default function FeedLayout({ onExpandChat }: Props) {
     loadSubscriptions();
     subscriptionApi.list().then(subs => {
       setSubscriptions(subs);
-      const hasBootstrapSubs = subs.some(s => s.source === 'bluesky_search' || s.source === 'bluesky_feed' || s.source === 'hashtag');
+      const hasBootstrapSubs = subs.some(s => s.source === 'bluesky_search' || s.source === 'bluesky_feed' || s.source === 'hashtag' || s.source === 'bootstrap_hashtag');
       // Use cached interests for this synchronous bootstrap check;
       // the authoritative fetch happens inside loadFeed → loadSavedInterests()
       const savedIds = loadCachedInterests();
