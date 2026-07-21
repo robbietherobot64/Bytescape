@@ -5607,6 +5607,20 @@ button.action-btn {
   padding: 8px 12px;
   border-bottom: 1px solid var(--border-dim);
 }
+
+/* Narrow mobile: collapse source/sort selects, keep filter + input + gear */
+@media (max-width: 550px) {
+  .feed-source-select {
+    display: none;
+  }
+  .feed-sort-select {
+    display: none;
+  }
+  .feed-toolbar {
+    gap: 4px;
+    padding: 6px 8px;
+  }
+}
 .feed-post-input {
   flex: 1;
   padding: 8px 14px;

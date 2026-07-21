@@ -2050,7 +2050,8 @@ async fn sources_feed(
                     }
                 }
             }
-            let hashtag_pattern = format!("%#{}%", tag);
+            let escaped = tag.replace('\\', "\\\\").replace('\'', "''");
+            let hashtag_pattern = format!("(^|\\s)#{}(\\s|$)", escaped);
             let rows = sqlx::query_as::<
                 _,
                 (
@@ -2065,7 +2066,7 @@ async fn sources_feed(
             >(
                 r#"SELECT uri, cid, author_did, text, created_at, embeds, author_handle
                    FROM appview_posts
-                   WHERE text ILIKE $1 AND reply_parent IS NULL
+                   WHERE text ~* $1 AND reply_parent IS NULL
                      AND author_handle IS NOT NULL AND author_handle != ''
                      AND created_at <= now()
                      AND (labels IS NULL OR labels::text NOT LIKE '%nsfw%'
