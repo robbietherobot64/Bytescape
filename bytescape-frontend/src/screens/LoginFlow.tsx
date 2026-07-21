@@ -1370,7 +1370,7 @@ export default function LoginFlow({ onComplete }: Props) {
                     const isSelected = selectedInterests.includes(interest.id);
                     return (
                       <span
-                        key={interest.id}
+                        key={`${interest.id}-${isSelected ? 'on' : 'off'}`}
                         className={`chip ${isSelected ? 'selected' : ''}`}
                         onClick={() => setSelectedInterests(prev =>
                           isSelected ? prev.filter(id => id !== interest.id) : [...prev, interest.id]
