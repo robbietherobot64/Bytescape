@@ -981,6 +981,12 @@ async fn combined_feed(
                 }
             }
         }
+
+        // Apply strict interest hashtag filter (same as seed phase)
+        if !all_tags.is_empty() {
+            let interest_tags: Vec<String> = all_tags.iter().cloned().collect();
+            posts = filter_by_interests(posts, &interest_tags);
+        }
     }
 
     // Apply uniform filters
@@ -2624,7 +2630,8 @@ async fn appview_search(
     limit: i64,
     cursor: Option<(&str, &str)>,
 ) -> Vec<FeedPost> {
-    let hashtag_pattern = format!("%#{}%", query.replace('%', "\\%").replace('_', "\\_"));
+    let escaped = query.replace('\\', "\\\\").replace('\'', "''").replace('%', "\\%").replace('_', "\\_");
+    let hashtag_pattern = format!("(^|\\s)#{}(\\s|$)", escaped);
 
     let rows = if let Some((ca, uri)) = cursor {
         sqlx::query_as::<
@@ -2642,7 +2649,7 @@ async fn appview_search(
         >(
             r#"SELECT uri, cid, author_did, text, created_at, embeds, labels, author_handle
                FROM appview_posts
-               WHERE text ILIKE $1 AND text IS NOT NULL AND text != ''
+               WHERE text ~* $1 AND text IS NOT NULL AND text != ''
                  AND reply_parent IS NULL
                  AND author_handle IS NOT NULL AND author_handle != ''
                  AND created_at <= now()
@@ -2677,7 +2684,7 @@ async fn appview_search(
         >(
             r#"SELECT uri, cid, author_did, text, created_at, embeds, labels, author_handle
                FROM appview_posts
-               WHERE text ILIKE $1 AND text IS NOT NULL AND text != ''
+               WHERE text ~* $1 AND text IS NOT NULL AND text != ''
                  AND reply_parent IS NULL
                  AND author_handle IS NOT NULL AND author_handle != ''
                  AND created_at <= now()
