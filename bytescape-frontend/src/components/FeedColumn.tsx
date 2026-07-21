@@ -16,6 +16,7 @@ interface Props {
   onRetry: () => void;
   onInterestsSelected?: (ids: string[]) => Promise<void>;
   onOpenInterests?: () => void;
+  onCloseInterests?: () => void;
   activeFilters?: Set<string>;
   onClearFilters?: () => void;
   sortMode?: string;
@@ -71,7 +72,7 @@ export async function saveInterests(ids: string[]) {
   }
 }
 
-export default function FeedColumn({ posts, loading, error, feedMode, viewMode, hasLinkedAccounts, loadingMore, hasMore, sentinelRef, onRetry, onInterestsSelected, onOpenInterests, activeFilters, onClearFilters, sortMode, onSortChange }: Props) {
+export default function FeedColumn({ posts, loading, error, feedMode, viewMode, hasLinkedAccounts, loadingMore, hasMore, sentinelRef, onRetry, onInterestsSelected, onOpenInterests, onCloseInterests, activeFilters, onClearFilters, sortMode, onSortChange }: Props) {
   const [configured] = useState(hasConfiguredInterests);
   const [savedIds, setSavedIds] = useState<string[]>(loadCachedInterests);
   const [expandedCat, setExpandedCat] = useState<string | null>(INTEREST_CATEGORIES[0]?.id || null);
@@ -173,7 +174,7 @@ export default function FeedColumn({ posts, loading, error, feedMode, viewMode, 
                       const sel = draftIds.includes(interest.id);
                       return (
                         <span
-                          key={interest.id}
+                          key={`${interest.id}-${sel ? 'on' : 'off'}`}
                           className={`chip ${sel ? 'selected' : ''}`}
                           onClick={() => setDraftIds(prev =>
                             sel ? prev.filter(id => id !== interest.id) : [...prev, interest.id]
@@ -216,7 +217,7 @@ export default function FeedColumn({ posts, loading, error, feedMode, viewMode, 
             {editing && (
               <button
                 className="btn"
-                onClick={() => { onOpenInterests?.(); setDraftIds([...savedIds]); }}
+                onClick={() => { onCloseInterests?.(); setDraftIds([...savedIds]); }}
                 style={{ marginLeft: 8 }}
               >
                 CANCEL

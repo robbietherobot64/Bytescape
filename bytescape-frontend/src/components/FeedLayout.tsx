@@ -715,6 +715,7 @@ export default function FeedLayout({ onExpandChat }: Props) {
         onRetry={loadFeed}
         onInterestsSelected={handleInterestsSelected}
         onOpenInterests={() => setViewMode('interests')}
+        onCloseInterests={() => setViewMode('feed')}
         activeFilters={activeFilters}
         onClearFilters={() => setActiveFilters(new Set())}
         sortMode={sortMode}

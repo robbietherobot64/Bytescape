@@ -847,8 +847,8 @@ body {
   cursor: pointer;
   transition: var(--transition);
 }
-.chip:hover { border-color: var(--accent); color: var(--text-primary); background: var(--bg-secondary); }
-.chip.selected { border-color: var(--accent); color: var(--accent); background: var(--bg-secondary); }
+.chip:hover { border-color: var(--text-muted); color: var(--text-primary); background: var(--bg-secondary); }
+.chip.selected { border-color: var(--accent); border-width: 2px; color: var(--accent); background: var(--bg-secondary); }
 .chip-avatar {
   width: 20px;
   height: 20px;
