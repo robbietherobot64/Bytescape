@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import CategorySidebar, { type CategoryItem } from './CategorySidebar';
-import FeedColumn, { loadSavedInterests } from './FeedColumn';
+import FeedColumn, { loadSavedInterests, loadCachedInterests } from './FeedColumn';
 import SocialPanel from './SocialPanel';
 import OAuthCallback from './OAuthCallback';
 import { feedApi, subscriptionApi, rssApi, accountApi, api as authedFetch, type FeedPost, type Subscription, type RssSubscription } from '../utils/api';
@@ -79,7 +79,7 @@ export default function FeedLayout({ onExpandChat }: Props) {
         // Pre-fetch the next page in the background using the latest cursor.
         // Pass the cursor as both cursor and since — the backend uses `since` to
         // skip AppView posts already shown, and `cursor` for row-level pagination.
-        const savedIds = loadSavedInterests();
+        const savedIds = await loadSavedInterests();
         const latestCursor = cursorRef.current;
         console.log('[loadMore] pre-fetching next page with cursor:', latestCursor);
         feedApi.combined(savedIds, latestCursor, undefined, latestCursor, sortMode).then(result => {
@@ -98,7 +98,7 @@ export default function FeedLayout({ onExpandChat }: Props) {
             ? authorFilter.slice(7)
             : authorFilter.slice(8);
           console.log('[loadMore] fetching author-filtered combined with cursor:', cursor);
-          const savedIds = loadSavedInterests();
+          const savedIds = await loadSavedInterests();
           const result = await feedApi.combined(savedIds, cursor, undefined, cursor, sortMode, author);
           const seen = new Set(posts.map(p => p.id));
           const newPosts = result.items.filter(p => !seen.has(p.id));
@@ -123,7 +123,7 @@ export default function FeedLayout({ onExpandChat }: Props) {
         }
       } else {
         console.log('[loadMore] fetching normal combined with cursor:', cursor);
-        const savedIds = loadSavedInterests();
+        const savedIds = await loadSavedInterests();
         // Pass cursor as both cursor and since to paginate past already-shown posts
         const result = await feedApi.combined(savedIds, cursor, undefined, cursor, sortMode);
         // Deduplicate against existing posts to avoid showing duplicates
@@ -203,7 +203,7 @@ export default function FeedLayout({ onExpandChat }: Props) {
           ? authorFilter.slice(7)
           : authorFilter.slice(8); // Remove 'follows:' prefix
         try {
-          const savedIds = loadSavedInterests();
+          const savedIds = await loadSavedInterests();
           const seed = await feedApi.combined(savedIds, undefined, 'seed', undefined, sortMode, author);
           setPosts(seed.items);
           setFeedMode('combined');
@@ -246,7 +246,7 @@ export default function FeedLayout({ onExpandChat }: Props) {
     }
 
     // No filters — two-phase combined feed from interests
-    const savedIds = loadSavedInterests();
+    const savedIds = await loadSavedInterests();
     const hasSidebarSources = subscriptions.length > 0 || rssSubscriptions.length > 0;
     if (savedIds.length === 0 && !hasSidebarSources && !hasConfiguredInterests()) {
       window.dispatchEvent(new CustomEvent('bytescape:openInterests'));
@@ -317,15 +317,22 @@ export default function FeedLayout({ onExpandChat }: Props) {
       loadFeed();
     };
     const refreshHandler = () => loadFeed();
+    // When profile is updated (e.g. interests changed), re-sync interests from backend and reload feed
+    const profileUpdatedHandler = async () => {
+      await loadSavedInterests();
+      loadFeed();
+    };
     // Use loadMoreRef so the handler always calls the latest loadMore (avoids stale closure)
     const loadMoreHandler = () => { console.log('[event] bytescape:loadMore received'); loadMoreRef.current(); };
     window.addEventListener('bytescape:accountLinked', handler);
     window.addEventListener('bytescape:refreshFeed', refreshHandler);
     window.addEventListener('bytescape:loadMore', loadMoreHandler);
+    window.addEventListener('bytescape:profileUpdated', profileUpdatedHandler);
     return () => {
       window.removeEventListener('bytescape:accountLinked', handler);
       window.removeEventListener('bytescape:refreshFeed', refreshHandler);
       window.removeEventListener('bytescape:loadMore', loadMoreHandler);
+      window.removeEventListener('bytescape:profileUpdated', profileUpdatedHandler);
     };
   }, [loadSubscriptions, loadFeed]);
 
@@ -334,7 +341,9 @@ export default function FeedLayout({ onExpandChat }: Props) {
     subscriptionApi.list().then(subs => {
       setSubscriptions(subs);
       const hasBootstrapSubs = subs.some(s => s.source === 'bluesky_search' || s.source === 'bluesky_feed' || s.source === 'hashtag');
-      const savedIds = loadSavedInterests();
+      // Use cached interests for this synchronous bootstrap check;
+      // the authoritative fetch happens inside loadFeed → loadSavedInterests()
+      const savedIds = loadCachedInterests();
       if (savedIds.length > 0 && !hasBootstrapSubs) {
         subscriptionApi.bootstrap(savedIds).then(() => {
           subscriptionApi.list().then(setSubscriptions);

@@ -1185,27 +1185,54 @@ body {
 
 @media (max-width: 768px) {
   .inline-interest-picker {
-    width: 100% !important;
+    width: 100vw !important;
     max-width: 100% !important;
-    padding: 0 4px;
-    box-sizing: border-box;
-    overflow-x: hidden;
+    padding: 0 !important;
+    margin: 0 !important;
+    box-sizing: border-box !important;
+    overflow-x: hidden !important;
+    position: relative;
+    left: 0;
+    right: 0;
   }
   .feed-column-scroll {
     width: 100%;
+    max-width: 100%;
     overflow-x: hidden;
     padding: 8px 4px;
+    box-sizing: border-box;
+  }
+  .feed-column {
+    width: 100%;
+    max-width: 100%;
+    overflow-x: hidden;
+    box-sizing: border-box;
   }
   .feed-column-header {
     padding: 12px 8px 8px;
+    width: 100%;
+    box-sizing: border-box;
   }
   .onboarding-cat-interests {
     flex-wrap: wrap;
     overflow-x: hidden;
+    width: 100%;
+    box-sizing: border-box;
   }
   .onboarding-cat-header {
     width: 100%;
     box-sizing: border-box;
+  }
+  .onboarding-categories {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 0 4px;
+  }
+  .chip {
+    max-width: calc(50vw - 8px);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 }
 /* ═══ Post Cards ═══ */

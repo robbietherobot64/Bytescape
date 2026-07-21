@@ -22,34 +22,58 @@ interface Props {
   onSortChange?: (sort: string) => void;
 }
 
-export function loadSavedInterests(): string[] {
+/** Synchronous read from localStorage cache (for initial render / fallback). */
+export function loadCachedInterests(): string[] {
   try {
     const raw = localStorage.getItem('bytescape_interests');
     return raw ? JSON.parse(raw) : [];
   } catch { return []; }
 }
 
+/** Authoritative fetch from backend DB. Caches in localStorage. Falls back to cache on error. */
+export async function loadSavedInterests(): Promise<string[]> {
+  try {
+    const token = localStorage.getItem('bytescape_token') || '';
+    const res = await fetch('/api/profile/me', {
+      headers: token ? { 'Authorization': `Bearer ${token}` } : {},
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const profile = await res.json();
+    const interests: string[] = profile.interests || [];
+    localStorage.setItem('bytescape_interests', JSON.stringify(interests));
+    localStorage.setItem('bytescape_interests_configured', 'true');
+    return interests;
+  } catch {
+    return loadCachedInterests();
+  }
+}
+
 export function hasConfiguredInterests(): boolean {
   return localStorage.getItem('bytescape_interests_configured') === 'true';
 }
 
-export function saveInterests(ids: string[]) {
+export async function saveInterests(ids: string[]) {
   localStorage.setItem('bytescape_interests', JSON.stringify(ids));
   localStorage.setItem('bytescape_interests_configured', 'true');
-  // Also persist to the backend so the server knows the user's interests
-  fetch('/api/profile/me', {
-    method: 'PUT',
-    headers: {
-      'Content-Type': 'application/json',
-      'Authorization': `Bearer ${localStorage.getItem('bytescape_access_token') || ''}`,
-    },
-    body: JSON.stringify({ interests: ids }),
-  }).catch(e => console.warn('Failed to persist interests to backend:', e));
+  // Persist to backend — the DB is the authoritative source of truth
+  try {
+    const token = localStorage.getItem('bytescape_token') || '';
+    await fetch('/api/profile/me', {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${token}`,
+      },
+      body: JSON.stringify({ interests: ids }),
+    });
+  } catch (e) {
+    console.warn('Failed to persist interests to backend:', e);
+  }
 }
 
 export default function FeedColumn({ posts, loading, error, feedMode, viewMode, hasLinkedAccounts, loadingMore, hasMore, sentinelRef, onRetry, onInterestsSelected, onOpenInterests, activeFilters, onClearFilters, sortMode, onSortChange }: Props) {
   const [configured] = useState(hasConfiguredInterests);
-  const [savedIds, setSavedIds] = useState<string[]>(loadSavedInterests);
+  const [savedIds, setSavedIds] = useState<string[]>(loadCachedInterests);
   const [expandedCat, setExpandedCat] = useState<string | null>(INTEREST_CATEGORIES[0]?.id || null);
   const [draftIds, setDraftIds] = useState<string[]>(savedIds);
   const [bootstrapping, setBootstrapping] = useState(false);
@@ -174,10 +198,12 @@ export default function FeedColumn({ posts, loading, error, feedMode, viewMode, 
               onClick={async () => {
                 if (!onInterestsSelected) return;
                 setBootstrapping(true);
-                saveInterests(draftIds);
+                await saveInterests(draftIds);
                 setSavedIds(draftIds);
                 try {
                   await onInterestsSelected(draftIds);
+                  window.dispatchEvent(new Event('bytescape:refreshFeed'));
+                  window.dispatchEvent(new Event('bytescape:profileUpdated'));
                   setBootstrapping(false);
                 } catch {
                   setBootstrapping(false);

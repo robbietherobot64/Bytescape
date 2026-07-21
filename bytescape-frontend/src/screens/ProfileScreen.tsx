@@ -144,6 +144,12 @@ export default function ProfileScreen({ username, onViewProfile }: Props) {
       setSavedThemes(themes);
       setEditMode(false);
       setPreviewMode(false);
+      // Sync interests to localStorage cache so the feed picks them up
+      if (updated.interests) {
+        localStorage.setItem('bytescape_interests', JSON.stringify(updated.interests));
+      }
+      window.dispatchEvent(new Event('bytescape:refreshFeed'));
+      window.dispatchEvent(new Event('bytescape:profileUpdated'));
     } catch (e: any) {
       setError(e.message || 'Save failed');
     } finally {
