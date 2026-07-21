@@ -584,7 +584,7 @@ async fn combined_feed(
             // Query appview_posts directly by author_handle or author_did (prefix match)
             // Handles are stored as full@domain (e.g. lovingisliving.bsky.social)
             // so we use ILIKE with LIKE-style prefix match for handle, and exact for DID
-            let author_posts: Vec<FeedPost> = sqlx::query_as::<
+            let mut author_posts: Vec<FeedPost> = sqlx::query_as::<
                 _,
                 (String, String, String, Option<String>, Option<String>, Option<chrono::DateTime<chrono::Utc>>, Option<serde_json::Value>, Option<i32>, Option<i32>, Option<i32>),
             >(
@@ -610,7 +610,37 @@ async fn combined_feed(
             })
             .collect();
             
-            tracing::info!("[FEED] author filter returned {} posts", author_posts.len());
+            tracing::info!("[FEED] author filter DB returned {} posts", author_posts.len());
+
+            // If no posts found in DB, try Bluesky public API
+            if author_posts.is_empty() {
+                let bsky_handle = author_clean.trim().trim_start_matches('@');
+                let feed_url = format!(
+                    "https://public.api.bsky.app/xrpc/app.bsky.feed.getAuthorFeed?actor={}&limit=50",
+                    urlencoding::encode(bsky_handle)
+                );
+                match http.get(&feed_url).timeout(std::time::Duration::from_secs(5)).send().await {
+                    Ok(resp) if resp.status().is_success() => {
+                        if let Ok(json) = resp.json::<serde_json::Value>().await {
+                            if let Some(feed) = json.get("feed").and_then(|f| f.as_array()) {
+                                for item in feed {
+                                    if let Some(post) = normalize::normalize_bluesky_api_post(item) {
+                                        author_posts.push(post);
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    Ok(resp) => {
+                        tracing::warn!("[FEED] getAuthorFeed returned {} for {}", resp.status(), bsky_handle);
+                    }
+                    Err(e) => {
+                        tracing::warn!("[FEED] getAuthorFeed error: {}", e);
+                    }
+                }
+                tracing::info!("[FEED] author filter after Bluesky fallback: {} posts", author_posts.len());
+            }
+
             posts = author_posts;
         }
 
