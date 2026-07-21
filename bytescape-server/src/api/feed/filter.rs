@@ -230,7 +230,7 @@ pub fn filter_by_interests(posts: Vec<FeedPost>, interest_tags: &[String]) -> Ve
         return posts;
     }
     let filtered: Vec<FeedPost> = posts
-        .into_iter()
+        .iter()
         .filter(|p| {
             let content_lower = p.content.to_lowercase();
             interest_tags.iter().any(|tag| {
@@ -240,20 +240,20 @@ pub fn filter_by_interests(posts: Vec<FeedPost>, interest_tags: &[String]) -> Ve
                     || content_lower.starts_with(tag.as_str())
             })
         })
+        .cloned()
         .collect();
 
-    // Fall back to unfiltered if too few posts match
+    // Fall back to ALL posts (unfiltered) if too few match
     if filtered.len() < 10 {
         tracing::info!(
-            "[FEED] interest filter returned only {} posts, falling back to unfiltered",
+            "[FEED] interest filter returned only {} posts, using ALL posts",
             filtered.len()
         );
-        // Return original posts — can't return `posts` since it was consumed by into_iter
-        // Re-fetch from the filtered set's siblings is not possible, so we return what we have
-        // plus signal the caller to add unfiltered posts
-        return filtered;
+        // Return original (unfiltered) posts
+        posts
+    } else {
+        filtered
     }
-    filtered
 }
 
 /// Deduplicate posts by URI, then by (author + normalized content).

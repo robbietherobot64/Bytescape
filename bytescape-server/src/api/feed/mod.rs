@@ -489,15 +489,34 @@ async fn combined_feed(
             _ => {
                 // New: followed accounts + hashtag-matched posts + Mastodon hashtag timelines
                 // All in parallel, all filtered by user's follows/interests
-                let (appview_follows, mastodon_hashtags, mastodon_timeline) = tokio::join!(
+                let (appview_follows, appview_recent, mastodon_hashtags, mastodon_timeline) = tokio::join!(
                     // Followed accounts' posts from AppView DB
-                    sources::fetch_appview_follows(
-                        &state.db,
-                        &followed_dids,
-                        sort,
-                        &cursor,
-                        30,
-                    ),
+                    async {
+                        if !followed_dids.is_empty() {
+                            sources::fetch_appview_follows(
+                                &state.db,
+                                &followed_dids,
+                                sort,
+                                &cursor,
+                                30,
+                            ).await.unwrap_or_default()
+                        } else {
+                            Vec::new()
+                        }
+                    },
+                    // Fallback: recent posts when no followed DIDs resolve
+                    async {
+                        if followed_dids.is_empty() {
+                            sources::fetch_appview_recent(
+                                &state.db,
+                                sort,
+                                &cursor,
+                                30,
+                            ).await.unwrap_or_default()
+                        } else {
+                            Vec::new()
+                        }
+                    },
                     // Mastodon public hashtag timelines (no auth needed)
                     async {
                         if !interest_tags.is_empty() {
@@ -517,7 +536,8 @@ async fn combined_feed(
                         }
                     }
                 );
-                posts.extend(appview_follows.unwrap_or_default());
+                posts.extend(appview_follows);
+                posts.extend(appview_recent);
                 posts.extend(mastodon_hashtags);
                 posts.extend(mastodon_timeline);
 
@@ -547,14 +567,16 @@ async fn combined_feed(
             let author_lower = author_filter.trim_start_matches('@').to_lowercase();
             tracing::info!("[FEED] author filter: {}", author_lower);
             
-            // Query appview_posts directly by author_handle or author_did
+            // Query appview_posts directly by author_handle or author_did (prefix match)
+            // Handles are stored as full@domain (e.g. lovingisliving.bsky.social)
+            // so we use ILIKE with LIKE-style prefix match for handle, and exact for DID
             let author_posts: Vec<FeedPost> = sqlx::query_as::<
                 _,
                 (String, String, String, Option<String>, Option<String>, Option<chrono::DateTime<chrono::Utc>>, Option<serde_json::Value>, Option<i32>, Option<i32>, Option<i32>),
             >(
                 r#"SELECT uri, cid, author_did, author_handle, text, created_at, embeds, like_count, repost_count, reply_count
                    FROM appview_posts
-                   WHERE (lower(author_handle) = $1 OR lower(author_did) = $1)
+                   WHERE (author_handle ILIKE $1 || '%' OR author_did ILIKE $1 || '%')
                      AND author_handle IS NOT NULL AND author_handle != ''
                      AND reply_parent IS NULL
                      AND created_at <= now()
