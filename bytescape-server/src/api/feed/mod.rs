@@ -2703,6 +2703,7 @@ async fn appview_search(
         "#gay", "#sex", "#erotica", "#mature", "#explicit", "#horny", "#fetish", "#kink",
         "#nsfwcontent", "#adult", "#xxxcontent", "#hardcore", "#nsfwart", "#bdsm",
         "#sexy", "#nsfwpost", "#nsfwpic", "#afterdark", "#pornhub",
+        "#naked", "#nudist",
     ];
     let rows: Vec<_> = rows
         .into_iter()

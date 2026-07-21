@@ -28,6 +28,7 @@ pub const NSFW_TAGS: &[&str] = &[
     "#gay", "#sex", "#erotica", "#mature", "#explicit", "#horny", "#fetish", "#kink",
     "#nsfwcontent", "#adult", "#xxxcontent", "#hardcore", "#nsfwart", "#bdsm",
     "#sexy", "#nsfwpost", "#nsfwpic", "#afterdark", "#pornhub",
+    "#naked", "#nudist",
 ];
 
 pub struct FeedFilters {
