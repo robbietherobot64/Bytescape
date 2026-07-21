@@ -214,10 +214,12 @@ pub fn filter_by_interests(posts: Vec<FeedPost>, interest_tags: &[String]) -> Ve
         .filter(|p| {
             let content_lower = p.content.to_lowercase();
             interest_tags.iter().any(|tag| {
-                // Check for #hashtag, word at boundary, or word at start
-                content_lower.contains(&format!("#{}", tag))
-                    || content_lower.contains(&format!(" {}", tag))
-                    || content_lower.starts_with(tag.as_str())
+                let tag_lower = tag.to_lowercase();
+                // Word-boundary matching: split on non-alphanumeric chars so
+                // #ska matches #ska but not #skandal, ska, or skandal
+                content_lower
+                    .split(|c: char| !c.is_alphanumeric())
+                    .any(|word| word == tag_lower)
             })
         })
         .cloned()
