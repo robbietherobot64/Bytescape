@@ -24,7 +24,7 @@ interface Props {
   onToggleItem: (categoryId: string, itemId: string) => void;
   onDelete: (categoryId: string, itemId: string) => void;
   activeFilters: Set<string>; // set of source_id values currently filtering
-  onGlobalSearch: (query: string) => Promise<any[]>;
+  onGlobalSearch: (query: string, mode?: string) => Promise<any[]>;
   onGlobalAdd: (source: any) => void;
 }
 
@@ -37,6 +37,7 @@ export default function CategorySidebar({ categories, onToggleExpand, onToggleIt
   const [globalQuery, setGlobalQuery] = useState('');
   const [globalResults, setGlobalResults] = useState<any[]>([]);
   const [globalSearching, setGlobalSearching] = useState(false);
+  const [searchMode, setSearchMode] = useState<string>('all'); // 'all', 'people', 'hashtags', 'feeds', 'communities'
   const globalDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
@@ -45,21 +46,57 @@ export default function CategorySidebar({ categories, onToggleExpand, onToggleIt
     return () => window.removeEventListener('bytescape:openSidebar', handler);
   }, []);
 
+  // Click-outside dismiss + Escape key for global search results
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      const target = e.target as HTMLElement;
+      // Only dismiss if we have results showing and the click is outside the global search area
+      if (globalResults.length > 0) {
+        const globalSearch = document.querySelector('.global-search-wrapper');
+        const globalResultsEl = document.querySelector('.global-search-results');
+        if (globalSearch && !globalSearch.contains(target) &&
+            globalResultsEl && !globalResultsEl.contains(target)) {
+          setGlobalResults([]);
+        }
+      }
+    };
+    const handleEscape = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && globalResults.length > 0) {
+        setGlobalResults([]);
+        setGlobalQuery('');
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    document.addEventListener('keydown', handleEscape);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleEscape);
+    };
+  }, [globalResults.length]);
+
   const handleFilter = (catId: string, text: string) => {
     setFilterTexts(prev => ({ ...prev, [catId]: text }));
   };
 
   const handleGlobalSearchChange = (text: string) => {
     setGlobalQuery(text);
+    // Smart # detection — compute mode locally (setSearchMode is async, can't rely on state in same handler)
+    let searchText = text;
+    let effectiveMode = 'all';
+    if (text.startsWith('#')) {
+      effectiveMode = 'hashtags';
+      searchText = text.slice(1); // strip # for the actual search
+    }
+    setSearchMode(effectiveMode);
     if (globalDebounceRef.current) clearTimeout(globalDebounceRef.current);
-    if (text.trim().length < 2) {
+    if (searchText.trim().length < 2) {
       setGlobalResults([]);
       return;
     }
     globalDebounceRef.current = setTimeout(async () => {
       setGlobalSearching(true);
       try {
-        const results = await onGlobalSearch(text.trim());
+        const results = await onGlobalSearch(searchText.trim(), effectiveMode);
         setGlobalResults(results);
       } catch (e) {
         console.warn('Global search failed:', e);
@@ -67,6 +104,27 @@ export default function CategorySidebar({ categories, onToggleExpand, onToggleIt
         setGlobalSearching(false);
       }
     }, 300);
+  };
+
+  const handleFilterModeClick = (mode: string) => {
+    setSearchMode(mode);
+    // Re-trigger search immediately if there's an active query
+    if (globalQuery.trim().length >= 2) {
+      if (globalDebounceRef.current) clearTimeout(globalDebounceRef.current);
+      globalDebounceRef.current = setTimeout(async () => {
+        setGlobalSearching(true);
+        try {
+          let searchText = globalQuery;
+          if (searchText.startsWith('#')) searchText = searchText.slice(1);
+          const results = await onGlobalSearch(searchText.trim(), mode);
+          setGlobalResults(results);
+        } catch (e) {
+          console.warn('Global search failed:', e);
+        } finally {
+          setGlobalSearching(false);
+        }
+      }, 300);
+    }
   };
 
   const handleDeleteClick = (e: React.MouseEvent, catId: string, item: CategoryItem) => {
@@ -102,6 +160,23 @@ export default function CategorySidebar({ categories, onToggleExpand, onToggleIt
               onChange={e => handleGlobalSearchChange(e.target.value)}
             />
             {globalSearching && <span className="search-spinner">...</span>}
+            {globalQuery.length >= 2 && (
+              <div className="global-search-filters">
+                {[
+                  { id: 'all', label: 'All' },
+                  { id: 'people', label: 'People' },
+                  { id: 'hashtags', label: 'Hashtags' },
+                  { id: 'feeds', label: 'Feeds' },
+                  { id: 'communities', label: 'Communities' },
+                ].map(mode => (
+                  <span
+                    key={mode.id}
+                    className={`search-filter-chip ${searchMode === mode.id ? 'active' : ''}`}
+                    onClick={() => handleFilterModeClick(mode.id)}
+                  >{mode.label}</span>
+                ))}
+              </div>
+            )}
           </div>
           {mobileOpen && (
             <button className="sidebar-close" onClick={() => setMobileOpen(false)}>✕</button>

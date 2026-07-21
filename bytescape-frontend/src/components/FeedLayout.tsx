@@ -504,20 +504,27 @@ export default function FeedLayout({ onExpandChat }: Props) {
   };
 
   // Global search — searches across all platforms concurrently
-  const handleGlobalSearch = async (query: string): Promise<any[]> => {
-    const [people, hashtags, feeds, communities] = await Promise.all([
-      feedApi.searchPeople(query).catch(() => []),
-      feedApi.searchHashtags(query).catch(() => []),
-      feedApi.searchFeeds(query).catch(() => []),
-      fetch(`${API}/api/feed/search-communities?q=${encodeURIComponent(query)}`)
-        .then(r => r.json())
-        .then(d => d.communities || [])
-        .catch(() => []),
-    ]);
-    // Merge and deduplicate by source_id
-    const all = [...people, ...hashtags, ...feeds, ...communities];
+  const handleGlobalSearch = async (query: string, mode: string = 'all'): Promise<any[]> => {
+    const results: any[] = [];
+    if (mode === 'all' || mode === 'people') {
+      try { results.push(...await feedApi.searchPeople(query)); } catch {}
+    }
+    if (mode === 'all' || mode === 'hashtags') {
+      try { results.push(...await feedApi.searchHashtags(query)); } catch {}
+    }
+    if (mode === 'all' || mode === 'feeds') {
+      try { results.push(...await feedApi.searchFeeds(query)); } catch {}
+    }
+    if (mode === 'all' || mode === 'communities') {
+      try {
+        const resp = await fetch(`${API}/api/feed/search-communities?q=${encodeURIComponent(query)}`);
+        const data = await resp.json();
+        results.push(...(data.communities || []));
+      } catch {}
+    }
+    // Deduplicate by source_id
     const seen = new Set();
-    return all.filter(item => {
+    return results.filter(item => {
       const key = item.source_id || item.id || item.tag || item.uri || item.did;
       if (!key || seen.has(key)) return false;
       seen.add(key);
