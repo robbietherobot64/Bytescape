@@ -462,23 +462,23 @@ async fn combined_feed(
 
         match sort {
             SortMode::Popular => {
-                // Popular: fetch from Bluesky hot-classic + Mastodon trending,
-                // then STRICTLY filter by interest hashtags only (no algorithmic content)
-                let (bluesky_result, mastodon_result) = tokio::join!(
+                // Popular: Bluesky hot-classic + Mastodon trending (public, no auth needed)
+                // + Mastodon hashtag timelines (public)
+                // All filtered by user's interest hashtags
+                let (bluesky_result, mastodon_trending, mastodon_hashtags) = tokio::join!(
                     sources::fetch_bluesky_popular(&http, 100),
+                    sources::fetch_mastodon_trending_public(&http, 40),
                     async {
-                        if let Some(uid) = user_id {
-                            sources::fetch_mastodon_trending_for_user(
-                                &state.db, &http, uid, 40,
-                            )
-                            .await
+                        if !interest_tags.is_empty() {
+                            sources::fetch_mastodon_hashtags(&http, &interest_tags, 20).await
                         } else {
                             Vec::new()
                         }
                     }
                 );
                 posts.extend(bluesky_result.unwrap_or_default());
-                posts.extend(mastodon_result);
+                posts.extend(mastodon_trending);
+                posts.extend(mastodon_hashtags);
 
                 // STRICT hashtag filter — only posts matching user's subscribed hashtags
                 if !interest_tags.is_empty() {
@@ -487,9 +487,9 @@ async fn combined_feed(
                 }
             }
             _ => {
-                // New: fetch from followed accounts + hashtag-matched posts + Mastodon timeline
-                // All three in parallel, all filtered by user's follows/interests
-                let (appview_follows, mastodon_posts) = tokio::join!(
+                // New: followed accounts + hashtag-matched posts + Mastodon hashtag timelines
+                // All in parallel, all filtered by user's follows/interests
+                let (appview_follows, mastodon_hashtags, mastodon_timeline) = tokio::join!(
                     // Followed accounts' posts from AppView DB
                     sources::fetch_appview_follows(
                         &state.db,
@@ -498,7 +498,15 @@ async fn combined_feed(
                         &cursor,
                         30,
                     ),
-                    // Mastodon timeline from linked account
+                    // Mastodon public hashtag timelines (no auth needed)
+                    async {
+                        if !interest_tags.is_empty() {
+                            sources::fetch_mastodon_hashtags(&http, &interest_tags, 20).await
+                        } else {
+                            Vec::new()
+                        }
+                    },
+                    // Mastodon home timeline (if linked account exists)
                     async {
                         if let Some(uid) = user_id {
                             sources::fetch_mastodon_timeline_for_user(
@@ -510,7 +518,8 @@ async fn combined_feed(
                     }
                 );
                 posts.extend(appview_follows.unwrap_or_default());
-                posts.extend(mastodon_posts);
+                posts.extend(mastodon_hashtags);
+                posts.extend(mastodon_timeline);
 
                 // Also fetch hashtag-matched posts with a timeout — don't let this block the feed
                 if !interest_tags.is_empty() {

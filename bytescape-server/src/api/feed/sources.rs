@@ -254,6 +254,90 @@ pub async fn fetch_bluesky_popular(
     Ok(posts)
 }
 
+/// Fetch Mastodon hashtag timeline (PUBLIC — no auth needed).
+/// Works regardless of whether the user has a linked Mastodon account.
+pub async fn fetch_mastodon_hashtags(
+    http: &reqwest::Client,
+    hashtags: &[String],
+    limit: i64,
+) -> Vec<FeedPost> {
+    if hashtags.is_empty() {
+        return Vec::new();
+    }
+
+    // Use mastodon.social as the default public instance
+    let mut posts = Vec::new();
+    for tag in hashtags.iter().take(5) {
+        let url = format!(
+            "https://mastodon.social/api/v1/timelines/tag/{}?limit={}",
+            tag, limit
+        );
+        let resp = http
+            .get(&url)
+            .timeout(std::time::Duration::from_secs(5))
+            .header("User-Agent", "Bytescape/1.0")
+            .send()
+            .await;
+
+        match resp {
+            Ok(r) if r.status().is_success() => {
+                if let Ok(arr) = r.json::<serde_json::Value>().await {
+                    if let Some(items) = arr.as_array() {
+                        tracing::info!("[FEED] Mastodon hashtag #{} returned {} items", tag, items.len());
+                        for item in items {
+                            if let Some(post) = normalize::normalize_mastodon_api_post(item) {
+                                posts.push(post);
+                            }
+                        }
+                    }
+                }
+            }
+            Ok(r) => {
+                tracing::warn!("[FEED] Mastodon hashtag #{} status {}", tag, r.status());
+            }
+            Err(e) => {
+                tracing::warn!("[FEED] Mastodon hashtag #{} error: {}", tag, e);
+            }
+        }
+    }
+    posts
+}
+
+/// Fetch Mastodon trending statuses (PUBLIC — no auth needed).
+pub async fn fetch_mastodon_trending_public(
+    http: &reqwest::Client,
+    limit: i64,
+) -> Vec<FeedPost> {
+    let url = format!("https://mastodon.social/api/v1/trends/statuses?limit={}", limit);
+    let resp = http
+        .get(&url)
+        .timeout(std::time::Duration::from_secs(5))
+        .header("User-Agent", "Bytescape/1.0")
+        .send()
+        .await;
+
+    match resp {
+        Ok(r) if r.status().is_success() => {
+            if let Ok(arr) = r.json::<serde_json::Value>().await {
+                if let Some(items) = arr.as_array() {
+                    tracing::info!("[FEED] Mastodon trending public returned {} items", items.len());
+                    return items
+                        .into_iter()
+                        .filter_map(|item| normalize::normalize_mastodon_api_post(&item))
+                        .collect();
+                }
+            }
+        }
+        Ok(r) => {
+            tracing::warn!("[FEED] Mastodon trending public status {}", r.status());
+        }
+        Err(e) => {
+            tracing::warn!("[FEED] Mastodon trending public error: {}", e);
+        }
+    }
+    Vec::new()
+}
+
 /// Fetch Mastodon home timeline (for chronological/new).
 pub async fn fetch_mastodon_timeline(
     _http: &reqwest::Client,
