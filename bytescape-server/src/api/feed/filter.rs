@@ -225,13 +225,11 @@ pub fn filter_by_interests(posts: Vec<FeedPost>, interest_tags: &[String]) -> Ve
         .cloned()
         .collect();
 
-    // Fall back to ALL posts (unfiltered) if too few match
-    if filtered.len() < 10 {
+    // Fall back to ALL posts (unfiltered) only when zero posts match
+    if filtered.is_empty() {
         tracing::info!(
-            "[FEED] interest filter returned only {} posts, using ALL posts",
-            filtered.len()
+            "[FEED] interest filter returned 0 posts, using ALL posts as fallback"
         );
-        // Return original (unfiltered) posts
         posts
     } else {
         filtered

@@ -80,3 +80,39 @@ Notes: Bluesky OAuth required 4 layers of fixes (PDS endpoint, DPoP nonce, PAR s
 - [B] Mobile dropdown context-specific content
 - [B] External API calls disabled (Mastodon hashtags, Bluesky feeds)
 - Notes: Feed architecture needs rework — pre-computed tables, background prefetch, ranking algorithm
+
+---
+
+# Sprint 8 User Feedback
+
+**Sprint:** 8 — Feed Redesign  
+**Date:** 2026-07-21  
+
+## Summary
+The feed is now working well enough that Rob said "these look perfect now!" after the Popular/New redesign. Major accomplishments: feed architecture rewrite (6-file module vs single 4272-line file), two-phase loading with seed+full, word-boundary hashtag matching, global search with mode filters and # detection, comprehensive NSFW filter (40+ tags with final-stage sweep), multi-author filter with engagement sort.
+
+## Feature Tally
+
+- [W] Popular feed (Bluesky hot-classic + Mastodon trending, interest-filtered, engagement-scored)
+- [W] New feed (followed accounts + hashtag-matched AppView + Mastodon public timelines)
+- [W] No raw firehose in either feed
+- [W] Author filter (50 posts per user via DB + Bluesky API fallback)
+- [W] Multi-author filter (select multiple Following users, merged)
+- [W] Global Search/add bar (People, Hashtags, Feeds, Communities with mode filters)
+- [W] Per-category filter bars (local substring match on existing items)
+- [W] Smart # detection (auto-switches to hashtag mode)
+- [W] Click-out dismiss + Escape key for search results
+- [W] Toast notifications for add source success/failure
+- [W] Interest sync (global search add → also saves to interests → feed picks up)
+- [W] Word-boundary hashtag matching (#ska ≠ #skandal)
+- [W] NSFW filter (40+ tags, final-stage sweep on all feed paths)
+- [W] Cursor-based pagination (base64 (created_at, uri) tuples)
+- [W] Profile following count (203)
+- [ ] YouTube embeds (link card only, no inline player)
+- [ ] Mobile context panel (deferred)
+- [ ] Follow/unfollow/mute/report from PostCard menu (deferred)
+- [ ] Handle resolver backfill (background worker still running)
+- [ ] Feed polish pass — embeds, dedup edge cases, performance (deferred)
+
+## Kanban
+- BS-8: Review (pending user approval)

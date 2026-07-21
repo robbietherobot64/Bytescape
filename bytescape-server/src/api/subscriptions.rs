@@ -188,7 +188,7 @@ async fn bootstrap_subscriptions(
             let row = crate::db::subscriptions::SubscriptionRow::create(
                 &state.db,
                 user_id,
-                "hashtag",
+                "bootstrap_hashtag",
                 &format!("mastodon:{}", tag),
                 &format!("#{}", tag),
                 "#",
