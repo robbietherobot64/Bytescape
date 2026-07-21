@@ -503,6 +503,28 @@ export default function FeedLayout({ onExpandChat }: Props) {
     return [];
   };
 
+  // Global search — searches across all platforms concurrently
+  const handleGlobalSearch = async (query: string): Promise<any[]> => {
+    const [people, hashtags, feeds, communities] = await Promise.all([
+      feedApi.searchPeople(query).catch(() => []),
+      feedApi.searchHashtags(query).catch(() => []),
+      feedApi.searchFeeds(query).catch(() => []),
+      fetch(`${API}/api/feed/search-communities?q=${encodeURIComponent(query)}`)
+        .then(r => r.json())
+        .then(d => d.communities || [])
+        .catch(() => []),
+    ]);
+    // Merge and deduplicate by source_id
+    const all = [...people, ...hashtags, ...feeds, ...communities];
+    const seen = new Set();
+    return all.filter(item => {
+      const key = item.source_id || item.id || item.tag || item.uri || item.did;
+      if (!key || seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+  };
+
   // Add a source from search results
   const handleAddSource = async (categoryId: string, source: any) => {
     try {
@@ -531,6 +553,15 @@ export default function FeedLayout({ onExpandChat }: Props) {
     } catch (e) {
       console.warn('Failed to add source:', e);
     }
+  };
+
+  // Global add — determines category from source type, then delegates to handleAddSource
+  const handleGlobalAdd = async (source: any) => {
+    let categoryId = 'follows';
+    if (source.source_type === 'hashtag' || source.tag) categoryId = 'hashtags';
+    else if (source.source_type === 'feed' || source.uri?.startsWith('at://')) categoryId = 'feeds';
+    else if (source.source_type === 'community' || source.instance) categoryId = 'subscriptions';
+    await handleAddSource(categoryId, source);
   };
 
   const [searchTexts_state, setSearchTexts_state] = useState<Record<string, string>>({});
@@ -631,9 +662,9 @@ export default function FeedLayout({ onExpandChat }: Props) {
         onToggleExpand={toggleExpand}
         onToggleItem={handleToggleItem}
         onDelete={handleDeleteItem}
-        onSearch={handleSearch}
-        onAddSource={handleAddSource}
         activeFilters={activeFilters}
+        onGlobalSearch={handleGlobalSearch}
+        onGlobalAdd={handleGlobalAdd}
       />
 
       <FeedColumn

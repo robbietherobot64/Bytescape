@@ -1,5 +1,4 @@
 import { useState, useEffect, useRef } from 'react';
-import { feedApi, subscriptionApi, type FeedPost } from '../utils/api';
 
 export interface CategoryItem {
   id: string;
@@ -24,18 +23,21 @@ interface Props {
   onToggleExpand: (id: string) => void;
   onToggleItem: (categoryId: string, itemId: string) => void;
   onDelete: (categoryId: string, itemId: string) => void;
-  onSearch: (categoryId: string, query: string) => Promise<any[]>;
-  onAddSource: (categoryId: string, source: any) => void;
   activeFilters: Set<string>; // set of source_id values currently filtering
+  onGlobalSearch: (query: string) => Promise<any[]>;
+  onGlobalAdd: (source: any) => void;
 }
 
-export default function CategorySidebar({ categories, onToggleExpand, onToggleItem, onDelete, onSearch, onAddSource, activeFilters }: Props) {
-  const [searchTexts, setSearchTexts] = useState<Record<string, string>>({});
-  const [searchResults, setSearchResults] = useState<Record<string, any[]>>({});
-  const [searching, setSearching] = useState<Record<string, boolean>>({});
+export default function CategorySidebar({ categories, onToggleExpand, onToggleItem, onDelete, activeFilters, onGlobalSearch, onGlobalAdd }: Props) {
+  const [filterTexts, setFilterTexts] = useState<Record<string, string>>({});
   const [deleteTarget, setDeleteTarget] = useState<{ catId: string; item: CategoryItem } | null>(null);
   const [mobileOpen, setMobileOpen] = useState(false);
-  const debounceRef = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
+
+  // Global search state
+  const [globalQuery, setGlobalQuery] = useState('');
+  const [globalResults, setGlobalResults] = useState<any[]>([]);
+  const [globalSearching, setGlobalSearching] = useState(false);
+  const globalDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     const handler = () => setMobileOpen(true);
@@ -43,22 +45,26 @@ export default function CategorySidebar({ categories, onToggleExpand, onToggleIt
     return () => window.removeEventListener('bytescape:openSidebar', handler);
   }, []);
 
-  const handleSearch = (catId: string, text: string) => {
-    setSearchTexts(prev => ({ ...prev, [catId]: text }));
-    if (debounceRef.current[catId]) clearTimeout(debounceRef.current[catId]);
+  const handleFilter = (catId: string, text: string) => {
+    setFilterTexts(prev => ({ ...prev, [catId]: text }));
+  };
+
+  const handleGlobalSearchChange = (text: string) => {
+    setGlobalQuery(text);
+    if (globalDebounceRef.current) clearTimeout(globalDebounceRef.current);
     if (text.trim().length < 2) {
-      setSearchResults(prev => ({ ...prev, [catId]: [] }));
+      setGlobalResults([]);
       return;
     }
-    debounceRef.current[catId] = setTimeout(async () => {
-      setSearching(prev => ({ ...prev, [catId]: true }));
+    globalDebounceRef.current = setTimeout(async () => {
+      setGlobalSearching(true);
       try {
-        const results = await onSearch(catId, text.trim());
-        setSearchResults(prev => ({ ...prev, [catId]: results }));
+        const results = await onGlobalSearch(text.trim());
+        setGlobalResults(results);
       } catch (e) {
-        console.warn('Search failed:', e);
+        console.warn('Global search failed:', e);
       } finally {
-        setSearching(prev => ({ ...prev, [catId]: false }));
+        setGlobalSearching(false);
       }
     }, 300);
   };
@@ -87,11 +93,38 @@ export default function CategorySidebar({ categories, onToggleExpand, onToggleIt
 
       <div className={`sidebar-column ${mobileOpen ? 'mobile-open' : ''}`}>
         <div className="sidebar-header">
-          <span className="sidebar-title">BYTESCAPE</span>
+          <div className="global-search-wrapper">
+            <input
+              className="input-field global-search-input"
+              type="text"
+              placeholder="Search/add..."
+              value={globalQuery}
+              onChange={e => handleGlobalSearchChange(e.target.value)}
+            />
+            {globalSearching && <span className="search-spinner">...</span>}
+          </div>
           {mobileOpen && (
             <button className="sidebar-close" onClick={() => setMobileOpen(false)}>✕</button>
           )}
         </div>
+
+        {/* Global search results */}
+        {globalResults.length > 0 && (
+          <div className="global-search-results">
+            {globalResults.map((result, i) => (
+              <div key={i} className="search-result-item" onClick={() => { onGlobalAdd(result); setGlobalResults([]); setGlobalQuery(''); }}>
+                {result.avatar && typeof result.avatar === 'string' && result.avatar.length > 0 && (
+                  <img className="search-result-avatar" src={result.avatar} alt="" onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} />
+                )}
+                <div className="search-result-main">
+                  <span className="search-result-label">{result.label || result.handle || result.name || result.tag}</span>
+                  {result.description && <span className="search-result-desc">{result.description.slice(0, 100)}</span>}
+                </div>
+                <span className="search-result-add" title="Add to your feed">+</span>
+              </div>
+            ))}
+          </div>
+        )}
 
         <div className="sidebar-categories">
           {categories.map(cat => (
@@ -104,63 +137,50 @@ export default function CategorySidebar({ categories, onToggleExpand, onToggleIt
               </div>
               {cat.expanded && (
                 <div className="category-items">
-                  {/* Per-category search bar */}
+                  {/* Per-category filter bar */}
                   <div className="category-search">
                     <input
                       className="input-field category-search-input"
                       type="text"
-                      placeholder={cat.id === 'rss' ? `> ${cat.searchPlaceholder || 'Enter URL'}...` : `> Search/add ${cat.searchPlaceholder || cat.label.toLowerCase()}...`}
-                      value={searchTexts[cat.id] || ''}
-                      onChange={e => handleSearch(cat.id, e.target.value)}
+                      placeholder={cat.id === 'rss' ? `> ${cat.searchPlaceholder || 'Enter URL'}...` : `> Filter ${cat.searchPlaceholder || cat.label.toLowerCase()}...`}
+                      value={filterTexts[cat.id] || ''}
+                      onChange={e => handleFilter(cat.id, e.target.value)}
                     />
-                    {searching[cat.id] && <span className="search-spinner">...</span>}
                   </div>
 
-                  {/* Search results */}
-                  {searchResults[cat.id] && searchResults[cat.id].length > 0 && (
-                    <div className="search-results">
-                      {searchResults[cat.id].map((result, i) => (
-                        <div key={i} className="search-result-item" title={result.description || result.source_id || ''} onClick={() => onAddSource(cat.id, result)}>
-                          {result.avatar && typeof result.avatar === 'string' && result.avatar.length > 0 && (
-                          <img className="search-result-avatar" src={result.avatar} alt="" onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} />
-                        )}
-                          <div className="search-result-main">
-                            <span className="search-result-label">{result.label || result.handle || result.name || result.tag}</span>
-                            {result.description && <span className="search-result-desc">{result.description.slice(0, 80)}</span>}
-                          </div>
-                          <span className="search-result-add" title="Add to your feed">+</span>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-
                   {/* RSS URL paste hint */}
-                  {cat.id === 'rss' && (!searchResults[cat.id] || searchResults[cat.id].length === 0) && (
+                  {cat.id === 'rss' && (
                     <div className="category-empty">Enter an RSS feed URL above, then click + to subscribe.</div>
                   )}
 
                   {/* Existing items */}
-                  {cat.items.length === 0 && (!searchResults[cat.id] || searchResults[cat.id].length === 0) ? (
-                    <span className="category-empty">Nothing here yet. Search above to add some.</span>
+                  {cat.items.length === 0 ? (
+                    <span className="category-empty">Nothing here yet.</span>
                   ) : (
                     <div className="category-chips">
-                      {cat.items.map(item => (
-                        <span
-                          key={item.id}
-                          className={`chip ${activeFilters.has(item.source_id) ? 'selected' : ''}`}
-                          onClick={() => onToggleItem(cat.id, item.id)}
-                          title={item.label}
-                        >
-                          {item.avatar && (
-                            <img className="chip-avatar" src={item.avatar} alt="" onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} />
-                          )}
-                          <span className="chip-label">{item.label}</span>
+                      {cat.items
+                        .filter(item => {
+                          const filter = filterTexts[cat.id] || '';
+                          if (!filter) return true;
+                          return item.label.toLowerCase().includes(filter.toLowerCase());
+                        })
+                        .map(item => (
                           <span
-                            className="chip-x"
-                            onClick={e => handleDeleteClick(e, cat.id, item)}
-                          >×</span>
-                        </span>
-                      ))}
+                            key={item.id}
+                            className={`chip ${activeFilters.has(item.source_id) ? 'selected' : ''}`}
+                            onClick={() => onToggleItem(cat.id, item.id)}
+                            title={item.label}
+                          >
+                            {item.avatar && (
+                              <img className="chip-avatar" src={item.avatar} alt="" onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} />
+                            )}
+                            <span className="chip-label">{item.label}</span>
+                            <span
+                              className="chip-x"
+                              onClick={e => handleDeleteClick(e, cat.id, item)}
+                            >×</span>
+                          </span>
+                        ))}
                     </div>
                   )}
                 </div>
