@@ -26,9 +26,11 @@ interface Props {
   activeFilters: Set<string>; // set of source_id values currently filtering
   onGlobalSearch: (query: string, mode?: string) => Promise<any[]>;
   onGlobalAdd: (source: any) => void;
+  selectedSources: Set<string>;
+  onToggleSource: (category: string) => void;
 }
 
-export default function CategorySidebar({ categories, onToggleExpand, onToggleItem, onDelete, activeFilters, onGlobalSearch, onGlobalAdd }: Props) {
+export default function CategorySidebar({ categories, onToggleExpand, onToggleItem, onDelete, activeFilters, onGlobalSearch, onGlobalAdd, selectedSources, onToggleSource }: Props) {
   const [filterTexts, setFilterTexts] = useState<Record<string, string>>({});
   const [deleteTarget, setDeleteTarget] = useState<{ catId: string; item: CategoryItem } | null>(null);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -205,8 +207,18 @@ export default function CategorySidebar({ categories, onToggleExpand, onToggleIt
           {categories.map(cat => (
             <div key={cat.id} className="category-group">
               <div className="category-header" onClick={() => onToggleExpand(cat.id)}>
-                <span className="category-icon">{cat.icon}</span>
-                <span className="category-label">{cat.label}</span>
+                <input
+                  type="checkbox"
+                  className="category-checkbox"
+                  checked={selectedSources.has(cat.id)}
+                  onChange={(e) => {
+                    e.stopPropagation();
+                    onToggleSource(cat.id);
+                  }}
+                  onClick={(e) => e.stopPropagation()}
+                />
+                <span className="category-icon" style={!selectedSources.has(cat.id) ? { opacity: 0.4 } : undefined}>{cat.icon}</span>
+                <span className="category-label" style={!selectedSources.has(cat.id) ? { opacity: 0.4 } : undefined}>{cat.label}</span>
                 <span className="category-count">{cat.items.length}</span>
                 <span className={`category-arrow ${cat.expanded ? 'expanded' : ''}`}>▶</span>
               </div>

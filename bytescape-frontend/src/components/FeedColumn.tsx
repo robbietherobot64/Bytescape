@@ -21,7 +21,6 @@ interface Props {
   onClearFilters?: () => void;
   sortMode?: string;
   onSortChange?: (sort: string) => void;
-  onSourceCategoriesChange?: (categories: string) => void;
 }
 
 /** Synchronous read from localStorage cache (for initial render / fallback). */
@@ -73,7 +72,7 @@ export async function saveInterests(ids: string[]) {
   }
 }
 
-export default function FeedColumn({ posts, loading, error, feedMode, viewMode, hasLinkedAccounts, loadingMore, hasMore, sentinelRef, onRetry, onInterestsSelected, onOpenInterests, onCloseInterests, activeFilters, onClearFilters, sortMode, onSortChange, onSourceCategoriesChange }: Props) {
+export default function FeedColumn({ posts, loading, error, feedMode, viewMode, hasLinkedAccounts, loadingMore, hasMore, sentinelRef, onRetry, onInterestsSelected, onOpenInterests, onCloseInterests, activeFilters, onClearFilters, sortMode, onSortChange }: Props) {
   const [configured] = useState(hasConfiguredInterests);
   const [savedIds, setSavedIds] = useState<string[]>(loadCachedInterests);
   const [expandedCat, setExpandedCat] = useState<string | null>(INTEREST_CATEGORIES[0]?.id || null);
@@ -82,8 +81,7 @@ export default function FeedColumn({ posts, loading, error, feedMode, viewMode, 
   const [sourceFilter, setSourceFilter] = useState<string | null>(null);
 
   // Mobile toolbar state
-  const [openDropdown, setOpenDropdown] = useState<'sources' | 'platforms' | null>(null);
-  const [selectedSources, setSelectedSources] = useState<Set<string>>(new Set(['following', 'feeds', 'hashtags', 'subscriptions', 'rss']));
+  const [openDropdown, setOpenDropdown] = useState<'platforms' | null>(null);
   const [selectedPlatforms, setSelectedPlatforms] = useState<Set<string>>(new Set(['bytescape', 'bluesky', 'mastodon', 'lemmy']));
   const toolbarRef = useRef<HTMLDivElement>(null);
 
@@ -98,17 +96,6 @@ export default function FeedColumn({ posts, loading, error, feedMode, viewMode, 
     document.addEventListener('mousedown', handler);
     return () => document.removeEventListener('mousedown', handler);
   }, [openDropdown]);
-
-  // Notify parent when Sources dropdown changes so the API call includes them
-  useEffect(() => {
-    if (!onSourceCategoriesChange) return;
-    // All 5 selected = no filtering needed (send empty)
-    if (selectedSources.size === 5 || selectedSources.size === 0) {
-      onSourceCategoriesChange('');
-    } else {
-      onSourceCategoriesChange(Array.from(selectedSources).join(','));
-    }
-  }, [selectedSources, onSourceCategoriesChange]);
 
   const toggleSet = (setter: React.Dispatch<React.SetStateAction<Set<string>>>, key: string) => {
     setter(prev => {
@@ -364,45 +351,6 @@ export default function FeedColumn({ posts, loading, error, feedMode, viewMode, 
 
           {/* ── Mobile toolbar (shown only at ≤550px) ── */}
           <div className="feed-mobile-toolbar">
-            {/* Sources dropdown */}
-            <div className="feed-dropdown-wrapper">
-              <button
-                className={`feed-dropdown-btn${openDropdown === 'sources' ? ' open' : ''}`}
-                onClick={() => setOpenDropdown(openDropdown === 'sources' ? null : 'sources')}
-              >
-                Sources <span className="feed-dropdown-arrow">▼</span>
-              </button>
-              {openDropdown === 'sources' && (
-                <div className="feed-dropdown-panel">
-                  <label key="all" className="feed-dropdown-item feed-dropdown-all">
-                    <input
-                      type="checkbox"
-                      checked={selectedSources.size === 5}
-                      onChange={() => {
-                        if (selectedSources.size === 5) {
-                          setSelectedSources(new Set());
-                        } else {
-                          setSelectedSources(new Set(['following', 'feeds', 'hashtags', 'subscriptions', 'rss']));
-                        }
-                      }}
-                    />
-                    <span>All</span>
-                  </label>
-                  <div className="feed-dropdown-divider" />
-                  {['following', 'feeds', 'hashtags', 'subscriptions', 'rss'].map(key => (
-                    <label key={key} className="feed-dropdown-item">
-                      <input
-                        type="checkbox"
-                        checked={selectedSources.has(key)}
-                        onChange={() => toggleSet(setSelectedSources, key)}
-                      />
-                      <span>{key.charAt(0).toUpperCase() + key.slice(1)}</span>
-                    </label>
-                  ))}
-                </div>
-              )}
-            </div>
-
             {/* Platforms dropdown */}
             <div className="feed-dropdown-wrapper">
               <button

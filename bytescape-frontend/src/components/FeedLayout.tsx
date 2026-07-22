@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import CategorySidebar, { type CategoryItem } from './CategorySidebar';
 import FeedColumn, { loadSavedInterests, loadCachedInterests, saveInterests } from './FeedColumn';
 import SocialPanel from './SocialPanel';
@@ -24,7 +24,7 @@ export default function FeedLayout({ onExpandChat }: Props) {
   const [feedMode, setFeedMode] = useState<'aggregated' | 'discover' | 'interests' | 'combined' | 'sources' | 'rss'>('aggregated');
   const [rssSubscriptions, setRssSubscriptions] = useState<RssSubscription[]>([]);
   const [expandedCats, setExpandedCats] = useState<Record<string, boolean>>({
-    follows: true, feeds: true, hashtags: true, subscriptions: false, rss: false,
+    follows: false, feeds: false, hashtags: false, subscriptions: false, rss: false,
   });
   const [viewMode, setViewMode] = useState<ViewMode>('feed');
   const [hasLinkedAccounts, setHasLinkedAccounts] = useState(false);
@@ -38,7 +38,22 @@ export default function FeedLayout({ onExpandChat }: Props) {
     }
     return stored;
   });
-  const [sourceCategories, setSourceCategories] = useState('');
+  const [selectedSources, setSelectedSources] = useState<Set<string>>(new Set(['follows', 'feeds', 'hashtags', 'subscriptions', 'rss']));
+
+  // Map sidebar category IDs to backend source_categories values
+  const sourceCategories = useMemo(() => {
+    if (selectedSources.size === 5 || selectedSources.size === 0) return '';
+    const backendMap: Record<string, string> = { follows: 'following' };
+    return Array.from(selectedSources).map(s => backendMap[s] || s).join(',');
+  }, [selectedSources]);
+
+  const toggleSource = useCallback((categoryId: string) => {
+    setSelectedSources(prev => {
+      const next = new Set(prev);
+      if (next.has(categoryId)) next.delete(categoryId); else next.add(categoryId);
+      return next;
+    });
+  }, []);
 
   // Pagination state
   const [cursor, setCursor] = useState<string | undefined>(undefined);
@@ -701,6 +716,8 @@ export default function FeedLayout({ onExpandChat }: Props) {
         activeFilters={activeFilters}
         onGlobalSearch={handleGlobalSearch}
         onGlobalAdd={handleGlobalAdd}
+        selectedSources={selectedSources}
+        onToggleSource={toggleSource}
       />
 
       <FeedColumn
@@ -727,7 +744,6 @@ export default function FeedLayout({ onExpandChat }: Props) {
           setCursor(undefined);
           setSortMode(newSort);
         }}
-        onSourceCategoriesChange={setSourceCategories}
       />
       <SocialPanel onExpandChat={onExpandChat} />
       {toast && (
