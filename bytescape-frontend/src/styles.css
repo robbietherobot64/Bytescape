@@ -5658,7 +5658,7 @@ button.action-btn {
     background: transparent;
     color: var(--text-muted);
     font-family: var(--font-retro);
-    font-size: 14px;
+    font-size: 16px;
     cursor: pointer;
     transition: color 0.15s, background 0.15s;
     line-height: 1;
@@ -5721,7 +5721,7 @@ button.action-btn {
     border-radius: 4px;
     color: var(--text-muted);
     font-family: var(--font-retro);
-    font-size: 14px;
+    font-size: 16px;
     cursor: pointer;
     white-space: nowrap;
     transition: border-color 0.15s, color 0.15s;
@@ -5760,7 +5760,7 @@ button.action-btn {
     gap: 6px;
     padding: 8px 12px;
     font-family: var(--font-retro);
-    font-size: 14px;
+    font-size: 16px;
     color: var(--text-primary);
     cursor: pointer;
     transition: background 0.1s;
