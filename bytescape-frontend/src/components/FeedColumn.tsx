@@ -125,17 +125,18 @@ export default function FeedColumn({ posts, loading, error, feedMode, viewMode, 
     if (sourceFilter === 'rss') return p.source === 'rss';
     return p.source === sourceFilter;
   }) : posts).filter(post => {
-    // Mobile toolbar source/platform filter
-    const sourceType = (post as any).sourceType || post.source || '';
-    const platform = (post as any).platform ||
-      (post.source.startsWith('bluesky') ? 'bluesky' :
-       post.source.startsWith('mastodon') ? 'mastodon' :
-       post.source.startsWith('lemmy') ? 'lemmy' :
-       post.source.startsWith('bytescape') ? 'bytescape' :
-       post.source === 'rss' ? 'rss' : '');
-    const includeSource = selectedSources.size === 5 || selectedSources.has(sourceType);
-    const includePlatform = selectedPlatforms.size === 4 || selectedPlatforms.has(platform);
-    return includeSource && includePlatform;
+    // Platform filter from mobile toolbar Platforms dropdown
+    // (Sources dropdown is UI-only; posts don't carry source-type metadata)
+    const platform =
+       (post.source.startsWith('bluesky') ? 'bluesky' :
+        post.source.startsWith('mastodon') ? 'mastodon' :
+        post.source.startsWith('lemmy') ? 'lemmy' :
+        post.source.startsWith('bytescape') ? 'bytescape' :
+        post.source === 'rss' ? 'rss' : '');
+    // When all 4 platforms checked (default), include everything.
+    // Unknown platforms (facebook, instagram, etc.) always pass through.
+    const includePlatform = selectedPlatforms.size === 4 || selectedPlatforms.has(platform) || platform === '';
+    return includePlatform;
   });
 
   // Show picker only if:
@@ -357,7 +358,7 @@ export default function FeedColumn({ posts, loading, error, feedMode, viewMode, 
                 className={`feed-dropdown-btn${openDropdown === 'sources' ? ' open' : ''}`}
                 onClick={() => setOpenDropdown(openDropdown === 'sources' ? null : 'sources')}
               >
-                Sources{selectedSources.size < 5 ? ` (${selectedSources.size}/5)` : ''} <span className="feed-dropdown-arrow">▼</span>
+                Sources <span className="feed-dropdown-arrow">▼</span>
               </button>
               {openDropdown === 'sources' && (
                 <div className="feed-dropdown-panel">
