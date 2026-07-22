@@ -269,6 +269,9 @@ export default function App() {
             <button className="mobile-more-item" onClick={() => { if (!openTabs.includes('Following')) openTab('Following'); selectTab('Following'); setMobileMoreOpen(false); }}>
               👥 Following
             </button>
+            <button className="mobile-more-item" onClick={() => { if (!openTabs.includes('Accounts')) openTab('Accounts'); selectTab('Accounts'); setMobileMoreOpen(false); }}>
+              🔗 Accounts
+            </button>
             <button className="mobile-more-item" onClick={() => { handleInterests?.(); setMobileMoreOpen(false); }}>
               ⭐ Interests
             </button>

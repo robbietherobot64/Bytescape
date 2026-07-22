@@ -266,17 +266,6 @@ export default function FeedColumn({ posts, loading, error, feedMode, viewMode, 
             onClick={() => window.dispatchEvent(new CustomEvent('bytescape:openSidebar'))}
             title="Filter sources"
           >☰</button>
-          <button
-            className="feed-attach-btn"
-            onClick={() => window.dispatchEvent(new CustomEvent('bytescape:openComposer'))}
-            title="Create a post"
-          >+</button>
-          <input
-            className="feed-post-input"
-            placeholder="Say something..."
-            readOnly
-            onClick={() => window.dispatchEvent(new CustomEvent('bytescape:openComposer'))}
-          />
           <select
             className="feed-source-select"
             value={sourceFilter || ''}
@@ -297,11 +286,28 @@ export default function FeedColumn({ posts, loading, error, feedMode, viewMode, 
               const newSort = e.target.value;
               localStorage.setItem('bytescape_feed_sort', newSort);
               onSortChange?.(newSort);
-            }}            title="Sort feed"
+            }}
+            title="Sort feed"
           >
             <option value="popular">Popular</option>
             <option value="new">New</option>
           </select>
+          <div className="feed-sort-toggle">
+            <button
+              className={`feed-sort-btn${(sortMode || 'popular') === 'popular' ? ' active' : ''}`}
+              onClick={() => {
+                localStorage.setItem('bytescape_feed_sort', 'popular');
+                onSortChange?.('popular');
+              }}
+            >Popular</button>
+            <button
+              className={`feed-sort-btn${(sortMode || 'popular') === 'new' ? ' active' : ''}`}
+              onClick={() => {
+                localStorage.setItem('bytescape_feed_sort', 'new');
+                onSortChange?.('new');
+              }}
+            >New</button>
+          </div>
           <button className="feed-gear-btn" onClick={onOpenInterests} title="Edit Interests">⚙</button>
         </div>
         {activeFilters && activeFilters.size > 0 && (

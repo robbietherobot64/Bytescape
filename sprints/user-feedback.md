@@ -124,5 +124,10 @@ The feed is now working well enough that Rob said "these look perfect now!" afte
 - [ ] Handle resolver backfill (background worker still running)
 - [ ] Feed polish pass — embeds, dedup edge cases, performance (deferred)
 
+- [W] Bluesky cross-post fixed (repo:app.bsky.feed.post?action=create scope added)
+- [W] Following list cleanup on account unlink/relink
+- [W] Interest picker preserves manually-added hashtags
+- [ ] Mobile feed: Popular/New filter missing (carried to Sprint 9)
+
 ## Kanban
-- BS-8: Review (pending user approval)
+- BS-8: Done

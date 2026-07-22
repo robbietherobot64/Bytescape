@@ -5485,6 +5485,28 @@ button.action-btn {
     font-family: var(--font-retro);
   letter-spacing: 0.5px;
   }
+  /* Center composer "+" button */
+  .mobile-nav-composer {
+    position: relative;
+  }
+  .mobile-nav-composer .mobile-nav-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    margin-top: -12px;
+    border-radius: 50%;
+    background: var(--accent);
+    color: var(--bg-primary);
+    font-size: 24px;
+    font-weight: bold;
+    line-height: 1;
+    box-shadow: 0 2px 8px rgba(0, 255, 65, 0.3);
+  }
+  .mobile-nav-composer:active .mobile-nav-icon {
+    transform: scale(0.92);
+  }
   /* More sheet */
   .mobile-more-overlay {
     position: fixed;
@@ -5608,17 +5630,55 @@ button.action-btn {
   border-bottom: 1px solid var(--border-dim);
 }
 
-/* Narrow mobile: collapse source/sort selects, keep filter + input + gear */
+/* Narrow mobile: show source select, show sort toggle, hide sort select */
 @media (max-width: 550px) {
   .feed-source-select {
-    display: none;
+    display: block;
   }
   .feed-sort-select {
     display: none;
   }
+  .feed-sort-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 0;
+    flex-shrink: 0;
+    border: 1px solid var(--border-dim);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+  .feed-sort-btn {
+    padding: 5px 10px;
+    border: none;
+    background: transparent;
+    color: var(--text-muted);
+    font-family: var(--font-retro);
+    font-size: 11px;
+    cursor: pointer;
+    transition: color 0.15s, background 0.15s;
+    line-height: 1;
+    white-space: nowrap;
+  }
+  .feed-sort-btn.active {
+    color: var(--accent);
+    background: var(--bg-secondary);
+  }
+  .feed-sort-btn:not(.active):hover {
+    color: var(--text-secondary);
+  }
+  .feed-sort-btn:not(:last-child) {
+    border-right: 1px solid var(--border-dim);
+  }
   .feed-toolbar {
     gap: 4px;
     padding: 6px 8px;
+  }
+  /* Hide the attach button and post input in toolbar on narrow mobile */
+  .feed-attach-btn {
+    display: none !important;
+  }
+  .feed-post-input {
+    display: none !important;
   }
 }
 .feed-post-input {
@@ -5666,6 +5726,11 @@ button.action-btn {
 }
 .feed-sort-select:hover {
   border-color: var(--accent);
+}
+
+/* Segmented control hidden on desktop; shown on mobile via media query */
+.feed-sort-toggle {
+  display: none;
 }
 
 /* ═══ Tab Bar Right (bell + hamburger) ═══ */

@@ -55,8 +55,8 @@ Bytescape is pivoting from an ActivityPub-only server to a **dual-protocol platf
 | **Sprint 5** | Integration: AP delivery worker reads from firehose-derived index. End-to-end dual-protocol test. Conversation-coherence acceptance test. | 1 week | ✅ Done |
 | **Sprint 6** | Frontend PDS wiring + GoToSocial interop (5 real bugs fixed, cross-platform post verified) | 1 week | ✅ Done |
 | **Sprint 7** | AppView firehose consumer (14M+ posts), feed redesign, Bluesky OAuth, CI/CD | 1 week | ✅ Done |
-| **Sprint 8** | Feed architecture rewrite (6-file module), two-phase loading, global search, word-boundary matching, NSFW filter, interest picker preservation | 3 days | ✅ Done (in Review) |
-| **Sprint 9+** | Feature work: YouTube embeds, feed polish, broad AP OAuth linking, widget-grid PDS migration | Ongoing | Next |
+| **Sprint 8** | Feed architecture rewrite (6-file module), two-phase loading, global search, word-boundary matching, NSFW filter, interest picker preservation, Bluesky cross-post (repo scope fix) | 3 days | ✅ Done |
+| **Sprint 9** | Mobile feed polish (Popular/New filter + mobile tweaks), YouTube embeds, PostCard menu actions (mute/follow/report), feed polish pass | 2-3 days | Next (pending approval) |
 
 **Estimated timeline to 1.0:** 6-10 weeks of focused sprint work post-investigation.
 
