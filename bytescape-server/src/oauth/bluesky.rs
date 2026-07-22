@@ -15,6 +15,7 @@ const BSKY_CHAT: &str = "https://api.bsky.chat";
 
 /// Base scopes plus all RPC scopes needed for our XRPC calls.
 /// The `#` in audience DIDs is URL-encoded as `%23`.
+/// `rpc:` scopes grant access to AppView endpoints, `repo:` scopes grant PDS repo operations.
 pub const BSKY_OAUTH_SCOPES: &str = concat!(
     "atproto transition:generic:basic",
     // AppView — actor
@@ -42,6 +43,8 @@ pub const BSKY_OAUTH_SCOPES: &str = concat!(
     " rpc:chat.bsky.convo.listConvos?aud=did:web:api.bsky.chat%23bsky_chat",
     " rpc:chat.bsky.convo.getMessages?aud=did:web:api.bsky.chat%23bsky_chat",
     " rpc:chat.bsky.convo.sendMessage?aud=did:web:api.bsky.chat%23bsky_chat",
+    // PDS repo operations (needed for writing to the user's PDS)
+    " repo:app.bsky.feed.post?action=create",
 );
 
 // ---------------------------------------------------------------------------
