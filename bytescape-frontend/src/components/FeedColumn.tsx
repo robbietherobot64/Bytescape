@@ -357,10 +357,25 @@ export default function FeedColumn({ posts, loading, error, feedMode, viewMode, 
                 className={`feed-dropdown-btn${openDropdown === 'sources' ? ' open' : ''}`}
                 onClick={() => setOpenDropdown(openDropdown === 'sources' ? null : 'sources')}
               >
-                Sources <span className="feed-dropdown-arrow">▼</span>
+                Sources{selectedSources.size < 5 ? ` (${selectedSources.size}/5)` : ''} <span className="feed-dropdown-arrow">▼</span>
               </button>
               {openDropdown === 'sources' && (
                 <div className="feed-dropdown-panel">
+                  <label key="all" className="feed-dropdown-item feed-dropdown-all">
+                    <input
+                      type="checkbox"
+                      checked={selectedSources.size === 5}
+                      onChange={() => {
+                        if (selectedSources.size === 5) {
+                          setSelectedSources(new Set());
+                        } else {
+                          setSelectedSources(new Set(['following', 'feeds', 'hashtags', 'subscriptions', 'rss']));
+                        }
+                      }}
+                    />
+                    <span>All</span>
+                  </label>
+                  <div className="feed-dropdown-divider" />
                   {['following', 'feeds', 'hashtags', 'subscriptions', 'rss'].map(key => (
                     <label key={key} className="feed-dropdown-item">
                       <input
@@ -381,10 +396,25 @@ export default function FeedColumn({ posts, loading, error, feedMode, viewMode, 
                 className={`feed-dropdown-btn${openDropdown === 'platforms' ? ' open' : ''}`}
                 onClick={() => setOpenDropdown(openDropdown === 'platforms' ? null : 'platforms')}
               >
-                Platforms <span className="feed-dropdown-arrow">▼</span>
+                Platforms{selectedPlatforms.size < 4 ? ` (${selectedPlatforms.size}/4)` : ''} <span className="feed-dropdown-arrow">▼</span>
               </button>
               {openDropdown === 'platforms' && (
                 <div className="feed-dropdown-panel">
+                  <label key="all" className="feed-dropdown-item feed-dropdown-all">
+                    <input
+                      type="checkbox"
+                      checked={selectedPlatforms.size === 4}
+                      onChange={() => {
+                        if (selectedPlatforms.size === 4) {
+                          setSelectedPlatforms(new Set());
+                        } else {
+                          setSelectedPlatforms(new Set(['bytescape', 'bluesky', 'mastodon', 'lemmy']));
+                        }
+                      }}
+                    />
+                    <span>All</span>
+                  </label>
+                  <div className="feed-dropdown-divider" />
                   {['bytescape', 'bluesky', 'mastodon', 'lemmy'].map(key => (
                     <label key={key} className="feed-dropdown-item">
                       <input

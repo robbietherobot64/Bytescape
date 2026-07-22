@@ -5779,6 +5779,14 @@ button.action-btn {
     height: 13px;
     margin: 0;
   }
+  .feed-dropdown-all {
+    font-weight: bold;
+  }
+  .feed-dropdown-divider {
+    height: 1px;
+    background: var(--border-dim);
+    margin: 2px 0;
+  }
 }
 .feed-post-input {
   flex: 1;
