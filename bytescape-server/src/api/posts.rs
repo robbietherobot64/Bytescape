@@ -215,21 +215,26 @@ async fn create_post_handler(
 
     // Cross-post to Bluesky
     if req.platforms.iter().any(|p| p == "bluesky") {
+        tracing::info!("[bluesky_crosspost] attempting Bluesky cross-post");
         if let Some(acct) = accounts.iter().find(|a| a.provider == "bluesky") {
             let pds = crate::oauth::bluesky::get_pds_url(&acct.metadata);
             let did = acct.metadata["did"]
                 .as_str()
                 .unwrap_or(&acct.external_id);
+            tracing::info!("[bluesky_crosspost] found account: did={}, pds={}, external_username={}, dpop_key_present={}", did, pds, acct.external_username, acct.dpop_private_key.is_some());
 
             // Use DPoP auth via BlueskyApiClient if dpop key is available
             let create_result = if let Some(dpop_hex) = &acct.dpop_private_key {
                 if !dpop_hex.is_empty() {
+                    tracing::info!("[bluesky_crosspost] using DPoP auth");
                     match hex::decode(dpop_hex) {
                         Ok(dpop_seed) => {
+                            tracing::info!("[bluesky_crosspost] decoded dpop key ({} bytes), creating client to {}", dpop_seed.len(), pds);
                             match oauth::bluesky::BlueskyApiClient::new(
                                 &acct.access_token, &dpop_seed, &pds,
                             ) {
                                 Ok(client) => {
+                                    tracing::info!("[bluesky_crosspost] client created, calling create_record");
                                     client.create_record(did, &req.content, &req.media_urls, req.link_url.as_deref()).await
                                 }
                                 Err(e) => Err(format!("Failed to create Bluesky client: {}", e)),
@@ -238,14 +243,14 @@ async fn create_post_handler(
                         Err(e) => Err(format!("Failed to decode DPoP key: {}", e)),
                     }
                 } else {
-                    // Empty dpop key — fallback to Bearer
+                    tracing::info!("[bluesky_crosspost] empty dpop key, falling back to Bearer");
                     oauth::bluesky::create_post(
                         &http, &pds, &acct.access_token, did,
                         &req.content, &req.media_urls, req.link_url.as_deref(),
                     ).await
                 }
             } else {
-                // Fallback to Bearer auth (for app-password linked accounts)
+                tracing::info!("[bluesky_crosspost] no dpop key, falling back to Bearer");
                 oauth::bluesky::create_post(
                     &http, &pds, &acct.access_token, did,
                     &req.content, &req.media_urls, req.link_url.as_deref(),
@@ -273,6 +278,7 @@ async fn create_post_handler(
                 }
                 Err(e) => {
                     let err_msg = format!("Bluesky cross-post failed: {}", e);
+                    tracing::error!("[bluesky_crosspost] {}", err_msg);
                     errors.push(err_msg.clone());
                     cross_posts.push(CrossPostResult {
                         platform: "bluesky".into(),
