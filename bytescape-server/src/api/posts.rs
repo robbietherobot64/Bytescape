@@ -221,16 +221,38 @@ async fn create_post_handler(
                 .as_str()
                 .unwrap_or(&acct.external_id);
 
-            match oauth::bluesky::create_post(
-                &http,
-                &pds,
-                &acct.access_token,
-                did,
-                &req.content,
-                &req.media_urls,
-                req.link_url.as_deref(),
-            )
-            .await
+            // Use DPoP auth via BlueskyApiClient if dpop key is available
+            let create_result = if let Some(dpop_hex) = &acct.dpop_private_key {
+                if !dpop_hex.is_empty() {
+                    match hex::decode(dpop_hex) {
+                        Ok(dpop_seed) => {
+                            match oauth::bluesky::BlueskyApiClient::new(
+                                &acct.access_token, &dpop_seed, &pds,
+                            ) {
+                                Ok(client) => {
+                                    client.create_record(did, &req.content, &req.media_urls, req.link_url.as_deref()).await
+                                }
+                                Err(e) => Err(format!("Failed to create Bluesky client: {}", e)),
+                            }
+                        }
+                        Err(e) => Err(format!("Failed to decode DPoP key: {}", e)),
+                    }
+                } else {
+                    // Empty dpop key — fallback to Bearer
+                    oauth::bluesky::create_post(
+                        &http, &pds, &acct.access_token, did,
+                        &req.content, &req.media_urls, req.link_url.as_deref(),
+                    ).await
+                }
+            } else {
+                // Fallback to Bearer auth (for app-password linked accounts)
+                oauth::bluesky::create_post(
+                    &http, &pds, &acct.access_token, did,
+                    &req.content, &req.media_urls, req.link_url.as_deref(),
+                ).await
+            };
+
+            match create_result
             {
                 Ok(uri) => {
                     // Store cross-post URL + external_id + external_handle

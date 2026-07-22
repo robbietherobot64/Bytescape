@@ -239,6 +239,12 @@ async fn bluesky_callback(
         .await
         .map_err(AppError::Database)?;
 
+        // Clean up old Bluesky imports before importing fresh follows
+        let _ = sqlx::query("DELETE FROM follows WHERE follower_id = $1 AND source = 'import' AND source_platform = 'bluesky'")
+            .bind(pending.user_id)
+            .execute(&state.db)
+            .await;
+
         // Import follows from Bluesky
         eprintln!("[bluesky_callback] importing follows for user {} DID {} handle {}", pending.user_id, did, handle);
         match bsky.import_follows(&state.db, pending.user_id, did).await {

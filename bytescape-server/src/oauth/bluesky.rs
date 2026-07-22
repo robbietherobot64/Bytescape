@@ -905,6 +905,146 @@ impl BlueskyApiClient {
         let params: Vec<(&str, &str)> = members.iter().map(|m| ("members", *m)).collect();
         self.xrpc_call_chat("chat.bsky.convo.getConvoForMembers", params).await
     }
+
+    /// Upload a blob to Bluesky PDS with DPoP auth. Returns the blob reference.
+    pub async fn upload_blob(&self, data: Vec<u8>, mime_type: &str) -> Result<serde_json::Value, String> {
+        let url = format!("{}/xrpc/com.atproto.repo.uploadBlob", self.pds_url);
+
+        let resp = match &self.dpop_sk {
+            Some(sk) => {
+                let http = &self.http;
+                let u = url.clone();
+                let at = &self.access_token;
+                let data_clone = data.clone();
+                self.send_dpop_request_with_retry(sk, "POST", &u, |dpop| {
+                    http.post(&u)
+                        .header("Authorization", format!("DPoP {}", at))
+                        .header("DPoP", dpop)
+                        .header("Content-Type", mime_type)
+                        .body(data_clone.clone())
+                }).await
+            }
+            None => {
+                self.http
+                    .post(&url)
+                    .header("Authorization", format!("Bearer {}", self.access_token))
+                    .header("Content-Type", mime_type)
+                    .body(data)
+                    .send()
+                    .await
+                    .map_err(|e| format!("Blob upload failed: {}", e))
+            }
+        }.map_err(|e| format!("Blob upload failed: {}", e))?;
+
+        let status = resp.status();
+        let text = resp.text().await.map_err(|e| format!("Read failed: {}", e))?;
+        if !status.is_success() {
+            return Err(format!("Blob upload failed ({}): {}", status.as_u16(), &text[..text.len().min(200)]));
+        }
+        serde_json::from_str(&text).map_err(|e| format!("JSON parse failed: {} — body: {}", e, text))
+    }
+
+    /// Build an image embed for Bluesky from media URLs using DPoP auth.
+    /// Reads from disk / downloads, compresses, uploads blobs.
+    async fn build_image_embed_dpop(&self, media_urls: &[String]) -> Result<serde_json::Value, String> {
+        let mut images = Vec::new();
+        let upload_root = std::env::current_dir().unwrap_or_else(|_| std::path::PathBuf::from("."));
+
+        for url in media_urls {
+            let (bytes, mime) = if url.starts_with("/uploads/") {
+                let rel_path = url.trim_start_matches("/uploads/");
+                let file_path = upload_root.join("uploads").join(rel_path);
+                tracing::info!("[bluesky] Reading media from disk: {}", file_path.display());
+                let file_bytes = std::fs::read(&file_path).map_err(|e| {
+                    let msg = format!("Failed to read {}: {}", file_path.display(), e);
+                    tracing::error!("[bluesky] {}", msg);
+                    msg
+                })?;
+                let mime = if url.ends_with(".png") { "image/png" }
+                    else if url.ends_with(".gif") { "image/gif" }
+                    else if url.ends_with(".webp") { "image/webp" }
+                    else { "image/jpeg" };
+                (file_bytes, mime.to_string())
+            } else if url.starts_with("http://") || url.starts_with("https://") {
+                let resp = self.http.get(url).send().await
+                    .map_err(|e| {
+                        let msg = format!("Failed to download media {}: {}", url, e);
+                        tracing::error!("[bluesky] {}", msg);
+                        msg
+                    })?;
+                let mime = resp.headers()
+                    .get("content-type")
+                    .and_then(|v| v.to_str().ok())
+                    .unwrap_or("image/jpeg")
+                    .to_string();
+                let bytes = resp.bytes().await
+                    .map_err(|e| {
+                        let msg = format!("Failed to read media bytes from {}: {}", url, e);
+                        tracing::error!("[bluesky] {}", msg);
+                        msg
+                    })?;
+                (bytes.to_vec(), mime)
+            } else {
+                let msg = format!("Unsupported media URL format: {}", url);
+                tracing::error!("[bluesky] {}", msg);
+                return Err(msg);
+            };
+
+            let final_bytes = if bytes.len() > 2 * 1024 * 1024 {
+                compress_image_for_bluesky(&bytes, bytes.len())?
+            } else {
+                bytes
+            };
+
+            tracing::info!("[bluesky] Uploading {} bytes (mime={}) as blob", final_bytes.len(), mime);
+            let blob = self.upload_blob(final_bytes, &mime).await?;
+            images.push(serde_json::json!({
+                "image": blob["blob"],
+                "alt": "",
+            }));
+        }
+        Ok(serde_json::json!({
+            "$type": "app.bsky.embed.images",
+            "images": images,
+        }))
+    }
+
+    /// Create a Bluesky post (app.bsky.feed.post) with DPoP auth. Returns the AT URI.
+    pub async fn create_record(&self, did: &str, text: &str, media_urls: &[String], link_url: Option<&str>) -> Result<String, String> {
+        let facets = build_bluesky_facets(text);
+
+        let embed = if !media_urls.is_empty() {
+            let embed_value = self.build_image_embed_dpop(media_urls).await?;
+            Some(embed_value)
+        } else if let Some(link) = link_url {
+            let link_embed = build_link_embed(link).await?;
+            Some(link_embed)
+        } else {
+            None
+        };
+
+        let mut record = serde_json::json!({
+            "$type": "app.bsky.feed.post",
+            "text": text,
+            "createdAt": chrono::Utc::now().to_rfc3339(),
+        });
+
+        if !facets.is_empty() {
+            record["facets"] = serde_json::json!(facets);
+        }
+        if let Some(emb) = embed {
+            record["embed"] = emb;
+        }
+
+        let body = serde_json::json!({
+            "repo": did,
+            "collection": "app.bsky.feed.post",
+            "record": record,
+        });
+
+        let result = self.xrpc_post("com.atproto.repo.createRecord", &body).await?;
+        Ok(result["uri"].as_str().unwrap_or("").to_string())
+    }
 }
 
 // ---------------------------------------------------------------------------

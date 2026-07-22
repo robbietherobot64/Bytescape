@@ -130,6 +130,23 @@ async fn unlink_account(
         ).await;
     }
 
+    // Clean up imported follows from this provider
+    if account.provider == "bluesky" || account.provider == "mastodon" {
+        match sqlx::query("DELETE FROM follows WHERE follower_id = $1 AND source = 'import' AND source_platform = $2")
+            .bind(user_id)
+            .bind(&account.provider)
+            .execute(&state.db)
+            .await
+        {
+            Ok(r) => {
+                tracing::info!(user_id = %user_id, provider = %account.provider, deleted = r.rows_affected(), "Cleaned up imported follows on account unlink");
+            }
+            Err(e) => {
+                tracing::error!(user_id = %user_id, provider = %account.provider, error = %e, "Failed to clean up imported follows on account unlink");
+            }
+        }
+    }
+
     Ok(Json(serde_json::json!({ "deleted": true })))
 }
 
