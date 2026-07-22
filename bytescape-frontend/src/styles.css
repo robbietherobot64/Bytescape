@@ -5775,9 +5775,10 @@ button.action-btn {
   .feed-dropdown-item input[type="checkbox"] {
     accent-color: var(--accent);
     cursor: pointer;
-    width: 13px;
-    height: 13px;
+    width: 22px;
+    height: 22px;
     margin: 0;
+    flex-shrink: 0;
   }
   .feed-dropdown-all {
     font-weight: bold;
