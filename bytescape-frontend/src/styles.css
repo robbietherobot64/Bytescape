@@ -335,9 +335,32 @@ body {
   background: var(--bg-tertiary);
 }
 .category-checkbox {
-  accent-color: var(--accent);
+  appearance: none;
+  -webkit-appearance: none;
+  width: 16px;
+  height: 16px;
+  border: 2px solid var(--text-muted);
+  border-radius: 3px;
+  background: var(--bg-secondary);
   cursor: pointer;
   flex-shrink: 0;
+  position: relative;
+  margin: 0;
+}
+.category-checkbox:checked {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+.category-checkbox:checked::after {
+  content: "✓";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  color: var(--bg-primary);
+  font-size: 12px;
+  font-weight: bold;
+  line-height: 1;
 }
 .category-icon {
   font-size: 14px;
