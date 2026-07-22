@@ -394,7 +394,7 @@ export const feedApi = {
   search: (q: string) => api<FeedResponse>(`/api/feed/search?q=${encodeURIComponent(q)}`),
   discover: () => api<FeedResponse>('/api/discover'),
   interests: (ids: string[]) => api<FeedResponse>(`/api/feed/interests?ids=${ids.map(encodeURIComponent).join(',')}`),
-  combined: (interestIds: string[], cursor?: string, phase?: 'seed' | 'full', since?: string, sort?: string, author?: string) => {
+  combined: (interestIds: string[], cursor?: string, phase?: 'seed' | 'full', since?: string, sort?: string, author?: string, sourceCategories?: string) => {
     const params = new URLSearchParams();
     if (interestIds.length > 0) params.set('ids', interestIds.map(encodeURIComponent).join(','));
     if (cursor) params.set('cursor', cursor);
@@ -402,6 +402,7 @@ export const feedApi = {
     if (since) params.set('since', since);
     if (sort) params.set('sort', sort);
     if (author) params.set('author', author);
+    if (sourceCategories) params.set('source_categories', sourceCategories);
     // Cache-busting: unique timestamp prevents browser from serving stale response
     params.set('_t', Date.now().toString());
     return api<FeedResponse>(`/api/feed/combined?${params.toString()}`, { cache: 'no-store' });

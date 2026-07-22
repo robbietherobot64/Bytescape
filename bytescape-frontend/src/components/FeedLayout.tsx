@@ -38,6 +38,7 @@ export default function FeedLayout({ onExpandChat }: Props) {
     }
     return stored;
   });
+  const [sourceCategories, setSourceCategories] = useState('');
 
   // Pagination state
   const [cursor, setCursor] = useState<string | undefined>(undefined);
@@ -82,7 +83,7 @@ export default function FeedLayout({ onExpandChat }: Props) {
         const savedIds = await loadSavedInterests();
         const latestCursor = cursorRef.current;
         console.log('[loadMore] pre-fetching next page with cursor:', latestCursor);
-        feedApi.combined(savedIds, latestCursor, undefined, latestCursor, sortMode).then(result => {
+        feedApi.combined(savedIds, latestCursor, undefined, latestCursor, sortMode, undefined, sourceCategories).then(result => {
           setPrefetchedPage(result.items);
           setCursor(result.cursor || undefined);
           setHasMore(result.has_more);
@@ -99,7 +100,7 @@ export default function FeedLayout({ onExpandChat }: Props) {
           ).join(',');
           console.log('[loadMore] fetching author-filtered combined with cursor:', cursor, { author });
           const savedIds = await loadSavedInterests();
-          const result = await feedApi.combined(savedIds, cursor, undefined, cursor, sortMode, author);
+          const result = await feedApi.combined(savedIds, cursor, undefined, cursor, sortMode, author, sourceCategories);
           const seen = new Set(posts.map(p => p.id));
           const newPosts = result.items.filter(p => !seen.has(p.id));
           if (newPosts.length === 0) {
@@ -125,7 +126,7 @@ export default function FeedLayout({ onExpandChat }: Props) {
         console.log('[loadMore] fetching normal combined with cursor:', cursor);
         const savedIds = await loadSavedInterests();
         // Pass cursor as both cursor and since to paginate past already-shown posts
-        const result = await feedApi.combined(savedIds, cursor, undefined, cursor, sortMode);
+        const result = await feedApi.combined(savedIds, cursor, undefined, cursor, sortMode, undefined, sourceCategories);
         // Deduplicate against existing posts to avoid showing duplicates
         const seen = new Set(posts.map(p => p.id));
         const newPosts = result.items.filter(p => !seen.has(p.id));
@@ -145,7 +146,7 @@ export default function FeedLayout({ onExpandChat }: Props) {
     } finally {
       setLoadingMore(false);
     }
-  }, [loadingMore, hasMore, cursor, activeFilters, prefetchedPage, posts, sortMode]);
+  }, [loadingMore, hasMore, cursor, activeFilters, prefetchedPage, posts, sortMode, sourceCategories]);
 
   // Keep the ref pointing at the latest loadMore on every render
   loadMoreRef.current = loadMore;
@@ -215,7 +216,7 @@ export default function FeedLayout({ onExpandChat }: Props) {
         ).join(',');
         try {
           const savedIds = await loadSavedInterests();
-          const seed = await feedApi.combined(savedIds, undefined, 'seed', undefined, sortMode, author);
+          const seed = await feedApi.combined(savedIds, undefined, 'seed', undefined, sortMode, author, sourceCategories);
           setPosts(seed.items);
           setFeedMode('combined');
           setCursor(seed.cursor || undefined);
@@ -223,7 +224,7 @@ export default function FeedLayout({ onExpandChat }: Props) {
           setLoading(false);
           // Phase 2 pre-fetch in background
           try {
-            const full = await feedApi.combined(savedIds, undefined, 'full', seed.cursor || undefined, sortMode, author);
+            const full = await feedApi.combined(savedIds, undefined, 'full', seed.cursor || undefined, sortMode, author, sourceCategories);
             setPrefetchedPage(full.items);
             setCursor(full.cursor || seed.cursor || undefined);
             setHasMore(full.has_more);
@@ -282,7 +283,7 @@ export default function FeedLayout({ onExpandChat }: Props) {
     // PHASE 1 — seed (block UI, must be <500ms)
     let seedCursor: string | undefined;
     try {
-      const seed = await feedApi.combined(savedIds, undefined, 'seed', undefined, sortMode);
+      const seed = await feedApi.combined(savedIds, undefined, 'seed', undefined, sortMode, undefined, sourceCategories);
       setPosts(seed.items);
       seedCursor = seed.cursor || undefined;
       setCursor(seedCursor);
@@ -309,7 +310,7 @@ export default function FeedLayout({ onExpandChat }: Props) {
     // The full results are stored as a pre-fetched "next page" that loads seamlessly
     // when the user scrolls to the bottom, instead of jarringly replacing the feed.
     try {
-      const full = await feedApi.combined(savedIds, undefined, 'full', seedCursor, sortMode);
+      const full = await feedApi.combined(savedIds, undefined, 'full', seedCursor, sortMode, undefined, sourceCategories);
       // Store as pre-fetched next page — don't merge into visible posts
       setPrefetchedPage(full.items);
       setCursor(full.cursor || seedCursor);
@@ -320,7 +321,7 @@ export default function FeedLayout({ onExpandChat }: Props) {
       setCursor(seedCursor);
       setHasMore(true);
     }
-  }, [activeFilters, sortMode]);
+  }, [activeFilters, sortMode, sourceCategories]);
 
   useEffect(() => {
     const handler = () => {
@@ -725,7 +726,9 @@ export default function FeedLayout({ onExpandChat }: Props) {
           setPrefetchedPage(null);
           setCursor(undefined);
           setSortMode(newSort);
-        }}      />
+        }}
+        onSourceCategoriesChange={setSourceCategories}
+      />
       <SocialPanel onExpandChat={onExpandChat} />
       {toast && (
           <div className={`toast toast-${toast.type}`}>

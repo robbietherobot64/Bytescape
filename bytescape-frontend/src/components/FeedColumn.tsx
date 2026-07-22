@@ -21,6 +21,7 @@ interface Props {
   onClearFilters?: () => void;
   sortMode?: string;
   onSortChange?: (sort: string) => void;
+  onSourceCategoriesChange?: (categories: string) => void;
 }
 
 /** Synchronous read from localStorage cache (for initial render / fallback). */
@@ -72,7 +73,7 @@ export async function saveInterests(ids: string[]) {
   }
 }
 
-export default function FeedColumn({ posts, loading, error, feedMode, viewMode, hasLinkedAccounts, loadingMore, hasMore, sentinelRef, onRetry, onInterestsSelected, onOpenInterests, onCloseInterests, activeFilters, onClearFilters, sortMode, onSortChange }: Props) {
+export default function FeedColumn({ posts, loading, error, feedMode, viewMode, hasLinkedAccounts, loadingMore, hasMore, sentinelRef, onRetry, onInterestsSelected, onOpenInterests, onCloseInterests, activeFilters, onClearFilters, sortMode, onSortChange, onSourceCategoriesChange }: Props) {
   const [configured] = useState(hasConfiguredInterests);
   const [savedIds, setSavedIds] = useState<string[]>(loadCachedInterests);
   const [expandedCat, setExpandedCat] = useState<string | null>(INTEREST_CATEGORIES[0]?.id || null);
@@ -97,6 +98,17 @@ export default function FeedColumn({ posts, loading, error, feedMode, viewMode, 
     document.addEventListener('mousedown', handler);
     return () => document.removeEventListener('mousedown', handler);
   }, [openDropdown]);
+
+  // Notify parent when Sources dropdown changes so the API call includes them
+  useEffect(() => {
+    if (!onSourceCategoriesChange) return;
+    // All 5 selected = no filtering needed (send empty)
+    if (selectedSources.size === 5 || selectedSources.size === 0) {
+      onSourceCategoriesChange('');
+    } else {
+      onSourceCategoriesChange(Array.from(selectedSources).join(','));
+    }
+  }, [selectedSources, onSourceCategoriesChange]);
 
   const toggleSet = (setter: React.Dispatch<React.SetStateAction<Set<string>>>, key: string) => {
     setter(prev => {

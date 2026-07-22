@@ -162,6 +162,7 @@ pub struct CombinedQuery {
     pub since: Option<String>,
     pub sort: Option<String>,
     pub author: Option<String>,
+    pub source_categories: Option<String>,
 }
 
 // ---------------------------------------------------------------------------
@@ -435,6 +436,15 @@ async fn combined_feed(
 
     let interest_tags = filter::get_interest_tags(&state.db, &headers, &state.config.jwt_secret).await;
 
+    // Parse source_categories (comma-separated, e.g. "following,hashtags")
+    // When absent or empty, all categories are enabled (default)
+    let source_categories: Option<HashSet<String>> = query.source_categories.as_ref().map(|s| {
+        s.split(',').map(|c| c.trim().to_lowercase()).filter(|c| !c.is_empty()).collect()
+    });
+    let cat_allowed = |cat: &str| -> bool {
+        source_categories.as_ref().map_or(true, |cats| cats.contains(cat))
+    };
+
     // Load muted DIDs
     let muted_dids = get_muted_dids(&state.db, &headers, &state.config.jwt_secret).await;
     let muted_did_set: HashSet<String> = muted_dids.iter().cloned().collect();
@@ -466,17 +476,29 @@ async fn combined_feed(
                 // + Mastodon hashtag timelines (public)
                 // All filtered by user's interest hashtags
                 let (bluesky_result, mastodon_trending, mastodon_hashtags) = tokio::join!(
-                    sources::fetch_bluesky_popular(&http, 100),
-                    sources::fetch_mastodon_trending_public(&http, 40),
                     async {
-                        if !interest_tags.is_empty() {
+                        if cat_allowed("feeds") || cat_allowed("following") {
+                            sources::fetch_bluesky_popular(&http, 100).await.unwrap_or_default()
+                        } else {
+                            Vec::new()
+                        }
+                    },
+                    async {
+                        if cat_allowed("hashtags") {
+                            sources::fetch_mastodon_trending_public(&http, 40).await
+                        } else {
+                            Vec::new()
+                        }
+                    },
+                    async {
+                        if cat_allowed("hashtags") && !interest_tags.is_empty() {
                             sources::fetch_mastodon_hashtags(&http, &interest_tags, 20).await
                         } else {
                             Vec::new()
                         }
                     }
                 );
-                posts.extend(bluesky_result.unwrap_or_default());
+                posts.extend(bluesky_result);
                 posts.extend(mastodon_trending);
                 posts.extend(mastodon_hashtags);
 
@@ -492,7 +514,7 @@ async fn combined_feed(
                 let (appview_follows, appview_hashtags, mastodon_hashtags, mastodon_timeline) = tokio::join!(
                     // Followed accounts' posts from AppView DB
                     async {
-                        if !followed_dids.is_empty() {
+                        if cat_allowed("following") && !followed_dids.is_empty() {
                             sources::fetch_appview_follows(
                                 &state.db,
                                 &followed_dids,
@@ -506,7 +528,7 @@ async fn combined_feed(
                     },
                     // AppView DB hashtag-matched posts (primary discovery source)
                     async {
-                        if !interest_tags.is_empty() {
+                        if cat_allowed("hashtags") && !interest_tags.is_empty() {
                             sources::fetch_appview_hashtags(&state.db, &interest_tags, 30).await
                         } else {
                             Vec::new()
@@ -514,7 +536,7 @@ async fn combined_feed(
                     },
                     // Mastodon public hashtag timelines (no auth needed)
                     async {
-                        if !interest_tags.is_empty() {
+                        if cat_allowed("hashtags") && !interest_tags.is_empty() {
                             sources::fetch_mastodon_hashtags(&http, &interest_tags, 20).await
                         } else {
                             Vec::new()
@@ -522,10 +544,14 @@ async fn combined_feed(
                     },
                     // Mastodon home timeline (if linked account exists)
                     async {
-                        if let Some(uid) = user_id {
-                            sources::fetch_mastodon_timeline_for_user(
-                                &state.db, &http, uid, 30,
-                            ).await
+                        if cat_allowed("following") {
+                            if let Some(uid) = user_id {
+                                sources::fetch_mastodon_timeline_for_user(
+                                    &state.db, &http, uid, 30,
+                                ).await
+                            } else {
+                                Vec::new()
+                            }
                         } else {
                             Vec::new()
                         }
@@ -720,80 +746,112 @@ async fn combined_feed(
     let mut seen_ids: HashSet<String> = HashSet::new();
 
     // 1. Linked-account timelines — fetch all in parallel
-    if let Some(uid) = user_id {
-        if let Ok(accounts) =
-            crate::db::accounts::LinkedAccountRow::find_by_user(&state.db, uid).await
-        {
-            let timeline_futs: Vec<_> = accounts
-                .iter()
-                .map(|acct| {
-                    let http = &http;
-                    async move {
-                        match acct.provider.as_str() {
-                            "bluesky" => {
-                                match tokio::time::timeout(
-                                    Duration::from_secs(3),
-                                    fetch_bluesky_timeline(http, acct),
-                                )
-                                .await
-                                {
-                                    Ok(Ok(posts)) => posts,
-                                    Ok(Err(e)) => {
-                                        tracing::warn!("[FEED] Bluesky timeline error: {}", e);
-                                        vec![]
-                                    }
-                                    Err(_) => {
-                                        tracing::warn!("[FEED] Bluesky timeline timed out");
-                                        vec![]
-                                    }
-                                }
-                            }
-                            "mastodon" => {
-                                match tokio::time::timeout(
-                                    Duration::from_secs(3),
-                                    sources::fetch_mastodon_timeline(http, acct, 100),
-                                )
-                                .await
-                                {
-                                    Ok(Ok(posts)) => posts,
-                                    Ok(Err(e)) => {
-                                        tracing::warn!("[FEED] Mastodon timeline error: {}", e);
-                                        vec![]
-                                    }
-                                    Err(_) => {
-                                        tracing::warn!("[FEED] Mastodon timeline timed out");
-                                        vec![]
+    if cat_allowed("following") {
+        if let Some(uid) = user_id {
+            if let Ok(accounts) =
+                crate::db::accounts::LinkedAccountRow::find_by_user(&state.db, uid).await
+            {
+                let timeline_futs: Vec<_> = accounts
+                    .iter()
+                    .map(|acct| {
+                        let http = &http;
+                        async move {
+                            match acct.provider.as_str() {
+                                "bluesky" => {
+                                    match tokio::time::timeout(
+                                        Duration::from_secs(3),
+                                        fetch_bluesky_timeline(http, acct),
+                                    )
+                                    .await
+                                    {
+                                        Ok(Ok(posts)) => posts,
+                                        Ok(Err(e)) => {
+                                            tracing::warn!("[FEED] Bluesky timeline error: {}", e);
+                                            vec![]
+                                        }
+                                        Err(_) => {
+                                            tracing::warn!("[FEED] Bluesky timeline timed out");
+                                            vec![]
+                                        }
                                     }
                                 }
-                            }
-                            "lemmy" => {
-                                match tokio::time::timeout(
-                                    Duration::from_secs(3),
-                                    fetch_lemmy_timeline(http, acct),
-                                )
-                                .await
-                                {
-                                    Ok(Ok(posts)) => posts,
-                                    Ok(Err(e)) => {
-                                        tracing::warn!("[FEED] Lemmy timeline error: {}", e);
-                                        vec![]
-                                    }
-                                    Err(_) => {
-                                        tracing::warn!("[FEED] Lemmy timeline timed out");
-                                        vec![]
+                                "mastodon" => {
+                                    match tokio::time::timeout(
+                                        Duration::from_secs(3),
+                                        sources::fetch_mastodon_timeline(http, acct, 100),
+                                    )
+                                    .await
+                                    {
+                                        Ok(Ok(posts)) => posts,
+                                        Ok(Err(e)) => {
+                                            tracing::warn!("[FEED] Mastodon timeline error: {}", e);
+                                            vec![]
+                                        }
+                                        Err(_) => {
+                                            tracing::warn!("[FEED] Mastodon timeline timed out");
+                                            vec![]
+                                        }
                                     }
                                 }
+                                "lemmy" => {
+                                    match tokio::time::timeout(
+                                        Duration::from_secs(3),
+                                        fetch_lemmy_timeline(http, acct),
+                                    )
+                                    .await
+                                    {
+                                        Ok(Ok(posts)) => posts,
+                                        Ok(Err(e)) => {
+                                            tracing::warn!("[FEED] Lemmy timeline error: {}", e);
+                                            vec![]
+                                        }
+                                        Err(_) => {
+                                            tracing::warn!("[FEED] Lemmy timeline timed out");
+                                            vec![]
+                                        }
+                                    }
+                                }
+                                _ => vec![],
                             }
-                            _ => vec![],
+                        }
+                    })
+                    .collect();
+
+                let timeline_results: Vec<Vec<FeedPost>> =
+                    futures::future::join_all(timeline_futs).await;
+                for timeline_posts in timeline_results {
+                    for post in timeline_posts {
+                        if seen_ids.insert(post.id.clone()) {
+                            posts.push(post);
                         }
                     }
-                })
-                .collect();
+                }
+            }
+        }
+    }
 
-            let timeline_results: Vec<Vec<FeedPost>> =
-                futures::future::join_all(timeline_futs).await;
-            for timeline_posts in timeline_results {
-                for post in timeline_posts {
+    // 2. Imported posts (Facebook, Instagram, etc.)
+    if cat_allowed("rss") {
+        if let Some(uid) = user_id {
+            if let Ok(imported) = sqlx::query_as::<_, crate::db::posts::PostRow>(
+                "SELECT * FROM posts WHERE user_id = $1 AND is_imported = true ORDER BY original_ts DESC LIMIT 50",
+            )
+            .bind(uid)
+            .fetch_all(&state.db)
+            .await
+            {
+                for row in imported {
+                    let author_info = AuthorInfo {
+                        handle: format!(
+                            "@{}@{}",
+                            "user",
+                            crate::activitypub::actor::ap_domain()
+                        ),
+                        display_name: Some("User".to_string()),
+                        avatar: None,
+                    };
+                    let post =
+                        crate::api::profile::post_row_to_feed_post(&row, &author_info, None);
                     if seen_ids.insert(post.id.clone()) {
                         posts.push(post);
                     }
@@ -802,190 +860,166 @@ async fn combined_feed(
         }
     }
 
-    // 2. Imported posts (Facebook, Instagram, etc.)
-    if let Some(uid) = user_id {
-        if let Ok(imported) = sqlx::query_as::<_, crate::db::posts::PostRow>(
-            "SELECT * FROM posts WHERE user_id = $1 AND is_imported = true ORDER BY original_ts DESC LIMIT 50",
-        )
-        .bind(uid)
-        .fetch_all(&state.db)
-        .await
-        {
-            for row in imported {
-                let author_info = AuthorInfo {
-                    handle: format!(
-                        "@{}@{}",
-                        "user",
-                        crate::activitypub::actor::ap_domain()
-                    ),
-                    display_name: Some("User".to_string()),
-                    avatar: None,
-                };
-                let post =
-                    crate::api::profile::post_row_to_feed_post(&row, &author_info, None);
-                if seen_ids.insert(post.id.clone()) {
-                    posts.push(post);
-                }
-            }
-        }
-    }
-
     // 3. RSS feed items
-    if let Some(uid) = user_id {
-        if let Ok(items) =
-            crate::db::rss::RssFeedItemRow::feed_for_user_with_labels(&state.db, uid, 50, 0)
-                .await
-        {
-            for item in items {
-                let post_id = format!(
-                    "rss:{}",
-                    item.link
-                        .as_deref()
-                        .unwrap_or(&item.title.clone().unwrap_or_default())
-                );
-                if seen_ids.insert(post_id.clone()) {
-                    let author_name = item
-                        .author
-                        .clone()
-                        .unwrap_or_else(|| item.subscription_label.clone());
-                    let content_text = item
-                        .description
-                        .clone()
-                        .or_else(|| item.content.clone())
-                        .or_else(|| item.title.clone())
-                        .unwrap_or_else(|| "(no content)".to_string());
-                    let mut embeds = vec![];
-                    if let Some(ref link) = item.link {
-                        embeds.push(EmbedInfo {
-                            kind: "link".to_string(),
-                            url: link.clone(),
-                            title: item.title.clone(),
-                            description: None,
-                            thumbnail: None,
+    if cat_allowed("rss") {
+        if let Some(uid) = user_id {
+            if let Ok(items) =
+                crate::db::rss::RssFeedItemRow::feed_for_user_with_labels(&state.db, uid, 50, 0)
+                    .await
+            {
+                for item in items {
+                    let post_id = format!(
+                        "rss:{}",
+                        item.link
+                            .as_deref()
+                            .unwrap_or(&item.title.clone().unwrap_or_default())
+                    );
+                    if seen_ids.insert(post_id.clone()) {
+                        let author_name = item
+                            .author
+                            .clone()
+                            .unwrap_or_else(|| item.subscription_label.clone());
+                        let content_text = item
+                            .description
+                            .clone()
+                            .or_else(|| item.content.clone())
+                            .or_else(|| item.title.clone())
+                            .unwrap_or_else(|| "(no content)".to_string());
+                        let mut embeds = vec![];
+                        if let Some(ref link) = item.link {
+                            embeds.push(EmbedInfo {
+                                kind: "link".to_string(),
+                                url: link.clone(),
+                                title: item.title.clone(),
+                                description: None,
+                                thumbnail: None,
+                            });
+                        }
+                        posts.push(FeedPost {
+                            id: post_id,
+                            source: "rss".to_string(),
+                            author: AuthorInfo {
+                                handle: author_name.clone(),
+                                display_name: Some(author_name),
+                                avatar: None,
+                            },
+                            content: content_text,
+                            content_type: "link".to_string(),
+                            media: vec![],
+                            embeds,
+                            likes_count: 0,
+                            shares_count: 0,
+                            replies_count: 0,
+                            created_at: item.pub_date.to_rfc3339(),
+                            url: item.link.clone(),
+                            thread_id: None,
+                            start_time: None,
+                            end_time: None,
+                            location: None,
+                            display_name: None,
+                            action_text: None,
+                            group_name: None,
+                            reaction_counts: None,
+                            user_reaction: None,
+                            cid: None,
+                            author_url: None,
+                            reposted_by: None,
+                            boosted_by: None,
+                            quoted_post_uri: None,
+                            is_reshare: Some(false),
+                            original_post: None,
+                            is_own: None,
+                            is_following: None,
+                            follow_pending: None,
+                            cross_posts: vec![],
+                            author_external_id: None,
                         });
                     }
-                    posts.push(FeedPost {
-                        id: post_id,
-                        source: "rss".to_string(),
-                        author: AuthorInfo {
-                            handle: author_name.clone(),
-                            display_name: Some(author_name),
-                            avatar: None,
-                        },
-                        content: content_text,
-                        content_type: "link".to_string(),
-                        media: vec![],
-                        embeds,
-                        likes_count: 0,
-                        shares_count: 0,
-                        replies_count: 0,
-                        created_at: item.pub_date.to_rfc3339(),
-                        url: item.link.clone(),
-                        thread_id: None,
-                        start_time: None,
-                        end_time: None,
-                        location: None,
-                        display_name: None,
-                        action_text: None,
-                        group_name: None,
-                        reaction_counts: None,
-                        user_reaction: None,
-                        cid: None,
-                        author_url: None,
-                        reposted_by: None,
-                        boosted_by: None,
-                        quoted_post_uri: None,
-                        is_reshare: Some(false),
-                        original_post: None,
-                        is_own: None,
-                        is_following: None,
-                        follow_pending: None,
-                        cross_posts: vec![],
-                        author_external_id: None,
-                    });
                 }
             }
         }
     }
 
     // 4. Interest-based AppView searches (parallel)
-    {
-        let mut seen_interests: HashSet<String> = HashSet::new();
-        let unique_sources: Vec<&(_, _)> = sources
-            .iter()
-            .filter(|(id, _)| seen_interests.insert(id.clone()))
-            .collect();
+    if cat_allowed("hashtags") {
+        {
+            let mut seen_interests: HashSet<String> = HashSet::new();
+            let unique_sources: Vec<&(_, _)> = sources
+                .iter()
+                .filter(|(id, _)| seen_interests.insert(id.clone()))
+                .collect();
 
-        let mut all_tags: HashSet<String> = HashSet::new();
-        for (_, source) in &unique_sources {
-            for hashtag in &source.mastodon_hashtags {
-                all_tags.insert(hashtag.trim_start_matches('#').to_string());
-            }
-            if let Some(ref search_term) = source.bluesky_search {
-                for word in search_term.split_whitespace() {
-                    all_tags.insert(word.to_string());
+            let mut all_tags: HashSet<String> = HashSet::new();
+            for (_, source) in &unique_sources {
+                for hashtag in &source.mastodon_hashtags {
+                    all_tags.insert(hashtag.trim_start_matches('#').to_string());
                 }
-            }
-        }
-
-        tracing::info!(
-            "[FEED] Phase 4a: searching AppView for {} unique hashtags",
-            all_tags.len()
-        );
-
-        let since_ca: Option<String> = query.since.as_ref().and_then(|raw| {
-            use base64::Engine;
-            let bytes =
-                base64::engine::general_purpose::URL_SAFE_NO_PAD
-                    .decode(raw)
-                    .ok()?;
-            let obj: serde_json::Value = serde_json::from_slice(&bytes).ok()?;
-            obj.get("ca")?.as_str().map(|s| s.to_string())
-        });
-
-        let cursor_ref = cursor
-            .as_ref()
-            .map(|c| (c.created_at.as_str(), c.uri.as_str()));
-
-        let sem = std::sync::Arc::new(tokio::sync::Semaphore::new(8));
-        let search_futs: Vec<_> = all_tags
-            .iter()
-            .map(|tag| {
-                let tag = tag.clone();
-                let pool = state.db.clone();
-                let sem = sem.clone();
-                async move {
-                    let _permit = sem.acquire().await.unwrap();
-                    let posts = appview_search(&pool, &tag, 15, cursor_ref).await;
-                    (tag, posts)
-                }
-            })
-            .collect();
-
-        let results = futures::future::join_all(search_futs).await;
-        for (tag, search_posts) in results {
-            tracing::debug!(
-                "[FEED] appview_search('{}') returned {} posts",
-                tag,
-                search_posts.len()
-            );
-            for post in search_posts {
-                // Skip posts already returned in seed phase
-                if let Some(ref since) = since_ca {
-                    if post.created_at.as_str() >= since.as_str() {
-                        continue;
+                if let Some(ref search_term) = source.bluesky_search {
+                    for word in search_term.split_whitespace() {
+                        all_tags.insert(word.to_string());
                     }
                 }
-                if seen_ids.insert(post.id.clone()) {
-                    posts.push(post);
+            }
+
+            tracing::info!(
+                "[FEED] Phase 4a: searching AppView for {} unique hashtags",
+                all_tags.len()
+            );
+
+            let since_ca: Option<String> = query.since.as_ref().and_then(|raw| {
+                use base64::Engine;
+                let bytes =
+                    base64::engine::general_purpose::URL_SAFE_NO_PAD
+                        .decode(raw)
+                        .ok()?;
+                let obj: serde_json::Value = serde_json::from_slice(&bytes).ok()?;
+                obj.get("ca")?.as_str().map(|s| s.to_string())
+            });
+
+            let cursor_ref = cursor
+                .as_ref()
+                .map(|c| (c.created_at.as_str(), c.uri.as_str()));
+
+            let sem = std::sync::Arc::new(tokio::sync::Semaphore::new(8));
+            let search_futs: Vec<_> = all_tags
+                .iter()
+                .map(|tag| {
+                    let tag = tag.clone();
+                    let pool = state.db.clone();
+                    let sem = sem.clone();
+                    async move {
+                        let _permit = sem.acquire().await.unwrap();
+                        let posts = appview_search(&pool, &tag, 15, cursor_ref).await;
+                        (tag, posts)
+                    }
+                })
+                .collect();
+
+            let results = futures::future::join_all(search_futs).await;
+            for (tag, search_posts) in results {
+                tracing::debug!(
+                    "[FEED] appview_search('{}') returned {} posts",
+                    tag,
+                    search_posts.len()
+                );
+                for post in search_posts {
+                    // Skip posts already returned in seed phase
+                    if let Some(ref since) = since_ca {
+                        if post.created_at.as_str() >= since.as_str() {
+                            continue;
+                        }
+                    }
+                    if seen_ids.insert(post.id.clone()) {
+                        posts.push(post);
+                    }
                 }
             }
-        }
 
-        // Apply strict interest hashtag filter (same as seed phase)
-        if !all_tags.is_empty() {
-            let interest_tags: Vec<String> = all_tags.iter().cloned().collect();
-            posts = filter_by_interests(posts, &interest_tags);
+            // Apply strict interest hashtag filter (same as seed phase)
+            if !all_tags.is_empty() {
+                let interest_tags: Vec<String> = all_tags.iter().cloned().collect();
+                posts = filter_by_interests(posts, &interest_tags);
+            }
         }
     }
 
