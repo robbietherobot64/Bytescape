@@ -117,14 +117,26 @@ export default function FeedColumn({ posts, loading, error, feedMode, viewMode, 
   // Extract unique import source types from posts for filter chips
   const importSources = Array.from(new Set(posts.map(p => p.source).filter(s => ['facebook', 'instagram', 'threads', 'google'].includes(s))));
 
-  const filteredPosts = sourceFilter ? posts.filter(p => {
+  const filteredPosts = (sourceFilter ? posts.filter(p => {
     if (sourceFilter === 'bytescape') return p.source.startsWith('bytescape');
     if (sourceFilter === 'bluesky') return p.source.startsWith('bluesky');
     if (sourceFilter === 'mastodon') return p.source.startsWith('mastodon');
     if (sourceFilter === 'lemmy') return p.source.startsWith('lemmy');
     if (sourceFilter === 'rss') return p.source === 'rss';
     return p.source === sourceFilter;
-  }) : posts;
+  }) : posts).filter(post => {
+    // Mobile toolbar source/platform filter
+    const sourceType = (post as any).sourceType || post.source || '';
+    const platform = (post as any).platform ||
+      (post.source.startsWith('bluesky') ? 'bluesky' :
+       post.source.startsWith('mastodon') ? 'mastodon' :
+       post.source.startsWith('lemmy') ? 'lemmy' :
+       post.source.startsWith('bytescape') ? 'bytescape' :
+       post.source === 'rss' ? 'rss' : '');
+    const includeSource = selectedSources.size === 5 || selectedSources.has(sourceType);
+    const includePlatform = selectedPlatforms.size === 4 || selectedPlatforms.has(platform);
+    return includeSource && includePlatform;
+  });
 
   // Show picker only if:
   // - User explicitly opened it (gear icon), OR
@@ -387,22 +399,28 @@ export default function FeedColumn({ posts, loading, error, feedMode, viewMode, 
               )}
             </div>
 
-            {/* Popular / All toggle */}
+            {/* Popular / New toggle */}
             <div className="feed-sort-toggle">
               <button
                 className={`feed-sort-btn${(sortMode || 'popular') === 'popular' ? ' active' : ''}`}
                 onClick={() => {
-                  localStorage.setItem('bytescape_feed_sort', 'popular');
-                  onSortChange?.('popular');
+                  const current = sortMode || 'popular';
+                  if (current !== 'popular') {
+                    localStorage.setItem('bytescape_feed_sort', 'popular');
+                    onSortChange?.('popular');
+                  }
                 }}
               >Popular</button>
               <button
-                className={`feed-sort-btn${(sortMode || 'popular') === 'popular' ? '' : ' active'}`}
+                className={`feed-sort-btn${(sortMode || 'popular') === 'new' ? ' active' : ''}`}
                 onClick={() => {
-                  localStorage.setItem('bytescape_feed_sort', 'all');
-                  onSortChange?.('all');
+                  const current = sortMode || 'popular';
+                  if (current !== 'new') {
+                    localStorage.setItem('bytescape_feed_sort', 'new');
+                    onSortChange?.('new');
+                  }
                 }}
-              >All</button>
+              >New</button>
             </div>
             <button className="feed-gear-btn" onClick={onOpenInterests} title="Edit Interests">⚙</button>
           </div>
@@ -428,7 +446,12 @@ export default function FeedColumn({ posts, loading, error, feedMode, viewMode, 
       </div>
       <div className="feed-column-scroll">
         <div className="post-list">
-            {filteredPosts.map(post => (
+            {filteredPosts.length === 0 ? (
+              <div className="empty-feed">
+                <h2>NO CONTENT MATCHING FILTERS</h2>
+                <p>Adjust your source or platform filters to see posts.</p>
+              </div>
+            ) : filteredPosts.map(post => (
               <PostCard key={post.id} post={post} currentUserHandle={currentUserHandle() || undefined} />
             ))}
           {loadingMore && <div className="loading-more">Loading more...</div>}

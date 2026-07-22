@@ -5659,9 +5659,13 @@ button.action-btn {
     color: var(--text-muted);
     font-family: var(--font-retro);
     font-size: 18px;
+    line-height: 1;
     cursor: pointer;
     transition: color 0.15s, background 0.15s;
     white-space: nowrap;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
   }
   .feed-sort-btn.active {
     color: var(--accent);
