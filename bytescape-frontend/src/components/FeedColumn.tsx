@@ -404,6 +404,7 @@ export default function FeedColumn({ posts, loading, error, feedMode, viewMode, 
                 }}
               >All</button>
             </div>
+            <button className="feed-gear-btn" onClick={onOpenInterests} title="Edit Interests">⚙</button>
           </div>
         </div>
         {activeFilters && activeFilters.size > 0 && (
