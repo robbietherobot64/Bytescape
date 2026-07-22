@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import PostCard from './PostCard';
 import { INTEREST_CATEGORIES, getTotalInterestCount } from '../utils/interests';
 import { currentUserHandle, type FeedPost } from '../utils/api';
@@ -79,6 +79,32 @@ export default function FeedColumn({ posts, loading, error, feedMode, viewMode, 
   const [draftIds, setDraftIds] = useState<string[]>(savedIds);
   const [bootstrapping, setBootstrapping] = useState(false);
   const [sourceFilter, setSourceFilter] = useState<string | null>(null);
+
+  // Mobile toolbar state
+  const [openDropdown, setOpenDropdown] = useState<'sources' | 'platforms' | null>(null);
+  const [selectedSources, setSelectedSources] = useState<Set<string>>(new Set(['following', 'feeds', 'hashtags', 'subscriptions', 'rss']));
+  const [selectedPlatforms, setSelectedPlatforms] = useState<Set<string>>(new Set(['bytescape', 'bluesky', 'mastodon', 'lemmy']));
+  const toolbarRef = useRef<HTMLDivElement>(null);
+
+  // Close dropdown on click outside
+  useEffect(() => {
+    if (!openDropdown) return;
+    const handler = (e: MouseEvent) => {
+      if (toolbarRef.current && !toolbarRef.current.contains(e.target as Node)) {
+        setOpenDropdown(null);
+      }
+    };
+    document.addEventListener('mousedown', handler);
+    return () => document.removeEventListener('mousedown', handler);
+  }, [openDropdown]);
+
+  const toggleSet = (setter: React.Dispatch<React.SetStateAction<Set<string>>>, key: string) => {
+    setter(prev => {
+      const next = new Set(prev);
+      if (next.has(key)) next.delete(key); else next.add(key);
+      return next;
+    });
+  };
 
   const PLATFORM_CHIPS = [
     { key: 'bytescape', label: '🏠 Bytescape' },
@@ -260,7 +286,8 @@ export default function FeedColumn({ posts, loading, error, feedMode, viewMode, 
   return (
     <div className="feed-column">
       <div className="feed-column-header">
-        <div className="feed-toolbar">
+        <div className="feed-toolbar" ref={toolbarRef}>
+          {/* ── Desktop toolbar (hidden on mobile) ── */}
           <button
             className="feed-filter-btn"
             onClick={() => window.dispatchEvent(new CustomEvent('bytescape:openSidebar'))}
@@ -309,6 +336,75 @@ export default function FeedColumn({ posts, loading, error, feedMode, viewMode, 
             >New</button>
           </div>
           <button className="feed-gear-btn" onClick={onOpenInterests} title="Edit Interests">⚙</button>
+
+          {/* ── Mobile toolbar (shown only at ≤550px) ── */}
+          <div className="feed-mobile-toolbar">
+            {/* Sources dropdown */}
+            <div className="feed-dropdown-wrapper">
+              <button
+                className={`feed-dropdown-btn${openDropdown === 'sources' ? ' open' : ''}`}
+                onClick={() => setOpenDropdown(openDropdown === 'sources' ? null : 'sources')}
+              >
+                Sources <span className="feed-dropdown-arrow">▼</span>
+              </button>
+              {openDropdown === 'sources' && (
+                <div className="feed-dropdown-panel">
+                  {['following', 'feeds', 'hashtags', 'subscriptions', 'rss'].map(key => (
+                    <label key={key} className="feed-dropdown-item">
+                      <input
+                        type="checkbox"
+                        checked={selectedSources.has(key)}
+                        onChange={() => toggleSet(setSelectedSources, key)}
+                      />
+                      <span>{key.charAt(0).toUpperCase() + key.slice(1)}</span>
+                    </label>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Platforms dropdown */}
+            <div className="feed-dropdown-wrapper">
+              <button
+                className={`feed-dropdown-btn${openDropdown === 'platforms' ? ' open' : ''}`}
+                onClick={() => setOpenDropdown(openDropdown === 'platforms' ? null : 'platforms')}
+              >
+                Platforms <span className="feed-dropdown-arrow">▼</span>
+              </button>
+              {openDropdown === 'platforms' && (
+                <div className="feed-dropdown-panel">
+                  {['bytescape', 'bluesky', 'mastodon', 'lemmy'].map(key => (
+                    <label key={key} className="feed-dropdown-item">
+                      <input
+                        type="checkbox"
+                        checked={selectedPlatforms.has(key)}
+                        onChange={() => toggleSet(setSelectedPlatforms, key)}
+                      />
+                      <span>{key.charAt(0).toUpperCase() + key.slice(1)}</span>
+                    </label>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Popular / All toggle */}
+            <div className="feed-sort-toggle">
+              <button
+                className={`feed-sort-btn${(sortMode || 'popular') === 'popular' ? ' active' : ''}`}
+                onClick={() => {
+                  localStorage.setItem('bytescape_feed_sort', 'popular');
+                  onSortChange?.('popular');
+                }}
+              >Popular</button>
+              <button
+                className={`feed-sort-btn${(sortMode || 'popular') === 'popular' ? '' : ' active'}`}
+                onClick={() => {
+                  localStorage.setItem('bytescape_feed_sort', 'all');
+                  onSortChange?.('all');
+                }}
+              >All</button>
+            </div>
+          </div>
         </div>
         {activeFilters && activeFilters.size > 0 && (
           <div className="active-filters-bar">
