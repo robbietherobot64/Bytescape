@@ -5691,8 +5691,9 @@ button.action-btn {
   .feed-sort-select {
     display: none !important;
   }
-  /* Hide desktop sort toggle (direct child of feed-toolbar) */
-  .feed-toolbar > .feed-sort-toggle {
+  /* Hide desktop sort toggle and gear (direct children of feed-toolbar) */
+  .feed-toolbar > .feed-sort-toggle,
+  .feed-toolbar > .feed-gear-btn {
     display: none !important;
   }
 
@@ -5714,7 +5715,7 @@ button.action-btn {
     display: inline-flex;
     align-items: center;
     gap: 3px;
-    padding: 4px 8px;
+    padding: 6px 10px;
     background: var(--bg-tertiary);
     border: 1px solid var(--border-dim);
     border-radius: 4px;
