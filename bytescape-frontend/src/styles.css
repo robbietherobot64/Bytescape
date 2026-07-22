@@ -5653,12 +5653,12 @@ button.action-btn {
     overflow: hidden;
   }
   .feed-sort-btn {
-    padding: 5px 10px;
+    padding: 5px 12px;
     border: none;
     background: transparent;
     color: var(--text-muted);
     font-family: var(--font-retro);
-    font-size: 11px;
+    font-size: 13px;
     cursor: pointer;
     transition: color 0.15s, background 0.15s;
     line-height: 1;
@@ -5686,11 +5686,9 @@ button.action-btn {
     display: none !important;
   }
 
-  /* Hide desktop toolbar elements on mobile */
-  .feed-filter-btn,
+  /* Hide desktop elements replaced by mobile toolbar */
   .feed-source-select,
-  .feed-sort-select,
-  .feed-gear-btn {
+  .feed-sort-select {
     display: none !important;
   }
   /* Hide desktop sort toggle (direct child of feed-toolbar) */
@@ -5722,11 +5720,10 @@ button.action-btn {
     border-radius: 4px;
     color: var(--text-muted);
     font-family: var(--font-retro);
-    font-size: 11px;
+    font-size: 13px;
     cursor: pointer;
     white-space: nowrap;
     transition: border-color 0.15s, color 0.15s;
-    line-height: 1;
   }
   .feed-dropdown-btn:hover {
     color: var(--text-secondary);
@@ -5760,9 +5757,9 @@ button.action-btn {
     display: flex;
     align-items: center;
     gap: 6px;
-    padding: 6px 10px;
+    padding: 8px 12px;
     font-family: var(--font-retro);
-    font-size: 11px;
+    font-size: 13px;
     color: var(--text-primary);
     cursor: pointer;
     transition: background 0.1s;
