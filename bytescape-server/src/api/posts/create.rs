@@ -303,16 +303,12 @@ pub(super) async fn create_post_handler(
 
     // ── Cross-post to external platforms (non-authoritative accounts only) ──
 
-    // Cross-post to Bluesky (only when AT identity is NOT 'bytescape' — PDS write covers it)
-    if req.platforms.iter().any(|p| p == "bluesky") && at_is_bytescape {
-        // AT identity is bytescape → PDS write already handled Bluesky posting
-        // Skip cross-post to the authoritative Bluesky account
-        tracing::info!("[bluesky_crosspost] AT identity is bytescape, skipping cross-post");
-    } else if req.platforms.iter().any(|p| p == "bluesky") {
-        // AT identity is 'linked' — cross-post to read-only Bluesky accounts (not the authoritative one)
-        let authoritative_id = at_identity.and_then(|pi| pi.linked_account_id);
-        tracing::info!("[bluesky_crosspost] attempting Bluesky cross-post to read-only accounts");
-        if let Some(acct) = accounts.iter().find(|a| a.provider == "bluesky" && Some(a.id) != authoritative_id) {
+    // Cross-post to Bluesky
+    // Always cross-post to linked Bluesky accounts (the PDS write goes to Bytescape's PDS,
+    // not the user's external Bluesky account — cross-post bridges that gap)
+    if req.platforms.iter().any(|p| p == "bluesky") {
+        tracing::info!("[bluesky_crosspost] attempting Bluesky cross-post");
+        if let Some(acct) = accounts.iter().find(|a| a.provider == "bluesky") {
             let pds = crate::oauth::bluesky::get_pds_url(&acct.metadata);
             let did = acct.metadata["did"]
                 .as_str()
@@ -393,9 +389,8 @@ pub(super) async fn create_post_handler(
     }
 
     // Cross-post to Mastodon
-    // Skip if AP identity is linked to Mastodon (external instance handles its own federation)
-    // A4-T16: Also skip if AP identity is bytescape (AP bridge covers fediverse delivery)
-    if req.platforms.iter().any(|p| p == "mastodon") && !ap_is_linked_mastodon && !ap_is_bytescape {
+    // Always cross-post to linked Mastodon accounts (restores pre-Sprint-9 behavior)
+    if req.platforms.iter().any(|p| p == "mastodon") && !ap_is_linked_mastodon {
         if let Some(acct) = accounts.iter().find(|a| a.provider == "mastodon") {
             let instance = acct.metadata["instance"]
                 .as_str()
