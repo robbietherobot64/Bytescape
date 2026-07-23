@@ -64,10 +64,12 @@ async fn connect_consumer(pool: &PgPool) -> Result<(), String> {
                     }
                 }
                 if count % 1000 == 0 {
-                    let _ = sqlx::query("UPDATE appview_cursor SET cursor = $1, updated_at = now() WHERE id = 1")
+                    if let Err(e) = sqlx::query("UPDATE appview_cursor SET cursor = $1, updated_at = now() WHERE id = 1")
                         .bind(last_cursor)
                         .execute(pool)
-                        .await;
+                        .await {
+                        warn!("[AppView] Failed to update cursor: {}", e);
+                    }
                 }
             }
             Ok(Message::Close(_)) => {
@@ -81,10 +83,12 @@ async fn connect_consumer(pool: &PgPool) -> Result<(), String> {
         }
     }
 
-    let _ = sqlx::query("UPDATE appview_cursor SET cursor = $1, updated_at = now() WHERE id = 1")
+    if let Err(e) = sqlx::query("UPDATE appview_cursor SET cursor = $1, updated_at = now() WHERE id = 1")
         .bind(last_cursor)
         .execute(pool)
-        .await;
+        .await {
+        warn!("[AppView] Failed to update final cursor: {}", e);
+    }
 
     Ok(())
 }
@@ -112,17 +116,21 @@ async fn process_frame(pool: &PgPool, data: &[u8], cursor: &mut i64) -> Result<(
         let handle = cbor_text(&commit, "handle").unwrap_or("");
         if !did.is_empty() && !handle.is_empty() {
             // Store in did_handle mapping table
-            let _ = sqlx::query(
+            if let Err(e) = sqlx::query(
                 "INSERT INTO appview_did_handle (did, handle, resolved_at) VALUES ($1, $2, now())
                  ON CONFLICT (did) DO UPDATE SET handle = EXCLUDED.handle, resolved_at = now()"
             )
             .bind(did).bind(handle)
-            .execute(pool).await;
+            .execute(pool).await {
+                warn!("[AppView] Failed to upsert did_handle mapping: {}", e);
+            }
             
             // Also update existing posts with this DID
-            let _ = sqlx::query("UPDATE appview_posts SET author_handle = $1 WHERE author_did = $2")
+            if let Err(e) = sqlx::query("UPDATE appview_posts SET author_handle = $1 WHERE author_did = $2")
                 .bind(handle).bind(did)
-                .execute(pool).await;
+                .execute(pool).await {
+                warn!("[AppView] Failed to update author_handle for {}: {}", did, e);
+            }
         }
         return Err("skip: handle event processed".to_string());
     }
@@ -189,7 +197,7 @@ async fn process_frame(pool: &PgPool, data: &[u8], cursor: &mut i64) -> Result<(
 
                             let created_ts = created_at.and_then(|s| chrono::DateTime::parse_from_rfc3339(s).ok()).map(|dt| dt.with_timezone(&chrono::Utc));
 
-                            let _ = sqlx::query(
+                            if let Err(e) = sqlx::query(
                                 r#"INSERT INTO appview_posts (uri, cid, author_did, author_handle, text, reply_parent, reply_root, languages, created_at, embeds, labels, has_media)
                                    VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
                                    ON CONFLICT (uri) DO UPDATE SET
@@ -205,23 +213,29 @@ async fn process_frame(pool: &PgPool, data: &[u8], cursor: &mut i64) -> Result<(
                             .bind(embeds_json.as_ref().map(|j| j))
                             .bind(labels.as_ref().map(|j| j))
                             .bind(has_media)
-                            .execute(pool).await;
+                            .execute(pool).await {
+                                warn!("[AppView] Failed to upsert post {}: {}", uri, e);
+                            }
 
                             // Track reply engagement: increment reply_count on parent post
                             if let Some(ref parent_uri) = reply_parent {
                                 if !parent_uri.is_empty() {
-                                    let _ = sqlx::query(
+                                    if let Err(e) = sqlx::query(
                                         "UPDATE appview_posts SET reply_count = reply_count + 1 WHERE uri = $1"
                                     )
                                     .bind(parent_uri)
-                                    .execute(pool).await;
+                                    .execute(pool).await {
+                                        warn!("[AppView] Failed to increment reply_count for {}: {}", parent_uri, e);
+                                    }
                                 }
                             }
                         }
                     }
                 } else if action == "delete" {
-                    let _ = sqlx::query("DELETE FROM appview_posts WHERE uri = $1")
-                        .bind(&uri).execute(pool).await;
+                    if let Err(e) = sqlx::query("DELETE FROM appview_posts WHERE uri = $1")
+                        .bind(&uri).execute(pool).await {
+                        warn!("[AppView] Failed to delete post {}: {}", uri, e);
+                    }
                 }
             }
 
@@ -231,11 +245,13 @@ async fn process_frame(pool: &PgPool, data: &[u8], cursor: &mut i64) -> Result<(
                     if let Some(record) = extract_record_from_car_by_field(blocks_data, "subject") {
                         if let Some(subject_uri) = cbor_text_nested(&record, "subject", "uri") {
                             if !subject_uri.is_empty() {
-                                let _ = sqlx::query(
+                                if let Err(e) = sqlx::query(
                                     "UPDATE appview_posts SET like_count = like_count + 1 WHERE uri = $1"
                                 )
-                                .bind(subject_uri)
-                                .execute(pool).await;
+                                .bind(&subject_uri)
+                                .execute(pool).await {
+                                    warn!("[AppView] Failed to increment like_count for {}: {}", subject_uri, e);
+                                }
                             }
                         }
                     }
@@ -255,11 +271,13 @@ async fn process_frame(pool: &PgPool, data: &[u8], cursor: &mut i64) -> Result<(
                     if let Some(record) = extract_record_from_car_by_field(blocks_data, "subject") {
                         if let Some(subject_uri) = cbor_text_nested(&record, "subject", "uri") {
                             if !subject_uri.is_empty() {
-                                let _ = sqlx::query(
+                                if let Err(e) = sqlx::query(
                                     "UPDATE appview_posts SET repost_count = repost_count + 1 WHERE uri = $1"
                                 )
-                                .bind(subject_uri)
-                                .execute(pool).await;
+                                .bind(&subject_uri)
+                                .execute(pool).await {
+                                    warn!("[AppView] Failed to increment repost_count for {}: {}", subject_uri, e);
+                                }
                             }
                         }
                     }

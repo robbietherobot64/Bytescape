@@ -14,12 +14,6 @@ use serde::{Deserialize, Serialize};
 use super::types::{ApPublicKey, ApMediaLink, ap_context};
 use super::ed25519;
 
-/// Returns the ActivityPub domain, read from DOMAIN env var at runtime.
-/// Falls back to "bytescape.social" if not set.
-pub fn ap_domain() -> String {
-    std::env::var("DOMAIN").unwrap_or_else(|_| "bytescape.social".to_string())
-}
-
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ApActor {
     pub id: String,
@@ -50,12 +44,12 @@ impl ApActor {
         display_name: Option<String>,
         bio: Option<String>,
         secret_key_hex: &str,
+        domain: &str,
     ) -> Result<Self, String> {
         let sk = ed25519::secret_from_hex(secret_key_hex)?;
         let pk = ed25519::secret_to_public(&sk);
         let pk_bytes = ed25519::public_to_bytes(&pk);
 
-        let domain = ap_domain();
         let actor_id = format!("https://{}/@{}", domain, username);
         let key_id = format!("{}#main-key", actor_id);
         let public_key_pem = ed25519_public_key_to_pem(&pk_bytes);
@@ -184,6 +178,7 @@ pub async fn actor_json(
         Some(user.display_name),
         Some(user.bio),
         &actor_row.public_key,
+        &state.config.domain,
     ).map_err(crate::error::AppError::Internal)?;
 
     // Inject alsoKnownAs from the database
@@ -205,7 +200,7 @@ pub async fn actor_json(
 
     // Add sharedInbox endpoint (Mastodon expects this)
     doc["endpoints"] = serde_json::json!({
-        "sharedInbox": format!("https://{}/inbox", crate::activitypub::actor::ap_domain())
+        "sharedInbox": format!("https://{}/inbox", &state.config.domain)
     });
 
     // Return with proper ActivityPub Content-Type (required by GoToSocial, Akkoma, etc.)
@@ -230,7 +225,7 @@ mod tests {
     #[test]
     fn test_actor_creation() {
         let hex = test_secret_hex();
-        let actor = ApActor::from_hex("alice", Some("Alice".to_string()), None, &hex).unwrap();
+        let actor = ApActor::from_hex("alice", Some("Alice".to_string()), None, &hex, "bytescape.social").unwrap();
         assert_eq!(actor.preferred_username, "alice");
         assert!(actor.id.starts_with("https://bytescape.social/@alice"));
         assert!(actor.public_key.public_key_pem.contains("BEGIN PUBLIC KEY"));
@@ -239,7 +234,7 @@ mod tests {
     #[test]
     fn test_activitystreams_no_secret() {
         let hex = test_secret_hex();
-        let actor = ApActor::from_hex("bob", None, None, &hex).unwrap();
+        let actor = ApActor::from_hex("bob", None, None, &hex, "bytescape.social").unwrap();
         let doc = actor.to_activitystreams();
         assert_eq!(doc["type"], "Person");
         assert!(doc.get("secretKeyHex").is_none());

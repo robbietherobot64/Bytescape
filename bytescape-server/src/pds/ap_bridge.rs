@@ -16,16 +16,21 @@ pub async fn bridge_create(
     collection: &str,
     rkey: &str,
     record: &Value,
+    domain: &str,
 ) -> Result<(), String> {
     // Only bridge AP-federatable types
     if collection != "app.bsky.feed.post" {
         return Ok(());
     }
 
-    // Extract handle from DID (did:web:handle.domain → handle)
+    // Extract handle from DID: everything between "did:web:" and ".{domain}"
+    // Correctly handles dotted usernames like john.doe
     let handle = did
         .strip_prefix("did:web:")
-        .and_then(|rest| rest.split('.').next())
+        .and_then(|rest| {
+            let suffix = format!(".{}", domain);
+            rest.strip_suffix(&suffix)
+        })
         .unwrap_or("unknown");
 
     // Find the Bytescape user by handle (PDS account handle = BS username)
@@ -43,7 +48,6 @@ pub async fn bridge_create(
     };
 
     // Build AP Note from PDS record
-    let domain = crate::activitypub::actor::ap_domain();
     let actor_url = format!("https://{}/@{}", domain, handle);
     let text = record.as_str()
         .or_else(|| record.get("text").and_then(|v| v.as_str()))
@@ -76,13 +80,15 @@ pub async fn bridge_create(
 
     let inbox_count = inboxes.len();
     for inbox_url in inboxes {
-        let _ = db::delivery::DeliveryRow::enqueue(
+        if let Err(e) = db::delivery::DeliveryRow::enqueue(
             pool,
             user_id,
             &create_activity,
             &inbox_url,
         )
-        .await;
+        .await {
+            tracing::warn!("PDS→AP bridge: failed to enqueue Create for {} to {}: {}", did, inbox_url, e);
+        }
     }
 
     tracing::info!("PDS→AP bridge: enqueued Create for {} to {} AP followers", did, inbox_count);
@@ -96,14 +102,19 @@ pub async fn bridge_delete(
     did: &str,
     collection: &str,
     rkey: &str,
+    domain: &str,
 ) -> Result<(), String> {
     if collection != "app.bsky.feed.post" {
         return Ok(());
     }
 
+    // Extract handle from DID: everything between "did:web:" and ".{domain}"
     let handle = did
         .strip_prefix("did:web:")
-        .and_then(|rest| rest.split('.').next())
+        .and_then(|rest| {
+            let suffix = format!(".{}", domain);
+            rest.strip_suffix(&suffix)
+        })
         .unwrap_or("unknown");
 
     let user = sqlx::query_as::<_, (Uuid,)>(
@@ -119,7 +130,6 @@ pub async fn bridge_delete(
         None => return Ok(()),
     };
 
-    let domain = crate::activitypub::actor::ap_domain();
     let actor_url = format!("https://{}/@{}", domain, handle);
     let object_id = format!("{}/objects/{}", actor_url, rkey);
 
@@ -141,13 +151,15 @@ pub async fn bridge_delete(
 
     let inbox_count = inboxes.len();
     for inbox_url in inboxes {
-        let _ = db::delivery::DeliveryRow::enqueue(
+        if let Err(e) = db::delivery::DeliveryRow::enqueue(
             pool,
             user_id,
             &delete_activity,
             &inbox_url,
         )
-        .await;
+        .await {
+            tracing::warn!("PDS→AP bridge: failed to enqueue Delete for {} to {}: {}", did, inbox_url, e);
+        }
     }
 
     tracing::info!("PDS→AP bridge: enqueued Delete for {} to {} AP followers", did, inbox_count);

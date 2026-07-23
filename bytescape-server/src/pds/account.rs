@@ -51,6 +51,7 @@ impl PdsAccount {
             "app.bsky.actor.profile",
             Some("self"),
             &profile_record,
+            Some(domain),
         ).await {
             tracing::warn!("[PDS] Failed to create initial profile record for {}: {}", handle, e);
         }

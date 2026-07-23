@@ -6,6 +6,7 @@ mod activitypub;
 mod appview;
 pub mod auth;
 mod config;
+pub mod constants;
 mod db;
 mod error;
 pub mod identity;

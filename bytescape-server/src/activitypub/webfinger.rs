@@ -21,8 +21,7 @@ pub struct WebFingerLink {
     pub href: Option<String>,
 }
 
-pub fn generate_webfinger(username: &str) -> WebFingerResponse {
-    let domain = crate::activitypub::actor::ap_domain();
+pub fn generate_webfinger(username: &str, domain: &str) -> WebFingerResponse {
     let actor_url = format!("https://{}/@{}", domain, username);
     WebFingerResponse {
         subject: format!("acct:{}@{}", username, domain),
@@ -50,11 +49,12 @@ pub struct WebFingerQuery {
 
 pub async fn webfinger_handler(
     Query(params): Query<WebFingerQuery>,
+    axum::extract::State(state): axum::extract::State<crate::AppState>,
 ) -> Result<Json<serde_json::Value>, crate::error::AppError> {
     let resource = &params.resource;
     if let Some(acct) = resource.strip_prefix("acct:")
         && let Some(username) = acct.split('@').next() {
-            let wf = generate_webfinger(username);
+            let wf = generate_webfinger(username, &state.config.domain);
             return Ok(Json(serde_json::to_value(&wf).map_err(crate::error::AppError::from)?));
         }
     Err(crate::error::AppError::BadRequest("Invalid resource".to_string()))

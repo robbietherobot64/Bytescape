@@ -558,11 +558,17 @@ pub async fn shared_receive(
 
     // Fetch the remote actor's public key for signature verification
     // For shared inbox, use the instance actor (or first available actor) for signed GET
-    let default_actor = db::actors::ActorRow::find_by_user_id(&state.db, 
+    let default_actor = match db::actors::ActorRow::find_by_user_id(&state.db, 
         sqlx::query_as::<_, (uuid::Uuid,)>("SELECT id FROM users LIMIT 1")
             .fetch_one(&state.db).await
             .map(|(id,)| id).unwrap_or_default()
-    ).await.ok().flatten();
+    ).await {
+        Ok(actor) => actor,
+        Err(e) => {
+            tracing::warn!("shared_inbox: failed to find default actor: {}", e);
+            None
+        }
+    };
 
     let remote_public_key = match default_actor {
         Some(ref actor) => fetch_remote_public_key(actor_id, actor).await.unwrap_or_else(|_| String::new()),

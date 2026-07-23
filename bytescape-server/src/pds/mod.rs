@@ -95,6 +95,7 @@ async fn create_record(
         &req.collection,
         rkey.as_deref(),
         &req.record,
+        Some(&state.config.domain),
     ).await?;
 
     Ok(Json(CreateRecordResponse {
@@ -112,11 +113,23 @@ pub async fn create_record_internal(
     collection: &str,
     rkey: Option<&str>,
     record: &serde_json::Value,
+    domain: Option<&str>,
 ) -> Result<(String, String, String), crate::error::AppError> {
     let account = PdsAccount::load(db, did)
         .await
         .map_err(|e| crate::error::AppError::Internal(format!("Account load failed: {e}")))?
         .ok_or_else(|| crate::error::AppError::NotFound("Account not found".into()))?;
+
+    // Resolve domain: prefer explicit param, fall back to env var for backwards compat
+    let domain_owned;
+    let domain_str = match domain {
+        Some(d) => d,
+        None => {
+            domain_owned = std::env::var("DOMAIN").unwrap_or_else(|_| "bytescape.social".to_string());
+            tracing::warn!("create_record_internal called without explicit domain — using env var fallback (deprecated)");
+            &domain_owned
+        }
+    };
 
     let storage = Arc::new(RwLock::new(SqlxPostgresStorage::new(
         db.clone(),
@@ -194,7 +207,9 @@ pub async fn create_record_internal(
 
     // Bridge to AP delivery (PDS write → AP Create to followers)
     let text = record.get("text").and_then(|t| t.as_str()).unwrap_or("");
-    let _ = ap_bridge::bridge_create(db, did, collection, &rkey, &serde_json::Value::String(text.to_string())).await;
+    if let Err(e) = ap_bridge::bridge_create(db, did, collection, &rkey, &serde_json::Value::String(text.to_string()), domain_str).await {
+        tracing::warn!("PDS→AP bridge_create failed for {}: {}", did, e);
+    }
 
     let uri = format!("at://{}/{}/{}", did, collection, rkey);
     let cid = repo.cid.to_string();
@@ -464,7 +479,9 @@ async fn delete_record(
         .map_err(|e| crate::error::AppError::Internal(format!("firehose emit failed: {e}")))?;
 
     // Bridge to AP delivery (PDS delete → AP Delete/Tombstone to followers)
-    let _ = ap_bridge::bridge_delete(&state.db, &did, &req.collection, &req.rkey).await;
+    if let Err(e) = ap_bridge::bridge_delete(&state.db, &did, &req.collection, &req.rkey, &state.config.domain).await {
+        tracing::warn!("PDS→AP bridge_delete failed for {}: {}", did, e);
+    }
 
     let cid = repo.cid.to_string();
     let rev = repo.commit.rev.clone();

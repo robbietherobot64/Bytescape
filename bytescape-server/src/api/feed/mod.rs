@@ -265,6 +265,7 @@ async fn enrich_with_follow_status(
     db: &crate::db::DbPool,
     posts: &mut [FeedPost],
     user_id: Uuid,
+    domain: &str,
 ) {
     if posts.is_empty() {
         return;
@@ -363,7 +364,7 @@ async fn enrich_with_follow_status(
             .unwrap_or(handle);
         let actor_url = format!(
             "https://{}/@{}",
-            crate::activitypub::actor::ap_domain(),
+            domain,
             username
         );
         if let Ok(Some(_)) =
@@ -845,7 +846,7 @@ async fn combined_feed(
                         handle: format!(
                             "@{}@{}",
                             "user",
-                            crate::activitypub::actor::ap_domain()
+                            &state.config.domain
                         ),
                         display_name: Some("User".to_string()),
                         avatar: None,
@@ -1231,7 +1232,7 @@ async fn combined_feed(
 
     // Enrich with follow status
     if let Some(uid) = user_id {
-        enrich_with_follow_status(&http, &state.db, &mut posts, uid).await;
+        enrich_with_follow_status(&http, &state.db, &mut posts, uid, &state.config.domain).await;
     }
 
     // Final NSFW filter sweep — catch any posts that slipped through
@@ -1578,7 +1579,7 @@ async fn aggregated_feed(
     // Exclude own posts
     all_posts.retain(|post| post.is_own != Some(true));
 
-    enrich_with_follow_status(&http, &state.db, &mut all_posts, user_id).await;
+    enrich_with_follow_status(&http, &state.db, &mut all_posts, user_id, &state.config.domain).await;
 
     Ok(Json(FeedResponse {
         cursor: None,
@@ -1692,7 +1693,7 @@ async fn mastodon_feed(
         }
     }
 
-    enrich_with_follow_status(&http, &state.db, &mut posts, user_id).await;
+    enrich_with_follow_status(&http, &state.db, &mut posts, user_id, &state.config.domain).await;
 
     Ok(Json(FeedResponse {
         cursor: None,
