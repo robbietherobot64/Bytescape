@@ -73,6 +73,9 @@ const MIGRATIONS_038: &str = include_str!("../../migrations/038_rsa_keys.sql");
 const MIGRATIONS_039: &str = include_str!("../../migrations/039_pds_tables.sql");
 const MIGRATIONS_040: &str = include_str!("../../migrations/040_firehose_tables.sql");
 const MIGRATIONS_041: &str = include_str!("../../migrations/041_oauth_tables.sql");
+const MIGRATIONS_050: &str = include_str!("../../migrations/050_posting_identities.sql");
+const MIGRATIONS_051: &str = include_str!("../../migrations/051_backfill_posting_identities.sql");
+const MIGRATIONS_052: &str = include_str!("../../migrations/052_pds_accounts_user_id.sql");
 
 /// Connect to Postgres and run migrations.
 pub async fn connect(database_url: &str) -> DbPool {
@@ -269,6 +272,21 @@ pub async fn run_migrations(pool: &DbPool) {
         .execute(pool)
         .await
         .expect("Migration 041 failed");
+
+    sqlx::raw_sql(MIGRATIONS_050)
+        .execute(pool)
+        .await
+        .expect("Migration 050 failed");
+
+    sqlx::raw_sql(MIGRATIONS_051)
+        .execute(pool)
+        .await
+        .expect("Migration 051 failed");
+
+    sqlx::raw_sql(MIGRATIONS_052)
+        .execute(pool)
+        .await
+        .expect("Migration 052 failed");
 
     tracing::info!("Migrations applied successfully");
 }
