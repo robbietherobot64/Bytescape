@@ -2,12 +2,12 @@
 """
 Bytescape Sprint 1-5 Integration Test Suite
 
-Verifies the dual-protocol ATProto + ActivityPub foundation:
+Verifies the AT Protocol foundation (ActivityPub removed in Sprint 4):
   Sprint 1: PDS Foundation (MST, DID, record CRUD)
   Sprint 2: Firehose (emit, consumer, derived index)
   Sprint 3: OAuth (PAR, authorize, token, refresh)
-  Sprint 4: AP Completion (actor JSON, WebFinger, PDS→AP bridge)
-  Sprint 5: Integration (AP→PDS bridge, conversation coherence)
+  Sprint 4: AP Excised (ActivityPub federation removed, AP deps dropped)
+  Sprint 5: (AP→PDS bridge tests skipped — AP removed)
 
 Usage:
   python3 tests/test_sprint_integration.py [--base URL] [--domain DOMAIN]
@@ -499,98 +499,16 @@ def test_sprint_3(base, domain):
 # ═══════════════════════════════════════════════════════════════
 
 def test_sprint_4(base, domain, sprint1_data):
-    section("SPRINT 4: AP Completion + PDS→AP Bridge")
+    section("SPRINT 4: AP Excised — ActivityPub federation removed")
 
     did = sprint1_data["did"]
     test_user = sprint1_data["test_user"]
 
-    # 4.1 — Actor JSON compliance
-    # Use any existing user with an actor row
-    existing_user = db_query("SELECT u.username FROM users u JOIN ap_actors a ON a.user_id = u.id LIMIT 1")
-    if existing_user:
-        status, body, _ = http_get(f"{base}/@{existing_user}",
-                                   headers={"Accept": "application/activity+json"})
-        actor = safe_json(body)
-
-        test("Actor JSON: type=Person",
-             actor.get("type") == "Person", f"type={actor.get('type','?')}")
-        test("Actor JSON: preferredUsername matches",
-             actor.get("preferredUsername") == existing_user,
-             f"preferredUsername={actor.get('preferredUsername','?')}")
-        test("Actor JSON: inbox URL present",
-             "inbox" in actor and str(actor.get("inbox","")).endswith("/inbox"))
-        test("Actor JSON: outbox URL present",
-             "outbox" in actor and str(actor.get("outbox","")).endswith("/outbox"))
-        test("Actor JSON: followers collection",
-             "followers" in actor)
-        test("Actor JSON: following collection",
-             "following" in actor)
-        pk = actor.get("publicKey", {})
-        test("Actor JSON: publicKey.id",
-             bool(pk.get("id")))
-        test("Actor JSON: publicKey.owner",
-             bool(pk.get("owner")))
-        test("Actor JSON: publicKeyPem (RSA)",
-             "BEGIN" in str(pk.get("publicKeyPem", "")))
-        endpoints = actor.get("endpoints", {})
-        test("Actor JSON: endpoints.sharedInbox",
-             bool(endpoints.get("sharedInbox")),
-             f"sharedInbox={str(endpoints.get('sharedInbox','?'))[:60]}")
-    else:
-        skip("Actor JSON compliance", "no user with actor row found")
-
-    # 4.2 — WebFinger compliance
-    if existing_user:
-        status, body, _ = http_get(
-            f"{base}/.well-known/webfinger?resource=acct:{existing_user}@{domain}",
-            headers={"Accept": "application/jrd+json"}
-        )
-        wf = safe_json(body)
-        test("WebFinger: subject matches",
-             status == 200 and wf.get("subject") == f"acct:{existing_user}@{domain}",
-             f"subject={wf.get('subject','?')}")
-        links = wf.get("links", [])
-        ap_links = [l for l in links if l.get("type") == "application/activity+json"]
-        test("WebFinger: has application/activity+json link",
-             len(ap_links) > 0 and ap_links[0].get("href", "").startswith("https://"))
-    else:
-        skip("WebFinger", "no user")
-
-    # 4.3 — NodeInfo
-    status, body, _ = http_get(f"{base}/.well-known/nodeinfo")
-    ni = safe_json(body)
-    test("NodeInfo: well-known has link",
-         status == 200 and "links" in ni)
-
-    status, body, _ = http_get(f"{base}/nodeinfo/2.0")
-    ni_full = safe_json(body)
-    test("NodeInfo: software name=bytescape",
-         ni_full.get("software", {}).get("name") == "bytescape",
-         f"name={ni_full.get('software',{}).get('name','?')}")
-
-    # 4.4 — PDS→AP bridge (createRecord enqueues AP delivery)
-    # Create a post and check if delivery_queue gets an entry
-    # (only if the user has AP followers — we'll check the bridge code path exists)
-    status, body, _ = http_post(f"{base}/xrpc/com.atproto.repo.createRecord", {
-        "repo": did,
-        "collection": "app.bsky.feed.post",
-        "record": {
-            "$type": "app.bsky.feed.post",
-            "text": "Sprint 4 PDS→AP bridge test",
-            "createdAt": "2026-07-10T00:00:00Z"
-        }
-    })
-    resp = safe_json(body)
-    test("PDS createRecord succeeds (for bridge test)",
-         status in (200, 201) and resp.get("uri", "").startswith("at://"),
-         f"status={status}")
-
-    # Check if bridge code exists by looking at the response and firehose
-    time.sleep(2)
-    fh_count = db_query(f"SELECT count(*) FROM pds_firehose_seq WHERE did = '{did}'")
-    test("PDS→AP bridge: firehose event emitted (proves write path)",
-         fh_count and fh_count.isdigit() and int(fh_count) > 0,
-         f"firehose events: {fh_count}")
+    # AP federation has been removed in Sprint 4. All AP-specific tests are skipped.
+    skip("Actor JSON compliance (AP removed)", "ActivityPub federation excised")
+    skip("WebFinger (AP removed)", "ActivityPub federation excised")
+    skip("NodeInfo (AP removed)", "ActivityPub federation excised")
+    skip("PDS→AP bridge (AP removed)", "ActivityPub federation excised")
 
 
 # ═══════════════════════════════════════════════════════════════
@@ -598,127 +516,12 @@ def test_sprint_4(base, domain, sprint1_data):
 # ═══════════════════════════════════════════════════════════════
 
 def test_sprint_5(base, domain, sprint1_data):
-    section("SPRINT 5: Integration + Conversation Coherence")
+    section("SPRINT 5: AP→PDS bridge removed — skipped")
 
-    did = sprint1_data["did"]
-    test_user = sprint1_data["test_user"]
-
-    # Find a user with an actor row for inbox testing
-    inbox_user = db_query("SELECT u.username FROM users u JOIN ap_actors a ON a.user_id = u.id LIMIT 1")
-
-    if not inbox_user:
-        skip("Conversation coherence", "no user with actor row")
-        return
-
-    # 5.1 — Create original post via PDS
-    status, body, _ = http_post(f"{base}/xrpc/com.atproto.repo.createRecord", {
-        "repo": did,
-        "collection": "app.bsky.feed.post",
-        "record": {
-            "$type": "app.bsky.feed.post",
-            "text": "Conversation coherence test — original post",
-            "createdAt": "2026-07-10T00:05:00Z"
-        }
-    })
-    resp = safe_json(body)
-    orig_uri = resp.get("uri", "")
-    orig_rkey = orig_uri.split("/")[-1] if orig_uri else ""
-    test("Sprint 5: Original post created via PDS",
-         status in (200, 201) and orig_uri.startswith("at://"),
-         f"uri={orig_uri[:60]}")
-
-    # 5.2 — Firehose event for original post
-    time.sleep(2)
-    fh_before = db_query(f"SELECT count(*) FROM pds_firehose_seq WHERE did = '{did}'")
-    fh_before = int(fh_before) if fh_before and fh_before.isdigit() else 0
-    test("Sprint 5: Firehose event for original post",
-         fh_before > 0,
-         f"events: {fh_before}")
-
-    # 5.3 — Simulate AP reply to the inbox user
-    ap_object_url = f"https://{domain}/@{inbox_user}/objects/{orig_rkey}"
-    reply_id = f"https://test.remote/objects/reply-{int(time.time())}"
-    reply_activity = json.dumps({
-        "id": f"https://test.remote/activities/reply-{int(time.time())}",
-        "type": "Create",
-        "actor": "https://test.remote/users/testuser",
-        "object": {
-            "id": reply_id,
-            "type": "Note",
-            "attributedTo": "https://test.remote/users/testuser",
-            "content": "AP to PDS bridge reply test ping",
-            "published": "2026-07-10T00:06:00Z",
-            "inReplyTo": ap_object_url,
-            "to": ["https://www.w3.org/ns/activitystreams#Public"]
-        },
-        "to": ["https://www.w3.org/ns/activitystreams#Public"]
-    }).encode()
-
-    status, _, _ = http_post(
-        f"{base}/@{inbox_user}/inbox",
-        reply_activity,
-        headers={
-            "Content-Type": "application/activity+json",
-            "Signature": 'keyId="https://test.remote/users/testuser#main-key",algorithm="rsa-sha256",signature="test"',
-        }
-    )
-    test("Sprint 5: AP reply accepted by inbox (202)",
-         status == 202,
-         f"status={status}")
-
-    time.sleep(3)
-
-    # 5.4 — Reply stored in Postgres
-    reply_count = db_query(f"SELECT count(*) FROM posts WHERE ap_object_id = '{reply_id}'")
-    reply_count = int(reply_count) if reply_count and reply_count.isdigit() else 0
-    test("Sprint 5: AP reply stored in Postgres",
-         reply_count > 0,
-         f"posts with reply id: {reply_count}")
-
-    # 5.5 — AP→PDS bridge created PDS record for the reply (wait for consumer)
-    pds_reply_count = 0
-    for _ in range(15):
-        pds_reply = db_query(
-            "SELECT count(*) FROM pds_indexed_records WHERE value_json::text LIKE '%AP to PDS bridge reply test ping%'"
-        )
-        pds_reply_count = int(pds_reply) if pds_reply and pds_reply.isdigit() else 0
-        if pds_reply_count > 0:
-            break
-        time.sleep(1)
-    test("Sprint 5: AP→PDS bridge created PDS record for reply",
-         pds_reply_count > 0,
-         f"pds records with reply text: {pds_reply_count}")
-
-    # 5.6 — Firehose event emitted for the AP-originated reply
-    # The bridge creates the record under the inbox user's DID
-    inbox_did = f"did:web:{inbox_user}.{domain}"
-    fh_after = db_query(f"SELECT count(*) FROM pds_firehose_seq WHERE did = '{inbox_did}'")
-    fh_after_count = int(fh_after) if fh_after and fh_after.isdigit() else 0
-    test("Sprint 5: Firehose event for AP-originated reply",
-         fh_after_count > 0,
-         f"firehose events for {inbox_user}: {fh_after_count}")
-
-    # 5.7 — getRecord returns the reply with conversation metadata
-    if pds_reply_count > 0:
-        records = db_query(
-            f"SELECT rkey FROM pds_indexed_records WHERE did = '{inbox_did}' AND value_json::text LIKE '%AP→PDS bridge reply test%' LIMIT 1"
-        )
-        if records:
-            reply_rkey = records.strip()
-            status, body, _ = http_get(
-                f"{base}/xrpc/com.atproto.repo.getRecord?repo={inbox_did}&collection=app.bsky.feed.post&rkey={reply_rkey}"
-            )
-            resp = safe_json(body)
-            value = resp.get("value", {})
-            test("Sprint 5: getRecord returns reply with reply metadata",
-                 status == 200 and
-                 "text" in value and
-                 "reply" in value,
-                 f"text={value.get('text','?')[:40]}, has reply={('reply' in value)}")
-        else:
-            skip("Sprint 5: getRecord for reply", "no rkey found")
-    else:
-        skip("Sprint 5: getRecord for reply", "no PDS record created by bridge")
+    # AP→PDS bridge and conversation coherence tests depended on ActivityPub.
+    # ActivityPub has been excised in Sprint 4. All AP-dependent tests are skipped.
+    skip("AP→PDS bridge conversation coherence (AP removed)", "ActivityPub federation excised")
+    return
 
 
 # ═══════════════════════════════════════════════════════════════

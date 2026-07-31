@@ -5,9 +5,7 @@ use axum::{
     extract::{Path, State},
     Json,
 };
-use axum::response::IntoResponse;
 use serde_json::{json, Value};
-use std::sync::Arc;
 
 use crate::AppState;
 use crate::pds::account::{PdsAccount, encode_public_key_multibase};
@@ -48,11 +46,6 @@ pub async fn instance_did_document(
                         "id": format!("{}#atproto_pds", did_id),
                         "type": "AtprotoPersonalDataServer",
                         "serviceEndpoint": format!("https://{}", domain),
-                    },
-                    {
-                        "id": format!("{}#ap_gateway", did_id),
-                        "type": "ActivityPubGateway",
-                        "serviceEndpoint": format!("https://{}", domain),
                     }
                 ]
             });
@@ -89,11 +82,6 @@ pub async fn instance_did_document(
             {
                 "id": format!("{}#atproto_pds", did_id),
                 "type": "AtprotoPersonalDataServer",
-                "serviceEndpoint": format!("https://{}", domain),
-            },
-            {
-                "id": format!("{}#ap_gateway", did_id),
-                "type": "ActivityPubGateway",
                 "serviceEndpoint": format!("https://{}", domain),
             }
         ]
@@ -135,11 +123,6 @@ pub async fn user_did_document(
             {
                 "id": format!("{}#atproto_pds", did_id),
                 "type": "AtprotoPersonalDataServer",
-                "serviceEndpoint": format!("https://{}", domain),
-            },
-            {
-                "id": format!("{}#ap_gateway", did_id),
-                "type": "ActivityPubGateway",
                 "serviceEndpoint": format!("https://{}", domain),
             }
         ]

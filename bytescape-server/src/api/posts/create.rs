@@ -109,7 +109,6 @@ pub(super) async fn create_post_handler(
         .await
         .unwrap_or_default();
     let at_identity = posting_identities.iter().find(|pi| pi.protocol == "atproto");
-    let ap_identity = posting_identities.iter().find(|pi| pi.protocol == "activitypub");
 
     // ── AT Protocol path: PDS write or external Bluesky post ──
     let at_is_bytescape = at_identity.map_or(true, |pi| pi.identity_type == "bytescape");
@@ -232,74 +231,13 @@ pub(super) async fn create_post_handler(
         }
     }
 
-    // ── Load linked accounts (used for AP identity check and cross-posting) ──
+    // ── Load linked accounts (used for Mastodon cross-posting) ──
     let accounts = db::accounts::LinkedAccountRow::find_by_user(&state.db, user_id)
         .await
         .map_err(AppError::Database)?;
 
-    // ── ActivityPub delivery (if public or "mastodon" in platforms) ──
-    let wants_ap = visibility == "public" || req.platforms.iter().any(|p| p == "mastodon");
-    // Check if AP identity is linked to a Mastodon account (external instance handles federation)
-    let ap_is_linked_mastodon = ap_identity
-        .filter(|pi| pi.identity_type == "linked")
-        .and_then(|pi| pi.linked_account_id)
-        .and_then(|lid| accounts.iter().find(|a| a.id == lid))
-        .map_or(false, |acct| acct.provider == "mastodon");
-    // A4-T16: When AP identity is bytescape, skip Mastodon cross-post entirely (AP bridge covers it)
-    let ap_is_bytescape = ap_identity.map_or(true, |pi| pi.identity_type == "bytescape");
-
-    if wants_ap && !ap_is_linked_mastodon && at_is_bytescape {
-        // AP identity is 'bytescape' → deliver via AP
-        // If we already wrote to PDS (at_is_bytescape + public + PDS exists), the AP bridge handles delivery.
-        // This fallback path handles: no PDS account, or non-public posts that still need AP delivery.
-        let username = &user.username;
-        let domain = &state.config.domain;
-
-        let pds_account = sqlx::query_as::<_, (String,)>(
-            "SELECT did FROM pds_accounts WHERE user_id = $1"
-        )
-        .bind(user_id)
-        .fetch_optional(&state.db)
-        .await
-        .ok()
-        .flatten();
-
-        if pds_account.is_none() {
-            // No PDS account — fall back to direct AP delivery (v1.0 path)
-            tracing::info!("No PDS account for {}, using direct AP delivery", username);
-
-            let actor_url = format!("https://{}/@{}", domain, username);
-            let post_text = content_json.get("text").and_then(|v| v.as_str()).unwrap_or("");
-            let create_activity = serde_json::json!({
-                "@context": ["https://www.w3.org/ns/activitystreams"],
-                "id": format!("{}/activities/{}", actor_url, post.id),
-                "type": "Create",
-                "actor": actor_url,
-                "object": {
-                    "id": format!("{}/objects/{}", actor_url, post.id),
-                    "type": "Note",
-                    "attributedTo": actor_url,
-                    "content": post_text,
-                    "published": chrono::Utc::now().to_rfc3339(),
-                    "to": ["https://www.w3.org/ns/activitystreams#Public"],
-                },
-                "to": ["https://www.w3.org/ns/activitystreams#Public"],
-                "published": chrono::Utc::now().to_rfc3339(),
-            });
-
-            if let Ok(inboxes) = db::followers::FollowerRow::inboxes_for_user(&state.db, user_id).await {
-                for inbox_url in inboxes {
-                    if let Err(e) = db::delivery::DeliveryRow::enqueue(&state.db, user_id, &create_activity, &inbox_url).await {
-                        tracing::warn!("Failed to enqueue Create delivery to {}: {}", inbox_url, e);
-                    }
-                }
-            }
-        }
-    } else if wants_ap && ap_is_linked_mastodon {
-        // AP identity is 'linked' to Mastodon → skip AP delivery
-        // The external Mastodon post federates on its own (Council H6)
-        tracing::info!("[ap_linked] AP identity linked to Mastodon, skipping Bytescape AP delivery");
-    }
+    // AP federation delivery removed — Sprint 1 (AP subtraction)
+    // Mastodon cross-posting via REST API is handled below in the cross-post section.
 
     // ── Cross-post to external platforms (non-authoritative accounts only) ──
 
@@ -390,7 +328,7 @@ pub(super) async fn create_post_handler(
 
     // Cross-post to Mastodon
     // Always cross-post to linked Mastodon accounts (restores pre-Sprint-9 behavior)
-    if req.platforms.iter().any(|p| p == "mastodon") && !ap_is_linked_mastodon {
+    if req.platforms.iter().any(|p| p == "mastodon") {
         if let Some(acct) = accounts.iter().find(|a| a.provider == "mastodon") {
             let instance = acct.metadata["instance"]
                 .as_str()

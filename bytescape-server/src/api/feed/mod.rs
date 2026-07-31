@@ -187,7 +187,7 @@ pub fn routes() -> Router<AppState> {
         .route("/api/feed/follow", post(feed_follow))
         .route("/api/feed/unfollow", post(feed_unfollow))
         .route("/api/feed/follows", get(list_follows))
-        .route("/api/feed/search-communities", get(search_communities))
+        // Lemmy search-communities removed — Sprint 1 (Lemmy deletion)
         .route("/api/bluesky/post", get(get_bluesky_post))
 }
 
@@ -794,24 +794,7 @@ async fn combined_feed(
                                         }
                                     }
                                 }
-                                "lemmy" => {
-                                    match tokio::time::timeout(
-                                        Duration::from_secs(3),
-                                        fetch_lemmy_timeline(http, acct),
-                                    )
-                                    .await
-                                    {
-                                        Ok(Ok(posts)) => posts,
-                                        Ok(Err(e)) => {
-                                            tracing::warn!("[FEED] Lemmy timeline error: {}", e);
-                                            vec![]
-                                        }
-                                        Err(_) => {
-                                            tracing::warn!("[FEED] Lemmy timeline timed out");
-                                            vec![]
-                                        }
-                                    }
-                                }
+                                // Lemmy timeline removed — Sprint 1 (Lemmy deletion)
                                 _ => vec![],
                             }
                         }
@@ -1908,15 +1891,7 @@ async fn interest_feed(
                             }
                         }
                     }
-                    "lemmy" => {
-                        if let Ok(posts) = fetch_lemmy_timeline(&http, acct).await {
-                            for post in posts {
-                                if seen_ids.insert(post.id.clone()) {
-                                    all_posts.push(post);
-                                }
-                            }
-                        }
-                    }
+                    // Lemmy timeline removed — Sprint 1 (Lemmy deletion)
                     _ => {}
                 }
             }
@@ -2214,14 +2189,8 @@ async fn sources_feed(
                 }
             }
             "follows" => {
-                if source_id.starts_with("http") {
-                    let posts = lemmy_community_feed(source_id, 20).await;
-                    for post in posts {
-                        if seen_ids.insert(post.id.clone()) {
-                            all_posts.push(post);
-                        }
-                    }
-                } else {
+                // Lemmy removed — Sprint 1
+                if !source_id.starts_with("http") {
                     let posts = appview_author_feed(&state.db, source_id, 20).await;
                     for post in posts {
                         if seen_ids.insert(post.id.clone()) {
@@ -2484,179 +2453,6 @@ async fn fetch_bluesky_timeline(
     Ok(posts)
 }
 
-async fn fetch_lemmy_timeline(
-    http: &reqwest::Client,
-    acct: &crate::db::accounts::LinkedAccountRow,
-) -> Result<Vec<FeedPost>, String> {
-    let instance = acct.metadata["instance"]
-        .as_str()
-        .unwrap_or("lemmy.world");
-    let jwt = acct.metadata["jwt"]
-        .as_str()
-        .unwrap_or(&acct.access_token);
-
-    let result = oauth::lemmy::get_subscribed_posts(http, instance, jwt, 20).await?;
-    let mut posts = Vec::new();
-    if let Some(arr) = result["posts"].as_array() {
-        for item in arr {
-            if let Some(post) = normalize_lemmy_post(item) {
-                posts.push(post);
-            }
-        }
-    }
-    Ok(posts)
-}
-
-fn normalize_lemmy_post(item: &serde_json::Value) -> Option<FeedPost> {
-    let post = &item["post"];
-    let creator = &item["creator"];
-    let community = &item["community"];
-    let counts = &item["counts"];
-
-    let post_id = post["id"].as_i64().unwrap_or(0);
-    let id = format!("lemmy:{}", post_id);
-    let ap_id = post["ap_id"].as_str().unwrap_or("");
-
-    let author_handle = creator["name"].as_str().unwrap_or("unknown");
-    let author_display = creator["display_name"]
-        .as_str()
-        .unwrap_or(author_handle);
-    let author_avatar = creator["avatar"].as_str().map(|s| s.to_string());
-
-    let community_name = community["name"].as_str().unwrap_or("unknown");
-    let community_actor_id = community["actor_id"].as_str().unwrap_or("");
-
-    let title = post["name"].as_str().unwrap_or("");
-    let body = post["body"].as_str().unwrap_or("");
-    let content = format!(
-        "{}\nPosted by @{} in c/{}\n{}",
-        title,
-        author_handle,
-        community_name,
-        strip_html(body)
-    )
-    .trim()
-    .to_string();
-    if content.is_empty() {
-        return None;
-    }
-
-    let created_at = post["published"]
-        .as_str()
-        .or_else(|| post["updated"].as_str())
-        .unwrap_or("");
-    let url = post["ap_id"]
-        .as_str()
-        .or_else(|| post["url"].as_str())
-        .map(|s| s.to_string());
-
-    let instance_base = ap_id
-        .split("/c/")
-        .next()
-        .or_else(|| ap_id.split("/post/").next())
-        .unwrap_or("");
-
-    let likes = counts["score"]
-        .as_u64()
-        .or_else(|| counts["upvotes"].as_u64())
-        .unwrap_or(0) as u32;
-    let replies = counts["comments"].as_u64().unwrap_or(0) as u32;
-
-    use regex::Regex;
-    use std::sync::LazyLock;
-    static IMG_RE: LazyLock<Regex> =
-        LazyLock::new(|| Regex::new(r"!\[([^\]]*)\]\(([^)]+)\)").unwrap());
-
-    let mut media = Vec::new();
-    for cap in IMG_RE.captures_iter(body) {
-        if let Some(url_match) = cap.get(1) {
-            media.push(MediaAttachment {
-                url: url_match.as_str().to_string(),
-                thumbnail_url: None,
-                mime_type: None,
-                width: None,
-                height: None,
-                alt_text: cap.get(2).map(|m| m.as_str().to_string()),
-            });
-        }
-    }
-
-    let mut embeds = Vec::new();
-    if let Some(embed_url) = post["url"].as_str() {
-        if !embed_url.is_empty() && embed_url != ap_id {
-            embeds.push(EmbedInfo {
-                kind: if embed_url.contains("youtube") || embed_url.contains("youtu.be") {
-                    "youtube".into()
-                } else {
-                    "link".into()
-                },
-                url: embed_url.to_string(),
-                title: post["embed_title"].as_str().map(|s| s.to_string()),
-                description: post["embed_description"]
-                    .as_str()
-                    .map(|s| s.to_string()),
-                thumbnail: post["thumbnail_url"].as_str().map(|s| s.to_string()),
-            });
-        }
-    }
-    if let Some(video_url) = post["embed_video_url"].as_str() {
-        if !video_url.is_empty() {
-            embeds.push(EmbedInfo {
-                kind: "video".into(),
-                url: video_url.to_string(),
-                title: post["embed_title"].as_str().map(|s| s.to_string()),
-                description: post["embed_description"]
-                    .as_str()
-                    .map(|s| s.to_string()),
-                thumbnail: post["thumbnail_url"].as_str().map(|s| s.to_string()),
-            });
-        }
-    }
-
-    Some(FeedPost {
-        id,
-        source: format!("lemmy|{}", instance_base),
-        author: AuthorInfo {
-            handle: author_handle.to_string(),
-            display_name: Some(author_display.to_string()),
-            avatar: author_avatar,
-        },
-        content,
-        content_type: "long".to_string(),
-        media,
-        embeds,
-        likes_count: likes,
-        shares_count: 0,
-        replies_count: replies,
-        created_at: created_at.to_string(),
-        url,
-        thread_id: Some(format!(
-            "lemmy|{}|{}|{}",
-            post_id, community_name, community_actor_id
-        )),
-        start_time: None,
-        end_time: None,
-        location: None,
-        display_name: None,
-        action_text: None,
-        group_name: None,
-        reaction_counts: None,
-        user_reaction: None,
-        cid: None,
-        author_url: None,
-        reposted_by: None,
-        boosted_by: None,
-        quoted_post_uri: None,
-        is_reshare: Some(false),
-        original_post: None,
-        is_own: None,
-        is_following: None,
-        follow_pending: None,
-        cross_posts: vec![],
-        author_external_id: None,
-    })
-}
-
 // ---------------------------------------------------------------------------
 // AppView search
 // ---------------------------------------------------------------------------
@@ -2912,143 +2708,6 @@ async fn appview_author_feed(pool: &sqlx::PgPool, did: &str, limit: i64) -> Vec<
         .collect()
 }
 
-async fn lemmy_community_feed(community_actor_id: &str, limit: i64) -> Vec<FeedPost> {
-    let http = reqwest::Client::new();
-    let base_url = url::Url::parse(community_actor_id).ok();
-    let (base, community_name) = match base_url {
-        Some(u) => {
-            let scheme = u.scheme();
-            let host = u.host_str().unwrap_or("lemmy.world");
-            let path = u.path().trim_start_matches("/c/");
-            (format!("{}://{}", scheme, host), path.to_string())
-        }
-        None => return vec![],
-    };
-
-    let url = format!(
-        "{}/api/v3/post/list?community_name={}&sort=New&limit={}",
-        base,
-        urlencoding::encode(&community_name),
-        limit
-    );
-    let resp = match http.get(&url).send().await {
-        Ok(r) => r,
-        Err(_) => return vec![],
-    };
-    let data: serde_json::Value = match resp.json().await {
-        Ok(d) => d,
-        Err(_) => return vec![],
-    };
-
-    let posts = data["posts"].as_array().cloned().unwrap_or_default();
-    posts
-        .into_iter()
-        .filter_map(|p| {
-            let post = &p["post"];
-            let name = post["name"].as_str().unwrap_or("").to_string();
-            let body = post["body"].as_str().unwrap_or("").to_string();
-            let content = if body.is_empty() {
-                format!("{}\n", name)
-            } else {
-                format!("{}\n\n{}", name, body)
-            };
-            if content.trim().is_empty() {
-                return None;
-            }
-
-            let creator = &p["creator"];
-            let handle = creator["name"].as_str().unwrap_or("unknown").to_string();
-            let display = creator["display_name"]
-                .as_str()
-                .or(creator["title"].as_str())
-                .unwrap_or(&handle)
-                .to_string();
-            let avatar = creator["avatar"].as_str().map(|s| s.to_string());
-
-            let url = post["ap_id"].as_str().unwrap_or("").to_string();
-            let created = post["published"]
-                .as_str()
-                .and_then(|s| chrono::DateTime::parse_from_rfc3339(s).ok())
-                .map(|dt| dt.with_timezone(&chrono::Utc))
-                .unwrap_or_else(chrono::Utc::now);
-
-            let mut media = vec![];
-            if let Some(img_url) = post["url"].as_str() {
-                let lower = img_url.to_lowercase();
-                if lower.ends_with(".jpg")
-                    || lower.ends_with(".png")
-                    || lower.ends_with(".gif")
-                    || lower.ends_with(".webp")
-                    || lower.ends_with(".jpeg")
-                {
-                    media.push(MediaAttachment {
-                        url: img_url.to_string(),
-                        thumbnail_url: Some(img_url.to_string()),
-                        mime_type: Some("image/jpeg".to_string()),
-                        width: None,
-                        height: None,
-                        alt_text: Some(name.clone()),
-                    });
-                }
-            }
-
-            let community = &p["community"];
-            let community_title = community["title"]
-                .as_str()
-                .unwrap_or(&community_name)
-                .to_string();
-            let upvotes = p["counts"]["upvotes"].as_i64().unwrap_or(0) as u32;
-            let comments = p["counts"]["comments"].as_i64().unwrap_or(0) as u32;
-
-            Some(FeedPost {
-                id: url.clone(),
-                source: "lemmy".to_string(),
-                author: AuthorInfo {
-                    handle: format!("@{}", handle),
-                    display_name: Some(display),
-                    avatar,
-                },
-                content,
-                content_type: "long".to_string(),
-                media,
-                embeds: vec![EmbedInfo {
-                    kind: "link".to_string(),
-                    url: post["url"].as_str().unwrap_or("").to_string(),
-                    title: Some(community_title.clone()),
-                    description: None,
-                    thumbnail: None,
-                }],
-                likes_count: upvotes,
-                shares_count: 0,
-                replies_count: comments,
-                created_at: created.to_rfc3339(),
-                url: Some(url),
-                thread_id: None,
-                start_time: None,
-                end_time: None,
-                location: None,
-                display_name: None,
-                action_text: None,
-                group_name: Some(community_title),
-                reaction_counts: None,
-                user_reaction: None,
-                cid: None,
-                author_url: None,
-                reposted_by: None,
-                boosted_by: None,
-                quoted_post_uri: None,
-                is_reshare: None,
-                original_post: None,
-                is_own: None,
-                is_following: None,
-                follow_pending: None,
-                cross_posts: vec![],
-                author_external_id: None,
-            })
-        })
-        .collect()
-}
-
 // ---------------------------------------------------------------------------
 // Post comments
 // ---------------------------------------------------------------------------
@@ -3207,63 +2866,7 @@ async fn post_comments(
             }
             Ok(Json(comments))
         }
-        "lemmy" => {
-            let lemmy_acct = accounts
-                .iter()
-                .find(|a| a.provider == "lemmy")
-                .ok_or_else(|| AppError::NotFound("No Lemmy account linked".into()))?;
-
-            let instance = lemmy_acct.metadata["instance"]
-                .as_str()
-                .unwrap_or("lemmy.world");
-            let jwt = lemmy_acct.metadata["jwt"]
-                .as_str()
-                .unwrap_or(&lemmy_acct.access_token);
-
-            let numeric_id: i64 = query
-                .post_id
-                .trim_start_matches("lemmy:")
-                .parse()
-                .map_err(|_| AppError::BadRequest("Invalid post ID".into()))?;
-
-            let http = reqwest::Client::new();
-            let result = oauth::lemmy::get_post_comments(&http, instance, jwt, numeric_id)
-                .await
-                .map_err(|e| AppError::Internal(format!("Failed to fetch comments: {}", e)))?;
-
-            let mut comments = Vec::new();
-            if let Some(arr) = result["comments"].as_array() {
-                for c in arr {
-                    let comment = &c["comment"];
-                    let creator = &c["creator"];
-                    let counts = &c["counts"];
-                    let cid = comment["id"]
-                        .as_i64()
-                        .map(|i| i.to_string())
-                        .unwrap_or_default();
-                    if cid.is_empty() {
-                        continue;
-                    }
-                    comments.push(CommentItem {
-                        id: cid,
-                        author_handle: creator["name"]
-                            .as_str()
-                            .unwrap_or("unknown")
-                            .to_string(),
-                        author_avatar: creator["avatar"].as_str().map(|s| s.to_string()),
-                        content: strip_html(comment["content"].as_str().unwrap_or("")),
-                        created_at: comment["published"]
-                            .as_str()
-                            .unwrap_or("")
-                            .to_string(),
-                        parent_id: comment["parent_id"].as_i64().map(|i| i.to_string()),
-                        likes_count: counts["score"].as_u64().unwrap_or(0) as u32,
-                    });
-                }
-            }
-
-            Ok(Json(comments))
-        }
+        // Lemmy removed — Sprint 1
         _ => Ok(Json(vec![])),
     }
 }
@@ -3592,21 +3195,7 @@ async fn perform_platform_react(
                 }
             }
         }
-        "lemmy" => {
-            if let Some(acct) = accounts.iter().find(|a| a.provider == "lemmy") {
-                let instance = acct.metadata["instance"]
-                    .as_str()
-                    .unwrap_or("lemmy.world");
-                let jwt = acct.metadata["jwt"]
-                    .as_str()
-                    .unwrap_or(&acct.access_token);
-                let http = reqwest::Client::new();
-                if let Ok(numeric_id) = post_id.trim_start_matches("lemmy:").parse::<i64>() {
-                    let score: i32 = if is_negative { -1 } else { 1 };
-                    let _ = oauth::lemmy::vote_post(&http, instance, jwt, numeric_id, score).await;
-                }
-            }
-        }
+        // Lemmy removed — Sprint 1
         _ => tracing::warn!("Unknown source: {source}"),
     }
     None
@@ -3659,20 +3248,7 @@ async fn perform_platform_unreact(
                 }
             }
         }
-        "lemmy" => {
-            if let Some(acct) = accounts.iter().find(|a| a.provider == "lemmy") {
-                let instance = acct.metadata["instance"]
-                    .as_str()
-                    .unwrap_or("lemmy.world");
-                let jwt = acct.metadata["jwt"]
-                    .as_str()
-                    .unwrap_or(&acct.access_token);
-                let http = reqwest::Client::new();
-                if let Ok(numeric_id) = post_id.trim_start_matches("lemmy:").parse::<i64>() {
-                    let _ = oauth::lemmy::vote_post(&http, instance, jwt, numeric_id, 0).await;
-                }
-            }
-        }
+        // Lemmy removed — Sprint 1
         _ => {}
     }
 }
@@ -3776,33 +3352,6 @@ async fn feed_follow(
         .map_err(|e| AppError::Internal(format!("Bluesky follow failed: {}", e)))?;
 
         tracing::info!("[FOLLOW] Bluesky follow created: rkey={}", rkey);
-        Ok(Json(serde_json::json!({ "status": "following" })))
-    } else if source.starts_with("lemmy") {
-        let accounts =
-            crate::db::accounts::LinkedAccountRow::find_by_provider(&state.db, user_id, "lemmy")
-                .await
-                .map_err(AppError::Database)?;
-        let account = accounts
-            .first()
-            .ok_or_else(|| AppError::NotFound("No Lemmy account linked".into()))?;
-        let instance = account.metadata["instance"]
-            .as_str()
-            .unwrap_or("lemmy.world");
-        let jwt = account.metadata["jwt"]
-            .as_str()
-            .unwrap_or(&account.access_token);
-
-        let community_id =
-            oauth::lemmy::resolve_community_id(&http, instance, jwt, handle)
-                .await
-                .map_err(|e| {
-                    AppError::Internal(format!("Lemmy resolve community failed: {}", e))
-                })?;
-
-        oauth::lemmy::follow_community(&http, instance, jwt, community_id, true)
-            .await
-            .map_err(|e| AppError::Internal(format!("Lemmy follow failed: {}", e)))?;
-
         Ok(Json(serde_json::json!({ "status": "following" })))
     } else {
         let username = handle.split('@').next().unwrap_or(handle);
@@ -3950,33 +3499,6 @@ async fn feed_unfollow(
         .map_err(|e| AppError::Internal(format!("Bluesky unfollow failed: {}", e)))?;
 
         Ok(Json(serde_json::json!({ "status": "none" })))
-    } else if source.starts_with("lemmy") {
-        let accounts =
-            crate::db::accounts::LinkedAccountRow::find_by_provider(&state.db, user_id, "lemmy")
-                .await
-                .map_err(AppError::Database)?;
-        let account = accounts
-            .first()
-            .ok_or_else(|| AppError::NotFound("No Lemmy account linked".into()))?;
-        let instance = account.metadata["instance"]
-            .as_str()
-            .unwrap_or("lemmy.world");
-        let jwt = account.metadata["jwt"]
-            .as_str()
-            .unwrap_or(&account.access_token);
-
-        let community_id =
-            oauth::lemmy::resolve_community_id(&http, instance, jwt, handle)
-                .await
-                .map_err(|e| {
-                    AppError::Internal(format!("Lemmy resolve community failed: {}", e))
-                })?;
-
-        oauth::lemmy::follow_community(&http, instance, jwt, community_id, false)
-            .await
-            .map_err(|e| AppError::Internal(format!("Lemmy unfollow failed: {}", e)))?;
-
-        Ok(Json(serde_json::json!({ "status": "none" })))
     } else {
         let username = handle.split('@').next().unwrap_or(handle);
         let target: Option<db::users::UserRow> =
@@ -4099,70 +3621,4 @@ async fn list_follows(
         .collect();
 
     Ok(Json(serde_json::json!({ "follows": follows })))
-}
-
-/// GET /api/feed/search-communities?q=query — search Lemmy communities
-async fn search_communities(
-    State(_state): State<AppState>,
-    Query(params): Query<std::collections::HashMap<String, String>>,
-) -> Result<Json<serde_json::Value>, AppError> {
-    let q = params.get("q").map(|s| s.as_str()).unwrap_or("");
-    if q.len() < 2 {
-        return Ok(Json(serde_json::json!({ "communities": [] })));
-    }
-
-    let http = reqwest::Client::new();
-    let url = format!(
-        "https://lemmy.world/api/v3/search?q={}&&type_=Communities&sort=TopAll&limit=10",
-        urlencoding::encode(q)
-    );
-    let resp = http
-        .get(&url)
-        .send()
-        .await
-        .map_err(|e| AppError::Internal(format!("Lemmy search error: {e}")))?;
-    let data: serde_json::Value = resp
-        .json()
-        .await
-        .map_err(|e| AppError::Internal(format!("JSON error: {e}")))?;
-
-    let communities = data["communities"]
-        .as_array()
-        .cloned()
-        .unwrap_or_default();
-    let mut grouped: std::collections::HashMap<String, Vec<serde_json::Value>> =
-        std::collections::HashMap::new();
-    for c in &communities {
-        let community = &c["community"];
-        let name = community["name"].as_str().unwrap_or("").to_string();
-        grouped.entry(name.clone()).or_default().push(serde_json::json!({
-            "label": name,
-            "source_id": community["actor_id"].as_str().unwrap_or(""),
-            "description": community["title"].as_str().unwrap_or(""),
-            "instance": url::Url::parse(community["actor_id"].as_str().unwrap_or(""))
-                .ok()
-                .and_then(|u| u.host_str().map(|h| h.to_string()))
-                .unwrap_or_default(),
-        }));
-    }
-    let results: Vec<serde_json::Value> = grouped
-        .into_iter()
-        .map(|(name, entries)| {
-            if entries.len() == 1 {
-                entries.into_iter().next().unwrap()
-            } else {
-                let instances: Vec<String> = entries
-                    .iter()
-                    .filter_map(|e| e["instance"].as_str().map(|s| s.to_string()))
-                    .collect();
-                serde_json::json!({
-                    "label": name,
-                    "source_id": entries[0]["source_id"].as_str().unwrap_or(""),
-                    "description": format!("Available on: {}", instances.join(", ")),
-                })
-            }
-        })
-        .collect();
-
-    Ok(Json(serde_json::json!({ "communities": results })))
 }

@@ -5,7 +5,6 @@ use crate::db;
 use crate::error::AppError;
 use crate::oauth;
 use crate::AppState;
-use crate::activitypub::activities;
 
 use super::extract_user_id;
 
@@ -94,8 +93,7 @@ pub(super) async fn delete_post_handler(
             let posting_identities = db::posting_identities::PostingIdentityRow::find_by_user(&state.db, user_id)
                 .await
                 .unwrap_or_default();
-            let at_identity = posting_identities.iter().find(|pi| pi.protocol == "atproto");
-            let ap_identity = posting_identities.iter().find(|pi| pi.protocol == "activitypub");
+            let _at_identity = posting_identities.iter().find(|pi| pi.protocol == "atproto");
 
             let cross_posts = db::cross_posts::CrossPostRow::find_by_post(&state.db, uuid).await.unwrap_or_default();
             let accounts = db::accounts::LinkedAccountRow::find_by_user(&state.db, user_id).await.unwrap_or_default();
@@ -164,23 +162,7 @@ pub(super) async fn delete_post_handler(
                             }
                         }
                     }
-                    "lemmy" => {
-                        if let Some(acct) = accounts.iter().find(|a| a.provider == "lemmy") {
-                            let instance = acct.metadata["instance"].as_str().unwrap_or("");
-                            let jwt = &acct.access_token;
-                            let lemmy_post_id: i64 = cp.external_id.as_deref()
-                                .unwrap_or("")
-                                .parse()
-                                .or_else(|_| cp.external_url.rsplit('/').next().unwrap_or("").parse())
-                                .unwrap_or(0);
-                            if lemmy_post_id > 0 && !instance.is_empty() {
-                                if let Err(e) = oauth::lemmy::delete_post(&http, instance, jwt, lemmy_post_id).await {
-                                    tracing::error!("Failed to delete Lemmy post {}: {}", cp.external_url, e);
-                                    errors.push(format!("Lemmy: {}", e));
-                                }
-                            }
-                        }
-                    }
+                    // Lemmy cross-post delete removed — Sprint 1 (Lemmy deletion)
                     _ => {}
                 }
             }
@@ -192,33 +174,8 @@ pub(super) async fn delete_post_handler(
                 })));
             }
 
-            // A4-T13: When AP identity is 'linked', skip AP Delete activity
-            // The external Mastodon handles its own federation via its own delete
-            let ap_is_linked = ap_identity
-                .filter(|pi| pi.identity_type == "linked")
-                .is_some();
-
-            // Enqueue ActivityPub Delete for public posts (only when AP identity is 'bytescape')
-            if post.visibility == "public" && !ap_is_linked {
-                let domain = &state.config.domain;
-                let user_row = db::users::UserRow::find_by_id(&state.db, user_id).await?;
-                if let Some(u) = &user_row {
-                    let actor_url = format!("https://{}/@{}", domain, u.username);
-                    let object_url = format!("{}/notes/{}", actor_url, post.id);
-                    let delete_activity = activities::delete(&actor_url, &object_url);
-                    let activity_json = serde_json::to_value(&delete_activity).unwrap_or_default();
-
-                    if let Ok(inboxes) = db::followers::FollowerRow::inboxes_for_user(&state.db, user_id).await {
-                        for inbox_url in inboxes {
-                            if let Err(e) = db::delivery::DeliveryRow::enqueue(&state.db, user_id, &activity_json, &inbox_url).await {
-                                tracing::warn!("Failed to enqueue Delete delivery to {}: {}", inbox_url, e);
-                            }
-                        }
-                    }
-                }
-            } else if ap_is_linked {
-                tracing::info!("[ap_linked] AP identity is linked, skipping AP Delete activity");
-            }
+            // AP Delete delivery removed — Sprint 1 (AP subtraction)
+            // Mastodon REST API delete is handled above (lines 108-131)
 
             let _ = db::cross_posts::CrossPostRow::delete_by_post(&state.db, uuid).await;
 
@@ -304,31 +261,7 @@ pub(super) async fn delete_post_handler(
         }
     }
 
-    // ── 4. Lemmy cached post (lemmy: prefix) ─────────────────────────────
-    if let Some(lemmy_id_str) = post_id.strip_prefix("lemmy:") {
-        if let Ok(lemmy_post_id) = lemmy_id_str.parse::<i64>() {
-            let accounts = db::accounts::LinkedAccountRow::find_by_user(&state.db, user_id).await.unwrap_or_default();
-            if let Some(acct) = accounts.iter().find(|a| a.provider == "lemmy") {
-                let instance = acct.metadata["instance"].as_str().unwrap_or("");
-                if !instance.is_empty() {
-                    if let Err(e) = oauth::lemmy::delete_post(&http, instance, &acct.access_token, lemmy_post_id).await {
-                        tracing::error!("Failed to delete cached Lemmy post {}: {}", post_id, e);
-                        return Ok(Json(serde_json::json!({
-                            "deleted": false,
-                            "errors": [format!("Lemmy: {}", e)],
-                        })));
-                    }
-                    // Delete from cached_posts
-                    let _ = sqlx::query("DELETE FROM cached_posts WHERE user_id = $1 AND source LIKE 'lemmy%' AND external_id = $2")
-                        .bind(user_id)
-                        .bind(lemmy_id_str)
-                        .execute(&state.db)
-                        .await;
-                    return Ok(Json(serde_json::json!({"deleted": true, "id": post_id})));
-                }
-            }
-        }
-    }
+    // Lemmy cached post delete removed — Sprint 1 (Lemmy deletion)
 
     Err(AppError::NotFound("Post not found".into()))
 }

@@ -41,10 +41,8 @@ reqwest = { version = "0.12", features = ["json", "multipart"] }
 # Async utilities
 futures = "0.3"
 
-# AP / federation
-rsa = "0.9"
+# Crypto hashing (used by Mastodon OAuth, PDS, refresh tokens)
 sha2 = { version = "0.10", features = ["oid"] }
-http-signature-normalization = "0.5"
 
 # AT Protocol / PDS (spike — rsky library crates for MST, repo, DID, crypto)
 # rsky crates are not all published to crates.io; use path deps to vendored copy

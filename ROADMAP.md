@@ -1,30 +1,19 @@
-# Bytescape Roadmap (v2.0 — Dual-Protocol Native)
-
-> **Updated July 2026** to reflect the architectural pivot to dual-protocol AT PDS + ActivityPub.
-> See `ARCHITECTURE.md` for the full technical decision.
+# Bytescape Roadmap
 
 ## Current State
 
-Bytescape is pivoting from an ActivityPub-only server to a **dual-protocol platform**: AT Protocol PDS + ActivityPub server in one Rust/axum binary. The v1 architecture is archived at `docs/archives/architecture-v1.md`.
+Bytescape is an **AT Protocol-native social platform**: a Personal Data Server (PDS) running in a Rust/axum binary, sharing one Postgres database and one media store. Users get one identity (a DID), one set of canonical content (a PDS repo), and federation via the Bluesky network through firehose. Mastodon is supported as an **open web client** via REST API — users can link their Mastodon accounts for cross-posting and content aggregation.
 
-**What's built and survives the pivot:**
-- ActivityPub server (Sprint A, ~80% complete): inbox, outbox, HTTP Signatures, delivery, WebFinger, NodeInfo
+**What's built:**
+- PDS hosting (signed repos, MST, DID, OAuth server, firehose emit)
+- Firehose consumer (WebSocket → Postgres derived index)
+- ATProto OAuth server (DPoP + PAR)
 - Import system (the killer feature, 100% built): Facebook/Instagram/Threads ZIP import, social graph matching, RSS subscriptions, find-friends
 - Feed aggregation (100% built): real-time fan-out across Bluesky XRPC, Mastodon REST, RSS, and local DB
-- Account linking (100% built): Bluesky OAuth, Mastodon OAuth, Lemmy JWT
+- Account linking (100% built): Bluesky OAuth, Mastodon OAuth
 - Profile system (100% built): MySpace-inspired widget grid, 13 widget types, 4 themes, custom CSS
 - Frontend (built): React SPA, tab navigation, code-split bundles, login/onboarding
 - Auth (built): JWT, Argon2, refresh token rotation, email verification
-
-**What's new (the gap):**
-- PDS hosting (signed repos, MST, DID, OAuth server, firehose emit) — adapting rsky-pds
-- Firehose consumer (WebSocket → Postgres derived index)
-- Native post write path migration (composer → PDS write → firehose → index → AP delivery)
-- AP server wiring completion (Accept/Create/Delete/Undo delivery, HTTP Sig interop)
-
-**What's deleted:**
-- Matrix mini-CS API, legacy chat tables
-- Bluesky DM bridge (replaced by native chat.bsky.convo when needed)
 
 ## Primary User
 
@@ -36,7 +25,7 @@ Bytescape is pivoting from an ActivityPub-only server to a **dual-protocol platf
 
 | Directory | Purpose |
 |-----------|---------|
-| `bytescape-server/` | Rust server (axum, PDS, AP federation, AppView) |
+| `bytescape-server/` | Rust server (axum, PDS, AppView) |
 | `bytescape-frontend/` | Frontend React SPA |
 | `sprints/` | Sprint planning documents |
 | `docs/` | Project documentation and architecture |
@@ -47,20 +36,21 @@ Bytescape is pivoting from an ActivityPub-only server to a **dual-protocol platf
 
 | Sprint | Focus | Duration | Status |
 |--------|-------|----------|--------|
-| **Investigation** | Spike: validate rsky-pds integration in our axum + Postgres binary. Assess what Sprint A actually built, how AP and AT coexist, whether import+find-friends maps cleanly (investigation says: yes, AppView-only). | 3-5 days | ✅ Done |
-| **Sprint 1** | PDS foundation: SqlxPostgresStorage, account management (secp256k1 keys), XRPC record CRUD, DID document hosting (instance + per-user) | 2-3 weeks | ✅ Done (in Review) |
+| **Investigation** | Spike: validate rsky-pds integration in our axum + Postgres binary | 3-5 days | ✅ Done |
+| **Sprint 1** | PDS foundation: SqlxPostgresStorage, account management (secp256k1 keys), XRPC record CRUD, DID document hosting | 2-3 weeks | ✅ Done |
 | **Sprint 2** | Firehose: emit (subscribeRepos) + consumer (WebSocket → Postgres index). AppView index wiring. | 1-2 weeks | ✅ Done |
 | **Sprint 3** | ATProto OAuth server (DPoP + PAR). Native post write path migration. | 1-2 weeks | ✅ Done |
-| **Sprint 4** | AP server completion: Sprint A wiring gaps + HTTP Signature interop (activitypub-federation-rs, 2 Docker fixtures). | 1-2 weeks | ✅ Done |
-| **Sprint 5** | Integration: AP delivery worker reads from firehose-derived index. End-to-end dual-protocol test. Conversation-coherence acceptance test. | 1 week | ✅ Done |
-| **Sprint 6** | Frontend PDS wiring + GoToSocial interop (5 real bugs fixed, cross-platform post verified) | 1 week | ✅ Done |
-| **Sprint 7** | AppView firehose consumer (14M+ posts), feed redesign, Bluesky OAuth, CI/CD | 1 week | ✅ Done |
-| **Sprint 8** | Feed architecture rewrite (6-file module), two-phase loading, global search, word-boundary matching, NSFW filter, interest picker preservation, Bluesky cross-post (repo scope fix) | 3 days | ✅ Done |
-| **Sprint 9** | Mobile feed polish (Popular/New filter + mobile tweaks), YouTube embeds, PostCard menu actions (mute/follow/report), feed polish pass | 2-3 days | Next (pending approval) |
+| **Sprint 4** | Integration: firehose consumer, AppView queries, cross-platform testing | 1 week | ✅ Done |
+| **Sprint 5** | Architecture cleanup: identity model FK constraints, documentation updates | 1 week | ✅ Done |
+| **Sprint 6** | Documentation: Update all docs to reflect AT-only architecture with Mastodon open web client | 1-2 days | ✅ Done |
+| **Sprint 7** | Frontend PDS wiring + GoToSocial interop | 1 week | ✅ Done |
+| **Sprint 8** | AppView firehose consumer (14M+ posts), feed redesign, Bluesky OAuth, CI/CD | 1 week | ✅ Done |
+| **Sprint 9** | Feed architecture rewrite (6-file module), two-phase loading, global search, word-boundary matching, NSFW filter, interest picker preservation, Bluesky cross-post (repo scope fix) | 3 days | ✅ Done |
+| **Sprint 10** | Mobile feed polish (Popular/New filter + mobile tweaks), YouTube embeds, PostCard menu actions (mute/follow/report), feed polish pass | 2-3 days | Next (pending approval) |
 
 **Estimated timeline to 1.0:** 6-10 weeks of focused sprint work post-investigation.
 
-## What's Done (survives the pivot)
+## What's Done
 
 ### ATProto OAuth Server (Sprint 3 — completed July 2026)
 - **Resource Server metadata**: `/.well-known/oauth-protected-resource` with authorization_servers
@@ -90,20 +80,13 @@ Bytescape is pivoting from an ActivityPub-only server to a **dual-protocol platf
 
 ### Server Foundation
 - Axum server skeleton, Postgres schema (26 migrations), config, unified error types
-- DB CRUD: users, ap_actors, posts, media, follows, followers, import_sessions, delivery_queue, forums, exchange, events, RSS
-- AP types, actor, signatures, WebFinger, activities, ed25519 key ops
+- DB CRUD: users, posts, media, follows, followers, import_sessions, delivery_queue, forums, exchange, events, RSS
 - 14 server tests, zero clippy warnings, zero risky production unwraps
 
 ### Auth & Signup
 - Password hashing (Argon2id), JWT (15-min access + 30-day refresh rotation)
 - POST /api/auth/signup, /api/auth/login, /api/auth/refresh
 - Email verification, hCaptcha
-
-### AP Federation (Sprint A, ~80% complete)
-- POST /@{username}/inbox — receives activities, HTTP signature verification
-- Activity routing: Follow → auto-accept, Create → store post, Undo(Follow) → remove
-- GET /@{username}/outbox, /followers, /following
-- **Remaining:** Accept delivery, Create enqueue, Delete federation, Undo delivery (days, not sprints)
 
 ### Import System (the killer feature — 100% built, unchanged)
 - Facebook GDPR ZIP import (streaming multipart, regex extraction)
@@ -117,7 +100,6 @@ Bytescape is pivoting from an ActivityPub-only server to a **dual-protocol platf
 ### Account Linking
 - Bluesky: full OAuth PAR flow
 - Mastodon: OAuth flow (register app → authorize → exchange → import follows + hashtags)
-- Lemmy: JWT credential login → import communities
 - Google OAuth: consent → token exchange → import job
 
 ### Profile System
@@ -127,12 +109,12 @@ Bytescape is pivoting from an ActivityPub-only server to a **dual-protocol platf
 - Mobile responsive accordion layout (≤900px)
 
 ### Other Features (built, retained)
-- Events: Mobilizon AP discovery + local events, RSVP, comments
+- Events: Mobilizon discovery + local events, RSVP, comments
 - Forums: communities, topics, replies
 - Exchange: marketplace listings, categories, messaging
 - Vault: file upload, gallery, lightbox
 - Post composer: text/media/link with cross-posting to Bluesky + Mastodon
-- Emoji reactions: per-post voting with platform forwarding
+- Emoji reactions: per-post voting
 - Interest system: 55 interests across 10 categories
 
 ### Frontend
@@ -152,19 +134,18 @@ Bytescape is pivoting from an ActivityPub-only server to a **dual-protocol platf
 These are retention features, not the launch wedge. The wedge is import + find-friends.
 
 1. **Custom lexicons** (`com.bytescape.*`): widget-grid profiles, forums, events, marketplace — published with versioned schemas + compat policy
-2. **Broad AP OAuth linking:** GoToSocial, Akkoma, PeerTube, Misskey modules
-3. **PDS account migration:** repo export as CAR, portable identity between PDSes
-4. **Video + livestreaming**
-5. **Stories + check-ins**
-6. **E2EE DMs:** vodozemac (Matrix's Olm/Megolm primitives) as standalone library with custom key distribution
-7. **URL routing migration:** tab-based → URL-based (/@handle, /g/:group, /e/:event) for shareable links
-8. **CSS modularization:** split 3,536-line styles.css by feature
-9. **Algorithmic transparency:** document feed ranking signals
+2. **PDS account migration:** repo export as CAR, portable identity between PDSes
+3. **Video + livestreaming**
+4. **Stories + check-ins**
+5. **E2EE DMs:** vodozemac (Matrix's Olm/Megolm primitives) as standalone library with custom key distribution
+6. **URL routing migration:** tab-based → URL-based (/@handle, /g/:group, /e/:event) for shareable links
+7. **CSS modularization:** split 3,536-line styles.css by feature
+8. **Algorithmic transparency:** document feed ranking signals
 
 ## Open Source Launch Plan
 
 1. Write CONTRIBUTING.md (clone → build → first change in 60 min)
 2. Update ARCHITECTURE.md (this document, kept current)
 3. Set up demo on bytescape.social
-4. Announce on fediverse + Bluesky with "import your Facebook archive" headline
+4. Announce on Bluesky with "import your Facebook archive" headline
 5. Apply for NLnet/NGI Zero funding (reframed: user data sovereignty via PDS, cross-ecosystem bridge as interoperability contribution)

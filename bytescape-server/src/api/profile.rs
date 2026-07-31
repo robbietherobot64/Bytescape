@@ -15,7 +15,6 @@ use std::collections::HashSet;
 use crate::api::feed::{normalize_bluesky_post, normalize_mastodon_post, AuthorInfo, EmbedInfo, FeedPost, FeedResponse, MediaAttachment};
 use crate::db;
 use crate::error::AppError;
-use crate::activitypub;
 use crate::AppState;
 
 pub fn routes() -> Router<AppState> {
@@ -290,7 +289,7 @@ pub fn post_row_to_feed_post(row: &db::posts::PostRow, author_info: &AuthorInfo,
         replies_count: row.replies_count as u32,
         created_at: if row.is_imported { row.original_ts.to_rfc3339() } else { row.created_at.to_rfc3339() },
         url: row.source_url.clone(),
-        thread_id: row.ap_object_id.clone(),
+        thread_id: row.source_url.clone(),
         start_time: row.start_time.map(|t| t.to_rfc3339()),
         end_time: row.end_time.map(|t| t.to_rfc3339()),
         location: row.location.clone(),
@@ -322,43 +321,36 @@ async fn build_profile_response(
 ) -> Result<ProfileResponse, AppError> {
     let posts_count = db::posts::PostRow::public_feed_count(pool, user.id, None).await?;
 
-    let (followers_count, following_count) = if let Some(actor) =
-        db::actors::ActorRow::find_by_user_id(pool, user.id).await?
+    let external_following: i32 = match sqlx::query_scalar::<_, i64>(
+        "SELECT count(*) FROM follows WHERE follower_id = $1"
+    )
+    .bind(user.id)
+    .fetch_one(pool)
+    .await
     {
-        // Add Bluesky/Mastodon follows from the follows table
-        let external_following: i32 = match sqlx::query_scalar::<_, i64>(
-            "SELECT count(*) FROM follows WHERE follower_id = $1 AND source_platform IN ('bluesky', 'mastodon', 'lemmy')"
-        )
-        .bind(user.id)
-        .fetch_one(pool)
-        .await
-        {
-            Ok(n) => n as i32,
-            Err(e) => {
-                tracing::error!("[PROFILE] user={} id={} external_following query error: {}", user.username, user.id, e);
-                0
-            }
-        };
-        tracing::info!("[PROFILE] user={} id={} actor found: followers={}, following={}, external_following={}", user.username, user.id, actor.followers_count, actor.following_count, external_following);
-        (actor.followers_count, actor.following_count + external_following)
-    } else {
-        // No AP actor — count from follows table only
-        let external_following: i32 = match sqlx::query_scalar::<_, i64>(
-            "SELECT count(*) FROM follows WHERE follower_id = $1 AND source_platform IN ('bluesky', 'mastodon', 'lemmy')"
-        )
-        .bind(user.id)
-        .fetch_one(pool)
-        .await
-        {
-            Ok(n) => n as i32,
-            Err(e) => {
-                tracing::error!("[PROFILE] user={} id={} external_following query error: {}", user.username, user.id, e);
-                0
-            }
-        };
-        tracing::info!("[PROFILE] user={} id={} no actor, external_following={}", user.username, user.id, external_following);
-        (0, external_following)
+        Ok(n) => n as i32,
+        Err(e) => {
+            tracing::error!("[PROFILE] user={} id={} external_following query error: {}", user.username, user.id, e);
+            0
+        }
     };
+
+    let followers_count: i32 = match sqlx::query_scalar::<_, i64>(
+        "SELECT count(*) FROM follows WHERE actor_url LIKE '%' || $1 || '%'"
+    )
+    .bind(&user.username)
+    .fetch_one(pool)
+    .await
+    {
+        Ok(n) => n as i32,
+        Err(e) => {
+            tracing::error!("[PROFILE] user={} id={} followers_count query error: {}", user.username, user.id, e);
+            0
+        }
+    };
+
+    let following_count = external_following;
+    tracing::info!("[PROFILE] user={} id={} followers_count={}, following_count={}", user.username, user.id, followers_count, following_count);
 
     let is_own_profile = viewer_id.map(|v| v == user.id).unwrap_or(false);
 
@@ -652,7 +644,7 @@ async fn public_feed(
 
     let mut all_posts: Vec<FeedPost> = Vec::new();
 
-    // 1. Local posts (from the local ActivityPub posts table)
+    // 1. Local posts
     let author_info = AuthorInfo {
         handle: format!("@{}", user.username),
         display_name: Some(user.display_name.clone()),
@@ -1143,91 +1135,19 @@ async fn follow_user(
     headers: HeaderMap,
 ) -> Result<Json<Value>, AppError> {
     let viewer_id = extract_user_id(&headers, &state.config.jwt_secret)?;
-
     let target_user = db::users::UserRow::find_by_username(&state.db, &username)
         .await?
         .ok_or_else(|| AppError::NotFound(format!("User {} not found", username)))?;
-
-    let target_actor = db::actors::ActorRow::find_by_user_id(&state.db, target_user.id)
-        .await?
-        .ok_or_else(|| AppError::NotFound(format!("No AP actor for {}", username)))?;
-
     let target_actor_url = build_actor_url(&state.config.domain, &username);
-
-    let is_local = target_actor.domain == state.config.domain;
-
     let existing = db::follows::FollowRow::find_by_follower_and_actor(
         &state.db, viewer_id, &target_actor_url,
-    )
-    .await?;
-
+    ).await?;
     if existing.is_some() {
         return Ok(Json(serde_json::json!({ "status": "already_following" })));
     }
-
-    db::follows::FollowRow::create(
-        &state.db,
-        viewer_id,
-        &target_actor_url,
-        "native",
-        None,
-    )
-    .await?;
-
-    if is_local {
-        let viewer_actor = db::actors::ActorRow::find_by_user_id(&state.db, viewer_id)
-            .await?
-            .ok_or_else(|| AppError::NotFound("Viewer has no AP actor".into()))?;
-        let viewer_actor_url = build_actor_url(&state.config.domain, &viewer_actor.username);
-        let viewer_inbox = format!(
-            "https://{}/@{}/inbox",
-            state.config.domain, viewer_actor.username
-        );
-        db::followers::FollowerRow::create(
-            &state.db,
-            &viewer_actor_url,
-            &viewer_inbox,
-            target_user.id,
-        )
-        .await?;
-
-        // Auto-accept local follows
-        db::follows::FollowRow::set_accepted(&state.db, viewer_id, &target_actor_url).await?;
-
-        db::actors::ActorRow::increment_followers(&state.db, target_user.id).await?;
-        db::actors::ActorRow::increment_following(&state.db, viewer_id).await?;
-
-        Ok(Json(serde_json::json!({ "status": "accepted" })))
-    } else {
-        let viewer_actor = db::actors::ActorRow::find_by_user_id(&state.db, viewer_id)
-            .await?
-            .ok_or_else(|| AppError::NotFound("Viewer has no AP actor".into()))?;
-        let viewer_actor_url = build_actor_url(&state.config.domain, &viewer_actor.username);
-
-        let follow_activity = activitypub::activities::follow(&viewer_actor_url, &target_actor_url);
-        let activity_json = serde_json::to_value(&follow_activity).unwrap_or_default();
-
-        let inbox_url = format!(
-            "https://{}/@{}/inbox",
-            target_actor.domain, target_actor.username
-        );
-
-        let delivery_result = db::delivery::DeliveryRow::enqueue(
-            &state.db,
-            viewer_id,
-            &activity_json,
-            &inbox_url,
-        )
-        .await;
-
-        match delivery_result {
-            Ok(_) => Ok(Json(serde_json::json!({ "status": "pending" }))),
-            Err(e) => {
-                tracing::warn!("Failed to enqueue follow delivery: {}", e);
-                Ok(Json(serde_json::json!({ "status": "pending" })))
-            }
-        }
-    }
+    db::follows::FollowRow::create(&state.db, viewer_id, &target_actor_url, "native", None).await?;
+    db::follows::FollowRow::set_accepted(&state.db, viewer_id, &target_actor_url).await?;
+    Ok(Json(serde_json::json!({ "status": "accepted" })))
 }
 
 async fn unfollow_user(
@@ -1236,58 +1156,16 @@ async fn unfollow_user(
     headers: HeaderMap,
 ) -> Result<Json<Value>, AppError> {
     let viewer_id = extract_user_id(&headers, &state.config.jwt_secret)?;
-
     let target_user = db::users::UserRow::find_by_username(&state.db, &username)
         .await?
         .ok_or_else(|| AppError::NotFound(format!("User {} not found", username)))?;
-
-    let target_actor = db::actors::ActorRow::find_by_user_id(&state.db, target_user.id)
-        .await?
-        .ok_or_else(|| AppError::NotFound(format!("No AP actor for {}", username)))?;
-
     let target_actor_url = build_actor_url(&state.config.domain, &username);
-
     let follow = db::follows::FollowRow::find_by_follower_and_actor(
         &state.db, viewer_id, &target_actor_url,
-    )
-    .await?;
-
+    ).await?;
     if let Some(f) = &follow {
         db::follows::FollowRow::delete(&state.db, f.id, viewer_id).await?;
     }
-
-    let is_local = target_actor.domain == state.config.domain;
-
-    if is_local {
-        let viewer_actor = db::actors::ActorRow::find_by_user_id(&state.db, viewer_id)
-            .await?
-            .ok_or_else(|| AppError::NotFound("Viewer has no AP actor".into()))?;
-        let viewer_actor_url = build_actor_url(&state.config.domain, &viewer_actor.username);
-        db::followers::FollowerRow::remove(&state.db, &viewer_actor_url, target_user.id).await?;
-    } else if follow.is_some() {
-        let viewer_actor = db::actors::ActorRow::find_by_user_id(&state.db, viewer_id)
-            .await?
-            .ok_or_else(|| AppError::NotFound("Viewer has no AP actor".into()))?;
-        let viewer_actor_url = build_actor_url(&state.config.domain, &viewer_actor.username);
-
-        let follow_activity = activitypub::activities::follow(&viewer_actor_url, &target_actor_url);
-        let undo_activity = activitypub::activities::undo(&viewer_actor_url, &follow_activity);
-        let activity_json = serde_json::to_value(&undo_activity).unwrap_or_default();
-
-        let inbox_url = format!(
-            "https://{}/@{}/inbox",
-            target_actor.domain, target_actor.username
-        );
-
-        let _ = db::delivery::DeliveryRow::enqueue(
-            &state.db,
-            viewer_id,
-            &activity_json,
-            &inbox_url,
-        )
-        .await;
-    }
-
     Ok(Json(serde_json::json!({ "status": "unfollowed" })))
 }
 

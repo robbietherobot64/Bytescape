@@ -1,7 +1,7 @@
 use std::fmt;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Platform { Bytescape, Bluesky, Mastodon, Lemmy }
+pub enum Platform { Bytescape, Bluesky }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Visibility { Public, Followers, Friends }
@@ -10,13 +10,12 @@ pub enum Visibility { Public, Followers, Friends }
 pub enum SourceCategory { Following, Feeds, Hashtags, Subscriptions, Rss }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Protocol { AtProto, ActivityPub }
+pub enum Protocol { AtProto }
 
 impl Platform {
     pub fn to_protocol(&self) -> Protocol {
         match self {
             Platform::Bluesky => Protocol::AtProto,
-            Platform::Mastodon | Platform::Lemmy => Protocol::ActivityPub,
             Platform::Bytescape => Protocol::AtProto,
         }
     }
@@ -25,8 +24,6 @@ impl Platform {
         match self {
             Platform::Bytescape => "bytescape",
             Platform::Bluesky => "bluesky",
-            Platform::Mastodon => "mastodon",
-            Platform::Lemmy => "lemmy",
         }
     }
 }
@@ -41,7 +38,6 @@ impl Protocol {
     pub fn as_str(&self) -> &'static str {
         match self {
             Protocol::AtProto => "atproto",
-            Protocol::ActivityPub => "activitypub",
         }
     }
 }

@@ -10,7 +10,6 @@ pub struct FollowRow {
     pub followed_actor: String,
     pub follow_type: String,
     pub label: Option<String>,
-    pub ap_kind: Option<String>,
     pub status: String,
     pub created_at: chrono::DateTime<chrono::Utc>,
 }

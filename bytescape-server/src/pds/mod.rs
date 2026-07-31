@@ -3,7 +3,6 @@
 //! Uses rsky-repo for MST + signed commits, SqlxPostgresStorage for persistence.
 
 pub mod account;
-pub mod ap_bridge;
 pub mod did_doc;
 pub mod firehose_emit;
 pub mod firehose_consumer;
@@ -205,11 +204,7 @@ pub async fn create_record_internal(
         .await
         .map_err(|e| crate::error::AppError::Internal(format!("firehose emit failed: {e}")))?;
 
-    // Bridge to AP delivery (PDS write → AP Create to followers)
-    let text = record.get("text").and_then(|t| t.as_str()).unwrap_or("");
-    if let Err(e) = ap_bridge::bridge_create(db, did, collection, &rkey, &serde_json::Value::String(text.to_string()), domain_str).await {
-        tracing::warn!("PDS→AP bridge_create failed for {}: {}", did, e);
-    }
+    // PDS→AP bridge removed — Sprint 1 (AP subtraction)
 
     let uri = format!("at://{}/{}/{}", did, collection, rkey);
     let cid = repo.cid.to_string();
@@ -478,10 +473,7 @@ async fn delete_record(
         .await
         .map_err(|e| crate::error::AppError::Internal(format!("firehose emit failed: {e}")))?;
 
-    // Bridge to AP delivery (PDS delete → AP Delete/Tombstone to followers)
-    if let Err(e) = ap_bridge::bridge_delete(&state.db, &did, &req.collection, &req.rkey, &state.config.domain).await {
-        tracing::warn!("PDS→AP bridge_delete failed for {}: {}", did, e);
-    }
+    // PDS→AP bridge removed — Sprint 1 (AP subtraction)
 
     let cid = repo.cid.to_string();
     let rev = repo.commit.rev.clone();

@@ -412,7 +412,7 @@ async fn normalize_to_rss_url(url: &str) -> String {
         return format!("{}/.rss", url);
     }
 
-    // Mastodon/ActivityPub: profile URL → Atom feed
+    // Mastodon: profile URL → Atom feed
     if url.contains("mastodon.social") || url.contains("mas.to") || url.contains("fosstodon.org") {
         // https://instance/@user → https://instance/users/user.atom
         if let Some(at_pos) = url.rfind("/@") {

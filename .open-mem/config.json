@@ -1,0 +1,21 @@
+{
+  "compressionEnabled": false,
+  "contextInjectionEnabled": true,
+  "maxContextTokens": 1500,
+  "maxIndexEntries": 20,
+  "contextFullObservationCount": 3,
+  "contextShowTokenCosts": true,
+  "contextObservationTypes": "all",
+  "contextShowLastSummary": true,
+  "ignoredTools": ["ctx_reduce", "ctx_expand", "ctx_note", "ctx_memory", "ctx_search"],
+  "minOutputLength": 50,
+  "retentionDays": 90,
+  "logLevel": "info",
+  "daemonEnabled": false,
+  "dashboardEnabled": true,
+  "dashboardPort": 3737,
+  "userMemoryEnabled": false,
+  "entityExtractionEnabled": false,
+  "conflictResolutionEnabled": true,
+  "rerankingEnabled": false
+}

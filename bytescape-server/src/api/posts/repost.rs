@@ -5,7 +5,6 @@ use crate::db;
 use crate::error::AppError;
 use crate::oauth;
 use crate::AppState;
-use crate::activitypub::activities;
 
 use super::CrossPostResult;
 use super::extract_user_id;
@@ -125,7 +124,6 @@ pub(super) async fn repost_handler(
         .await
         .unwrap_or_default();
     let at_identity = posting_identities.iter().find(|pi| pi.protocol == "atproto");
-    let ap_identity = posting_identities.iter().find(|pi| pi.protocol == "activitypub");
 
     // ── A4-T14a: AT Protocol path — PDS write or external Bluesky post ──
     let at_is_bytescape = at_identity.map_or(true, |pi| pi.identity_type == "bytescape");
@@ -263,62 +261,44 @@ pub(super) async fn repost_handler(
         }
     }
 
-    // ── Load linked accounts (used for AP identity check) ──
+    // ── Load linked accounts (used for Mastodon reblog) ──
     let accounts = db::accounts::LinkedAccountRow::find_by_user(&state.db, user_id)
         .await
         .map_err(AppError::Database)?;
 
-    // ── A4-T14c: AP delivery branching ──
-    let ap_is_linked_mastodon = ap_identity
-        .filter(|pi| pi.identity_type == "linked")
-        .and_then(|pi| pi.linked_account_id)
-        .and_then(|lid| accounts.iter().find(|a| a.id == lid))
-        .map_or(false, |acct| acct.provider == "mastodon");
+    // AP federation repost removed — Sprint 1 (AP subtraction)
 
-    if !ap_is_linked_mastodon && at_is_bytescape {
-        // AP identity is 'bytescape' → deliver via AP
-        // If we already wrote to PDS, the AP bridge handles delivery.
-        // This fallback path handles: no PDS account (direct AP delivery).
-        let username = &user.username;
-        let domain = &state.config.domain;
+    // ── Mastodon reblog via REST API ──
+    if let Some(acct) = accounts.iter().find(|a| a.provider == "mastodon") {
+            let instance = acct.metadata["instance"]
+                .as_str()
+                .unwrap_or("mastodon.social");
+            let client = oauth::mastodon::MastodonApiClient::new(&acct.access_token, instance);
 
-        let pds_account = sqlx::query_as::<_, (String,)>(
-            "SELECT did FROM pds_accounts WHERE user_id = $1"
-        )
-        .bind(user_id)
-        .fetch_optional(&state.db)
-        .await
-        .ok()
-        .flatten();
-
-        if pds_account.is_none() {
-            // No PDS account — fall back to direct AP delivery (v1.0 path)
-            tracing::info!("No PDS account for {}, using direct AP delivery for repost", username);
-
-            let actor_url = format!("https://{}/@{}", domain, username);
-            let post_text = content_json.get("text").and_then(|v| v.as_str()).unwrap_or("");
-            let note_content = activities::NoteContent {
-                id: post.id.to_string(),
-                content: post_text.to_string(),
-                original_timestamp: post.created_at.timestamp(),
-                media_urls: vec![],
-            };
-            let ap_note = activities::note_content_to_ap_object(&note_content, &actor_url);
-            let create_activity = activities::create_note(&actor_url, &ap_note);
-            let activity_json = serde_json::to_value(&create_activity).unwrap_or_default();
-
-            if let Ok(inboxes) = db::followers::FollowerRow::inboxes_for_user(&state.db, user_id).await {
-                for inbox_url in inboxes {
-                    if let Err(e) = db::delivery::DeliveryRow::enqueue(&state.db, user_id, &activity_json, &inbox_url).await {
-                        tracing::warn!("Failed to enqueue Create delivery (repost) to {}: {}", inbox_url, e);
+            // Try to reblog the original post if it has a Mastodon external_id
+            if let Some(orig_post) = sqlx::query_as::<_, db::posts::PostRow>(
+                "SELECT * FROM posts WHERE id = $1"
+            )
+            .bind(uuid::Uuid::parse_str(&req.post_id).unwrap_or_default())
+            .fetch_optional(&state.db)
+            .await
+            .ok()
+            .flatten()
+            {
+                // Check cross_posts for the original post's Mastodon ID
+                if let Ok(cross_posts) = db::cross_posts::CrossPostRow::find_by_post(&state.db, orig_post.id).await {
+                    for cp in &cross_posts {
+                        if cp.platform == "mastodon" {
+                            if let Some(ref status_id) = cp.external_id {
+                                match client.reblog(status_id).await {
+                                    Ok(_) => tracing::info!("[mastodon_reblog] Reblogged {} on Mastodon", status_id),
+                                    Err(e) => tracing::warn!("[mastodon_reblog] Failed to reblog {}: {}", status_id, e),
+                                }
+                            }
+                        }
                     }
-                }
             }
         }
-    } else if ap_is_linked_mastodon {
-        // AP identity is 'linked' to Mastodon → skip AP delivery
-        // The external Mastodon post federates on its own (Council H6)
-        tracing::info!("[ap_linked_repost] AP identity linked to Mastodon, skipping Bytescape AP delivery");
     }
 
     Ok(Json(RepostResponse {

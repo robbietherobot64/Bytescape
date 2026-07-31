@@ -5,13 +5,10 @@ use sqlx::postgres::PgPoolOptions;
 use sqlx::PgPool;
 
 pub mod users;
-pub mod actors;
 pub mod posts;
 pub mod media;
 pub mod follows;
-pub mod followers;
 pub mod imports;
-pub mod delivery;
 pub mod accounts;
 pub mod subscriptions;
 pub mod wall;
@@ -76,6 +73,8 @@ const MIGRATIONS_041: &str = include_str!("../../migrations/041_oauth_tables.sql
 const MIGRATIONS_050: &str = include_str!("../../migrations/050_posting_identities.sql");
 const MIGRATIONS_051: &str = include_str!("../../migrations/051_backfill_posting_identities.sql");
 const MIGRATIONS_052: &str = include_str!("../../migrations/052_pds_accounts_user_id.sql");
+const MIGRATIONS_053: &str = include_str!("../../migrations/053_drop_ap_tables.sql");
+const MIGRATIONS_054: &str = include_str!("../../migrations/054_identity_fk_constraints.sql");
 
 /// Connect to Postgres and run migrations.
 pub async fn connect(database_url: &str) -> DbPool {
@@ -287,6 +286,16 @@ pub async fn run_migrations(pool: &DbPool) {
         .execute(pool)
         .await
         .expect("Migration 052 failed");
+
+    sqlx::raw_sql(MIGRATIONS_053)
+        .execute(pool)
+        .await
+        .expect("Migration 053 failed");
+
+    sqlx::raw_sql(MIGRATIONS_054)
+        .execute(pool)
+        .await
+        .expect("Migration 054 failed");
 
     tracing::info!("Migrations applied successfully");
 }

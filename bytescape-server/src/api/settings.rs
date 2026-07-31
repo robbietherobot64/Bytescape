@@ -107,9 +107,9 @@ async fn update_posting_identity(
     let user_id = extract_user_id(&headers, &state.config.jwt_secret)?;
 
     // Validate protocol
-    if req.protocol != "atproto" && req.protocol != "activitypub" {
+    if req.protocol != "atproto" {
         return Err(AppError::BadRequest(format!(
-            "Invalid protocol '{}'. Must be 'atproto' or 'activitypub'",
+            "Invalid protocol '{}'. Must be 'atproto'",
             req.protocol
         )));
     }
@@ -160,7 +160,6 @@ async fn update_posting_identity(
         // Validate provider matches protocol
         let expected_protocol = match account.provider.as_str() {
             "bluesky" => "atproto",
-            "mastodon" => "activitypub",
             _ => {
                 return Err(AppError::BadRequest(format!(
                     "Unsupported provider '{}' for posting identity",
@@ -180,9 +179,6 @@ async fn update_posting_identity(
         match account.provider.as_str() {
             "bluesky" => {
                 validate_bluesky_token(&state, &account).await?;
-            }
-            "mastodon" => {
-                validate_mastodon_token(&account).await?;
             }
             _ => {}
         }
@@ -250,39 +246,6 @@ async fn validate_bluesky_token(
                 "re-link required: token refresh failed: {}",
                 e
             )))
-        }
-    }
-}
-
-/// Validate a Mastodon linked account token by calling verify_credentials.
-async fn validate_mastodon_token(
-    account: &crate::db::accounts::LinkedAccountRow,
-) -> Result<(), AppError> {
-    let instance = account
-        .metadata
-        .get("instance")
-        .and_then(|v| v.as_str())
-        .unwrap_or("");
-
-    if instance.is_empty() {
-        return Err(AppError::BadRequest(
-            "re-link required: no instance URL in linked account metadata".into(),
-        ));
-    }
-
-    let client = oauth::mastodon::MastodonApiClient::new(&account.access_token, instance);
-
-    match client.verify_credentials().await {
-        Ok(_) => Ok(()),
-        Err(e) => {
-            tracing::warn!(
-                "Mastodon token verification failed for account {}: {}",
-                account.id,
-                e
-            );
-            Err(AppError::BadRequest(
-                "re-link required: Mastodon token verification failed".into(),
-            ))
         }
     }
 }

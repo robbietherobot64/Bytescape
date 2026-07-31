@@ -5,7 +5,6 @@
 //!
 //! The identity model:
 //!   did:web:bytescape.social:{username}
-//!     ├── AP actor service endpoint
 //!     ├── alsoKnownAs: previous platform identities
 //!     └── publicKey: the user's Ed25519 key
 
@@ -19,7 +18,6 @@ use serde_json::json;
 ///
 /// The document contains:
 /// - The user's Ed25519 public key as a verification method
-/// - An ActivityPub service endpoint pointing to the actor URL
 /// - optionally an alsoKnownAs list from the stored provenance
 pub fn generate_did_document(
     username: &str,
@@ -30,8 +28,7 @@ pub fn generate_did_document(
     // Convert hex public key to multibase (did:key format)
     let did_key = hex_to_did_key(public_key_hex);
     let did_identifier = format!("did:web:{}.{}", username, domain);
-    let actor_url = format!("https://{}/@{}", domain, username);
-    let vm_id = format!("{}#keys-1", actor_url);
+    let vm_id = format!("{}#keys-1", did_identifier);
 
     let mut doc = json!({
         "@context": [
@@ -48,11 +45,6 @@ pub fn generate_did_document(
         }],
         "authentication": [vm_id],
         "assertionMethod": [vm_id],
-        "service": [{
-            "id": "#ap",
-            "type": "ActivityPub",
-            "serviceEndpoint": actor_url,
-        }],
     });
 
     if !also_known_as.is_empty() {
@@ -92,19 +84,7 @@ pub async fn get_did_handler(
         .await?
         .ok_or_else(|| crate::error::AppError::NotFound(format!("User {}", username)))?;
 
-    let actor = crate::db::actors::ActorRow::find_by_user_id(&state.db, user.id)
-        .await?
-        .ok_or_else(|| crate::error::AppError::NotFound("AP actor".into()))?;
-
-    let also_known_as: Vec<String> = serde_json::from_value(actor.also_known_as.clone())
-        .unwrap_or_default();
-
-    let doc = generate_did_document(
-        username,
-        &actor.public_key,
-        &also_known_as,
-        &state.config.domain,
-    );
+    let doc = generate_did_document(username, &user.public_key, &[], &state.config.domain);
 
     Ok(axum::Json(doc))
 }
@@ -122,19 +102,7 @@ pub async fn well_known_did_handler(
         .await?
         .ok_or_else(|| crate::error::AppError::NotFound(format!("User {}", username)))?;
 
-    let actor = crate::db::actors::ActorRow::find_by_user_id(&state.db, user.id)
-        .await?
-        .ok_or_else(|| crate::error::AppError::NotFound("AP actor".into()))?;
-
-    let also_known_as: Vec<String> = serde_json::from_value(actor.also_known_as.clone())
-        .unwrap_or_default();
-
-    let doc = generate_did_document(
-        username,
-        &actor.public_key,
-        &also_known_as,
-        &state.config.domain,
-    );
+    let doc = generate_did_document(username, &user.public_key, &[], &state.config.domain);
 
     Ok(axum::Json(doc))
 }
@@ -149,7 +117,6 @@ mod tests {
         let doc = generate_did_document("alice", &hex_key, &[], "bytescape.social");
         assert_eq!(doc["id"], "did:web:alice.bytescape.social");
         assert!(doc["verificationMethod"][0]["publicKeyMultibase"].as_str().unwrap().starts_with("did:key:z"));
-        assert_eq!(doc["service"][0]["type"], "ActivityPub");
     }
 
     #[test]

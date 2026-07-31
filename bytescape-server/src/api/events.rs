@@ -212,14 +212,14 @@ async fn create_event(
         .map(|dt| dt.with_timezone(&chrono::Utc));
 
     let event_uuid = uuid::Uuid::new_v4();
-    let actor = db::actors::ActorRow::find_by_user_id(&state.db, user_id)
+    let user = db::users::UserRow::find_by_id(&state.db, user_id)
         .await?
-        .ok_or_else(|| AppError::NotFound("No AP actor for user".into()))?;
+        .ok_or_else(|| AppError::NotFound("User not found".into()))?;
 
     let location_json = body.location.clone().map(|s| serde_json::json!({"name": s}));
 
     let ap_object_id = format!("https://{}/events/{}", state.config.domain, event_uuid);
-    let attributed_to = format!("https://{}/@{}", state.config.domain, actor.username);
+    let attributed_to = format!("https://{}/@{}", state.config.domain, user.username);
 
     let row = db::events::EventRow::upsert(
         &state.db,
@@ -236,39 +236,6 @@ async fn create_event(
         "bytescape",
         user_id,
     ).await.map_err(AppError::from)?;
-
-    // Build AP Create(Event) activity and enqueue delivery to followers
-    let event_json = serde_json::json!({
-        "@context": "https://www.w3.org/ns/activitystreams",
-        "type": "Event",
-        "id": ap_object_id,
-        "attributedTo": attributed_to,
-        "name": body.name,
-        "content": body.content.unwrap_or_default(),
-        "startTime": start_time.to_rfc3339(),
-        "endTime": end_time.map(|t| t.to_rfc3339()),
-        "location": location_json,
-        "image": body.picture_url.clone().map(|u| serde_json::json!({"url": u, "type": "Image"})),
-    });
-
-    let create_activity = serde_json::json!({
-        "type": "Create",
-        "actor": attributed_to,
-        "object": event_json,
-        "to": ["https://www.w3.org/ns/activitystreams#Public"],
-        "cc": [format!("https://{}/@{}/followers", state.config.domain, actor.username)],
-        "published": chrono::Utc::now().to_rfc3339(),
-    });
-
-    // Enqueue delivery to each follower's inbox
-    if let Ok(followers) = db::followers::FollowerRow::list_by_user(&state.db, user_id).await {
-        for f in followers {
-            if f.inbox_url.is_empty() { continue; }
-            let _ = db::delivery::DeliveryRow::enqueue(
-                &state.db, user_id, &create_activity, &f.inbox_url,
-            ).await;
-        }
-    }
 
     let now = chrono::Utc::now();
     let resp = event_to_response(&row, now, &HashMap::new(), None, 0);
@@ -397,19 +364,6 @@ async fn discover_events(
                                 if count > 0 { tracing::info!("discover: fetched {} events from {} ({})", count, source.instance, source.platform); }
                             }
                             Err(e) => { tracing::warn!("discover: failed to fetch from {}: {}", source.instance, e); }
-                        }
-                    }
-                    "gancio" => {
-                        if let Some(actor) = &source.actor_url {
-                            let result = fetch_ap_outbox_events(&http, actor, &source.instance, "gancio").await;
-                            match result {
-                                Ok(events) => {
-                                    let count = events.len();
-                                    for ev in events { insert_event(&state.db, &ev, user_id).await; }
-                                    if count > 0 { tracing::info!("discover: fetched {} events from {} (gancio)", count, source.instance); }
-                                }
-                                Err(e) => { tracing::warn!("discover: failed to fetch outbox from {}: {}", source.instance, e); }
-                            }
                         }
                     }
                     "mastodon" => {
@@ -689,96 +643,6 @@ async fn insert_event(pool: &PgPool, ev: &ApEventItem, user_id: Uuid) {
         &ev.source,
         user_id,
     ).await;
-}
-
-/// Fetch events from an ActivityPub outbox (e.g. Gancio, Mobilizon).
-/// Parses OrderedCollectionPage, extracts Create(Event) activities.
-async fn fetch_ap_outbox_events(
-    http: &reqwest::Client,
-    actor_url: &str,
-    instance: &str,
-    source: &str,
-) -> Result<Vec<ApEventItem>, String> {
-    let outbox_url = format!("{}/outbox?page=1", actor_url.trim_end_matches('/'));
-    let resp = http
-        .get(&outbox_url)
-        .header("Accept", "application/activity+json")
-        .send()
-        .await
-        .map_err(|e| format!("HTTP error: {}", e))?;
-
-    let page: serde_json::Value = resp
-        .json()
-        .await
-        .map_err(|e| format!("JSON parse error: {}", e))?;
-
-    let items = page["orderedItems"]
-        .as_array()
-        .ok_or_else(|| "No orderedItems in outbox page".to_string())?;
-
-    let mut events = Vec::new();
-    for item in items {
-        if item["type"].as_str() != Some("Create") {
-            continue;
-        }
-        let obj = &item["object"];
-        if obj["type"].as_str() != Some("Event") {
-            continue;
-        }
-
-        let name = obj["name"].as_str().unwrap_or("Untitled Event");
-        let content = obj["content"].as_str();
-        let object_id = obj["id"].as_str().unwrap_or("");
-        let attributed_to = obj["attributedTo"].as_str().unwrap_or(actor_url);
-
-        let start_time = obj["startTime"].as_str()
-            .and_then(|s| chrono::DateTime::parse_from_rfc3339(s).ok())
-            .map(|dt| dt.with_timezone(&chrono::Utc))
-            .unwrap_or_else(chrono::Utc::now);
-
-        let end_time = obj["endTime"].as_str()
-            .and_then(|s| chrono::DateTime::parse_from_rfc3339(s).ok())
-            .map(|dt| dt.with_timezone(&chrono::Utc));
-
-        let location = obj["location"].as_object().map(|loc| {
-            let name = loc.get("name").and_then(|v| v.as_str());
-            let addr = loc.get("address").and_then(|v| v.as_str()).or(
-                loc.get("streetAddress").and_then(|v| v.as_str())
-            );
-            serde_json::json!({"name": name.unwrap_or(""), "address": addr.unwrap_or("")})
-        }).or_else(|| {
-            obj["location"].as_str().map(|s| serde_json::json!({"name": s}))
-        });
-
-        let picture_url = obj["image"].get("url").and_then(|v| v.as_str())
-            .or_else(|| obj["image"].as_str())
-            .or_else(|| obj["icon"].get("url").and_then(|v| v.as_str()))
-            .map(|s| {
-                if s.starts_with("http") { s.to_string() }
-                else { format!("https://{}/media/{}", instance, s.trim_start_matches('/')) }
-            });
-
-        let source_url = obj["url"].as_str()
-            .or_else(|| obj["id"].as_str())
-            .map(|s| s.to_string());
-
-        if object_id.is_empty() { continue; }
-
-        events.push(ApEventItem {
-            ap_object_id: object_id.to_string(),
-            attributed_to: attributed_to.to_string(),
-            name: name.to_string(),
-            content: content.map(|s| s.to_string()),
-            start_time,
-            end_time,
-            location,
-            source_url,
-            picture_url,
-            source: source.to_string(),
-        });
-    }
-
-    Ok(events)
 }
 
 async fn fetch_mobilizon_events(

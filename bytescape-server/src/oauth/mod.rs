@@ -1,7 +1,6 @@
 #![allow(dead_code)]
 
 pub mod bluesky;
-pub mod lemmy;
 pub mod mastodon;
 pub mod nodeinfo;
 

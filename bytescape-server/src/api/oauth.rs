@@ -823,11 +823,8 @@ async fn fediverse_authorize(
             }
         }
         oauth::nodeinfo::FediversePlatform::Lemmy => {
-            Ok(Json(FediverseAuthorizeResponse {
-                auth_url: None,
-                platform: "lemmy".into(),
-                requires_credentials: true,
-            }))
+            // Lemmy OAuth removed — Sprint 1 (Lemmy deletion)
+            Err(AppError::BadRequest("Lemmy is not supported. Please use a Mastodon instance instead.".to_string()))
         }
         oauth::nodeinfo::FediversePlatform::PieFed => {
             Err(AppError::BadRequest("PieFed does not support third-party app registration. \

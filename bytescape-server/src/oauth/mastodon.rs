@@ -522,6 +522,16 @@ impl MastodonApiClient {
         Ok(json["id"].as_str().unwrap_or("").to_string())
     }
 
+    /// Reblog (boost) a status on Mastodon.
+    pub async fn reblog(&self, status_id: &str) -> Result<serde_json::Value, String> {
+        self.post_api_call(&format!("/api/v1/statuses/{}/reblog", status_id)).await
+    }
+
+    /// Unreblog (unboost) a status on Mastodon.
+    pub async fn unreblog(&self, status_id: &str) -> Result<serde_json::Value, String> {
+        self.post_api_call(&format!("/api/v1/statuses/{}/unreblog", status_id)).await
+    }
+
     /// Delete a status from Mastodon.
     pub async fn delete_status(&self, status_id: &str) -> Result<(), String> {
         let url = format!("{}/api/v1/statuses/{}", self.instance, status_id);

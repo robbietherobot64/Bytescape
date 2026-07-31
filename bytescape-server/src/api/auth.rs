@@ -169,19 +169,9 @@ async fn signup(
         let _ = crate::db::invite_codes::InviteCodeRow::validate_and_consume(&state.db, &req.invite_code, user.id).await;
     }
 
-    // Create AP actor for the user
-    let domain = &state.config.domain;
-    crate::db::actors::ActorRow::create(
-        &state.db,
-        user.id,
-        &req.username,
-        domain,
-        &req.public_key,
-    ).await?;
-
     // Create PDS account (v2.0 — DID + secp256k1 signing key + repo)
     let handle = &req.username;
-    match crate::pds::account::PdsAccount::create(&state.db, handle, domain).await {
+    match crate::pds::account::PdsAccount::create(&state.db, handle, &state.config.domain).await {
         Ok(account) => {
             tracing::info!("[AUTH] Created PDS account: did={} handle={}", account.did, account.handle);
         }
@@ -412,14 +402,14 @@ async fn google_auth(
     }
 
     // New user — generate keypair server-side for now (client-side key gen is future)
-    let sk = crate::activitypub::ed25519::generate_secret();
-    let pk = crate::activitypub::ed25519::secret_to_public(&sk);
-    let public_key_hex = hex::encode(pk.to_bytes());
+    let mut key_bytes = [0u8; 32];
+    rand::RngCore::fill_bytes(&mut rand::rng(), &mut key_bytes);
+    let signing_key = ed25519_dalek::SigningKey::from_bytes(&key_bytes);
+    let public_key_hex = hex::encode(signing_key.verifying_key().to_bytes());
     let random_password = uuid::Uuid::new_v4().to_string();
     let password_hash = auth::hash_password(&random_password)?;
 
     let user = crate::db::users::UserRow::create(&state.db, &username, email, &password_hash, &public_key_hex).await?;
-    crate::db::actors::ActorRow::create(&state.db, user.id, &username, &state.config.domain, &public_key_hex).await?;
 
     let access_token = auth::create_token(user.id, &user.username, &state.config.jwt_secret)?;
     let (refresh_token, _family) = manager.create(user.id).await?;

@@ -218,3 +218,24 @@ The real problems are:
 None of these are architectural flaws — they're implementation debt. The architecture is correct; the code needs cleanup and completion.
 
 **The project is not at risk.** The architecture decisions (dual-protocol, PDS source of truth, AppView-only imports, no imported post federation) are all correct. The implementation needs maturation, not redesign.
+
+---
+
+## Update: AP Subtraction Complete (2026-07-31)
+
+**Sprints 1-5 completed the AP Subtraction.** ActivityPub federation has been removed from the codebase. The project is now AT Protocol only, with Mastodon as an open web client (REST API only, no federation).
+
+**Issues resolved by AP Subtraction:**
+- ✅ **AP completeness** — No longer relevant; AP removed
+- ✅ **Dual-protocol complexity** — Single protocol (AT Protocol) only
+- ✅ **AP federation gaps** — No longer relevant; AP removed
+- ✅ **HTTP Signature interop** — No longer relevant; AP removed
+- ✅ **AP OAuth linking** — No longer relevant; AP removed
+
+**Current architecture:**
+- AT Protocol PDS (source of truth)
+- Mastodon as open web client (REST API for cross-posting)
+- Bluesky as AT Protocol client
+- AppView features (import, feed, profiles)
+
+**See `docs/ap-subtraction-changelog.md` for full details on what was removed.**

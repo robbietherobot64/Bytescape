@@ -101,9 +101,6 @@ pub async fn consume_temp_token(
 
     let user = crate::db::users::UserRow::create_active(pool, username, "", &password_hash, public_key).await?;
 
-    // Create AP actor
-    crate::db::actors::ActorRow::create(pool, user.id, username, "placeholder", public_key).await?;
-
     // Link the OAuth provider
     let display_name = claims.metadata.get("display_name")
         .and_then(|v| v.as_str())

@@ -123,12 +123,7 @@ async fn unlink_account(
             &state.db, user_id,
         ).await;
     }
-    // Clean up Lemmy community subscriptions
-    if account.provider == "lemmy" {
-        let _ = crate::db::subscriptions::SubscriptionRow::delete_by_source_any(
-            &state.db, user_id, "lemmy_community",
-        ).await;
-    }
+    // Lemmy community cleanup removed — Sprint 1 (Lemmy deletion)
 
     // Clean up imported follows from this provider
     if account.provider == "bluesky" || account.provider == "mastodon" {
@@ -380,65 +375,10 @@ async fn link_account_credentials(
                     ))
                 }
                 oauth::nodeinfo::FediversePlatform::Lemmy => {
-                    let (jwt, username, user_id_num, posts_count) = oauth::lemmy::login(
-                        &http, instance, &req.identifier, &req.password,
-                    )
-                    .await
-                    .map_err(|e| AppError::Internal(format!("Lemmy login failed: {}", e)))?;
-
-                    let lemmy_username = format!("@{}@{}", username, instance);
-                    let external_id = user_id_num.to_string();
-
-                    let communities = oauth::lemmy::get_communities(&http, instance, &jwt, 0).await;
-                    let communities_count = communities.as_ref().map(|c| c.len()).unwrap_or(0);
-
-                    let row = crate::db::accounts::LinkedAccountRow::create(
-                        &state.db,
-                        user_id,
-                        "lemmy",
-                        &external_id,
-                        &lemmy_username,
-                        &jwt,
-                        None,
-                        None,
-                        None,
-                        &serde_json::json!({"instance": instance, "jwt": jwt, "user_id": user_id_num, "followers": 0, "following": 0, "posts_count": posts_count, "communities_count": communities_count}),
-                    )
-                    .await
-                    .map_err(AppError::Database)?;
-
-                    if let Ok(comm_list) = communities {
-                        eprintln!("[lemmy_link] Importing {} communities as subscriptions for user {}", comm_list.len(), user_id);
-                        for (_cid, name, title) in &comm_list {
-                            match crate::db::subscriptions::SubscriptionRow::create(
-                                &state.db, user_id,
-                                "lemmy_community", name, title, "📡", "subscriptions",
-                            ).await {
-                                Ok(_) => eprintln!("[lemmy_link] Created subscription: {} ({})", title, name),
-                                Err(e) => eprintln!("[lemmy_link] FAILED to create subscription for {}: {}", name, e),
-                            }
-                        }
-                    } else {
-                        eprintln!("[lemmy_link] get_communities returned error, no subscriptions created");
-                    }
-
-                    let mut resp = serde_json::json!({
-                        "id": row.id.to_string(),
-                        "provider": "lemmy",
-                        "external_username": lemmy_username.clone(),
-                        "display_name": username,
-                        "external_id": row.external_id,
-                    });
-                    if is_login_flow {
-                        let (uid, uname) = login_user.as_ref().ok_or_else(|| AppError::Auth("Login session missing".into()))?;
-                        let access_token = crate::auth::create_token(*uid, uname, &state.config.jwt_secret)?;
-                        let manager = crate::auth::RefreshTokenManager { db: state.db.clone() };
-                        let (refresh_token, _) = manager.create(*uid).await?;
-                        resp["access_token"] = serde_json::Value::String(access_token);
-                        resp["refresh_token"] = serde_json::Value::String(refresh_token);
-                        resp["is_new_user"] = serde_json::Value::Bool(true);
-                    }
-                    Ok((StatusCode::CREATED, Json(resp)))
+                    // Lemmy login removed — Sprint 1 (Lemmy deletion)
+                    Err(AppError::BadRequest(
+                        "Lemmy is not supported. Please use a Mastodon instance instead.".into()
+                    ))
                 }
                 _ => {
                     Err(AppError::BadRequest("Unsupported Fediverse platform. Try a different instance.".into()))
