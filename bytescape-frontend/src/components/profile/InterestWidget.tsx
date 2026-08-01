@@ -21,21 +21,6 @@ export default function InterestWidget({ interests: initialInterests, isOwnProfi
     setInterests(initialInterests);
   }, [initialInterests]);
 
-  // Bidirectional sync — listen for interest changes from feed
-  useEffect(() => {
-    const handler = () => {
-      const stored = localStorage.getItem('bytescape_interests');
-      if (stored) {
-        try {
-          const parsed = JSON.parse(stored);
-          if (Array.isArray(parsed)) setInterests(parsed);
-        } catch {}
-      }
-    };
-    window.addEventListener('bytescape:interestsUpdated', handler);
-    return () => window.removeEventListener('bytescape:interestsUpdated', handler);
-  }, []);
-
   const getLabel = useCallback((id: string): string => {
     for (const cat of INTEREST_CATEGORIES) {
       const found = cat.interests.find(i => i.id === id);

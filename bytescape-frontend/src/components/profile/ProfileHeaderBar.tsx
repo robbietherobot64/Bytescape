@@ -70,7 +70,6 @@ export default function ProfileHeaderBar({ profile, isOwnProfile, onEditProfile 
           <button
             data-tour="edit-profile"
             onClick={onEditProfile}
-            title="Edit profile"
             style={{
               position: 'absolute',
               top: 10,

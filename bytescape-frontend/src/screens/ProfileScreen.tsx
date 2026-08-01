@@ -6,7 +6,7 @@ import {
 } from '../utils/api';
 import ProfileHeaderBar from '../components/profile/ProfileHeaderBar';
 import ProfileFeed from '../components/profile/ProfileFeed';
-import ProfileNav from '../components/profile/ProfileNav';
+import ProfileNav, { type NavItem } from '../components/profile/ProfileNav';
 import InterestWidget from '../components/profile/InterestWidget';
 import ProfileEditForm from '../components/profile/ProfileEditForm';
 import OnboardingTour from '../components/OnboardingTour';
@@ -16,18 +16,60 @@ interface Props {
   onViewProfile?: (username: string) => void;
 }
 
-interface NavItem {
-  id: string;
-  label: string;
-  type: 'default' | 'custom';
-  icon?: string;
-}
-
 const DEFAULT_NAV_ITEMS: NavItem[] = [
   { id: 'profile', label: 'Profile', type: 'default', icon: '👤' },
   { id: 'followers', label: 'Followers', type: 'default', icon: '👥' },
   { id: 'following', label: 'Following', type: 'default', icon: '👤' },
 ];
+
+function BackButton() {
+  return (
+    <button
+      className="profile-back-btn"
+      onClick={() => window.dispatchEvent(new CustomEvent('bytescape:viewOwnProfile'))}
+      style={{
+        background: 'none',
+        border: 'none',
+        color: 'var(--accent)',
+        cursor: 'pointer',
+        fontFamily: 'var(--font-mono)',
+        fontSize: 13,
+        padding: '12px 0',
+      }}
+    >
+      ← Back to my profile
+    </button>
+  );
+}
+
+function FollowButton({ profile, followLoading, handleFollow, isOwn, editMode }: {
+  profile: ProfileData;
+  followLoading: boolean;
+  handleFollow: () => void;
+  isOwn: boolean;
+  editMode: boolean;
+}) {
+  if (isOwn || editMode) return null;
+  return (
+    <button
+      className="btn"
+      onClick={handleFollow}
+      disabled={followLoading}
+      style={{
+        width: '100%',
+        marginBottom: 12,
+        background: profile.is_following ? 'transparent' : 'var(--accent)',
+        color: profile.is_following ? 'var(--text-muted)' : '#000',
+        border: profile.is_following ? '1px solid var(--border-color)' : 'none',
+        fontWeight: 600,
+        fontSize: 13,
+        padding: '10px',
+      }}
+    >
+      {followLoading ? '...' : profile.is_following ? 'Following' : 'Follow'}
+    </button>
+  );
+}
 
 function useBreakpoint() {
   const [bp, setBp] = useState<'desktop' | 'tablet' | 'mobile'>(() => {
@@ -187,26 +229,6 @@ export default function ProfileScreen({ username, onViewProfile }: Props) {
   const isMobile = bp === 'mobile';
   const isTablet = bp === 'tablet';
 
-  // Render custom page placeholder
-  const renderCustomPage = (item: NavItem) => (
-    <div
-      style={{
-        background: 'var(--surface)',
-        border: '1px solid var(--border-color)',
-        borderRadius: 6,
-        padding: 40,
-        textAlign: 'center',
-      }}
-    >
-      <div style={{ fontFamily: 'var(--font-retro)', fontSize: 18, color: 'var(--text-primary)', marginBottom: 8 }}>
-        {item.icon} {item.label}
-      </div>
-      <p style={{ color: 'var(--text-muted)', fontSize: 13 }}>
-        This page type is coming soon.
-      </p>
-    </div>
-  );
-
   // Main content area
   const renderCenter = () => (
     <>
@@ -247,7 +269,22 @@ export default function ProfileScreen({ username, onViewProfile }: Props) {
           Following grid — coming soon
         </div>
       ) : (
-        renderCustomPage(navItems.find(i => i.id === activeNav) || navItems[0])
+        <div
+          style={{
+            background: 'var(--surface)',
+            border: '1px solid var(--border-color)',
+            borderRadius: 6,
+            padding: 40,
+            textAlign: 'center',
+          }}
+        >
+          <div style={{ fontFamily: 'var(--font-retro)', fontSize: 18, color: 'var(--text-primary)', marginBottom: 8 }}>
+            {(navItems.find(i => i.id === activeNav) || navItems[0]).icon} {(navItems.find(i => i.id === activeNav) || navItems[0]).label}
+          </div>
+          <p style={{ color: 'var(--text-muted)', fontSize: 13 }}>
+            This page type is coming soon.
+          </p>
+        </div>
       )}
     </>
   );
@@ -258,23 +295,7 @@ export default function ProfileScreen({ username, onViewProfile }: Props) {
       <div className="profile-screen" style={{ padding: '0 12px 24px' }}>
         {isOwn && !username && <OnboardingTour onComplete={handleTourComplete} />}
 
-        {username && (
-          <button
-            className="profile-back-btn"
-            onClick={() => window.dispatchEvent(new CustomEvent('bytescape:viewOwnProfile'))}
-            style={{
-              background: 'none',
-              border: 'none',
-              color: 'var(--accent)',
-              cursor: 'pointer',
-              fontFamily: 'var(--font-mono)',
-              fontSize: 13,
-              padding: '12px 0',
-            }}
-          >
-            ← Back to my profile
-          </button>
-        )}
+        {username && <BackButton />}
 
         {/* Hamburger nav */}
         <div style={{ position: 'relative', marginBottom: 12 }}>
@@ -339,25 +360,7 @@ export default function ProfileScreen({ username, onViewProfile }: Props) {
         </div>
 
         {/* Follow button for other profiles */}
-        {!isOwn && !editMode && (
-          <button
-            className="btn"
-            onClick={handleFollow}
-            disabled={followLoading}
-            style={{
-              width: '100%',
-              marginBottom: 12,
-              background: profile.is_following ? 'transparent' : 'var(--accent)',
-              color: profile.is_following ? 'var(--text-muted)' : '#000',
-              border: profile.is_following ? '1px solid var(--border-color)' : 'none',
-              fontWeight: 600,
-              fontSize: 13,
-              padding: '10px',
-            }}
-          >
-            {followLoading ? '...' : profile.is_following ? 'Following' : 'Follow'}
-          </button>
-        )}
+        <FollowButton profile={profile} followLoading={followLoading} handleFollow={handleFollow} isOwn={isOwn} editMode={editMode} />
 
         {/* Center content */}
         {renderCenter()}
@@ -378,23 +381,7 @@ export default function ProfileScreen({ username, onViewProfile }: Props) {
       <div className="profile-screen" style={{ padding: '0 16px 24px' }}>
         {isOwn && !username && <OnboardingTour onComplete={handleTourComplete} />}
 
-        {username && (
-          <button
-            className="profile-back-btn"
-            onClick={() => window.dispatchEvent(new CustomEvent('bytescape:viewOwnProfile'))}
-            style={{
-              background: 'none',
-              border: 'none',
-              color: 'var(--accent)',
-              cursor: 'pointer',
-              fontFamily: 'var(--font-mono)',
-              fontSize: 13,
-              padding: '12px 0',
-            }}
-          >
-            ← Back to my profile
-          </button>
-        )}
+        {username && <BackButton />}
 
         {/* Top nav bar for tablet */}
         <div style={{
@@ -427,25 +414,7 @@ export default function ProfileScreen({ username, onViewProfile }: Props) {
         </div>
 
         {/* Follow button */}
-        {!isOwn && !editMode && (
-          <button
-            className="btn"
-            onClick={handleFollow}
-            disabled={followLoading}
-            style={{
-              width: '100%',
-              marginBottom: 12,
-              background: profile.is_following ? 'transparent' : 'var(--accent)',
-              color: profile.is_following ? 'var(--text-muted)' : '#000',
-              border: profile.is_following ? '1px solid var(--border-color)' : 'none',
-              fontWeight: 600,
-              fontSize: 13,
-              padding: '10px',
-            }}
-          >
-            {followLoading ? '...' : profile.is_following ? 'Following' : 'Follow'}
-          </button>
-        )}
+        <FollowButton profile={profile} followLoading={followLoading} handleFollow={handleFollow} isOwn={isOwn} editMode={editMode} />
 
         {/* Two columns: center + right */}
         <div style={{ display: 'flex', gap: 16 }}>
@@ -467,23 +436,7 @@ export default function ProfileScreen({ username, onViewProfile }: Props) {
     <div className="profile-screen" style={{ padding: '0 20px 24px' }}>
       {isOwn && !username && <OnboardingTour onComplete={handleTourComplete} />}
 
-      {username && (
-        <button
-          className="profile-back-btn"
-          onClick={() => window.dispatchEvent(new CustomEvent('bytescape:viewOwnProfile'))}
-          style={{
-            background: 'none',
-            border: 'none',
-            color: 'var(--accent)',
-            cursor: 'pointer',
-            fontFamily: 'var(--font-mono)',
-            fontSize: 13,
-            padding: '12px 0',
-          }}
-        >
-          ← Back to my profile
-        </button>
-      )}
+      {username && <BackButton />}
 
       <div style={{ display: 'flex', gap: 16, alignItems: 'flex-start' }}>
         {/* Left column — Nav */}
@@ -498,25 +451,7 @@ export default function ProfileScreen({ username, onViewProfile }: Props) {
           />
 
           {/* Follow button for other profiles */}
-          {!isOwn && !editMode && (
-            <button
-              className="btn"
-              onClick={handleFollow}
-              disabled={followLoading}
-              style={{
-                width: '100%',
-                marginTop: 12,
-                background: profile.is_following ? 'transparent' : 'var(--accent)',
-                color: profile.is_following ? 'var(--text-muted)' : '#000',
-                border: profile.is_following ? '1px solid var(--border-color)' : 'none',
-                fontWeight: 600,
-                fontSize: 13,
-                padding: '10px',
-              }}
-            >
-              {followLoading ? '...' : profile.is_following ? 'Following' : 'Follow'}
-            </button>
-          )}
+          <FollowButton profile={profile} followLoading={followLoading} handleFollow={handleFollow} isOwn={isOwn} editMode={editMode} />
         </div>
 
         {/* Center column — Header + Feed */}

@@ -18,15 +18,11 @@ export default function ProfileFeed({ username, isOwnProfile }: ProfileFeedProps
   const [showImport, setShowImport] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
-  const loadPosts = useCallback(async (c?: string) => {
+  const loadPosts = useCallback(async () => {
     setLoading(true);
     try {
       const data: FeedResponse = await profileApi.feed(username, 20, 0);
-      if (c) {
-        setPosts(prev => [...prev, ...data.items]);
-      } else {
-        setPosts(data.items);
-      }
+      setPosts(data.items);
       setHasMore(data.has_more);
       setCursor(data.cursor);
     } catch {
@@ -208,7 +204,7 @@ export default function ProfileFeed({ username, isOwnProfile }: ProfileFeedProps
 
       {hasMore && !loading && (
         <button
-          onClick={() => loadPosts(cursor)}
+          onClick={() => loadPosts()}
           style={{
             display: 'block',
             width: '100%',
