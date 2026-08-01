@@ -8,7 +8,7 @@ export interface CoachMarkProps {
   secondaryAction: string;
   onPrimary: () => void;
   onSecondary: () => void;
-  onSkip: () => void;
+  onSkip?: () => void;
 }
 
 export default function CoachMark({
@@ -91,14 +91,13 @@ export default function CoachMark({
     };
 
     calculate();
-    // Recalculate on resize
     window.addEventListener('resize', calculate);
     return () => window.removeEventListener('resize', calculate);
   }, [targetEl]);
 
   if (!targetEl) {
     // Target not found after retries — skip this step
-    onSkip();
+    onSkip?.();
     return null;
   }
 
@@ -106,7 +105,7 @@ export default function CoachMark({
 
   return (
     <>
-      {/* Dark overlay */}
+      {/* Dark overlay — does NOT dismiss on click (stays until button click) */}
       <div
         style={{
           position: 'fixed',
@@ -115,7 +114,6 @@ export default function CoachMark({
           zIndex: 9998,
           pointerEvents: 'all',
         }}
-        onClick={onSkip}
       />
 
       {/* Highlight cutout around target */}
@@ -219,15 +217,17 @@ export default function CoachMark({
           </button>
         </div>
 
-        <div style={{ marginTop: 12, borderTop: '1px solid var(--border-color)', paddingTop: 10 }}>
-          <button
-            className="btn-link"
-            onClick={onSkip}
-            style={{ color: 'var(--text-muted)', fontSize: 12, padding: 0 }}
-          >
-            Skip tutorial →
-          </button>
-        </div>
+        {onSkip && (
+          <div style={{ marginTop: 12, borderTop: '1px solid var(--border-color)', paddingTop: 10 }}>
+            <button
+              className="btn-link"
+              onClick={onSkip}
+              style={{ color: 'var(--text-muted)', fontSize: 12, padding: 0 }}
+            >
+              Skip tutorial →
+            </button>
+          </div>
+        )}
       </div>
     </>
   );
