@@ -8,7 +8,7 @@ export interface CoachMarkProps {
   secondaryAction: string;
   onPrimary: () => void;
   onSecondary: () => void;
-  onSkip?: () => void;
+  onSkip: () => void;
 }
 
 export default function CoachMark({
@@ -22,14 +22,14 @@ export default function CoachMark({
   onSkip,
 }: CoachMarkProps) {
   const [targetEl, setTargetEl] = useState<HTMLElement | null>(null);
-  const [position, setPosition] = useState<{ top: number; left: number; arrow: 'top' | 'bottom' }>({ top: 0, left: 0, arrow: 'bottom' });
+  const [position, setPosition] = useState<{ top: number; left: number; arrow: 'top' | 'bottom' | 'left' | 'right' }>({ top: 0, left: 0, arrow: 'bottom' });
   const tooltipRef = useRef<HTMLDivElement>(null);
+  const retryRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Wait/retry for target element
   useEffect(() => {
     let attempts = 0;
     const maxAttempts = 6; // 3 seconds at 500ms intervals
-    let timer: ReturnType<typeof setTimeout> | null = null;
     let cancelled = false;
 
     const findTarget = () => {
@@ -39,35 +39,28 @@ export default function CoachMark({
         setTargetEl(el);
       } else if (attempts < maxAttempts) {
         attempts++;
-        timer = setTimeout(findTarget, 500);
+        retryRef.current = setTimeout(findTarget, 500);
       }
     };
 
     findTarget();
     return () => {
       cancelled = true;
-      if (timer) clearTimeout(timer);
+      if (retryRef.current) clearTimeout(retryRef.current);
     };
   }, [targetSelector]);
 
-  // Raise target element above overlay so it's clickable, restore on unmount
+  // Calculate position when target is found — also raise target z-index above overlay
   useEffect(() => {
-    if (!targetEl) return;
+    if (!targetEl || !tooltipRef.current) return;
+
+    // Raise target element above overlay so it's clickable
     const prevZIndex = targetEl.style.zIndex;
     const prevPosition = targetEl.style.position;
     targetEl.style.zIndex = '10001';
-    if (!targetEl.style.position || targetEl.style.position === 'static') {
+    if (!prevPosition || prevPosition === 'static') {
       targetEl.style.position = 'relative';
     }
-    return () => {
-      targetEl.style.zIndex = prevZIndex;
-      targetEl.style.position = prevPosition;
-    };
-  }, [targetEl]);
-
-  // Calculate position when target is found
-  useEffect(() => {
-    if (!targetEl || !tooltipRef.current) return;
 
     const calculate = () => {
       const rect = targetEl.getBoundingClientRect();
@@ -78,15 +71,22 @@ export default function CoachMark({
       const padding = 12;
       const gap = 8;
 
-      // Try below first, then above
+      // Try below first, then above, then left, then right
       let top = rect.bottom + gap;
       let left = rect.left + rect.width / 2 - tooltipRect.width / 2;
-      let arrow: 'top' | 'bottom' = 'top';
+      let arrow: 'top' | 'bottom' | 'left' | 'right' = 'top';
 
       // If below would go off screen, try above
       if (top + tooltipRect.height > window.innerHeight - padding) {
         top = rect.top - gap - tooltipRect.height;
         arrow = 'bottom';
+      }
+
+      // If above would go off screen, try right
+      if (top < padding) {
+        top = rect.top + rect.height / 2 - tooltipRect.height / 2;
+        left = rect.right + gap;
+        arrow = 'left';
       }
 
       // Clamp horizontal
@@ -99,11 +99,19 @@ export default function CoachMark({
     };
 
     calculate();
+    // Recalculate on resize
     window.addEventListener('resize', calculate);
-    return () => window.removeEventListener('resize', calculate);
+    return () => {
+      window.removeEventListener('resize', calculate);
+      // Restore target element z-index
+      targetEl.style.zIndex = prevZIndex;
+      targetEl.style.position = prevPosition;
+    };
   }, [targetEl]);
 
   if (!targetEl) {
+    // Target not found after retries — skip this step
+    onSkip();
     return null;
   }
 
@@ -111,7 +119,7 @@ export default function CoachMark({
 
   return (
     <>
-      {/* Dark overlay — does NOT dismiss on click (stays until button click) */}
+      {/* Dark overlay — does NOT block clicks, does NOT dismiss on click */}
       <div
         style={{
           position: 'fixed',
@@ -147,7 +155,6 @@ export default function CoachMark({
           top: position.top,
           left: position.left,
           zIndex: 10000,
-          pointerEvents: 'all',
           background: 'var(--bg-secondary, #1a1a2e)',
           border: '1px solid var(--accent)',
           borderRadius: 8,
@@ -160,17 +167,32 @@ export default function CoachMark({
         }}
       >
         {/* Arrow indicator */}
-        <div style={{
-          position: 'absolute',
-          [position.arrow === 'top' ? 'top' : 'bottom']: -6,
-          left: '50%',
-          transform: 'translateX(-50%) rotate(45deg)',
-          width: 10,
-          height: 10,
-          background: 'var(--bg-secondary, #1a1a2e)',
-          [position.arrow === 'top' ? 'borderTop' : 'borderBottom']: '1px solid var(--accent)',
-          [position.arrow === 'top' ? 'borderLeft' : 'borderRight']: '1px solid var(--accent)',
-        }} />
+        {position.arrow === 'top' && (
+          <div style={{
+            position: 'absolute',
+            top: -6,
+            left: '50%',
+            transform: 'translateX(-50%) rotate(45deg)',
+            width: 10,
+            height: 10,
+            background: 'var(--bg-secondary, #1a1a2e)',
+            borderTop: '1px solid var(--accent)',
+            borderLeft: '1px solid var(--accent)',
+          }} />
+        )}
+        {position.arrow === 'bottom' && (
+          <div style={{
+            position: 'absolute',
+            bottom: -6,
+            left: '50%',
+            transform: 'translateX(-50%) rotate(45deg)',
+            width: 10,
+            height: 10,
+            background: 'var(--bg-secondary, #1a1a2e)',
+            borderBottom: '1px solid var(--accent)',
+            borderRight: '1px solid var(--accent)',
+          }} />
+        )}
 
         <div style={{ fontFamily: 'var(--font-retro)', fontSize: 16, color: 'var(--accent)', marginBottom: 8 }}>
           {title}
@@ -209,17 +231,15 @@ export default function CoachMark({
           </button>
         </div>
 
-        {onSkip && (
-          <div style={{ marginTop: 12, borderTop: '1px solid var(--border-color)', paddingTop: 10 }}>
-            <button
-              className="btn-link"
-              onClick={onSkip}
-              style={{ color: 'var(--text-muted)', fontSize: 12, padding: 0 }}
-            >
-              Skip tutorial →
-            </button>
-          </div>
-        )}
+        <div style={{ marginTop: 12, borderTop: '1px solid var(--border-color)', paddingTop: 10 }}>
+          <button
+            className="btn-link"
+            onClick={onSkip}
+            style={{ color: 'var(--text-muted)', fontSize: 12, padding: 0 }}
+          >
+            Skip tutorial →
+          </button>
+        </div>
       </div>
     </>
   );
