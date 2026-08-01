@@ -70,11 +70,14 @@ async fn main() {
     pds::firehose_consumer::spawn(db.clone(), std::sync::Arc::new(tokio::sync::Notify::new()));
 
     // Start AppView relay firehose consumer (indexes Bluesky network posts)
-    eprintln!("[AppView] About to call start_consumer...");
-    appview::consumer::start_consumer(db.clone());
-
-    // Start background handle resolver (backfills author_handle for 14M+ posts)
-    appview::handle_resolver::start_handle_resolver(db.clone());
+    // Disabled until we have users — set APPVIEW_CONSUMER=true to enable
+    if std::env::var("APPVIEW_CONSUMER").as_deref() == Ok("true") {
+        eprintln!("[AppView] Starting relay firehose consumer...");
+        appview::consumer::start_consumer(db.clone());
+        appview::handle_resolver::start_handle_resolver(db.clone());
+    } else {
+        eprintln!("[AppView] Relay firehose consumer disabled (set APPVIEW_CONSUMER=true to enable)");
+    }
 
     // Background task: process expired soft-deletions every hour
     {
