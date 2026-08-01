@@ -1,7 +1,7 @@
 import { useState, useCallback, useEffect } from 'react';
 import TerminalBoot from '../components/TerminalBoot';
 import BlueskyLanding from './BlueskyLanding';
-import { userFromToken, apiErrorDisplay } from '../utils/api';
+import { userFromToken, apiErrorDisplay, setTokens } from '../utils/api';
 
 // Error boundary to catch TerminalBoot crash and log the real error
 import { Component } from 'react';
@@ -41,12 +41,11 @@ export default function LoginFlow({ onComplete }: Props) {
       const accessToken = params.get('access_token');
       const refreshToken = params.get('refresh_token');
       if (accessToken && refreshToken) {
-        import('../utils/api').then(({ setTokens }) => {
-          setTokens(accessToken, refreshToken);
-          localStorage.setItem('onboarding_complete', 'false');
-          console.log('[LoginFlow] onboarding_complete set to false, starting boot');
-          setPhase('boot');
-        });
+        setTokens(accessToken, refreshToken);
+        localStorage.setItem('onboarding_complete', 'false');
+        localStorage.setItem('bytescape_redirect_tab', 'Profile');
+        console.log('[LoginFlow] onboarding_complete set to false, redirect_tab set to Profile, starting boot');
+        setPhase('boot');
       } else {
         setError('OAuth callback missing tokens');
         setPhase('landing');
