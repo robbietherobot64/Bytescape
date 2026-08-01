@@ -261,21 +261,59 @@ async fn bluesky_callback(
         tracing::info!(user_id = %pending.user_id, did = %did, handle = %handle, "Bluesky account linked");
         Ok(Redirect::to(&format!("{}/?provider=bluesky&success=true", state.config.frontend_url)))
     } else {
-        let temp_token = auth::oauth_signup::create_temp_token(
-            &state.config.jwt_secret,
-            "bluesky",
-            did,
-            &token.access_token,
-            token.refresh_token,
-            None,
-            serde_json::json!({"did": did, "display_name": handle, "handle": handle, "pds_url": pds_url}),
-        )?;
+        // New user — auto-complete signup with handle-derived username
+        // Bluesky OAuth is the sole auth method, no username picker needed
+        let base_username = handle
+            .split('.')
+            .next()
+            .unwrap_or("user")
+            .to_lowercase()
+            .chars()
+            .filter(|c| c.is_alphanumeric() || *c == '_' || *c == '-')
+            .collect::<String>();
 
-        let encoded_token = urlencoding::encode(&temp_token);
-        let encoded_id = urlencoding::encode(did);
+        // Ensure username uniqueness
+        let mut username = base_username.clone();
+        let mut suffix = 1;
+        while crate::db::users::UserRow::find_by_username(&state.db, &username).await?.is_some() {
+            username = format!("{}{}", base_username, suffix);
+            suffix += 1;
+        }
+
+        // Generate a random signing key (OAuth-only account, no password login)
+        let random_key = uuid::Uuid::new_v4().to_string();
+        let public_key_hex = hex::encode(random_key.as_bytes());
+
+        let (user, linked) = auth::oauth_signup::consume_temp_token(
+            &state.db,
+            &auth::oauth_signup::create_temp_token(
+                &state.config.jwt_secret,
+                "bluesky",
+                did,
+                &token.access_token,
+                token.refresh_token.clone(),
+                None,
+                serde_json::json!({"did": did, "display_name": handle, "handle": handle, "pds_url": pds_url}),
+            )?,
+            &username,
+            &public_key_hex,
+            &state.config.jwt_secret,
+        ).await?;
+
+        // Issue Bytescape JWT tokens directly
+        let manager = auth::RefreshTokenManager { db: state.db.clone() };
+        let access_token = auth::create_token(user.id, &user.username, &state.config.jwt_secret)?;
+        let (refresh_token, _family) = manager.create(user.id).await?;
+
+        let encoded_access = urlencoding::encode(&access_token);
+        let encoded_refresh = urlencoding::encode(&refresh_token);
+        let encoded_username = urlencoding::encode(&user.username);
+
+        tracing::info!(user_id = %user.id, did = %did, handle = %handle, username = %user.username, "Bluesky OAuth signup completed (auto-username)");
+
         Ok(Redirect::to(&format!(
-            "{}/?oauth_signup=true&provider=bluesky&temp_token={}&external_id={}",
-            state.config.frontend_url, encoded_token, encoded_id
+            "{}/?oauth_complete=true&access_token={}&refresh_token={}&username={}",
+            state.config.frontend_url, encoded_access, encoded_refresh, encoded_username
         )))
     }
 }

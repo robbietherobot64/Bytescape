@@ -125,6 +125,18 @@ export default function App() {
     return () => window.removeEventListener('bytescape:viewOwnProfile', handler);
   }, []);
 
+  // Handle tour navigation to feed
+  useEffect(() => {
+    const handler = () => {
+      if (!openTabs.includes('Feed')) {
+        setOpenTabs(prev => [...prev, 'Feed']);
+      }
+      setActiveTab('Feed');
+    };
+    window.addEventListener('bytescape:navigateToFeed', handler);
+    return () => window.removeEventListener('bytescape:navigateToFeed', handler);
+  }, [openTabs]);
+
   const openTab = React.useCallback((tab: TabName) => {
     setOpenTabs(prev => prev.includes(tab) ? prev : [...prev, tab]);
     setActiveTab(tab);

@@ -10,6 +10,7 @@ import ProfileGrid from '../components/profile/ProfileGrid';
 import MobileProfileRender from '../components/profile/MobileProfileRender';
 import ProfileToolbar from '../components/profile/ProfileToolbar';
 import WidgetThemeEditor from '../components/profile/WidgetThemeEditor';
+import OnboardingTour from '../components/OnboardingTour';
 import type { WidgetType } from '../components/profile/widgetTypes';
 
 interface Props {
@@ -245,6 +246,30 @@ export default function ProfileScreen({ username, onViewProfile }: Props) {
     }
   };
 
+  const handleImport = () => {
+    window.dispatchEvent(new CustomEvent('bytescape:openImport'));
+  };
+
+  const handleTourComplete = () => {
+    // Tour completed — no action needed, user is on profile page
+  };
+
+  // Listen for tour events
+  useEffect(() => {
+    const handleEditProfile = () => {
+      handleEdit();
+    };
+    const handleOpenImport = () => {
+      // Import modal is handled by ImportStep component in OnboardingTour
+    };
+    window.addEventListener('bytescape:editProfile', handleEditProfile);
+    window.addEventListener('bytescape:openImport', handleOpenImport);
+    return () => {
+      window.removeEventListener('bytescape:editProfile', handleEditProfile);
+      window.removeEventListener('bytescape:openImport', handleOpenImport);
+    };
+  }, [profile]);
+
   if (loading) return <div className="profile-screen"><div className="profile-loading">Loading...</div></div>;
   if (error) return <div className="profile-screen"><div className="profile-error">{error}</div></div>;
   if (!profile) return <div className="profile-screen"><div className="profile-error">Profile not found</div></div>;
@@ -254,6 +279,9 @@ export default function ProfileScreen({ username, onViewProfile }: Props) {
 
   return (
     <div className="profile-screen profile-screen-widgets">
+      {/* Onboarding tour — only for own profile, first visit */}
+      {isOwn && !username && <OnboardingTour onComplete={handleTourComplete} />}
+
       {username && (
         <button className="profile-back-btn" onClick={() => window.dispatchEvent(new CustomEvent('bytescape:viewOwnProfile'))}>
           Back to my profile
@@ -261,24 +289,82 @@ export default function ProfileScreen({ username, onViewProfile }: Props) {
       )}
 
       {!isMobile && (
-        <ProfileToolbar
-          isOwn={isOwn}
-          editMode={editMode}
-          previewMode={previewMode}
-          saving={saving}
-          onEdit={handleEdit}
-          onPreview={handlePreview}
-          onSave={handleSave}
-          onCancel={handleCancel}
-          onAddWidget={handleAddWidget}
-          onResetLayout={handleResetLayout}
-        />
+        <div data-tour="edit-profile">
+          <ProfileToolbar
+            isOwn={isOwn}
+            editMode={editMode}
+            previewMode={previewMode}
+            saving={saving}
+            onEdit={handleEdit}
+            onPreview={handlePreview}
+            onSave={handleSave}
+            onCancel={handleCancel}
+            onAddWidget={handleAddWidget}
+            onResetLayout={handleResetLayout}
+          />
+        </div>
       )}
 
       {!isOwn && !editMode && (
         <div className="profile-actions" style={{ padding: '8px 16px' }}>
           <button className="profile-follow-btn" onClick={handleFollow} disabled={followLoading}>
             {followLoading ? '...' : profile.is_following ? 'Following' : 'Follow'}
+          </button>
+        </div>
+      )}
+
+      {/* Interests section — visible for own profile, targets tour step 1 */}
+      {isOwn && !editMode && (
+        <div data-tour="interests" style={{ padding: '8px 16px' }}>
+          <div
+            style={{
+              border: '1px solid var(--border-color)',
+              borderRadius: 6,
+              padding: '10px 14px',
+              background: 'var(--surface-secondary)',
+            }}
+          >
+            <div style={{ fontFamily: 'var(--font-retro)', fontSize: 14, color: 'var(--text-primary)', marginBottom: 6 }}>
+              ⭐ Interests
+            </div>
+            <p style={{ color: 'var(--text-muted)', fontSize: 12, margin: 0, lineHeight: 1.4 }}>
+              Select interests to automatically update your feeds and hashtag subscriptions.
+            </p>
+            <button
+              className="btn"
+              onClick={() => window.dispatchEvent(new Event('bytescape:openInterests'))}
+              style={{
+                marginTop: 8,
+                background: 'transparent',
+                border: '1px solid var(--accent)',
+                color: 'var(--accent)',
+                fontSize: 12,
+                padding: '6px 12px',
+              }}
+            >
+              Pick interests
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Import button — visible for own profile, targets tour step 2 */}
+      {isOwn && !editMode && (
+        <div data-tour="import" style={{ padding: '8px 16px' }}>
+          <button
+            className="btn"
+            onClick={handleImport}
+            style={{
+              background: 'transparent',
+              border: '1px solid var(--border-color)',
+              color: 'var(--text-muted)',
+              fontSize: 13,
+              padding: '8px 14px',
+              width: '100%',
+              textAlign: 'left',
+            }}
+          >
+            📦 Import archive
           </button>
         </div>
       )}

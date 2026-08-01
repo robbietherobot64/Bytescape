@@ -8,8 +8,9 @@ const LINES: Line[] = [
   { text: '> Generating Ed25519 identity keypair...', delay: 100 },
   { text: '> Identity: did:key:z6Mk............. [OK]', delay: 50 },
   { text: '> Securing connection to bytescape.social...', delay: 80 },
-  { text: '> Resolving ActivityPub actor...', delay: 60 },
-  { text: '> Establishing P2P relay...', delay: 80 },
+  { text: '> Connecting to AT Protocol network...', delay: 60 },
+  { text: '> Resolving DID identity... [OK]', delay: 80 },
+  { text: '> Loading feed subscriptions... [OK]', delay: 60 },
   { text: '> Profile loaded. Welcome to bytescape.', delay: 60 },
 ];
 
