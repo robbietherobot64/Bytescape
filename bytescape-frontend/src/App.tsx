@@ -41,8 +41,21 @@ class ErrorBoundary extends React.Component<{ children: React.ReactNode }, { err
 const LOCALHOST_MODE = import.meta.env.VITE_LOCALHOST_MODE === 'true';
 
 function getInitialPhase(): AppPhase {
+  // If OAuth callback is in the URL, always go to login (let LoginFlow handle it)
+  const params = new URLSearchParams(window.location.search);
+  if (params.get('oauth_complete') === 'true' || params.get('oauth_signup') === 'true') {
+    console.log('[App] OAuth callback detected in URL, going to login phase');
+    // Clear any stale tokens so we don't auto-login with old session
+    localStorage.removeItem('bytescape_token');
+    localStorage.removeItem('bytescape_refresh_token');
+    return 'login';
+  }
   const token = localStorage.getItem('bytescape_token');
-  if (token) return 'app';
+  if (token) {
+    // If already logged in but onboarding not complete, still go to app
+    // (theram redirect_tab will route to Profile)
+    return 'app';
+  }
   const refresh = localStorage.getItem('bytescape_refresh_token');
   if (refresh) return 'checking';
   return 'login';
