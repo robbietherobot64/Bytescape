@@ -79,6 +79,16 @@ export default function App() {
           setOpenTabs(prev => [...prev, redirectTab as TabName]);
         }
         setActiveTab(redirectTab as TabName);
+      } else {
+        // New user onboarding: route to Profile tab so the tour starts there
+        const onboarding = localStorage.getItem('onboarding_complete');
+        if (onboarding === 'false') {
+          localStorage.setItem('onboarding_complete', 'true');
+          if (!openTabs.includes('Profile')) {
+            setOpenTabs(prev => [...prev, 'Profile']);
+          }
+          setActiveTab('Profile');
+        }
       }
     }
   }, [phase]);

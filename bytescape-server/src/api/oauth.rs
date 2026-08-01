@@ -223,7 +223,50 @@ async fn bluesky_callback(
         }
     };
 
-    if let Some(_user) = existing_user {
+    // Check if a user with this Bluesky DID already exists (returning user)
+    let existing_user_by_did: Option<uuid::Uuid> = sqlx::query_as::<_, (uuid::Uuid,)>(
+        "SELECT user_id FROM linked_accounts WHERE provider = 'bluesky' AND external_id = $1"
+    )
+    .bind(did)
+    .fetch_optional(&state.db)
+    .await
+    .ok()
+    .flatten()
+    .map(|(id,)| id);
+
+    if let Some(user_id) = existing_user_by_did {
+        // Returning user — update their Bluesky tokens and issue JWT directly
+        crate::db::accounts::LinkedAccountRow::create(
+            &state.db,
+            user_id,
+            "bluesky",
+            did,
+            &handle,
+            &token.access_token,
+            token.refresh_token.as_deref(),
+            token.expires_in.map(|exp| chrono::Utc::now() + chrono::Duration::seconds(exp)),
+            Some(&hex::encode(&pending.dpop_private_key)),
+            &serde_json::json!({"pds_url": pds_url}),
+        )
+        .await
+        .map_err(AppError::Database)?;
+
+        let user = crate::db::users::UserRow::find_by_id(&state.db, user_id).await?
+            .ok_or_else(|| AppError::Internal("User from linked account not found".into()))?;
+        let manager = auth::RefreshTokenManager { db: state.db.clone() };
+        let access_token = auth::create_token(user.id, &user.username, &state.config.jwt_secret)?;
+        let (refresh_token, _family) = manager.create(user.id).await?;
+
+        let encoded_access = urlencoding::encode(&access_token);
+        let encoded_refresh = urlencoding::encode(&refresh_token);
+
+        tracing::info!(user_id = %user.id, did = %did, handle = %handle, "Bluesky OAuth returning user logged in");
+
+        Ok(Redirect::to(&format!(
+            "{}/?oauth_complete=true&access_token={}&refresh_token={}&username={}",
+            state.config.frontend_url, encoded_access, encoded_refresh, urlencoding::encode(&user.username)
+        )))
+    } else if let Some(_user) = crate::db::users::UserRow::find_by_id(&state.db, pending.user_id).await? {
         crate::db::accounts::LinkedAccountRow::create(
             &state.db,
             pending.user_id,
