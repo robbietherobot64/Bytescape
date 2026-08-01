@@ -1,7 +1,7 @@
 import { useState, useCallback, useEffect } from 'react';
 import TerminalBoot from '../components/TerminalBoot';
 import BlueskyLanding from './BlueskyLanding';
-import { userFromToken, apiErrorDisplay, setTokens } from '../utils/api';
+import { userFromToken, apiErrorDisplay } from '../utils/api';
 
 // Error boundary to catch TerminalBoot crash and log the real error
 import { Component } from 'react';
@@ -32,20 +32,18 @@ export default function LoginFlow({ onComplete }: Props) {
   // Handle OAuth callback — when Bluesky redirects back
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
-    console.log('[LoginFlow] URL params:', Object.fromEntries(params.entries()));
 
     // New user auto-complete: backend issued JWT tokens directly
     if (params.get('oauth_complete') === 'true') {
-      console.log('[LoginFlow] oauth_complete=true — setting tokens + onboarding flag');
       window.history.replaceState({}, '', '/app');
       const accessToken = params.get('access_token');
       const refreshToken = params.get('refresh_token');
       if (accessToken && refreshToken) {
-        setTokens(accessToken, refreshToken);
-        localStorage.setItem('onboarding_complete', 'false');
-        localStorage.setItem('bytescape_redirect_tab', 'Profile');
-        console.log('[LoginFlow] onboarding_complete set to false, redirect_tab set to Profile, starting boot');
-        setPhase('boot');
+        import('../utils/api').then(({ setTokens }) => {
+          setTokens(accessToken, refreshToken);
+          localStorage.setItem('onboarding_complete', 'false');
+          setPhase('boot');
+        });
       } else {
         setError('OAuth callback missing tokens');
         setPhase('landing');

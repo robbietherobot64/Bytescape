@@ -10,8 +10,6 @@ import WidgetMusicPlayer from './widgets/WidgetMusicPlayer';
 import WidgetPhotoGallery from './widgets/WidgetPhotoGallery';
 import WidgetCustomLinks from './widgets/WidgetCustomLinks';
 import WidgetStatus from './widgets/WidgetStatus';
-import WidgetInterests from './widgets/WidgetInterests';
-import WidgetPosts from './widgets/WidgetPosts';
 
 const GridLayout = WidthProvider(Responsive);
 
@@ -98,7 +96,6 @@ export default function ProfileGrid({
             key={widget.id}
             className={`widget-card ${editing ? 'widget-editing' : ''}`}
             style={style}
-            data-tour={widget.widget_type === 'interests' ? 'interests' : widget.widget_type === 'profile_header' ? 'edit-profile' : widget.widget_type === 'posts' ? 'import' : undefined}
           >
             {editing && (
               <div className="widget-controls">
@@ -172,10 +169,6 @@ export function renderWidget(
       return <WidgetCustomLinks widget={widget} editing={editing} onDataChange={(data) => opts.onWidgetDataChange?.(widget.id, data)} />;
     case 'status':
       return <WidgetStatus widget={widget} editing={editing} onDataChange={(data) => opts.onWidgetDataChange?.(widget.id, data)} />;
-    case 'interests':
-      return <WidgetInterests profile={profile} isOwnProfile={profile.is_own_profile} onEditInterests={() => window.dispatchEvent(new Event('bytescape:openInterests'))} />;
-    case 'posts':
-      return <WidgetPosts username={profile.username} />;
     default:
       return <div style={{ color: 'var(--text-muted)' }}>Unknown widget: {widget.widget_type}</div>;
   }

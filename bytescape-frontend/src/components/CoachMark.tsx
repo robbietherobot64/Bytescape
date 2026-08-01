@@ -50,17 +50,9 @@ export default function CoachMark({
     };
   }, [targetSelector]);
 
-  // Calculate position when target is found — also raise target z-index above overlay
+  // Calculate position when target is found
   useEffect(() => {
     if (!targetEl || !tooltipRef.current) return;
-
-    // Raise target element above overlay so it's clickable
-    const prevZIndex = targetEl.style.zIndex;
-    const prevPosition = targetEl.style.position;
-    targetEl.style.zIndex = '10001';
-    if (!prevPosition || prevPosition === 'static') {
-      targetEl.style.position = 'relative';
-    }
 
     const calculate = () => {
       const rect = targetEl.getBoundingClientRect();
@@ -101,12 +93,7 @@ export default function CoachMark({
     calculate();
     // Recalculate on resize
     window.addEventListener('resize', calculate);
-    return () => {
-      window.removeEventListener('resize', calculate);
-      // Restore target element z-index
-      targetEl.style.zIndex = prevZIndex;
-      targetEl.style.position = prevPosition;
-    };
+    return () => window.removeEventListener('resize', calculate);
   }, [targetEl]);
 
   if (!targetEl) {
@@ -119,15 +106,16 @@ export default function CoachMark({
 
   return (
     <>
-      {/* Dark overlay — does NOT block clicks, does NOT dismiss on click */}
+      {/* Dark overlay */}
       <div
         style={{
           position: 'fixed',
           inset: 0,
           background: 'rgba(0, 0, 0, 0.6)',
           zIndex: 9998,
-          pointerEvents: 'none',
+          pointerEvents: 'all',
         }}
+        onClick={onSkip}
       />
 
       {/* Highlight cutout around target */}

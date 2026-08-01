@@ -886,7 +886,7 @@ body {
   min-width: 0;
   flex: 1;
 }
-.modal-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.85); display: flex; justify-content: center; align-items: center; z-index: 10001; }
+.modal-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.85); display: flex; justify-content: center; align-items: center; z-index: 200; }
 .modal-box { background: var(--bg-secondary); border: 2px solid var(--border-color); padding: 24px; max-width: 500px; width: 90%; }
 .modal-box h2 { font-family: var(--font-retro); font-size: 20px; margin-bottom: 12px; }
 .modal-box p { color: var(--text-muted); font-size: 13px; margin-bottom: 16px; }
@@ -3842,7 +3842,7 @@ button.action-btn {
   display: flex;
   align-items: center;
   justify-content: center;
-  z-index: 10001;
+  z-index: 200;
 }
 .composer-modal {
   background: var(--bg-secondary);

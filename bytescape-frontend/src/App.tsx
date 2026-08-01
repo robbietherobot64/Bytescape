@@ -41,21 +41,8 @@ class ErrorBoundary extends React.Component<{ children: React.ReactNode }, { err
 const LOCALHOST_MODE = import.meta.env.VITE_LOCALHOST_MODE === 'true';
 
 function getInitialPhase(): AppPhase {
-  // If OAuth callback is in the URL, always go to login (let LoginFlow handle it)
-  const params = new URLSearchParams(window.location.search);
-  if (params.get('oauth_complete') === 'true' || params.get('oauth_signup') === 'true') {
-    console.log('[App] OAuth callback detected in URL, going to login phase');
-    // Clear any stale tokens so we don't auto-login with old session
-    localStorage.removeItem('bytescape_token');
-    localStorage.removeItem('bytescape_refresh_token');
-    return 'login';
-  }
   const token = localStorage.getItem('bytescape_token');
-  if (token) {
-    // If already logged in but onboarding not complete, still go to app
-    // (theram redirect_tab will route to Profile)
-    return 'app';
-  }
+  if (token) return 'app';
   const refresh = localStorage.getItem('bytescape_refresh_token');
   if (refresh) return 'checking';
   return 'login';
@@ -86,7 +73,6 @@ export default function App() {
   useEffect(() => {
     if (phase === 'app') {
       const redirectTab = localStorage.getItem('bytescape_redirect_tab');
-      console.log('[App] phase=app, redirectTab:', redirectTab, 'onboarding_complete:', localStorage.getItem('onboarding_complete'));
       if (redirectTab) {
         localStorage.removeItem('bytescape_redirect_tab');
         if (!openTabs.includes(redirectTab as TabName)) {
@@ -97,8 +83,7 @@ export default function App() {
         // New user onboarding: route to Profile tab so the tour starts there
         const onboarding = localStorage.getItem('onboarding_complete');
         if (onboarding === 'false') {
-          // Don't set onboarding_complete to 'true' here — let the tour handle that
-          console.log('[App] routing to Profile for onboarding tour');
+          localStorage.setItem('onboarding_complete', 'true');
           if (!openTabs.includes('Profile')) {
             setOpenTabs(prev => [...prev, 'Profile']);
           }

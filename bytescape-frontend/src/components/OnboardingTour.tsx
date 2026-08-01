@@ -14,9 +14,7 @@ interface Props {
 }
 
 export default function OnboardingTour({ onComplete }: Props) {
-  // If this component is mounted, we're on the own profile page.
-  // Start active immediately if tour hasn't been completed.
-  const [active, setActive] = useState(() => localStorage.getItem(TOUR_KEY) !== 'true');
+  const [active, setActive] = useState(false);
   const [step, setStep] = useState<TourStep>(() => {
     const saved = localStorage.getItem(TOUR_STEP_KEY);
     if (saved && STEPS.includes(saved as TourStep)) return saved as TourStep;
@@ -24,9 +22,45 @@ export default function OnboardingTour({ onComplete }: Props) {
   });
   const [showInterestModal, setShowInterestModal] = useState(false);
   const [showImportModal, setShowImportModal] = useState(false);
+  const [onProfilePage, setOnProfilePage] = useState(false);
 
-  // No MutationObserver needed — this component is only rendered when
-  // the profile is loaded and visible (isOwn && !username && profile loaded)
+  // Check if tour is already complete
+  useEffect(() => {
+    if (localStorage.getItem(TOUR_KEY) === 'true') {
+      return;
+    }
+    // Check if we're on the profile page (own profile, no username in URL)
+    const checkProfile = () => {
+      const isProfileTab = document.querySelector('[data-tab="Profile"]');
+      const isOwnProfile = !window.location.pathname.includes('/@');
+      setOnProfilePage(!!isProfileTab || isOwnProfile);
+    };
+    checkProfile();
+  }, []);
+
+  // Watch for tab changes — activate tour when Profile tab is shown
+  useEffect(() => {
+    if (localStorage.getItem(TOUR_KEY) === 'true') return;
+
+    const handler = () => {
+      const profileWidgets = document.querySelector('.profile-screen-widgets');
+      if (profileWidgets) {
+        setOnProfilePage(true);
+        setActive(true);
+      } else {
+        setOnProfilePage(false);
+        setActive(false);
+      }
+    };
+
+    // Check initially
+    handler();
+
+    // Watch for DOM changes (tab switching)
+    const observer = new MutationObserver(handler);
+    observer.observe(document.body, { childList: true, subtree: true });
+    return () => observer.disconnect();
+  }, []);
 
   const completeTour = useCallback(() => {
     localStorage.setItem(TOUR_KEY, 'true');
@@ -60,7 +94,7 @@ export default function OnboardingTour({ onComplete }: Props) {
     }
   }, [step, active]);
 
-  if (!active) return null;
+  if (!active || !onProfilePage) return null;
 
   const stepConfig = {
     interests: {
@@ -95,7 +129,6 @@ export default function OnboardingTour({ onComplete }: Props) {
       setShowImportModal(true);
     } else if (step === 'customize') {
       window.dispatchEvent(new Event('bytescape:editProfile'));
-      completeTour(); // Complete tour but stay on profile — don't navigate to feed
     }
   };
 
