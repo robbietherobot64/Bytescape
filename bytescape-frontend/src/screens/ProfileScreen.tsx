@@ -433,14 +433,14 @@ export default function ProfileScreen({ username, onViewProfile }: Props) {
 
   // Desktop — 3 columns
   return (
-    <div className="profile-screen" style={{ padding: '0 20px 24px' }}>
+    <div className="profile-screen" style={{ padding: '0 20px 24px', minHeight: 'calc(100vh - 50px)' }}>
       {isOwn && !username && <OnboardingTour onComplete={handleTourComplete} />}
 
       {username && <BackButton />}
 
-      <div style={{ display: 'flex', gap: 16, alignItems: 'flex-start' }}>
+      <div style={{ display: 'flex', gap: 16, alignItems: 'stretch', minHeight: 'calc(100vh - 50px)' }}>
         {/* Left column — Nav */}
-        <div style={{ flex: '0 0 25%', minWidth: 0, position: 'sticky', top: 20 }}>
+        <div style={{ flex: '0 0 25%', minWidth: 0, position: 'sticky', top: 50, height: 'calc(100vh - 50px)', overflowY: 'auto' }}>
           <ProfileNav
             items={navItems}
             activeItem={activeNav}
@@ -455,12 +455,12 @@ export default function ProfileScreen({ username, onViewProfile }: Props) {
         </div>
 
         {/* Center column — Header + Feed */}
-        <div style={{ flex: '1 1 50%', minWidth: 0 }}>
+        <div style={{ flex: '1 1 50%', minWidth: 0, minHeight: '100%' }}>
           {renderCenter()}
         </div>
 
         {/* Right column — Interests */}
-        <div style={{ flex: '0 0 25%', minWidth: 0, position: 'sticky', top: 20 }}>
+        <div style={{ flex: '0 0 25%', minWidth: 0, position: 'sticky', top: 50, height: 'calc(100vh - 50px)', overflowY: 'auto' }}>
           {!editMode && (
             <InterestWidget interests={profile.interests} isOwnProfile={isOwn} />
           )}

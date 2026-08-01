@@ -1238,6 +1238,44 @@ pub async fn get_profile(http: &reqwest::Client, did: &str, access_token: &str, 
     Ok((followers, follows, posts, display_name))
 }
 
+/// Full Bluesky profile data for importing during OAuth.
+#[derive(Debug, Clone, Default)]
+pub struct BlueskyProfile {
+    pub display_name: String,
+    pub description: String,
+    pub avatar_url: Option<String>,
+    pub banner_url: Option<String>,
+    pub followers_count: u32,
+    pub follows_count: u32,
+    pub posts_count: u32,
+}
+
+/// Fetch full profile info (avatar, banner, bio, stats) using Bearer auth.
+pub async fn get_profile_full(http: &reqwest::Client, did: &str, access_token: &str, pds_url: &str) -> Result<BlueskyProfile, String> {
+    let url = format!("{}/xrpc/app.bsky.actor.getProfile?actor={}", pds_url, did);
+    let resp = http
+        .get(&url)
+        .header("Authorization", format!("Bearer {}", access_token))
+        .send()
+        .await
+        .map_err(|e| format!("Profile fetch failed: {}", e))?;
+    let status = resp.status();
+    let text = resp.text().await.map_err(|e| format!("Read failed: {}", e))?;
+    if !status.is_success() {
+        return Err(format!("Profile error ({}): {}", status.as_u16(), truncate(&text)));
+    }
+    let json: Value = serde_json::from_str(&text).map_err(|e| format!("JSON parse: {}", e))?;
+    Ok(BlueskyProfile {
+        display_name: json["displayName"].as_str().unwrap_or("").to_string(),
+        description: json["description"].as_str().unwrap_or("").to_string(),
+        avatar_url: json["avatar"].as_str().map(|s| s.to_string()),
+        banner_url: json["banner"].as_str().map(|s| s.to_string()),
+        followers_count: json["followersCount"].as_u64().unwrap_or(0) as u32,
+        follows_count: json["followsCount"].as_u64().unwrap_or(0) as u32,
+        posts_count: json["postsCount"].as_u64().unwrap_or(0) as u32,
+    })
+}
+
 /// Fetch follows list (paginated). Returns Vec<(did, handle, display_name)>.
 pub async fn get_follows(http: &reqwest::Client, did: &str, access_token: &str, pds_url: &str) -> Result<Vec<(String, String, String)>, String> {
     let mut all: Vec<(String, String, String)> = Vec::new();

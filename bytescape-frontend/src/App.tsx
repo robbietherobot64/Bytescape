@@ -83,7 +83,7 @@ export default function App() {
         // New user onboarding: route to Profile tab so the tour starts there
         const onboarding = localStorage.getItem('onboarding_complete');
         if (onboarding === 'false') {
-          localStorage.setItem('onboarding_complete', 'true');
+          // Don't set onboarding_complete to 'true' here — let the tour handle that
           if (!openTabs.includes('Profile')) {
             setOpenTabs(prev => [...prev, 'Profile']);
           }

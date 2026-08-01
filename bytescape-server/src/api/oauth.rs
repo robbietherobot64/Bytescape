@@ -251,6 +251,46 @@ async fn bluesky_callback(
         .await
         .map_err(AppError::Database)?;
 
+        // Fetch and update Bluesky profile data (avatar, banner, bio, display_name)
+        match oauth::bluesky::get_profile_full(&http, did, &token.access_token, &pds_url).await {
+            Ok(bsky_profile) => {
+                let display_name = if bsky_profile.display_name.is_empty() { handle.clone() } else { bsky_profile.display_name };
+                let _ = sqlx::query(
+                    "UPDATE users SET display_name = $1, bio = $2, avatar_url = $3, header_url = $4 WHERE id = $5"
+                )
+                .bind(&display_name)
+                .bind(&bsky_profile.description)
+                .bind(&bsky_profile.avatar_url)
+                .bind(&bsky_profile.banner_url)
+                .bind(user_id)
+                .execute(&state.db)
+                .await;
+                eprintln!("[bluesky_callback] Updated Bluesky profile for returning user {}", user_id);
+            }
+            Err(e) => {
+                eprintln!("[bluesky_callback] WARN: Failed to fetch Bluesky profile for returning user {}: {}", user_id, e);
+            }
+        }
+
+        // Clean up old Bluesky imports before importing fresh follows
+        let _ = sqlx::query("DELETE FROM follows WHERE follower_id = $1 AND source = 'import' AND source_platform = 'bluesky'")
+            .bind(user_id)
+            .execute(&state.db)
+            .await;
+
+        // Import follows from Bluesky (same as first-time link)
+        eprintln!("[bluesky_callback] importing follows for returning user {} DID {} handle {}", user_id, did, handle);
+        match bsky.import_follows(&state.db, user_id, did).await {
+            Ok(count) => {
+                eprintln!("[bluesky_callback] SUCCESS: imported {} Bluesky follows for returning user {}", count, user_id);
+                tracing::info!(user_id = %user_id, count, "Bluesky follows imported on re-login");
+            }
+            Err(e) => {
+                eprintln!("[bluesky_callback] FAILED to import Bluesky follows for returning user {}: {}", user_id, e);
+                tracing::warn!(user_id = %user_id, error = %e, "Failed to import Bluesky follows on re-login");
+            }
+        }
+
         let user = crate::db::users::UserRow::find_by_id(&state.db, user_id).await?
             .ok_or_else(|| AppError::Internal("User from linked account not found".into()))?;
         let manager = auth::RefreshTokenManager { db: state.db.clone() };
@@ -327,7 +367,7 @@ async fn bluesky_callback(
         let random_key = uuid::Uuid::new_v4().to_string();
         let public_key_hex = hex::encode(random_key.as_bytes());
 
-        let (user, linked) = auth::oauth_signup::consume_temp_token(
+        let (user, _linked) = auth::oauth_signup::consume_temp_token(
             &state.db,
             &auth::oauth_signup::create_temp_token(
                 &state.config.jwt_secret,
@@ -342,6 +382,27 @@ async fn bluesky_callback(
             &public_key_hex,
             &state.config.jwt_secret,
         ).await?;
+
+        // Fetch and import Bluesky profile data (avatar, banner, bio, display_name, stats)
+        match oauth::bluesky::get_profile_full(&http, did, &token.access_token, &pds_url).await {
+            Ok(bsky_profile) => {
+                let display_name = if bsky_profile.display_name.is_empty() { handle.clone() } else { bsky_profile.display_name };
+                let _ = sqlx::query(
+                    "UPDATE users SET display_name = $1, bio = $2, avatar_url = $3, header_url = $4 WHERE id = $5"
+                )
+                .bind(&display_name)
+                .bind(&bsky_profile.description)
+                .bind(&bsky_profile.avatar_url)
+                .bind(&bsky_profile.banner_url)
+                .bind(user.id)
+                .execute(&state.db)
+                .await;
+                eprintln!("[bluesky_callback] Imported Bluesky profile for new user {}: display_name={}", user.id, display_name);
+            }
+            Err(e) => {
+                eprintln!("[bluesky_callback] WARN: Failed to fetch Bluesky profile for new user {}: {}", user.id, e);
+            }
+        }
 
         // Issue Bytescape JWT tokens directly
         let manager = auth::RefreshTokenManager { db: state.db.clone() };

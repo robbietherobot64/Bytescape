@@ -54,6 +54,16 @@ export default function ProfileNav({
         .profile-nav-item.active:hover { background: rgba(0, 255, 65, 0.06); }
         .profile-nav-remove:hover { opacity: 1 !important; }
       `}</style>
+      <div style={{
+        padding: '10px 16px',
+        fontFamily: 'var(--font-retro)',
+        fontSize: 15,
+        color: 'var(--text-primary)',
+        borderBottom: '1px solid var(--border-color)',
+        fontWeight: 600,
+      }}>
+        Navigation
+      </div>
       {items.map(item => (
         <div
           key={item.id}
