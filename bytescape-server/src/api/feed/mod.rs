@@ -473,35 +473,13 @@ async fn combined_feed(
 
         match sort {
             SortMode::Popular => {
-                // Popular: Bluesky hot-classic + Mastodon trending (public, no auth needed)
-                // + Mastodon hashtag timelines (public)
-                // All filtered by user's interest hashtags
-                let (bluesky_result, mastodon_trending, mastodon_hashtags) = tokio::join!(
-                    async {
-                        if cat_allowed("feeds") || cat_allowed("following") {
-                            sources::fetch_bluesky_popular(&http, 100).await.unwrap_or_default()
-                        } else {
-                            Vec::new()
-                        }
-                    },
-                    async {
-                        if cat_allowed("hashtags") {
-                            sources::fetch_mastodon_trending_public(&http, 40).await
-                        } else {
-                            Vec::new()
-                        }
-                    },
-                    async {
-                        if cat_allowed("hashtags") && !interest_tags.is_empty() {
-                            sources::fetch_mastodon_hashtags(&http, &interest_tags, 20).await
-                        } else {
-                            Vec::new()
-                        }
-                    }
-                );
+                // Popular: Bluesky hot-classic, filtered by user's interest hashtags
+                let bluesky_result = if cat_allowed("feeds") || cat_allowed("following") {
+                    sources::fetch_bluesky_popular(&http, 100).await.unwrap_or_default()
+                } else {
+                    Vec::new()
+                };
                 posts.extend(bluesky_result);
-                posts.extend(mastodon_trending);
-                posts.extend(mastodon_hashtags);
 
                 // STRICT hashtag filter — only posts matching user's subscribed hashtags
                 if !interest_tags.is_empty() {
@@ -510,9 +488,9 @@ async fn combined_feed(
                 }
             }
             _ => {
-                // New: followed accounts + hashtag-matched posts + Mastodon hashtag timelines
+                // New: followed accounts + hashtag-matched posts
                 // All in parallel, all filtered by user's follows/interests
-                let (appview_follows, appview_hashtags, mastodon_hashtags, mastodon_timeline) = tokio::join!(
+                let (appview_follows, appview_hashtags) = tokio::join!(
                     // Followed accounts' posts from AppView DB
                     async {
                         if cat_allowed("following") && !followed_dids.is_empty() {
@@ -534,34 +512,10 @@ async fn combined_feed(
                         } else {
                             Vec::new()
                         }
-                    },
-                    // Mastodon public hashtag timelines (no auth needed)
-                    async {
-                        if cat_allowed("hashtags") && !interest_tags.is_empty() {
-                            sources::fetch_mastodon_hashtags(&http, &interest_tags, 20).await
-                        } else {
-                            Vec::new()
-                        }
-                    },
-                    // Mastodon home timeline (if linked account exists)
-                    async {
-                        if cat_allowed("following") {
-                            if let Some(uid) = user_id {
-                                sources::fetch_mastodon_timeline_for_user(
-                                    &state.db, &http, uid, 30,
-                                ).await
-                            } else {
-                                Vec::new()
-                            }
-                        } else {
-                            Vec::new()
-                        }
                     }
                 );
                 posts.extend(appview_follows);
                 posts.extend(appview_hashtags);
-                posts.extend(mastodon_hashtags);
-                posts.extend(mastodon_timeline);
 
                 // Last resort: if all other sources yielded very few posts, pull
                 // recent posts so the feed isn't empty. This replaces the old

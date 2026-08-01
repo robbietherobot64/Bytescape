@@ -36,16 +36,18 @@ export default function ProfileFeed({ username, isOwnProfile }: ProfileFeedProps
     loadPosts();
   }, [loadPosts]);
 
-  // Close dropdown on outside click or Escape
+  // Close dropdown on outside click or Escape (but not during a tour)
   useEffect(() => {
     if (!dropdownOpen) return;
+    const isTourActive = localStorage.getItem('onboarding_complete') !== 'true';
     const handleClick = (e: MouseEvent) => {
+      if (isTourActive) return; // don't dismiss during tour
       if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
         setDropdownOpen(false);
       }
     };
     const handleKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setDropdownOpen(false);
+      if (e.key === 'Escape' && !isTourActive) setDropdownOpen(false);
     };
     document.addEventListener('mousedown', handleClick);
     document.addEventListener('keydown', handleKey);
@@ -54,6 +56,16 @@ export default function ProfileFeed({ username, isOwnProfile }: ProfileFeedProps
       document.removeEventListener('keydown', handleKey);
     };
   }, [dropdownOpen]);
+
+  // Listen for tour-driven dropdown open
+  useEffect(() => {
+    const handler = (e: Event) => {
+      const detail = (e as CustomEvent).detail;
+      if (detail?.action === 'openDropdown') setDropdownOpen(true);
+    };
+    window.addEventListener('bytescape:tourAction', handler);
+    return () => window.removeEventListener('bytescape:tourAction', handler);
+  }, []);
 
   return (
     <div
@@ -108,6 +120,7 @@ export default function ProfileFeed({ username, isOwnProfile }: ProfileFeedProps
               }}
             >
               <button
+                data-tour="post-option"
                 onClick={() => { setDropdownOpen(false); setShowComposer(true); }}
                 style={{
                   display: 'block',
@@ -127,6 +140,7 @@ export default function ProfileFeed({ username, isOwnProfile }: ProfileFeedProps
                 ✏️ Post
               </button>
               <button
+                data-tour="import-option"
                 onClick={() => { setDropdownOpen(false); setShowImport(true); }}
                 style={{
                   display: 'block',

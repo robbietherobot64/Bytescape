@@ -50,6 +50,21 @@ export default function CoachMark({
     };
   }, [targetSelector]);
 
+  // Raise target element above overlay so it's clickable, restore on unmount
+  useEffect(() => {
+    if (!targetEl) return;
+    const prevZIndex = targetEl.style.zIndex;
+    const prevPosition = targetEl.style.position;
+    targetEl.style.zIndex = '10001';
+    if (!targetEl.style.position || targetEl.style.position === 'static') {
+      targetEl.style.position = 'relative';
+    }
+    return () => {
+      targetEl.style.zIndex = prevZIndex;
+      targetEl.style.position = prevPosition;
+    };
+  }, [targetEl]);
+
   // Calculate position when target is found
   useEffect(() => {
     if (!targetEl || !tooltipRef.current) return;
@@ -103,7 +118,7 @@ export default function CoachMark({
           inset: 0,
           background: 'rgba(0, 0, 0, 0.6)',
           zIndex: 9998,
-          pointerEvents: 'all',
+          pointerEvents: 'none',
         }}
       />
 
@@ -132,6 +147,7 @@ export default function CoachMark({
           top: position.top,
           left: position.left,
           zIndex: 10000,
+          pointerEvents: 'all',
           background: 'var(--bg-secondary, #1a1a2e)',
           border: '1px solid var(--accent)',
           borderRadius: 8,

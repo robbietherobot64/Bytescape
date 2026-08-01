@@ -24,7 +24,7 @@ const STEP_CONFIG: Record<TourStep, {
     showSkip: true,
   },
   post: {
-    targetSelector: '[data-tour="import-button"]',
+    targetSelector: '[data-tour="post-option"]',
     title: 'Make posts',
     description: '1. Make posts to Bluesky directly from your profile.',
     primaryAction: 'Next',
@@ -32,7 +32,7 @@ const STEP_CONFIG: Record<TourStep, {
     showSkip: true,
   },
   import: {
-    targetSelector: '[data-tour="import-button"]',
+    targetSelector: '[data-tour="import-option"]',
     title: 'Import archives',
     description: '2. Import archives from your social media accounts across the web (Facebook/Instagram for now, more coming soon).',
     primaryAction: 'Next',
@@ -84,6 +84,13 @@ export default function OnboardingTour({ onComplete }: Props) {
   // Save step to localStorage on change
   useEffect(() => {
     if (active) localStorage.setItem(TOUR_STEP_KEY, step);
+  }, [step, active]);
+
+  // Auto-expand dropdown for 'post' and 'import' steps
+  useEffect(() => {
+    if (active && (step === 'post' || step === 'import')) {
+      window.dispatchEvent(new CustomEvent('bytescape:tourAction', { detail: { action: 'openDropdown' } }));
+    }
   }, [step, active]);
 
   if (!active) return null;
