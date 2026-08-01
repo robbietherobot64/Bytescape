@@ -273,7 +273,7 @@ async fn bluesky_callback(
         }
 
         // Clean up old Bluesky imports before importing fresh follows
-        let _ = sqlx::query("DELETE FROM follows WHERE follower_id = $1 AND source = 'import' AND source_platform = 'bluesky'")
+        let _ = sqlx::query("DELETE FROM follows WHERE follower_id = $1 AND follow_type = 'bluesky_import'")
             .bind(user_id)
             .execute(&state.db)
             .await;
@@ -323,7 +323,7 @@ async fn bluesky_callback(
         .map_err(AppError::Database)?;
 
         // Clean up old Bluesky imports before importing fresh follows
-        let _ = sqlx::query("DELETE FROM follows WHERE follower_id = $1 AND source = 'import' AND source_platform = 'bluesky'")
+        let _ = sqlx::query("DELETE FROM follows WHERE follower_id = $1 AND follow_type = 'bluesky_import'")
             .bind(pending.user_id)
             .execute(&state.db)
             .await;

@@ -73,6 +73,7 @@ export default function App() {
   useEffect(() => {
     if (phase === 'app') {
       const redirectTab = localStorage.getItem('bytescape_redirect_tab');
+      console.log('[App] phase=app, redirectTab:', redirectTab, 'onboarding_complete:', localStorage.getItem('onboarding_complete'));
       if (redirectTab) {
         localStorage.removeItem('bytescape_redirect_tab');
         if (!openTabs.includes(redirectTab as TabName)) {
@@ -84,6 +85,7 @@ export default function App() {
         const onboarding = localStorage.getItem('onboarding_complete');
         if (onboarding === 'false') {
           // Don't set onboarding_complete to 'true' here — let the tour handle that
+          console.log('[App] routing to Profile for onboarding tour');
           if (!openTabs.includes('Profile')) {
             setOpenTabs(prev => [...prev, 'Profile']);
           }

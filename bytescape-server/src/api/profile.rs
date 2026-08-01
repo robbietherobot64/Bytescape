@@ -336,7 +336,7 @@ async fn build_profile_response(
     };
 
     let followers_count: i32 = match sqlx::query_scalar::<_, i64>(
-        "SELECT count(*) FROM follows WHERE actor_url LIKE '%' || $1 || '%'"
+        "SELECT count(*) FROM follows WHERE followed_actor LIKE '%' || $1 || '%'"
     )
     .bind(&user.username)
     .fetch_one(pool)
@@ -355,10 +355,16 @@ async fn build_profile_response(
     let is_own_profile = viewer_id.map(|v| v == user.id).unwrap_or(false);
 
     let is_following = if let Some(vid) = viewer_id {
-        let actor_url = format!("https://{}/@{}", domain, user.username);
-        db::follows::FollowRow::find_by_follower_and_actor(pool, vid, &actor_url)
-            .await?
-            .is_some()
+        let actor = format!("https://{}/@{}", domain, user.username);
+        sqlx::query_scalar::<_, i64>(
+            "SELECT count(*) FROM follows WHERE follower_id = $1 AND followed_actor = $2"
+        )
+        .bind(vid)
+        .bind(&actor)
+        .fetch_one(pool)
+        .await
+        .map(|n| n > 0)
+        .unwrap_or(false)
     } else {
         false
     };

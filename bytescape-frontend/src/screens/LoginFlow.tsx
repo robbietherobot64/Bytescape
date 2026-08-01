@@ -32,9 +32,11 @@ export default function LoginFlow({ onComplete }: Props) {
   // Handle OAuth callback — when Bluesky redirects back
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
+    console.log('[LoginFlow] URL params:', Object.fromEntries(params.entries()));
 
     // New user auto-complete: backend issued JWT tokens directly
     if (params.get('oauth_complete') === 'true') {
+      console.log('[LoginFlow] oauth_complete=true — setting tokens + onboarding flag');
       window.history.replaceState({}, '', '/app');
       const accessToken = params.get('access_token');
       const refreshToken = params.get('refresh_token');
@@ -42,6 +44,7 @@ export default function LoginFlow({ onComplete }: Props) {
         import('../utils/api').then(({ setTokens }) => {
           setTokens(accessToken, refreshToken);
           localStorage.setItem('onboarding_complete', 'false');
+          console.log('[LoginFlow] onboarding_complete set to false, starting boot');
           setPhase('boot');
         });
       } else {
