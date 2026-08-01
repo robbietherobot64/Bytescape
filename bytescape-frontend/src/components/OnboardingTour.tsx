@@ -103,7 +103,10 @@ export default function OnboardingTour({ onComplete }: Props) {
   };
 
   const onPrimary = step === 'customize'
-    ? () => { window.dispatchEvent(new Event('bytescape:editProfile')); advanceStep(); }
+    ? () => {
+        window.dispatchEvent(new Event('bytescape:editProfile'));
+        completeTour(); // marks tour complete, does NOT navigate to feed
+      }
     : advanceStep;
 
   const onSecondary = step === 'customize'
