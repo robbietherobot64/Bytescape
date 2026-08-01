@@ -19,10 +19,10 @@ interface Props {
 }
 
 const DEFAULT_LAYOUT: Widget[] = [
-  { id: 'header', widget_type: 'profile_header', x: 3, y: 0, w: 8, h: 15, data: {}, theme_id: 'default' },
-  { id: 'friends', widget_type: 'friends', x: 0, y: 0, w: 3, h: 40, data: {}, theme_id: 'default' },
-  { id: 'following', widget_type: 'following', x: 11, y: 0, w: 3, h: 40, data: {}, theme_id: 'default' },
-  { id: 'navigation', widget_type: 'navigation', x: 3, y: 15, w: 8, h: 60, data: {}, theme_id: 'default' },
+  { id: 'nav', widget_type: 'navigation', x: 0, y: 0, w: 5, h: 60, data: {}, theme_id: 'default' },
+  { id: 'header', widget_type: 'profile_header', x: 5, y: 0, w: 10, h: 15, data: {}, theme_id: 'default' },
+  { id: 'feed', widget_type: 'posts', x: 5, y: 15, w: 10, h: 50, data: {}, theme_id: 'default' },
+  { id: 'interests', widget_type: 'interests', x: 15, y: 0, w: 5, h: 60, data: {}, theme_id: 'default' },
 ];
 
 const DEFAULT_THEMES: WidgetTheme[] = [
