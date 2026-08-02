@@ -21,19 +21,14 @@ export default function InterestWidget({ interests: initialInterests, isOwnProfi
     setInterests(initialInterests);
   }, [initialInterests]);
 
-  // Bidirectional sync — listen for interest changes from feed
+  // Listen for tour-driven InterestStep open
   useEffect(() => {
-    const handler = () => {
-      const stored = localStorage.getItem('bytescape_interests');
-      if (stored) {
-        try {
-          const parsed = JSON.parse(stored);
-          if (Array.isArray(parsed)) setInterests(parsed);
-        } catch {}
-      }
+    const handler = (e: Event) => {
+      const detail = (e as CustomEvent).detail;
+      if (detail?.action === 'openInterests') setShowPicker(true);
     };
-    window.addEventListener('bytescape:interestsUpdated', handler);
-    return () => window.removeEventListener('bytescape:interestsUpdated', handler);
+    window.addEventListener('bytescape:tourAction', handler);
+    return () => window.removeEventListener('bytescape:tourAction', handler);
   }, []);
 
   const getLabel = useCallback((id: string): string => {
@@ -157,8 +152,18 @@ export default function InterestWidget({ interests: initialInterests, isOwnProfi
                 if (Array.isArray(parsed)) handleSave(parsed);
               } catch {}
             }
+            // If tour is active, advance to next step
+            if (localStorage.getItem('onboarding_complete') !== 'true') {
+              window.dispatchEvent(new Event('bytescape:tourAdvance'));
+            }
           }}
-          onSkip={() => setShowPicker(false)}
+          onSkip={() => {
+            setShowPicker(false);
+            // If tour is active, advance to next step
+            if (localStorage.getItem('onboarding_complete') !== 'true') {
+              window.dispatchEvent(new Event('bytescape:tourAdvance'));
+            }
+          }}
         />
       )}
     </div>

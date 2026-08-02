@@ -328,6 +328,8 @@ export interface UpdateProfileRequest {
   occupation?: string | null;
   interests?: string[];
   custom_profile_fields?: { field_key: string; label?: string; content?: string; visible: boolean }[];
+  widget_layout?: Widget[];
+  widget_themes?: WidgetTheme[];
 }
 
 export interface WallPost {

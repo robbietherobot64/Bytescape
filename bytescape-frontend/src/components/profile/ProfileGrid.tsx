@@ -10,6 +10,8 @@ import WidgetMusicPlayer from './widgets/WidgetMusicPlayer';
 import WidgetPhotoGallery from './widgets/WidgetPhotoGallery';
 import WidgetCustomLinks from './widgets/WidgetCustomLinks';
 import WidgetStatus from './widgets/WidgetStatus';
+import WidgetInterests from './widgets/WidgetInterests';
+import WidgetPosts from './widgets/WidgetPosts';
 
 const GridLayout = WidthProvider(Responsive);
 
@@ -44,9 +46,11 @@ export default function ProfileGrid({
   onEditFormChange,
   onLayoutChange,
 }: Props) {
+  const mkLayout = (widgets: Widget[], cols: number) =>
+    widgets.map(w => cols === 1 ? { i: w.id, x: 0, y: w.y, w: 1, h: w.h } : { i: w.id, x: w.x, y: w.y, w: w.w, h: w.h });
   const layouts = {
-    lg: widgets.map(w => ({ i: w.id, x: w.x, y: w.y, w: w.w, h: w.h })),
-    md: widgets.map(w => ({ i: w.id, x: w.x, y: w.y, w: w.w, h: w.h })),
+    lg: mkLayout(widgets, 20),
+    md: mkLayout(widgets, 20),
     sm: widgets.map(w => ({ i: w.id, x: 0, y: w.y, w: 1, h: w.h })),
     xs: widgets.map(w => ({ i: w.id, x: 0, y: w.y, w: 1, h: w.h })),
     xxs: widgets.map(w => ({ i: w.id, x: 0, y: w.y, w: 1, h: w.h })),
@@ -71,6 +75,7 @@ export default function ProfileGrid({
     <GridLayout
       className="profile-grid"
       layouts={layouts}
+      breakpoints={{ lg: 1200, md: 996, sm: 768, xs: 480, xxs: 0 }}
       cols={{ lg: 20, md: 20, sm: 1, xs: 1, xxs: 1 }}
       rowHeight={10}
       compactType={null}
@@ -96,6 +101,7 @@ export default function ProfileGrid({
             key={widget.id}
             className={`widget-card ${editing ? 'widget-editing' : ''}`}
             style={style}
+            data-tour={widget.widget_type === 'interests' ? 'interests' : widget.widget_type === 'posts' ? 'import' : undefined}
           >
             {editing && (
               <div className="widget-controls">
@@ -169,6 +175,10 @@ export function renderWidget(
       return <WidgetCustomLinks widget={widget} editing={editing} onDataChange={(data) => opts.onWidgetDataChange?.(widget.id, data)} />;
     case 'status':
       return <WidgetStatus widget={widget} editing={editing} onDataChange={(data) => opts.onWidgetDataChange?.(widget.id, data)} />;
+    case 'interests':
+      return <WidgetInterests profile={profile} isOwnProfile={profile.is_own_profile} />;
+    case 'posts':
+      return <WidgetPosts username={profile.username} />;
     default:
       return <div style={{ color: 'var(--text-muted)' }}>Unknown widget: {widget.widget_type}</div>;
   }

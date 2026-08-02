@@ -18,15 +18,11 @@ export default function ProfileFeed({ username, isOwnProfile }: ProfileFeedProps
   const [showImport, setShowImport] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
-  const loadPosts = useCallback(async (c?: string) => {
+  const loadPosts = useCallback(async () => {
     setLoading(true);
     try {
       const data: FeedResponse = await profileApi.feed(username, 20, 0);
-      if (c) {
-        setPosts(prev => [...prev, ...data.items]);
-      } else {
-        setPosts(data.items);
-      }
+      setPosts(data.items);
       setHasMore(data.has_more);
       setCursor(data.cursor);
     } catch {
@@ -40,16 +36,18 @@ export default function ProfileFeed({ username, isOwnProfile }: ProfileFeedProps
     loadPosts();
   }, [loadPosts]);
 
-  // Close dropdown on outside click or Escape
+  // Close dropdown on outside click or Escape (but not during a tour)
   useEffect(() => {
     if (!dropdownOpen) return;
+    const isTourActive = localStorage.getItem('onboarding_complete') !== 'true';
     const handleClick = (e: MouseEvent) => {
+      if (isTourActive) return; // don't dismiss during tour
       if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
         setDropdownOpen(false);
       }
     };
     const handleKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setDropdownOpen(false);
+      if (e.key === 'Escape' && !isTourActive) setDropdownOpen(false);
     };
     document.addEventListener('mousedown', handleClick);
     document.addEventListener('keydown', handleKey);
@@ -58,6 +56,28 @@ export default function ProfileFeed({ username, isOwnProfile }: ProfileFeedProps
       document.removeEventListener('keydown', handleKey);
     };
   }, [dropdownOpen]);
+
+  // Listen for tour-driven dropdown open
+  useEffect(() => {
+    const handler = (e: Event) => {
+      const detail = (e as CustomEvent).detail;
+      if (detail?.action === 'openDropdown') setDropdownOpen(true);
+      if (detail?.action === 'openImport') { setDropdownOpen(false); setShowImport(true); }
+    };
+    window.addEventListener('bytescape:tourAction', handler);
+    return () => window.removeEventListener('bytescape:tourAction', handler);
+  }, []);
+
+  // Listen for closeAllModals event (from tour advance)
+  useEffect(() => {
+    const handler = () => {
+      setDropdownOpen(false);
+      setShowImport(false);
+      setShowComposer(false);
+    };
+    window.addEventListener('bytescape:closeAllModals', handler);
+    return () => window.removeEventListener('bytescape:closeAllModals', handler);
+  }, []);
 
   return (
     <div
@@ -112,6 +132,7 @@ export default function ProfileFeed({ username, isOwnProfile }: ProfileFeedProps
               }}
             >
               <button
+                data-tour="post-option"
                 onClick={() => { setDropdownOpen(false); setShowComposer(true); }}
                 style={{
                   display: 'block',
@@ -131,6 +152,7 @@ export default function ProfileFeed({ username, isOwnProfile }: ProfileFeedProps
                 ✏️ Post
               </button>
               <button
+                data-tour="import-option"
                 onClick={() => { setDropdownOpen(false); setShowImport(true); }}
                 style={{
                   display: 'block',
@@ -208,7 +230,7 @@ export default function ProfileFeed({ username, isOwnProfile }: ProfileFeedProps
 
       {hasMore && !loading && (
         <button
-          onClick={() => loadPosts(cursor)}
+          onClick={() => loadPosts()}
           style={{
             display: 'block',
             width: '100%',

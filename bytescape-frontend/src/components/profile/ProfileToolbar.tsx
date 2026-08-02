@@ -44,7 +44,7 @@ export default function ProfileToolbar({
   if (!editMode) {
     return (
       <div className="profile-toolbar">
-        <button className="btn profile-toolbar-btn" onClick={onEdit}>
+        <button className="btn profile-toolbar-btn" onClick={onEdit} data-tour="edit-profile">
           ✏️ Edit Profile
         </button>
       </div>

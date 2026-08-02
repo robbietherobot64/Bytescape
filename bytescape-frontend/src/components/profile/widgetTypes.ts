@@ -6,4 +6,6 @@ export type WidgetType =
   | 'music_player'
   | 'photo_gallery'
   | 'custom_links'
-  | 'status';
+  | 'status'
+  | 'interests'
+  | 'posts';

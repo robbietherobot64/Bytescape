@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-interface NavItem {
+export interface NavItem {
   id: string;
   label: string;
   type: 'default' | 'custom';
@@ -49,10 +49,26 @@ export default function ProfileNav({
         fontSize: 13,
       }}
     >
+      <style>{`
+        .profile-nav-item:hover { background: rgba(255,255,255,0.03); }
+        .profile-nav-item.active:hover { background: rgba(0, 255, 65, 0.06); }
+        .profile-nav-remove:hover { opacity: 1 !important; }
+      `}</style>
+      <div style={{
+        padding: '10px 16px',
+        fontFamily: 'var(--font-retro)',
+        fontSize: 15,
+        color: 'var(--text-primary)',
+        borderBottom: '1px solid var(--border-color)',
+        fontWeight: 600,
+      }}>
+        Navigation
+      </div>
       {items.map(item => (
         <div
           key={item.id}
           onClick={() => onSelect(item.id)}
+          className={`profile-nav-item${activeItem === item.id ? ' active' : ''}`}
           style={{
             padding: '10px 16px',
             cursor: 'pointer',
@@ -63,12 +79,6 @@ export default function ProfileNav({
             alignItems: 'center',
             justifyContent: 'space-between',
             transition: 'all 0.15s',
-          }}
-          onMouseEnter={e => {
-            if (activeItem !== item.id) e.currentTarget.style.background = 'rgba(255,255,255,0.03)';
-          }}
-          onMouseLeave={e => {
-            if (activeItem !== item.id) e.currentTarget.style.background = 'transparent';
           }}
         >
           <span style={{ fontFamily: 'var(--font-retro)', fontSize: 15 }}>
@@ -82,6 +92,7 @@ export default function ProfileNav({
                 onRemovePage(item.id);
               }}
               title="Remove page"
+              className="profile-nav-remove"
               style={{
                 background: 'none',
                 border: 'none',
@@ -91,8 +102,6 @@ export default function ProfileNav({
                 padding: '2px 4px',
                 opacity: 0.5,
               }}
-              onMouseEnter={e => (e.currentTarget.style.opacity = '1')}
-              onMouseLeave={e => (e.currentTarget.style.opacity = '0.5')}
             >
               ✕
             </button>
@@ -100,7 +109,6 @@ export default function ProfileNav({
         </div>
       ))}
 
-      {/* Add page section — own profile only */}
       {isOwnProfile && (
         <div style={{ borderTop: '1px solid var(--border-color)', marginTop: 8, paddingTop: 8, padding: '8px 16px 0' }}>
           {!showForm ? (
