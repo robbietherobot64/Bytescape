@@ -885,7 +885,7 @@ impl BlueskyApiClient {
         for (_followed_did, handle, display_name) in follows {
             let actor_url = format!("https://bsky.app/profile/{}", handle);
             let label = if display_name.is_empty() { &handle } else { &display_name };
-            match sqlx::query("INSERT INTO follows (follower_id, followed_actor, follow_type, status, source, source_platform, label) VALUES ($1, $2, 'person', 'accepted', 'import', 'bluesky', $3) ON CONFLICT (follower_id, followed_actor) DO UPDATE SET source = 'import', source_platform = 'bluesky', label = EXCLUDED.label")
+            match sqlx::query("INSERT INTO follows (follower_id, followed_actor, follow_type, status, label) VALUES ($1, $2, 'bluesky_import', 'accepted', $3) ON CONFLICT (follower_id, followed_actor) DO UPDATE SET follow_type = 'bluesky_import', label = EXCLUDED.label")
                 .bind(user_id)
                 .bind(&actor_url)
                 .bind(label)

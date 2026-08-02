@@ -3504,8 +3504,8 @@ async fn list_follows(
     headers: HeaderMap,
 ) -> Result<Json<serde_json::Value>, AppError> {
     let user_id = extract_user_id(&headers, &state.config.jwt_secret)?;
-    let rows = sqlx::query_as::<_, (uuid::Uuid, String, Option<String>, String, Option<String>)>(
-        "SELECT id, followed_actor, label, status, source_platform FROM follows WHERE follower_id = $1 ORDER BY created_at DESC"
+    let rows = sqlx::query_as::<_, (uuid::Uuid, String, Option<String>, String, String)>(
+        "SELECT id, followed_actor, label, status, follow_type FROM follows WHERE follower_id = $1 ORDER BY created_at DESC"
     )
     .bind(user_id)
     .fetch_all(&state.db)
@@ -3513,9 +3513,9 @@ async fn list_follows(
     .map_err(AppError::Database)?;
 
     let mut bsky_handles: Vec<String> = Vec::new();
-    for (_, actor, _, _, platform) in &rows {
-        let plat = platform.as_deref().unwrap_or("");
-        if plat == "bluesky" || actor.contains("bsky.app/profile/") {
+    for (_, actor, _, _, ft) in &rows {
+        let is_bsky = ft == "bluesky_import" || actor.contains("bsky.app/profile/");
+        if is_bsky {
             if let Some(handle) = actor.split("/profile/").last() {
                 bsky_handles.push(handle.to_string());
             }
@@ -3550,9 +3550,9 @@ async fn list_follows(
 
     let follows: Vec<serde_json::Value> = rows
         .into_iter()
-        .map(|(id, actor, label, status, platform)| {
-            let plat = platform.as_deref().unwrap_or("");
-            let avatar = if plat == "bluesky" || actor.contains("bsky.app/profile/") {
+        .map(|(id, actor, label, status, follow_type)| {
+            let is_bsky = follow_type == "bluesky_import" || actor.contains("bsky.app/profile/");
+            let avatar = if is_bsky {
                 actor
                     .split("/profile/")
                     .last()
@@ -3565,7 +3565,7 @@ async fn list_follows(
                 "actor": actor,
                 "label": label.unwrap_or_else(|| actor.split('/').last().unwrap_or(&actor).to_string()),
                 "status": status,
-                "platform": plat,
+                "follow_type": follow_type,
             });
             if let Some(av) = avatar {
                 val["avatar"] = serde_json::json!(av);

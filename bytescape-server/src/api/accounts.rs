@@ -127,9 +127,13 @@ async fn unlink_account(
 
     // Clean up imported follows from this provider
     if account.provider == "bluesky" || account.provider == "mastodon" {
-        match sqlx::query("DELETE FROM follows WHERE follower_id = $1 AND source = 'import' AND source_platform = $2")
+        let follow_type = match account.provider.as_str() {
+            "bluesky" => "bluesky_import",
+            other => other,
+        };
+        match sqlx::query("DELETE FROM follows WHERE follower_id = $1 AND follow_type = $2")
             .bind(user_id)
-            .bind(&account.provider)
+            .bind(follow_type)
             .execute(&state.db)
             .await
         {

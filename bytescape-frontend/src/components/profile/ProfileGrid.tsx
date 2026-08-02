@@ -12,6 +12,7 @@ import WidgetCustomLinks from './widgets/WidgetCustomLinks';
 import WidgetStatus from './widgets/WidgetStatus';
 import WidgetInterests from './widgets/WidgetInterests';
 import WidgetPosts from './widgets/WidgetPosts';
+import type { NavItem } from './ProfileNav';
 
 const GridLayout = WidthProvider(Responsive);
 
@@ -27,6 +28,11 @@ interface Props {
   editForm?: Record<string, unknown>;
   onEditFormChange?: (form: Record<string, unknown>) => void;
   onLayoutChange?: (newLayout: Widget[]) => void;
+  navItems?: NavItem[];
+  activeNav?: string;
+  onNavSelect?: (id: string) => void;
+  onAddPage?: (name: string, type: string) => void;
+  onRemovePage?: (id: string) => void;
 }
 
 function resolveTheme(themeId: string, themes: WidgetTheme[]): WidgetTheme | undefined {
@@ -45,6 +51,11 @@ export default function ProfileGrid({
   editForm,
   onEditFormChange,
   onLayoutChange,
+  navItems,
+  activeNav,
+  onNavSelect,
+  onAddPage,
+  onRemovePage,
 }: Props) {
   const mkLayout = (widgets: Widget[], cols: number) =>
     widgets.map(w => cols === 1 ? { i: w.id, x: 0, y: w.y, w: 1, h: w.h } : { i: w.id, x: w.x, y: w.y, w: w.w, h: w.h });
@@ -139,6 +150,11 @@ export default function ProfileGrid({
               onWidgetDataChange,
               editForm,
               onEditFormChange,
+              navItems,
+              activeNav,
+              onNavSelect,
+              onAddPage,
+              onRemovePage,
             })}
           </div>
         );
@@ -156,13 +172,27 @@ export function renderWidget(
     onWidgetDataChange?: (widgetId: string, data: Record<string, unknown>) => void;
     editForm?: Record<string, unknown>;
     onEditFormChange?: (form: Record<string, unknown>) => void;
+    navItems?: NavItem[];
+    activeNav?: string;
+    onNavSelect?: (id: string) => void;
+    onAddPage?: (name: string, type: string) => void;
+    onRemovePage?: (id: string) => void;
   }
 ) {
   switch (widget.widget_type) {
     case 'profile_header':
       return <WidgetProfileHeader widget={widget} profile={profile} editing={editing} editForm={opts.editForm} onEditFormChange={opts.onEditFormChange} onDataChange={(data) => opts.onWidgetDataChange?.(widget.id, data)} />;
     case 'navigation':
-      return <WidgetNavigation profile={profile} isOwnProfile={profile.is_own_profile} isFollowing={profile.is_following} />;
+      return (
+        <WidgetNavigation
+          navItems={opts.navItems || []}
+          activeNav={opts.activeNav || 'profile'}
+          onNavSelect={opts.onNavSelect || (() => {})}
+          onAddPage={opts.onAddPage || (() => {})}
+          onRemovePage={opts.onRemovePage || (() => {})}
+          isOwnProfile={profile.is_own_profile}
+        />
+      );
     case 'friends':
       return <WidgetFriends username={profile.username} onViewProfile={opts.onViewProfile} />;
     case 'following':

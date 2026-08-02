@@ -40,7 +40,6 @@ pub struct FollowUserView {
     pub handle: String,
     pub avatar: Option<String>,
     pub source: String,
-    pub source_platform: Option<String>,
     pub followed_at: String,
 }
 
@@ -63,15 +62,13 @@ async fn followers_handler(
     let mut items: Vec<FollowUserView> = Vec::new();
     for f in &follows {
         if let Some(follower) = db::users::UserRow::find_by_id(&state.db, f.follower_id).await.map_err(AppError::Database)? {
-            let source = if f.source == "import" { "import".to_string() } else { "bytescape".to_string() };
-            let source_platform = if f.source == "import" { f.source_platform.clone() } else { None };
+            let source = if f.follow_type.contains("import") { "import".to_string() } else { "bytescape".to_string() };
             items.push(FollowUserView {
                 id: follower.id.to_string(),
                 name: follower.display_name,
                 handle: format!("@{}", follower.username),
                 avatar: follower.avatar_url,
                 source,
-                source_platform,
                 followed_at: f.created_at.to_rfc3339(),
             });
         }
@@ -100,8 +97,7 @@ async fn following_handler(
             .await
             .map_err(AppError::Database)?;
 
-        let source = if f.source == "import" { "import".to_string() } else { "bytescape".to_string() };
-        let source_platform = if f.source == "import" { f.source_platform.clone() } else { None };
+        let source = if f.follow_type.contains("import") { "import".to_string() } else { "bytescape".to_string() };
 
         if let Some(u) = target_user {
             items.push(FollowUserView {
@@ -110,7 +106,6 @@ async fn following_handler(
                 handle: format!("@{}", u.username),
                 avatar: u.avatar_url,
                 source,
-                source_platform,
                 followed_at: f.created_at.to_rfc3339(),
             });
         } else {
@@ -120,7 +115,6 @@ async fn following_handler(
                 handle: format!("@{}", username),
                 avatar: None,
                 source,
-                source_platform,
                 followed_at: f.created_at.to_rfc3339(),
             });
         }
@@ -135,7 +129,6 @@ async fn following_handler(
                 handle: sub.source_id.clone(),
                 avatar: None,
                 source: "rss".to_string(),
-                source_platform: Some(sub.source_id.clone()),
                 followed_at: sub.created_at.to_rfc3339(),
             });
         }

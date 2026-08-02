@@ -564,7 +564,7 @@ pub async fn get_followed_handles(
             END
          FROM follows
          WHERE follower_id = $1
-           AND source_platform = 'bluesky'
+           AND follow_type = 'bluesky_import'
            AND followed_actor IS NOT NULL",
     )
     .bind(user_id)

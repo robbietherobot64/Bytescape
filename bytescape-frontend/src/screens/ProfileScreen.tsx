@@ -6,7 +6,7 @@ import {
   type Widget,
   type WidgetTheme,
 } from '../utils/api';
-import ProfileNav, { type NavItem } from '../components/profile/ProfileNav';
+import { type NavItem } from '../components/profile/ProfileNav';
 import ProfileGrid from '../components/profile/ProfileGrid';
 import ProfileToolbar from '../components/profile/ProfileToolbar';
 import WidgetThemeEditor from '../components/profile/WidgetThemeEditor';
@@ -19,9 +19,10 @@ interface Props {
 }
 
 const DEFAULT_LAYOUT: Widget[] = [
-  { id: 'header', widget_type: 'profile_header', x: 0, y: 0, w: 12, h: 15, data: {}, theme_id: 'default' },
-  { id: 'feed', widget_type: 'posts', x: 0, y: 15, w: 12, h: 50, data: {}, theme_id: 'default' },
-  { id: 'interests', widget_type: 'interests', x: 12, y: 0, w: 8, h: 60, data: {}, theme_id: 'default' },
+  { id: 'nav', widget_type: 'navigation', x: 0, y: 0, w: 5, h: 60, data: {}, theme_id: 'default' },
+  { id: 'header', widget_type: 'profile_header', x: 5, y: 0, w: 10, h: 15, data: {}, theme_id: 'default' },
+  { id: 'feed', widget_type: 'posts', x: 5, y: 15, w: 10, h: 50, data: {}, theme_id: 'default' },
+  { id: 'interests', widget_type: 'interests', x: 15, y: 0, w: 5, h: 60, data: {}, theme_id: 'default' },
 ];
 
 const DEFAULT_NAV_ITEMS: NavItem[] = [
@@ -370,6 +371,11 @@ export default function ProfileScreen({ username, onViewProfile }: Props) {
             editForm={editForm}
             onEditFormChange={setEditForm}
             onLayoutChange={handleLayoutChange}
+            navItems={navItems}
+            activeNav={activeNav}
+            onNavSelect={setActiveNav}
+            onAddPage={handleAddPage}
+            onRemovePage={handleRemovePage}
           />
           {themeEditorWidgetId && (() => {
             const widget = layout.find(w => w.id === themeEditorWidgetId);
@@ -430,6 +436,11 @@ export default function ProfileScreen({ username, onViewProfile }: Props) {
           editForm={editForm}
           onEditFormChange={setEditForm}
           onLayoutChange={handleLayoutChange}
+          navItems={navItems}
+          activeNav={activeNav}
+          onNavSelect={setActiveNav}
+          onAddPage={handleAddPage}
+          onRemovePage={handleRemovePage}
         />
       </>
     );
@@ -559,28 +570,69 @@ export default function ProfileScreen({ username, onViewProfile }: Props) {
     );
   }
 
-  // Desktop — nav sidebar + widget grid
+  // Desktop — just widget grid, no sidebar
   return (
     <div className="profile-screen profile-screen-widgets">
       {isOwn && !username && <OnboardingTour onComplete={handleTourComplete} />}
-      <div style={{ display: 'flex', gap: 16 }}>
-        {/* Left nav sidebar */}
-        <div style={{ flex: '0 0 22%', minWidth: 180 }}>
-          <ProfileNav
-            items={navItems}
-            activeItem={activeNav}
-            onSelect={setActiveNav}
-            onAddPage={handleAddPage}
-            onRemovePage={handleRemovePage}
-            isOwnProfile={isOwn}
+      {username && <BackButton />}
+      <ProfileToolbar
+        isOwn={isOwn}
+        editMode={editMode}
+        previewMode={previewMode}
+        saving={saving}
+        onEdit={editMode ? () => {} : handleEditProfile}
+        onPreview={handlePreview}
+        onSave={handleSaveProfile}
+        onCancel={handleCancelEdit}
+        onAddWidget={handleAddWidget}
+        onResetLayout={handleResetLayout}
+      />
+      <ProfileGrid
+        widgets={layout}
+        themes={themes}
+        profile={profile}
+        editing={editMode ? !previewMode : false}
+        onViewProfile={onViewProfile}
+        onDeleteWidget={handleDeleteWidget}
+        onOpenThemeEditor={(widgetId) => setThemeEditorWidgetId(widgetId)}
+        onWidgetDataChange={handleWidgetDataChange}
+        editForm={editForm}
+        onEditFormChange={setEditForm}
+        onLayoutChange={handleLayoutChange}
+        navItems={navItems}
+        activeNav={activeNav}
+        onNavSelect={setActiveNav}
+        onAddPage={handleAddPage}
+        onRemovePage={handleRemovePage}
+      />
+      {themeEditorWidgetId && (() => {
+        const widget = layout.find(w => w.id === themeEditorWidgetId);
+        if (!widget) return null;
+        const widgetTheme = themes.find(t => t.id === widget.theme_id);
+        return (
+          <WidgetThemeEditor
+            widget={widget}
+            theme={widgetTheme || DEFAULT_WIDGET_THEME}
+            themes={themes}
+            onSave={(newTheme) => {
+              setThemes(prev => {
+                const idx = prev.findIndex(t => t.id === newTheme.id);
+                if (idx >= 0) {
+                  const updated = [...prev];
+                  updated[idx] = newTheme;
+                  return updated;
+                }
+                return [...prev, newTheme];
+              });
+              setLayout(prev => prev.map(w =>
+                w.id === widget.id ? { ...w, theme_id: newTheme.id } : w
+              ));
+              setThemeEditorWidgetId(null);
+            }}
+            onClose={() => setThemeEditorWidgetId(null)}
           />
-          <FollowButton profile={profile} followLoading={followLoading} handleFollow={handleFollow} isOwn={isOwn} editMode={editMode} />
-        </div>
-        {/* Widget grid */}
-        <div style={{ flex: 1, minWidth: 0 }}>
-          {renderCenter()}
-        </div>
-      </div>
+        );
+      })()}
     </div>
   );
 }
