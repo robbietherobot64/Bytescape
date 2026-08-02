@@ -50,23 +50,37 @@ export default function CoachMark({
     };
   }, [targetSelector]);
 
-  // Raise target above overlay at full brightness, restore on unmount
+  // Create a clone of the target for visual highlighting, leave original in place
   useEffect(() => {
     if (!targetEl) return;
-    const prevStyle = targetEl.getAttribute('style') || '';
+
     const rect = targetEl.getBoundingClientRect();
-    // Break out of parent stacking context with position:fixed
-    targetEl.style.position = 'fixed';
-    targetEl.style.top = rect.top + 'px';
-    targetEl.style.left = rect.left + 'px';
-    targetEl.style.width = rect.width + 'px';
-    targetEl.style.height = rect.height + 'px';
-    targetEl.style.zIndex = '10001';
-    targetEl.style.margin = '0';
-    targetEl.style.filter = 'brightness(1)';
+
+    // Create clone for visual overlay
+    const clone = targetEl.cloneNode(true) as HTMLElement;
+    clone.id = '';
+    clone.removeAttribute('data-tour');
+    clone.style.position = 'fixed';
+    clone.style.top = rect.top + 'px';
+    clone.style.left = rect.left + 'px';
+    clone.style.width = rect.width + 'px';
+    clone.style.height = rect.height + 'px';
+    clone.style.zIndex = '10001';
+    clone.style.margin = '0';
+    clone.style.filter = 'brightness(1)';
+    clone.style.transition = 'none';
+    clone.style.pointerEvents = 'none';
+    clone.style.borderRadius = window.getComputedStyle(targetEl).borderRadius;
+    document.body.appendChild(clone);
+
+    // Dim original slightly so it doesn't compete visually
+    targetEl.style.filter = 'brightness(0.7)';
     targetEl.style.transition = 'none';
+
     return () => {
-      targetEl.setAttribute('style', prevStyle);
+      clone.remove();
+      targetEl.style.filter = '';
+      targetEl.style.transition = '';
     };
   }, [targetEl]);
 
