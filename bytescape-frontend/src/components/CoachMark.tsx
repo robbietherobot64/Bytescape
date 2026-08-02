@@ -69,6 +69,7 @@ export default function CoachMark({
     clone.style.margin = '0';
     clone.style.filter = 'brightness(1)';
     clone.style.transition = 'none';
+    clone.style.boxSizing = 'border-box';
     clone.style.pointerEvents = 'none';
     clone.style.borderRadius = window.getComputedStyle(targetEl).borderRadius;
     document.body.appendChild(clone);

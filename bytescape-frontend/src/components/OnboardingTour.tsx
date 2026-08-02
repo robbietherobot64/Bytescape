@@ -24,7 +24,7 @@ const STEP_CONFIG: Record<TourStep, {
     showSkip: false,
   },
   import: {
-    targetSelector: '[data-tour="import"]',
+    targetSelector: '[data-tour="import-button"]',
     title: 'Import your archive',
     description: 'Import archives from Facebook/Instagram.',
     primaryAction: 'Import now',
