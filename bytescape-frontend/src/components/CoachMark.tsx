@@ -50,39 +50,17 @@ export default function CoachMark({
     };
   }, [targetSelector]);
 
-  // Create a clone of the target for visual highlighting, leave original in place
+  // Dim the target slightly so the highlight cutout stands out. No clone needed —
+  // the original stays in the grid and the cutout border provides the visual highlight.
   useEffect(() => {
     if (!targetEl) return;
-
-    const rect = targetEl.getBoundingClientRect();
-
-    // Create clone for visual overlay
-    const clone = targetEl.cloneNode(true) as HTMLElement;
-    clone.id = '';
-    clone.removeAttribute('data-tour');
-    clone.style.position = 'fixed';
-    clone.style.top = rect.top + 'px';
-    clone.style.left = rect.left + 'px';
-    clone.style.width = rect.width + 'px';
-    clone.style.height = rect.height + 'px';
-    clone.style.zIndex = '10001';
-    clone.style.margin = '0';
-    clone.style.filter = 'brightness(1)';
-    clone.style.transition = 'none';
-    clone.style.boxSizing = 'border-box';
-    clone.style.pointerEvents = 'none';
-    clone.style.transform = 'none';
-    clone.style.borderRadius = window.getComputedStyle(targetEl).borderRadius;
-    document.body.appendChild(clone);
-
-    // Dim original slightly so it doesn't compete visually
-    targetEl.style.filter = 'brightness(0.7)';
+    const prevFilter = targetEl.style.filter;
+    const prevTransition = targetEl.style.transition;
+    targetEl.style.filter = 'brightness(0.85)';
     targetEl.style.transition = 'none';
-
     return () => {
-      clone.remove();
-      targetEl.style.filter = '';
-      targetEl.style.transition = '';
+      targetEl.style.filter = prevFilter;
+      targetEl.style.transition = prevTransition;
     };
   }, [targetEl]);
 
