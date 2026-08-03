@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
+import { createPortal } from 'react-dom';
 import { profileApi, type FeedPost, type FeedResponse } from '../../utils/api';
 import ComposerModal from '../ComposerModal';
 import ImportStep from '../ImportStep';
@@ -249,18 +250,20 @@ export default function ProfileFeed({ username, isOwnProfile }: ProfileFeedProps
         </button>
       )}
 
-      {/* Modals */}
-      {showComposer && (
+      {/* Modals — portaled to body so position:fixed works despite grid transforms */}
+      {showComposer && createPortal(
         <ComposerModal
           onClose={() => setShowComposer(false)}
           onPost={() => { setShowComposer(false); loadPosts(); }}
-        />
+        />,
+        document.body
       )}
-      {showImport && (
+      {showImport && createPortal(
         <ImportStep
           onComplete={() => { setShowImport(false); loadPosts(); }}
           onSkip={() => setShowImport(false)}
-        />
+        />,
+        document.body
       )}
     </div>
   );

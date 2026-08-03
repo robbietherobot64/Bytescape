@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
+import { createPortal } from 'react-dom';
 import type { ProfileData } from '../../../utils/api';
 import { profileApi, subscriptionApi } from '../../../utils/api';
 import { INTEREST_CATEGORIES } from '../../../utils/interests';
@@ -123,8 +124,8 @@ export default function WidgetInterests({ profile, isOwnProfile }: Props) {
         </div>
       )}
 
-      {/* Interest picker modal */}
-      {showPicker && (
+      {/* Interest picker modal — portaled to body so position:fixed works */}
+      {showPicker && createPortal(
         <InterestStep
           onComplete={() => {
             setShowPicker(false);
@@ -147,7 +148,8 @@ export default function WidgetInterests({ profile, isOwnProfile }: Props) {
               window.dispatchEvent(new Event('bytescape:tourAdvance'));
             }
           }}
-        />
+        />,
+        document.body
       )}
     </div>
   );
