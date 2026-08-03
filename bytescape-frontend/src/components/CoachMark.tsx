@@ -27,6 +27,7 @@ export default function CoachMark({
 
   // Wait/retry for target element
   useEffect(() => {
+    setTargetEl(null); // clear stale target while searching for new one
     let attempts = 0;
     const maxAttempts = 6; // 3 seconds at 500ms intervals
     let timer: ReturnType<typeof setTimeout> | null = null;
@@ -99,7 +100,11 @@ export default function CoachMark({
 
     calculate();
     window.addEventListener('resize', calculate);
-    return () => window.removeEventListener('resize', calculate);
+    window.addEventListener('scroll', calculate, true);
+    return () => {
+      window.removeEventListener('resize', calculate);
+      window.removeEventListener('scroll', calculate, true);
+    };
   }, [targetEl]);
 
   if (!targetEl) {

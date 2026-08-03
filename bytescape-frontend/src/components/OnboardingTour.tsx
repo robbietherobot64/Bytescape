@@ -1,5 +1,7 @@
 import { useState, useCallback, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import CoachMark from './CoachMark';
+import ImportStep from './ImportStep';
 
 const TOUR_KEY = 'onboarding_complete';
 const TOUR_STEP_KEY = 'onboarding_step';
@@ -52,6 +54,7 @@ export default function OnboardingTour({ onComplete }: Props) {
     if (saved && STEPS.includes(saved as TourStep)) return saved as TourStep;
     return 'interests';
   });
+  const [showImportModal, setShowImportModal] = useState(false);
 
   const completeTour = useCallback(() => {
     localStorage.setItem(TOUR_KEY, 'true');
@@ -108,8 +111,8 @@ export default function OnboardingTour({ onComplete }: Props) {
       // Open the InterestStep modal via InterestWidget
       window.dispatchEvent(new CustomEvent('bytescape:tourAction', { detail: { action: 'openInterests' } }));
     } else if (step === 'import') {
-      // Open the ImportStep modal via ProfileFeed
-      window.dispatchEvent(new CustomEvent('bytescape:tourAction', { detail: { action: 'openImport' } }));
+      // Open ImportStep directly (fallback for when ProfileFeed isn't mounted)
+      setShowImportModal(true);
     } else if (step === 'customize') {
       // Enter edit mode and complete tour (stay on profile)
       window.dispatchEvent(new Event('bytescape:editProfile'));
@@ -132,15 +135,24 @@ export default function OnboardingTour({ onComplete }: Props) {
   };
 
   return (
-    <CoachMark
-      targetSelector={config.targetSelector}
-      title={config.title}
-      description={config.description}
-      primaryAction={config.primaryAction}
-      secondaryAction={config.secondaryAction}
-      onPrimary={onPrimary}
-      onSecondary={onSecondary}
-      onSkip={config.showSkip ? navigateToFeed : undefined}
-    />
+    <>
+      <CoachMark
+        targetSelector={config.targetSelector}
+        title={config.title}
+        description={config.description}
+        primaryAction={config.primaryAction}
+        secondaryAction={config.secondaryAction}
+        onPrimary={onPrimary}
+        onSecondary={onSecondary}
+        onSkip={config.showSkip ? navigateToFeed : undefined}
+      />
+      {showImportModal && createPortal(
+        <ImportStep
+          onComplete={() => { setShowImportModal(false); advanceStep(); }}
+          onSkip={() => { setShowImportModal(false); navigateToFeed(); }}
+        />,
+        document.body
+      )}
+    </>
   );
 }
