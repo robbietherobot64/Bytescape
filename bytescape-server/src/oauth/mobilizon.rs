@@ -1,1 +1,0 @@
-//! Mobilizon OAuth (stub).

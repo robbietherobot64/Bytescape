@@ -8,7 +8,7 @@ node_modules/
 dist/
 build/
 .env
-.env.*
+.env.local
 .DS_Store
 
 # Editors
@@ -17,8 +17,7 @@ build/
 
 # Bytescape specific
 bytescape-server/target/
-bytescape-web/dist/
-tauri-browser/target/
+_ref/
 instagram-*/
 facebook-*/
 *.zip

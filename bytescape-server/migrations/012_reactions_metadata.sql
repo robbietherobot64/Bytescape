@@ -1,1 +1,0 @@
-ALTER TABLE reactions ADD COLUMN IF NOT EXISTS metadata JSONB DEFAULT '{}';
