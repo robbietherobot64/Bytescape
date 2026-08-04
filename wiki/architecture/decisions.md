@@ -96,34 +96,60 @@ For Bluesky-hosted users, we request these scopes:
 
 ---
 
-## AD-01c: Custom Lexicons for Bytescape-Specific Data
+## AD-01c: Lexicons — Use Existing Standards Where They Exist
 
 **Status:** Accepted
 **Date:** 2026-08-03
 
 ### Decision
 
-Bytescape defines custom AT Protocol lexicons under the `com.bytescape.*` namespace for data types that don't exist in the standard `app.bsky.*` lexicons.
+Bytescape uses existing community/standard lexicons when they exist, and defines `com.bytescape.*` lexicons only for data types with no existing standard.
 
-### Planned custom lexicons
+### Lexicon strategy
 
-| Lexicon | Purpose | Stored in |
-|---------|---------|-----------|
-| `com.bytescape.archive.post` | Imported Facebook/Instagram post | User's PDS |
-| `com.bytescape.archive.media` | Imported media reference | User's PDS |
-| `com.bytescape.event` | Calendar event | User's PDS |
-| `com.bytescape.forum.topic` | Forum discussion thread | User's PDS |
-| `com.bytescape.forum.reply` | Forum reply | User's PDS |
-| `com.bytescape.exchange.listing` | Marketplace listing | User's PDS |
-| `com.bytescape.widget.*` | Profile widget data | User's PDS |
+| Data Type | Lexicon | Source | Notes |
+|-----------|---------|--------|-------|
+| Posts | `app.bsky.feed.post` | Standard | Visible on Bluesky + Bytescape |
+| Likes | `app.bsky.feed.like` | Standard | Visible on Bluesky + Bytescape |
+| Follows | `app.bsky.graph.follow` | Standard | Visible on Bluesky + Bytescape |
+| Profile | `app.bsky.actor.profile` | Standard | Visible on Bluesky + Bytescape |
+| Events | `community.lexicon.calendar.event` | Community (atmo.rsvp) | Interoperable with atmo.rsvp, Smoke Signal |
+| Event RSVPs | `community.lexicon.calendar.rsvp` | Community (atmo.rsvp) | Interoperable with atmo.rsvp |
+| Imported archives | `com.bytescape.archive.post` | Custom | Bytescape-specific (no existing standard) |
+| Marketplace | `com.bytescape.exchange.listing` | Custom | Bytescape-specific (no existing standard) |
+| Forums | **Hold** | — | Wait for `chat.bsky.group` (lexicons exist in Bluesky repo, no public API yet) |
+| Profile widgets | `com.bytescape.widget.*` | Custom | Bytescape-specific (no existing standard) |
 
-### How it works
+### Why use community lexicons for events?
+
+- **atmo.rsvp** (`github.com/flo-bit/atmo-events`) is an open source event app using `community.lexicon.calendar.event` and `community.lexicon.calendar.rsvp`
+- **Smoke Signal** (`smokesignal.events`) indexes 14,120+ events from the AT Protocol network
+- Using the same lexicons means Bytescape events are discoverable by these apps (and vice versa)
+- Users aren't locked into Bytescape for their event data
+
+### Why hold on forums?
+
+The `chat.bsky.group` lexicons already exist in the official Bluesky repo (`lexicons/chat/bsky/group/`):
+- `createGroup`, `editGroup`, `addMembers`, `removeMembers`
+- `requestJoin`, `approveJoinRequest`, `rejectJoinRequest`
+- `createJoinLink`, `editJoinLink`, `enableJoinLink`, `disableJoinLink`
+- `listJoinRequests`, `listMutualGroups`, `withdrawJoinRequest`
+
+These are under `chat.bsky.group` — part of the chat system, not the main social graph. There's no public API yet (a June 2026 discussion asking about release date got no reply). Building our own `com.bytescape.forum.*` now risks being incompatible with what Bluesky ships.
+
+**Recommendation:** Wait for `chat.bsky.group` public API. Build Bytescape forums on top of it when it ships.
+
+### Why no Mobilizon?
+
+Mobilizon is an ActivityPub platform. We are AT Protocol only (AD-00). No ActivityPub integration.
+
+### How custom lexicons work
 
 1. Define the lexicon schema (JSON-LD)
-2. Store records using `com.atproto.repo.createRecord` with `collection: "com.bytescape.archive.post"`
+2. Store records using `com.atproto.repo.createRecord` with the appropriate collection
 3. bsky.social's PDS stores the records (it doesn't validate against unknown lexicons)
 4. Bytescape's AppView indexes them (it understands the lexicon)
-5. Bluesky ignores them (it doesn't have the lexicon)
+5. Bluesky ignores records it doesn't understand
 
 ### Why store in PDS instead of Postgres?
 
@@ -131,6 +157,48 @@ Bytescape defines custom AT Protocol lexicons under the `com.bytescape.*` namesp
 - **Portability:** If a user migrates to another PDS provider, their imported archives go with them
 - **Federation:** Other AT Protocol apps could build on `com.bytescape.*` lexicons
 - **Consistency:** Everything is a PDS record — no dual data model
+
+---
+
+## AD-01d: Chat — Bluesky DMs First, Roomy-Style Groups Second
+
+**Status:** Accepted
+**Date:** 2026-08-03
+
+### Decision
+
+Bytescape implements chat in three layers:
+
+**Layer 1: Bluesky DMs (first priority)**
+- Use the existing `chat.bsky.convo.*` API
+- Bytescape acts as a chat client (like Bluesky's app, but ours)
+- Messages stored by Bluesky's chat service (server-to-server)
+- NOT end-to-end encrypted (yet — Bluesky is working on this)
+- Already works — Bluesky users can DM each other today
+
+**Layer 2: Roomy-style group chat (second priority)**
+- Rooms with channels and threads
+- Built on AT Protocol using `com.bytescape.chat.*` lexicons (or compatible with Roomy's lexicons)
+- Reference: [Roomy](https://a.roomy.space/) (`github.com/muni-town/roomy`) — open source AT Protocol group chat
+- More structured than simple group chat — channels, threads, knowledge artifacts
+
+**Layer 3: Bluesky groups (when available)**
+- Use `chat.bsky.group.*` when the public API ships
+- Lexicons already exist in the official repo (`lexicons/chat/bsky/group/`)
+- No public API yet (as of August 2026)
+- Likely interoperable with Bluesky's native group feature
+
+### Why this order?
+
+- **Bluesky DMs first:** Works today, integrates with existing Bluesky users, lowest implementation effort
+- **Roomy-style groups second:** Differentiates Bytescape from Bluesky's native chat, supports community building
+- **Bluesky groups later:** Wait for the public API, build on top of it rather than competing with it
+
+### Reference implementations
+
+- **Bluesky DMs:** `chat.bsky.convo.*` lexicons in `bluesky-social/atproto`
+- **Roomy:** `github.com/muni-town/roomy` — open source AT Protocol group chat with rooms, channels, threads
+- **Bluesky groups:** `chat.bsky.group.*` lexicons in `bluesky-social/atproto` (no public API yet)
 
 ---
 
