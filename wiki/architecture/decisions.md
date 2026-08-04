@@ -4,6 +4,24 @@ These decisions were made before writing any code. They guide all implementation
 
 ---
 
+## AD-00: AT Protocol Only — No Mastodon/ActivityPub
+
+**Status:** Accepted
+**Date:** 2026-08-03
+
+### Decision
+
+Bytescape is an **AT Protocol-native application**. We do not implement Mastodon or ActivityPub integration. If users want Mastodon bridging, they use external tools like Bridgy Fed.
+
+### Why
+
+- Focus on being the best AT Protocol app, not a mediocre multi-protocol app
+- Mastodon/AP integration was a source of significant complexity in the old codebase
+- AT Protocol's federation model (PDS → relay → AppView) is the right architecture for what we're building
+- Bridgy Fed and similar tools handle cross-protocol bridging better than we can
+
+---
+
 ## AD-01: PDS-First Write Model
 
 **Status:** Accepted
@@ -11,33 +29,108 @@ These decisions were made before writing any code. They guide all implementation
 
 ### Decision
 
-All natively-authored content (posts, follows, likes, profile data) writes to the user's PDS repo first via a signed MST commit. Postgres is a **derived index** populated by the firehose consumer.
+All content — both standard AT Protocol records and Bytescape-specific records — writes to the user's PDS repo first via a signed MST commit. Postgres is a **derived index** populated by the firehose consumer.
 
 ### How it works
 
 ```
 User creates a post
-  → API handler loads user's PDS repo
-  → Writes app.bsky.feed.post record to repo (signed commit)
-  → Commit emits firehose event (pds_firehose_seq + pg_notify)
+  → API handler determines user's PDS location (Bytescape-hosted or bsky.social)
+  → Writes app.bsky.feed.post record to the PDS (signed commit or XRPC call)
+  → Commit emits firehose event
   → Firehose consumer processes event, upserts into pds_indexed_records
   → Handler also does a direct index insert (fast-path for read-after-write)
-  → Returns to client with URI + CID
+  → Returns to client with AT URI + CID
 ```
-
-### Why PDS-first?
-
-- **Data sovereignty:** The user's canonical content is in their PDS repo, not our database. They can export it, move it to another PDS provider, and verify its integrity.
-- **Federation correctness:** The firehose is the protocol's source of truth. If our Postgres index is lost, we rebuild from firehose replay — no dual-write windows, no backfill sprints.
-- **AT Protocol alignment:** This is how AT Protocol is designed to work. Fighting it creates edge cases.
 
 ### What about imported content?
 
-Imported content (Facebook/Instagram/Threads archives) is **AppView-only** — it never goes into the PDS repo. These are mirrors of content authored elsewhere, not the user's canonical records. They live only in Postgres.
+Imported content (Facebook/Instagram/Threads archives) IS stored in the user's PDS as **custom lexicon records** (e.g., `com.bytescape.archive.post`). This means:
+- The data is in the user's PDS repo (portable, verifiable)
+- It federates via the firehose (other AT Protocol apps could display it)
+- Bluesky ignores it (it doesn't understand `com.bytescape.*` lexicons)
+- Bytescape's AppView indexes and displays it
 
 ### Read-after-write consistency
 
 After a PDS write, the handler does a **direct insert into `pds_indexed_records`** as a fast-path. This ensures the client can read the record immediately without waiting for the firehose consumer (which has a ~100ms poll interval). The firehose consumer will eventually reconcile the index with the PDS state.
+
+---
+
+## AD-01b: Dual PDS Model — Bytescape-Hosted and Bluesky-Hosted
+
+**Status:** Accepted
+**Date:** 2026-08-03
+
+### Decision
+
+Bytescape supports two types of users:
+
+**Type 1: Bytescape-hosted user** — Signs up directly on Bytescape. We create a `did:web` DID, host their PDS repo, manage their signing key. We can read and write to their repo directly.
+
+**Type 2: Bluesky-hosted user** — Signs in via Bluesky OAuth. Their DID is from bsky.social (e.g., `did:plc:abc123`). Their repo lives on bsky.social's PDS. We read via the firehose, write via XRPC calls using their OAuth token.
+
+### How writes work for each type
+
+| Action | Bytescape-hosted | Bluesky-hosted |
+|--------|-----------------|----------------|
+| Create post | Direct PDS write (signed commit) | XRPC call to bsky.social with user's token |
+| Like a post | Direct PDS write | XRPC call to bsky.social |
+| Follow someone | Direct PDS write | XRPC call to bsky.social |
+| Import archive | Direct PDS write (custom lexicon) | XRPC call to bsky.social (custom lexicon) |
+| Edit profile | Direct PDS write | XRPC call to bsky.social |
+
+### OAuth scopes needed
+
+For Bluesky-hosted users, we request these scopes:
+- `atproto transition:generic` — basic access
+- `repo:app.bsky.feed.post?action=create` — create posts
+- `repo:app.bsky.feed.like?action=create` — create likes
+- `repo:app.bsky.graph.follow?action=create` — create follows
+- `repo:com.bytescape.*?action=create` — create Bytescape-specific records
+
+### Why both?
+
+- **Bytescape-hosted:** Users who want a fresh start, don't have a Bluesky account, or want Bytescape to be their primary PDS
+- **Bluesky-hosted:** Existing Bluesky users who want to use Bytescape without creating a new identity. Their content appears on both platforms.
+
+---
+
+## AD-01c: Custom Lexicons for Bytescape-Specific Data
+
+**Status:** Accepted
+**Date:** 2026-08-03
+
+### Decision
+
+Bytescape defines custom AT Protocol lexicons under the `com.bytescape.*` namespace for data types that don't exist in the standard `app.bsky.*` lexicons.
+
+### Planned custom lexicons
+
+| Lexicon | Purpose | Stored in |
+|---------|---------|-----------|
+| `com.bytescape.archive.post` | Imported Facebook/Instagram post | User's PDS |
+| `com.bytescape.archive.media` | Imported media reference | User's PDS |
+| `com.bytescape.event` | Calendar event | User's PDS |
+| `com.bytescape.forum.topic` | Forum discussion thread | User's PDS |
+| `com.bytescape.forum.reply` | Forum reply | User's PDS |
+| `com.bytescape.exchange.listing` | Marketplace listing | User's PDS |
+| `com.bytescape.widget.*` | Profile widget data | User's PDS |
+
+### How it works
+
+1. Define the lexicon schema (JSON-LD)
+2. Store records using `com.atproto.repo.createRecord` with `collection: "com.bytescape.archive.post"`
+3. bsky.social's PDS stores the records (it doesn't validate against unknown lexicons)
+4. Bytescape's AppView indexes them (it understands the lexicon)
+5. Bluesky ignores them (it doesn't have the lexicon)
+
+### Why store in PDS instead of Postgres?
+
+- **Data sovereignty:** Users own their imported data in their PDS repo
+- **Portability:** If a user migrates to another PDS provider, their imported archives go with them
+- **Federation:** Other AT Protocol apps could build on `com.bytescape.*` lexicons
+- **Consistency:** Everything is a PDS record — no dual data model
 
 ---
 
@@ -55,7 +148,7 @@ bytescape-server/src/
 ├── config.rs            # AppConfig from env vars
 ├── error.rs             # AppError enum
 ├── state.rs             # AppState (shared across handlers)
-├── pds/                 # PDS core (the source of truth)
+├── pds/                 # Bytescape-hosted PDS (for our users)
 │   ├── mod.rs           # XRPC endpoints
 │   ├── account.rs       # Account creation, key management
 │   ├── storage.rs       # SqlxPostgresStorage (RepoStorage impl)
@@ -63,19 +156,19 @@ bytescape-server/src/
 │   ├── firehose_emit.rs # Commit → firehose event
 │   └── firehose_consumer.rs # Firehose → Postgres index
 ├── appview/             # Derived index + query APIs
-│   ├── consumer.rs      # Relay firehose consumer
+│   ├── consumer.rs      # Relay firehose consumer (processes ALL events)
 │   ├── endpoints.rs     # AppView XRPC endpoints
 │   └── handle_resolver.rs # DID → handle cache
 ├── api/                 # REST API for frontend
 │   ├── mod.rs           # Route registration
-│   ├── auth.rs          # Signup, login, refresh, email verify
+│   ├── auth.rs          # Signup, login, refresh, email verify, Bluesky OAuth
 │   ├── profile.rs       # Profile CRUD, widgets, wall
 │   ├── feed/            # Feed aggregation (multiple files)
-│   ├── import.rs        # Archive import
-│   ├── posts.rs         # Post create/delete
-│   ├── events.rs        # Events, RSVP
-│   ├── forums.rs        # Forums
-│   ├── exchange.rs      # Marketplace
+│   ├── import.rs        # Archive import → PDS records
+│   ├── posts.rs         # Post create/delete (routes to PDS or Bluesky API)
+│   ├── events.rs        # Events (custom lexicon records)
+│   ├── forums.rs        # Forums (custom lexicon records)
+│   ├── exchange.rs      # Marketplace (custom lexicon records)
 │   └── ...              # Other features
 ├── auth/                # Auth primitives
 │   ├── jwt.rs           # JWT create/validate
@@ -85,13 +178,13 @@ bytescape-server/src/
 ├── db/                  # Database access layer
 │   ├── mod.rs           # Pool, migrations
 │   ├── users.rs         # UserRow
-│   ├── posts.rs         # PostRow
 │   └── ...              # One file per table
-├── oauth/               # OAuth clients (outbound)
-│   ├── bluesky.rs       # Bluesky OAuth + API client
-│   └── mastodon.rs      # Mastodon OAuth + API client
-└── oauth_server/        # ATProto OAuth server (inbound)
-    └── mod.rs           # PAR, authorize, token endpoints
+├── bluesky/             # Bluesky API client (for Bluesky-hosted users)
+│   ├── client.rs        # XRPC client with DPoP
+│   ├── oauth.rs         # Bluesky OAuth flow
+│   └── write.rs         # Write records to bsky.social PDS
+└── lexicons/            # Custom lexicon definitions
+    └── mod.rs           # com.bytescape.* schema definitions
 ```
 
 ### Dependency rules
@@ -197,6 +290,7 @@ Integration tests use a dedicated test database (`bytescape_test`). Tests create
 |-------|--------|
 | sea-orm | Never used — all DB access via sqlx |
 | atrium-rs | Never imported — used direct reqwest calls instead |
+| atom_syndication | No RSS/Mastodon integration |
 
 ### Add
 
