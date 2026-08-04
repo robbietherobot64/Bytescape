@@ -13,7 +13,7 @@ Billions of people are trapped in walled-garden social networks. They want to le
 
 **Import your history, find your friends.**
 
-1. Sign in with your existing Bluesky account, or create a new Bytescape account
+1. Sign in with your existing Bluesky account via OAuth, or create a new Bytescape account
 2. Upload your Facebook/Instagram/Threads GDPR archive ZIP
 3. Bytescape imports your posts, photos, and contacts into your AT Protocol repo
 4. Your contacts are matched against existing Bytescape/Bluesky users
@@ -22,13 +22,14 @@ Billions of people are trapped in walled-garden social networks. They want to le
 ## Core Features
 
 - **AT Protocol native** — Built entirely on AT Protocol. Your content federates with the Bluesky network (44M+ users). No ActivityPub, no Mastodon.
-- **Dual identity model** — Sign in with your existing Bluesky account (hosted on bsky.social) or create a new Bytescape-hosted account.
-- **Import pipeline** — Facebook, Instagram, and Threads GDPR archive import. Your imported posts are stored as AT Protocol records in your PDS repo.
+- **Bluesky OAuth** — Sign in with your existing Bluesky account. Bytescape requests permission to create posts, likes, and follows on your behalf via the AT Protocol XRPC API.
+- **Dual identity model** — Bluesky-hosted users (PDS on bsky.social) and Bytescape-hosted users (PDS on bytescape.social) both supported.
+- **Import pipeline** — Facebook, Instagram, and Threads GDPR archive import. Your imported posts are stored as AT Protocol records (`com.bytescape.archive.post`) in your PDS repo.
 - **Feed aggregation** — Your feed aggregates content from Bluesky and Bytescape native posts.
 - **Customizable profiles** — MySpace-inspired widget grid with 10+ widget types, themes, and custom CSS.
 - **Events** — Create and discover events using the `community.lexicon.calendar.event` standard (interoperable with atmo.rsvp and Smoke Signal).
 - **Marketplace** — Buy, sell, and trade with other users.
-- **Group chat** — Roomy-style spaces with rooms, channels, and threads.
+- **Group chat** — Roomy-style spaces with rooms, channels, and threads (`space.bytescape.*` lexicons).
 - **Direct messages** — Bluesky DMs via the `chat.bsky.convo.*` API.
 
 ## How It Works

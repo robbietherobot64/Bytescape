@@ -1,6 +1,6 @@
 # Quickstart
 
-Get Bytescape running locally in ~10 minutes.
+Get Bytescape running locally.
 
 ## Prerequisites
 
@@ -53,14 +53,6 @@ npm run dev
 
 Frontend starts on `http://localhost:1420`. Open in browser.
 
-## 5. Create an account
-
-```bash
-curl -X POST http://localhost:8080/api/auth/signup \
-  -H "Content-Type: application/json" \
-  -d '{"username":"testuser","email":"test@example.com","password":"password123","public_key":"0000000000000000000000000000000000000000000000000000000000000000"}'
-```
-
 ## Project Structure
 
 ```
@@ -75,8 +67,8 @@ bytescape/
 │   │   ├── api/            # REST API for frontend
 │   │   ├── auth/           # JWT, passwords, refresh tokens
 │   │   ├── db/             # Database access layer
-│   │   ├── bluesky/          # Bluesky OAuth + API client
-│   │   └── oauth_server/   # ATProto OAuth server
+│   │   ├── bluesky/        # Bluesky OAuth + API client
+│   │   └── oauth_server/   # AT Protocol OAuth server (PAR, DPoP)
 │   ├── migrations/         # SQL migration files
 │   └── Cargo.toml
 ├── bytescape-frontend/     # React SPA
