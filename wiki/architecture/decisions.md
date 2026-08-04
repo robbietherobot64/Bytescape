@@ -119,7 +119,7 @@ Bytescape uses existing community/standard lexicons when they exist, and defines
 | Marketplace | `com.bytescape.exchange.listing` | Custom | Bytescape-specific (no existing standard) |
 | Forums | **Hold** | — | Wait for `chat.bsky.group` (lexicons exist in Bluesky repo, no public API yet) |
 | Profile widgets | `com.bytescape.widget.*` | Custom | Bytescape-specific (no existing standard) |
-| Group chat | `com.bytescape.space.*` | Custom (inspired by Roomy) | Spaces, rooms, threads, messages |
+| Group chat | `space.bytescape.*` | Custom (replicating Roomy structure) | Spaces, rooms, threads, messages |
 
 ### Why use community lexicons for events?
 
@@ -179,11 +179,12 @@ Bytescape implements chat in three layers:
 
 **Layer 2: Roomy-style group chat (second priority)**
 - Rooms with channels and threads
-- Built on AT Protocol using `com.bytescape.space.*` lexicons (inspired by Roomy's `space.roomy.*` namespace)
+- Built on AT Protocol using `space.bytescape.*` lexicons (replicating Roomy's `space.roomy.*` structure)
 - Reference: [Roomy](https://a.roomy.space/) (`github.com/muni-town/roomy`) — open source AT Protocol group chat, 467 stars
 - Roomy's data model: Space → Room → Thread → Message
 - Roomy's lexicons: `space.roomy.space.*`, `space.roomy.room.*`, `space.roomy.message.*`, `space.roomy.user.*`, `space.roomy.sync.*`
-- Our lexicons: `com.bytescape.space.*` (same structure, different namespace)
+- Our lexicons: `space.bytescape.*` (same structure, our own namespace)
+- Using our own namespace so we can evolve independently without depending on Roomy's implementation
 - More structured than simple group chat — channels, threads, knowledge artifacts
 
 **Layer 3: Bluesky groups (when available)**
