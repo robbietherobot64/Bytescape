@@ -75,7 +75,7 @@ bytescape/
 │   │   ├── api/            # REST API for frontend
 │   │   ├── auth/           # JWT, passwords, refresh tokens
 │   │   ├── db/             # Database access layer
-│   │   ├── oauth/          # OAuth clients (Bluesky, Mastodon)
+│   │   ├── bluesky/          # Bluesky OAuth + API client
 │   │   └── oauth_server/   # ATProto OAuth server
 │   ├── migrations/         # SQL migration files
 │   └── Cargo.toml

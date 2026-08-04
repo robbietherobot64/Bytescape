@@ -1,6 +1,6 @@
 # What is Bytescape?
 
-Bytescape is an **AT Protocol social platform** designed for people leaving Facebook and Instagram who want a feature-rich open web social experience.
+Bytescape is an **AT Protocol social platform** for people leaving Facebook and Instagram who want a feature-rich open web social experience.
 
 ## The Problem
 
@@ -13,23 +13,25 @@ Billions of people are trapped in walled-garden social networks. They want to le
 
 **Import your history, find your friends.**
 
-1. Upload your Facebook/Instagram/Threads GDPR archive ZIP
-2. Bytescape imports your posts, photos, and contacts
-3. Your contacts are matched against existing Bytescape users
-4. For friends not yet on Bytescape, subscribe to their content via RSS
+1. Sign in with your existing Bluesky account, or create a new Bytescape account
+2. Upload your Facebook/Instagram/Threads GDPR archive ZIP
+3. Bytescape imports your posts, photos, and contacts into your AT Protocol repo
+4. Your contacts are matched against existing Bytescape/Bluesky users
+5. Discover events, join group chats, and build your community on the open web
 
 ## Core Features
 
-- **PDS-native identity** — You get a real AT Protocol identity (DID) hosted on Bytescape. Your content federates with the Bluesky network (44M+ users).
-- **Import pipeline** — Facebook, Instagram, and Threads GDPR archive import with social graph matching.
-- **Multi-source feed** — Your feed aggregates content from Bluesky, Mastodon, RSS, and Bytescape native posts.
+- **AT Protocol native** — Built entirely on AT Protocol. Your content federates with the Bluesky network (44M+ users). No ActivityPub, no Mastodon.
+- **Dual identity model** — Sign in with your existing Bluesky account (hosted on bsky.social) or create a new Bytescape-hosted account.
+- **Import pipeline** — Facebook, Instagram, and Threads GDPR archive import. Your imported posts are stored as AT Protocol records in your PDS repo.
+- **Feed aggregation** — Your feed aggregates content from Bluesky and Bytescape native posts.
 - **Customizable profiles** — MySpace-inspired widget grid with 10+ widget types, themes, and custom CSS.
-- **Events** — Discover events via Mobilizon + local events with RSVP.
-- **Forums** — Community discussions with topics and replies.
+- **Events** — Create and discover events using the `community.lexicon.calendar.event` standard (interoperable with atmo.rsvp and Smoke Signal).
 - **Marketplace** — Buy, sell, and trade with other users.
-- **Chat** — Bluesky chat integration + Matrix protocol support.
+- **Group chat** — Roomy-style spaces with rooms, channels, and threads.
+- **Direct messages** — Bluesky DMs via the `chat.bsky.convo.*` API.
 
-## How It Works (Technical Overview)
+## How It Works
 
 Bytescape runs as a single Rust binary that serves three roles:
 
@@ -48,5 +50,5 @@ Your browser → React SPA → REST API → PDS (writes) + AppView (reads)
 ## Who Is This For?
 
 - **Users:** People leaving Facebook/Instagram who want feature-rich social on the open web
+- **Bluesky users:** Existing Bluesky users who want additional features (import, events, marketplace, group chat)
 - **Developers:** Contributors who want to build on AT Protocol with a real-world application
-- **The curious:** Anyone who wants to understand how AT Protocol works in practice
