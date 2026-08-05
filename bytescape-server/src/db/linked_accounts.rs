@@ -1,3 +1,5 @@
+#![allow(dead_code)]
+
 use sqlx::{FromRow, PgPool};
 use uuid::Uuid;
 
@@ -18,6 +20,7 @@ pub struct LinkedAccountRow {
 }
 
 impl LinkedAccountRow {
+    #[allow(clippy::too_many_arguments)]
     pub async fn create(
         pool: &PgPool,
         user_id: Uuid,

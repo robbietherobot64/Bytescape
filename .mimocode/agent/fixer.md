@@ -1,7 +1,6 @@
 ---
 description: "Fast, focused implementation specialist. Use for bounded code changes from sprint docs and task specs."
 mode: subagent
-model: xiaomi/mimo-v2.5-pro
 temperature: 0.1
 ---
 

@@ -39,6 +39,7 @@ async fn main() {
     tracing::info!("database connected and migrations complete");
 
     // Build shared state
+    let port = config.port;
     let state = AppState {
         config: std::sync::Arc::new(config),
         db: db_pool,
@@ -50,7 +51,6 @@ async fn main() {
         .with_state(state);
 
     // Bind and serve
-    let port = state.config.port;
     let addr = format!("0.0.0.0:{}", port);
     let listener = tokio::net::TcpListener::bind(&addr)
         .await

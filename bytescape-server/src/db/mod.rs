@@ -16,15 +16,15 @@ pub type DbPool = PgPool;
 
 /// SQL migration files, embedded at compile time.
 const MIGRATIONS: &[(&str, &str)] = &[
-    ("001_users_and_auth", include_str!("../migrations/001_users_and_auth.sql")),
-    ("002_pds", include_str!("../migrations/002_pds.sql")),
-    ("003_linked_accounts", include_str!("../migrations/003_linked_accounts.sql")),
-    ("004_appview_core", include_str!("../migrations/004_appview_core.sql")),
-    ("005_archive", include_str!("../migrations/005_archive.sql")),
-    ("006_events", include_str!("../migrations/006_events.sql")),
-    ("007_exchange", include_str!("../migrations/007_exchange.sql")),
-    ("008_chat", include_str!("../migrations/008_chat.sql")),
-    ("009_app_features", include_str!("../migrations/009_app_features.sql")),
+    ("001_users_and_auth", include_str!("../../migrations/001_users_and_auth.sql")),
+    ("002_pds", include_str!("../../migrations/002_pds.sql")),
+    ("003_linked_accounts", include_str!("../../migrations/003_linked_accounts.sql")),
+    ("004_appview_core", include_str!("../../migrations/004_appview_core.sql")),
+    ("005_archive", include_str!("../../migrations/005_archive.sql")),
+    ("006_events", include_str!("../../migrations/006_events.sql")),
+    ("007_exchange", include_str!("../../migrations/007_exchange.sql")),
+    ("008_chat", include_str!("../../migrations/008_chat.sql")),
+    ("009_app_features", include_str!("../../migrations/009_app_features.sql")),
 ];
 
 /// Create a connection pool and run all migrations.

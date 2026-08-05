@@ -1,3 +1,5 @@
+#![allow(dead_code)]
+
 use sqlx::{FromRow, PgPool};
 use uuid::Uuid;
 
