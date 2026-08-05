@@ -7,7 +7,6 @@
 | Topic | Page |
 |-------|------|
 | What is Bytescape? | [Overview](getting-started/overview.md) |
-| Get it running locally | [Quickstart](getting-started/quickstart.md) |
 | Database schema | [Database](backend/database.md) |
 
 ## Architecture
@@ -53,5 +52,5 @@ Bytescape is a **PDS-first** AT Protocol application. The user's PDS repo is the
 
 ## Wiki Structure
 
-- **[Getting Started](getting-started/)** — Overview, quickstart
+- **[Getting Started](getting-started/)** — Overview
 - **[Backend](backend/)** — Database schema
