@@ -1,7 +1,7 @@
 {
   "$schema": "https://mimo.xiaomi.com/mimocode/config.json",
   "model": "ollama/glm-5.2",
-  "default_agent": "build",
+  "default_agent": "orchestrator",
 
   "provider": {
     "mimo": {
