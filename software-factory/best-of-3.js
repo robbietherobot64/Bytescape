@@ -216,32 +216,47 @@ Your work will be compared side-by-side and a human picks the winner.
 TASK: ${brief}
 
 The file to improve is: software-factory/dashboard/index.html
-It is a self-contained HTML+JS+CSS dashboard at ~1600 lines. No build step, no external deps.
-It has a Trends view (loadTrends function) with SVG charts showing session analytics over time.
-The Trends section currently has poor quality charts — basic sparklines, simple bar charts,
-and poorly organized data. This is your PRIMARY target for improvement.
+It is a self-contained HTML+JS+CSS dashboard at ~2000 lines. No build step, no external deps.
+It has TWO views that need major improvement:
 
-YOU MUST DO ALL OF THE FOLLOWING:
-1. Read software-factory/dashboard/index.html (1 read call, then START EDITING)
-2. Completely rewrite the loadTrends() function to produce professional data visualizations:
-   - Replace basic sparklines with proper line charts showing axes, grid lines, and legends
-   - Add a real time-series chart with labeled X-axis (dates) and Y-axis (values)
-   - Show model comparison as a grouped bar chart or multi-line chart, not tiny sparklines
-   - Add a heatmap or calendar view showing daily activity intensity
-   - Make tool sequence patterns display as a visual flow diagram, not a table
-   - Add hover tooltips on chart elements showing exact values
-3. Improve the CSS for the Trends view — better card layouts, proper chart sizing, responsive grid
-4. Add at least 3 new visual elements that don't exist yet (e.g. donut chart, area chart, stat cards with trend indicators)
-5. Commit: git add software-factory/dashboard/index.html && git commit -m "feat: trends overhaul by Team ${team.letter}"
+1. SPRINT VIEW (loadSprint function ~line 1730):
+   Currently shows static cards for best-of-3 runs. Needs to become a LIVE project management
+   dashboard showing agents working in real-time. You MUST:
+   - Show each active agent as a card with: model name, current status (thinking/reading/editing/committing),
+     elapsed time, token usage, tool call count, and the last tool they used
+   - Poll /api/sessions?status=running and /api/sessions/:id/live every 2s for live updates
+   - Add animated progress indicators: a pulsing dot for running agents, phase timeline showing
+     where the agent is in its workflow (plan→explore→implement→verify→commit)
+   - Show a "Plan Progress" section that lists tasks the agent has completed and what it's doing now
+     (extract from message types — tool calls indicate active work, text messages indicate reasoning)
+   - Add a "Token Efficiency" gauge showing output_tokens / total_tokens ratio per agent
+   - Add a "Live Tool Stream" — animated log of the last 5 tool calls per agent
+   - Make the whole view feel alive — CSS transitions, smooth updates, no jarring re-renders
+   - Include project management elements: task progress bar, estimated completion phase,
+     agent comparison table at the bottom
+
+2. ANALYTICS VIEW (loadAnalytics function ~line 1082):
+   Currently has basic tables. Needs to be richer and potentially share data with Trends.
+   You MUST:
+   - Replace model usage table with visual bar charts (tokens by model, cost by model)
+   - Add a win-rate comparison chart for best-of-3 runs showing wins vs losses per model
+   - Replace cost-per-quality table with a scatter plot (quality score vs cost per run)
+   - Add a "Tool Usage Patterns" visual showing which tools each model uses most
+   - Add a "Phase Duration Comparison" chart showing how long each model takes per phase
+   - Keep existing API calls but add new fetches if needed
+   - Make it work alongside Trends (consider merging shareable chart functions)
+
+3. Commit: git add software-factory/dashboard/index.html && git commit -m "feat: sprint live view + analytics overhaul by Team ${team.letter}"
 
 DO NOT:
-- Read the file more than once — you have 1600 lines, start editing immediately
+- Read the file more than once — you have ~2000 lines, start editing immediately
 - Write TODO lists or planning docs — every tool call after the first read should be an edit
-- Make trivial changes (font size, padding, colors) — rebuild the actual chart functions
-- Break existing JavaScript functionality or other views
+- Make trivial changes (font size, padding, colors) — rebuild the actual view functions
+- Break existing Trends, Sessions, Live Stream, or Sessions views
+- Leave the page in a broken state — all nav buttons must still work
 
-The human judge will compare the Trends tab of all 3 teams. Make yours the most informative
-and visually impressive. Start editing NOW. Do not plan. Edit.`;
+The human judge will compare the Sprint tab and Analytics tab of all 3 teams.
+Start editing NOW. Do not plan. Edit.`;
 
     // Launch OMP in the worktree with the team's model
     console.log(`   model: ${team.model}`);
