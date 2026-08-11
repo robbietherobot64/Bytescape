@@ -21,6 +21,12 @@ import { join, resolve, dirname } from "node:path";
 import { randomUUID } from "node:crypto";
 import { homedir } from "node:os";
 
+// Prevent uncaught errors (e.g. preview server EADDRINUSE) from killing the
+// parent process and taking down already-spawned agent processes with it.
+process.on("uncaughtException", (err) => {
+    console.error("[runner] Uncaught error (non-fatal):", err.message);
+});
+
 const SCRIPT_DIR = dirname(new URL(import.meta.url).pathname);
 const DB_PATH = resolve(SCRIPT_DIR, "db", "trace.db");
 const REPO_ROOT = resolve(SCRIPT_DIR, "..");
@@ -304,6 +310,13 @@ for (const p of processes) {
         }
     });
 
+    server.on("error", (err) => {
+        if (err.code === "EADDRINUSE") {
+            console.log(`  [preview] Team ${p.team.letter}: port ${port} busy (previous run still holding it) — skipping`);
+        } else {
+            console.error(`  [preview] Team ${p.team.letter}: server error:`, err.message);
+        }
+    });
     server.listen(port, "127.0.0.1");
     console.log(`  [preview] Team ${p.team.letter}: http://localhost:${port} (serving ${dashPath})`);
 }
