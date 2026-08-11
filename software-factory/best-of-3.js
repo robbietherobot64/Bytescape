@@ -216,47 +216,58 @@ Your work will be compared side-by-side and a human picks the winner.
 TASK: ${brief}
 
 The file to improve is: software-factory/dashboard/index.html
-It is a self-contained HTML+JS+CSS dashboard at ~2000 lines. No build step, no external deps.
-It has TWO views that need major improvement:
+It is a self-contained HTML+JS+CSS dashboard at ~2500 lines. No build step, no external deps.
+Currently it has 7 nav tabs: Sessions, Live Agents, Live Stream, Sprint, Analytics, Trends, Best-of-3.
+That is TOO MANY tabs. Your job is to CONSOLIDATE them into fewer, richer views.
 
-1. SPRINT VIEW (loadSprint function ~line 1730):
-   Currently shows static cards for best-of-3 runs. Needs to become a LIVE project management
-   dashboard showing agents working in real-time. You MUST:
-   - Show each active agent as a card with: model name, current status (thinking/reading/editing/committing),
-     elapsed time, token usage, tool call count, and the last tool they used
-   - Poll /api/sessions?status=running and /api/sessions/:id/live every 2s for live updates
-   - Add animated progress indicators: a pulsing dot for running agents, phase timeline showing
-     where the agent is in its workflow (plan→explore→implement→verify→commit)
-   - Show a "Plan Progress" section that lists tasks the agent has completed and what it's doing now
-     (extract from message types — tool calls indicate active work, text messages indicate reasoning)
-   - Add a "Token Efficiency" gauge showing output_tokens / total_tokens ratio per agent
-   - Add a "Live Tool Stream" — animated log of the last 5 tool calls per agent
-   - Make the whole view feel alive — CSS transitions, smooth updates, no jarring re-renders
-   - Include project management elements: task progress bar, estimated completion phase,
-     agent comparison table at the bottom
+YOU MUST DO ALL OF THE FOLLOWING:
 
-2. ANALYTICS VIEW (loadAnalytics function ~line 1082):
-   Currently has basic tables. Needs to be richer and potentially share data with Trends.
-   You MUST:
-   - Replace model usage table with visual bar charts (tokens by model, cost by model)
-   - Add a win-rate comparison chart for best-of-3 runs showing wins vs losses per model
-   - Replace cost-per-quality table with a scatter plot (quality score vs cost per run)
-   - Add a "Tool Usage Patterns" visual showing which tools each model uses most
-   - Add a "Phase Duration Comparison" chart showing how long each model takes per phase
-   - Keep existing API calls but add new fetches if needed
-   - Make it work alongside Trends (consider merging shareable chart functions)
+1. COMBINE Sessions + Live Agents + Live Stream into ONE "Sessions" tab:
+   - Show a session list on the left (like current Sessions) with status badges
+   - When you click a session, show its detail on the right (like current showSession)
+   - Show live streaming messages at the bottom of the detail panel
+   - Include a "Live Agents" section at the top showing only running sessions with
+     their current activity (what tool they're using, phase, token count)
+   - This is the default view when the page loads
+   - Poll /api/sessions and /api/sessions/:id/live for live updates
+   - Smooth transitions, no jarring full-page re-renders — only update changed elements
 
-3. Commit: git add software-factory/dashboard/index.html && git commit -m "feat: sprint live view + analytics overhaul by Team ${team.letter}"
+2. COMBINE Analytics + Trends into ONE "Analytics" tab:
+   - Show stat cards at the top (total sessions, tokens, cost, cost-per-token trends)
+   - Time-series charts in the middle (sessions over time, cost over time, model comparison)
+   - Model breakdown section (donut charts for token/cost distribution, bar charts for model usage)
+   - Keep the heatmap (it's good)
+   - Keep tool sequence patterns
+   - Fix bar chart alignment: when model names are long, bars should be left-aligned,
+     not pushed right by name width. Use a fixed-width label column or truncate names.
+   - Fix chart overflow: ensure SVG charts stay within their card boundaries,
+     use overflow:hidden or proper viewBox sizing
+   - Keep the existing api endpoints (/api/analytics/* and /api/sessions)
+
+3. KEEP the Sprint tab as-is (it already has the live agent monitoring,
+   phase tracker, and View Full Session button)
+
+4. KEEP the Best-of-3 tab as-is (the runs comparison view)
+
+5. Update the nav bar: reduce from 7 buttons to 4: Sessions, Sprint, Analytics, Best-of-3
+   Delete the loadAgents, loadStream, loadTrends functions and fold their content
+   into the new combined functions
+
+6. The switchView function must route to the correct new functions
+
+7. Commit: git add software-factory/dashboard/index.html && git commit -m "feat: combine sessions+agents+stream, analytics+trends by Team ${team.letter}"
 
 DO NOT:
-- Read the file more than once — you have ~2000 lines, start editing immediately
+- Read the file more than once — you have ~2500 lines, start editing immediately
 - Write TODO lists or planning docs — every tool call after the first read should be an edit
-- Make trivial changes (font size, padding, colors) — rebuild the actual view functions
-- Break existing Trends, Sessions, Live Stream, or Sessions views
-- Leave the page in a broken state — all nav buttons must still work
+- Make trivial changes (font size, padding, colors) — restructure the actual view functions
+- Break existing Sprint or Best-of-3 views
+- Leave the page in a broken state — all nav buttons must work and show content
+- Create functions that reference undefined functions (like initChartTooltips)
+- Let charts overflow their container bounds
 
-The human judge will compare the Sprint tab and Analytics tab of all 3 teams.
-Start editing NOW. Do not plan. Edit.`;
+The human judge will compare all 4 tabs. The combined Sessions and Analytics tabs are the
+primary scoring criteria. Start editing NOW. Do not plan. Edit.`;
 
     // Launch OMP in the worktree with the team's model
     console.log(`   model: ${team.model}`);
