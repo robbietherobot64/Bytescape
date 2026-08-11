@@ -211,27 +211,37 @@ for (const team of TEAMS) {
 
     // Build the prompt
     const prompt = `You are Team ${team.letter}, competing against 2 other AI teams in a best-of-3 sprint.
+Your work will be compared side-by-side and a human picks the winner.
 
 TASK: ${brief}
 
 The file to improve is: software-factory/dashboard/index.html
-It is a self-contained HTML+JS+CSS dashboard (no build step, no external deps).
+It is a self-contained HTML+JS+CSS dashboard at ~1600 lines. No build step, no external deps.
+It has a Trends view (loadTrends function) with SVG charts showing session analytics over time.
+The Trends section currently has poor quality charts — basic sparklines, simple bar charts,
+and poorly organized data. This is your PRIMARY target for improvement.
 
-YOU MUST:
-1. Read software-factory/dashboard/index.html first
-2. Make at least 5 concrete, visible improvements to the dashboard's visual design
-3. Each improvement must be a real edit to the file — not a plan or suggestion
-4. Focus on VISIBLE changes: layout, colors, spacing, typography, animations, shadows, transitions
-5. Commit your changes: git add software-factory/dashboard/index.html && git commit -m "feat: dashboard improvements by Team ${team.letter}"
+YOU MUST DO ALL OF THE FOLLOWING:
+1. Read software-factory/dashboard/index.html (1 read call, then START EDITING)
+2. Completely rewrite the loadTrends() function to produce professional data visualizations:
+   - Replace basic sparklines with proper line charts showing axes, grid lines, and legends
+   - Add a real time-series chart with labeled X-axis (dates) and Y-axis (values)
+   - Show model comparison as a grouped bar chart or multi-line chart, not tiny sparklines
+   - Add a heatmap or calendar view showing daily activity intensity
+   - Make tool sequence patterns display as a visual flow diagram, not a table
+   - Add hover tooltips on chart elements showing exact values
+3. Improve the CSS for the Trends view — better card layouts, proper chart sizing, responsive grid
+4. Add at least 3 new visual elements that don't exist yet (e.g. donut chart, area chart, stat cards with trend indicators)
+5. Commit: git add software-factory/dashboard/index.html && git commit -m "feat: trends overhaul by Team ${team.letter}"
 
 DO NOT:
-- Spend more than 2 tool calls reading files — you have the file, start editing
-- Write planning documents or TODO lists — edit the actual HTML
-- Make changes to any file other than software-factory/dashboard/index.html
-- Break existing JavaScript functionality
+- Read the file more than once — you have 1600 lines, start editing immediately
+- Write TODO lists or planning docs — every tool call after the first read should be an edit
+- Make trivial changes (font size, padding, colors) — rebuild the actual chart functions
+- Break existing JavaScript functionality or other views
 
-You have limited time. Prioritize making real, visible changes over planning.
-Start editing NOW.`;
+The human judge will compare the Trends tab of all 3 teams. Make yours the most informative
+and visually impressive. Start editing NOW. Do not plan. Edit.`;
 
     // Launch OMP in the worktree with the team's model
     console.log(`   model: ${team.model}`);
@@ -241,6 +251,7 @@ Start editing NOW.`;
         "--cwd", wtPath,
         "--model", team.model,
         "--mode", "json",
+        "--no-prewalk",
         "-p", prompt,
     ], {
         cwd: wtPath,

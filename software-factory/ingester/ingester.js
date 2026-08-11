@@ -183,10 +183,10 @@ const stmts = {
             COALESCE(SUM(duration_ms), 0) as durationMs,
             (SELECT model FROM messages
              WHERE session_id = ? AND model IS NOT NULL AND role = 'assistant'
-             GROUP BY model ORDER BY COUNT(*) DESC LIMIT 1) as model,
+             ORDER BY seq ASC LIMIT 1) as model,
             (SELECT provider FROM messages
              WHERE session_id = ? AND provider IS NOT NULL AND role = 'assistant'
-             GROUP BY provider ORDER BY COUNT(*) DESC LIMIT 1) as provider
+             ORDER BY seq ASC LIMIT 1) as provider
         FROM messages WHERE session_id = ?
     `),
 };
@@ -604,7 +604,7 @@ try {
 // Stale session detection — mark sessions as interrupted if no file activity
 setInterval(() => {
     const now = Date.now();
-    const staleThreshold = 2 * 60 * 1000; // 2 minutes
+    const staleThreshold = 5 * 60 * 1000; // 5 minutes
     const offsets = db.prepare("SELECT file_path, last_modified FROM file_offsets").all();
     for (const off of offsets) {
         const mtime = new Date(off.last_modified).getTime();
