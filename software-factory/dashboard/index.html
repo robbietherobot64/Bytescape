@@ -73,6 +73,7 @@ main { flex: 1; padding: 20px; max-width: 1400px; margin: 0 auto; width: 100%; }
     padding: 16px;
     margin-bottom: 12px;
     transition: border-color 0.15s;
+    overflow: hidden;
 }
 .card:hover { border-color: var(--text-dim); }
 .card-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px; }
@@ -122,6 +123,7 @@ main { flex: 1; padding: 20px; max-width: 1400px; margin: 0 auto; width: 100%; }
     gap: 12px;
 }
 .session-item:hover { background: var(--bg-hover); border-color: var(--text-dim); }
+.session-item.selected { border-color: var(--accent); background: rgba(88,166,255,0.05); }
 .session-icon { font-size: 18px; }
 .session-info { flex: 1; min-width: 0; }
 .session-title { font-weight: 500; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -202,7 +204,7 @@ tr:hover { background: var(--bg-hover); }
 /* ── Detail view ── */
 .detail-header { margin-bottom: 16px; }
 .detail-header h2 { font-size: 18px; margin-bottom: 4px; }
-.detail-meta { display: flex; gap: 16px; font-size: 12px; color: var(--text-dim); font-family: var(--mono); }
+.detail-meta { display: flex; gap: 16px; font-size: 12px; color: var(--text-dim); font-family: var(--mono); flex-wrap: wrap; }
 
 .back-btn {
     background: none; border: none; color: var(--accent); cursor: pointer;
@@ -456,6 +458,7 @@ tr:hover { background: var(--bg-hover); }
 .chart-container {
     position: relative;
     width: 100%;
+    overflow: hidden;
 }
 .chart-container svg { display: block; max-width: 100%; height: auto; }
 
@@ -756,16 +759,16 @@ svg .axis-tick { stroke: var(--border); stroke-width: 1; }
 .comparison-table th, .comparison-table td { padding: 6px 10px; }
 
 /* ── Analytics Charts ── */
-.bar-chart-v { display: flex; align-items: flex-end; gap: 8px; height: 180px; padding: 0 10px 30px 10px; position: relative; }
+.bar-chart-v { display: flex; align-items: flex-end; gap: 8px; height: 180px; padding: 0 10px 30px 10px; position: relative; overflow: hidden; }
 .bar-col { display: flex; flex-direction: column; align-items: center; flex: 1; min-width: 40px; }
 .bar-rect { width: 100%; max-width: 60px; border-radius: 4px 4px 0 0; transition: height 0.5s ease, opacity 0.2s; cursor: pointer; }
 .bar-rect:hover { opacity: 0.75; }
-.bar-label { font-size: 9px; font-family: var(--mono); color: var(--text-dim); margin-top: 6px; text-align: center; word-break: break-all; }
+.bar-label { font-size: 9px; font-family: var(--mono); color: var(--text-dim); margin-top: 6px; text-align: center; word-break: break-all; max-width: 70px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .bar-value { font-size: 10px; font-family: var(--mono); color: var(--text); margin-bottom: 4px; }
 
 /* Scatter plot container */
-.scatter-plot { position: relative; width: 100%; height: 260px; }
-.scatter-plot svg { overflow: visible; }
+.scatter-plot { position: relative; width: 100%; height: 260px; overflow: hidden; }
+.scatter-plot svg { overflow: visible; max-width: 100%; }
 .scatter-dot { transition: opacity 0.15s; cursor: pointer; }
 .scatter-dot:hover { opacity: 0.6; }
 
@@ -774,23 +777,100 @@ svg .axis-tick { stroke: var(--border); stroke-width: 1; }
 .comp-bar-group { display: flex; flex-direction: column; align-items: center; flex: 1; }
 .comp-bar-win { width: 70%; background: var(--green); border-radius: 2px 2px 0 0; transition: height 0.5s ease; }
 .comp-bar-loss { width: 70%; background: var(--red); border-radius: 0; transition: height 0.5s ease; }
-.comp-bar-label { font-size: 9px; font-family: var(--mono); color: var(--text-dim); margin-top: 6px; text-align: center; }
+.comp-bar-label { font-size: 9px; font-family: var(--mono); color: var(--text-dim); margin-top: 6px; text-align: center; max-width: 70px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* Tool usage patterns horizontal bars */
 .tool-pattern-row { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; font-size: 11px; font-family: var(--mono); }
-.tool-pattern-name { min-width: 90px; color: var(--accent); }
+.tool-pattern-name { min-width: 90px; max-width: 90px; color: var(--accent); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tool-pattern-bar { flex: 1; height: 16px; background: var(--bg); border-radius: 3px; overflow: hidden; }
 .tool-pattern-fill { height: 100%; border-radius: 3px; transition: width 0.5s ease; }
 .tool-pattern-count { min-width: 60px; text-align: right; color: var(--text-dim); }
 
 /* Phase duration bars */
 .phase-dur-row { display: flex; align-items: center; gap: 6px; margin-bottom: 3px; font-size: 10px; }
-.phase-dur-label { min-width: 80px; color: var(--text-dim); font-family: var(--mono); text-align: right; }
+.phase-dur-label { min-width: 80px; max-width: 140px; color: var(--text-dim); font-family: var(--mono); text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .phase-dur-bar { flex: 1; height: 14px; background: var(--bg); border-radius: 3px; overflow: hidden; }
 .phase-dur-fill { height: 100%; border-radius: 3px; transition: width 0.5s ease; }
 .phase-dur-time { min-width: 50px; color: var(--text-dim); font-family: var(--mono); }
 svg .area-fill { opacity: 0.12; }
 .hidden { display: none !important; }
+
+/* ── Combined Sessions Layout ── */
+.sessions-layout {
+    display: grid;
+    grid-template-columns: 340px 1fr;
+    gap: 16px;
+    min-height: 70vh;
+}
+@media (max-width: 900px) {
+    .sessions-layout { grid-template-columns: 1fr; }
+}
+.sessions-sidebar {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    max-height: 85vh;
+    overflow-y: auto;
+}
+.sessions-detail {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-height: 0;
+}
+.sessions-detail-inner {
+    overflow-y: auto;
+    max-height: 85vh;
+    padding-right: 4px;
+}
+
+/* ── Live agents strip ── */
+.live-agents-strip {
+    display: flex;
+    gap: 12px;
+    overflow-x: auto;
+    padding-bottom: 4px;
+    margin-bottom: 4px;
+}
+.live-agent-mini {
+    background: var(--bg-card);
+    border: 1px solid rgba(63,185,80,0.3);
+    border-radius: var(--radius);
+    padding: 10px 14px;
+    min-width: 220px;
+    max-width: 280px;
+    flex-shrink: 0;
+    cursor: pointer;
+    transition: all 0.15s;
+    position: relative;
+    overflow: hidden;
+}
+.live-agent-mini::after {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, var(--green), var(--accent));
+    background-size: 200% 100%;
+    animation: agentProgress 2s linear infinite;
+}
+.live-agent-mini:hover { border-color: var(--green); }
+.live-agent-mini-name {
+    font-weight: 600;
+    font-size: 12px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.live-agent-mini-meta {
+    font-size: 10px;
+    color: var(--text-dim);
+    font-family: var(--mono);
+    margin-top: 2px;
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+}
 </style>
 </head>
 <body>
@@ -799,11 +879,8 @@ svg .area-fill { opacity: 0.12; }
     <h1>🏭 Software Factory</h1>
     <nav>
         <button class="active" data-view="sessions">Sessions</button>
-        <button data-view="agents">Live Agents</button>
-        <button data-view="stream">Live Stream</button>
         <button data-view="sprint">Sprint</button>
         <button data-view="analytics">Analytics</button>
-        <button data-view="trends">Trends</button>
         <button data-view="runs">Best-of-3</button>
     </nav>
     <div id="status-bar">
@@ -942,11 +1019,20 @@ async function loadHealth() {
     }
 }
 
-// ── Sessions View ─────────────────────────────────────────────────────────────
+// ── Combined Sessions View (Sessions + Live Agents + Live Stream) ─────────────
+
+let sessionsData = [];
+let selectedSessionId = null;
 
 async function loadSessions() {
-    const sessions = await fetchJSON('/api/sessions?limit=200');
+    const [sessions, liveTools] = await Promise.all([
+        fetchJSON('/api/sessions?limit=200'),
+        fetchJSON('/api/tool-calls?limit=50').catch(() => []),
+    ]);
+    sessionsData = sessions;
+
     const main = document.getElementById('main');
+    const isInitialLoad = !document.getElementById('sessions-sidebar');
 
     // Aggregate stats
     let totalTokens = 0, totalCost = 0, running = 0;
@@ -956,32 +1042,275 @@ async function loadSessions() {
         if (s.status === 'running') running++;
     }
 
-    main.innerHTML = `
-        <div class="stats-row">
-            <div class="stat"><div class="stat-label">Sessions</div><div class="stat-value">${sessions.length}</div></div>
-            <div class="stat"><div class="stat-label">Running</div><div class="stat-value" style="color:var(--green)">${running}</div></div>
-            <div class="stat"><div class="stat-label">Total Tokens</div><div class="stat-value tokens">${fmtTokens(totalTokens)}</div></div>
-            <div class="stat"><div class="stat-label">Total Cost</div><div class="stat-value cost">${fmtCostDefensive(totalCost)}</div></div>
-        </div>
-        <div class="session-list">
-            ${sessions.map(s => `
-                <div class="session-item" onclick="showSession('${s.id}')">
-                    <span class="session-icon">${s.status === 'running' ? '🟢' : s.status === 'completed' ? '✅' : s.status === 'interrupted' ? '⚠️' : '🔴'}</span>
-                    <div class="session-info">
-                        <div class="session-title">${escapeHtml(s.title || s.id.substring(0, 12))}</div>
-                        <div class="session-sub">${modelProvider(s)} · ${fmtTime(s.started_at)}</div>
+    const runningSessions = sessions.filter(s => s.status === 'running');
+
+    // Build live agents strip
+    const agentsStrip = runningSessions.length > 0 ? `
+        <div class="live-agents-strip" id="live-agents-strip">
+            ${runningSessions.map(s => {
+                const lastTool = s.last_tool_name || s.recent_tool || 'thinking';
+                const phase = s.current_phase || 'active';
+                return `<div class="live-agent-mini" onclick="selectSessionFromStrip('${s.id}')">
+                    <div class="live-agent-mini-name">
+                        <span class="agent-pulse-dot ${phase === 'implement' ? 'editing' : phase === 'explore' ? 'reading' : 'thinking'}"></span>
+                        ${escapeHtml(s.title || s.id.substring(0, 10))}
                     </div>
-                    <div class="session-stats">
+                    <div class="live-agent-mini-meta">
+                        <span>🔧 ${escapeHtml(lastTool)}</span>
                         <span>📝 ${fmtTokens(s.total_tokens)}</span>
-                        <span>💰 ${fmtCostDefensive(s.total_cost)}</span>
-                        <span>⏱ ${fmtDuration(s.duration_ms)}</span>
-                        ${s.task_count > 0 ? `<span>🔧 ${s.task_count}</span>` : ''}
+                        <span>💰 ${fmtCost(s.total_cost)}</span>
                     </div>
-                    ${statusBadge(s.status)}
+                </div>`;
+            }).join('')}
+        </div>
+    ` : '';
+
+    // Only do full re-render on initial load or if structure missing
+    if (isInitialLoad) {
+        main.innerHTML = `
+            <div class="stats-row">
+                <div class="stat"><div class="stat-label">Sessions</div><div class="stat-value">${sessions.length}</div></div>
+                <div class="stat"><div class="stat-label">Running</div><div class="stat-value" style="color:var(--green)">${running}</div></div>
+                <div class="stat"><div class="stat-label">Total Tokens</div><div class="stat-value tokens">${fmtTokens(totalTokens)}</div></div>
+                <div class="stat"><div class="stat-label">Total Cost</div><div class="stat-value cost">${fmtCostDefensive(totalCost)}</div></div>
+                <div class="stat"><div class="stat-label">Recent Calls</div><div class="stat-value">${liveTools.length}</div></div>
+            </div>
+            ${agentsStrip}
+            <div class="sessions-layout">
+                <div class="sessions-sidebar" id="sessions-sidebar"></div>
+                <div class="sessions-detail" id="sessions-detail">
+                    <div class="card" style="text-align:center;padding:40px;color:var(--text-dim)">
+                        <div style="font-size:32px;margin-bottom:8px">👈</div>
+                        <div>Select a session to view details</div>
+                    </div>
                 </div>
-            `).join('')}
+            </div>
+        `;
+    } else {
+        // Update stats in-place
+        const statsRow = main.querySelector('.stats-row');
+        if (statsRow) {
+            statsRow.innerHTML = `
+                <div class="stat"><div class="stat-label">Sessions</div><div class="stat-value">${sessions.length}</div></div>
+                <div class="stat"><div class="stat-label">Running</div><div class="stat-value" style="color:var(--green)">${running}</div></div>
+                <div class="stat"><div class="stat-label">Total Tokens</div><div class="stat-value tokens">${fmtTokens(totalTokens)}</div></div>
+                <div class="stat"><div class="stat-label">Total Cost</div><div class="stat-value cost">${fmtCostDefensive(totalCost)}</div></div>
+                <div class="stat"><div class="stat-label">Recent Calls</div><div class="stat-value">${liveTools.length}</div></div>
+            `;
+        }
+        // Update live agents strip
+        const oldStrip = document.getElementById('live-agents-strip');
+        if (oldStrip) {
+            if (runningSessions.length > 0) {
+                oldStrip.outerHTML = agentsStrip;
+            } else {
+                oldStrip.remove();
+            }
+        } else if (runningSessions.length > 0) {
+            const statsEl = main.querySelector('.stats-row');
+            if (statsEl) statsEl.insertAdjacentHTML('afterend', agentsStrip);
+        }
+    }
+
+    // Update sidebar (session list) — incremental
+    const sidebar = document.getElementById('sessions-sidebar');
+    if (sidebar) {
+        sidebar.innerHTML = sessions.map(s => `
+            <div class="session-item ${s.id === selectedSessionId ? 'selected' : ''}" onclick="selectSession('${s.id}')">
+                <span class="session-icon">${s.status === 'running' ? '🟢' : s.status === 'completed' ? '✅' : s.status === 'interrupted' ? '⚠️' : '🔴'}</span>
+                <div class="session-info">
+                    <div class="session-title">${escapeHtml(s.title || s.id.substring(0, 12))}</div>
+                    <div class="session-sub">${modelProvider(s)} · ${fmtTime(s.started_at)}</div>
+                </div>
+                <div class="session-stats">
+                    <span>📝 ${fmtTokens(s.total_tokens)}</span>
+                    <span>💰 ${fmtCostDefensive(s.total_cost)}</span>
+                </div>
+                ${statusBadge(s.status)}
+            </div>
+        `).join('');
+    }
+
+    // If a session was selected, refresh its detail (but not on sidebar click — that's selectSession)
+    if (selectedSessionId && !isInitialLoad) {
+        refreshSessionDetail(selectedSessionId, sessions);
+    }
+}
+
+function selectSessionFromStrip(id) {
+    selectSession(id);
+}
+
+async function selectSession(id) {
+    selectedSessionId = id;
+    currentSessionId = id;
+
+    // Highlight in sidebar
+    document.querySelectorAll('.session-item').forEach(el => {
+        el.classList.toggle('selected', el.onclick?.toString().includes(id));
+    });
+
+    // Load detail
+    const [detail, messages, toolCalls] = await Promise.all([
+        fetchJSON(`/api/sessions/${id}`),
+        fetchJSON(`/api/sessions/${id}/messages?limit=500`),
+        fetchJSON(`/api/sessions/${id}/tool-calls`),
+    ]);
+
+    renderSessionDetail(id, detail, messages, toolCalls);
+}
+
+async function refreshSessionDetail(id, sessions) {
+    // Lightweight refresh for running sessions — only update live data
+    try {
+        const data = await fetchJSON(`/api/sessions/${id}/live`);
+        const tokensEl = document.getElementById('live-tokens');
+        const costEl = document.getElementById('live-cost');
+        const durationEl = document.getElementById('live-duration');
+        const updatedEl = document.getElementById('live-updated');
+        const msgCountEl = document.getElementById('detail-msg-count');
+        const tcCountEl = document.getElementById('detail-tc-count');
+
+        const session = data.session || {};
+        if (tokensEl) tokensEl.textContent = `📝 ${fmtTokens(session.total_tokens)}`;
+        if (costEl) costEl.innerHTML = `💰 ${fmtCostDefensive(session.total_cost)}`;
+        if (durationEl) durationEl.textContent = `⏱ ${fmtDuration(session.duration_ms)}`;
+        if (updatedEl) updatedEl.innerHTML = updatedAgoHTML(new Date().toISOString());
+        if (msgCountEl && data.counts) msgCountEl.textContent = data.counts.message_count;
+        if (tcCountEl && data.counts) tcCountEl.textContent = data.counts.tool_call_count;
+
+        // Append new messages
+        const msgContainer = document.getElementById('live-messages');
+        if (msgContainer && data.messages && data.messages.length > 0) {
+            const messages = data.messages.slice().reverse();
+            for (const m of messages) {
+                if (sessionLastSeq === null || m.seq > sessionLastSeq) {
+                    msgContainer.insertAdjacentHTML('beforeend', renderLiveMessage(m));
+                    sessionLastSeq = m.seq;
+                }
+            }
+            msgContainer.scrollTop = msgContainer.scrollHeight;
+        }
+
+        // Append new tool calls
+        const toolContainer = document.getElementById('live-tools');
+        if (toolContainer && data.toolCalls && data.toolCalls.length > 0) {
+            const toolCalls = data.toolCalls.slice().reverse();
+            for (const t of toolCalls) {
+                if (sessionLastToolId === null || t.tool_call_id > sessionLastToolId) {
+                    toolContainer.insertAdjacentHTML('beforeend', renderLiveToolCall(t));
+                    sessionLastToolId = t.tool_call_id;
+                }
+            }
+            toolContainer.scrollTop = toolContainer.scrollHeight;
+        }
+    } catch (e) {
+        // Session might have ended — fall back to full reload on next poll
+    }
+}
+
+function renderSessionDetail(id, detail, messages, toolCalls) {
+    const s = detail.session;
+    const u = detail.usage;
+    const detailPanel = document.getElementById('sessions-detail');
+    if (!detailPanel) return;
+    const isRunning = s.status === 'running';
+
+    const liveIndicator = isRunning
+        ? `<span class="live-indicator"><span class="live-dot"></span> LIVE</span>`
+        : '';
+
+    sessionLastSeq = messages.messages.length > 0 ? messages.messages[0].seq : 0;
+    sessionLastToolId = toolCalls.length > 0 ? toolCalls[0].tool_call_id : null;
+
+    detailPanel.innerHTML = `
+        <div class="sessions-detail-inner">
+            <div class="detail-header">
+                <h2>${escapeHtml(s.title || s.id.substring(0, 12))} ${liveIndicator}</h2>
+                <div class="detail-meta">
+                    <span>${statusBadge(s.status)}</span>
+                    <span>${modelProvider(s)}</span>
+                    <span>Started: ${fmtTime(s.started_at)}</span>
+                    <span>Duration: ${fmtDuration(s.duration_ms || u?.durationMs)}</span>
+                    <span>Tokens: ${fmtTokens(s.total_tokens || u?.totalTokens)}</span>
+                    <span>Cost: ${fmtCostDefensive(s.total_cost || u?.totalCost)}</span>
+                </div>
+            </div>
+
+            ${isRunning ? `<div class="live-header">
+                <div class="live-header-stats">
+                    <span class="tokens" id="live-tokens">📝 ${fmtTokens(s.total_tokens || u?.totalTokens)}</span>
+                    <span class="cost" id="live-cost">💰 ${fmtCostDefensive(s.total_cost || u?.totalCost)}</span>
+                    <span id="live-duration">⏱ ${fmtDuration(s.duration_ms || u?.durationMs)}</span>
+                </div>
+                <span id="live-updated">${updatedAgoHTML(new Date().toISOString())}</span>
+            </div>` : ''}
+
+            <div class="stats-row">
+                <div class="stat"><div class="stat-label">Messages</div><div class="stat-value" id="detail-msg-count">${messages.messages.length}</div></div>
+                <div class="stat"><div class="stat-label">Tool Calls</div><div class="stat-value" id="detail-tc-count">${toolCalls.length}</div></div>
+                <div class="stat"><div class="stat-label">Tasks</div><div class="stat-value">${detail.tasks.length}</div></div>
+                <div class="stat"><div class="stat-label">Input Tok</div><div class="stat-value tokens">${fmtTokens(u?.inputTokens)}</div></div>
+                <div class="stat"><div class="stat-label">Output Tok</div><div class="stat-value tokens">${fmtTokens(u?.outputTokens)}</div></div>
+                <div class="stat"><div class="stat-label">Cost</div><div class="stat-value cost">${fmtCostDefensive(u?.totalCost)}</div></div>
+            </div>
+
+            ${detail.tasks.length > 0 ? `
+                <div class="card">
+                    <div class="card-title">Tasks (Subagent Dispatches)</div>
+                    ${detail.tasks.map(t => `
+                        <div style="padding:8px 0;border-bottom:1px solid var(--border)">
+                            <span class="badge badge-model">${t.agent_type}</span>
+                            <span style="margin-left:8px">${escapeHtml(t.label || t.id)}</span>
+                            <span style="float:right">${statusBadge(t.status)}</span>
+                        </div>
+                    `).join('')}
+                </div>
+            ` : ''}
+
+            ${detail.model_changes.length > 0 ? `
+                <div class="card">
+                    <div class="card-title">Model Changes</div>
+                    ${detail.model_changes.map(m => `
+                        <div style="font-family:var(--mono);font-size:12px;padding:4px 0">
+                            ${m.model} ${m.is_fallback ? '<span class="badge badge-error">fallback</span>' : ''}
+                            <span style="color:var(--text-dim)">${fmtTime(m.timestamp)}</span>
+                        </div>
+                    `).join('')}
+                </div>
+            ` : ''}
+
+            ${isRunning ? `
+                <div class="card">
+                    <div class="card-title">Live Messages <span class="live-indicator" style="margin-left:8px;font-size:10px"><span class="live-dot"></span> LIVE</span></div>
+                    <div class="live-messages" id="live-messages">
+                        ${messages.messages.slice(0, 20).map(m => renderLiveMessage(m)).join('')}
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="card-title">Live Tool Calls</div>
+                    <div class="live-tools" id="live-tools">
+                        ${toolCalls.slice(0, 50).map(t => renderLiveToolCall(t)).join('')}
+                    </div>
+                </div>
+            ` : `
+                <div class="card">
+                    <div class="card-title">Transcript</div>
+                    <div class="transcript" id="transcript">
+                        ${messages.messages.map(m => renderMessage(m)).join('')}
+                    </div>
+                </div>
+            `}
         </div>
     `;
+
+    // Set up live polling if running
+    if (sessionPollInterval) clearInterval(sessionPollInterval);
+    if (isRunning) {
+        sessionPollInterval = setInterval(() => {
+            if (selectedSessionId === id) refreshSessionDetail(id, sessionsData);
+        }, 2000);
+    }
 }
 
 // ── Session Detail View (with live polling) ───────────────────────────────────
@@ -992,6 +1321,7 @@ let sessionLastToolId = null;
 
 async function showSession(id) {
     currentSessionId = id;
+    selectedSessionId = id;
     sessionLastSeq = null;
     sessionLastToolId = null;
 
@@ -1105,14 +1435,14 @@ function renderLiveMessage(m) {
         const items = JSON.parse(m.content_json || '[]');
         for (const item of items) {
             if (item.type === 'text') {
-                content += `<div style="line-height:1.4">\${escapeHtml((item.text || '').substring(0, 300))}\${item.text && item.text.length > 300 ? '...' : ''}</div>`;
+                content += `<div style="line-height:1.4">${escapeHtml((item.text || '').substring(0, 300))}${item.text && item.text.length > 300 ? '...' : ''}</div>`;
             } else if (item.type === 'thinking') {
-                content += `<div style="color:var(--text-dim);font-style:italic;font-size:11px">💭 \${escapeHtml((item.text || '').substring(0, 150))}\${item.text && item.text.length > 150 ? '...' : ''}</div>`;
+                content += `<div style="color:var(--text-dim);font-style:italic;font-size:11px">💭 ${escapeHtml((item.text || '').substring(0, 150))}${item.text && item.text.length > 150 ? '...' : ''}</div>`;
             } else if (item.type === 'toolCall') {
-                content += `<div style="font-family:var(--mono);font-size:11px;margin:2px 0"><span style="color:var(--accent)">🔧 \${escapeHtml(item.name || item.toolName || '?')}</span></div>`;
+                content += `<div style="font-family:var(--mono);font-size:11px;margin:2px 0"><span style="color:var(--accent)">🔧 ${escapeHtml(item.name || item.toolName || '?')}</span></div>`;
             } else if (item.type === 'toolResult') {
                 const result = typeof item.content === 'string' ? item.content : JSON.stringify(item.content || '');
-                content += `<div style="font-family:var(--mono);font-size:11px;color:var(--green)">→ \${escapeHtml(result.substring(0, 200))}</div>`;
+                content += `<div style="font-family:var(--mono);font-size:11px;color:var(--green)">→ ${escapeHtml(result.substring(0, 200))}</div>`;
             }
         }
     } catch { content = '<div style="color:var(--text-dim)">(unparseable)</div>'; }
@@ -1120,29 +1450,29 @@ function renderLiveMessage(m) {
     const roleClass = m.role === 'user' ? 'user' : m.content_type === 'tool_result' ? 'tool_result' : m.content_type === 'thinking' ? 'thinking' : 'assistant';
     const timeStr = m.timestamp ? fmtTimeShort(m.timestamp) : '';
 
-    return `<div class="live-message \${roleClass}" data-seq="\${m.seq}">
+    return `<div class="live-message ${roleClass}" data-seq="${m.seq}">
         <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--text-dim);margin-bottom:2px">
-            <span>\${m.role} \${m.model ? '· ' + m.model : ''}</span>
-            <span>\${timeStr}</span>
+            <span>${m.role} ${m.model ? '· ' + m.model : ''}</span>
+            <span>${timeStr}</span>
         </div>
-        \${content}
+        ${content}
     </div>`;
 }
 
 function renderLiveToolCall(t) {
     const hasResult = t.has_result ? '<span style="color:var(--green)">✓</span>' : '<span style="color:var(--yellow)">⏳</span>';
-    const dur = t.duration_ms ? ` \${fmtDuration(t.duration_ms)}` : '';
-    return `<div class="live-tool" data-tc-id="\${t.tool_call_id}">
-        <span class="tool-name">\${escapeHtml(t.tool_name)}</span>
-        <span class="tool-intent">\${escapeHtml((t.intent || '').substring(0, 80))}</span>
-        <span style="color:var(--text-dim)">\${dur}</span>
-        \${hasResult}
+    const dur = t.duration_ms ? ` ${fmtDuration(t.duration_ms)}` : '';
+    return `<div class="live-tool" data-tc-id="${t.tool_call_id}">
+        <span class="tool-name">${escapeHtml(t.tool_name)}</span>
+        <span class="tool-intent">${escapeHtml((t.intent || '').substring(0, 80))}</span>
+        <span style="color:var(--text-dim)">${dur}</span>
+        ${hasResult}
     </div>`;
 }
 
 async function pollSessionLive(id) {
     try {
-        const data = await fetchJSON(`/api/sessions/\${id}/live`);
+        const data = await fetchJSON(`/api/sessions/${id}/live`);
         lastUpdateTimestamp = new Date().toISOString();
 
         const msgContainer = document.getElementById('live-messages');
@@ -1155,9 +1485,9 @@ async function pollSessionLive(id) {
         const tcCountEl = document.getElementById('detail-tc-count');
 
         const session = data.session || {};
-        if (tokensEl) tokensEl.textContent = `📝 \${fmtTokens(session.total_tokens)}`;
-        if (costEl) costEl.innerHTML = `💰 \${fmtCostDefensive(session.total_cost)}`;
-        if (durationEl) durationEl.textContent = `⏱ \${fmtDuration(session.duration_ms)}`;
+        if (tokensEl) tokensEl.textContent = `📝 ${fmtTokens(session.total_tokens)}`;
+        if (costEl) costEl.innerHTML = `💰 ${fmtCostDefensive(session.total_cost)}`;
+        if (durationEl) durationEl.textContent = `⏱ ${fmtDuration(session.duration_ms)}`;
         if (updatedEl) updatedEl.innerHTML = updatedAgoHTML(lastUpdateTimestamp);
         if (msgCountEl && data.counts) msgCountEl.textContent = data.counts.message_count;
         if (tcCountEl && data.counts) tcCountEl.textContent = data.counts.tool_call_count;
@@ -1201,8 +1531,8 @@ function renderMessage(m) {
                 const args = item.arguments || {};
                 const argsStr = JSON.stringify(args).substring(0, 200);
                 content += `<div class="msg-toolcall">
-                    <span class="msg-toolcall-name">\${item.name || item.toolName || '?'}</span>
-                    <div class="msg-toolcall-args">\${escapeHtml(argsStr)}</div>
+                    <span class="msg-toolcall-name">${item.name || item.toolName || '?'}</span>
+                    <div class="msg-toolcall-args">${escapeHtml(argsStr)}</div>
                 </div>`;
 
             } else if (item.type === 'toolResult') {
@@ -1228,277 +1558,6 @@ function renderMessage(m) {
     </div>`;
 }
 
-// ── Live Stream View ──────────────────────────────────────────────────────────
-
-async function loadStream() {
-    const tools = await fetchJSON('/api/tool-calls?limit=200');
-    const main = document.getElementById('main');
-    lastUpdateTimestamp = new Date().toISOString();
-
-    main.innerHTML = `
-        <div class="card">
-            <div class="card-title">Live Tool Call Stream ${updatedAgoHTML(lastUpdateTimestamp)}</div>
-            <div class="card-meta">Last ${tools.length} tool calls across all sessions</div>
-            <div class="tool-stream" id="tool-stream">
-                ${tools.map(t => `
-                    <div class="tool-item">
-                        <span class="tool-name">${t.tool_name}</span>
-                        <span class="tool-intent">${escapeHtml(t.intent || '(no intent)')}</span>
-                        <span class="tool-session">${escapeHtml(t.session_title || t.session_id?.substring(0,8) || '?')}</span>
-                        <span class="tool-time">${t.session_model || ''}</span>
-                    </div>
-                `).join('')}
-            </div>
-        </div>
-    `;
-}
-
-// ── Live Agents View ──────────────────────────────────────────────────────────
-
-async function loadAgents() {
-    const tasks = await fetchJSON('/api/tasks/active').catch(() => []);
-    const main = document.getElementById('main');
-
-    if (tasks.length === 0) {
-        main.innerHTML = `<div class="card"><div class="card-title">No active agents</div>
-            <p style="color:var(--text-dim);margin-top:8px">No subagent dispatches are currently running.
-            Dispatch a task via OMP's <code style="font-family:var(--mono);background:var(--bg);padding:2px 6px;border-radius:4px">task</code> tool to see live activity here.</p></div>`;
-        return;
-    }
-
-    main.innerHTML = tasks.map(task => `
-        <div class="card">
-            <div class="card-header">
-                <div>
-                    <div class="card-title">${escapeHtml(task.label || task.id)}</div>
-                    <div class="card-meta">${task.session_title || task.session_id?.substring(0,12)} · ${task.session_model || '?'} · ${statusBadge(task.status)}</div>
-                </div>
-                <div style="display:flex;gap:8px;align-items:center">
-                    <span class="badge badge-running">${task.subagent_count || 0} agents</span>
-                    <span class="badge badge-model">${task.tool_call_count || 0} tool calls</span>
-                </div>
-            </div>
-
-            <div style="display:flex;gap:12px;margin-bottom:16px;flex-wrap:wrap">
-                ${(task.teams || []).map((team, i) => {
-                    const colors = ['var(--accent)', 'var(--purple)', 'var(--orange)'];
-                    const c = colors[i % colors.length];
-                    return `<div style="flex:1;min-width:180px;background:var(--bg);border:1px solid var(--border);border-radius:var(--radius);padding:12px;border-left:3px solid ${c}">
-                        <div style="font-weight:600;font-size:13px;color:${c}">${escapeHtml(team.name)}</div>
-                        <div style="font-size:11px;color:var(--text-dim);font-family:var(--mono);margin-top:2px">${team.agent} · ${team.effort || 'med'}</div>
-                        <div style="margin-top:8px"><span class="badge badge-running">running</span></div>
-                    </div>`;
-                }).join('')}
-            </div>
-
-            <div class="card-title" style="margin-bottom:8px;font-size:12px">Recent Subagent Activity</div>
-            <div class="tool-stream" style="max-height:400px">
-                ${(task.recent_tool_calls || []).map(tc => `
-                    <div class="tool-item">
-                        <span class="tool-name">${tc.tool_name}</span>
-                        <span class="tool-intent">${escapeHtml(tc.intent || '(no intent)')}</span>
-                        <span class="tool-time">${tc.started_at ? new Date(tc.started_at).toLocaleTimeString() : ''}</span>
-                    </div>
-                `).join('') || '<div style="padding:12px;color:var(--text-dim);font-size:12px">No subagent tool calls yet — agents are still starting up.</div>'}
-            </div>
-        </div>
-    `).join('');
-}
-
-
-
-
-// ── Analytics View ─────────────────────────────────────────────────────────────
-
-async function loadAnalytics() {
-    const [modelUsage, toolUsage, winRate, phaseDuration, costPerQuality, tokenEfficiency] = await Promise.all([
-        fetchJSON('/api/models/usage'),
-        fetchJSON('/api/analytics/tool-usage'),
-        fetchJSON('/api/analytics/model-winrate').catch(() => []),
-        fetchJSON('/api/analytics/phase-duration').catch(() => []),
-        fetchJSON('/api/analytics/cost-per-quality').catch(() => []),
-        fetchJSON('/api/analytics/token-efficiency').catch(() => []),
-    ]);
-
-    const main = document.getElementById('main');
-    lastUpdateTimestamp = new Date().toISOString();
-    const pal = TREND_PALETTE;
-
-    // ── Build model tokens bar chart ──
-    const maxTokens = Math.max(...modelUsage.map(m => m.total_tokens || 0), 1);
-    const maxCost = Math.max(...modelUsage.map(m => m.total_cost || 0), 0.01);
-    const modelBarsTokens = modelUsage.map((m, i) => {
-        const pct = (m.total_tokens / maxTokens) * 100;
-        return `<div class="bar-col">
-            <div class="bar-value">${fmtTokens(m.total_tokens)}</div>
-            <div class="bar-rect" style="height:${Math.max(pct * 1.5, 4)}px;background:${pal[i % pal.length]}" data-tip="${escapeHtml(m.model)}: ${fmtTokens(m.total_tokens)} tok"></div>
-            <div class="bar-label">${escapeHtml((m.model||'').substring(0,12))}</div>
-        </div>`;
-    }).join('');
-
-    const modelBarsCost = modelUsage.map((m, i) => {
-        const pct = (m.total_cost / maxCost) * 100;
-        return `<div class="bar-col">
-            <div class="bar-value">${fmtCost(m.total_cost)}</div>
-            <div class="bar-rect" style="height:${Math.max(pct * 1.5, 4)}px;background:${pal[i % pal.length]}" data-tip="${escapeHtml(m.model)}: ${fmtCost(m.total_cost)}"></div>
-            <div class="bar-label">${escapeHtml((m.model||'').substring(0,12))}</div>
-        </div>`;
-    }).join('');
-
-    // ── Build win-rate comparison bars (grouped wins/losses) ──
-    const maxDecided = Math.max(...winRate.map(w => w.total_decided || 0), 1);
-    const winBars = winRate.map((w, i) => {
-        const totalH = 100;
-        const winPct = w.total_decided > 0 ? (w.wins / w.total_decided) * totalH : 0;
-        const lossPct = totalH - winPct;
-        return `<div class="comp-bar-group">
-            <div style="font-size:10px;font-family:var(--mono);margin-bottom:4px;color:var(--text)">${w.total_decided}</div>
-            <div class="comp-bar-win" style="height:${winPct}px" data-tip="${escapeHtml(w.model)} wins: ${w.wins}"></div>
-            <div class="comp-bar-loss" style="height:${lossPct}px" data-tip="${escapeHtml(w.model)} losses: ${w.total_decided - w.wins}"></div>
-            <div class="comp-bar-label">${escapeHtml((w.model||'').substring(0,10))}</div>
-        </div>`;
-    }).join('');
-
-    // ── Build cost-per-quality scatter plot ──
-    let scatterSvg = '';
-    if (costPerQuality.length > 0) {
-        const maxSpend = Math.max(...costPerQuality.map(c => c.total_spend || 0), 0.01);
-        const maxWinRate = Math.max(...costPerQuality.map(c => c.win_rate || 0), 1);
-        const svgW = 560, svgH = 240, padL = 60, padR = 20, padT = 20, padB = 40;
-        const plotW = svgW - padL - padR, plotH = svgH - padT - padB;
-        let pts = '';
-        costPerQuality.forEach((c, i) => {
-            const x = padL + ((c.total_spend || 0) / maxSpend) * plotW;
-            const y = padT + plotH - (((c.win_rate || 0)) / maxWinRate) * plotH;
-            const col = pal[i % pal.length];
-            pts += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${6 + (c.wins||0)*2}" fill="${col}" opacity="0.8" class="scatter-dot" data-tip="${escapeHtml(c.model)} | ${fmtCost(c.total_spend)} · ${(c.win_rate||0).toFixed(0)}% WR"/>`;
-            pts += `<text x="${x.toFixed(1)}" y="${y - 10}" text-anchor="middle" fill="${col}" font-size="9" font-family="var(--mono)">${escapeHtml((c.model||'').substring(0,10))}</text>`;
-        });
-        scatterSvg = `<svg width="${svgW}" height="${svgH}" style="max-width:100%" class="scatter-plot">
-            <line x1="${padL}" y1="${svgH-padB}" x2="${svgW-padR}" y2="${svgH-padB}" class="axis-line"/>
-            <line x1="${padL}" y1="${padT}" x2="${padL}" y2="${svgH-padB}" class="axis-line"/>
-            <text x="${svgW/2}" y="${svgH-4}" text-anchor="middle" fill="var(--text-dim)" font-size="10">Total Spend →</text>
-            <text x="14" y="${padT+plotH/2}" text-anchor="middle" fill="var(--text-dim)" font-size="10" transform="rotate(-90,14,${padT+plotH/2})">Win Rate →</text>
-            ${pts}
-        </svg>`;
-    }
-
-    // ── Build tool usage patterns (horizontal bars) ──
-    const maxToolCalls = Math.max(...toolUsage.map(t => t.call_count || 0), 1);
-    const toolPatterns = toolUsage.slice(0, 12).map((t, i) => {
-        const pct = (t.call_count / maxToolCalls) * 100;
-        return `<div class="tool-pattern-row">
-            <span class="tool-pattern-name">${escapeHtml(t.tool_name)}</span>
-            <div class="tool-pattern-bar"><div class="tool-pattern-fill" style="width:${pct}%;background:${pal[i % pal.length]}"></div></div>
-            <span class="tool-pattern-count">${t.call_count} calls</span>
-        </div>`;
-    }).join('');
-
-    // ── Build phase duration comparison ──
-    const maxPhaseDur = Math.max(...phaseDuration.map(p => p.avg_duration_ms || 0), 1);
-    const phaseBars = phaseDuration.map((p, i) => {
-        const pct = Math.min(100, (p.avg_duration_ms / maxPhaseDur) * 100);
-        return `<div class="phase-dur-row">
-            <span class="phase-dur-label">${escapeHtml(p.model)} · ${escapeHtml(p.agent_type)}</span>
-            <div class="phase-dur-bar"><div class="phase-dur-fill" style="width:${pct}%;background:${pal[i % pal.length]}"></div></div>
-            <span class="phase-dur-time">${fmtDuration(p.avg_duration_ms)}</span>
-        </div>`;
-    }).join('');
-
-    // ── Token efficiency bars ──
-    const maxEff = Math.max(...tokenEfficiency.map(t => t.output_ratio || 0), 1);
-    const effBars = tokenEfficiency.map((t, i) => {
-        const pct = ((t.output_ratio || 0) / maxEff) * 100;
-        return `<div class="tool-pattern-row">
-            <span class="tool-pattern-name">${escapeHtml(t.model)}</span>
-            <div class="tool-pattern-bar"><div class="tool-pattern-fill" style="width:${pct}%;background:${pal[i % pal.length]}"></div></div>
-            <span class="tool-pattern-count">${(t.output_ratio||0).toFixed(0)}% output</span>
-        </div>`;
-    }).join('');
-
-    main.innerHTML = `
-        <div class="card" style="margin-bottom:16px">
-            ${updatedAgoHTML(lastUpdateTimestamp)}
-        </div>
-
-        <div class="analytics-grid">
-            <!-- Model Usage: Token Volume -->
-            <div class="card">
-                <div class="card-title">📊 Token Volume by Model</div>
-                <div class="bar-chart-v">${modelBarsTokens}</div>
-            </div>
-
-            <!-- Model Usage: Cost -->
-            <div class="card">
-                <div class="card-title">💰 Cost by Model</div>
-                <div class="bar-chart-v">${modelBarsCost}</div>
-            </div>
-
-            <!-- Win-Rate Comparison -->
-            ${winRate.length > 0 ? `
-                <div class="card">
-                    <div class="card-title">🏆 Win-Rate Comparison <span style="font-size:10px;color:var(--text-dim)">(green=wins, red=losses)</span></div>
-                    <div class="comparison-bars">${winBars}</div>
-                    <div style="display:flex;gap:16px;font-size:11px;font-family:var(--mono);justify-content:center;margin-top:4px">
-                        ${winRate.map(w => `<span>${escapeHtml(w.model)}: <span style="color:var(--green)">${w.total_decided > 0 ? ((w.wins/w.total_decided)*100).toFixed(0) : 0}%</span></span>`).join(' · ')}
-                    </div>
-                </div>
-            ` : ''}
-
-            <!-- Cost-per-Quality Scatter Plot -->
-            ${costPerQuality.length > 0 ? `
-                <div class="card">
-                    <div class="card-title">🎯 Cost vs Quality (Scatter)</div>
-                    <div style="font-size:11px;color:var(--text-dim);margin-bottom:8px">Bubble size = wins · Larger & higher = better ROI</div>
-                    ${scatterSvg}
-                </div>
-            ` : ''}
-
-            <!-- Tool Usage Patterns -->
-            <div class="card">
-                <div class="card-title">🔧 Tool Usage Patterns</div>
-                <div style="max-height:260px;overflow-y:auto">${toolPatterns}</div>
-            </div>
-
-            <!-- Token Efficiency -->
-            ${tokenEfficiency.length > 0 ? `
-                <div class="card">
-                    <div class="card-title">⚡ Token Efficiency (Output Ratio)</div>
-                    ${effBars}
-                </div>
-            ` : ''}
-
-            <!-- Phase Duration Comparison -->
-            ${phaseDuration.length > 0 ? `
-                <div class="card">
-                    <div class="card-title">⏱ Phase Duration by Model & Agent</div>
-                    <div style="max-height:260px;overflow-y:auto">${phaseBars}</div>
-                </div>
-            ` : ''}
-
-            <!-- Model Usage Table (data reference) -->
-            <div class="card">
-                <div class="card-title">📋 Model Details</div>
-                <table>
-                    <tr><th>Model</th><th>Provider</th><th>Sessions</th><th>Tokens</th><th>Cost</th><th>Duration</th></tr>
-                    ${modelUsage.map(m => `
-                        <tr>
-                            <td>${escapeHtml(m.model)}</td>
-                            <td style="color:var(--text-dim)">${escapeHtml(m.provider)}</td>
-                            <td>${m.session_count}</td>
-                            <td>${fmtTokens(m.total_tokens)}</td>
-                            <td style="color:var(--yellow)">${fmtCostDefensive(m.total_cost)}</td>
-                            <td style="color:var(--text-dim)">${fmtDuration(m.duration_ms)}</td>
-                        </tr>
-                    `).join('')}
-                </table>
-            </div>
-        </div>
-    `;
-
-    // Attach tooltips
-    setTimeout(() => attachTooltips(), 50);
-}
 // ── SVG Chart Functions ────────────────────────────────────────────────────────
 
 const TREND_PALETTE = ['#58a6ff', '#3fb950', '#a371f7', '#db6d28', '#d29922', '#f85149', '#79c0ff'];
@@ -1564,7 +1623,7 @@ function svgLineChart(data, opts = {}) {
             }
         }
     }
-    return `<svg width="${width}" height="${height}" class="${className}" style="max-width:100%">${html}</svg>`;
+    return `<svg width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" class="${className}" style="max-width:100%;overflow:hidden">${html}</svg>`;
 }
 
 /** Multi-line chart for model comparison over time */
@@ -1618,7 +1677,7 @@ function svgMultiLineChart(series, dates, opts = {}) {
         }
         legendHtml += `<div class="chart-legend-item"><span class="chart-legend-line" style="background:${c}"></span>${escapeHtml(model)}</div>`;
     });
-    return `<div class="chart-container"><svg width="${width}" height="${height}" style="max-width:100%">${html}</svg><div class="chart-legend">${legendHtml}</div></div>`;
+    return `<div class="chart-container"><svg width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" style="max-width:100%;overflow:hidden">${html}</svg><div class="chart-legend">${legendHtml}</div></div>`;
 }
 
 /** Donut / ring chart */
@@ -1641,14 +1700,13 @@ function svgDonut(slices, opts = {}) {
         legendHtml += `<div class="chart-legend-item"><span class="chart-legend-dot" style="background:${c}"></span>${escapeHtml(s.label)} <span style="color:var(--text-dim)">${(pct*100).toFixed(0)}%</span></div>`;
     });
     html += `<text x="${cx}" y="${cy - 4}" text-anchor="middle" fill="var(--text)" font-size="18" font-weight="700" font-family="var(--mono)">${fmtValue(total)}</text>`;
-    return `<div style="display:flex;align-items:center;gap:24px;justify-content:center;flex-wrap:wrap"><svg width="${size}" height="${size}">${html}</svg><div class="chart-legend" style="flex-direction:column">${legendHtml}</div></div>`;
+    return `<div style="display:flex;align-items:center;gap:24px;justify-content:center;flex-wrap:wrap"><svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" style="overflow:hidden">${html}</svg><div class="chart-legend" style="flex-direction:column">${legendHtml}</div></div>`;
 }
 
-/** Activity heatmap calendar (from Team C) */
+/** Activity heatmap calendar */
 function svgHeatmap(data, opts = {}) {
     if (!data || data.length === 0) return '<div style="color:var(--text-dim);font-size:12px">No activity data</div>';
     const { cellSize = 16, gap = 3 } = opts;
-    // Map date -> value
     const dataMap = {};
     let maxVal = 0;
     data.forEach(d => {
@@ -1657,12 +1715,10 @@ function svgHeatmap(data, opts = {}) {
     });
     if (maxVal === 0) maxVal = 1;
 
-    // Generate last 90 days of calendar
     const today = new Date();
     const startDate = new Date(today);
     startDate.setDate(startDate.getDate() - 89);
 
-    // Color scale
     function heatColor(v) {
         if (!v || v === 0) return 'var(--bg)';
         const t = Math.min(v / maxVal, 1);
@@ -1672,7 +1728,6 @@ function svgHeatmap(data, opts = {}) {
         return 'rgba(63,185,80,0.9)';
     }
 
-    // Build weeks
     const weeks = [];
     let currentWeek = [];
     const d = new Date(startDate);
@@ -1695,12 +1750,10 @@ function svgHeatmap(data, opts = {}) {
     const dayLabels = ['', 'Mon', '', 'Wed', '', 'Fri', ''];
     let svg = '';
 
-    // Day labels
     dayLabels.forEach((lbl, i) => {
         if (lbl) svg += `<text x="12" y="${20 + i * (cellSize + gap) + cellSize * 0.75}" fill="var(--text-dim)" font-size="9" font-family="var(--mono)">${lbl}</text>`;
     });
 
-    // Cells
     weeks.forEach((week, wi) => {
         week.forEach((cell, di) => {
             if (!cell) return;
@@ -1711,7 +1764,6 @@ function svgHeatmap(data, opts = {}) {
         });
     });
 
-    // Month labels
     let lastMonth = -1;
     weeks.forEach((week, wi) => {
         const firstDay = week.find(d => d !== null);
@@ -1725,7 +1777,7 @@ function svgHeatmap(data, opts = {}) {
         }
     });
 
-    return `<svg width="${svgW}" height="${svgH}" style="max-width:100%;overflow:visible">${svg}</svg>
+    return `<svg width="${svgW}" height="${svgH}" viewBox="0 0 ${svgW} ${svgH}" style="max-width:100%;overflow:hidden">${svg}</svg>
         <div style="display:flex;align-items:center;gap:4px;margin-top:6px;font-size:10px;color:var(--text-dim);font-family:var(--mono)">
             Less <span style="width:14px;height:14px;background:var(--bg);border-radius:3px;display:inline-block"></span>
             <span style="width:14px;height:14px;background:rgba(63,185,80,0.2);border-radius:3px;display:inline-block"></span>
@@ -1761,13 +1813,19 @@ function svgFlowDiagram(sequences, opts = {}) {
             }
         });
     });
-    return `<div class="chart-container"><svg width="${width}" height="${height}" style="max-width:100%">${html}</svg></div>`;
+    return `<div class="chart-container"><svg width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" style="max-width:100%;overflow:hidden">${html}</svg></div>`;
 }
 
-// ── Trends View ─────────────────────────────────────────────────────────────────
+// ── Combined Analytics View (Analytics + Trends) ──────────────────────────────
 
-async function loadTrends() {
-    const [overTime, modelOverTime, toolSeq, errorRate, latency] = await Promise.all([
+async function loadAnalytics() {
+    const [modelUsage, toolUsage, winRate, phaseDuration, costPerQuality, tokenEfficiency, overTime, modelOverTime, toolSeq, errorRate, latency] = await Promise.all([
+        fetchJSON('/api/models/usage'),
+        fetchJSON('/api/analytics/tool-usage'),
+        fetchJSON('/api/analytics/model-winrate').catch(() => []),
+        fetchJSON('/api/analytics/phase-duration').catch(() => []),
+        fetchJSON('/api/analytics/cost-per-quality').catch(() => []),
+        fetchJSON('/api/analytics/token-efficiency').catch(() => []),
         fetchJSON('/api/analytics/over-time').catch(() => []),
         fetchJSON('/api/analytics/model-over-time').catch(() => []),
         fetchJSON('/api/analytics/tool-sequences').catch(() => []),
@@ -1777,15 +1835,15 @@ async function loadTrends() {
 
     const main = document.getElementById('main');
     lastUpdateTimestamp = new Date().toISOString();
+    const pal = TREND_PALETTE;
 
-    // ── Compute derived data ──
+    // ── Compute trend data ──
     const dates = overTime.map(d => d.date);
     const sessionLine = overTime.map(d => ({ label: d.date?.substring(5) || '?', value: d.session_count || 0 }));
     const tokenLine = overTime.map(d => ({ label: d.date?.substring(5) || '?', value: d.total_tokens || 0 }));
     const costLine = overTime.map(d => ({ label: d.date?.substring(5) || '?', value: d.total_cost || 0 }));
     const errorLine = overTime.map(d => ({ label: d.date?.substring(5) || '?', value: d.errors || 0 }));
 
-    // Model series for multi-line chart
     const dateIndex = {};
     dates.forEach((d, i) => { dateIndex[d] = i; });
     const modelSeries = {};
@@ -1795,7 +1853,6 @@ async function loadTrends() {
         if (idx !== undefined) modelSeries[m.model][idx] = m.total_tokens || 0;
     }
 
-    // Model cost distribution for donut
     const modelCostMap = {};
     for (const m of modelOverTime) {
         modelCostMap[m.model] = (modelCostMap[m.model] || 0) + (m.total_cost || 0);
@@ -1804,7 +1861,6 @@ async function loadTrends() {
         .map(([label, value]) => ({ label, value }))
         .sort((a, b) => b.value - a.value);
 
-    // Model tokens for donut
     const modelTokenMap = {};
     for (const m of modelOverTime) {
         modelTokenMap[m.model] = (modelTokenMap[m.model] || 0) + (m.total_tokens || 0);
@@ -1813,10 +1869,8 @@ async function loadTrends() {
         .map(([label, value]) => ({ label, value }))
         .sort((a, b) => b.value - a.value);
 
-    // Daily activity for heatmap
     const dailyActivity = overTime.map(d => ({ label: d.date, value: d.session_count || 0 }));
 
-    // Compute trend indicators
     const trendDir = (arr, key) => {
         if (arr.length < 2) return 'neutral';
         const last = arr[arr.length - 1][key] || 0;
@@ -1834,20 +1888,104 @@ async function loadTrends() {
         ? latency.reduce((s,l) => s + (l.avg_duration_ms||0), 0) / latency.length
         : 0;
 
-    const sTrend = trendDir(overTime, 'session_count');
-    const tTrend = trendDir(overTime, 'total_tokens');
-    const cTrend = costLine.length > 1 && (costLine[costLine.length-1].value > costLine[costLine.length-2].value * 1.1) ? 'up' : 'neutral';
-    const eTrend = trendDir(overTime, 'errors');
-    // Cost-per-token trend — meaningful up/down metric (lower = more efficient)
     const cptLine = overTime.map(d => ({ label: d.date?.substring(5) || '?', value: (d.total_tokens || 0) > 0 ? (d.total_cost || 0) / (d.total_tokens || 0) * 1e6 : 0 }));
     const costPerTokenTrend = trendDir(cptLine, 'value');
+    const eTrend = trendDir(overTime, 'errors');
+
+    // ── Build model bars ──
+    const maxTokens = Math.max(...modelUsage.map(m => m.total_tokens || 0), 1);
+    const maxCost = Math.max(...modelUsage.map(m => m.total_cost || 0), 0.01);
+    const modelBarsTokens = modelUsage.map((m, i) => {
+        const pct = (m.total_tokens / maxTokens) * 100;
+        return `<div class="bar-col">
+            <div class="bar-value">${fmtTokens(m.total_tokens)}</div>
+            <div class="bar-rect" style="height:${Math.max(pct * 1.5, 4)}px;background:${pal[i % pal.length]}" data-tip="${escapeHtml(m.model)}: ${fmtTokens(m.total_tokens)} tok"></div>
+            <div class="bar-label" title="${escapeHtml(m.model)}">${escapeHtml((m.model||'').substring(0,12))}</div>
+        </div>`;
+    }).join('');
+
+    const modelBarsCost = modelUsage.map((m, i) => {
+        const pct = (m.total_cost / maxCost) * 100;
+        return `<div class="bar-col">
+            <div class="bar-value">${fmtCost(m.total_cost)}</div>
+            <div class="bar-rect" style="height:${Math.max(pct * 1.5, 4)}px;background:${pal[i % pal.length]}" data-tip="${escapeHtml(m.model)}: ${fmtCost(m.total_cost)}"></div>
+            <div class="bar-label" title="${escapeHtml(m.model)}">${escapeHtml((m.model||'').substring(0,12))}</div>
+        </div>`;
+    }).join('');
+
+    // ── Win-rate bars ──
+    const maxDecided = Math.max(...winRate.map(w => w.total_decided || 0), 1);
+    const winBars = winRate.map((w, i) => {
+        const totalH = 100;
+        const winPct = w.total_decided > 0 ? (w.wins / w.total_decided) * totalH : 0;
+        const lossPct = totalH - winPct;
+        return `<div class="comp-bar-group">
+            <div style="font-size:10px;font-family:var(--mono);margin-bottom:4px;color:var(--text)">${w.total_decided}</div>
+            <div class="comp-bar-win" style="height:${winPct}px" data-tip="${escapeHtml(w.model)} wins: ${w.wins}"></div>
+            <div class="comp-bar-loss" style="height:${lossPct}px" data-tip="${escapeHtml(w.model)} losses: ${w.total_decided - w.wins}"></div>
+            <div class="comp-bar-label" title="${escapeHtml(w.model)}">${escapeHtml((w.model||'').substring(0,10))}</div>
+        </div>`;
+    }).join('');
+
+    // ── Cost-per-quality scatter ──
+    let scatterSvg = '';
+    if (costPerQuality.length > 0) {
+        const maxSpend = Math.max(...costPerQuality.map(c => c.total_spend || 0), 0.01);
+        const maxWinRate = Math.max(...costPerQuality.map(c => c.win_rate || 0), 1);
+        const svgW = 560, svgH = 240, padL = 60, padR = 20, padT = 20, padB = 40;
+        const plotW = svgW - padL - padR, plotH = svgH - padT - padB;
+        let pts = '';
+        costPerQuality.forEach((c, i) => {
+            const x = padL + ((c.total_spend || 0) / maxSpend) * plotW;
+            const y = padT + plotH - (((c.win_rate || 0)) / maxWinRate) * plotH;
+            const col = pal[i % pal.length];
+            pts += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${6 + (c.wins||0)*2}" fill="${col}" opacity="0.8" class="scatter-dot" data-tip="${escapeHtml(c.model)} | ${fmtCost(c.total_spend)} · ${(c.win_rate||0).toFixed(0)}% WR"/>`;
+            pts += `<text x="${x.toFixed(1)}" y="${y - 10}" text-anchor="middle" fill="${col}" font-size="9" font-family="var(--mono)">${escapeHtml((c.model||'').substring(0,10))}</text>`;
+        });
+        scatterSvg = `<svg width="${svgW}" height="${svgH}" viewBox="0 0 ${svgW} ${svgH}" style="max-width:100%;overflow:hidden" class="scatter-plot">
+            <line x1="${padL}" y1="${svgH-padB}" x2="${svgW-padR}" y2="${svgH-padB}" class="axis-line"/>
+            <line x1="${padL}" y1="${padT}" x2="${padL}" y2="${svgH-padB}" class="axis-line"/>
+            <text x="${svgW/2}" y="${svgH-4}" text-anchor="middle" fill="var(--text-dim)" font-size="10">Total Spend →</text>
+            <text x="14" y="${padT+plotH/2}" text-anchor="middle" fill="var(--text-dim)" font-size="10" transform="rotate(-90,14,${padT+plotH/2})">Win Rate →</text>
+            ${pts}
+        </svg>`;
+    }
+
+    // ── Tool usage patterns ──
+    const maxToolCalls = Math.max(...toolUsage.map(t => t.call_count || 0), 1);
+    const toolPatterns = toolUsage.slice(0, 12).map((t, i) => {
+        const pct = (t.call_count / maxToolCalls) * 100;
+        return `<div class="tool-pattern-row">
+            <span class="tool-pattern-name" title="${escapeHtml(t.tool_name)}">${escapeHtml(t.tool_name)}</span>
+            <div class="tool-pattern-bar"><div class="tool-pattern-fill" style="width:${pct}%;background:${pal[i % pal.length]}"></div></div>
+            <span class="tool-pattern-count">${t.call_count} calls</span>
+        </div>`;
+    }).join('');
+
+    // ── Phase duration bars ──
+    const maxPhaseDur = Math.max(...phaseDuration.map(p => p.avg_duration_ms || 0), 1);
+    const phaseBars = phaseDuration.map((p, i) => {
+        const pct = Math.min(100, (p.avg_duration_ms / maxPhaseDur) * 100);
+        return `<div class="phase-dur-row">
+            <span class="phase-dur-label" title="${escapeHtml(p.model)} · ${escapeHtml(p.agent_type)}">${escapeHtml(p.model)} · ${escapeHtml(p.agent_type)}</span>
+            <div class="phase-dur-bar"><div class="phase-dur-fill" style="width:${pct}%;background:${pal[i % pal.length]}"></div></div>
+            <span class="phase-dur-time">${fmtDuration(p.avg_duration_ms)}</span>
+        </div>`;
+    }).join('');
+
+    // ── Token efficiency bars ──
+    const maxEff = Math.max(...tokenEfficiency.map(t => t.output_ratio || 0), 1);
+    const effBars = tokenEfficiency.map((t, i) => {
+        const pct = ((t.output_ratio || 0) / maxEff) * 100;
+        return `<div class="tool-pattern-row">
+            <span class="tool-pattern-name" title="${escapeHtml(t.model)}">${escapeHtml(t.model)}</span>
+            <div class="tool-pattern-bar"><div class="tool-pattern-fill" style="width:${pct}%;background:${pal[i % pal.length]}"></div></div>
+            <span class="tool-pattern-count">${(t.output_ratio||0).toFixed(0)}% output</span>
+        </div>`;
+    }).join('');
 
     main.innerHTML = `
-        <div class="card" style="margin-bottom:16px">
-            ${updatedAgoHTML(lastUpdateTimestamp)}
-        </div>
-
-        <!-- Stat Cards -->
+        <!-- Stat Cards with Trends -->
         <div class="trend-stat-row">
             <div class="trend-stat">
                 <div class="trend-stat-label">Total Sessions</div>
@@ -1876,64 +2014,128 @@ async function loadTrends() {
             </div>
         </div>
 
+        <!-- Time-series charts -->
         <div class="trends-grid">
-            <!-- Sessions over time - line chart -->
             <div class="card">
-                <div class="card-title">Sessions Over Time</div>
+                <div class="card-title">📈 Sessions Over Time</div>
                 <div class="chart-container">${svgLineChart(sessionLine, {width:620, height:180, color:TREND_PALETTE[0], fill:TREND_PALETTE[0], yLabel:'Sessions', yTickCount:4})}</div>
             </div>
 
-            <!-- Tokens over time - area chart -->
             <div class="card">
-                <div class="card-title">Token Volume Over Time</div>
-                <div class="chart-container">${svgLineChart(tokenLine, {width:620, height:180, color:TREND_PALETTE[1], fill:TREND_PALETTE[1], yLabel:'Tokens', yTickCount:4})}</div>
-            </div>
-
-            <!-- Model comparison - multi-line chart -->
-            <div class="card span-2">
-                <div class="card-title">Model Token Usage Comparison</div>
-                ${svgMultiLineChart(modelSeries, dates, {width:1260, height:240, yLabel:'Tokens', yTickCount:5})}
-            </div>
-
-            <!-- Cost over time - line chart -->
-            <div class="card">
-                <div class="card-title">Cost Over Time</div>
+                <div class="card-title">💰 Cost Over Time</div>
                 <div class="chart-container">${svgLineChart(costLine, {width:620, height:180, color:TREND_PALETTE[4], fill:TREND_PALETTE[4], yLabel:'Cost ($)', yTickCount:4, fmtY:fmtCost})}</div>
             </div>
 
-            <!-- Error rate over time -->
+            <div class="card span-2">
+                <div class="card-title">📊 Model Token Usage Comparison</div>
+                ${svgMultiLineChart(modelSeries, dates, {width:1260, height:240, yLabel:'Tokens', yTickCount:5})}
+            </div>
+        </div>
+
+        <!-- Model Breakdown -->
+        <div class="analytics-grid">
             <div class="card">
-                <div class="card-title">Errors Over Time</div>
-                <div class="chart-container">${svgLineChart(errorLine, {width:620, height:180, color:TREND_PALETTE[5], fill:TREND_PALETTE[5], yLabel:'Errors', yTickCount:4})}</div>
+                <div class="card-title">📊 Token Volume by Model</div>
+                <div class="bar-chart-v">${modelBarsTokens}</div>
             </div>
 
-            <!-- Model cost distribution - donut -->
             <div class="card">
-                <div class="card-title">Cost Distribution by Model</div>
+                <div class="card-title">💰 Cost by Model</div>
+                <div class="bar-chart-v">${modelBarsCost}</div>
+            </div>
+
+            <div class="card">
+                <div class="card-title">🍩 Cost Distribution by Model</div>
                 ${svgDonut(donutSlices, {size:200, innerR:55, outerR:85, fmtValue:fmtCost})}
             </div>
 
-            <!-- Model token distribution - donut -->
             <div class="card">
-                <div class="card-title">Token Distribution by Model</div>
+                <div class="card-title">🍩 Token Distribution by Model</div>
                 ${svgDonut(tokenDonut, {size:200, innerR:55, outerR:85})}
             </div>
 
-            <!-- Daily activity heatmap -->
-            <div class="card span-2">
-                <div class="card-title">Daily Activity Heatmap</div>
-                <div style="overflow-x:auto;padding:8px 0">${svgHeatmap(dailyActivity)}</div>
+            ${winRate.length > 0 ? `
+                <div class="card">
+                    <div class="card-title">🏆 Win-Rate Comparison <span style="font-size:10px;color:var(--text-dim)">(green=wins, red=losses)</span></div>
+                    <div class="comparison-bars">${winBars}</div>
+                    <div style="display:flex;gap:16px;font-size:11px;font-family:var(--mono);justify-content:center;margin-top:4px">
+                        ${winRate.map(w => `<span>${escapeHtml(w.model)}: <span style="color:var(--green)">${w.total_decided > 0 ? ((w.wins/w.total_decided)*100).toFixed(0) : 0}%</span></span>`).join(' · ')}
+                    </div>
+                </div>
+            ` : ''}
+
+            ${costPerQuality.length > 0 ? `
+                <div class="card">
+                    <div class="card-title">🎯 Cost vs Quality (Scatter)</div>
+                    <div style="font-size:11px;color:var(--text-dim);margin-bottom:8px">Bubble size = wins · Larger & higher = better ROI</div>
+                    ${scatterSvg}
+                </div>
+            ` : ''}
+
+            <div class="card">
+                <div class="card-title">🔧 Tool Usage Patterns</div>
+                <div style="max-height:260px;overflow-y:auto">${toolPatterns}</div>
             </div>
 
-            <!-- Tool sequence flow diagram -->
-            <div class="card span-2">
-                <div class="card-title">Tool Sequence Patterns (Workflow Flow)</div>
-                ${svgFlowDiagram(toolSeq, {width:1260, height:Math.min(toolSeq.slice(0,15).length * 36 + 20, 500)})}
+            ${tokenEfficiency.length > 0 ? `
+                <div class="card">
+                    <div class="card-title">⚡ Token Efficiency (Output Ratio)</div>
+                    ${effBars}
+                </div>
+            ` : ''}
+
+            ${phaseDuration.length > 0 ? `
+                <div class="card">
+                    <div class="card-title">⏱ Phase Duration by Model & Agent</div>
+                    <div style="max-height:260px;overflow-y:auto">${phaseBars}</div>
+                </div>
+            ` : ''}
+
+            <div class="card">
+                <div class="card-title">📋 Model Details</div>
+                <table>
+                    <tr><th>Model</th><th>Provider</th><th>Sessions</th><th>Tokens</th><th>Cost</th><th>Duration</th></tr>
+                    ${modelUsage.map(m => `
+                        <tr>
+                            <td>${escapeHtml(m.model)}</td>
+                            <td style="color:var(--text-dim)">${escapeHtml(m.provider)}</td>
+                            <td>${m.session_count}</td>
+                            <td>${fmtTokens(m.total_tokens)}</td>
+                            <td style="color:var(--yellow)">${fmtCostDefensive(m.total_cost)}</td>
+                            <td style="color:var(--text-dim)">${fmtDuration(m.duration_ms)}</td>
+                        </tr>
+                    `).join('')}
+                </table>
+            </div>
+        </div>
+
+        <!-- Heatmap -->
+        <div class="card" style="margin-top:16px">
+            <div class="card-title">📅 Daily Activity Heatmap</div>
+            <div style="overflow-x:auto;padding:8px 0">${svgHeatmap(dailyActivity)}</div>
+        </div>
+
+        <!-- Tool Sequence Patterns -->
+        <div class="card">
+            <div class="card-title">🔀 Tool Sequence Patterns (Workflow Flow)</div>
+            ${svgFlowDiagram(toolSeq, {width:1260, height:Math.min(toolSeq.slice(0,15).length * 36 + 20, 500)})}
+        </div>
+
+        <!-- Additional tables -->
+        <div class="analytics-grid" style="margin-top:16px">
+            <div class="card">
+                <div class="card-title">📊 Token Volume Over Time</div>
+                <div class="chart-container">${svgLineChart(tokenLine, {width:620, height:180, color:TREND_PALETTE[1], fill:TREND_PALETTE[1], yLabel:'Tokens', yTickCount:4})}</div>
             </div>
 
-            <!-- Model latency table -->
-            <div class="card span-2">
-                <div class="card-title">Model Latency Details</div>
+            <div class="card">
+                <div class="card-title">❌ Errors Over Time</div>
+                <div class="chart-container">${svgLineChart(errorLine, {width:620, height:180, color:TREND_PALETTE[5], fill:TREND_PALETTE[5], yLabel:'Errors', yTickCount:4})}</div>
+            </div>
+
+            <div class="card">
+                <div class="card-title">⏱ Model Latency Details</div>
+                <div style="overflow-x:auto">
                 <table>
                     <tr><th>Model</th><th>Messages</th><th>Avg Duration</th><th>Avg TTFF</th><th>Reasoning Tok</th><th>Total Tok</th></tr>
                     ${latency.map(l => `
@@ -1947,11 +2149,12 @@ async function loadTrends() {
                         </tr>
                     `).join('')}
                 </table>
+                </div>
             </div>
 
-            <!-- Error rates by model -->
-            <div class="card span-2">
-                <div class="card-title">Error Rates by Model</div>
+            <div class="card">
+                <div class="card-title">❌ Error Rates by Model</div>
+                <div style="overflow-x:auto">
                 <table>
                     <tr><th>Model</th><th>Sessions</th><th>Error Sessions</th><th>Error Rate</th></tr>
                     ${errorRate.map(e => `
@@ -1963,6 +2166,7 @@ async function loadTrends() {
                         </tr>
                     `).join('')}
                 </table>
+                </div>
             </div>
         </div>
     `;
@@ -1992,8 +2196,6 @@ function attachTooltips() {
     });
 }
 
-
-
 // ── Sprint Live Dashboard ───────────────────────────────────────────────────────
 
 let sprintPollInterval = null;
@@ -2009,7 +2211,6 @@ async function loadSprint() {
         const sprintSessions = sessions.filter(s => s.run_id && s.run_id !== null);
         const allSprint = allSessions.filter(s => s.run_id && s.run_id !== null);
 
-        // Aggregate stats
         const runningCount = sprintSessions.length;
         const totalSprintSessions = allSprint.length;
         const completedCount = allSprint.filter(s => s.status === 'completed').length;
@@ -2060,14 +2261,12 @@ async function loadSprint() {
                 const teamClass = `sprint-team-${team}`;
                 const model = s.model || '?';
                 const provider = s.provider || '';
-
                 html += buildAgentCard(s, team, teamClass, model, provider);
             }
         }
 
         html += `</div>`;
 
-        // Agent comparison table
         if (allSprint.length > 1) {
             html += buildComparisonTable(allSprint);
         }
@@ -2075,7 +2274,6 @@ async function loadSprint() {
         html += `</div>`;
         main.innerHTML = html;
 
-        // Load live data for each running agent
         for (const s of sprintSessions) {
             fetchSprintAgentLive(s.id);
         }
@@ -2093,23 +2291,18 @@ function buildAgentCard(s, team, teamClass, model, provider) {
     const toolCalls = el.toolCalls || [];
     const messages = el.messages || [];
 
-    // Determine current phase from tool calls and messages
     const currentPhase = detectPhase(toolCalls, messages, isRunning);
     const phaseIndex = ['plan','explore','implement','verify','commit'].indexOf(currentPhase);
 
-    // Token efficiency
     const totalT = s.total_tokens || 0;
     const outputT = live && live.session ? (live.session.output_tokens || 0) : 0;
     const effPct = totalT > 0 ? Math.min(100, (outputT / totalT * 100)) : 0;
 
-    // Progress estimation
     const progressPct = isRunning ? Math.min(95, (phaseIndex + 1) * 20 + (toolCalls.length % 20)) : (s.status === 'completed' ? 100 : 0);
 
-    // Last tool used
     const lastTool = toolCalls.length > 0 ? toolCalls[0] : null;
     const lastToolName = lastTool ? lastTool.tool_name : 'none';
 
-    // Current status text
     const statusText = getStatusText(toolCalls, messages, isRunning, s.status);
 
     return `
@@ -2128,7 +2321,6 @@ function buildAgentCard(s, team, teamClass, model, provider) {
                 </div>
             </div>
 
-            <!-- Phase Timeline -->
             <div class="phase-timeline">
                 ${['plan','explore','implement','verify','commit'].map((p, i) => {
                     let cls = '';
@@ -2142,7 +2334,6 @@ function buildAgentCard(s, team, teamClass, model, provider) {
                 }).join('')}
             </div>
 
-            <!-- Progress Bar -->
             <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--text-dim);font-family:var(--mono);margin-bottom:2px">
                 <span>Progress</span><span id="agent-progress-pct-${sid}">${progressPct}%</span>
             </div>
@@ -2150,7 +2341,6 @@ function buildAgentCard(s, team, teamClass, model, provider) {
                 <div class="progress-fill" id="agent-progress-${sid}" style="width:${progressPct}%"></div>
             </div>
 
-            <!-- Stats row -->
             <div style="display:flex;gap:12px;font-size:11px;font-family:var(--mono);color:var(--text-dim);margin:8px 0;flex-wrap:wrap" id="agent-stats-${sid}">
                 <span>⏱ ${fmtDuration(s.duration_ms)}</span>
                 <span>📝 ${fmtTokens(totalT)} tok</span>
@@ -2159,7 +2349,6 @@ function buildAgentCard(s, team, teamClass, model, provider) {
                 <span>🔨 Last: <span style="color:var(--accent)" id="agent-last-tool-${sid}">${escapeHtml(lastToolName)}</span></span>
             </div>
 
-            <!-- Token Efficiency Gauge -->
             <div class="efficiency-label">
                 <span>Token Efficiency</span>
                 <span id="agent-eff-pct-${sid}">${effPct.toFixed(0)}% output</span>
@@ -2168,12 +2357,10 @@ function buildAgentCard(s, team, teamClass, model, provider) {
                 <div class="efficiency-fill" id="agent-eff-gauge-${sid}" style="width:${effPct}%;background:${effPct < 15 ? 'var(--red)' : effPct < 30 ? 'var(--yellow)' : 'linear-gradient(90deg,var(--yellow),var(--green))'}"></div>
             </div>
 
-            <!-- Plan Progress / Task List -->
             <div class="task-list" id="agent-tasks-${sid}">
                 ${buildTaskList(toolCalls, messages, isRunning)}
             </div>
 
-            <!-- Live Tool Stream -->
             <div class="live-tool-stream" id="agent-tool-stream-${sid}">
                 ${toolCalls.slice(0, 5).map(t => {
                     const dur = t.duration_ms ? fmtDuration(t.duration_ms) : '';
@@ -2207,7 +2394,7 @@ function detectPhase(toolCalls, messages, isRunning) {
     if (/edit|write|replace|insert|transform/.test(allNames)) return 'implement';
     if (/read|glob|grep|search|find|ls|codebase/.test(allNames)) return 'explore';
     if (/plan|todo|think|design/.test(allNames) || toolCalls.length === 0) return 'plan';
-    return 'implement'; // default: implementing
+    return 'implement';
 }
 
 function getStatusText(toolCalls, messages, isRunning, status) {
@@ -2224,11 +2411,9 @@ function getStatusText(toolCalls, messages, isRunning, status) {
 }
 
 function buildTaskList(toolCalls, messages, isRunning) {
-    // Infer task progress from message content and tool calls
     const items = [];
     const toolNames = toolCalls.map(t => t.tool_name);
 
-    // Common workflow phases as tasks
     const hasRead = toolNames.some(n => /read|glob|grep/.test(n));
     const hasEdit = toolNames.some(n => /edit|write/.test(n));
     const hasBash = toolNames.some(n => /bash|eval/.test(n));
@@ -2241,7 +2426,6 @@ function buildTaskList(toolCalls, messages, isRunning) {
     items.push({ name: 'Run validation', done: hasBash || hasTest });
     items.push({ name: 'Commit & cleanup', done: hasCommit });
 
-    // Determine which is active
     let activeIdx = -1;
     if (isRunning) {
         for (let i = items.length - 1; i >= 0; i--) {
@@ -2262,7 +2446,6 @@ function buildTaskList(toolCalls, messages, isRunning) {
 }
 
 function buildComparisonTable(allSprint) {
-    // Group by model
     const byModel = {};
     for (const s of allSprint) {
         const key = s.model || 'unknown';
@@ -2306,7 +2489,6 @@ async function fetchSprintAgentLive(sid) {
 
         sprintLiveCache[sid] = { live: data, toolCalls, messages };
 
-        // Update tool stream
         const streamEl = document.getElementById(`agent-tool-stream-${sid}`);
         if (streamEl && toolCalls.length > 0) {
             streamEl.innerHTML = toolCalls.slice(0, 5).map(t => {
@@ -2320,15 +2502,12 @@ async function fetchSprintAgentLive(sid) {
             }).join('');
         }
 
-        // Update tool call count
         const tcEl = document.getElementById(`agent-tc-count-${sid}`);
         if (tcEl) tcEl.textContent = toolCalls.length;
 
-        // Update last tool
         const ltEl = document.getElementById(`agent-last-tool-${sid}`);
         if (ltEl && toolCalls.length > 0) ltEl.textContent = toolCalls[0].tool_name;
 
-        // Update stats
         if (data.session) {
             const statsEl = document.getElementById(`agent-stats-${sid}`);
             if (statsEl) {
@@ -2342,7 +2521,6 @@ async function fetchSprintAgentLive(sid) {
                 `;
             }
 
-            // Update token efficiency
             const effEl = document.getElementById(`agent-eff-pct-${sid}`);
             const gaugeEl = document.getElementById(`agent-eff-gauge-${sid}`);
             if (effEl && gaugeEl) {
@@ -2353,7 +2531,6 @@ async function fetchSprintAgentLive(sid) {
                 gaugeEl.style.background = effPct < 15 ? 'var(--red)' : effPct < 30 ? 'var(--yellow)' : 'linear-gradient(90deg,var(--yellow),var(--green))';
             }
 
-            // Update progress bar
             const progEl = document.getElementById(`agent-progress-${sid}`);
             const progPctEl = document.getElementById(`agent-progress-pct-${sid}`);
             if (progEl && progPctEl) {
@@ -2365,7 +2542,6 @@ async function fetchSprintAgentLive(sid) {
             }
         }
 
-        // Update task list
         const tasksEl = document.getElementById(`agent-tasks-${sid}`);
         if (tasksEl) {
             tasksEl.innerHTML = buildTaskList(toolCalls, messages, true);
@@ -2373,6 +2549,7 @@ async function fetchSprintAgentLive(sid) {
 
     } catch (e) { /* silent */ }
 }
+
 // ── Runs View ─────────────────────────────────────────────────────────────────
 
 async function loadRuns() {
@@ -2487,6 +2664,7 @@ function showCompare(runId) {
 
 function switchView(view) {
     currentView = view;
+    selectedSessionId = null;
     document.querySelectorAll('nav button').forEach(b => {
         b.classList.toggle('active', b.dataset.view === view);
     });
@@ -2500,9 +2678,10 @@ function switchView(view) {
     sprintPollInterval = null;
 
     switch (view) {
-        case 'sessions': loadSessions(); pollInterval = setInterval(loadSessions, 3000); break;
-        case 'agents': loadAgents(); pollInterval = setInterval(loadAgents, 2000); break;
-        case 'stream': loadStream(); pollInterval = setInterval(loadStream, 2000); break;
+        case 'sessions':
+            loadSessions();
+            pollInterval = setInterval(loadSessions, 3000);
+            break;
         case 'sprint':
             loadSprint();
             sprintPollInterval = setInterval(async () => {
@@ -2517,7 +2696,6 @@ function switchView(view) {
             }, 2000);
             break;
         case 'analytics': loadAnalytics(); break;
-        case 'trends': loadTrends(); break;
         case 'runs': loadRuns(); pollInterval = setInterval(loadRuns, 5000); break;
     }
 }
