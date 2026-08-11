@@ -1,0 +1,618 @@
+/**
+ * Bytescape Software Factory — API Server
+ *
+ * Read-only JSON API over the trace store (SQLite/WAL).
+ * Serves the dashboard UI when ./dashboard/index.html exists.
+ * No websocket, no SSE — the dashboard polls, same as SSSF.
+ *
+ * Usage:
+ *   node server.js                              # default port 4600
+ *   node server.js --db /path/to/trace.db       # custom db path
+ *   PORT=4601 node server.js                    # custom port
+ *
+ * Endpoints:
+ *   GET /api/health                  — db status, session count
+ *   GET /api/sessions?limit=200       — recent sessions (L1 list)
+ *   GET /api/sessions/:id             — session detail with phases/tasks
+ *   GET /api/sessions/:id/messages    — full message transcript (paginated)
+ *   GET /api/sessions/:id/tool-calls  — all tool calls in a session
+ *   GET /api/sessions/:id/tasks       — all subagent dispatches in a session
+ *   GET /api/tool-calls?limit=500     — recent tool calls (live stream)
+ *   GET /api/models/usage             — per-model token/cost breakdown
+ *   GET /api/runs                     — best-of-3 runs
+ *   GET /api/runs/:id                 — run detail with all sessions
+ *   GET /api/analytics/model-winrate  — model win-rate stats
+ *   GET /api/analytics/phase-duration — phase duration by model
+ *   GET /api/analytics/tool-usage     — tool usage patterns
+ *   POST /api/sessions/:id/archive    — archive/unarchive a session
+ *   POST /api/runs/:id/winner         — set the winner of a best-of-3 run
+ */
+
+import Database from "better-sqlite3";
+import { existsSync, statSync, readFileSync } from "node:fs";
+import { join, resolve, dirname, sep } from "node:path";
+import { createServer } from "node:http";
+
+// ── Config ───────────────────────────────────────────────────────────────────
+
+const PORT = Number(process.env.PORT || 4600);
+const DASHBOARD_DIR = resolve(dirname(new URL(import.meta.url).pathname), "..", "dashboard");
+const DEFAULT_DB = resolve(dirname(new URL(import.meta.url).pathname), "..", "db", "trace.db");
+
+function resolveDbPath() {
+    const args = process.argv;
+    const flagIdx = args.indexOf("--db");
+    const inline = args.find(a => a.startsWith("--db="));
+    return (flagIdx !== -1 ? args[flagIdx + 1] : undefined) ??
+        inline?.slice("--db=".length) ??
+        process.env.TRACE_DB ??
+        DEFAULT_DB;
+}
+
+// ── Database ──────────────────────────────────────────────────────────────────
+
+const DB_PATH = resolveDbPath();
+if (!existsSync(DB_PATH)) {
+    console.error(`[api] trace.db not found at ${DB_PATH}`);
+    console.error(`[api] run the ingester first: node ingester/ingester.js --backfill`);
+    process.exit(1);
+}
+
+const db = new Database(DB_PATH, { readonly: true });
+db.pragma("busy_timeout = 5000");
+
+const journalMode = db.pragma("journal_mode", { simple: true });
+console.log(`[api] db: ${DB_PATH} [journal_mode=${journalMode}]`);
+
+// ── Helpers ──────────────────────────────────────────────────────────────────
+
+function json(data, status = 200) {
+    return { status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" }, body: JSON.stringify(data) };
+}
+
+function notFound(msg) {
+    return json({ error: msg }, 404);
+}
+
+function intQuery(url, key, fallback) {
+    const raw = url.searchParams.get(key);
+    if (!raw || raw.trim() === "") return fallback;
+    const n = parseInt(raw, 10);
+    return Number.isFinite(n) ? n : fallback;
+}
+
+const SAFE_SEGMENT = /^[A-Za-z0-9._-]+$/;
+
+// ── Query helpers ─────────────────────────────────────────────────────────────
+
+function getSessionAggregates(sessionId) {
+    return db.prepare(`
+        SELECT
+            COALESCE(SUM(total_tokens), 0) as totalTokens,
+            COALESCE(SUM(total_cost), 0) as totalCost,
+            COALESCE(SUM(input_tokens), 0) as inputTokens,
+            COALESCE(SUM(output_tokens), 0) as outputTokens,
+            COALESCE(SUM(cache_read), 0) as cacheRead,
+            COALESCE(SUM(cache_write), 0) as cacheWrite,
+            COALESCE(SUM(reasoning_tokens), 0) as reasoningTokens,
+            COALESCE(SUM(duration_ms), 0) as durationMs
+        FROM messages WHERE session_id = ?
+    `).get(sessionId);
+}
+
+// ── Route handlers ────────────────────────────────────────────────────────────
+
+const routes = [];
+
+function route(method, pattern, handler) {
+    routes.push({ method, pattern: new RegExp(`^${pattern}$`), handler });
+}
+
+// GET /api/health
+route("GET", "/api/health", () => {
+    const count = db.prepare("SELECT COUNT(*) as c FROM sessions").get();
+    return json({
+        ok: true,
+        db: DB_PATH,
+        journal_mode: String(journalMode),
+        sessions: count.c,
+        dashboard_dir: DASHBOARD_DIR,
+        dashboard_built: existsSync(join(DASHBOARD_DIR, "index.html")),
+    });
+});
+
+// GET /api/sessions?limit=200
+route("GET", "/api/sessions", (req, url) => {
+    const limit = Math.min(intQuery(url, "limit", 200), 1000);
+    const rows = db.prepare(`
+        SELECT id, project, title, started_at, ended_at, model, provider,
+               status, total_tokens, total_cost, duration_ms, run_id, is_archived
+        FROM sessions
+        WHERE COALESCE(is_archived, 0) = 0
+        ORDER BY started_at DESC
+        LIMIT ?
+    `).all(limit);
+
+    // Embed task summaries for each session
+    if (rows.length > 0) {
+        const ids = rows.map(r => r.id);
+        const placeholders = ids.map(() => "?").join(", ");
+        const tasks = db.prepare(`
+            SELECT session_id, id, label, agent_type, status, started_at, ended_at, model, subagent_count
+            FROM tasks WHERE session_id IN (${placeholders})
+            ORDER BY started_at
+        `).all(...ids);
+
+        const taskMap = new Map();
+        for (const t of tasks) {
+            if (!taskMap.has(t.session_id)) taskMap.set(t.session_id, []);
+            taskMap.get(t.session_id).push(t);
+        }
+
+        for (const row of rows) {
+            row.tasks = taskMap.get(row.id) || [];
+            row.task_count = row.tasks.length;
+        }
+    }
+
+    return json(rows);
+});
+
+// GET /api/sessions/:id
+route("GET", "/api/sessions/([^/]+)", (req, url, params) => {
+    const id = params[1];
+    if (!SAFE_SEGMENT.test(id)) return json({ error: "invalid id" }, 400);
+
+    const session = db.prepare(`
+        SELECT * FROM sessions WHERE id = ?
+    `).get(id);
+    if (!session) return notFound(`no session ${id}`);
+
+    // Tasks with their tool calls
+    const tasks = db.prepare(`
+        SELECT * FROM tasks WHERE session_id = ? ORDER BY started_at
+    `).all(id);
+
+    // Model changes
+    const modelChanges = db.prepare(`
+        SELECT model, is_fallback, timestamp FROM model_changes WHERE session_id = ? ORDER BY timestamp
+    `).all(id);
+
+    // Aggregate usage
+    const usage = getSessionAggregates(id);
+
+    return json({ session, usage, tasks, model_changes: modelChanges });
+});
+
+// GET /api/sessions/:id/messages?limit=500&offset=0
+route("GET", "/api/sessions/([^/]+)/messages", (req, url, params) => {
+    const id = params[1];
+    if (!SAFE_SEGMENT.test(id)) return json({ error: "invalid id" }, 400);
+    const limit = Math.min(intQuery(url, "limit", 500), 5000);
+    const offset = intQuery(url, "offset", 0);
+
+    const rows = db.prepare(`
+        SELECT seq, role, provider, model, content_json,
+               input_tokens, output_tokens, total_tokens, total_cost,
+               duration_ms, ttff_ms, timestamp
+        FROM messages WHERE session_id = ?
+        ORDER BY seq LIMIT ? OFFSET ?
+    `).all(id, limit, offset);
+
+    return json({ messages: rows, offset, limit });
+});
+
+// GET /api/sessions/:id/tool-calls
+route("GET", "/api/sessions/([^/]+)/tool-calls", (req, url, params) => {
+    const id = params[1];
+    if (!SAFE_SEGMENT.test(id)) return json({ error: "invalid id" }, 400);
+
+    const rows = db.prepare(`
+        SELECT tc.*, NULL as timestamp
+        FROM tool_calls tc
+        WHERE tc.session_id = ?
+        ORDER BY tc.id
+    `).all(id);
+
+    return json(rows);
+});
+
+// GET /api/sessions/:id/tasks
+route("GET", "/api/sessions/([^/]+)/tasks", (req, url, params) => {
+    const id = params[1];
+    if (!SAFE_SEGMENT.test(id)) return json({ error: "invalid id" }, 400);
+
+    const rows = db.prepare(`
+        SELECT * FROM tasks WHERE session_id = ? ORDER BY started_at
+    `).all(id);
+
+    return json(rows);
+});
+
+// GET /api/tool-calls?limit=500
+route("GET", "/api/tool-calls", (req, url) => {
+    const limit = Math.min(intQuery(url, "limit", 500), 5000);
+    const rows = db.prepare(`
+        SELECT tc.id, tc.session_id, tc.task_id, tc.tool_call_id, tc.tool_name,
+               tc.intent, tc.started_at, tc.ended_at, tc.duration_ms, tc.is_subagent,
+               s.title as session_title, s.model as session_model
+        FROM tool_calls tc
+        JOIN sessions s ON s.id = tc.session_id
+        ORDER BY tc.id DESC
+        LIMIT ?
+    `).all(limit);
+
+    return json(rows);
+});
+
+// GET /api/models/usage
+route("GET", "/api/models/usage", () => {
+    const rows = db.prepare(`
+        SELECT
+            model,
+            provider,
+            COUNT(DISTINCT session_id) as session_count,
+            SUM(total_tokens) as total_tokens,
+            SUM(total_cost) as total_cost,
+            SUM(input_tokens) as input_tokens,
+            SUM(output_tokens) as output_tokens,
+            SUM(cache_read) as cache_read,
+            SUM(cache_write) as cache_write,
+            SUM(reasoning_tokens) as reasoning_tokens,
+            SUM(duration_ms) as duration_ms,
+            COUNT(*) as message_count
+        FROM messages
+        WHERE model IS NOT NULL
+        GROUP BY model, provider
+        ORDER BY total_cost DESC
+    `).all();
+
+    return json(rows);
+});
+
+// GET /api/runs
+route("GET", "/api/runs", () => {
+    const rows = db.prepare(`
+        SELECT r.*,
+               (SELECT COUNT(*) FROM sessions s WHERE s.run_id = r.id) as session_count,
+               (SELECT GROUP_CONCAT(model, ', ') FROM sessions s WHERE s.run_id = r.id) as models
+        FROM runs r
+        ORDER BY r.started_at DESC
+    `).all();
+
+    return json(rows);
+});
+
+// GET /api/runs/:id
+route("GET", "/api/runs/([^/]+)", (req, url, params) => {
+    const id = params[1];
+    const run = db.prepare("SELECT * FROM runs WHERE id = ?").get(id);
+    if (!run) return notFound(`no run ${id}`);
+
+    const sessions = db.prepare(`
+        SELECT id, project, title, started_at, ended_at, model, provider,
+               status, total_tokens, total_cost, duration_ms
+        FROM sessions WHERE run_id = ?
+        ORDER BY started_at
+    `).all(id);
+
+    return json({ run, sessions });
+});
+
+// POST /api/runs/:id/winner
+route("POST", "/api/runs/([^/]+)/winner", async (req, url, params) => {
+    const id = params[1];
+    const body = await readBody(req);
+    const sessionId = body.session_id;
+    const reason = body.reason || null;
+
+    if (!sessionId) return json({ error: "session_id required" }, 400);
+
+    const session = db.prepare("SELECT model FROM sessions WHERE id = ?").get(sessionId);
+    if (!session) return json({ error: "session not found" }, 404);
+
+    // Open a writer connection (the main connection is readonly)
+    const writerDb = new Database(DB_PATH);
+    writerDb.pragma("busy_timeout = 5000");
+    writerDb.prepare(`
+        UPDATE runs SET winner_session_id = ?, winner_model = ?, winner_reason = ?, ended_at = COALESCE(ended_at, datetime('now'))
+        WHERE id = ?
+    `).run(sessionId, session.model, reason, id);
+    writerDb.close();
+
+    return json({ run_id: id, winner_session_id: sessionId, winner_model: session.model });
+});
+
+// POST /api/sessions/:id/archive
+route("POST", "/api/sessions/([^/]+)/archive", async (req, url, params) => {
+    const id = params[1];
+    if (!SAFE_SEGMENT.test(id)) return json({ error: "invalid id" }, 400);
+    const body = await readBody(req);
+    const archived = body.archived === undefined ? true : Boolean(body.archived);
+
+    const writerDb = new Database(DB_PATH);
+    writerDb.pragma("busy_timeout = 5000");
+    const result = writerDb.prepare("UPDATE sessions SET is_archived = ? WHERE id = ?").run(archived ? 1 : 0, id);
+    writerDb.close();
+
+    return result.changes > 0
+        ? json({ id, archived })
+        : notFound(`no session ${id}`);
+});
+
+// GET /api/analytics/model-winrate
+route("GET", "/api/analytics/model-winrate", () => {
+    const rows = db.prepare(`
+        SELECT
+            r.winner_model as model,
+            COUNT(*) as wins,
+            (SELECT COUNT(*) FROM runs r2 WHERE r2.winner_model IS NOT NULL) as total_decided,
+            (SELECT COUNT(DISTINCT s.id) FROM sessions s
+             JOIN runs r3 ON r3.id = s.run_id
+             WHERE r3.winner_model IS NOT NULL AND s.model = r.winner_model) as total_runs
+        FROM runs r
+        WHERE r.winner_model IS NOT NULL
+        GROUP BY r.winner_model
+        ORDER BY wins DESC
+    `).all();
+    return json(rows);
+});
+
+// GET /api/analytics/phase-duration
+route("GET", "/api/analytics/phase-duration", () => {
+    const rows = db.prepare(`
+        SELECT
+            model,
+            agent_type,
+            AVG(duration_ms) as avg_duration_ms,
+            MIN(duration_ms) as min_duration_ms,
+            MAX(duration_ms) as max_duration_ms,
+            COUNT(*) as count
+        FROM tasks
+        WHERE model IS NOT NULL AND duration_ms > 0
+        GROUP BY model, agent_type
+        ORDER BY model, agent_type
+    `).all();
+    return json(rows);
+});
+
+// GET /api/analytics/tool-usage
+route("GET", "/api/analytics/tool-usage", () => {
+    const rows = db.prepare(`
+        SELECT
+            tool_name,
+            COUNT(*) as call_count,
+            AVG(duration_ms) as avg_duration_ms,
+            COUNT(DISTINCT session_id) as session_count
+        FROM tool_calls
+        GROUP BY tool_name
+        ORDER BY call_count DESC
+    `).all();
+    return json(rows);
+});
+
+// GET /api/analytics/cost-per-quality — cost per win, total spend per model
+route("GET", "/api/analytics/cost-per-quality", () => {
+    const rows = db.prepare(`
+        SELECT
+            m.model,
+            m.provider,
+            SUM(m.total_cost) as total_spend,
+            SUM(m.total_tokens) as total_tokens,
+            COUNT(DISTINCT m.session_id) as session_count,
+            (SELECT COUNT(*) FROM runs r WHERE r.winner_model = m.model) as wins,
+            (SELECT COUNT(*) FROM runs r WHERE r.winner_model IS NOT NULL) as total_decided
+        FROM messages m
+        WHERE m.model IS NOT NULL
+        GROUP BY m.model, m.provider
+        ORDER BY total_spend DESC
+    `).all();
+    // Calculate cost-per-win
+    for (const row of rows) {
+        row.cost_per_win = row.wins > 0 ? row.total_spend / row.wins : null;
+        row.win_rate = row.total_decided > 0 ? (row.wins / row.total_decided) * 100 : 0;
+    }
+    return json(rows);
+});
+
+// GET /api/analytics/token-efficiency — output tokens per dollar
+route("GET", "/api/analytics/token-efficiency", () => {
+    const rows = db.prepare(`
+        SELECT
+            model,
+            provider,
+            SUM(output_tokens) as output_tokens,
+            SUM(total_cost) as total_cost,
+            SUM(total_tokens) as total_tokens,
+            SUM(input_tokens) as input_tokens,
+            CASE WHEN SUM(total_cost) > 0
+                THEN SUM(output_tokens) / SUM(total_cost)
+                ELSE 0 END as tokens_per_dollar,
+            CASE WHEN SUM(total_tokens) > 0
+                THEN SUM(output_tokens) * 100.0 / SUM(total_tokens)
+                ELSE 0 END as output_ratio
+        FROM messages
+        WHERE model IS NOT NULL
+        GROUP BY model, provider
+        ORDER BY tokens_per_dollar DESC
+    `).all();
+    return json(rows);
+});
+
+// GET /api/analytics/session-timeline — sessions over time for timeline view
+route("GET", "/api/analytics/session-timeline", () => {
+    const limit = 100;
+    const rows = db.prepare(`
+        SELECT
+            id, title, model, provider, status,
+            started_at, ended_at, duration_ms,
+            total_tokens, total_cost
+        FROM sessions
+        ORDER BY started_at DESC
+        LIMIT ?
+    `).all(limit);
+    return json(rows);
+});
+
+// GET /api/tasks/active — all running tasks with subagent tool-call activity
+route("GET", "/api/tasks/active", () => {
+    const tasks = db.prepare(`
+        SELECT t.*, s.title as session_title, s.model as session_model, s.provider as session_provider
+        FROM tasks t
+        JOIN sessions s ON s.id = t.session_id
+        WHERE t.status = 'running'
+        ORDER BY t.started_at DESC
+    `).all();
+
+    for (const task of tasks) {
+        // Parse team names from the originating task tool call's args_json
+        const taskCall = db.prepare(`
+            SELECT args_json FROM tool_calls
+            WHERE tool_call_id = ? AND args_json IS NOT NULL
+            LIMIT 1
+        `).get(task.id);
+
+        task.teams = [];
+        if (taskCall?.args_json) {
+            try {
+                const args = JSON.parse(taskCall.args_json);
+                if (Array.isArray(args.tasks)) {
+                    task.teams = args.tasks.map((t2, i) => ({
+                        name: t2.name || `Agent ${i + 1}`,
+                        agent: t2.agent || "task",
+                        effort: t2.effort || "med",
+                    }));
+                }
+            } catch {}
+        }
+
+        // Recent subagent tool calls for this task (last 50)
+        const subCalls = db.prepare(`
+            SELECT tool_name, intent, started_at, ended_at, duration_ms, is_subagent
+            FROM tool_calls
+            WHERE task_id = ? AND is_subagent = 1
+            ORDER BY id DESC
+            LIMIT 50
+        `).all(task.id);
+
+        task.recent_tool_calls = subCalls.reverse();
+        task.tool_call_count = subCalls.length;
+    }
+
+    return json(tasks);
+});
+
+// GET /api/analytics/model-latency — TTFF and duration stats per model
+route("GET", "/api/analytics/model-latency", () => {
+    const rows = db.prepare(`
+        SELECT
+            model,
+            COUNT(*) as message_count,
+            AVG(duration_ms) as avg_duration_ms,
+            MAX(duration_ms) as max_duration_ms,
+            AVG(ttff_ms) as avg_ttff_ms,
+            SUM(CASE WHEN ttff_ms > 0 THEN 1 ELSE 0 END) as ttff_samples,
+            SUM(reasoning_tokens) as reasoning_tokens,
+            SUM(total_tokens) as total_tokens
+        FROM messages
+        WHERE model IS NOT NULL AND role = 'assistant'
+        GROUP BY model
+        ORDER BY avg_duration_ms DESC
+    `).all();
+    return json(rows);
+});
+
+// ── Static file serving (dashboard) ───────────────────────────────────────────
+
+function serveStatic(pathname) {
+    const candidate = resolve(join(DASHBOARD_DIR, pathname === "/" ? "index.html" : pathname));
+
+    // Prevent traversal
+    if (!candidate.startsWith(DASHBOARD_DIR) && candidate !== DASHBOARD_DIR) {
+        return notFound("not found");
+    }
+
+    if (existsSync(candidate) && statSync(candidate).isFile()) {
+        const ext = candidate.split(".").pop();
+        const types = {
+            html: "text/html; charset=utf-8",
+            js: "application/javascript; charset=utf-8",
+            css: "text/css; charset=utf-8",
+            json: "application/json; charset=utf-8",
+            svg: "image/svg+xml",
+            png: "image/png",
+            ico: "image/x-icon",
+        };
+        const content = readFileSync(candidate);
+        return { status: 200, headers: { "content-type": types[ext] || "application/octet-stream" }, body: content };
+    }
+
+    // SPA fallback
+    const indexPath = join(DASHBOARD_DIR, "index.html");
+    if (existsSync(indexPath)) {
+        return { status: 200, headers: { "content-type": "text/html; charset=utf-8" }, body: readFileSync(indexPath) };
+    }
+
+    return { status: 200, headers: { "content-type": "text/plain" }, body:
+        `Bytescape Software Factory API\n\n` +
+        `Dashboard not built yet. Run the ingester first:\n` +
+        `  node ingester/ingester.js --backfill\n\n` +
+        `API endpoints: GET /api/health, /api/sessions, /api/models/usage\n`
+    };
+}
+
+// ── Request handling ───────────────────────────────────────────────────────────
+
+function readBody(req) {
+    return new Promise((resolve) => {
+        let data = "";
+        req.on("data", c => data += c);
+        req.on("end", () => {
+            try { resolve(JSON.parse(data || "{}")); }
+            catch { resolve({}); }
+        });
+    });
+}
+
+const server = createServer(async (req, res) => {
+    const url = new URL(req.url, `http://localhost:${PORT}`);
+    const pathname = url.pathname;
+
+    // API routes
+    if (pathname.startsWith("/api/")) {
+        for (const r of routes) {
+            if (r.method !== req.method) continue;
+            const match = r.pattern.exec(pathname);
+            if (match) {
+                try {
+                    const result = await r.handler(req, url, match);
+                    res.writeHead(result.status, result.headers);
+                    res.end(result.body);
+                } catch (e) {
+                    console.error(`[api] ${req.method} ${pathname}:`, e);
+                    res.writeHead(500, { "content-type": "application/json" });
+                    res.end(JSON.stringify({ error: e.message }));
+                }
+                return;
+            }
+        }
+        res.writeHead(404, { "content-type": "application/json" });
+        res.end(JSON.stringify({ error: `no route ${pathname}` }));
+        return;
+    }
+
+    // Static files (dashboard)
+    const result = serveStatic(pathname);
+    res.writeHead(result.status, result.headers);
+    res.end(result.body);
+});
+
+server.listen(PORT, "127.0.0.1", () => {
+    console.log(`[api] server running at http://localhost:${PORT}`);
+    console.log(`[api] dashboard: ${existsSync(join(DASHBOARD_DIR, "index.html")) ? "built" : "not built"}`);
+});
+
+process.on("SIGINT", () => {
+    db.close();
+    process.exit(0);
+});

@@ -1,0 +1,799 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bytescape Software Factory — Dashboard</title>
+<style>
+:root {
+    --bg: #0d1117;
+    --bg-card: #161b22;
+    --bg-hover: #1c2128;
+    --border: #30363d;
+    --text: #e6edf3;
+    --text-dim: #7d8590;
+    --accent: #58a6ff;
+    --green: #3fb950;
+    --red: #f85149;
+    --yellow: #d29922;
+    --purple: #a371f7;
+    --orange: #db6d28;
+    --radius: 8px;
+    --mono: 'SF Mono', 'Monaco', 'Cascadia Code', 'Consolas', monospace;
+    --sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 14px;
+    min-height: 100vh;
+}
+/* ── Layout ── */
+#app { display: flex; flex-direction: column; min-height: 100vh; }
+header {
+    background: var(--bg-card);
+    border-bottom: 1px solid var(--border);
+    padding: 10px 20px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+}
+header h1 { font-size: 16px; font-weight: 600; white-space: nowrap; }
+nav { display: flex; gap: 4px; flex: 1; }
+nav button {
+    background: none;
+    border: 1px solid transparent;
+    color: var(--text-dim);
+    padding: 6px 14px;
+    border-radius: var(--radius);
+    cursor: pointer;
+    font-size: 13px;
+    transition: all 0.15s;
+}
+nav button:hover { background: var(--bg-hover); color: var(--text); }
+nav button.active { background: var(--bg-hover); color: var(--accent); border-color: var(--border); }
+#status-bar { display: flex; align-items: center; gap: 12px; font-size: 12px; color: var(--text-dim); }
+.status-dot { width: 8px; height: 8px; border-radius: 50%; }
+.status-dot.live { background: var(--green); animation: pulse 2s infinite; }
+.status-dot.offline { background: var(--red); }
+@keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.4; } }
+
+main { flex: 1; padding: 20px; max-width: 1400px; margin: 0 auto; width: 100%; }
+
+/* ── Cards ── */
+.card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
+    margin-bottom: 12px;
+    transition: border-color 0.15s;
+}
+.card:hover { border-color: var(--text-dim); }
+.card-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px; }
+.card-title { font-weight: 600; font-size: 14px; }
+.card-meta { font-size: 12px; color: var(--text-dim); font-family: var(--mono); }
+
+/* ── Badges & chips ── */
+.badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 12px;
+    font-size: 11px;
+    font-weight: 500;
+    font-family: var(--mono);
+}
+.badge-running { background: rgba(63,185,80,0.15); color: var(--green); }
+.badge-completed { background: rgba(88,166,255,0.15); color: var(--accent); }
+.badge-error { background: rgba(248,81,73,0.15); color: var(--red); }
+.badge-model { background: rgba(163,113,247,0.15); color: var(--purple); }
+
+/* ── Stats row ── */
+.stats-row { display: flex; gap: 16px; margin-bottom: 16px; flex-wrap: wrap; }
+.stat {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 12px 16px;
+    min-width: 120px;
+}
+.stat-label { font-size: 11px; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.5px; }
+.stat-value { font-size: 20px; font-weight: 600; font-family: var(--mono); margin-top: 4px; }
+.stat-value.cost { color: var(--yellow); }
+.stat-value.tokens { color: var(--accent); }
+
+/* ── Session list ── */
+.session-list { display: flex; flex-direction: column; gap: 8px; }
+.session-item {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 12px 16px;
+    cursor: pointer;
+    transition: all 0.15s;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+.session-item:hover { background: var(--bg-hover); border-color: var(--text-dim); }
+.session-icon { font-size: 18px; }
+.session-info { flex: 1; min-width: 0; }
+.session-title { font-weight: 500; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.session-sub { font-size: 11px; color: var(--text-dim); font-family: var(--mono); margin-top: 2px; }
+.session-stats { display: flex; gap: 12px; font-size: 12px; font-family: var(--mono); color: var(--text-dim); }
+.session-stats span { white-space: nowrap; }
+
+/* ── Phase dots ── */
+.phase-dots { display: flex; gap: 3px; }
+.phase-dot { width: 10px; height: 10px; border-radius: 50%; }
+.phase-dot.running { background: var(--yellow); animation: pulse 1.5s infinite; }
+.phase-dot.completed { background: var(--green); }
+.phase-dot.error { background: var(--red); }
+.phase-dot.queued { background: var(--border); }
+
+/* ── Tool call stream ── */
+.tool-stream { max-height: 600px; overflow-y: auto; }
+.tool-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--border);
+    font-family: var(--mono);
+    font-size: 12px;
+}
+.tool-item:hover { background: var(--bg-hover); }
+.tool-name { color: var(--accent); min-width: 80px; font-weight: 500; }
+.tool-intent { color: var(--text); flex: 1; }
+.tool-time { color: var(--text-dim); white-space: nowrap; }
+.tool-session { color: var(--purple); font-size: 11px; }
+
+/* ── Transcript ── */
+.transcript { display: flex; flex-direction: column; gap: 8px; max-height: 80vh; overflow-y: auto; }
+.msg {
+    padding: 10px 14px;
+    border-radius: var(--radius);
+    font-size: 13px;
+    border: 1px solid var(--border);
+}
+.msg.user { background: rgba(88,166,255,0.05); border-color: rgba(88,166,255,0.2); }
+.msg.assistant { background: var(--bg-card); }
+.msg.toolResult { background: rgba(63,185,80,0.05); border-color: rgba(63,185,80,0.2); }
+.msg-header { display: flex; gap: 10px; align-items: center; margin-bottom: 6px; font-size: 11px; color: var(--text-dim); }
+.msg-role { font-weight: 600; }
+.msg-role.user { color: var(--accent); }
+.msg-role.assistant { color: var(--purple); }
+.msg-role.toolResult { color: var(--green); }
+.msg-model { font-family: var(--mono); }
+.msg-cost { font-family: var(--mono); color: var(--yellow); }
+.msg-content { line-height: 1.5; white-space: pre-wrap; word-break: break-word; }
+.msg-thinking { color: var(--text-dim); font-style: italic; margin-bottom: 4px; }
+.msg-toolcall {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 6px 10px;
+    margin: 4px 0;
+    font-family: var(--mono);
+    font-size: 11px;
+}
+.msg-toolcall-name { color: var(--accent); font-weight: 500; }
+.msg-toolcall-args { color: var(--text-dim); margin-top: 2px; word-break: break-all; }
+
+/* ── Analytics ── */
+.chart-bar { height: 20px; background: var(--bg); border-radius: 4px; overflow: hidden; margin: 4px 0; position: relative; }
+.chart-fill { height: 100%; border-radius: 4px; transition: width 0.3s; }
+.chart-label { position: absolute; left: 8px; top: 1px; font-size: 11px; font-family: var(--mono); line-height: 18px; }
+.analytics-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+@media (max-width: 768px) { .analytics-grid { grid-template-columns: 1fr; } }
+
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th, td { text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--border); }
+th { color: var(--text-dim); font-weight: 500; font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; }
+td { font-family: var(--mono); font-size: 12px; }
+tr:hover { background: var(--bg-hover); }
+
+/* ── Detail view ── */
+.detail-header { margin-bottom: 16px; }
+.detail-header h2 { font-size: 18px; margin-bottom: 4px; }
+.detail-meta { display: flex; gap: 16px; font-size: 12px; color: var(--text-dim); font-family: var(--mono); }
+
+.back-btn {
+    background: none; border: none; color: var(--accent); cursor: pointer;
+    font-size: 13px; margin-bottom: 12px; padding: 0;
+}
+.back-btn:hover { text-decoration: underline; }
+
+/* ── Runs ── */
+.run-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
+    margin-bottom: 12px;
+}
+.run-teams { display: flex; gap: 12px; margin-top: 12px; flex-wrap: wrap; }
+.run-team {
+    flex: 1; min-width: 200px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 12px;
+}
+.run-team.winner { border-color: var(--green); box-shadow: 0 0 0 1px rgba(63,185,80,0.3); }
+.run-team-label { font-size: 11px; color: var(--text-dim); margin-bottom: 4px; }
+
+/* ── Responsive ── */
+@media (max-width: 640px) {
+    main { padding: 10px; }
+    header { padding: 8px 10px; gap: 8px; }
+    header h1 { font-size: 13px; }
+    nav button { padding: 4px 8px; font-size: 11px; }
+    .stats-row { gap: 8px; }
+    .stat { min-width: 90px; padding: 8px 10px; }
+    .stat-value { font-size: 16px; }
+    .session-stats { display: none; }
+    .analytics-grid { grid-template-columns: 1fr; }
+}
+.hidden { display: none !important; }
+</style>
+</head>
+<body>
+<div id="app">
+<header>
+    <h1>🏭 Software Factory</h1>
+    <nav>
+        <button class="active" data-view="sessions">Sessions</button>
+        <button data-view="agents">Live Agents</button>
+        <button data-view="stream">Live Stream</button>
+        <button data-view="analytics">Analytics</button>
+        <button data-view="runs">Best-of-3</button>
+    </nav>
+    <div id="status-bar">
+        <span class="status-dot live" id="status-dot"></span>
+        <span id="status-text">connecting...</span>
+    </div>
+</header>
+<main id="main"></main>
+</div>
+
+<script>
+const API = '';
+let pollInterval = null;
+let currentView = 'sessions';
+let currentSessionId = null;
+
+// ── Utilities ──────────────────────────────────────────────────────────────────
+
+async function fetchJSON(path) {
+    const r = await fetch(API + path);
+    if (!r.ok) throw new Error(`${r.status} ${r.statusText}`);
+    return r.json();
+}
+
+async function postJSON(path, body) {
+    const r = await fetch(API + path, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(body),
+    });
+    return r.json();
+}
+
+function fmtTokens(n) {
+    if (!n || n === 0) return '0';
+    if (n >= 1e6) return (n / 1e6).toFixed(1) + 'M';
+    if (n >= 1e3) return (n / 1e3).toFixed(1) + 'K';
+    return String(n);
+}
+
+function fmtCost(n) {
+    if (!n || n === 0) return '$0';
+    if (n < 0.01) return '$' + n.toFixed(4);
+    return '$' + n.toFixed(2);
+}
+
+function fmtDuration(ms) {
+    if (!ms || ms === 0) return '—';
+    const s = ms / 1000;
+    if (s < 60) return s.toFixed(0) + 's';
+    const m = Math.floor(s / 60);
+    if (m < 60) return m + 'm' + Math.floor(s % 60) + 's';
+    const h = Math.floor(m / 60);
+    return h + 'h' + (m % 60) + 'm';
+}
+
+function fmtTime(iso) {
+    if (!iso) return '—';
+    const d = new Date(iso);
+    const now = new Date();
+    const diff = (now - d) / 1000;
+    if (diff < 60) return 'just now';
+    if (diff < 3600) return Math.floor(diff / 60) + 'm ago';
+    if (diff < 86400) return Math.floor(diff / 3600) + 'h ago';
+    return d.toLocaleDateString();
+}
+
+function escapeHtml(s) {
+    if (!s) return '';
+    return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function statusBadge(status) {
+    const cls = status === 'running' ? 'badge-running' : status === 'completed' ? 'badge-completed' : 'badge-error';
+    return `<span class="badge ${cls}">${status}</span>`;
+}
+
+// ── Views ─────────────────────────────────────────────────────────────────────
+
+async function loadHealth() {
+    try {
+        const h = await fetchJSON('/api/health');
+        document.getElementById('status-dot').className = 'status-dot live';
+        document.getElementById('status-text').textContent = `${h.sessions} sessions`;
+        return h;
+    } catch {
+        document.getElementById('status-dot').className = 'status-dot offline';
+        document.getElementById('status-text').textContent = 'offline';
+        return null;
+    }
+}
+
+// ── Sessions View ─────────────────────────────────────────────────────────────
+
+async function loadSessions() {
+    const sessions = await fetchJSON('/api/sessions?limit=200');
+    const main = document.getElementById('main');
+
+    // Aggregate stats
+    let totalTokens = 0, totalCost = 0, running = 0;
+    for (const s of sessions) {
+        totalTokens += s.total_tokens || 0;
+        totalCost += s.total_cost || 0;
+        if (s.status === 'running') running++;
+    }
+
+    main.innerHTML = `
+        <div class="stats-row">
+            <div class="stat"><div class="stat-label">Sessions</div><div class="stat-value">${sessions.length}</div></div>
+            <div class="stat"><div class="stat-label">Running</div><div class="stat-value" style="color:var(--green)">${running}</div></div>
+            <div class="stat"><div class="stat-label">Total Tokens</div><div class="stat-value tokens">${fmtTokens(totalTokens)}</div></div>
+            <div class="stat"><div class="stat-label">Total Cost</div><div class="stat-value cost">${fmtCost(totalCost)}</div></div>
+        </div>
+        <div class="session-list">
+            ${sessions.map(s => `
+                <div class="session-item" onclick="showSession('${s.id}')">
+                    <span class="session-icon">${s.status === 'running' ? '🟢' : s.status === 'completed' ? '✅' : '🔴'}</span>
+                    <div class="session-info">
+                        <div class="session-title">${escapeHtml(s.title || s.id.substring(0, 12))}</div>
+                        <div class="session-sub">${s.model || '?'} · ${s.provider || '?'} · ${fmtTime(s.started_at)}</div>
+                    </div>
+                    <div class="session-stats">
+                        <span>📝 ${fmtTokens(s.total_tokens)}</span>
+                        <span>💰 ${fmtCost(s.total_cost)}</span>
+                        <span>⏱ ${fmtDuration(s.duration_ms)}</span>
+                        ${s.task_count > 0 ? `<span>🔧 ${s.task_count}</span>` : ''}
+                    </div>
+                    ${statusBadge(s.status)}
+                </div>
+            `).join('')}
+        </div>
+    `;
+}
+
+// ── Session Detail View ───────────────────────────────────────────────────────
+
+async function showSession(id) {
+    currentSessionId = id;
+    const [detail, messages, toolCalls] = await Promise.all([
+        fetchJSON(`/api/sessions/${id}`),
+        fetchJSON(`/api/sessions/${id}/messages?limit=500`),
+        fetchJSON(`/api/sessions/${id}/tool-calls`),
+    ]);
+
+    const s = detail.session;
+    const u = detail.usage;
+    const main = document.getElementById('main');
+
+    main.innerHTML = `
+        <button class="back-btn" onclick="switchView('sessions')">← Back to sessions</button>
+        <div class="detail-header">
+            <h2>${escapeHtml(s.title || s.id.substring(0, 12))}</h2>
+            <div class="detail-meta">
+                <span>${statusBadge(s.status)}</span>
+                <span>${s.model || '?'}</span>
+                <span>${s.provider || '?'}</span>
+                <span>Started: ${fmtTime(s.started_at)}</span>
+                <span>Duration: ${fmtDuration(s.duration_ms || u?.durationMs)}</span>
+                <span>Tokens: ${fmtTokens(s.total_tokens || u?.totalTokens)}</span>
+                <span>Cost: ${fmtCost(s.total_cost || u?.totalCost)}</span>
+            </div>
+        </div>
+
+        <div class="stats-row">
+            <div class="stat"><div class="stat-label">Messages</div><div class="stat-value">${messages.messages.length}</div></div>
+            <div class="stat"><div class="stat-label">Tool Calls</div><div class="stat-value">${toolCalls.length}</div></div>
+            <div class="stat"><div class="stat-label">Tasks</div><div class="stat-value">${detail.tasks.length}</div></div>
+            <div class="stat"><div class="stat-label">Input Tok</div><div class="stat-value tokens">${fmtTokens(u?.inputTokens)}</div></div>
+            <div class="stat"><div class="stat-label">Output Tok</div><div class="stat-value tokens">${fmtTokens(u?.outputTokens)}</div></div>
+            <div class="stat"><div class="stat-label">Cost</div><div class="stat-value cost">${fmtCost(u?.totalCost)}</div></div>
+        </div>
+
+        ${detail.tasks.length > 0 ? `
+            <div class="card">
+                <div class="card-title">Tasks (Subagent Dispatches)</div>
+                ${detail.tasks.map(t => `
+                    <div style="padding:8px 0;border-bottom:1px solid var(--border)">
+                        <span class="badge badge-model">${t.agent_type}</span>
+                        <span style="margin-left:8px">${escapeHtml(t.label || t.id)}</span>
+                        <span style="float:right">${statusBadge(t.status)}</span>
+                    </div>
+                `).join('')}
+            </div>
+        ` : ''}
+
+        ${detail.model_changes.length > 0 ? `
+            <div class="card">
+                <div class="card-title">Model Changes</div>
+                ${detail.model_changes.map(m => `
+                    <div style="font-family:var(--mono);font-size:12px;padding:4px 0">
+                        ${m.model} ${m.is_fallback ? '<span class="badge badge-error">fallback</span>' : ''}
+                        <span style="color:var(--text-dim)">${fmtTime(m.timestamp)}</span>
+                    </div>
+                `).join('')}
+            </div>
+        ` : ''}
+
+        <div class="card">
+            <div class="card-title">Transcript</div>
+            <div class="transcript" id="transcript">
+                ${messages.messages.map(m => renderMessage(m)).join('')}
+            </div>
+        </div>
+    `;
+
+    // Stop polling for session list
+    if (pollInterval) clearInterval(pollInterval);
+}
+
+function renderMessage(m) {
+    let content = '';
+    try {
+        const items = JSON.parse(m.content_json || '[]');
+        for (const item of items) {
+            if (item.type === 'text') {
+                content += `<div class="msg-content">${escapeHtml(item.text || '')}</div>`;
+            } else if (item.type === 'thinking') {
+                content += `<div class="msg-thinking">${escapeHtml(item.text || '').substring(0, 500)}${item.text && item.text.length > 500 ? '...' : ''}</div>`;
+            } else if (item.type === 'toolCall') {
+                const args = item.arguments || {};
+                const argsStr = JSON.stringify(args).substring(0, 200);
+                content += `<div class="msg-toolcall">
+                    <span class="msg-toolcall-name">${item.name || item.toolName || '?'}</span>
+                    <div class="msg-toolcall-args">${escapeHtml(argsStr)}</div>
+                </div>`;
+            } else if (item.type === 'toolResult') {
+                const result = typeof item.content === 'string' ? item.content : JSON.stringify(item.content || '').substring(0, 300);
+                content += `<div class="msg-toolcall" style="border-color:rgba(63,185,80,0.2)">
+                    <span class="msg-toolcall-name" style="color:var(--green)">result</span>
+                    <div class="msg-toolcall-args">${escapeHtml(result)}</div>
+                </div>`;
+            }
+        }
+    } catch { content = '<div class="msg-content">(unparseable)</div>'; }
+
+    const cost = m.total_cost ? `<span class="msg-cost">${fmtCost(m.total_cost)}</span>` : '';
+    const model = m.model ? `<span class="msg-model">${m.model}</span>` : '';
+    const tokens = m.total_tokens ? `<span class="msg-cost">${fmtTokens(m.total_tokens)} tok</span>` : '';
+
+    return `<div class="msg ${m.role}">
+        <div class="msg-header">
+            <span class="msg-role ${m.role}">${m.role}</span>
+            ${model} ${tokens} ${cost}
+        </div>
+        ${content}
+    </div>`;
+}
+
+// ── Live Stream View ──────────────────────────────────────────────────────────
+
+async function loadStream() {
+    const tools = await fetchJSON('/api/tool-calls?limit=200');
+    const main = document.getElementById('main');
+
+    main.innerHTML = `
+        <div class="card">
+            <div class="card-title">Live Tool Call Stream</div>
+            <div class="card-meta">Last ${tools.length} tool calls across all sessions</div>
+            <div class="tool-stream" id="tool-stream">
+                ${tools.map(t => `
+                    <div class="tool-item">
+                        <span class="tool-name">${t.tool_name}</span>
+                        <span class="tool-intent">${escapeHtml(t.intent || '(no intent)')}</span>
+                        <span class="tool-session">${escapeHtml(t.session_title || t.session_id?.substring(0,8) || '?')}</span>
+                        <span class="tool-time">${t.session_model || ''}</span>
+                    </div>
+                `).join('')}
+            </div>
+        </div>
+    `;
+}
+
+// ── Live Agents View ──────────────────────────────────────────────────────────
+
+async function loadAgents() {
+    const tasks = await fetchJSON('/api/tasks/active').catch(() => []);
+    const main = document.getElementById('main');
+
+    if (tasks.length === 0) {
+        main.innerHTML = `<div class="card"><div class="card-title">No active agents</div>
+            <p style="color:var(--text-dim);margin-top:8px">No subagent dispatches are currently running.
+            Dispatch a task via OMP's <code style="font-family:var(--mono);background:var(--bg);padding:2px 6px;border-radius:4px">task</code> tool to see live activity here.</p></div>`;
+        return;
+    }
+
+    main.innerHTML = tasks.map(task => `
+        <div class="card">
+            <div class="card-header">
+                <div>
+                    <div class="card-title">${escapeHtml(task.label || task.id)}</div>
+                    <div class="card-meta">${task.session_title || task.session_id?.substring(0,12)} · ${task.session_model || '?'} · ${statusBadge(task.status)}</div>
+                </div>
+                <div style="display:flex;gap:8px;align-items:center">
+                    <span class="badge badge-running">${task.subagent_count || 0} agents</span>
+                    <span class="badge badge-model">${task.tool_call_count || 0} tool calls</span>
+                </div>
+            </div>
+
+            <div style="display:flex;gap:12px;margin-bottom:16px;flex-wrap:wrap">
+                ${(task.teams || []).map((team, i) => {
+                    const colors = ['var(--accent)', 'var(--purple)', 'var(--orange)'];
+                    const c = colors[i % colors.length];
+                    return `<div style="flex:1;min-width:180px;background:var(--bg);border:1px solid var(--border);border-radius:var(--radius);padding:12px;border-left:3px solid ${c}">
+                        <div style="font-weight:600;font-size:13px;color:${c}">${escapeHtml(team.name)}</div>
+                        <div style="font-size:11px;color:var(--text-dim);font-family:var(--mono);margin-top:2px">${team.agent} · ${team.effort || 'med'}</div>
+                        <div style="margin-top:8px"><span class="badge badge-running">running</span></div>
+                    </div>`;
+                }).join('')}
+            </div>
+
+            <div class="card-title" style="margin-bottom:8px;font-size:12px">Recent Subagent Activity</div>
+            <div class="tool-stream" style="max-height:400px">
+                ${(task.recent_tool_calls || []).map(tc => `
+                    <div class="tool-item">
+                        <span class="tool-name">${tc.tool_name}</span>
+                        <span class="tool-intent">${escapeHtml(tc.intent || '(no intent)')}</span>
+                        <span class="tool-time">${tc.started_at ? new Date(tc.started_at).toLocaleTimeString() : ''}</span>
+                    </div>
+                `).join('') || '<div style="padding:12px;color:var(--text-dim);font-size:12px">No subagent tool calls yet — agents are still starting up.</div>'}
+            </div>
+        </div>
+    `).join('');
+}
+
+// ── Analytics View ─────────────────────────────────────────────────────────────
+
+async function loadAnalytics() {
+    const [modelUsage, toolUsage, winRate, phaseDuration, costPerQuality, tokenEfficiency] = await Promise.all([
+        fetchJSON('/api/models/usage'),
+        fetchJSON('/api/analytics/tool-usage'),
+        fetchJSON('/api/analytics/model-winrate').catch(() => []),
+        fetchJSON('/api/analytics/phase-duration').catch(() => []),
+        fetchJSON('/api/analytics/cost-per-quality').catch(() => []),
+        fetchJSON('/api/analytics/token-efficiency').catch(() => []),
+    ]);
+
+    const main = document.getElementById('main');
+
+    // Find max values for bar charts
+    const maxModelCost = Math.max(...modelUsage.map(m => m.total_cost || 0), 1);
+    const maxToolCount = Math.max(...toolUsage.map(t => t.call_count || 0), 1);
+    const maxTokensPerDollar = Math.max(...tokenEfficiency.map(t => t.tokens_per_dollar || 0), 1);
+
+    main.innerHTML = `
+        <div class="analytics-grid">
+            <div class="card">
+                <div class="card-title">Model Usage & Cost</div>
+                <table>
+                    <tr><th>Model</th><th>Provider</th><th>Sessions</th><th>Tokens</th><th>Cost</th><th>Duration</th></tr>
+                    ${modelUsage.map(m => `
+                        <tr>
+                            <td>${m.model}</td>
+                            <td style="color:var(--text-dim)">${m.provider}</td>
+                            <td>${m.session_count}</td>
+                            <td>${fmtTokens(m.total_tokens)}</td>
+                            <td style="color:var(--yellow)">${fmtCost(m.total_cost)}</td>
+                            <td style="color:var(--text-dim)">${fmtDuration(m.duration_ms)}</td>
+                        </tr>
+                    `).join('')}
+                </table>
+            </div>
+
+            <div class="card">
+                <div class="card-title">Tool Usage</div>
+                ${toolUsage.map(t => `
+                    <div style="margin-bottom:6px">
+                        <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:2px">
+                            <span style="font-family:var(--mono)">${t.tool_name}</span>
+                            <span style="color:var(--text-dim)">${t.call_count} calls · ${t.session_count} sessions</span>
+                        </div>
+                        <div class="chart-bar">
+                            <div class="chart-fill" style="width:${(t.call_count/maxToolCount*100)}%;background:var(--accent)"></div>
+                        </div>
+                    </div>
+                `).join('')}
+            </div>
+
+            ${winRate.length > 0 ? `
+                <div class="card">
+                    <div class="card-title">Model Win-Rate (Best-of-3)</div>
+                    <table>
+                        <tr><th>Model</th><th>Wins</th><th>Total Decided</th><th>Win Rate</th></tr>
+                        ${winRate.map(w => `
+                            <tr>
+                                <td>${w.model}</td>
+                                <td style="color:var(--green)">${w.wins}</td>
+                                <td>${w.total_decided}</td>
+                                <td>${w.total_decided > 0 ? ((w.wins / w.total_decided) * 100).toFixed(0) + '%' : '—'}</td>
+                            </tr>
+                        `).join('')}
+                    </table>
+                </div>
+            ` : ''}
+
+            ${costPerQuality.length > 0 ? `
+                <div class="card">
+                    <div class="card-title">Cost per Quality (ROI)</div>
+                    <table>
+                        <tr><th>Model</th><th>Total Spend</th><th>Wins</th><th>Win Rate</th><th>Cost/Win</th></tr>
+                        ${costPerQuality.map(c => `
+                            <tr>
+                                <td>${c.model}</td>
+                                <td style="color:var(--yellow)">${fmtCost(c.total_spend)}</td>
+                                <td style="color:var(--green)">${c.wins || 0}</td>
+                                <td>${c.win_rate?.toFixed(0) || 0}%</td>
+                                <td style="color:var(--orange)">${c.cost_per_win ? fmtCost(c.cost_per_win) : '—'}</td>
+                            </tr>
+                        `).join('')}
+                    </table>
+                </div>
+            ` : ''}
+
+            ${tokenEfficiency.length > 0 ? `
+                <div class="card">
+                    <div class="card-title">Token Efficiency (Output per Dollar)</div>
+                    ${tokenEfficiency.map(t => `
+                        <div style="margin-bottom:6px">
+                            <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:2px">
+                                <span style="font-family:var(--mono)">${t.model}</span>
+                                <span style="color:var(--text-dim)">${fmtTokens(t.tokens_per_dollar)} tok/$ · ${(t.output_ratio||0).toFixed(1)}% output</span>
+                            </div>
+                            <div class="chart-bar">
+                                <div class="chart-fill" style="width:${((t.tokens_per_dollar||0)/maxTokensPerDollar*100)}%;background:var(--purple)"></div>
+                            </div>
+                        </div>
+                    `).join('')}
+                </div>
+            ` : ''}
+
+            ${phaseDuration.length > 0 ? `
+                <div class="card">
+                    <div class="card-title">Phase Duration by Model</div>
+                    <table>
+                        <tr><th>Model</th><th>Agent Type</th><th>Avg Duration</th><th>Min</th><th>Max</th><th>Count</th></tr>
+                        ${phaseDuration.map(p => `
+                            <tr>
+                                <td>${p.model}</td>
+                                <td>${p.agent_type}</td>
+                                <td>${fmtDuration(p.avg_duration_ms)}</td>
+                                <td style="color:var(--text-dim)">${fmtDuration(p.min_duration_ms)}</td>
+                                <td style="color:var(--text-dim)">${fmtDuration(p.max_duration_ms)}</td>
+                                <td>${p.count}</td>
+                            </tr>
+                        `).join('')}
+                    </table>
+                </div>
+            ` : ''}
+        </div>
+    `;
+}
+
+// ── Runs View ─────────────────────────────────────────────────────────────────
+
+async function loadRuns() {
+    const runs = await fetchJSON('/api/runs').catch(() => []);
+    const main = document.getElementById('main');
+
+    if (runs.length === 0) {
+        main.innerHTML = `<div class="card"><div class="card-title">No best-of-3 runs yet</div>
+            <p style="color:var(--text-dim);margin-top:8px">Runs are created when you dispatch a best-of-3 design sprint.
+            Three teams (one model each) work the same brief in parallel.</p></div>`;
+        return;
+    }
+
+    main.innerHTML = runs.map(r => `
+        <div class="run-card">
+            <div class="card-header">
+                <div>
+                    <div class="card-title">${escapeHtml(r.sprint_name || r.id)}</div>
+                    <div class="card-meta">${r.type} · ${r.status} · ${fmtTime(r.started_at)}</div>
+                </div>
+                ${r.winner_model ? `<span class="badge badge-completed">🏆 Winner: ${r.winner_model}</span>` : statusBadge(r.status)}
+            </div>
+            <div class="run-teams" id="run-${r.id}">
+                ${Array(r.session_count || 0).fill(0).map(() => '<div class="run-team">Loading...</div>').join('')}
+            </div>
+        </div>
+    `).join('');
+
+    // Load each run's sessions
+    for (const r of runs) {
+        try {
+            const detail = await fetchJSON(`/api/runs/${r.id}`);
+            const el = document.getElementById(`run-${r.id}`);
+            if (el) {
+                el.innerHTML = detail.sessions.map(s => `
+                    <div class="run-team ${s.id === r.winner_session_id ? 'winner' : ''}">
+                        <div class="run-team-label">${s.model} (${s.provider})</div>
+                        <div style="font-family:var(--mono);font-size:12px;margin:4px 0">
+                            ${fmtTokens(s.total_tokens)} tok · ${fmtCost(s.total_cost)} · ${fmtDuration(s.duration_ms)}
+                        </div>
+                        <div style="margin-top:4px">${statusBadge(s.status)}</div>
+                        ${s.id === r.winner_session_id ? '<div class="badge badge-completed" style="margin-top:4px">🏆 WINNER</div>' : ''}
+                    </div>
+                `).join('') || '<div class="run-team">No sessions</div>';
+            }
+        } catch {}
+    }
+}
+
+// ── Navigation ─────────────────────────────────────────────────────────────────
+
+function switchView(view) {
+    currentView = view;
+    document.querySelectorAll('nav button').forEach(b => {
+        b.classList.toggle('active', b.dataset.view === view);
+    });
+
+    // Restart polling
+    if (pollInterval) clearInterval(pollInterval);
+
+    switch (view) {
+        case 'sessions': loadSessions(); pollInterval = setInterval(loadSessions, 3000); break;
+        case 'stream': loadStream(); pollInterval = setInterval(loadStream, 2000); break;
+        case 'analytics': loadAnalytics(); break;
+        case 'runs': loadRuns(); break;
+    }
+}
+
+document.querySelectorAll('nav button').forEach(b => {
+    b.addEventListener('click', () => switchView(b.dataset.view));
+});
+
+// ── Init ───────────────────────────────────────────────────────────────────────
+
+async function init() {
+    const health = await loadHealth();
+    if (health) {
+        switchView('sessions');
+        setInterval(loadHealth, 5000);
+    } else {
+        document.getElementById('main').innerHTML = `
+            <div class="card">
+                <div class="card-title">Cannot connect to API server</div>
+                <p style="color:var(--text-dim);margin-top:8px">Start it with:
+                <code style="font-family:var(--mono);background:var(--bg);padding:2px 6px;border-radius:4px">
+                node software-factory/server/server.js</code></p>
+            </div>`;
+    }
+}
+
+init();
+</script>
+</body>
+</html>
