@@ -522,6 +522,134 @@ route("GET", "/api/analytics/model-latency", () => {
     return json(rows);
 });
 
+// GET /api/analytics/over-time — sessions per day with cost/tokens/duration
+route("GET", "/api/analytics/over-time", () => {
+    const rows = db.prepare(`
+        SELECT
+            DATE(started_at) as date,
+            COUNT(*) as session_count,
+            SUM(total_tokens) as total_tokens,
+            SUM(total_cost) as total_cost,
+            AVG(duration_ms) as avg_duration_ms,
+            SUM(CASE WHEN status = 'completed' THEN 1 ELSE 0 END) as completed,
+            SUM(CASE WHEN status = 'error' THEN 1 ELSE 0 END) as errors,
+            SUM(CASE WHEN status = 'running' THEN 1 ELSE 0 END) as running
+        FROM sessions
+        WHERE started_at IS NOT NULL
+        GROUP BY DATE(started_at)
+        ORDER BY date ASC
+    `).all();
+    return json(rows);
+});
+
+// GET /api/analytics/model-over-time — model performance trends per day
+route("GET", "/api/analytics/model-over-time", () => {
+    const rows = db.prepare(`
+        SELECT
+            DATE(m.timestamp) as date,
+            m.model,
+            m.provider,
+            COUNT(DISTINCT m.session_id) as session_count,
+            SUM(m.total_tokens) as total_tokens,
+            SUM(m.total_cost) as total_cost,
+            AVG(m.duration_ms) as avg_duration_ms,
+            SUM(m.input_tokens) as input_tokens,
+            SUM(m.output_tokens) as output_tokens,
+            SUM(m.reasoning_tokens) as reasoning_tokens,
+            SUM(m.cache_read) as cache_read,
+            SUM(m.cache_write) as cache_write
+        FROM messages m
+        WHERE m.model IS NOT NULL AND m.role = 'assistant' AND m.timestamp IS NOT NULL
+        GROUP BY DATE(m.timestamp), m.model, m.provider
+        ORDER BY date ASC, total_cost DESC
+    `).all();
+    return json(rows);
+});
+
+// GET /api/analytics/tool-sequences — common tool call sequences per session
+route("GET", "/api/analytics/tool-sequences", () => {
+    const limit = 100;
+    // Get sessions with their ordered tool calls
+    const sessions = db.prepare(`
+        SELECT DISTINCT session_id FROM tool_calls LIMIT ?
+    `).all(limit);
+
+    const sequences = [];
+    for (const { session_id } of sessions) {
+        const tools = db.prepare(`
+            SELECT tool_name FROM tool_calls
+            WHERE session_id = ? ORDER BY id
+        `).all(session_id).map(t => t.tool_name);
+
+        // Create bigrams (pairs of consecutive tools)
+        for (let i = 0; i < tools.length - 1; i++) {
+            const pair = `${tools[i]} → ${tools[i+1]}`;
+            const existing = sequences.find(s => s.pair === pair);
+            if (existing) existing.count++;
+            else sequences.push({ pair, count: 1 });
+        }
+    }
+
+    // Sort by frequency
+    sequences.sort((a, b) => b.count - a.count);
+    return json(sequences.slice(0, 50));
+});
+
+// GET /api/analytics/error-rate — error and retry rates per model
+route("GET", "/api/analytics/error-rate", () => {
+    const rows = db.prepare(`
+        SELECT
+            model,
+            provider,
+            COUNT(*) as total_messages,
+            SUM(CASE WHEN role = 'assistant' THEN 1 ELSE 0 END) as assistant_messages,
+            COUNT(DISTINCT session_id) as session_count,
+            (SELECT COUNT(*) FROM sessions s2
+             WHERE s2.model = messages.model AND s2.status = 'error') as error_sessions
+        FROM messages
+        WHERE model IS NOT NULL
+        GROUP BY model, provider
+        ORDER BY error_sessions DESC
+    `).all();
+    for (const row of rows) {
+        row.error_rate = row.total_messages > 0
+            ? (row.error_sessions / row.session_count * 100)
+            : 0;
+    }
+    return json(rows);
+});
+
+// GET /api/runs/:id/compare — run detail with all team sessions for comparison
+route("GET", "/api/runs/([^/]+)/compare", (req, url, params) => {
+    const id = params[1];
+    const run = db.prepare("SELECT * FROM runs WHERE id = ?").get(id);
+    if (!run) return notFound(`no run ${id}`);
+
+    // Find all sessions — they might be in different session dirs based on worktree cwd
+    // Sessions linked by run_id OR by matching the run ID in their title/cwd
+    const sessions = db.prepare(`
+        SELECT id, project, title, cwd, model, provider, status,
+               total_tokens, total_cost, duration_ms, started_at, ended_at,
+               input_tokens, output_tokens, reasoning_tokens
+        FROM sessions
+        WHERE run_id = ? OR cwd LIKE ?
+        ORDER BY started_at
+    `).all(id, `%${id}%`);
+
+    // For each session, get tool call counts
+    for (const s of sessions) {
+        const tc = db.prepare(`
+            SELECT tool_name, COUNT(*) as count
+            FROM tool_calls WHERE session_id = ?
+            GROUP BY tool_name ORDER BY count DESC
+        `).all(s.id);
+        s.tool_calls = tc;
+        s.tool_call_count = tc.reduce((sum, t) => sum + t.count, 0);
+    }
+
+    return json({ run, sessions });
+});
+
 // ── Static file serving (dashboard) ───────────────────────────────────────────
 
 function serveStatic(pathname) {

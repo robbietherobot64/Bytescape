@@ -252,6 +252,7 @@ tr:hover { background: var(--bg-hover); }
         <button data-view="agents">Live Agents</button>
         <button data-view="stream">Live Stream</button>
         <button data-view="analytics">Analytics</button>
+        <button data-view="trends">Trends</button>
         <button data-view="runs">Best-of-3</button>
     </nav>
     <div id="status-bar">
@@ -703,6 +704,196 @@ async function loadAnalytics() {
     `;
 }
 
+// ── Trends View (over-time analytics) ─────────────────────────────────────────
+
+function svgSparkline(data, width = 200, height = 40, color = 'var(--accent)') {
+    if (!data || data.length === 0) return '<text x="10" y="20" fill="var(--text-dim)" font-size="11">no data</text>';
+    const max = Math.max(...data, 1);
+    const min = Math.min(...data, 0);
+    const range = max - min || 1;
+    const points = data.map((v, i) => {
+        const x = (i / Math.max(data.length - 1, 1)) * width;
+        const y = height - ((v - min) / range) * (height - 4) - 2;
+        return `${x},${y}`;
+    }).join(' ');
+    return `<svg width="${width}" height="${height}" style="vertical-align:middle"><polyline points="${points}" fill="none" stroke="${color}" stroke-width="1.5"/><circle cx="${(data.length-1)/Math.max(data.length-1,1)*width}" cy="${height - ((data[data.length-1]-min)/range)*(height-4) - 2}" r="3" fill="${color}"/></svg>`;
+}
+
+function svgBarChart(data, width = 600, height = 120, color = 'var(--accent)') {
+    if (!data || data.length === 0) return '<text x="10" y="20" fill="var(--text-dim)" font-size="11">no data</text>';
+    const max = Math.max(...data.map(d => d.value), 1);
+    const barW = Math.min(width / data.length - 2, 40);
+    const gap = (width - barW * data.length) / Math.max(data.length, 1);
+    let bars = '';
+    data.forEach((d, i) => {
+        const h = (d.value / max) * (height - 20);
+        const x = gap + i * (barW + gap);
+        const y = height - h - 12;
+        bars += `<rect x="${x}" y="${y}" width="${barW}" height="${h}" fill="${color}" rx="2"/>`;
+        bars += `<text x="${x + barW/2}" y="${height - 2}" text-anchor="middle" fill="var(--text-dim)" font-size="9">${d.label}</text>`;
+    });
+    return `<svg width="${width}" height="${height}" style="max-width:100%">${bars}</svg>`;
+}
+
+function svgTimeline(sessions, width = 800, height = 200) {
+    if (!sessions || sessions.length === 0) return '<text x="10" y="20" fill="var(--text-dim)" font-size="11">no sessions</text>';
+    const now = new Date();
+    const earliest = sessions.length > 0 ? new Date(sessions[sessions.length - 1].started_at) : now;
+    const span = Math.max(now - earliest, 1000);
+    const modelColors = {};
+    const palette = ['var(--accent)', 'var(--green)', 'var(--purple)', 'var(--orange)', 'var(--yellow)', 'var(--red)'];
+    let modelIdx = 0;
+    let lines = '';
+    let labels = '';
+    const usedModels = new Set();
+
+    sessions.slice().reverse().forEach((s, i) => {
+        const start = new Date(s.started_at);
+        const end = s.ended_at ? new Date(s.ended_at) : now;
+        const x = ((start - earliest) / span) * (width - 120) + 60;
+        const w = Math.max(((end - start) / span) * (width - 120), 2);
+        const y = (i % 15) * 12 + 4;
+        if (!modelColors[s.model]) modelColors[s.model] = palette[modelIdx++ % palette.length];
+        const c = modelColors[s.model];
+        const opacity = s.status === 'running' ? '0.8' : s.status === 'error' ? '0.5' : '0.6';
+        lines += `<rect x="${x}" y="${y}" width="${w}" height="8" fill="${c}" opacity="${opacity}" rx="2"/>`;
+        if (!usedModels.has(s.model)) {
+            usedModels.add(s.model);
+            labels += `<rect x="${width - 120}" y="${usedModels.size * 14 - 10}" width="8" height="8" fill="${c}" rx="1"/>`;
+            labels += `<text x="${width - 108}" y="${usedModels.size * 14 - 3}" fill="var(--text)" font-size="10">${s.model}</text>`;
+        }
+    });
+    return `<svg width="${width}" height="${Math.max(height, usedModels.size * 14 + 20)}" style="max-width:100%">${lines}${labels}</svg>`;
+}
+
+async function loadTrends() {
+    const [overTime, modelOverTime, toolSeq, errorRate, latency] = await Promise.all([
+        fetchJSON('/api/analytics/over-time').catch(() => []),
+        fetchJSON('/api/analytics/model-over-time').catch(() => []),
+        fetchJSON('/api/analytics/tool-sequences').catch(() => []),
+        fetchJSON('/api/analytics/error-rate').catch(() => []),
+        fetchJSON('/api/analytics/model-latency').catch(() => []),
+    ]);
+
+    const main = document.getElementById('main');
+
+    // Build cost sparkline per model
+    const modelDates = {};
+    for (const m of modelOverTime) {
+        if (!modelDates[m.model]) modelDates[m.model] = [];
+        modelDates[m.model].push(m.total_cost || 0);
+    }
+
+    // Build token bars per day
+    const dayBars = overTime.map(d => ({
+        label: d.date?.substring(5) || '?',
+        value: d.total_tokens || 0,
+    }));
+
+    const modelColors = {};
+    const palette = ['var(--accent)', 'var(--green)', 'var(--purple)', 'var(--orange)', 'var(--yellow)'];
+    let mi = 0;
+
+    main.innerHTML = `
+        <div class="analytics-grid">
+            <div class="card">
+                <div class="card-title">Sessions Over Time</div>
+                <div style="margin:12px 0">${svgBarChart(dayBars, 580, 100, 'var(--accent)')}</div>
+                <table>
+                    <tr><th>Date</th><th>Sessions</th><th>Completed</th><th>Errors</th><th>Tokens</th><th>Cost</th></tr>
+                    ${overTime.slice().reverse().map(d => `
+                        <tr>
+                            <td>${d.date}</td>
+                            <td>${d.session_count}</td>
+                            <td style="color:var(--green)">${d.completed}</td>
+                            <td style="color:var(--red)">${d.errors || 0}</td>
+                            <td>${fmtTokens(d.total_tokens)}</td>
+                            <td style="color:var(--yellow)">${fmtCost(d.total_cost)}</td>
+                        </tr>
+                    `).join('')}
+                </table>
+            </div>
+
+            <div class="card">
+                <div class="card-title">Cost Trend by Model</div>
+                ${Object.entries(modelDates).map(([model, costs]) => {
+                    if (!modelColors[model]) modelColors[model] = palette[mi++ % palette.length];
+                    return `<div style="margin-bottom:10px">
+                        <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:2px">
+                            <span style="font-family:var(--mono)">${model}</span>
+                            <span style="color:var(--text-dim)">total: ${fmtCost(costs.reduce((a,b)=>a+b,0))}</span>
+                        </div>
+                        <div>${svgSparkline(costs, 280, 36, modelColors[model])}</div>
+                    </div>`;
+                }).join('') || '<div style="color:var(--text-dim)">No cost data yet</div>'}
+            </div>
+
+            <div class="card">
+                <div class="card-title">Model Latency (Time to First Token)</div>
+                <table>
+                    <tr><th>Model</th><th>Messages</th><th>Avg Duration</th><th>Avg TTFF</th><th>Reasoning Tok</th><th>Total Tok</th></tr>
+                    ${latency.map(l => `
+                        <tr>
+                            <td>${l.model}</td>
+                            <td>${l.message_count}</td>
+                            <td>${fmtDuration(l.avg_duration_ms)}</td>
+                            <td>${l.avg_ttff_ms ? l.avg_ttff_ms.toFixed(0) + 'ms' : '—'}</td>
+                            <td>${fmtTokens(l.reasoning_tokens)}</td>
+                            <td>${fmtTokens(l.total_tokens)}</td>
+                        </tr>
+                    `).join('')}
+                </table>
+            </div>
+
+            <div class="card">
+                <div class="card-title">Tool Call Sequences (Workflow Patterns)</div>
+                <table>
+                    <tr><th>Pattern</th><th>Frequency</th></tr>
+                    ${toolSeq.slice(0, 20).map(s => `
+                        <tr>
+                            <td style="font-family:var(--mono);font-size:12px">${s.pair}</td>
+                            <td><div class="chart-bar" style="width:${Math.min(s.count * 10, 200)}px"><div class="chart-fill" style="width:100%;background:var(--purple);height:100%"></div></div></td>
+                        </tr>
+                    `).join('') || '<tr><td colspan="2" style="color:var(--text-dim)">No patterns yet</td></tr>'}
+                </table>
+            </div>
+
+            <div class="card">
+                <div class="card-title">Error Rates by Model</div>
+                <table>
+                    <tr><th>Model</th><th>Sessions</th><th>Error Sessions</th><th>Error Rate</th></tr>
+                    ${errorRate.map(e => `
+                        <tr>
+                            <td>${e.model}</td>
+                            <td>${e.session_count}</td>
+                            <td style="color:var(--red)">${e.error_sessions || 0}</td>
+                            <td>${e.error_rate?.toFixed(1) || 0}%</td>
+                        </tr>
+                    `).join('')}
+                </table>
+            </div>
+
+            <div class="card">
+                <div class="card-title">Model Performance Over Time</div>
+                <table>
+                    <tr><th>Date</th><th>Model</th><th>Sessions</th><th>Tokens</th><th>Cost</th><th>Avg Duration</th><th>Cache Read</th></tr>
+                    ${modelOverTime.slice().reverse().slice(0, 20).map(m => `
+                        <tr>
+                            <td>${m.date}</td>
+                            <td>${m.model}</td>
+                            <td>${m.session_count}</td>
+                            <td>${fmtTokens(m.total_tokens)}</td>
+                            <td style="color:var(--yellow)">${fmtCost(m.total_cost)}</td>
+                            <td style="color:var(--text-dim)">${fmtDuration(m.avg_duration_ms)}</td>
+                            <td>${fmtTokens(m.cache_read)}</td>
+                        </tr>
+                    `).join('')}
+                </table>
+            </div>
+        </div>
+    `;
+}
+
 // ── Runs View ─────────────────────────────────────────────────────────────────
 
 async function loadRuns() {
@@ -711,45 +902,71 @@ async function loadRuns() {
 
     if (runs.length === 0) {
         main.innerHTML = `<div class="card"><div class="card-title">No best-of-3 runs yet</div>
-            <p style="color:var(--text-dim);margin-top:8px">Runs are created when you dispatch a best-of-3 design sprint.
-            Three teams (one model each) work the same brief in parallel.</p></div>`;
+            <p style="color:var(--text-dim);margin-top:8px">Launch a sprint with:
+            <code style="font-family:var(--mono);background:var(--bg);padding:2px 6px;border-radius:4px">node software-factory/best-of-3.js "your brief"</code></p></div>`;
         return;
     }
 
-    main.innerHTML = runs.map(r => `
-        <div class="run-card">
+    let html = '';
+    for (const r of runs) {
+        let compare = null;
+        try { compare = await fetchJSON(`/api/runs/${r.id}/compare`); } catch {}
+
+        html += `<div class="run-card">
             <div class="card-header">
                 <div>
                     <div class="card-title">${escapeHtml(r.sprint_name || r.id)}</div>
-                    <div class="card-meta">${r.type} · ${r.status} · ${fmtTime(r.started_at)}</div>
+                    <div class="card-meta">${r.type} · ${r.status} · ${fmtTime(r.started_at)}${r.brief ? ' · ' + escapeHtml(r.brief.substring(0,80)) : ''}</div>
                 </div>
-                ${r.winner_model ? `<span class="badge badge-completed">🏆 Winner: ${r.winner_model}</span>` : statusBadge(r.status)}
-            </div>
-            <div class="run-teams" id="run-${r.id}">
-                ${Array(r.session_count || 0).fill(0).map(() => '<div class="run-team">Loading...</div>').join('')}
-            </div>
-        </div>
-    `).join('');
+                <div style="display:flex;gap:8px;align-items:center">
+                ${r.winner_model ? `<span class="badge badge-completed">🏆 ${r.winner_model}</span>` : r.status === 'running' ? statusBadge(r.status) : `<span class="badge badge-running">awaiting pick</span>`}
+                ${r.status === 'running' ? `<button onclick="showCompare('${r.id}')" style="padding:4px 10px;background:var(--bg);border:1px solid var(--border);color:var(--text);border-radius:4px;cursor:pointer;font-size:11px">Compare</button>` : ''}
+                </div>
+            </div>`;
 
-    // Load each run's sessions
-    for (const r of runs) {
-        try {
-            const detail = await fetchJSON(`/api/runs/${r.id}`);
-            const el = document.getElementById(`run-${r.id}`);
-            if (el) {
-                el.innerHTML = detail.sessions.map(s => `
-                    <div class="run-team ${s.id === r.winner_session_id ? 'winner' : ''}">
-                        <div class="run-team-label">${s.model} (${s.provider})</div>
-                        <div style="font-family:var(--mono);font-size:12px;margin:4px 0">
-                            ${fmtTokens(s.total_tokens)} tok · ${fmtCost(s.total_cost)} · ${fmtDuration(s.duration_ms)}
-                        </div>
-                        <div style="margin-top:4px">${statusBadge(s.status)}</div>
-                        ${s.id === r.winner_session_id ? '<div class="badge badge-completed" style="margin-top:4px">🏆 WINNER</div>' : ''}
+        if (compare && compare.sessions && compare.sessions.length > 0) {
+            const previewPorts = { A: 4701, B: 4702, C: 4703 };
+            const teamColors = ['var(--accent)', 'var(--purple)', 'var(--orange)'];
+            html += `<div class="run-teams">`;
+            compare.sessions.forEach((s, i) => {
+                const isWinner = s.id === r.winner_session_id;
+                const teamLetter = ['A','B','C'][i] || '?';
+                const port = previewPorts[teamLetter];
+                const color = teamColors[i % 3];
+                html += `<div class="run-team ${isWinner ? 'winner' : ''}" style="border-left:3px solid ${color}">
+                    <div class="run-team-label" style="color:${color}">Team ${teamLetter} · ${s.model || '?'} (${s.provider || '?'})</div>
+                    <div style="font-family:var(--mono);font-size:12px;margin:4px 0">
+                        ${fmtTokens(s.total_tokens)} tok · ${fmtCost(s.total_cost)} · ${fmtDuration(s.duration_ms)}
                     </div>
-                `).join('') || '<div class="run-team">No sessions</div>';
-            }
-        } catch {}
+                    <div style="margin:4px 0">${statusBadge(s.status)}</div>
+                    <div style="font-size:11px;color:var(--text-dim);margin:4px 0">${s.tool_call_count || 0} tool calls across ${(s.tool_calls||[]).length} types</div>
+                    ${s.status === 'completed' && !r.winner_model ? `<button onclick="pickWinner('${r.id}','${teamLetter}')" style="margin-top:6px;padding:4px 12px;background:rgba(63,185,80,0.15);border:1px solid var(--green);color:var(--green);border-radius:4px;cursor:pointer;font-size:11px">🏆 Pick Winner</button>` : ''}
+                    ${isWinner ? '<div class="badge badge-completed" style="margin-top:4px">🏆 WINNER</div>' : ''}
+                    ${port ? `<a href="http://localhost:${port}" target="_blank" style="display:inline-block;margin-top:6px;font-size:11px;color:var(--accent);text-decoration:none">Preview →</a>` : ''}
+                </div>`;
+            });
+            html += `</div>`;
+        } else {
+            html += `<div class="run-teams"><div class="run-team">No team sessions yet — worktrees may still be active or sessions haven\'t been ingested.</div></div>`;
+        }
+        html += `</div>`;
     }
+    main.innerHTML = html;
+}
+
+async function pickWinner(runId, teamLetter) {
+    const reason = prompt(`Why does Team ${teamLetter} win? (optional)`) || '';
+    try {
+        const result = await postJSON(`/api/runs/${runId}/winner`, { session_id: null, reason, team_letter: teamLetter });
+        alert(`Winner: Team ${teamLetter}\nRun this to merge:\nnode software-factory/best-of-3.js --winner ${runId} ${teamLetter} "${reason}"`);
+        loadRuns();
+    } catch (e) {
+        alert('Failed to record winner: ' + e.message);
+    }
+}
+
+function showCompare(runId) {
+    switchView('runs');
 }
 
 // ── Navigation ─────────────────────────────────────────────────────────────────
@@ -765,9 +982,11 @@ function switchView(view) {
 
     switch (view) {
         case 'sessions': loadSessions(); pollInterval = setInterval(loadSessions, 3000); break;
+        case 'agents': loadAgents(); pollInterval = setInterval(loadAgents, 2000); break;
         case 'stream': loadStream(); pollInterval = setInterval(loadStream, 2000); break;
         case 'analytics': loadAnalytics(); break;
-        case 'runs': loadRuns(); break;
+        case 'trends': loadTrends(); break;
+        case 'runs': loadRuns(); pollInterval = setInterval(loadRuns, 5000); break;
     }
 }
 

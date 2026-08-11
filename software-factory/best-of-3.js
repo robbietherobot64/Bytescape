@@ -1,185 +1,314 @@
+#!/usr/bin/env node
 /**
  * Bytescape Software Factory — Best-of-3 Runner
  *
- * Fans out 3 isolated agent teams on the same design brief, each using
- * a different model. Results are harvested as git refs and recorded in
- * the trace store for comparison.
+ * Creates 3 isolated git worktrees, launches a separate OMP process in each
+ * with a different model, records the run in the trace store, and serves
+ * each team's output on a separate port for comparison.
  *
  * Usage:
- *   node best-of-3.js "Design the profile settings screen" [--sprint <plane-sprint-id>]
- *   node best-of-3.js "Refactor the auth module" --type build
- *
- * The script does NOT dispatch the agents itself — it generates the OMP
- * task dispatch commands, creates a run record in the trace store, and
- * harvests the results. The actual agent dispatch is done via OMP's task
- * tool with isolated worktrees.
- *
- * Flow:
- *   1. Create a run record in the trace store
- *   2. Generate 3 OMP task commands (one per model team)
- *   3. Print the commands for you to paste into OMP
- *      (or use --auto to dispatch them programmatically via OMP CLI)
- *   4. After all 3 teams finish, harvest each worktree to refs/sandbox/<run-id>
- *   5. Open the dashboard's Best-of-3 view to compare and pick a winner
+ *   node best-of-3.js "Design the profile settings screen"
+ *   node best-of-3.js "Refactor auth module" --type build
+ *   node best-of-3.js --winner <run-id> <team-letter>   # pick and merge winner
+ *   node best-of-3.js --cleanup <run-id>                  # remove worktrees
+ *   node best-of-3.js --status                            # show all active runs
  */
 
 import Database from "better-sqlite3";
-import { execSync } from "node:child_process";
-import { existsSync, mkdirSync } from "node:fs";
+import { execSync, spawn } from "node:child_process";
+import { existsSync, mkdirSync, readFileSync, rmSync } from "node:fs";
 import { join, resolve, dirname } from "node:path";
 import { randomUUID } from "node:crypto";
-
-// ── Config ───────────────────────────────────────────────────────────────────
+import { homedir } from "node:os";
 
 const SCRIPT_DIR = dirname(new URL(import.meta.url).pathname);
 const DB_PATH = resolve(SCRIPT_DIR, "db", "trace.db");
+const REPO_ROOT = resolve(SCRIPT_DIR, "..");
+const WORKTREE_BASE = "/tmp/sf-sandbox";
+
+// ── Teams config ──────────────────────────────────────────────────────────────
 
 const TEAMS = [
-    { name: "Team A", model: "ollama-cloud/deepseek-v4-pro", provider: "ollama-cloud", label: "DeepSeek V4 Pro" },
-    { name: "Team B", model: "ollama-cloud/glm-5.2", provider: "ollama-cloud", label: "GLM 5.2" },
-    { name: "Team C", model: "xiaomi/mimo-v2.5-pro", provider: "xiaomi", label: "MiMo V2.5 Pro" },
+    { letter: "A", model: "xiaomi/mimo-v2.5-pro",   provider: "xiaomi",       label: "MiMo V2.5 Pro" },
+    { letter: "B", model: "ollama-cloud/glm-5.2",    provider: "ollama-cloud", label: "GLM 5.2" },
+    { letter: "C", model: "openrouter/z-ai/glm-5.2", provider: "openrouter",   label: "GLM 5.2 (OR)" },
 ];
 
-// ── Parse args ────────────────────────────────────────────────────────────────
+// ── Arg parsing ───────────────────────────────────────────────────────────────
 
 const args = process.argv.slice(2);
-const brief = args.find(a => !a.startsWith("--"));
-const sprintIdx = args.indexOf("--sprint");
-const sprintId = sprintIdx !== -1 ? args[sprintIdx + 1] : undefined;
-const typeIdx = args.indexOf("--type");
-const runType = typeIdx !== -1 ? args[typeIdx + 1] : "design";
-const autoMode = args.includes("--auto");
+const mode = args[0];
 
-if (!brief) {
-    console.error("Usage: node best-of-3.js \"<design brief>\" [--sprint <plane-sprint-id>] [--type design|build|review] [--auto]");
-    process.exit(1);
-}
-
-// ── Create run record ─────────────────────────────────────────────────────────
-
-const runId = `run-${new Date().toISOString().slice(0, 10).replace(/-/g, "")}-${randomUUID().slice(0, 6)}`;
-
-if (!existsSync(DB_PATH)) {
-    console.error(`[runner] trace.db not found at ${DB_PATH}`);
-    console.error(`[runner] run the ingester first: node ingester/ingester.js --backfill`);
-    process.exit(1);
-}
+// ── Database ──────────────────────────────────────────────────────────────────
 
 const db = new Database(DB_PATH);
 db.pragma("busy_timeout = 5000");
 
-// Create the run record
-db.prepare(`
-    INSERT INTO runs (id, sprint_id, sprint_name, type, brief, status, started_at)
-    VALUES (?, ?, ?, ?, ?, 'running', ?)
-`).run(runId, sprintId || null, sprintId || `sprint-${runType}`, runType, brief, new Date().toISOString());
+// ── Helpers ───────────────────────────────────────────────────────────────────
 
-console.log(`[runner] run created: ${runId}`);
-console.log(`[runner] brief: ${brief}`);
-console.log(`[runner] type: ${runType}`);
-console.log();
-
-// ── Generate dispatch commands ────────────────────────────────────────────────
-
-const repoRoot = resolve(SCRIPT_DIR, "..");
-
-console.log("=== Dispatch Commands (paste into OMP) ===");
-console.log();
-console.log("The following 3 task commands fan out the same brief to 3 isolated");
-console.log("worktrees, each with a different model. Run them in a single OMP");
-console.log("turn so they execute in parallel:");
-console.log();
-
-const taskBlock = {
-    i: `Best-of-3 ${runType} sprint: ${brief}`,
-    context: `# Goal\n\n${brief}\n\n# Context\n\nThis is a best-of-3 design sprint. Three teams are working the same brief in parallel, each with a different model. Work independently — do not look at other teams' work. The human will compare results and pick a winner.\n\n# Run ID\n\n${runId}`,
-    tasks: TEAMS.map((team, i) => ({
-        name: `${team.name} (${team.label})`,
-        agent: runType === "design" ? "designer" : "task",
-        task: `You are ${team.name}, running on ${team.label}.\n\n${brief}\n\nWork in your isolated worktree. Do not merge to main. The human will harvest your commits and compare with the other teams.\n\nRun ID for reference: ${runId}`,
-    })),
-};
-
-// Print the task command as a JSON block that can be pasted into OMP
-console.log("```json");
-console.log(JSON.stringify(taskBlock, null, 2));
-console.log("```");
-console.log();
-
-// Also print individual omp CLI commands for --auto mode
-if (autoMode) {
-    console.log("=== Auto-dispatching via OMP CLI ===");
-    for (const team of TEAMS) {
-        const cmd = `omp --model ${team.model} -p "${brief.replace(/"/g, '\\"')}" --worktree`;
-        console.log(`  [${team.name}] ${cmd}`);
-        try {
-            const result = execSync(cmd, { cwd: repoRoot, timeout: 300000, encoding: "utf8" });
-            console.log(`  [${team.name}] completed: ${result.substring(0, 200)}`);
-        } catch (e) {
-            console.error(`  [${team.name}] failed: ${e.message.substring(0, 200)}`);
-        }
-    }
-} else {
-    console.log("Or run individually with OMP CLI:");
-    for (const team of TEAMS) {
-        console.log(`  [${team.name}] omp --model ${team.model} -p "${brief.replace(/"/g, '\\"')}" --worktree`);
-    }
+function runGit(cmd, opts = {}) {
+    return execSync(cmd, { cwd: REPO_ROOT, encoding: "utf8", timeout: 30000, ...opts }).trim();
 }
 
-console.log();
-console.log("=== Harvesting ===");
-console.log("After all 3 teams finish, harvest each worktree's commits:");
-console.log(`  git fetch <worktree-path> refs/heads/*:refs/sandbox/${runId}/*`);
-console.log();
-console.log("Or run the harvest script:");
-console.log(`  node best-of-3.js --harvest ${runId}`);
-console.log();
-console.log("Then open the dashboard to compare and pick a winner:");
-console.log("  http://localhost:4600 (Best-of-3 tab)");
-console.log();
+function timestamp() {
+    return new Date().toISOString();
+}
 
-// ── Harvest mode ──────────────────────────────────────────────────────────────
+// ── Status mode ───────────────────────────────────────────────────────────────
 
-if (args.includes("--harvest")) {
-    const harvestRunId = args[args.indexOf("--harvest") + 1];
-    if (!harvestRunId) {
-        console.error("Usage: node best-of-3.js --harvest <run-id>");
+if (mode === "--status") {
+    const runs = db.prepare("SELECT * FROM runs ORDER BY started_at DESC").all();
+    if (runs.length === 0) { console.log("No runs."); process.exit(0); }
+    for (const r of runs) {
+        console.log(`\n  ${r.id} | ${r.type} | ${r.status} | ${r.brief?.substring(0, 60)}`);
+        console.log(`    started: ${r.started_at} | ended: ${r.ended_at || "running"}`);
+        if (r.winner_model) console.log(`    winner: ${r.winner_model}`);
+        // Check for worktrees
+        const wtBase = `${WORKTREE_BASE}/${r.id}`;
+        for (const team of TEAMS) {
+            const wtPath = `${wtBase}/team-${team.letter}`;
+            if (existsSync(wtPath)) {
+                console.log(`    Team ${team.letter}: ${wtPath} ✓`);
+            }
+        }
+    }
+    process.exit(0);
+}
+
+// ── Winner mode ───────────────────────────────────────────────────────────────
+
+if (mode === "--winner") {
+    const runId = args[1];
+    const teamLetter = args[2]?.toUpperCase();
+    const reason = args.slice(3).join(" ") || null;
+
+    if (!runId || !teamLetter) {
+        console.error("Usage: node best-of-3.js --winner <run-id> <A|B|C> [reason...]");
         process.exit(1);
     }
 
-    console.log(`[runner] harvesting run: ${harvestRunId}`);
+    const run = db.prepare("SELECT * FROM runs WHERE id = ?").get(runId);
+    if (!run) { console.error(`Run not found: ${runId}`); process.exit(1); }
 
-    // Find all worktrees
+    const team = TEAMS.find(t => t.letter === teamLetter);
+    if (!team) { console.error(`Unknown team: ${teamLetter}`); process.exit(1); }
+
+    const branch = `sandbox/${runId}/team-${teamLetter}`;
+    const wtPath = `${WORKTREE_BASE}/${runId}/team-${teamLetter}`;
+
+    console.log(`[runner] Merging Team ${teamLetter} (${team.label}) as winner...`);
+
     try {
-        const worktrees = execSync("git worktree list --porcelain", { cwd: repoRoot, encoding: "utf8" })
-            .split("\n")
-            .filter(l => l.startsWith("worktree "))
-            .map(l => l.slice("worktree ".length));
+        // Merge the winner's branch into the current branch
+        runGit(`git merge --no-ff ${branch} -m "Merge best-of-3 winner: Team ${teamLetter} (${team.label}) — ${run.brief?.substring(0, 80) || runId}"`);
+        console.log(`[runner] Merged ${branch} into current branch ✓`);
+    } catch (e) {
+        console.error(`[runner] Merge failed: ${e.message}`);
+        console.error(`[runner] You can merge manually: git merge ${branch}`);
+        process.exit(1);
+    }
 
-        let harvested = 0;
-        for (const wt of worktrees) {
-            if (wt === repoRoot) continue; // skip main worktree
-            try {
-                const branch = execSync("git branch --show-current", { cwd: wt, encoding: "utf8" }).trim();
-                if (branch) {
-                    const refPath = `refs/sandbox/${harvestRunId}/${branch}`;
-                    execSync(`git fetch "${wt}" ${branch}:${refPath}`, { cwd: repoRoot, encoding: "utf8" });
-                    console.log(`[runner] harvested: ${branch} → ${refPath}`);
-                    harvested++;
-                }
-            } catch (e) {
-                console.error(`[runner] harvest failed for ${wt}: ${e.message.substring(0, 100)}`);
+    // Record the winner
+    db.prepare(`
+        UPDATE runs SET
+            winner_session_id = ?,
+            winner_model = ?,
+            winner_reason = ?,
+            status = 'completed',
+            ended_at = ?
+        WHERE id = ?
+    `).run(null, team.model, reason, timestamp(), runId);
+
+    console.log(`[runner] Winner recorded: ${team.model}`);
+
+    // Optionally cleanup
+    if (args.includes("--cleanup")) {
+        for (const t of TEAMS) {
+            const wt = `${WORKTREE_BASE}/${runId}/team-${t.letter}`;
+            if (existsSync(wt)) {
+                try { runGit(`git worktree remove "${wt}" --force`); } catch {}
             }
         }
-
-        console.log(`[runner] harvested ${harvested} worktrees to refs/sandbox/${harvestRunId}/`);
-
-        // Update run status
-        db.prepare(`UPDATE runs SET status = 'completed', ended_at = ? WHERE id = ?`)
-            .run(new Date().toISOString(), harvestRunId);
-    } catch (e) {
-        console.error(`[runner] harvest error: ${e.message}`);
+        runGit(`rm -rf "${WORKTREE_BASE}/${runId}"`);
+        console.log(`[runner] Worktrees cleaned up.`);
     }
+
+    process.exit(0);
 }
 
-db.close();
+// ── Cleanup mode ──────────────────────────────────────────────────────────────
+
+if (mode === "--cleanup") {
+    const runId = args[1];
+    if (!runId) { console.error("Usage: node best-of-3.js --cleanup <run-id>"); process.exit(1); }
+
+    for (const t of TEAMS) {
+        const wt = `${WORKTREE_BASE}/${runId}/team-${t.letter}`;
+        if (existsSync(wt)) {
+            try { runGit(`git worktree remove "${wt}" --force`); } catch {}
+        }
+    }
+    runGit(`rm -rf "${WORKTREE_BASE}/${runId}"`);
+    db.prepare("UPDATE runs SET status = 'cancelled', ended_at = ? WHERE id = ?").run(timestamp(), runId);
+    console.log(`[runner] Cleaned up run ${runId}`);
+    process.exit(0);
+}
+
+// ── Dispatch mode ─────────────────────────────────────────────────────────────
+
+const brief = mode;
+const typeIdx = args.indexOf("--type");
+const runType = typeIdx !== -1 ? args[typeIdx + 1] : "design";
+
+if (!brief || brief.startsWith("--")) {
+    console.error("Usage: node best-of-3.js \"<brief>\" [--type design|build|review]");
+    console.error("       node best-of-3.js --winner <run-id> <A|B|C> [reason]");
+    console.error("       node best-of-3.js --cleanup <run-id>");
+    console.error("       node best-of-3.js --status");
+    process.exit(1);
+}
+
+const runId = `run-${timestamp().slice(0, 10).replace(/-/g, "")}-${randomUUID().slice(0, 6)}`;
+const runDir = `${WORKTREE_BASE}/${runId}`;
+
+console.log(`\n🏭 Software Factory — Best-of-3 Sprint`);
+console.log(`   Run ID: ${runId}`);
+console.log(`   Brief:  ${brief}`);
+console.log(`   Type:   ${runType}\n`);
+
+// Create run record
+db.prepare(`
+    INSERT INTO runs (id, sprint_name, type, brief, status, started_at)
+    VALUES (?, ?, ?, ?, 'running', ?)
+`).run(runId, `sprint-${runType}`, runType, brief, timestamp());
+
+// Create worktrees and launch OMP processes
+mkdirSync(runDir, { recursive: true });
+
+const processes = [];
+const previewPorts = { A: 4701, B: 4702, C: 4703 };
+
+for (const team of TEAMS) {
+    const branch = `sandbox/${runId}/team-${team.letter}`;
+    const wtPath = `${runDir}/team-${team.letter}`;
+
+    console.log(`\n── Team ${team.letter} (${team.label}) ──`);
+
+    // Create worktree
+    try {
+        runGit(`git worktree add "${wtPath}" -b "${branch}"`);
+        console.log(`   worktree: ${wtPath} ✓`);
+    } catch (e) {
+        console.error(`   worktree FAILED: ${e.message}`);
+        continue;
+    }
+
+    // Build the prompt
+    const prompt = `You are Team ${team.letter}, running on ${team.label} (${team.model}).
+
+BEST-OF-3 ${runType.toUpperCase()} SPRINT
+Brief: ${brief}
+
+Work in your isolated worktree. Do NOT merge to main. The human will compare your output with 2 other teams and pick a winner.
+
+Run ID for reference: ${runId}
+
+Instructions:
+1. Read the file you are being asked to improve (look for it in the current directory)
+2. Assess its current quality
+3. Make concrete improvements — edit the actual file
+4. Keep it self-contained (no external dependencies, no build step)
+5. Do not break existing functionality
+
+When done, print a summary of what you changed.`;
+
+    // Launch OMP in the worktree with the team's model
+    console.log(`   model: ${team.model}`);
+    console.log(`   launching OMP...`);
+
+    const proc = spawn("omp", [
+        "--cwd", wtPath,
+        "--model", team.model,
+        "-p", prompt,
+    ], {
+        cwd: wtPath,
+        detached: true,
+        stdio: ["pipe", "pipe", "pipe"],
+        env: { ...process.env },
+    });
+
+    const logFile = `${wtPath}/.omp-output.log`;
+    const { writeFileSync, appendFileSync } = await import("node:fs");
+    writeFileSync(logFile, "");
+
+    proc.stdout.on("data", (data) => {
+        appendFileSync(logFile, data);
+    });
+    proc.stderr.on("data", (data) => {
+        appendFileSync(logFile, `[stderr] ${data}`);
+    });
+
+    proc.on("exit", (code) => {
+        appendFileSync(logFile, `\n[exit code: ${code}]\n`);
+    });
+
+    processes.push({ team, proc, wtPath, branch, logFile });
+    console.log(`   PID: ${proc.pid}`);
+    console.log(`   log: ${logFile}`);
+}
+
+// Summary
+console.log(`\n══════════════════════════════════════════════════════════════`);
+console.log(`  ${processes.length} teams launched. Run ID: ${runId}`);
+console.log(``);
+console.log(`  Dashboard:    http://localhost:4600  (Best-of-3 tab)`);
+console.log(`  Status:       node best-of-3.js --status`);
+console.log(`  Pick winner:  node best-of-3.js --winner ${runId} <A|B|C> [reason]`);
+console.log(`  Cleanup:      node best-of-3.js --cleanup ${runId}`);
+console.log(`══════════════════════════════════════════════════════════════\n`);
+
+// Launch the comparison preview server
+console.log(`  Comparison previews:`);
+for (const p of processes) {
+    console.log(`    Team ${p.team.letter}: http://localhost:${previewPorts[p.team.letter]}`);
+}
+console.log();
+
+// Start static preview servers for each worktree
+const { createServer } = await import("node:http");
+const { existsSync: exists } = await import("node:fs");
+
+for (const p of processes) {
+    const port = previewPorts[p.team.letter];
+    const dashPath = join(p.wtPath, "software-factory", "dashboard", "index.html");
+
+    const server = createServer((req, res) => {
+        if (req.url === "/" || req.url === "/index.html") {
+            if (exists(dashPath)) {
+                res.writeHead(200, { "content-type": "text/html; charset=utf-8" });
+                res.end(readFileSync(dashPath));
+            } else {
+                res.writeHead(404);
+                res.end("Dashboard file not found in this worktree");
+            }
+        } else if (req.url === "/api/health") {
+            res.writeHead(200, { "content-type": "application/json" });
+            res.end(JSON.stringify({ team: p.team.letter, model: p.team.model, run_id: runId }));
+        } else {
+            res.writeHead(404);
+            res.end("Not found — previews serve the team's dashboard only");
+        }
+    });
+
+    server.listen(port, "127.0.0.1");
+    console.log(`  [preview] Team ${p.team.letter}: http://localhost:${port} (serving ${dashPath})`);
+}
+
+console.log(`\n  Preview servers will run until you Ctrl+C or run --cleanup.`);
+console.log(`  The ingester (if running in watch mode) will capture all 3 sessions live.\n`);
+
+// Keep alive
+process.on("SIGINT", () => {
+    console.log("\n[runner] Stopping preview servers...");
+    process.exit(0);
+});
