@@ -92,6 +92,7 @@ main { flex: 1; padding: 20px; max-width: 1400px; margin: 0 auto; width: 100%; }
 .badge-completed { background: rgba(88,166,255,0.15); color: var(--accent); }
 .badge-error { background: rgba(248,81,73,0.15); color: var(--red); }
 .badge-model { background: rgba(163,113,247,0.15); color: var(--purple); }
+.badge-interrupted { background: rgba(219,109,40,0.15); color: var(--orange); }
 
 /* ── Stats row ── */
 .stats-row { display: flex; gap: 16px; margin-bottom: 16px; flex-wrap: wrap; }
@@ -240,6 +241,208 @@ tr:hover { background: var(--bg-hover); }
     .session-stats { display: none; }
     .analytics-grid { grid-template-columns: 1fr; }
 }
+
+/* ── New: Live indicator ── */
+.live-indicator {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 10px;
+    border-radius: 12px;
+    font-size: 11px;
+    font-weight: 600;
+    background: rgba(63,185,80,0.15);
+    color: var(--green);
+    font-family: var(--mono);
+}
+.live-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--green);
+    animation: pulse 1.5s infinite;
+}
+
+/* ── New: Cost warning ── */
+.cost-warning {
+    color: var(--red) !important;
+    font-weight: 600;
+}
+
+/* ── New: Sprint grid ── */
+.sprint-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+}
+@media (max-width: 1024px) { .sprint-grid { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 640px) { .sprint-grid { grid-template-columns: 1fr; } }
+.sprint-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 12px;
+    transition: border-color 0.15s;
+}
+.sprint-card:hover { border-color: var(--text-dim); }
+.sprint-card.running { border-color: rgba(63,185,80,0.4); }
+.sprint-card-title {
+    font-weight: 600;
+    font-size: 13px;
+    margin-bottom: 4px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.sprint-card-meta {
+    font-size: 11px;
+    color: var(--text-dim);
+    font-family: var(--mono);
+    margin-bottom: 8px;
+}
+.sprint-card-stats {
+    display: flex;
+    gap: 8px;
+    font-size: 11px;
+    font-family: var(--mono);
+    margin-bottom: 8px;
+    flex-wrap: wrap;
+}
+.sprint-card-stats span { white-space: nowrap; }
+.sprint-tool-list {
+    max-height: 120px;
+    overflow-y: auto;
+    border-top: 1px solid var(--border);
+    padding-top: 6px;
+}
+.sprint-tool-row {
+    display: flex;
+    gap: 6px;
+    font-size: 10px;
+    font-family: var(--mono);
+    padding: 2px 0;
+    color: var(--text-dim);
+}
+.sprint-tool-row .tool-name { color: var(--accent); min-width: 60px; font-weight: 500; }
+.sprint-tool-row .tool-intent { color: var(--text); flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sprint-tool-row .tool-time { color: var(--text-dim); white-space: nowrap; }
+.sprint-team-badge {
+    display: inline-block;
+    padding: 1px 6px;
+    border-radius: 4px;
+    font-size: 10px;
+    font-weight: 600;
+    font-family: var(--mono);
+    margin-right: 4px;
+}
+.sprint-team-A { background: rgba(88,166,255,0.15); color: var(--accent); }
+.sprint-team-B { background: rgba(163,113,247,0.15); color: var(--purple); }
+.sprint-team-C { background: rgba(219,109,40,0.15); color: var(--orange); }
+
+/* ── New: Updated-ago indicator ── */
+.updated-ago {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 11px;
+    color: var(--text-dim);
+    font-family: var(--mono);
+}
+.updated-ago-dot {
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: var(--green);
+}
+
+/* ── New: Archive/cleanup button ── */
+.archive-btn {
+    padding: 4px 10px;
+    background: rgba(248,81,73,0.1);
+    border: 1px solid rgba(248,81,73,0.3);
+    color: var(--red);
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 11px;
+    font-family: var(--mono);
+    transition: all 0.15s;
+}
+.archive-btn:hover {
+    background: rgba(248,81,73,0.2);
+    border-color: var(--red);
+}
+.archive-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+/* ── New: Chart axis labels ── */
+.chart-axis-label {
+    font-size: 9px;
+    fill: var(--text-dim);
+    font-family: var(--mono);
+}
+
+/* ── New: Tool sequence arrows ── */
+.sequence-arrow { color: var(--text-dim); margin: 0 4px; }
+
+/* ── New: Live session header in detail ── */
+.live-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 12px;
+    padding: 8px 12px;
+    background: rgba(63,185,80,0.05);
+    border: 1px solid rgba(63,185,80,0.2);
+    border-radius: var(--radius);
+}
+.live-header-stats {
+    display: flex;
+    gap: 16px;
+    font-size: 12px;
+    font-family: var(--mono);
+}
+.live-header-stats .cost { color: var(--yellow); }
+.live-header-stats .tokens { color: var(--accent); }
+
+/* ── New: Live messages container ── */
+.live-messages {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    max-height: 400px;
+    overflow-y: auto;
+}
+.live-message {
+    padding: 6px 10px;
+    border-radius: 4px;
+    font-size: 12px;
+    border: 1px solid var(--border);
+    font-family: var(--mono);
+}
+.live-message.user { background: rgba(88,166,255,0.05); border-color: rgba(88,166,255,0.2); }
+.live-message.assistant { background: var(--bg-card); }
+.live-message.tool_result { background: rgba(63,185,80,0.05); border-color: rgba(63,185,80,0.2); }
+.live-message.thinking { color: var(--text-dim); font-style: italic; background: var(--bg-card); }
+
+/* ── New: Live tool calls container ── */
+.live-tools {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    max-height: 200px;
+    overflow-y: auto;
+}
+.live-tool {
+    display: flex;
+    gap: 8px;
+    font-size: 11px;
+    font-family: var(--mono);
+    padding: 3px 0;
+    border-bottom: 1px solid var(--border);
+}
+
 .hidden { display: none !important; }
 </style>
 </head>
@@ -251,6 +454,7 @@ tr:hover { background: var(--bg-hover); }
         <button class="active" data-view="sessions">Sessions</button>
         <button data-view="agents">Live Agents</button>
         <button data-view="stream">Live Stream</button>
+        <button data-view="sprint">Sprint</button>
         <button data-view="analytics">Analytics</button>
         <button data-view="trends">Trends</button>
         <button data-view="runs">Best-of-3</button>
@@ -268,6 +472,7 @@ const API = '';
 let pollInterval = null;
 let currentView = 'sessions';
 let currentSessionId = null;
+let lastUpdateTimestamp = null;
 
 // ── Utilities ──────────────────────────────────────────────────────────────────
 
@@ -299,6 +504,14 @@ function fmtCost(n) {
     return '$' + n.toFixed(2);
 }
 
+/** Defensive cost formatting: shows red warning if > $100 */
+function fmtCostDefensive(n) {
+    if (!n || n === 0) return '$0';
+    const formatted = fmtCost(n);
+    if (n > 100) return `<span class="cost-warning">⚠ ${formatted}</span>`;
+    return formatted;
+}
+
 function fmtDuration(ms) {
     if (!ms || ms === 0) return '—';
     const s = ms / 1000;
@@ -320,14 +533,51 @@ function fmtTime(iso) {
     return d.toLocaleDateString();
 }
 
+function fmtTimeShort(iso) {
+    if (!iso) return '—';
+    return new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+}
+
 function escapeHtml(s) {
     if (!s) return '';
     return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 }
 
 function statusBadge(status) {
-    const cls = status === 'running' ? 'badge-running' : status === 'completed' ? 'badge-completed' : 'badge-error';
-    return `<span class="badge ${cls}">${status}</span>`;
+    let cls = 'badge-error';
+    let label = status || '?';
+    if (status === 'running') { cls = 'badge-running'; }
+    else if (status === 'completed') { cls = 'badge-completed'; }
+    else if (status === 'interrupted') { cls = 'badge-interrupted'; label = '⏰ interrupted'; }
+    else if (status === 'error') { cls = 'badge-error'; }
+    else if (status === 'archived') { cls = 'badge-completed'; }
+    return `<span class="badge ${cls}">${label}</span>`;
+}
+
+/** Extract team letter from cwd path (e.g. /team-A/ -> A) */
+function extractTeam(cwd) {
+    if (!cwd) return '?';
+    const m = cwd.match(/team-([A-C])/i);
+    return m ? m[1] : '?';
+}
+
+/** Get model + provider display string */
+function modelProvider(s) {
+    const model = s.model || '?';
+    const provider = s.provider || '';
+    if (provider) return `${model} · ${provider}`;
+    return model;
+}
+
+/** Updated-ago indicator HTML */
+function updatedAgoHTML(timestamp) {
+    if (!timestamp) return '';
+    const seconds = Math.floor((Date.now() - new Date(timestamp).getTime()) / 1000);
+    let label;
+    if (seconds < 5) label = 'just now';
+    else if (seconds < 60) label = seconds + 's ago';
+    else label = Math.floor(seconds / 60) + 'm ago';
+    return `<span class="updated-ago"><span class="updated-ago-dot"></span>Updated ${label}</span>`;
 }
 
 // ── Views ─────────────────────────────────────────────────────────────────────
@@ -364,19 +614,19 @@ async function loadSessions() {
             <div class="stat"><div class="stat-label">Sessions</div><div class="stat-value">${sessions.length}</div></div>
             <div class="stat"><div class="stat-label">Running</div><div class="stat-value" style="color:var(--green)">${running}</div></div>
             <div class="stat"><div class="stat-label">Total Tokens</div><div class="stat-value tokens">${fmtTokens(totalTokens)}</div></div>
-            <div class="stat"><div class="stat-label">Total Cost</div><div class="stat-value cost">${fmtCost(totalCost)}</div></div>
+            <div class="stat"><div class="stat-label">Total Cost</div><div class="stat-value cost">${fmtCostDefensive(totalCost)}</div></div>
         </div>
         <div class="session-list">
             ${sessions.map(s => `
                 <div class="session-item" onclick="showSession('${s.id}')">
-                    <span class="session-icon">${s.status === 'running' ? '🟢' : s.status === 'completed' ? '✅' : '🔴'}</span>
+                    <span class="session-icon">${s.status === 'running' ? '🟢' : s.status === 'completed' ? '✅' : s.status === 'interrupted' ? '⚠️' : '🔴'}</span>
                     <div class="session-info">
                         <div class="session-title">${escapeHtml(s.title || s.id.substring(0, 12))}</div>
-                        <div class="session-sub">${s.model || '?'} · ${s.provider || '?'} · ${fmtTime(s.started_at)}</div>
+                        <div class="session-sub">${modelProvider(s)} · ${fmtTime(s.started_at)}</div>
                     </div>
                     <div class="session-stats">
                         <span>📝 ${fmtTokens(s.total_tokens)}</span>
-                        <span>💰 ${fmtCost(s.total_cost)}</span>
+                        <span>💰 ${fmtCostDefensive(s.total_cost)}</span>
                         <span>⏱ ${fmtDuration(s.duration_ms)}</span>
                         ${s.task_count > 0 ? `<span>🔧 ${s.task_count}</span>` : ''}
                     </div>
@@ -387,10 +637,17 @@ async function loadSessions() {
     `;
 }
 
-// ── Session Detail View ───────────────────────────────────────────────────────
+// ── Session Detail View (with live polling) ───────────────────────────────────
+
+let sessionPollInterval = null;
+let sessionLastSeq = null;
+let sessionLastToolId = null;
 
 async function showSession(id) {
     currentSessionId = id;
+    sessionLastSeq = null;
+    sessionLastToolId = null;
+
     const [detail, messages, toolCalls] = await Promise.all([
         fetchJSON(`/api/sessions/${id}`),
         fetchJSON(`/api/sessions/${id}/messages?limit=500`),
@@ -400,29 +657,42 @@ async function showSession(id) {
     const s = detail.session;
     const u = detail.usage;
     const main = document.getElementById('main');
+    const isRunning = s.status === 'running';
+
+    const liveIndicator = isRunning
+        ? `<span class="live-indicator"><span class="live-dot"></span> LIVE</span>`
+        : '';
 
     main.innerHTML = `
         <button class="back-btn" onclick="switchView('sessions')">← Back to sessions</button>
         <div class="detail-header">
-            <h2>${escapeHtml(s.title || s.id.substring(0, 12))}</h2>
+            <h2>${escapeHtml(s.title || s.id.substring(0, 12))} ${liveIndicator}</h2>
             <div class="detail-meta">
                 <span>${statusBadge(s.status)}</span>
-                <span>${s.model || '?'}</span>
-                <span>${s.provider || '?'}</span>
+                <span>${modelProvider(s)}</span>
                 <span>Started: ${fmtTime(s.started_at)}</span>
                 <span>Duration: ${fmtDuration(s.duration_ms || u?.durationMs)}</span>
                 <span>Tokens: ${fmtTokens(s.total_tokens || u?.totalTokens)}</span>
-                <span>Cost: ${fmtCost(s.total_cost || u?.totalCost)}</span>
+                <span>Cost: ${fmtCostDefensive(s.total_cost || u?.totalCost)}</span>
             </div>
         </div>
 
+        ${isRunning ? `<div class="live-header">
+            <div class="live-header-stats">
+                <span class="tokens" id="live-tokens">📝 ${fmtTokens(s.total_tokens || u?.totalTokens)}</span>
+                <span class="cost" id="live-cost">💰 ${fmtCostDefensive(s.total_cost || u?.totalCost)}</span>
+                <span id="live-duration">⏱ ${fmtDuration(s.duration_ms || u?.durationMs)}</span>
+            </div>
+            <span id="live-updated">${updatedAgoHTML(new Date().toISOString())}</span>
+        </div>` : ''}
+
         <div class="stats-row">
-            <div class="stat"><div class="stat-label">Messages</div><div class="stat-value">${messages.messages.length}</div></div>
-            <div class="stat"><div class="stat-label">Tool Calls</div><div class="stat-value">${toolCalls.length}</div></div>
+            <div class="stat"><div class="stat-label">Messages</div><div class="stat-value" id="detail-msg-count">${messages.messages.length}</div></div>
+            <div class="stat"><div class="stat-label">Tool Calls</div><div class="stat-value" id="detail-tc-count">${toolCalls.length}</div></div>
             <div class="stat"><div class="stat-label">Tasks</div><div class="stat-value">${detail.tasks.length}</div></div>
             <div class="stat"><div class="stat-label">Input Tok</div><div class="stat-value tokens">${fmtTokens(u?.inputTokens)}</div></div>
             <div class="stat"><div class="stat-label">Output Tok</div><div class="stat-value tokens">${fmtTokens(u?.outputTokens)}</div></div>
-            <div class="stat"><div class="stat-label">Cost</div><div class="stat-value cost">${fmtCost(u?.totalCost)}</div></div>
+            <div class="stat"><div class="stat-label">Cost</div><div class="stat-value cost">${fmtCostDefensive(u?.totalCost)}</div></div>
         </div>
 
         ${detail.tasks.length > 0 ? `
@@ -450,16 +720,129 @@ async function showSession(id) {
             </div>
         ` : ''}
 
-        <div class="card">
-            <div class="card-title">Transcript</div>
-            <div class="transcript" id="transcript">
-                ${messages.messages.map(m => renderMessage(m)).join('')}
+        ${isRunning ? `
+            <div class="card">
+                <div class="card-title">Live Messages <span class="live-indicator" style="margin-left:8px;font-size:10px"><span class="live-dot"></span> LIVE</span></div>
+                <div class="live-messages" id="live-messages">
+                    ${messages.messages.slice(0, 20).map(m => renderLiveMessage(m)).join('')}
+                </div>
             </div>
-        </div>
+            <div class="card">
+                <div class="card-title">Live Tool Calls</div>
+                <div class="live-tools" id="live-tools">
+                    ${toolCalls.slice(0, 50).map(t => renderLiveToolCall(t)).join('')}
+                </div>
+            </div>
+        ` : `
+            <div class="card">
+                <div class="card-title">Transcript</div>
+                <div class="transcript" id="transcript">
+                    ${messages.messages.map(m => renderMessage(m)).join('')}
+                </div>
+            </div>
+        `}
     `;
 
-    // Stop polling for session list
-    if (pollInterval) clearInterval(pollInterval);
+    // Set up live polling if running
+    if (sessionPollInterval) clearInterval(sessionPollInterval);
+    if (isRunning) {
+        sessionLastSeq = messages.messages.length > 0 ? messages.messages[0].seq : 0;
+        sessionLastToolId = toolCalls.length > 0 ? toolCalls[0].tool_call_id : null;
+        sessionPollInterval = setInterval(() => pollSessionLive(id), 2000);
+    }
+}
+
+function renderLiveMessage(m) {
+    let content = '';
+    try {
+        const items = JSON.parse(m.content_json || '[]');
+        for (const item of items) {
+            if (item.type === 'text') {
+                content += `<div style="line-height:1.4">${escapeHtml((item.text || '').substring(0, 300))}${item.text && item.text.length > 300 ? '...' : ''}</div>`;
+            } else if (item.type === 'thinking') {
+                content += `<div style="color:var(--text-dim);font-style:italic;font-size:11px">💭 ${escapeHtml((item.text || '').substring(0, 150))}${item.text && item.text.length > 150 ? '...' : ''}</div>`;
+            } else if (item.type === 'toolCall') {
+                content += `<div style="font-family:var(--mono);font-size:11px;margin:2px 0"><span style="color:var(--accent)">🔧 ${escapeHtml(item.name || item.toolName || '?')}</span></div>`;
+            } else if (item.type === 'toolResult') {
+                const result = typeof item.content === 'string' ? item.content : JSON.stringify(item.content || '');
+                content += `<div style="font-family:var(--mono);font-size:11px;color:var(--green)">→ ${escapeHtml(result.substring(0, 200))}</div>`;
+            }
+        }
+    } catch { content = '<div style="color:var(--text-dim)">(unparseable)</div>'; }
+
+    const roleClass = m.role === 'user' ? 'user' : m.content_type === 'tool_result' ? 'tool_result' : m.content_type === 'thinking' ? 'thinking' : 'assistant';
+    const timeStr = m.timestamp ? fmtTimeShort(m.timestamp) : '';
+
+    return `<div class="live-message ${roleClass}" data-seq="${m.seq}">
+        <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--text-dim);margin-bottom:2px">
+            <span>${m.role} ${m.model ? '· ' + m.model : ''}</span>
+            <span>${timeStr}</span>
+        </div>
+        ${content}
+    </div>`;
+}
+
+function renderLiveToolCall(t) {
+    const hasResult = t.has_result ? '<span style="color:var(--green)">✓</span>' : '<span style="color:var(--yellow)">⏳</span>';
+    const dur = t.duration_ms ? ` ${fmtDuration(t.duration_ms)}` : '';
+    return `<div class="live-tool" data-tc-id="${t.tool_call_id}">
+        <span class="tool-name">${escapeHtml(t.tool_name)}</span>
+        <span class="tool-intent">${escapeHtml((t.intent || '').substring(0, 80))}</span>
+        <span style="color:var(--text-dim)">${dur}</span>
+        ${hasResult}
+    </div>`;
+}
+
+async function pollSessionLive(id) {
+    try {
+        const data = await fetchJSON(`/api/sessions/${id}/live`);
+        lastUpdateTimestamp = new Date().toISOString();
+
+        const msgContainer = document.getElementById('live-messages');
+        const toolContainer = document.getElementById('live-tools');
+        const tokensEl = document.getElementById('live-tokens');
+        const costEl = document.getElementById('live-cost');
+        const durationEl = document.getElementById('live-duration');
+        const updatedEl = document.getElementById('live-updated');
+        const msgCountEl = document.getElementById('detail-msg-count');
+        const tcCountEl = document.getElementById('detail-tc-count');
+
+        // Update live stats
+        const session = data.session || {};
+        if (tokensEl) tokensEl.textContent = `📝 ${fmtTokens(session.total_tokens)}`;
+        if (costEl) costEl.innerHTML = `💰 ${fmtCostDefensive(session.total_cost)}`;
+        if (durationEl) durationEl.textContent = `⏱ ${fmtDuration(session.duration_ms)}`;
+        if (updatedEl) updatedEl.innerHTML = updatedAgoHTML(lastUpdateTimestamp);
+        if (msgCountEl && data.counts) msgCountEl.textContent = data.counts.message_count;
+        if (tcCountEl && data.counts) tcCountEl.textContent = data.counts.tool_call_count;
+
+        // Append new messages
+        if (msgContainer && data.messages && data.messages.length > 0) {
+            const messages = data.messages.slice().reverse(); // reverse from rev-chron to chronological
+            for (const m of messages) {
+                if (sessionLastSeq === null || m.seq > sessionLastSeq) {
+                    msgContainer.insertAdjacentHTML('beforeend', renderLiveMessage(m));
+                    sessionLastSeq = m.seq;
+                }
+            }
+            msgContainer.scrollTop = msgContainer.scrollHeight;
+        }
+
+        // Append new tool calls
+        if (toolContainer && data.toolCalls && data.toolCalls.length > 0) {
+            const toolCalls = data.toolCalls.slice().reverse(); // reverse from rev-chron to chronological
+            for (const t of toolCalls) {
+                if (sessionLastToolId === null || t.tool_call_id > sessionLastToolId) {
+                    toolContainer.insertAdjacentHTML('beforeend', renderLiveToolCall(t));
+                    sessionLastToolId = t.tool_call_id;
+                }
+            }
+            toolContainer.scrollTop = toolContainer.scrollHeight;
+        }
+    } catch (e) {
+        // Silently handle polling errors
+        console.warn('Live poll error:', e);
+    }
 }
 
 function renderMessage(m) {
@@ -489,7 +872,7 @@ function renderMessage(m) {
     } catch { content = '<div class="msg-content">(unparseable)</div>'; }
 
     const cost = m.total_cost ? `<span class="msg-cost">${fmtCost(m.total_cost)}</span>` : '';
-    const model = m.model ? `<span class="msg-model">${m.model}</span>` : '';
+    const model = m.model ? `<span class="msg-model">${m.model}${m.provider ? ' · ' + m.provider : ''}</span>` : '';
     const tokens = m.total_tokens ? `<span class="msg-cost">${fmtTokens(m.total_tokens)} tok</span>` : '';
 
     return `<div class="msg ${m.role}">
@@ -506,10 +889,11 @@ function renderMessage(m) {
 async function loadStream() {
     const tools = await fetchJSON('/api/tool-calls?limit=200');
     const main = document.getElementById('main');
+    lastUpdateTimestamp = new Date().toISOString();
 
     main.innerHTML = `
         <div class="card">
-            <div class="card-title">Live Tool Call Stream</div>
+            <div class="card-title">Live Tool Call Stream ${updatedAgoHTML(lastUpdateTimestamp)}</div>
             <div class="card-meta">Last ${tools.length} tool calls across all sessions</div>
             <div class="tool-stream" id="tool-stream">
                 ${tools.map(t => `
@@ -590,13 +974,16 @@ async function loadAnalytics() {
     ]);
 
     const main = document.getElementById('main');
+    lastUpdateTimestamp = new Date().toISOString();
 
-    // Find max values for bar charts
     const maxModelCost = Math.max(...modelUsage.map(m => m.total_cost || 0), 1);
     const maxToolCount = Math.max(...toolUsage.map(t => t.call_count || 0), 1);
     const maxTokensPerDollar = Math.max(...tokenEfficiency.map(t => t.tokens_per_dollar || 0), 1);
 
     main.innerHTML = `
+        <div class="card" style="margin-bottom:16px">
+            ${updatedAgoHTML(lastUpdateTimestamp)}
+        </div>
         <div class="analytics-grid">
             <div class="card">
                 <div class="card-title">Model Usage & Cost</div>
@@ -608,7 +995,7 @@ async function loadAnalytics() {
                             <td style="color:var(--text-dim)">${m.provider}</td>
                             <td>${m.session_count}</td>
                             <td>${fmtTokens(m.total_tokens)}</td>
-                            <td style="color:var(--yellow)">${fmtCost(m.total_cost)}</td>
+                            <td style="color:var(--yellow)">${fmtCostDefensive(m.total_cost)}</td>
                             <td style="color:var(--text-dim)">${fmtDuration(m.duration_ms)}</td>
                         </tr>
                     `).join('')}
@@ -655,10 +1042,10 @@ async function loadAnalytics() {
                         ${costPerQuality.map(c => `
                             <tr>
                                 <td>${c.model}</td>
-                                <td style="color:var(--yellow)">${fmtCost(c.total_spend)}</td>
+                                <td style="color:var(--yellow)">${fmtCostDefensive(c.total_spend)}</td>
                                 <td style="color:var(--green)">${c.wins || 0}</td>
                                 <td>${c.win_rate?.toFixed(0) || 0}%</td>
-                                <td style="color:var(--orange)">${c.cost_per_win ? fmtCost(c.cost_per_win) : '—'}</td>
+                                <td style="color:var(--orange)">${c.cost_per_win ? fmtCostDefensive(c.cost_per_win) : '—'}</td>
                             </tr>
                         `).join('')}
                     </table>
@@ -712,25 +1099,41 @@ function svgSparkline(data, width = 200, height = 40, color = 'var(--accent)') {
     const min = Math.min(...data, 0);
     const range = max - min || 1;
     const points = data.map((v, i) => {
-        const x = (i / Math.max(data.length - 1, 1)) * width;
+        const x = (i / Math.max(data.length - 1, 1)) * (width - 50) + 30;
         const y = height - ((v - min) / range) * (height - 4) - 2;
         return `${x},${y}`;
     }).join(' ');
-    return `<svg width="${width}" height="${height}" style="vertical-align:middle"><polyline points="${points}" fill="none" stroke="${color}" stroke-width="1.5"/><circle cx="${(data.length-1)/Math.max(data.length-1,1)*width}" cy="${height - ((data[data.length-1]-min)/range)*(height-4) - 2}" r="3" fill="${color}"/></svg>`;
+    const lastPt = { x: ((data.length - 1) / Math.max(data.length - 1, 1)) * (width - 50) + 30, y: height - ((data[data.length - 1] - min) / range) * (height - 4) - 2 };
+    // Axis labels: min at left, max at right
+    return `<svg width="${width}" height="${height}" style="vertical-align:middle">
+        <text x="2" y="${height - 2}" class="chart-axis-label">${fmtTokens(min)}</text>
+        <text x="${width - 28}" y="${height - 2}" class="chart-axis-label">${fmtTokens(max)}</text>
+        <polyline points="${points}" fill="none" stroke="${color}" stroke-width="1.5"/>
+        <circle cx="${lastPt.x}" cy="${lastPt.y}" r="3" fill="${color}"/>
+    </svg>`;
 }
 
-function svgBarChart(data, width = 600, height = 120, color = 'var(--accent)') {
+function svgBarChart(data, width = 600, height = 140, color = 'var(--accent)') {
     if (!data || data.length === 0) return '<text x="10" y="20" fill="var(--text-dim)" font-size="11">no data</text>';
     const max = Math.max(...data.map(d => d.value), 1);
-    const barW = Math.min(width / data.length - 2, 40);
-    const gap = (width - barW * data.length) / Math.max(data.length, 1);
+    const barW = Math.max(Math.min((width - 40) / data.length - 3, 36), 12);
+    const gap = (width - barW * data.length - 40) / Math.max(data.length, 1);
     let bars = '';
     data.forEach((d, i) => {
-        const h = (d.value / max) * (height - 20);
-        const x = gap + i * (barW + gap);
-        const y = height - h - 12;
+        const h = (d.value / max) * (height - 30);
+        const x = 20 + gap + i * (barW + gap);
+        const y = height - h - 22;
         bars += `<rect x="${x}" y="${y}" width="${barW}" height="${h}" fill="${color}" rx="2"/>`;
-        bars += `<text x="${x + barW/2}" y="${height - 2}" text-anchor="middle" fill="var(--text-dim)" font-size="9">${d.label}</text>`;
+        // Date label below bar
+        bars += `<text x="${x + barW / 2}" y="${height - 6}" text-anchor="middle" fill="var(--text-dim)" font-size="9">${d.label}</text>`;
+        // Value label on top of bar
+        if (d.value > 0) {
+            bars += `<text x="${x + barW / 2}" y="${y - 3}" text-anchor="middle" fill="var(--text-dim)" font-size="8">${fmtTokens(d.value)}</text>`;
+        }
+        // Session count label if available
+        if (d.count !== undefined) {
+            bars += `<text x="${x + barW / 2}" y="${y - 12}" text-anchor="middle" fill="${color}" font-size="8" font-weight="600">${d.count}</text>`;
+        }
     });
     return `<svg width="${width}" height="${height}" style="max-width:100%">${bars}</svg>`;
 }
@@ -776,18 +1179,19 @@ async function loadTrends() {
     ]);
 
     const main = document.getElementById('main');
+    lastUpdateTimestamp = new Date().toISOString();
 
-    // Build cost sparkline per model
     const modelDates = {};
     for (const m of modelOverTime) {
         if (!modelDates[m.model]) modelDates[m.model] = [];
         modelDates[m.model].push(m.total_cost || 0);
     }
 
-    // Build token bars per day
+    // Build token bars per day with session count
     const dayBars = overTime.map(d => ({
         label: d.date?.substring(5) || '?',
         value: d.total_tokens || 0,
+        count: d.session_count || 0,
     }));
 
     const modelColors = {};
@@ -795,10 +1199,13 @@ async function loadTrends() {
     let mi = 0;
 
     main.innerHTML = `
+        <div class="card" style="margin-bottom:16px">
+            ${updatedAgoHTML(lastUpdateTimestamp)}
+        </div>
         <div class="analytics-grid">
             <div class="card">
                 <div class="card-title">Sessions Over Time</div>
-                <div style="margin:12px 0">${svgBarChart(dayBars, 580, 100, 'var(--accent)')}</div>
+                <div style="margin:12px 0">${svgBarChart(dayBars, 620, 140, 'var(--accent)')}</div>
                 <table>
                     <tr><th>Date</th><th>Sessions</th><th>Completed</th><th>Errors</th><th>Tokens</th><th>Cost</th></tr>
                     ${overTime.slice().reverse().map(d => `
@@ -808,7 +1215,7 @@ async function loadTrends() {
                             <td style="color:var(--green)">${d.completed}</td>
                             <td style="color:var(--red)">${d.errors || 0}</td>
                             <td>${fmtTokens(d.total_tokens)}</td>
-                            <td style="color:var(--yellow)">${fmtCost(d.total_cost)}</td>
+                            <td style="color:var(--yellow)">${fmtCostDefensive(d.total_cost)}</td>
                         </tr>
                     `).join('')}
                 </table>
@@ -821,7 +1228,7 @@ async function loadTrends() {
                     return `<div style="margin-bottom:10px">
                         <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:2px">
                             <span style="font-family:var(--mono)">${model}</span>
-                            <span style="color:var(--text-dim)">total: ${fmtCost(costs.reduce((a,b)=>a+b,0))}</span>
+                            <span style="color:var(--text-dim)">total: ${fmtCostDefensive(costs.reduce((a,b)=>a+b,0))}</span>
                         </div>
                         <div>${svgSparkline(costs, 280, 36, modelColors[model])}</div>
                     </div>`;
@@ -849,12 +1256,15 @@ async function loadTrends() {
                 <div class="card-title">Tool Call Sequences (Workflow Patterns)</div>
                 <table>
                     <tr><th>Pattern</th><th>Frequency</th></tr>
-                    ${toolSeq.slice(0, 20).map(s => `
-                        <tr>
-                            <td style="font-family:var(--mono);font-size:12px">${s.pair}</td>
+                    ${toolSeq.slice(0, 20).map(s => {
+                        // Format pair as readable sequence: "read → edit → bash" or "read → edit"
+                        const seq = s.pair || '';
+                        const formatted = seq.replace(/\s*→\s*/g, ' → ').replace(/([A-Za-z]+)/g, '<span style="color:var(--accent)">$1</span>').replace(/→/g, '<span class="sequence-arrow">→</span>');
+                        return `<tr>
+                            <td style="font-family:var(--mono);font-size:12px">${formatted}</td>
                             <td><div class="chart-bar" style="width:${Math.min(s.count * 10, 200)}px"><div class="chart-fill" style="width:100%;background:var(--purple);height:100%"></div></div></td>
-                        </tr>
-                    `).join('') || '<tr><td colspan="2" style="color:var(--text-dim)">No patterns yet</td></tr>'}
+                        </tr>`;
+                    }).join('') || '<tr><td colspan="2" style="color:var(--text-dim)">No patterns yet</td></tr>'}
                 </table>
             </div>
 
@@ -883,7 +1293,7 @@ async function loadTrends() {
                             <td>${m.model}</td>
                             <td>${m.session_count}</td>
                             <td>${fmtTokens(m.total_tokens)}</td>
-                            <td style="color:var(--yellow)">${fmtCost(m.total_cost)}</td>
+                            <td style="color:var(--yellow)">${fmtCostDefensive(m.total_cost)}</td>
                             <td style="color:var(--text-dim)">${fmtDuration(m.avg_duration_ms)}</td>
                             <td>${fmtTokens(m.cache_read)}</td>
                         </tr>
@@ -894,11 +1304,158 @@ async function loadTrends() {
     `;
 }
 
+// ── Sprint View ───────────────────────────────────────────────────────────────
+
+let sprintPollInterval = null;
+
+async function loadSprint() {
+    try {
+        const sessions = await fetchJSON('/api/sessions?limit=200');
+        const main = document.getElementById('main');
+        lastUpdateTimestamp = new Date().toISOString();
+
+        // Filter sessions with run_id (sprint sessions)
+        const sprintSessions = sessions.filter(s => s.run_id && s.run_id !== null);
+
+        if (sprintSessions.length === 0) {
+            main.innerHTML = `
+                <div class="card">
+                    <div class="card-title">No Sprint Sessions</div>
+                    <p style="color:var(--text-dim);margin-top:8px">No sessions with a run_id were found. Start a sprint to see live session cards here.</p>
+                </div>
+            `;
+            return;
+        }
+
+        // Group by run_id for context
+        const runGroups = {};
+        for (const s of sprintSessions) {
+            if (!runGroups[s.run_id]) runGroups[s.run_id] = [];
+            runGroups[s.run_id].push(s);
+        }
+
+        let html = `
+            <div class="stats-row">
+                <div class="stat"><div class="stat-label">Sprint Sessions</div><div class="stat-value">${sprintSessions.length}</div></div>
+                <div class="stat"><div class="stat-label">Running</div><div class="stat-value" style="color:var(--green)">${sprintSessions.filter(s => s.status === 'running').length}</div></div>
+                <div class="stat"><div class="stat-label">Runs</div><div class="stat-value">${Object.keys(runGroups).length}</div></div>
+            </div>
+            <div class="card" style="margin-bottom:16px">
+                ${updatedAgoHTML(lastUpdateTimestamp)}
+            </div>
+            <div class="sprint-grid" id="sprint-grid">
+        `;
+
+        for (const session of sprintSessions) {
+            const team = extractTeam(session.cwd);
+            const isRunning = session.status === 'running';
+            const teamClass = `sprint-team-${team}`;
+            html += `
+                <div class="sprint-card ${isRunning ? 'running' : ''}" data-sid="${session.id}" onclick="showSession('${session.id}')">
+                    <div class="sprint-card-title">
+                        <span class="sprint-team-badge ${teamClass}">Team ${team}</span>
+                        ${escapeHtml(session.title || session.id.substring(0, 12))}
+                    </div>
+                    <div class="sprint-card-meta">${modelProvider(session)}</div>
+                    <div class="sprint-card-stats">
+                        <span>${statusBadge(session.status)}</span>
+                        <span>📝 ${fmtTokens(session.total_tokens)}</span>
+                        <span>💰 ${fmtCostDefensive(session.total_cost)}</span>
+                        <span>⏱ ${fmtDuration(session.duration_ms)}</span>
+                    </div>
+                    <div class="sprint-tool-list" id="sprint-tools-${session.id}">
+                        <div style="color:var(--text-dim);font-size:11px">Loading tool calls...</div>
+                    </div>
+                </div>
+            `;
+        }
+
+        html += `</div>`;
+        main.innerHTML = html;
+
+        // Load live data for each running session
+        for (const session of sprintSessions) {
+            if (session.status === 'running') {
+                loadSprintLiveCard(session.id);
+            }
+        }
+
+    } catch (e) {
+        document.getElementById('main').innerHTML = `<div class="card"><div class="card-title">Error loading sprint</div><p style="color:var(--text-dim)">${e.message}</p></div>`;
+    }
+}
+
+async function loadSprintLiveCard(sid) {
+    try {
+        const data = await fetchJSON(`/api/sessions/${sid}/live`);
+        const toolsEl = document.getElementById(`sprint-tools-${sid}`);
+        if (!toolsEl) return;
+
+        const toolCalls = (data.toolCalls || []).slice(0, 20);
+        const messages = (data.messages || []).slice(0, 10);
+
+        let html = '';
+        if (toolCalls.length > 0) {
+            html += toolCalls.map(t => {
+                const hasResult = t.has_result ? '✓' : '⏳';
+                const dur = t.duration_ms ? ` ${fmtDuration(t.duration_ms)}` : '';
+                return `<div class="sprint-tool-row">
+                    <span class="tool-name">${escapeHtml(t.tool_name)}</span>
+                    <span class="tool-intent">${escapeHtml((t.intent || '').substring(0, 60))}</span>
+                    <span class="tool-time">${dur} ${hasResult}</span>
+                </div>`;
+            }).join('');
+        }
+        if (messages.length > 0) {
+            html += messages.slice(0, 3).map(m => {
+                const role = m.role;
+                const text = (() => {
+                    try {
+                        const items = JSON.parse(m.content_json || '[]');
+                        for (const item of items) {
+                            if (item.type === 'text' && item.text) return item.text.substring(0, 100);
+                            if (item.type === 'thinking' && item.text) return '💭 ' + item.text.substring(0, 80);
+                        }
+                    } catch {}
+                    return '';
+                })();
+                return `<div class="sprint-tool-row">
+                    <span class="tool-name" style="color:${role === 'user' ? 'var(--accent)' : 'var(--purple)'}">${role}</span>
+                    <span class="tool-intent">${escapeHtml(text)}</span>
+                </div>`;
+            }).join('');
+        }
+
+        if (!html) html = '<div style="color:var(--text-dim);font-size:11px">No activity yet</div>';
+        toolsEl.innerHTML = html;
+
+        // Update stats if session data is available
+        if (data.session) {
+            const card = document.querySelector(`.sprint-card[data-sid="${sid}"]`);
+            if (card) {
+                const statsEl = card.querySelector('.sprint-card-stats');
+                if (statsEl) {
+                    statsEl.innerHTML = `
+                        <span>${statusBadge(data.session.status)}</span>
+                        <span>📝 ${fmtTokens(data.session.total_tokens)}</span>
+                        <span>💰 ${fmtCostDefensive(data.session.total_cost)}</span>
+                        <span>⏱ ${fmtDuration(data.session.duration_ms)}</span>
+                    `;
+                }
+            }
+        }
+    } catch (e) {
+        const toolsEl = document.getElementById(`sprint-tools-${sid}`);
+        if (toolsEl) toolsEl.innerHTML = '<div style="color:var(--text-dim);font-size:11px">Polling...</div>';
+    }
+}
+
 // ── Runs View ─────────────────────────────────────────────────────────────────
 
 async function loadRuns() {
     const runs = await fetchJSON('/api/runs').catch(() => []);
     const main = document.getElementById('main');
+    lastUpdateTimestamp = new Date().toISOString();
 
     if (runs.length === 0) {
         main.innerHTML = `<div class="card"><div class="card-title">No best-of-3 runs yet</div>
@@ -907,7 +1464,11 @@ async function loadRuns() {
         return;
     }
 
-    let html = '';
+    let html = `
+        <div class="card" style="margin-bottom:16px">
+            ${updatedAgoHTML(lastUpdateTimestamp)}
+        </div>
+    `;
     for (const r of runs) {
         let compare = null;
         try { compare = await fetchJSON(`/api/runs/${r.id}/compare`); } catch {}
@@ -921,6 +1482,7 @@ async function loadRuns() {
                 <div style="display:flex;gap:8px;align-items:center">
                 ${r.winner_model ? `<span class="badge badge-completed">🏆 ${r.winner_model}</span>` : r.status === 'running' ? statusBadge(r.status) : `<span class="badge badge-running">awaiting pick</span>`}
                 ${r.status === 'running' ? `<button onclick="showCompare('${r.id}')" style="padding:4px 10px;background:var(--bg);border:1px solid var(--border);color:var(--text);border-radius:4px;cursor:pointer;font-size:11px">Compare</button>` : ''}
+                ${compare && compare.sessions && compare.sessions.length > 0 ? `<button class="archive-btn" onclick="cleanupRun('${r.id}', this)" data-run-id="${r.id}">🧹 Cleanup</button>` : ''}
                 </div>
             </div>`;
 
@@ -934,9 +1496,9 @@ async function loadRuns() {
                 const port = previewPorts[teamLetter];
                 const color = teamColors[i % 3];
                 html += `<div class="run-team ${isWinner ? 'winner' : ''}" style="border-left:3px solid ${color}">
-                    <div class="run-team-label" style="color:${color}">Team ${teamLetter} · ${s.model || '?'} (${s.provider || '?'})</div>
+                    <div class="run-team-label" style="color:${color}">Team ${teamLetter} · ${modelProvider(s)}</div>
                     <div style="font-family:var(--mono);font-size:12px;margin:4px 0">
-                        ${fmtTokens(s.total_tokens)} tok · ${fmtCost(s.total_cost)} · ${fmtDuration(s.duration_ms)}
+                        ${fmtTokens(s.total_tokens)} tok · ${fmtCostDefensive(s.total_cost)} · ${fmtDuration(s.duration_ms)}
                     </div>
                     <div style="margin:4px 0">${statusBadge(s.status)}</div>
                     <div style="font-size:11px;color:var(--text-dim);margin:4px 0">${s.tool_call_count || 0} tool calls across ${(s.tool_calls||[]).length} types</div>
@@ -947,11 +1509,40 @@ async function loadRuns() {
             });
             html += `</div>`;
         } else {
-            html += `<div class="run-teams"><div class="run-team">No team sessions yet — worktrees may still be active or sessions haven\'t been ingested.</div></div>`;
+            html += `<div class="run-teams"><div class="run-team">No team sessions yet — worktrees may still be active or sessions haven't been ingested.</div></div>`;
         }
         html += `</div>`;
     }
     main.innerHTML = html;
+}
+
+async function cleanupRun(runId, btn) {
+    if (!confirm('Archive all sessions in this run?')) return;
+    btn.disabled = true;
+    btn.textContent = '⏳ Archiving...';
+    try {
+        const compare = await fetchJSON(`/api/runs/${runId}/compare`);
+        if (!compare.sessions || compare.sessions.length === 0) {
+            btn.textContent = '✅ No sessions';
+            return;
+        }
+        let archived = 0;
+        for (const s of compare.sessions) {
+            try {
+                await postJSON(`/api/sessions/${s.id}/archive`, {});
+                archived++;
+            } catch (e) {
+                console.warn(`Failed to archive ${s.id}:`, e);
+            }
+        }
+        btn.textContent = `✅ Archived ${archived}`;
+        btn.style.background = 'rgba(63,185,80,0.15)';
+        btn.style.borderColor = 'var(--green)';
+        btn.style.color = 'var(--green)';
+    } catch (e) {
+        btn.textContent = '❌ Failed';
+        btn.disabled = false;
+    }
 }
 
 async function pickWinner(runId, teamLetter) {
@@ -977,13 +1568,33 @@ function switchView(view) {
         b.classList.toggle('active', b.dataset.view === view);
     });
 
-    // Restart polling
+    // Stop all polling
     if (pollInterval) clearInterval(pollInterval);
+    pollInterval = null;
+    if (sessionPollInterval) clearInterval(sessionPollInterval);
+    sessionPollInterval = null;
+    if (sprintPollInterval) clearInterval(sprintPollInterval);
+    sprintPollInterval = null;
 
     switch (view) {
         case 'sessions': loadSessions(); pollInterval = setInterval(loadSessions, 3000); break;
         case 'agents': loadAgents(); pollInterval = setInterval(loadAgents, 2000); break;
         case 'stream': loadStream(); pollInterval = setInterval(loadStream, 2000); break;
+        case 'sprint':
+            loadSprint();
+            sprintPollInterval = setInterval(async () => {
+                try {
+                    const sessions = await fetchJSON('/api/sessions?limit=200');
+                    const sprintSessions = sessions.filter(s => s.run_id && s.run_id !== null);
+                    for (const session of sprintSessions) {
+                        if (session.status === 'running') {
+                            loadSprintLiveCard(session.id);
+                        }
+                    }
+                    lastUpdateTimestamp = new Date().toISOString();
+                } catch (e) { console.warn('Sprint poll error:', e); }
+            }, 2000);
+            break;
         case 'analytics': loadAnalytics(); break;
         case 'trends': loadTrends(); break;
         case 'runs': loadRuns(); pollInterval = setInterval(loadRuns, 5000); break;
