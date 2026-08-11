@@ -229,6 +229,54 @@ route("GET", "/api/sessions/([^/]+)/tasks", (req, url, params) => {
     return json(rows);
 });
 
+// GET /api/sessions/:id/live — recent messages + tool calls for live stream view
+route("GET", "/api/sessions/([^/]+)/live", (req, url, params) => {
+    const id = params[1];
+    if (!SAFE_SEGMENT.test(id)) return json({ error: "invalid id" }, 400);
+
+    const session = db.prepare("SELECT id, model, provider, status, cwd, run_id, total_tokens, total_cost FROM sessions WHERE id = ?").get(id);
+    if (!session) return notFound(`no session ${id}`);
+
+    const messages = db.prepare(`
+        SELECT seq, role, model, provider,
+               total_tokens, total_cost, duration_ms, ttff_ms,
+               timestamp,
+               CASE
+                 WHEN content_json LIKE '%toolCall%' THEN 'tool_call'
+                 WHEN content_json LIKE '%"type":"text"%' THEN 'text'
+                 WHEN content_json LIKE '%"type":"thinking"%' THEN 'thinking'
+                 WHEN content_json LIKE '%"type":"toolResult"%' THEN 'tool_result'
+                 ELSE 'other'
+               END as content_type,
+               content_json
+        FROM messages WHERE session_id = ?
+        ORDER BY seq DESC LIMIT 20
+    `).all(id);
+
+    const toolCalls = db.prepare(`
+        SELECT tool_call_id, tool_name, intent, started_at, duration_ms,
+               CASE WHEN result_json IS NOT NULL THEN 1 ELSE 0 END as has_result
+        FROM tool_calls WHERE session_id = ?
+        ORDER BY started_at DESC LIMIT 50
+    `).all(id);
+
+    const counts = db.prepare(`
+        SELECT
+            (SELECT COUNT(*) FROM messages WHERE session_id = ?) as message_count,
+            (SELECT COUNT(*) FROM tool_calls WHERE session_id = ?) as tool_call_count
+    `).get(id, id);
+
+    return json({
+        session,
+        messages: messages.map(m => ({
+            ...m,
+            content_json: m.content_json ? m.content_json.substring(0, 2000) : null,
+        })),
+        toolCalls,
+        counts,
+    });
+});
+
 // GET /api/tool-calls?limit=500
 route("GET", "/api/tool-calls", (req, url) => {
     const limit = Math.min(intQuery(url, "limit", 500), 5000);

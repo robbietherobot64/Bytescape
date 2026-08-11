@@ -157,6 +157,6 @@ CREATE INDEX IF NOT EXISTS idx_tool_calls_session ON tool_calls(session_id);
 CREATE INDEX IF NOT EXISTS idx_tool_calls_task ON tool_calls(task_id);
 CREATE INDEX IF NOT EXISTS idx_tool_calls_tool ON tool_calls(tool_name);
 CREATE INDEX IF NOT EXISTS idx_messages_session ON messages(session_id);
-CREATE INDEX IF NOT EXISTS idx_messages_seq ON messages(session_id, seq);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_messages_unique ON messages(session_id, seq);
 CREATE INDEX IF NOT EXISTS idx_runs_sprint ON runs(sprint_id);
 CREATE INDEX IF NOT EXISTS idx_runs_status ON runs(status);

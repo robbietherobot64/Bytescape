@@ -142,7 +142,7 @@ const stmts = {
     `),
 
     insertMessage: db.prepare(`
-        INSERT INTO messages
+        INSERT OR REPLACE INTO messages
             (session_id, seq, role, provider, model, content_json,
              input_tokens, output_tokens, cache_read, cache_write,
              reasoning_tokens, total_tokens, total_cost, duration_ms, ttff_ms,
@@ -181,8 +181,12 @@ const stmts = {
             COALESCE(SUM(cache_write), 0) as cacheWrite,
             COALESCE(SUM(reasoning_tokens), 0) as reasoningTokens,
             COALESCE(SUM(duration_ms), 0) as durationMs,
-            MAX(model) as model,
-            MAX(provider) as provider
+            (SELECT model FROM messages
+             WHERE session_id = ? AND model IS NOT NULL AND role = 'assistant'
+             GROUP BY model ORDER BY COUNT(*) DESC LIMIT 1) as model,
+            (SELECT provider FROM messages
+             WHERE session_id = ? AND provider IS NOT NULL AND role = 'assistant'
+             GROUP BY provider ORDER BY COUNT(*) DESC LIMIT 1) as provider
         FROM messages WHERE session_id = ?
     `),
 };
@@ -406,7 +410,7 @@ function processLine(obj, sessionId, seq, ctx) {
                     status,
                 });
                 // Update aggregates from messages
-                const aggs = stmts.getSessionAggregates.get(sessionId);
+                const aggs = stmts.getSessionAggregates.get(sessionId, sessionId, sessionId);
                 if (aggs) {
                     stmts.updateSessionAggregates.run({
                         id: sessionId,
@@ -476,7 +480,7 @@ function ingestFile(filePath, projectDir) {
 
     // Update session aggregates after ingestion
     if (processed > 0) {
-        const aggs = stmts.getSessionAggregates.get(sessionId);
+        const aggs = stmts.getSessionAggregates.get(sessionId, sessionId, sessionId);
         if (aggs && aggs.totalTokens > 0) {
             stmts.updateSessionAggregates.run({
                 id: sessionId,
@@ -596,6 +600,48 @@ try {
         }
     }, 2000);
 }
+
+// Stale session detection — mark sessions as interrupted if no file activity
+setInterval(() => {
+    const now = Date.now();
+    const staleThreshold = 2 * 60 * 1000; // 2 minutes
+    const offsets = db.prepare("SELECT file_path, last_modified FROM file_offsets").all();
+    for (const off of offsets) {
+        const mtime = new Date(off.last_modified).getTime();
+        if (now - mtime > staleThreshold) {
+            // Extract session ID from filename
+            const sessionId = extractSessionId(basename(off.file_path));
+            if (!sessionId) continue;
+            // Check if still running
+            const session = db.prepare("SELECT status FROM sessions WHERE id = ?").get(sessionId);
+            if (session && session.status === "running") {
+                stmts.updateSessionEnded.run({
+                    id: sessionId,
+                    endedAt: off.last_modified,
+                    status: "interrupted",
+                });
+                // Update aggregates one last time
+                const aggs = stmts.getSessionAggregates.get(sessionId, sessionId, sessionId);
+                if (aggs) {
+                    stmts.updateSessionAggregates.run({
+                        id: sessionId,
+                        model: aggs.model,
+                        provider: aggs.provider,
+                        totalTokens: aggs.totalTokens,
+                        totalCost: aggs.totalCost,
+                        inputTokens: aggs.inputTokens,
+                        outputTokens: aggs.outputTokens,
+                        cacheRead: aggs.cacheRead,
+                        cacheWrite: aggs.cacheWrite,
+                        reasoningTokens: aggs.reasoningTokens,
+                        durationMs: aggs.durationMs,
+                    });
+                }
+                console.log(`[ingester] stale session ${sessionId.slice(0, 8)} marked interrupted`);
+            }
+        }
+    }
+}, 30000); // check every 30s
 
 // Graceful shutdown
 process.on("SIGINT", () => {
