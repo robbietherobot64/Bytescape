@@ -35,9 +35,9 @@ const WORKTREE_BASE = "/tmp/sf-sandbox";
 // ── Teams config ──────────────────────────────────────────────────────────────
 
 const TEAMS = [
-    { letter: "A", model: "opencode-go/deepseek-v4-pro",  provider: "opencode-go", label: "DeepSeek V4 Pro" },
-    { letter: "B", model: "opencode-go/glm-5.2",          provider: "opencode-go", label: "GLM 5.2" },
-    { letter: "C", model: "xiaomi/mimo-v2.5-pro",         provider: "xiaomi",      label: "MiMo V2.5 Pro" },
+    { letter: "A", model: "ollama-cloud/deepseek-v4-flash:0731", provider: "ollama-cloud", label: "DeepSeek V4 Flash 0731" },
+    { letter: "B", model: "ollama-cloud/glm-5.2",                provider: "ollama-cloud", label: "GLM 5.2" },
+    { letter: "C", model: "xiaomi/mimo-v2.5-pro",               provider: "xiaomi",      label: "MiMo V2.5 Pro" },
 ];
 
 // ── Arg parsing ───────────────────────────────────────────────────────────────

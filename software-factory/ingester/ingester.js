@@ -615,6 +615,52 @@ setInterval(() => {
             // Check if still running
             const session = db.prepare("SELECT status FROM sessions WHERE id = ?").get(sessionId);
             if (session && session.status === "running") {
+                // Before marking interrupted, check if the JSONL has a session_exit
+                // event that wasn't processed (OMP with proc.unref may exit cleanly
+                // but the watcher debounce may have missed the final write)
+                let hasExit = false;
+                try {
+                    const lines = readFileSync(off.file_path, "utf8").trim().split("\n");
+                    const last50 = lines.slice(-50);
+                    for (const line of last50) {
+                        try {
+                            const obj = JSON.parse(line);
+                            if (obj.type === "custom" && obj.customType === "session_exit") {
+                                hasExit = true;
+                                // Process the exit event properly
+                                const status = obj.data?.error ? "error" : "completed";
+                                stmts.updateSessionEnded.run({
+                                    id: sessionId,
+                                    endedAt: obj.timestamp || off.last_modified,
+                                    status,
+                                });
+                                break;
+                            }
+                        } catch {}
+                    }
+                } catch {}
+                if (hasExit) {
+                    console.log(`[ingester] session ${sessionId.slice(0, 8)} completed (found session_exit in file)`);
+                    // Update aggregates
+                    const aggs = stmts.getSessionAggregates.get(sessionId, sessionId, sessionId);
+                    if (aggs) {
+                        stmts.updateSessionAggregates.run({
+                            id: sessionId,
+                            model: aggs.model,
+                            provider: aggs.provider,
+                            totalTokens: aggs.totalTokens,
+                            totalCost: aggs.totalCost,
+                            inputTokens: aggs.inputTokens,
+                            outputTokens: aggs.outputTokens,
+                            cacheRead: aggs.cacheRead,
+                            cacheWrite: aggs.cacheWrite,
+                            reasoningTokens: aggs.reasoningTokens,
+                            durationMs: aggs.durationMs,
+                        });
+                    }
+                    continue;
+                }
+                // No session_exit found — genuinely stale (killed process)
                 stmts.updateSessionEnded.run({
                     id: sessionId,
                     endedAt: off.last_modified,
