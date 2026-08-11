@@ -238,6 +238,9 @@ When done, print a summary of what you changed.`;
         env: { ...process.env, PI_NO_PTY: "1" },
     });
 
+    // Close stdin immediately — OMP waits for EOF on piped stdin before starting
+    proc.stdin.end();
+
     const logFile = `${wtPath}/.omp-output.log`;
     const { writeFileSync, appendFileSync } = await import("node:fs");
     writeFileSync(logFile, "");
