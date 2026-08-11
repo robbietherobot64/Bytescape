@@ -508,7 +508,7 @@ route("GET", "/api/tasks/active", () => {
         SELECT t.*, s.title as session_title, s.model as session_model, s.provider as session_provider
         FROM tasks t
         JOIN sessions s ON s.id = t.session_id
-        WHERE t.status = 'running'
+        WHERE t.status = 'running' AND s.status = 'running'
         ORDER BY t.started_at DESC
     `).all();
 
