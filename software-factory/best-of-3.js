@@ -16,7 +16,7 @@
 
 import Database from "better-sqlite3";
 import { execSync, spawn } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync, appendFileSync } from "node:fs";
 import { join, resolve, dirname } from "node:path";
 import { randomUUID } from "node:crypto";
 import { homedir } from "node:os";
@@ -247,20 +247,16 @@ When done, print a summary of what you changed.`;
     // Close stdin immediately — OMP waits for EOF on piped stdin before starting
     proc.stdin.end();
 
+    // Pipe output to log file (stream, not unref — we need these while alive)
     const logFile = `${wtPath}/.omp-output.log`;
-    const { writeFileSync, appendFileSync } = await import("node:fs");
     writeFileSync(logFile, "");
+    proc.stdout.on("data", (data) => appendFileSync(logFile, data));
+    proc.stderr.on("data", (data) => appendFileSync(logFile, `[stderr] ${data}`));
+    proc.on("exit", (code) => appendFileSync(logFile, `\n[exit code: ${code}]\n`));
 
-    proc.stdout.on("data", (data) => {
-        appendFileSync(logFile, data);
-    });
-    proc.stderr.on("data", (data) => {
-        appendFileSync(logFile, `[stderr] ${data}`);
-    });
-
-    proc.on("exit", (code) => {
-        appendFileSync(logFile, `\n[exit code: ${code}]\n`);
-    });
+    // Allow parent to exit without killing children — OMP writes to its own
+    // JSONL session files which the ingester picks up independently.
+    proc.unref();
 
     processes.push({ team, proc, wtPath, branch, logFile });
     console.log(`   PID: ${proc.pid}`);
