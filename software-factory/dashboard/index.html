@@ -558,6 +558,237 @@ svg text { user-select: none; }
 svg .grid-line { stroke: rgba(48,54,61,0.4); stroke-width: 1; }
 svg .axis-line { stroke: var(--border); stroke-width: 1; }
 svg .axis-tick { stroke: var(--border); stroke-width: 1; }
+
+/* ── Sprint Live Dashboard ── */
+.sprint-dashboard { display: flex; flex-direction: column; gap: 16px; }
+.sprint-stats-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; margin-bottom: 0; }
+.sprint-stat {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px 16px;
+    text-align: center;
+    transition: border-color 0.3s, box-shadow 0.3s;
+}
+.sprint-stat.pulse { border-color: rgba(63,185,80,0.5); box-shadow: 0 0 8px rgba(63,185,80,0.15); }
+.sprint-stat-label { font-size: 10px; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.5px; }
+.sprint-stat-value { font-size: 22px; font-weight: 700; font-family: var(--mono); margin-top: 4px; }
+
+/* Agent Cards */
+.agent-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(380px, 1fr)); gap: 14px; }
+.agent-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
+    transition: border-color 0.4s, box-shadow 0.4s;
+    position: relative;
+    overflow: hidden;
+}
+.agent-card.running { border-color: rgba(63,185,80,0.4); }
+.agent-card.running::after {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, var(--green), var(--accent), var(--purple), var(--green));
+    background-size: 200% 100%;
+    animation: agentProgress 2s linear infinite;
+}
+@keyframes agentProgress { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+
+.agent-card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 10px;
+}
+.agent-card-title {
+    font-weight: 600;
+    font-size: 14px;
+}
+.agent-card-model {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--text-dim);
+    margin-top: 2px;
+}
+
+/* Status pulse dot */
+.agent-pulse-dot {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    margin-right: 6px;
+    vertical-align: middle;
+}
+.agent-pulse-dot.thinking { background: var(--purple); animation: pulse 1.2s infinite; }
+.agent-pulse-dot.reading { background: var(--accent); animation: pulse 0.8s infinite; }
+.agent-pulse-dot.editing { background: var(--yellow); animation: pulse 0.6s infinite; }
+.agent-pulse-dot.committing { background: var(--green); animation: pulse 0.5s infinite; }
+.agent-pulse-dot.idle { background: var(--text-dim); }
+
+/* Phase timeline */
+.phase-timeline {
+    display: flex;
+    align-items: center;
+    gap: 0;
+    margin: 10px 0;
+    padding: 4px 0;
+}
+.phase-step {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    flex: 1;
+    position: relative;
+}
+.phase-step::after {
+    content: '';
+    position: absolute;
+    top: 7px;
+    left: 50%;
+    width: 100%;
+    height: 2px;
+    background: var(--border);
+    z-index: 0;
+}
+.phase-step:last-child::after { display: none; }
+.phase-dot {
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: var(--border);
+    z-index: 1;
+    transition: all 0.4s;
+    position: relative;
+}
+.phase-dot.active { background: var(--yellow); animation: phasePulse 1s infinite; box-shadow: 0 0 8px rgba(210,153,34,0.4); }
+.phase-dot.done { background: var(--green); }
+.phase-dot.current { background: var(--accent); animation: phasePulse 1s infinite; box-shadow: 0 0 8px rgba(88,166,255,0.4); }
+@keyframes phasePulse { 0%,100% { box-shadow: 0 0 4px currentColor; } 50% { box-shadow: 0 0 12px currentColor; } }
+.phase-label {
+    font-size: 9px;
+    color: var(--text-dim);
+    margin-top: 4px;
+    text-align: center;
+    font-family: var(--mono);
+    white-space: nowrap;
+}
+
+/* Token efficiency gauge */
+.efficiency-gauge {
+    position: relative;
+    width: 100%;
+    height: 8px;
+    background: var(--bg);
+    border-radius: 4px;
+    overflow: hidden;
+    margin: 8px 0;
+}
+.efficiency-fill {
+    height: 100%;
+    border-radius: 4px;
+    transition: width 0.5s ease;
+    background: linear-gradient(90deg, var(--red), var(--yellow), var(--green));
+}
+.efficiency-label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 10px;
+    font-family: var(--mono);
+    color: var(--text-dim);
+    margin-bottom: 2px;
+}
+
+/* Live tool stream (animated) */
+.live-tool-stream {
+    max-height: 160px;
+    overflow-y: auto;
+    border-top: 1px solid var(--border);
+    margin-top: 10px;
+    padding-top: 6px;
+}
+.live-tool-entry {
+    display: flex;
+    gap: 8px;
+    font-size: 10px;
+    font-family: var(--mono);
+    padding: 3px 0;
+    border-bottom: 1px solid rgba(48,54,61,0.3);
+    animation: toolSlideIn 0.3s ease;
+}
+@keyframes toolSlideIn {
+    from { opacity: 0; transform: translateX(-10px); }
+    to { opacity: 1; transform: translateX(0); }
+}
+.live-tool-entry .tl-name { color: var(--accent); min-width: 70px; font-weight: 500; }
+.live-tool-entry .tl-intent { color: var(--text); flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.live-tool-entry .tl-time { color: var(--text-dim); white-space: nowrap; }
+
+/* Progress bar */
+.progress-bar {
+    width: 100%;
+    height: 6px;
+    background: var(--bg);
+    border-radius: 3px;
+    overflow: hidden;
+    margin: 8px 0;
+}
+.progress-fill {
+    height: 100%;
+    border-radius: 3px;
+    transition: width 0.6s ease;
+    background: var(--accent);
+}
+
+/* Task list */
+.task-list { margin: 8px 0; font-size: 11px; font-family: var(--mono); }
+.task-item { display: flex; align-items: center; gap: 6px; padding: 2px 0; color: var(--text-dim); transition: color 0.3s; }
+.task-item.done { color: var(--green); text-decoration: line-through; }
+.task-item.active { color: var(--accent); font-weight: 500; }
+.task-check { font-size: 10px; }
+
+/* Agent comparison table at bottom */
+.comparison-table { margin-top: 8px; overflow-x: auto; }
+.comparison-table table { font-size: 12px; }
+.comparison-table th, .comparison-table td { padding: 6px 10px; }
+
+/* ── Analytics Charts ── */
+.bar-chart-v { display: flex; align-items: flex-end; gap: 8px; height: 180px; padding: 0 10px 30px 10px; position: relative; }
+.bar-col { display: flex; flex-direction: column; align-items: center; flex: 1; min-width: 40px; }
+.bar-rect { width: 100%; max-width: 60px; border-radius: 4px 4px 0 0; transition: height 0.5s ease, opacity 0.2s; cursor: pointer; }
+.bar-rect:hover { opacity: 0.75; }
+.bar-label { font-size: 9px; font-family: var(--mono); color: var(--text-dim); margin-top: 6px; text-align: center; word-break: break-all; }
+.bar-value { font-size: 10px; font-family: var(--mono); color: var(--text); margin-bottom: 4px; }
+
+/* Scatter plot container */
+.scatter-plot { position: relative; width: 100%; height: 260px; }
+.scatter-plot svg { overflow: visible; }
+.scatter-dot { transition: opacity 0.15s; cursor: pointer; }
+.scatter-dot:hover { opacity: 0.6; }
+
+/* Stacked comparison bars */
+.comparison-bars { display: flex; gap: 4px; align-items: flex-end; height: 120px; padding-bottom: 24px; }
+.comp-bar-group { display: flex; flex-direction: column; align-items: center; flex: 1; }
+.comp-bar-win { width: 70%; background: var(--green); border-radius: 2px 2px 0 0; transition: height 0.5s ease; }
+.comp-bar-loss { width: 70%; background: var(--red); border-radius: 0; transition: height 0.5s ease; }
+.comp-bar-label { font-size: 9px; font-family: var(--mono); color: var(--text-dim); margin-top: 6px; text-align: center; }
+
+/* Tool usage patterns horizontal bars */
+.tool-pattern-row { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; font-size: 11px; font-family: var(--mono); }
+.tool-pattern-name { min-width: 90px; color: var(--accent); }
+.tool-pattern-bar { flex: 1; height: 16px; background: var(--bg); border-radius: 3px; overflow: hidden; }
+.tool-pattern-fill { height: 100%; border-radius: 3px; transition: width 0.5s ease; }
+.tool-pattern-count { min-width: 60px; text-align: right; color: var(--text-dim); }
+
+/* Phase duration bars */
+.phase-dur-row { display: flex; align-items: center; gap: 6px; margin-bottom: 3px; font-size: 10px; }
+.phase-dur-label { min-width: 80px; color: var(--text-dim); font-family: var(--mono); text-align: right; }
+.phase-dur-bar { flex: 1; height: 14px; background: var(--bg); border-radius: 3px; overflow: hidden; }
+.phase-dur-fill { height: 100%; border-radius: 3px; transition: width 0.5s ease; }
+.phase-dur-time { min-width: 50px; color: var(--text-dim); font-family: var(--mono); }
 svg .area-fill { opacity: 0.12; }
 .hidden { display: none !important; }
 </style>
@@ -874,14 +1105,14 @@ function renderLiveMessage(m) {
         const items = JSON.parse(m.content_json || '[]');
         for (const item of items) {
             if (item.type === 'text') {
-                content += `<div style="line-height:1.4">${escapeHtml((item.text || '').substring(0, 300))}${item.text && item.text.length > 300 ? '...' : ''}</div>`;
+                content += `<div style="line-height:1.4">\${escapeHtml((item.text || '').substring(0, 300))}\${item.text && item.text.length > 300 ? '...' : ''}</div>`;
             } else if (item.type === 'thinking') {
-                content += `<div style="color:var(--text-dim);font-style:italic;font-size:11px">💭 ${escapeHtml((item.text || '').substring(0, 150))}${item.text && item.text.length > 150 ? '...' : ''}</div>`;
+                content += `<div style="color:var(--text-dim);font-style:italic;font-size:11px">💭 \${escapeHtml((item.text || '').substring(0, 150))}\${item.text && item.text.length > 150 ? '...' : ''}</div>`;
             } else if (item.type === 'toolCall') {
-                content += `<div style="font-family:var(--mono);font-size:11px;margin:2px 0"><span style="color:var(--accent)">🔧 ${escapeHtml(item.name || item.toolName || '?')}</span></div>`;
+                content += `<div style="font-family:var(--mono);font-size:11px;margin:2px 0"><span style="color:var(--accent)">🔧 \${escapeHtml(item.name || item.toolName || '?')}</span></div>`;
             } else if (item.type === 'toolResult') {
                 const result = typeof item.content === 'string' ? item.content : JSON.stringify(item.content || '');
-                content += `<div style="font-family:var(--mono);font-size:11px;color:var(--green)">→ ${escapeHtml(result.substring(0, 200))}</div>`;
+                content += `<div style="font-family:var(--mono);font-size:11px;color:var(--green)">→ \${escapeHtml(result.substring(0, 200))}</div>`;
             }
         }
     } catch { content = '<div style="color:var(--text-dim)">(unparseable)</div>'; }
@@ -889,29 +1120,29 @@ function renderLiveMessage(m) {
     const roleClass = m.role === 'user' ? 'user' : m.content_type === 'tool_result' ? 'tool_result' : m.content_type === 'thinking' ? 'thinking' : 'assistant';
     const timeStr = m.timestamp ? fmtTimeShort(m.timestamp) : '';
 
-    return `<div class="live-message ${roleClass}" data-seq="${m.seq}">
+    return `<div class="live-message \${roleClass}" data-seq="\${m.seq}">
         <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--text-dim);margin-bottom:2px">
-            <span>${m.role} ${m.model ? '· ' + m.model : ''}</span>
-            <span>${timeStr}</span>
+            <span>\${m.role} \${m.model ? '· ' + m.model : ''}</span>
+            <span>\${timeStr}</span>
         </div>
-        ${content}
+        \${content}
     </div>`;
 }
 
 function renderLiveToolCall(t) {
     const hasResult = t.has_result ? '<span style="color:var(--green)">✓</span>' : '<span style="color:var(--yellow)">⏳</span>';
-    const dur = t.duration_ms ? ` ${fmtDuration(t.duration_ms)}` : '';
-    return `<div class="live-tool" data-tc-id="${t.tool_call_id}">
-        <span class="tool-name">${escapeHtml(t.tool_name)}</span>
-        <span class="tool-intent">${escapeHtml((t.intent || '').substring(0, 80))}</span>
-        <span style="color:var(--text-dim)">${dur}</span>
-        ${hasResult}
+    const dur = t.duration_ms ? ` \${fmtDuration(t.duration_ms)}` : '';
+    return `<div class="live-tool" data-tc-id="\${t.tool_call_id}">
+        <span class="tool-name">\${escapeHtml(t.tool_name)}</span>
+        <span class="tool-intent">\${escapeHtml((t.intent || '').substring(0, 80))}</span>
+        <span style="color:var(--text-dim)">\${dur}</span>
+        \${hasResult}
     </div>`;
 }
 
 async function pollSessionLive(id) {
     try {
-        const data = await fetchJSON(`/api/sessions/${id}/live`);
+        const data = await fetchJSON(`/api/sessions/\${id}/live`);
         lastUpdateTimestamp = new Date().toISOString();
 
         const msgContainer = document.getElementById('live-messages');
@@ -923,18 +1154,16 @@ async function pollSessionLive(id) {
         const msgCountEl = document.getElementById('detail-msg-count');
         const tcCountEl = document.getElementById('detail-tc-count');
 
-        // Update live stats
         const session = data.session || {};
-        if (tokensEl) tokensEl.textContent = `📝 ${fmtTokens(session.total_tokens)}`;
-        if (costEl) costEl.innerHTML = `💰 ${fmtCostDefensive(session.total_cost)}`;
-        if (durationEl) durationEl.textContent = `⏱ ${fmtDuration(session.duration_ms)}`;
+        if (tokensEl) tokensEl.textContent = `📝 \${fmtTokens(session.total_tokens)}`;
+        if (costEl) costEl.innerHTML = `💰 \${fmtCostDefensive(session.total_cost)}`;
+        if (durationEl) durationEl.textContent = `⏱ \${fmtDuration(session.duration_ms)}`;
         if (updatedEl) updatedEl.innerHTML = updatedAgoHTML(lastUpdateTimestamp);
         if (msgCountEl && data.counts) msgCountEl.textContent = data.counts.message_count;
         if (tcCountEl && data.counts) tcCountEl.textContent = data.counts.tool_call_count;
 
-        // Append new messages
         if (msgContainer && data.messages && data.messages.length > 0) {
-            const messages = data.messages.slice().reverse(); // reverse from rev-chron to chronological
+            const messages = data.messages.slice().reverse();
             for (const m of messages) {
                 if (sessionLastSeq === null || m.seq > sessionLastSeq) {
                     msgContainer.insertAdjacentHTML('beforeend', renderLiveMessage(m));
@@ -944,9 +1173,8 @@ async function pollSessionLive(id) {
             msgContainer.scrollTop = msgContainer.scrollHeight;
         }
 
-        // Append new tool calls
         if (toolContainer && data.toolCalls && data.toolCalls.length > 0) {
-            const toolCalls = data.toolCalls.slice().reverse(); // reverse from rev-chron to chronological
+            const toolCalls = data.toolCalls.slice().reverse();
             for (const t of toolCalls) {
                 if (sessionLastToolId === null || t.tool_call_id > sessionLastToolId) {
                     toolContainer.insertAdjacentHTML('beforeend', renderLiveToolCall(t));
@@ -956,7 +1184,6 @@ async function pollSessionLive(id) {
             toolContainer.scrollTop = toolContainer.scrollHeight;
         }
     } catch (e) {
-        // Silently handle polling errors
         console.warn('Live poll error:', e);
     }
 }
@@ -974,9 +1201,10 @@ function renderMessage(m) {
                 const args = item.arguments || {};
                 const argsStr = JSON.stringify(args).substring(0, 200);
                 content += `<div class="msg-toolcall">
-                    <span class="msg-toolcall-name">${item.name || item.toolName || '?'}</span>
-                    <div class="msg-toolcall-args">${escapeHtml(argsStr)}</div>
+                    <span class="msg-toolcall-name">\${item.name || item.toolName || '?'}</span>
+                    <div class="msg-toolcall-args">\${escapeHtml(argsStr)}</div>
                 </div>`;
+
             } else if (item.type === 'toolResult') {
                 const result = typeof item.content === 'string' ? item.content : JSON.stringify(item.content || '').substring(0, 300);
                 content += `<div class="msg-toolcall" style="border-color:rgba(63,185,80,0.2)">
@@ -1077,6 +1305,9 @@ async function loadAgents() {
     `).join('');
 }
 
+
+
+
 // ── Analytics View ─────────────────────────────────────────────────────────────
 
 async function loadAnalytics() {
@@ -1091,24 +1322,169 @@ async function loadAnalytics() {
 
     const main = document.getElementById('main');
     lastUpdateTimestamp = new Date().toISOString();
+    const pal = TREND_PALETTE;
 
-    const maxModelCost = Math.max(...modelUsage.map(m => m.total_cost || 0), 1);
-    const maxToolCount = Math.max(...toolUsage.map(t => t.call_count || 0), 1);
-    const maxTokensPerDollar = Math.max(...tokenEfficiency.map(t => t.tokens_per_dollar || 0), 1);
+    // ── Build model tokens bar chart ──
+    const maxTokens = Math.max(...modelUsage.map(m => m.total_tokens || 0), 1);
+    const maxCost = Math.max(...modelUsage.map(m => m.total_cost || 0), 0.01);
+    const modelBarsTokens = modelUsage.map((m, i) => {
+        const pct = (m.total_tokens / maxTokens) * 100;
+        return `<div class="bar-col">
+            <div class="bar-value">${fmtTokens(m.total_tokens)}</div>
+            <div class="bar-rect" style="height:${Math.max(pct * 1.5, 4)}px;background:${pal[i % pal.length]}" data-tip="${escapeHtml(m.model)}: ${fmtTokens(m.total_tokens)} tok"></div>
+            <div class="bar-label">${escapeHtml((m.model||'').substring(0,12))}</div>
+        </div>`;
+    }).join('');
+
+    const modelBarsCost = modelUsage.map((m, i) => {
+        const pct = (m.total_cost / maxCost) * 100;
+        return `<div class="bar-col">
+            <div class="bar-value">${fmtCost(m.total_cost)}</div>
+            <div class="bar-rect" style="height:${Math.max(pct * 1.5, 4)}px;background:${pal[i % pal.length]}" data-tip="${escapeHtml(m.model)}: ${fmtCost(m.total_cost)}"></div>
+            <div class="bar-label">${escapeHtml((m.model||'').substring(0,12))}</div>
+        </div>`;
+    }).join('');
+
+    // ── Build win-rate comparison bars (grouped wins/losses) ──
+    const maxDecided = Math.max(...winRate.map(w => w.total_decided || 0), 1);
+    const winBars = winRate.map((w, i) => {
+        const totalH = 100;
+        const winPct = w.total_decided > 0 ? (w.wins / w.total_decided) * totalH : 0;
+        const lossPct = totalH - winPct;
+        return `<div class="comp-bar-group">
+            <div style="font-size:10px;font-family:var(--mono);margin-bottom:4px;color:var(--text)">${w.total_decided}</div>
+            <div class="comp-bar-win" style="height:${winPct}px" data-tip="${escapeHtml(w.model)} wins: ${w.wins}"></div>
+            <div class="comp-bar-loss" style="height:${lossPct}px" data-tip="${escapeHtml(w.model)} losses: ${w.total_decided - w.wins}"></div>
+            <div class="comp-bar-label">${escapeHtml((w.model||'').substring(0,10))}</div>
+        </div>`;
+    }).join('');
+
+    // ── Build cost-per-quality scatter plot ──
+    let scatterSvg = '';
+    if (costPerQuality.length > 0) {
+        const maxSpend = Math.max(...costPerQuality.map(c => c.total_spend || 0), 0.01);
+        const maxWinRate = Math.max(...costPerQuality.map(c => c.win_rate || 0), 1);
+        const svgW = 560, svgH = 240, padL = 60, padR = 20, padT = 20, padB = 40;
+        const plotW = svgW - padL - padR, plotH = svgH - padT - padB;
+        let pts = '';
+        costPerQuality.forEach((c, i) => {
+            const x = padL + ((c.total_spend || 0) / maxSpend) * plotW;
+            const y = padT + plotH - (((c.win_rate || 0)) / maxWinRate) * plotH;
+            const col = pal[i % pal.length];
+            pts += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${6 + (c.wins||0)*2}" fill="${col}" opacity="0.8" class="scatter-dot" data-tip="${escapeHtml(c.model)} | ${fmtCost(c.total_spend)} · ${(c.win_rate||0).toFixed(0)}% WR"/>`;
+            pts += `<text x="${x.toFixed(1)}" y="${y - 10}" text-anchor="middle" fill="${col}" font-size="9" font-family="var(--mono)">${escapeHtml((c.model||'').substring(0,10))}</text>`;
+        });
+        scatterSvg = `<svg width="${svgW}" height="${svgH}" style="max-width:100%" class="scatter-plot">
+            <line x1="${padL}" y1="${svgH-padB}" x2="${svgW-padR}" y2="${svgH-padB}" class="axis-line"/>
+            <line x1="${padL}" y1="${padT}" x2="${padL}" y2="${svgH-padB}" class="axis-line"/>
+            <text x="${svgW/2}" y="${svgH-4}" text-anchor="middle" fill="var(--text-dim)" font-size="10">Total Spend →</text>
+            <text x="14" y="${padT+plotH/2}" text-anchor="middle" fill="var(--text-dim)" font-size="10" transform="rotate(-90,14,${padT+plotH/2})">Win Rate →</text>
+            ${pts}
+        </svg>`;
+    }
+
+    // ── Build tool usage patterns (horizontal bars) ──
+    const maxToolCalls = Math.max(...toolUsage.map(t => t.call_count || 0), 1);
+    const toolPatterns = toolUsage.slice(0, 12).map((t, i) => {
+        const pct = (t.call_count / maxToolCalls) * 100;
+        return `<div class="tool-pattern-row">
+            <span class="tool-pattern-name">${escapeHtml(t.tool_name)}</span>
+            <div class="tool-pattern-bar"><div class="tool-pattern-fill" style="width:${pct}%;background:${pal[i % pal.length]}"></div></div>
+            <span class="tool-pattern-count">${t.call_count} calls</span>
+        </div>`;
+    }).join('');
+
+    // ── Build phase duration comparison ──
+    const maxPhaseDur = Math.max(...phaseDuration.map(p => p.avg_duration_ms || 0), 1);
+    const phaseBars = phaseDuration.map((p, i) => {
+        const pct = Math.min(100, (p.avg_duration_ms / maxPhaseDur) * 100);
+        return `<div class="phase-dur-row">
+            <span class="phase-dur-label">${escapeHtml(p.model)} · ${escapeHtml(p.agent_type)}</span>
+            <div class="phase-dur-bar"><div class="phase-dur-fill" style="width:${pct}%;background:${pal[i % pal.length]}"></div></div>
+            <span class="phase-dur-time">${fmtDuration(p.avg_duration_ms)}</span>
+        </div>`;
+    }).join('');
+
+    // ── Token efficiency bars ──
+    const maxEff = Math.max(...tokenEfficiency.map(t => t.output_ratio || 0), 1);
+    const effBars = tokenEfficiency.map((t, i) => {
+        const pct = ((t.output_ratio || 0) / maxEff) * 100;
+        return `<div class="tool-pattern-row">
+            <span class="tool-pattern-name">${escapeHtml(t.model)}</span>
+            <div class="tool-pattern-bar"><div class="tool-pattern-fill" style="width:${pct}%;background:${pal[i % pal.length]}"></div></div>
+            <span class="tool-pattern-count">${(t.output_ratio||0).toFixed(0)}% output</span>
+        </div>`;
+    }).join('');
 
     main.innerHTML = `
         <div class="card" style="margin-bottom:16px">
             ${updatedAgoHTML(lastUpdateTimestamp)}
         </div>
+
         <div class="analytics-grid">
+            <!-- Model Usage: Token Volume -->
             <div class="card">
-                <div class="card-title">Model Usage & Cost</div>
+                <div class="card-title">📊 Token Volume by Model</div>
+                <div class="bar-chart-v">${modelBarsTokens}</div>
+            </div>
+
+            <!-- Model Usage: Cost -->
+            <div class="card">
+                <div class="card-title">💰 Cost by Model</div>
+                <div class="bar-chart-v">${modelBarsCost}</div>
+            </div>
+
+            <!-- Win-Rate Comparison -->
+            ${winRate.length > 0 ? `
+                <div class="card">
+                    <div class="card-title">🏆 Win-Rate Comparison <span style="font-size:10px;color:var(--text-dim)">(green=wins, red=losses)</span></div>
+                    <div class="comparison-bars">${winBars}</div>
+                    <div style="display:flex;gap:16px;font-size:11px;font-family:var(--mono);justify-content:center;margin-top:4px">
+                        ${winRate.map(w => `<span>${escapeHtml(w.model)}: <span style="color:var(--green)">${w.total_decided > 0 ? ((w.wins/w.total_decided)*100).toFixed(0) : 0}%</span></span>`).join(' · ')}
+                    </div>
+                </div>
+            ` : ''}
+
+            <!-- Cost-per-Quality Scatter Plot -->
+            ${costPerQuality.length > 0 ? `
+                <div class="card">
+                    <div class="card-title">🎯 Cost vs Quality (Scatter)</div>
+                    <div style="font-size:11px;color:var(--text-dim);margin-bottom:8px">Bubble size = wins · Larger & higher = better ROI</div>
+                    ${scatterSvg}
+                </div>
+            ` : ''}
+
+            <!-- Tool Usage Patterns -->
+            <div class="card">
+                <div class="card-title">🔧 Tool Usage Patterns</div>
+                <div style="max-height:260px;overflow-y:auto">${toolPatterns}</div>
+            </div>
+
+            <!-- Token Efficiency -->
+            ${tokenEfficiency.length > 0 ? `
+                <div class="card">
+                    <div class="card-title">⚡ Token Efficiency (Output Ratio)</div>
+                    ${effBars}
+                </div>
+            ` : ''}
+
+            <!-- Phase Duration Comparison -->
+            ${phaseDuration.length > 0 ? `
+                <div class="card">
+                    <div class="card-title">⏱ Phase Duration by Model & Agent</div>
+                    <div style="max-height:260px;overflow-y:auto">${phaseBars}</div>
+                </div>
+            ` : ''}
+
+            <!-- Model Usage Table (data reference) -->
+            <div class="card">
+                <div class="card-title">📋 Model Details</div>
                 <table>
                     <tr><th>Model</th><th>Provider</th><th>Sessions</th><th>Tokens</th><th>Cost</th><th>Duration</th></tr>
                     ${modelUsage.map(m => `
                         <tr>
-                            <td>${m.model}</td>
-                            <td style="color:var(--text-dim)">${m.provider}</td>
+                            <td>${escapeHtml(m.model)}</td>
+                            <td style="color:var(--text-dim)">${escapeHtml(m.provider)}</td>
                             <td>${m.session_count}</td>
                             <td>${fmtTokens(m.total_tokens)}</td>
                             <td style="color:var(--yellow)">${fmtCostDefensive(m.total_cost)}</td>
@@ -1117,97 +1493,12 @@ async function loadAnalytics() {
                     `).join('')}
                 </table>
             </div>
-
-            <div class="card">
-                <div class="card-title">Tool Usage</div>
-                ${toolUsage.map(t => `
-                    <div style="margin-bottom:6px">
-                        <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:2px">
-                            <span style="font-family:var(--mono)">${t.tool_name}</span>
-                            <span style="color:var(--text-dim)">${t.call_count} calls · ${t.session_count} sessions</span>
-                        </div>
-                        <div class="chart-bar">
-                            <div class="chart-fill" style="width:${(t.call_count/maxToolCount*100)}%;background:var(--accent)"></div>
-                        </div>
-                    </div>
-                `).join('')}
-            </div>
-
-            ${winRate.length > 0 ? `
-                <div class="card">
-                    <div class="card-title">Model Win-Rate (Best-of-3)</div>
-                    <table>
-                        <tr><th>Model</th><th>Wins</th><th>Total Decided</th><th>Win Rate</th></tr>
-                        ${winRate.map(w => `
-                            <tr>
-                                <td>${w.model}</td>
-                                <td style="color:var(--green)">${w.wins}</td>
-                                <td>${w.total_decided}</td>
-                                <td>${w.total_decided > 0 ? ((w.wins / w.total_decided) * 100).toFixed(0) + '%' : '—'}</td>
-                            </tr>
-                        `).join('')}
-                    </table>
-                </div>
-            ` : ''}
-
-            ${costPerQuality.length > 0 ? `
-                <div class="card">
-                    <div class="card-title">Cost per Quality (ROI)</div>
-                    <table>
-                        <tr><th>Model</th><th>Total Spend</th><th>Wins</th><th>Win Rate</th><th>Cost/Win</th></tr>
-                        ${costPerQuality.map(c => `
-                            <tr>
-                                <td>${c.model}</td>
-                                <td style="color:var(--yellow)">${fmtCostDefensive(c.total_spend)}</td>
-                                <td style="color:var(--green)">${c.wins || 0}</td>
-                                <td>${c.win_rate?.toFixed(0) || 0}%</td>
-                                <td style="color:var(--orange)">${c.cost_per_win ? fmtCostDefensive(c.cost_per_win) : '—'}</td>
-                            </tr>
-                        `).join('')}
-                    </table>
-                </div>
-            ` : ''}
-
-            ${tokenEfficiency.length > 0 ? `
-                <div class="card">
-                    <div class="card-title">Token Efficiency (Output per Dollar)</div>
-                    ${tokenEfficiency.map(t => `
-                        <div style="margin-bottom:6px">
-                            <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:2px">
-                                <span style="font-family:var(--mono)">${t.model}</span>
-                                <span style="color:var(--text-dim)">${fmtTokens(t.tokens_per_dollar)} tok/$ · ${(t.output_ratio||0).toFixed(1)}% output</span>
-                            </div>
-                            <div class="chart-bar">
-                                <div class="chart-fill" style="width:${((t.tokens_per_dollar||0)/maxTokensPerDollar*100)}%;background:var(--purple)"></div>
-                            </div>
-                        </div>
-                    `).join('')}
-                </div>
-            ` : ''}
-
-            ${phaseDuration.length > 0 ? `
-                <div class="card">
-                    <div class="card-title">Phase Duration by Model</div>
-                    <table>
-                        <tr><th>Model</th><th>Agent Type</th><th>Avg Duration</th><th>Min</th><th>Max</th><th>Count</th></tr>
-                        ${phaseDuration.map(p => `
-                            <tr>
-                                <td>${p.model}</td>
-                                <td>${p.agent_type}</td>
-                                <td>${fmtDuration(p.avg_duration_ms)}</td>
-                                <td style="color:var(--text-dim)">${fmtDuration(p.min_duration_ms)}</td>
-                                <td style="color:var(--text-dim)">${fmtDuration(p.max_duration_ms)}</td>
-                                <td>${p.count}</td>
-                            </tr>
-                        `).join('')}
-                    </table>
-                </div>
-            ` : ''}
         </div>
     `;
+
+    // Attach tooltips
+    setTimeout(() => attachTooltips(), 50);
 }
-
-
 // ── SVG Chart Functions ────────────────────────────────────────────────────────
 
 const TREND_PALETTE = ['#58a6ff', '#3fb950', '#a371f7', '#db6d28', '#d29922', '#f85149', '#79c0ff'];
@@ -1701,80 +1992,92 @@ function attachTooltips() {
     });
 }
 
-// ── Sprint View ───────────────────────────────────────────────────────────────
+
+
+// ── Sprint Live Dashboard ───────────────────────────────────────────────────────
 
 let sprintPollInterval = null;
+let sprintLiveCache = {};
 
 async function loadSprint() {
+    const main = document.getElementById('main');
+    lastUpdateTimestamp = new Date().toISOString();
+
     try {
-        const sessions = await fetchJSON('/api/sessions?limit=200');
-        const main = document.getElementById('main');
-        lastUpdateTimestamp = new Date().toISOString();
-
-        // Filter sessions with run_id (sprint sessions)
+        const sessions = await fetchJSON('/api/sessions?status=running');
+        const allSessions = await fetchJSON('/api/sessions?limit=200');
         const sprintSessions = sessions.filter(s => s.run_id && s.run_id !== null);
+        const allSprint = allSessions.filter(s => s.run_id && s.run_id !== null);
 
-        if (sprintSessions.length === 0) {
-            main.innerHTML = `
-                <div class="card">
-                    <div class="card-title">No Sprint Sessions</div>
-                    <p style="color:var(--text-dim);margin-top:8px">No sessions with a run_id were found. Start a sprint to see live session cards here.</p>
-                </div>
-            `;
-            return;
-        }
-
-        // Group by run_id for context
-        const runGroups = {};
-        for (const s of sprintSessions) {
-            if (!runGroups[s.run_id]) runGroups[s.run_id] = [];
-            runGroups[s.run_id].push(s);
-        }
+        // Aggregate stats
+        const runningCount = sprintSessions.length;
+        const totalSprintSessions = allSprint.length;
+        const completedCount = allSprint.filter(s => s.status === 'completed').length;
+        const totalCost = allSprint.reduce((s, v) => s + (v.total_cost || 0), 0);
+        const totalTokens = allSprint.reduce((s, v) => s + (v.total_tokens || 0), 0);
 
         let html = `
-            <div class="stats-row">
-                <div class="stat"><div class="stat-label">Sprint Sessions</div><div class="stat-value">${sprintSessions.length}</div></div>
-                <div class="stat"><div class="stat-label">Running</div><div class="stat-value" style="color:var(--green)">${sprintSessions.filter(s => s.status === 'running').length}</div></div>
-                <div class="stat"><div class="stat-label">Runs</div><div class="stat-value">${Object.keys(runGroups).length}</div></div>
-            </div>
-            <div class="card" style="margin-bottom:16px">
-                ${updatedAgoHTML(lastUpdateTimestamp)}
-            </div>
-            <div class="sprint-grid" id="sprint-grid">
-        `;
-
-        for (const session of sprintSessions) {
-            const team = extractTeam(session.cwd);
-            const isRunning = session.status === 'running';
-            const teamClass = `sprint-team-${team}`;
-            html += `
-                <div class="sprint-card ${isRunning ? 'running' : ''}" data-sid="${session.id}" onclick="showSession('${session.id}')">
-                    <div class="sprint-card-title">
-                        <span class="sprint-team-badge ${teamClass}">Team ${team}</span>
-                        ${escapeHtml(session.title || session.id.substring(0, 12))}
+            <div class="sprint-dashboard">
+                <div class="sprint-stats-row">
+                    <div class="sprint-stat ${runningCount > 0 ? 'pulse' : ''}">
+                        <div class="sprint-stat-label">🟢 Running Agents</div>
+                        <div class="sprint-stat-value" style="color:var(--green)">${runningCount}</div>
                     </div>
-                    <div class="sprint-card-meta">${modelProvider(session)}</div>
-                    <div class="sprint-card-stats">
-                        <span>${statusBadge(session.status)}</span>
-                        <span>📝 ${fmtTokens(session.total_tokens)}</span>
-                        <span>💰 ${fmtCostDefensive(session.total_cost)}</span>
-                        <span>⏱ ${fmtDuration(session.duration_ms)}</span>
+                    <div class="sprint-stat">
+                        <div class="sprint-stat-label">Sprint Sessions</div>
+                        <div class="sprint-stat-value">${totalSprintSessions}</div>
                     </div>
-                    <div class="sprint-tool-list" id="sprint-tools-${session.id}">
-                        <div style="color:var(--text-dim);font-size:11px">Loading tool calls...</div>
+                    <div class="sprint-stat">
+                        <div class="sprint-stat-label">Completed</div>
+                        <div class="sprint-stat-value" style="color:var(--accent)">${completedCount}</div>
+                    </div>
+                    <div class="sprint-stat">
+                        <div class="sprint-stat-label">Total Tokens</div>
+                        <div class="sprint-stat-value tokens">${fmtTokens(totalTokens)}</div>
+                    </div>
+                    <div class="sprint-stat">
+                        <div class="sprint-stat-label">Total Cost</div>
+                        <div class="sprint-stat-value cost">${fmtCostDefensive(totalCost)}</div>
+                    </div>
+                    <div class="sprint-stat">
+                        <div class="sprint-stat-label">Efficiency (Output/Total)</div>
+                        <div class="sprint-stat-value">${totalTokens > 0 ? (allSprint.reduce((s,v) => s + ((v.total_tokens && v.total_tokens > 0) ? ((v.output_tokens || 0) / v.total_tokens * 100) : 0), 0) / Math.max(allSprint.length, 1)).toFixed(0) : 0}%</div>
                     </div>
                 </div>
-            `;
+                <div class="card" style="margin-bottom:0"><span style="font-size:11px;color:var(--text-dim);font-family:var(--mono)">${updatedAgoHTML(lastUpdateTimestamp)}</span></div>
+                <div class="agent-grid" id="sprint-agent-grid">
+        `;
+
+        if (sprintSessions.length === 0) {
+            html += `<div class="card" style="grid-column:1/-1;text-align:center;padding:40px">
+                <div style="font-size:48px;margin-bottom:16px">🛌</div>
+                <div class="card-title">No Active Sprint Agents</div>
+                <p style="color:var(--text-dim);margin-top:8px">No running sprint sessions found. Launch a sprint to see live agents here.</p>
+            </div>`;
+        } else {
+            for (const s of sprintSessions) {
+                const team = extractTeam(s.cwd);
+                const teamClass = `sprint-team-${team}`;
+                const model = s.model || '?';
+                const provider = s.provider || '';
+
+                html += buildAgentCard(s, team, teamClass, model, provider);
+            }
+        }
+
+        html += `</div>`;
+
+        // Agent comparison table
+        if (allSprint.length > 1) {
+            html += buildComparisonTable(allSprint);
         }
 
         html += `</div>`;
         main.innerHTML = html;
 
-        // Load live data for each running session
-        for (const session of sprintSessions) {
-            if (session.status === 'running') {
-                loadSprintLiveCard(session.id);
-            }
+        // Load live data for each running agent
+        for (const s of sprintSessions) {
+            fetchSprintAgentLive(s.id);
         }
 
     } catch (e) {
@@ -1782,71 +2085,285 @@ async function loadSprint() {
     }
 }
 
-async function loadSprintLiveCard(sid) {
-    try {
-        const data = await fetchJSON(`/api/sessions/${sid}/live`);
-        const toolsEl = document.getElementById(`sprint-tools-${sid}`);
-        if (!toolsEl) return;
+function buildAgentCard(s, team, teamClass, model, provider) {
+    const isRunning = s.status === 'running';
+    const sid = s.id;
+    const el = sprintLiveCache[sid] || {};
+    const live = el.live || null;
+    const toolCalls = el.toolCalls || [];
+    const messages = el.messages || [];
 
-        const toolCalls = (data.toolCalls || []).slice(0, 20);
-        const messages = (data.messages || []).slice(0, 10);
+    // Determine current phase from tool calls and messages
+    const currentPhase = detectPhase(toolCalls, messages, isRunning);
+    const phaseIndex = ['plan','explore','implement','verify','commit'].indexOf(currentPhase);
 
-        let html = '';
-        if (toolCalls.length > 0) {
-            html += toolCalls.map(t => {
-                const hasResult = t.has_result ? '✓' : '⏳';
-                const dur = t.duration_ms ? ` ${fmtDuration(t.duration_ms)}` : '';
-                return `<div class="sprint-tool-row">
-                    <span class="tool-name">${escapeHtml(t.tool_name)}</span>
-                    <span class="tool-intent">${escapeHtml((t.intent || '').substring(0, 60))}</span>
-                    <span class="tool-time">${dur} ${hasResult}</span>
-                </div>`;
-            }).join('');
-        }
-        if (messages.length > 0) {
-            html += messages.slice(0, 3).map(m => {
-                const role = m.role;
-                const text = (() => {
-                    try {
-                        const items = JSON.parse(m.content_json || '[]');
-                        for (const item of items) {
-                            if (item.type === 'text' && item.text) return item.text.substring(0, 100);
-                            if (item.type === 'thinking' && item.text) return '💭 ' + item.text.substring(0, 80);
-                        }
-                    } catch {}
-                    return '';
-                })();
-                return `<div class="sprint-tool-row">
-                    <span class="tool-name" style="color:${role === 'user' ? 'var(--accent)' : 'var(--purple)'}">${role}</span>
-                    <span class="tool-intent">${escapeHtml(text)}</span>
-                </div>`;
-            }).join('');
-        }
+    // Token efficiency
+    const totalT = s.total_tokens || 0;
+    const outputT = live && live.session ? (live.session.output_tokens || 0) : 0;
+    const effPct = totalT > 0 ? Math.min(100, (outputT / totalT * 100)) : 0;
 
-        if (!html) html = '<div style="color:var(--text-dim);font-size:11px">No activity yet</div>';
-        toolsEl.innerHTML = html;
+    // Progress estimation
+    const progressPct = isRunning ? Math.min(95, (phaseIndex + 1) * 20 + (toolCalls.length % 20)) : (s.status === 'completed' ? 100 : 0);
 
-        // Update stats if session data is available
-        if (data.session) {
-            const card = document.querySelector(`.sprint-card[data-sid="${sid}"]`);
-            if (card) {
-                const statsEl = card.querySelector('.sprint-card-stats');
-                if (statsEl) {
-                    statsEl.innerHTML = `
-                        <span>${statusBadge(data.session.status)}</span>
-                        <span>📝 ${fmtTokens(data.session.total_tokens)}</span>
-                        <span>💰 ${fmtCostDefensive(data.session.total_cost)}</span>
-                        <span>⏱ ${fmtDuration(data.session.duration_ms)}</span>
-                    `;
-                }
-            }
-        }
-    } catch (e) {
-        const toolsEl = document.getElementById(`sprint-tools-${sid}`);
-        if (toolsEl) toolsEl.innerHTML = '<div style="color:var(--text-dim);font-size:11px">Polling...</div>';
-    }
+    // Last tool used
+    const lastTool = toolCalls.length > 0 ? toolCalls[0] : null;
+    const lastToolName = lastTool ? lastTool.tool_name : 'none';
+
+    // Current status text
+    const statusText = getStatusText(toolCalls, messages, isRunning, s.status);
+
+    return `
+        <div class="agent-card ${isRunning ? 'running' : ''}" id="agent-card-${sid}">
+            <div class="agent-card-header">
+                <div>
+                    <div class="agent-card-title">
+                        <span class="sprint-team-badge ${teamClass}">Team ${team}</span>
+                        ${escapeHtml(s.title || sid.substring(0, 12))}
+                    </div>
+                    <div class="agent-card-model">${model}${provider ? ' · ' + provider : ''}</div>
+                </div>
+                <div>
+                    <span class="agent-pulse-dot ${isRunning ? currentPhase : 'idle'}"></span>
+                    <span style="font-size:11px;font-family:var(--mono);color:var(--text-dim)">${statusText}</span>
+                </div>
+            </div>
+
+            <!-- Phase Timeline -->
+            <div class="phase-timeline">
+                ${['plan','explore','implement','verify','commit'].map((p, i) => {
+                    let cls = '';
+                    if (i < phaseIndex) cls = 'done';
+                    else if (i === phaseIndex && isRunning) cls = 'active';
+                    else if (i === phaseIndex) cls = 'current';
+                    return `<div class="phase-step">
+                        <div class="phase-dot ${cls}"></div>
+                        <div class="phase-label">${p}</div>
+                    </div>`;
+                }).join('')}
+            </div>
+
+            <!-- Progress Bar -->
+            <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--text-dim);font-family:var(--mono);margin-bottom:2px">
+                <span>Progress</span><span id="agent-progress-pct-${sid}">${progressPct}%</span>
+            </div>
+            <div class="progress-bar">
+                <div class="progress-fill" id="agent-progress-${sid}" style="width:${progressPct}%"></div>
+            </div>
+
+            <!-- Stats row -->
+            <div style="display:flex;gap:12px;font-size:11px;font-family:var(--mono);color:var(--text-dim);margin:8px 0;flex-wrap:wrap" id="agent-stats-${sid}">
+                <span>⏱ ${fmtDuration(s.duration_ms)}</span>
+                <span>📝 ${fmtTokens(totalT)} tok</span>
+                <span>💰 ${fmtCostDefensive(s.total_cost)}</span>
+                <span>🔧 <span id="agent-tc-count-${sid}">${toolCalls.length}</span> calls</span>
+                <span>🔨 Last: <span style="color:var(--accent)" id="agent-last-tool-${sid}">${escapeHtml(lastToolName)}</span></span>
+            </div>
+
+            <!-- Token Efficiency Gauge -->
+            <div class="efficiency-label">
+                <span>Token Efficiency</span>
+                <span id="agent-eff-pct-${sid}">${effPct.toFixed(0)}% output</span>
+            </div>
+            <div class="efficiency-gauge">
+                <div class="efficiency-fill" id="agent-eff-gauge-${sid}" style="width:${effPct}%;background:${effPct < 15 ? 'var(--red)' : effPct < 30 ? 'var(--yellow)' : 'linear-gradient(90deg,var(--yellow),var(--green))'}"></div>
+            </div>
+
+            <!-- Plan Progress / Task List -->
+            <div class="task-list" id="agent-tasks-${sid}">
+                ${buildTaskList(toolCalls, messages, isRunning)}
+            </div>
+
+            <!-- Live Tool Stream -->
+            <div class="live-tool-stream" id="agent-tool-stream-${sid}">
+                ${toolCalls.slice(0, 5).map(t => {
+                    const dur = t.duration_ms ? fmtDuration(t.duration_ms) : '';
+                    const hasResult = t.has_result ? '✓' : '⏳';
+                    return `<div class="live-tool-entry">
+                        <span class="tl-name">${escapeHtml(t.tool_name)}</span>
+                        <span class="tl-intent">${escapeHtml((t.intent || '').substring(0, 60))}</span>
+                        <span class="tl-time">${dur} ${hasResult}</span>
+                    </div>`;
+                }).join('') || '<div style="color:var(--text-dim);font-size:10px;padding:4px 0">Waiting for tool calls...</div>'}
+            </div>
+        </div>`;
 }
 
+function detectPhase(toolCalls, messages, isRunning) {
+    if (!isRunning) return 'commit';
+    const toolNames = toolCalls.slice(0, 10).map(t => t.tool_name);
+    const allNames = toolNames.join(' ');
+
+    if (/commit|push|merge|pr/.test(allNames)) return 'commit';
+    if (/test|verify|check|assert|lint/.test(allNames)) return 'verify';
+    if (/edit|write|replace|insert|transform/.test(allNames)) return 'implement';
+    if (/read|glob|grep|search|find|ls|codebase/.test(allNames)) return 'explore';
+    if (/plan|todo|think|design/.test(allNames) || toolCalls.length === 0) return 'plan';
+    return 'implement'; // default: implementing
+}
+
+function getStatusText(toolCalls, messages, isRunning, status) {
+    if (!isRunning) return status === 'completed' ? 'completed' : status;
+    const phase = detectPhase(toolCalls, messages, isRunning);
+    if (toolCalls.length === 0) return 'thinking...';
+    const lastTool = toolCalls[0].tool_name;
+    if (lastTool === 'read' || lastTool === 'glob' || lastTool === 'grep') return 'reading';
+    if (lastTool === 'edit' || lastTool === 'write') return 'editing';
+    if (lastTool === 'bash' && /git|commit/.test(toolCalls[0].intent || '')) return 'committing';
+    if (lastTool === 'task' || lastTool === 'agent') return 'delegating';
+    if (lastTool === 'eval') return 'evaluating';
+    return phase;
+}
+
+function buildTaskList(toolCalls, messages, isRunning) {
+    // Infer task progress from message content and tool calls
+    const items = [];
+    const toolNames = toolCalls.map(t => t.tool_name);
+
+    // Common workflow phases as tasks
+    const hasRead = toolNames.some(n => /read|glob|grep/.test(n));
+    const hasEdit = toolNames.some(n => /edit|write/.test(n));
+    const hasBash = toolNames.some(n => /bash|eval/.test(n));
+    const hasCommit = toolNames.some(n => /commit|git/.test(n));
+    const hasTest = toolCalls.some(t => /test|verify|check/.test(t.intent || ''));
+
+    items.push({ name: 'Analyze requirements', done: toolNames.length > 0 });
+    items.push({ name: 'Explore codebase', done: hasRead });
+    items.push({ name: 'Implement changes', done: hasEdit });
+    items.push({ name: 'Run validation', done: hasBash || hasTest });
+    items.push({ name: 'Commit & cleanup', done: hasCommit });
+
+    // Determine which is active
+    let activeIdx = -1;
+    if (isRunning) {
+        for (let i = items.length - 1; i >= 0; i--) {
+            if (items[i].done) { activeIdx = Math.min(i + 1, items.length - 1); break; }
+        }
+        if (activeIdx === -1) activeIdx = 0;
+    }
+
+    return items.map((item, i) => {
+        let cls = '';
+        if (item.done) cls = 'done';
+        else if (i === activeIdx && isRunning) cls = 'active';
+        return `<div class="task-item ${cls}">
+            <span class="task-check">${item.done ? '✅' : i === activeIdx && isRunning ? '🔄' : '⬜'}</span>
+            ${item.name}
+        </div>`;
+    }).join('');
+}
+
+function buildComparisonTable(allSprint) {
+    // Group by model
+    const byModel = {};
+    for (const s of allSprint) {
+        const key = s.model || 'unknown';
+        if (!byModel[key]) byModel[key] = [];
+        byModel[key].push(s);
+    }
+
+    let rows = '';
+    for (const [model, sessions] of Object.entries(byModel)) {
+        const count = sessions.length;
+        const avgTokens = sessions.reduce((s,v) => s + (v.total_tokens || 0), 0) / count;
+        const avgCost = sessions.reduce((s,v) => s + (v.total_cost || 0), 0) / count;
+        const avgDur = sessions.reduce((s,v) => s + (v.duration_ms || 0), 0) / count;
+        const running = sessions.filter(s => s.status === 'running').length;
+        const completed = sessions.filter(s => s.status === 'completed').length;
+        rows += `<tr>
+            <td style="color:var(--accent)">${escapeHtml(model)}</td>
+            <td>${count}</td>
+            <td style="color:var(--green)">${running}</td>
+            <td>${completed}</td>
+            <td>${fmtTokens(avgTokens)}</td>
+            <td style="color:var(--yellow)">${fmtCost(avgCost)}</td>
+            <td>${fmtDuration(avgDur)}</td>
+        </tr>`;
+    }
+
+    return `<div class="card comparison-table">
+        <div class="card-title">Agent Comparison by Model</div>
+        <table>
+            <tr><th>Model</th><th>Sessions</th><th>Running</th><th>Completed</th><th>Avg Tokens</th><th>Avg Cost</th><th>Avg Duration</th></tr>
+            ${rows}
+        </table>
+    </div>`;
+}
+
+async function fetchSprintAgentLive(sid) {
+    try {
+        const data = await fetchJSON(`/api/sessions/${sid}/live`);
+        const toolCalls = (data.toolCalls || []).slice(0, 20);
+        const messages = (data.messages || []).slice(0, 20);
+
+        sprintLiveCache[sid] = { live: data, toolCalls, messages };
+
+        // Update tool stream
+        const streamEl = document.getElementById(`agent-tool-stream-${sid}`);
+        if (streamEl && toolCalls.length > 0) {
+            streamEl.innerHTML = toolCalls.slice(0, 5).map(t => {
+                const dur = t.duration_ms ? fmtDuration(t.duration_ms) : '';
+                const hasResult = t.has_result ? '✓' : '⏳';
+                return `<div class="live-tool-entry">
+                    <span class="tl-name">${escapeHtml(t.tool_name)}</span>
+                    <span class="tl-intent">${escapeHtml((t.intent || '').substring(0, 60))}</span>
+                    <span class="tl-time">${dur} ${hasResult}</span>
+                </div>`;
+            }).join('');
+        }
+
+        // Update tool call count
+        const tcEl = document.getElementById(`agent-tc-count-${sid}`);
+        if (tcEl) tcEl.textContent = toolCalls.length;
+
+        // Update last tool
+        const ltEl = document.getElementById(`agent-last-tool-${sid}`);
+        if (ltEl && toolCalls.length > 0) ltEl.textContent = toolCalls[0].tool_name;
+
+        // Update stats
+        if (data.session) {
+            const statsEl = document.getElementById(`agent-stats-${sid}`);
+            if (statsEl) {
+                const totalT = data.session.total_tokens || 0;
+                statsEl.innerHTML = `
+                    <span>⏱ ${fmtDuration(data.session.duration_ms)}</span>
+                    <span>📝 ${fmtTokens(totalT)} tok</span>
+                    <span>💰 ${fmtCostDefensive(data.session.total_cost)}</span>
+                    <span>🔧 <span id="agent-tc-count-${sid}">${toolCalls.length}</span> calls</span>
+                    <span>🔨 Last: <span style="color:var(--accent)" id="agent-last-tool-${sid}">${escapeHtml(toolCalls.length > 0 ? toolCalls[0].tool_name : 'none')}</span></span>
+                `;
+            }
+
+            // Update token efficiency
+            const effEl = document.getElementById(`agent-eff-pct-${sid}`);
+            const gaugeEl = document.getElementById(`agent-eff-gauge-${sid}`);
+            if (effEl && gaugeEl) {
+                const outputT = data.session.output_tokens || 0;
+                const effPct = totalT > 0 ? Math.min(100, (outputT / totalT * 100)) : 0;
+                effEl.textContent = effPct.toFixed(0) + '% output';
+                gaugeEl.style.width = effPct + '%';
+                gaugeEl.style.background = effPct < 15 ? 'var(--red)' : effPct < 30 ? 'var(--yellow)' : 'linear-gradient(90deg,var(--yellow),var(--green))';
+            }
+
+            // Update progress bar
+            const progEl = document.getElementById(`agent-progress-${sid}`);
+            const progPctEl = document.getElementById(`agent-progress-pct-${sid}`);
+            if (progEl && progPctEl) {
+                const phase = detectPhase(toolCalls, messages, true);
+                const phaseIndex = ['plan','explore','implement','verify','commit'].indexOf(phase);
+                const pct = Math.min(95, (phaseIndex + 1) * 20 + (toolCalls.length % 20));
+                progEl.style.width = pct + '%';
+                progPctEl.textContent = pct + '%';
+            }
+        }
+
+        // Update task list
+        const tasksEl = document.getElementById(`agent-tasks-${sid}`);
+        if (tasksEl) {
+            tasksEl.innerHTML = buildTaskList(toolCalls, messages, true);
+        }
+
+    } catch (e) { /* silent */ }
+}
 // ── Runs View ─────────────────────────────────────────────────────────────────
 
 async function loadRuns() {
@@ -1981,12 +2498,10 @@ function switchView(view) {
             loadSprint();
             sprintPollInterval = setInterval(async () => {
                 try {
-                    const sessions = await fetchJSON('/api/sessions?limit=200');
+                    const sessions = await fetchJSON('/api/sessions?status=running');
                     const sprintSessions = sessions.filter(s => s.run_id && s.run_id !== null);
                     for (const session of sprintSessions) {
-                        if (session.status === 'running') {
-                            loadSprintLiveCard(session.id);
-                        }
+                        fetchSprintAgentLive(session.id);
                     }
                     lastUpdateTimestamp = new Date().toISOString();
                 } catch (e) { console.warn('Sprint poll error:', e); }
