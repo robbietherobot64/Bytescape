@@ -1222,7 +1222,8 @@ function svgLineChart(data, opts = {}) {
     const {
         width = 600, height = 200, padL = 60, padR = 20, padT = 10, padB = 30,
         color = 'var(--accent)', fill = null, yLabel = '', xLabel = '',
-        yMax = null, yMin = 0, yTickCount = 5, showDots = true, className = ''
+        yMax = null, yMin = 0, yTickCount = 5, showDots = true, className = '',
+        fmtY = fmtTokens
     } = opts;
     if (!data || data.length === 0) return '<text x="10" y="20" fill="var(--text-dim)" font-size="11">no data</text>';
 
@@ -1237,8 +1238,7 @@ function svgLineChart(data, opts = {}) {
     let html = '';
     for (const t of ticks) {
         const y = padT + plotH - ((t - min) / range) * plotH;
-        html += `<line x1="${padL}" y1="${y}" x2="${width - padR}" y2="${y}" class="grid-line"/>`;
-        html += `<text x="${padL - 6}" y="${y + 4}" text-anchor="end" fill="var(--text-dim)" font-size="9">${fmtTokens(t)}</text>`;
+        html += `<text x="${padL - 6}" y="${y + 4}" text-anchor="end" fill="var(--text-dim)" font-size="9">${fmtY(t)}</text>`;
     }
     html += `<line x1="${padL}" y1="${padT}" x2="${padL}" y2="${height - padB}" class="axis-line"/>`;
     html += `<line x1="${padL}" y1="${height - padB}" x2="${width - padR}" y2="${height - padB}" class="axis-line"/>`;
@@ -1267,7 +1267,7 @@ function svgLineChart(data, opts = {}) {
             const x = padL + (i / Math.max(data.length - 1, 1)) * plotW;
             const y = padT + plotH - ((data[i].value - min) / range) * plotH;
             const label = data[i].label || '';
-            html += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3" fill="${color}" class="chart-dot" data-tip="${escapeHtml(label)}: ${fmtTokens(data[i].value)}"/>`;
+            html += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3" fill="${color}" class="chart-dot" data-tip="${escapeHtml(label)}: ${fmtY(data[i].value)}"/>`;
             if (data.length <= 14 || i % Math.ceil(data.length / 14) === 0) {
                 html += `<text x="${x.toFixed(1)}" y="${height - padB + 14}" text-anchor="middle" fill="var(--text-dim)" font-size="9">${label}</text>`;
             }
@@ -1280,7 +1280,7 @@ function svgLineChart(data, opts = {}) {
 function svgMultiLineChart(series, dates, opts = {}) {
     const {
         width = 600, height = 220, padL = 60, padR = 20, padT = 10, padB = 30,
-        colors = TREND_PALETTE, yLabel = '', yTickCount = 5
+        colors = TREND_PALETTE, yLabel = '', yTickCount = 5, fmtY = fmtTokens
     } = opts;
     if (!series || !dates || dates.length === 0) return '<text x="10" y="20" fill="var(--text-dim)" font-size="11">no data</text>';
 
@@ -1297,7 +1297,7 @@ function svgMultiLineChart(series, dates, opts = {}) {
     for (const t of ticks) {
         const y = padT + plotH - ((t - min) / range) * plotH;
         html += `<line x1="${padL}" y1="${y}" x2="${width - padR}" y2="${y}" class="grid-line"/>`;
-        html += `<text x="${padL - 6}" y="${y + 4}" text-anchor="end" fill="var(--text-dim)" font-size="9">${fmtTokens(t)}</text>`;
+        html += `<text x="${padL - 6}" y="${y + 4}" text-anchor="end" fill="var(--text-dim)" font-size="9">${fmtY(t)}</text>`;
     }
     html += `<line x1="${padL}" y1="${padT}" x2="${padL}" y2="${height - padB}" class="axis-line"/>`;
     html += `<line x1="${padL}" y1="${height - padB}" x2="${width - padR}" y2="${height - padB}" class="axis-line"/>`;
@@ -1317,7 +1317,7 @@ function svgMultiLineChart(series, dates, opts = {}) {
             const x = padL + (i / Math.max(vals.length - 1, 1)) * plotW;
             const y = padT + plotH - ((vals[i] - min) / range) * plotH;
             const dateLabel = dates[i] || '';
-            html += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="2.5" fill="${c}" class="chart-dot" data-tip="${escapeHtml(model)} | ${dateLabel}: ${fmtTokens(vals[i])}"/>`;
+            html += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="2.5" fill="${c}" class="chart-dot" data-tip="${escapeHtml(model)} | ${dateLabel}: ${fmtY(vals[i])}"/>`;
         }
         for (let i = 0; i < dates.length; i++) {
             if (dates.length <= 14 || i % Math.ceil(dates.length / 14) === 0) {
@@ -1332,7 +1332,7 @@ function svgMultiLineChart(series, dates, opts = {}) {
 
 /** Donut / ring chart */
 function svgDonut(slices, opts = {}) {
-    const { size = 180, innerR = 50, outerR = 80, colors = TREND_PALETTE } = opts;
+    const { size = 180, innerR = 50, outerR = 80, colors = TREND_PALETTE, fmtValue = fmtTokens } = opts;
     if (!slices || slices.length === 0) return '<text x="10" y="20" fill="var(--text-dim)" font-size="11">no data</text>';
     const total = slices.reduce((s, d) => s + d.value, 0) || 1;
     const cx = size / 2, cy = size / 2;
@@ -1346,12 +1346,10 @@ function svgDonut(slices, opts = {}) {
         const y2 = cy + Math.sin(cumAngle + angle) * outerR;
         const large = angle > Math.PI ? 1 : 0;
         const c = colors[i % colors.length];
-        html += `<path d="M ${x1} ${y1} A ${outerR} ${outerR} 0 ${large} 1 ${x2} ${y2}" fill="none" stroke="${c}" stroke-width="${outerR - innerR}" class="donut-slice" data-tip="${escapeHtml(s.label)}: ${fmtTokens(s.value)} (${(pct*100).toFixed(1)}%)"/>`;
-        cumAngle += angle;
+        html += `<path d="M ${x1} ${y1} A ${outerR} ${outerR} 0 ${large} 1 ${x2} ${y2}" fill="none" stroke="${c}" stroke-width="${outerR - innerR}" class="donut-slice" data-tip="${escapeHtml(s.label)}: ${fmtValue(s.value)} (${(pct*100).toFixed(1)}%)"/>`;
         legendHtml += `<div class="chart-legend-item"><span class="chart-legend-dot" style="background:${c}"></span>${escapeHtml(s.label)} <span style="color:var(--text-dim)">${(pct*100).toFixed(0)}%</span></div>`;
     });
-    html += `<text x="${cx}" y="${cy - 4}" text-anchor="middle" fill="var(--text)" font-size="18" font-weight="700" font-family="var(--mono)">${fmtTokens(total)}</text>`;
-    html += `<text x="${cx}" y="${cy + 14}" text-anchor="middle" fill="var(--text-dim)" font-size="10">total</text>`;
+    html += `<text x="${cx}" y="${cy - 4}" text-anchor="middle" fill="var(--text)" font-size="18" font-weight="700" font-family="var(--mono)">${fmtValue(total)}</text>`;
     return `<div style="display:flex;align-items:center;gap:24px;justify-content:center;flex-wrap:wrap"><svg width="${size}" height="${size}">${html}</svg><div class="chart-legend" style="flex-direction:column">${legendHtml}</div></div>`;
 }
 
@@ -1549,6 +1547,9 @@ async function loadTrends() {
     const tTrend = trendDir(overTime, 'total_tokens');
     const cTrend = costLine.length > 1 && (costLine[costLine.length-1].value > costLine[costLine.length-2].value * 1.1) ? 'up' : 'neutral';
     const eTrend = trendDir(overTime, 'errors');
+    // Cost-per-token trend — meaningful up/down metric (lower = more efficient)
+    const cptLine = overTime.map(d => ({ label: d.date?.substring(5) || '?', value: (d.total_tokens || 0) > 0 ? (d.total_cost || 0) / (d.total_tokens || 0) * 1e6 : 0 }));
+    const costPerTokenTrend = trendDir(cptLine, 'value');
 
     main.innerHTML = `
         <div class="card" style="margin-bottom:16px">
@@ -1560,17 +1561,17 @@ async function loadTrends() {
             <div class="trend-stat">
                 <div class="trend-stat-label">Total Sessions</div>
                 <div class="trend-stat-value">${totalSessions}</div>
-                <div class="trend-stat-trend ${sTrend === 'up' ? 'trend-up' : sTrend === 'down' ? 'trend-down' : 'trend-neutral'}">${sTrend === 'up' ? '▲ Rising' : sTrend === 'down' ? '▼ Falling' : '— Stable'}</div>
+                <div class="trend-stat-trend trend-neutral">${totalTokens > 0 ? (totalCost / (totalTokens / 1e6)).toFixed(2) + ' $/M tok' : '—'}</div>
             </div>
             <div class="trend-stat">
                 <div class="trend-stat-label">Total Tokens</div>
                 <div class="trend-stat-value">${fmtTokens(totalTokens)}</div>
-                <div class="trend-stat-trend ${tTrend === 'up' ? 'trend-up' : tTrend === 'down' ? 'trend-down' : 'trend-neutral'}">${tTrend === 'up' ? '▲ Rising' : tTrend === 'down' ? '▼ Falling' : '— Stable'}</div>
+                <div class="trend-stat-trend trend-neutral">${totalSessions > 0 ? fmtCost(totalCost / totalSessions) + '/session' : '—'}</div>
             </div>
             <div class="trend-stat">
                 <div class="trend-stat-label">Total Cost</div>
                 <div class="trend-stat-value" style="color:var(--yellow)">${fmtCost(totalCost)}</div>
-                <div class="trend-stat-trend ${totalCost > 100 ? 'trend-up' : 'trend-neutral'}">${totalCost > 100 ? '⚠ High' : '— OK'}</div>
+                <div class="trend-stat-trend ${costPerTokenTrend === 'up' ? 'trend-up' : costPerTokenTrend === 'down' ? 'trend-down' : 'trend-neutral'}">${costPerTokenTrend === 'up' ? '▲ $/tok rising' : costPerTokenTrend === 'down' ? '▼ $/tok falling' : '— $/tok stable'}</div>
             </div>
             <div class="trend-stat">
                 <div class="trend-stat-label">Total Errors</div>
@@ -1606,7 +1607,7 @@ async function loadTrends() {
             <!-- Cost over time - line chart -->
             <div class="card">
                 <div class="card-title">Cost Over Time</div>
-                <div class="chart-container">${svgLineChart(costLine, {width:620, height:180, color:TREND_PALETTE[4], fill:TREND_PALETTE[4], yLabel:'Cost ($)', yTickCount:4})}</div>
+                <div class="chart-container">${svgLineChart(costLine, {width:620, height:180, color:TREND_PALETTE[4], fill:TREND_PALETTE[4], yLabel:'Cost ($)', yTickCount:4, fmtY:fmtCost})}</div>
             </div>
 
             <!-- Error rate over time -->
@@ -1618,7 +1619,7 @@ async function loadTrends() {
             <!-- Model cost distribution - donut -->
             <div class="card">
                 <div class="card-title">Cost Distribution by Model</div>
-                ${svgDonut(donutSlices, {size:200, innerR:55, outerR:85})}
+                ${svgDonut(donutSlices, {size:200, innerR:55, outerR:85, fmtValue:fmtCost})}
             </div>
 
             <!-- Model token distribution - donut -->
