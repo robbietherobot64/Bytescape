@@ -29,9 +29,9 @@ const WORKTREE_BASE = "/tmp/sf-sandbox";
 // ── Teams config ──────────────────────────────────────────────────────────────
 
 const TEAMS = [
-    { letter: "A", model: "xiaomi/mimo-v2.5-pro",   provider: "xiaomi",       label: "MiMo V2.5 Pro" },
-    { letter: "B", model: "ollama-cloud/glm-5.2",    provider: "ollama-cloud", label: "GLM 5.2" },
-    { letter: "C", model: "openrouter/z-ai/glm-5.2", provider: "openrouter",   label: "GLM 5.2 (OR)" },
+    { letter: "A", model: "opencode-go/deepseek-v4-pro",  provider: "opencode-go", label: "DeepSeek V4 Pro" },
+    { letter: "B", model: "opencode-go/glm-5.2",          provider: "opencode-go", label: "GLM 5.2" },
+    { letter: "C", model: "xiaomi/mimo-v2.5-pro",         provider: "xiaomi",      label: "MiMo V2.5 Pro" },
 ];
 
 // ── Arg parsing ───────────────────────────────────────────────────────────────
@@ -229,12 +229,13 @@ When done, print a summary of what you changed.`;
     const proc = spawn("omp", [
         "--cwd", wtPath,
         "--model", team.model,
+        "--mode", "json",
         "-p", prompt,
     ], {
         cwd: wtPath,
         detached: true,
         stdio: ["pipe", "pipe", "pipe"],
-        env: { ...process.env },
+        env: { ...process.env, PI_NO_PTY: "1" },
     });
 
     const logFile = `${wtPath}/.omp-output.log`;
