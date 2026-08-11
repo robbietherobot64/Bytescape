@@ -1,0 +1,842 @@
+{
+  "path": "bytescape-server/src/db/archive.rs",
+  "language": "rust",
+  "sha256": "ec16d4029b474d9cdab83073a1d6ec78bb074354921abc8d7ec598608fc6318f",
+  "flows": [
+    {
+      "id": "flow-7050259f6f131d4b",
+      "name": "ArchivePostRow.upsert",
+      "symbol": "bytescape-server.src.db:ArchivePostRow.upsert",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/archive.rs",
+        "start_line": 23,
+        "end_line": 35
+      },
+      "nodes": [
+        {
+          "id": "flow-7050259f6f131d4b:n1",
+          "kind": "entry",
+          "label": "ArchivePostRow.upsert",
+          "location": {
+            "path": "bytescape-server/src/db/archive.rs",
+            "start_line": 23,
+            "end_line": 35
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:ArchivePostRow.upsert",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-7050259f6f131d4b:n2",
+          "kind": "call",
+          "label": "Call sqlx::query( \"INSERT INTO archive_posts (uri, cid, author_did, source_platform, content_text, content_html, media_...",
+          "location": {
+            "path": "bytescape-server/src/db/archive.rs",
+            "start_line": 24,
+            "end_line": 33
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query( \"INSERT INTO archive_posts (uri, cid, author_did, source_platform, content_text, content_html, media_urls, original_ts, original_url, import_batch_id, created_at, indexed_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, NOW()) ON CONFLICT (uri) DO UPDATE SET cid = $2, content_text = $5, content_html = $6, media_urls = $7, indexed_at = NOW()\", ) .bind(&row.uri).bind(&row.cid).bind(&row.author_did).bind(&row.source_platform) .bind(&row.content_text).bind(&row.content_html).b...",
+          "metadata": {
+            "calls": [
+              "sqlx::query( \"INSERT INTO archive_posts (uri, cid, author_did, source_platform, content_text, content_html, media_urls, original_ts, original_url, import_batch_id, created_at, indexed_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, NOW()) ON CONFLICT (uri) DO UPDATE SET cid = $2, content_text = $5, content_html = $6, media_urls = $7, indexed_at = NOW()\", ) .bind(&row.uri).bind(&row.cid).bind(&row.author_did).bind(&row.source_platform) .bind(&row.content_text).bind(&row.content_html).b...",
+              "sqlx::query( \"INSERT INTO archive_posts (uri, cid, author_did, source_platform, content_text, content_html, media_urls, original_ts, original_url, import_batch_id, created_at, indexed_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, NOW()) ON CONFLICT (uri) DO UPDATE SET cid = $2, content_text = $5, content_html = $6, media_urls = $7, indexed_at = NOW()\", ) .bind(&row.uri).bind(&row.cid).bind(&row.author_did).bind(&row.source_platform) .bind(&row.content_text).bind(&row.content_html).b...",
+              "sqlx::query( \"INSERT INTO archive_posts (uri, cid, author_did, source_platform, content_text, content_html, media_urls, original_ts, original_url, import_batch_id, created_at, indexed_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, NOW()) ON CONFLICT (uri) DO UPDATE SET cid = $2, content_text = $5, content_html = $6, media_urls = $7, indexed_at = NOW()\", ) .bind(&row.uri).bind(&row.cid).bind(&row.author_did).bind(&row.source_platform) .bind(&row.content_text).bind(&row.content_html).b...",
+              "sqlx::query( \"INSERT INTO archive_posts (uri, cid, author_did, source_platform, content_text, content_html, media_urls, original_ts, original_url, import_batch_id, created_at, indexed_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, NOW()) ON CONFLICT (uri) DO UPDATE SET cid = $2, content_text = $5, content_html = $6, media_urls = $7, indexed_at = NOW()\", ) .bind(&row.uri).bind(&row.cid).bind(&row.author_did).bind(&row.source_platform) .bind(&row.content_text).bind(&row.content_html).b...",
+              "sqlx::query( \"INSERT INTO archive_posts (uri, cid, author_did, source_platform, content_text, content_html, media_urls, original_ts, original_url, import_batch_id, created_at, indexed_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, NOW()) ON CONFLICT (uri) DO UPDATE SET cid = $2, content_text = $5, content_html = $6, media_urls = $7, indexed_at = NOW()\", ) .bind(&row.uri).bind(&row.cid).bind(&row.author_did).bind(&row.source_platform) .bind(&row.content_text).bind(&row.content_html).b...",
+              "sqlx::query( \"INSERT INTO archive_posts (uri, cid, author_did, source_platform, content_text, content_html, media_urls, original_ts, original_url, import_batch_id, created_at, indexed_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, NOW()) ON CONFLICT (uri) DO UPDATE SET cid = $2, content_text = $5, content_html = $6, media_urls = $7, indexed_at = NOW()\", ) .bind(&row.uri).bind(&row.cid).bind(&row.author_did).bind(&row.source_platform) .bind(&row.content_text).bind(&row.content_html).b...",
+              "sqlx::query( \"INSERT INTO archive_posts (uri, cid, author_did, source_platform, content_text, content_html, media_urls, original_ts, original_url, import_batch_id, created_at, indexed_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, NOW()) ON CONFLICT (uri) DO UPDATE SET cid = $2, content_text = $5, content_html = $6, media_urls = $7, indexed_at = NOW()\", ) .bind(&row.uri).bind(&row.cid).bind(&row.author_did).bind(&row.source_platform) .bind(&row.content_text).bind",
+              "sqlx::query( \"INSERT INTO archive_posts (uri, cid, author_did, source_platform, content_text, content_html, media_urls, original_ts, original_url, import_batch_id, created_at, indexed_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, NOW()) ON CONFLICT (uri) DO UPDATE SET cid = $2, content_text = $5, content_html = $6, media_urls = $7, indexed_at = NOW()\", ) .bind(&row.uri).bind(&row.cid).bind(&row.author_did).bind(&row.source_platform) .bind",
+              "sqlx::query( \"INSERT INTO archive_posts (uri, cid, author_did, source_platform, content_text, content_html, media_urls, original_ts, original_url, import_batch_id, created_at, indexed_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, NOW()) ON CONFLICT (uri) DO UPDATE SET cid = $2, content_text = $5, content_html = $6, media_urls = $7, indexed_at = NOW()\", ) .bind(&row.uri).bind(&row.cid).bind(&row.author_did).bind",
+              "sqlx::query( \"INSERT INTO archive_posts (uri, cid, author_did, source_platform, content_text, content_html, media_urls, original_ts, original_url, import_batch_id, created_at, indexed_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, NOW()) ON CONFLICT (uri) DO UPDATE SET cid = $2, content_text = $5, content_html = $6, media_urls = $7, indexed_at = NOW()\", ) .bind(&row.uri).bind(&row.cid).bind",
+              "sqlx::query( \"INSERT INTO archive_posts (uri, cid, author_did, source_platform, content_text, content_html, media_urls, original_ts, original_url, import_batch_id, created_at, indexed_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, NOW()) ON CONFLICT (uri) DO UPDATE SET cid = $2, content_text = $5, content_html = $6, media_urls = $7, indexed_at = NOW()\", ) .bind(&row.uri).bind",
+              "sqlx::query( \"INSERT INTO archive_posts (uri, cid, author_did, source_platform, content_text, content_html, media_urls, original_ts, original_url, import_batch_id, created_at, indexed_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, NOW()) ON CONFLICT (uri) DO UPDATE SET cid = $2, content_text = $5, content_html = $6, media_urls = $7, indexed_at = NOW()\", ) .bind",
+              "sqlx::query"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query( \"INSERT INTO archive_posts (uri, cid, author_did, source_platform, content_text, content_html, media_urls, original_ts, original_url, import_batch_id, created_at, indexed_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, NOW()) ON CONFLICT (uri) DO UPDATE SET cid = $2, content_text = $5, content_html = $6, media_urls = $7, indexed_at = NOW()\", ) .bind(&row.uri).bind(&row.cid).bind(&row.author_did).bind(&row.source_platform) .bind(&row.content_text).bind(&row.content_html).b...",
+              "bytescape-server.src.db:sqlx::query( \"INSERT INTO archive_posts (uri, cid, author_did, source_platform, content_text, content_html, media_urls, original_ts, original_url, import_batch_id, created_at, indexed_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, NOW()) ON CONFLICT (uri) DO UPDATE SET cid = $2, content_text = $5, content_html = $6, media_urls = $7, indexed_at = NOW()\", ) .bind(&row.uri).bind(&row.cid).bind(&row.author_did).bind(&row.source_platform) .bind(&row.content_text).bind(&row.content_html).b...",
+              "bytescape-server.src.db:sqlx::query( \"INSERT INTO archive_posts (uri, cid, author_did, source_platform, content_text, content_html, media_urls, original_ts, original_url, import_batch_id, created_at, indexed_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, NOW()) ON CONFLICT (uri) DO UPDATE SET cid = $2, content_text = $5, content_html = $6, media_urls = $7, indexed_at = NOW()\", ) .bind(&row.uri).bind(&row.cid).bind(&row.author_did).bind(&row.source_platform) .bind(&row.content_text).bind(&row.content_html).b...",
+              "bytescape-server.src.db:sqlx::query( \"INSERT INTO archive_posts (uri, cid, author_did, source_platform, content_text, content_html, media_urls, original_ts, original_url, import_batch_id, created_at, indexed_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, NOW()) ON CONFLICT (uri) DO UPDATE SET cid = $2, content_text = $5, content_html = $6, media_urls = $7, indexed_at = NOW()\", ) .bind(&row.uri).bind(&row.cid).bind(&row.author_did).bind(&row.source_platform) .bind(&row.content_text).bind(&row.content_html).b...",
+              "bytescape-server.src.db:sqlx::query( \"INSERT INTO archive_posts (uri, cid, author_did, source_platform, content_text, content_html, media_urls, original_ts, original_url, import_batch_id, created_at, indexed_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, NOW()) ON CONFLICT (uri) DO UPDATE SET cid = $2, content_text = $5, content_html = $6, media_urls = $7, indexed_at = NOW()\", ) .bind(&row.uri).bind(&row.cid).bind(&row.author_did).bind(&row.source_platform) .bind(&row.content_text).bind(&row.content_html).b...",
+              "bytescape-server.src.db:sqlx::query( \"INSERT INTO archive_posts (uri, cid, author_did, source_platform, content_text, content_html, media_urls, original_ts, original_url, import_batch_id, created_at, indexed_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, NOW()) ON CONFLICT (uri) DO UPDATE SET cid = $2, content_text = $5, content_html = $6, media_urls = $7, indexed_at = NOW()\", ) .bind(&row.uri).bind(&row.cid).bind(&row.author_did).bind(&row.source_platform) .bind(&row.content_text).bind(&row.content_html).b...",
+              "bytescape-server.src.db:sqlx::query( \"INSERT INTO archive_posts (uri, cid, author_did, source_platform, content_text, content_html, media_urls, original_ts, original_url, import_batch_id, created_at, indexed_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, NOW()) ON CONFLICT (uri) DO UPDATE SET cid = $2, content_text = $5, content_html = $6, media_urls = $7, indexed_at = NOW()\", ) .bind(&row.uri).bind(&row.cid).bind(&row.author_did).bind(&row.source_platform) .bind(&row.content_text).bind",
+              "bytescape-server.src.db:sqlx::query( \"INSERT INTO archive_posts (uri, cid, author_did, source_platform, content_text, content_html, media_urls, original_ts, original_url, import_batch_id, created_at, indexed_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, NOW()) ON CONFLICT (uri) DO UPDATE SET cid = $2, content_text = $5, content_html = $6, media_urls = $7, indexed_at = NOW()\", ) .bind(&row.uri).bind(&row.cid).bind(&row.author_did).bind(&row.source_platform) .bind",
+              "bytescape-server.src.db:sqlx::query( \"INSERT INTO archive_posts (uri, cid, author_did, source_platform, content_text, content_html, media_urls, original_ts, original_url, import_batch_id, created_at, indexed_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, NOW()) ON CONFLICT (uri) DO UPDATE SET cid = $2, content_text = $5, content_html = $6, media_urls = $7, indexed_at = NOW()\", ) .bind(&row.uri).bind(&row.cid).bind(&row.author_did).bind",
+              "bytescape-server.src.db:sqlx::query( \"INSERT INTO archive_posts (uri, cid, author_did, source_platform, content_text, content_html, media_urls, original_ts, original_url, import_batch_id, created_at, indexed_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, NOW()) ON CONFLICT (uri) DO UPDATE SET cid = $2, content_text = $5, content_html = $6, media_urls = $7, indexed_at = NOW()\", ) .bind(&row.uri).bind(&row.cid).bind",
+              "bytescape-server.src.db:sqlx::query( \"INSERT INTO archive_posts (uri, cid, author_did, source_platform, content_text, content_html, media_urls, original_ts, original_url, import_batch_id, created_at, indexed_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, NOW()) ON CONFLICT (uri) DO UPDATE SET cid = $2, content_text = $5, content_html = $6, media_urls = $7, indexed_at = NOW()\", ) .bind(&row.uri).bind",
+              "bytescape-server.src.db:sqlx::query( \"INSERT INTO archive_posts (uri, cid, author_did, source_platform, content_text, content_html, media_urls, original_ts, original_url, import_batch_id, created_at, indexed_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, NOW()) ON CONFLICT (uri) DO UPDATE SET cid = $2, content_text = $5, content_html = $6, media_urls = $7, indexed_at = NOW()\", ) .bind",
+              "bytescape-server.src.db:sqlx::query"
+            ]
+          }
+        },
+        {
+          "id": "flow-7050259f6f131d4b:n3",
+          "kind": "call",
+          "label": "Call Ok()",
+          "location": {
+            "path": "bytescape-server/src/db/archive.rs",
+            "start_line": 34,
+            "end_line": 34
+          },
+          "evidence": "VERIFIED",
+          "detail": "Ok(())",
+          "metadata": {
+            "calls": [
+              "Ok"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:Ok"
+            ]
+          }
+        },
+        {
+          "id": "flow-7050259f6f131d4b:n4",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/archive.rs",
+            "start_line": 23,
+            "end_line": 35
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-7050259f6f131d4b:e1",
+          "source": "flow-7050259f6f131d4b:n1",
+          "target": "flow-7050259f6f131d4b:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-7050259f6f131d4b:e2",
+          "source": "flow-7050259f6f131d4b:n2",
+          "target": "flow-7050259f6f131d4b:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-7050259f6f131d4b:e3",
+          "source": "flow-7050259f6f131d4b:n3",
+          "target": "flow-7050259f6f131d4b:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-beeaf41ad3a7dccc",
+      "name": "ArchivePostRow.list_by_author",
+      "symbol": "bytescape-server.src.db:ArchivePostRow.list_by_author",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/archive.rs",
+        "start_line": 37,
+        "end_line": 49
+      },
+      "nodes": [
+        {
+          "id": "flow-beeaf41ad3a7dccc:n1",
+          "kind": "entry",
+          "label": "ArchivePostRow.list_by_author",
+          "location": {
+            "path": "bytescape-server/src/db/archive.rs",
+            "start_line": 37,
+            "end_line": 49
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:ArchivePostRow.list_by_author",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-beeaf41ad3a7dccc:n2",
+          "kind": "decision",
+          "label": "Switch on cursor",
+          "location": {
+            "path": "bytescape-server/src/db/archive.rs",
+            "start_line": 43,
+            "end_line": 48
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "condition": "cursor",
+            "domain": "",
+            "values": [
+              "None",
+              "Some(c)"
+            ],
+            "subject": "cursor",
+            "operator": "switch",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Some(c)",
+                "outcome": "falls_through",
+                "implicit": false
+              },
+              {
+                "label": "None",
+                "outcome": "falls_through",
+                "implicit": false
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-beeaf41ad3a7dccc:n3",
+          "kind": "call",
+          "label": "Call sqlx::query_as(\"SELECT * FROM archive_posts WHERE author_did = $1 AND created_at < $2 ORDER BY created_at DESC LIM...",
+          "location": {
+            "path": "bytescape-server/src/db/archive.rs",
+            "start_line": 44,
+            "end_line": 45
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query_as(\"SELECT * FROM archive_posts WHERE author_did = $1 AND created_at < $2 ORDER BY created_at DESC LIMIT $3\") .bind(did).bind(c).bind(limit).fetch_all(pool).await",
+          "metadata": {
+            "calls": [
+              "sqlx::query_as(\"SELECT * FROM archive_posts WHERE author_did = $1 AND created_at < $2 ORDER BY created_at DESC LIMIT $3\") .bind(did).bind(c).bind(limit).fetch_all",
+              "sqlx::query_as(\"SELECT * FROM archive_posts WHERE author_did = $1 AND created_at < $2 ORDER BY created_at DESC LIMIT $3\") .bind(did).bind(c).bind",
+              "sqlx::query_as(\"SELECT * FROM archive_posts WHERE author_did = $1 AND created_at < $2 ORDER BY created_at DESC LIMIT $3\") .bind(did).bind",
+              "sqlx::query_as(\"SELECT * FROM archive_posts WHERE author_did = $1 AND created_at < $2 ORDER BY created_at DESC LIMIT $3\") .bind",
+              "sqlx::query_as"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query_as(\"SELECT * FROM archive_posts WHERE author_did = $1 AND created_at < $2 ORDER BY created_at DESC LIMIT $3\") .bind(did).bind(c).bind(limit).fetch_all",
+              "bytescape-server.src.db:sqlx::query_as(\"SELECT * FROM archive_posts WHERE author_did = $1 AND created_at < $2 ORDER BY created_at DESC LIMIT $3\") .bind(did).bind(c).bind",
+              "bytescape-server.src.db:sqlx::query_as(\"SELECT * FROM archive_posts WHERE author_did = $1 AND created_at < $2 ORDER BY created_at DESC LIMIT $3\") .bind(did).bind",
+              "bytescape-server.src.db:sqlx::query_as(\"SELECT * FROM archive_posts WHERE author_did = $1 AND created_at < $2 ORDER BY created_at DESC LIMIT $3\") .bind",
+              "bytescape-server.src.db:sqlx::query_as"
+            ]
+          }
+        },
+        {
+          "id": "flow-beeaf41ad3a7dccc:n4",
+          "kind": "call",
+          "label": "Call sqlx::query_as(\"SELECT * FROM archive_posts WHERE author_did = $1 ORDER BY created_at DESC LIMIT $2\") .bind(did).b...",
+          "location": {
+            "path": "bytescape-server/src/db/archive.rs",
+            "start_line": 46,
+            "end_line": 47
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query_as(\"SELECT * FROM archive_posts WHERE author_did = $1 ORDER BY created_at DESC LIMIT $2\") .bind(did).bind(limit).fetch_all(pool).await",
+          "metadata": {
+            "calls": [
+              "sqlx::query_as(\"SELECT * FROM archive_posts WHERE author_did = $1 ORDER BY created_at DESC LIMIT $2\") .bind(did).bind(limit).fetch_all",
+              "sqlx::query_as(\"SELECT * FROM archive_posts WHERE author_did = $1 ORDER BY created_at DESC LIMIT $2\") .bind(did).bind",
+              "sqlx::query_as(\"SELECT * FROM archive_posts WHERE author_did = $1 ORDER BY created_at DESC LIMIT $2\") .bind",
+              "sqlx::query_as"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query_as(\"SELECT * FROM archive_posts WHERE author_did = $1 ORDER BY created_at DESC LIMIT $2\") .bind(did).bind(limit).fetch_all",
+              "bytescape-server.src.db:sqlx::query_as(\"SELECT * FROM archive_posts WHERE author_did = $1 ORDER BY created_at DESC LIMIT $2\") .bind(did).bind",
+              "bytescape-server.src.db:sqlx::query_as(\"SELECT * FROM archive_posts WHERE author_did = $1 ORDER BY created_at DESC LIMIT $2\") .bind",
+              "bytescape-server.src.db:sqlx::query_as"
+            ]
+          }
+        },
+        {
+          "id": "flow-beeaf41ad3a7dccc:n5",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/archive.rs",
+            "start_line": 37,
+            "end_line": 49
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-beeaf41ad3a7dccc:e1",
+          "source": "flow-beeaf41ad3a7dccc:n1",
+          "target": "flow-beeaf41ad3a7dccc:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-beeaf41ad3a7dccc:e2",
+          "source": "flow-beeaf41ad3a7dccc:n2",
+          "target": "flow-beeaf41ad3a7dccc:n3",
+          "label": "Some(c)",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-beeaf41ad3a7dccc:e3",
+          "source": "flow-beeaf41ad3a7dccc:n2",
+          "target": "flow-beeaf41ad3a7dccc:n4",
+          "label": "None",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-beeaf41ad3a7dccc:e4",
+          "source": "flow-beeaf41ad3a7dccc:n3",
+          "target": "flow-beeaf41ad3a7dccc:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-beeaf41ad3a7dccc:e5",
+          "source": "flow-beeaf41ad3a7dccc:n4",
+          "target": "flow-beeaf41ad3a7dccc:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-422cce36c4fdeeb4",
+      "name": "ImportSessionRow.create",
+      "symbol": "bytescape-server.src.db:ImportSessionRow.create",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/archive.rs",
+        "start_line": 81,
+        "end_line": 84
+      },
+      "nodes": [
+        {
+          "id": "flow-422cce36c4fdeeb4:n1",
+          "kind": "entry",
+          "label": "ImportSessionRow.create",
+          "location": {
+            "path": "bytescape-server/src/db/archive.rs",
+            "start_line": 81,
+            "end_line": 84
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:ImportSessionRow.create",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-422cce36c4fdeeb4:n2",
+          "kind": "call",
+          "label": "Call sqlx::query_as(\"INSERT INTO import_sessions (user_did, source) VALUES ($1, $2) RETURNING *\") .bind(user_did).bind(...",
+          "location": {
+            "path": "bytescape-server/src/db/archive.rs",
+            "start_line": 82,
+            "end_line": 83
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query_as(\"INSERT INTO import_sessions (user_did, source) VALUES ($1, $2) RETURNING *\") .bind(user_did).bind(source).fetch_one(pool).await",
+          "metadata": {
+            "calls": [
+              "sqlx::query_as(\"INSERT INTO import_sessions (user_did, source) VALUES ($1, $2) RETURNING *\") .bind(user_did).bind(source).fetch_one",
+              "sqlx::query_as(\"INSERT INTO import_sessions (user_did, source) VALUES ($1, $2) RETURNING *\") .bind(user_did).bind",
+              "sqlx::query_as(\"INSERT INTO import_sessions (user_did, source) VALUES ($1, $2) RETURNING *\") .bind",
+              "sqlx::query_as"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query_as(\"INSERT INTO import_sessions (user_did, source) VALUES ($1, $2) RETURNING *\") .bind(user_did).bind(source).fetch_one",
+              "bytescape-server.src.db:sqlx::query_as(\"INSERT INTO import_sessions (user_did, source) VALUES ($1, $2) RETURNING *\") .bind(user_did).bind",
+              "bytescape-server.src.db:sqlx::query_as(\"INSERT INTO import_sessions (user_did, source) VALUES ($1, $2) RETURNING *\") .bind",
+              "bytescape-server.src.db:sqlx::query_as"
+            ]
+          }
+        },
+        {
+          "id": "flow-422cce36c4fdeeb4:n3",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/archive.rs",
+            "start_line": 81,
+            "end_line": 84
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-422cce36c4fdeeb4:e1",
+          "source": "flow-422cce36c4fdeeb4:n1",
+          "target": "flow-422cce36c4fdeeb4:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-422cce36c4fdeeb4:e2",
+          "source": "flow-422cce36c4fdeeb4:n2",
+          "target": "flow-422cce36c4fdeeb4:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-9a8ff6ca87017be6",
+      "name": "ImportSessionRow.update_progress",
+      "symbol": "bytescape-server.src.db:ImportSessionRow.update_progress",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/archive.rs",
+        "start_line": 86,
+        "end_line": 90
+      },
+      "nodes": [
+        {
+          "id": "flow-9a8ff6ca87017be6:n1",
+          "kind": "entry",
+          "label": "ImportSessionRow.update_progress",
+          "location": {
+            "path": "bytescape-server/src/db/archive.rs",
+            "start_line": 86,
+            "end_line": 90
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:ImportSessionRow.update_progress",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-9a8ff6ca87017be6:n2",
+          "kind": "call",
+          "label": "Call sqlx::query(\"UPDATE import_sessions SET imported_posts = $2, total_posts = $3 WHERE id = $1\") .bind(id).bind(impor...",
+          "location": {
+            "path": "bytescape-server/src/db/archive.rs",
+            "start_line": 87,
+            "end_line": 88
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query(\"UPDATE import_sessions SET imported_posts = $2, total_posts = $3 WHERE id = $1\") .bind(id).bind(imported).bind(total).execute(pool).await?",
+          "metadata": {
+            "calls": [
+              "sqlx::query(\"UPDATE import_sessions SET imported_posts = $2, total_posts = $3 WHERE id = $1\") .bind(id).bind(imported).bind(total).execute",
+              "sqlx::query(\"UPDATE import_sessions SET imported_posts = $2, total_posts = $3 WHERE id = $1\") .bind(id).bind(imported).bind",
+              "sqlx::query(\"UPDATE import_sessions SET imported_posts = $2, total_posts = $3 WHERE id = $1\") .bind(id).bind",
+              "sqlx::query(\"UPDATE import_sessions SET imported_posts = $2, total_posts = $3 WHERE id = $1\") .bind",
+              "sqlx::query"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query(\"UPDATE import_sessions SET imported_posts = $2, total_posts = $3 WHERE id = $1\") .bind(id).bind(imported).bind(total).execute",
+              "bytescape-server.src.db:sqlx::query(\"UPDATE import_sessions SET imported_posts = $2, total_posts = $3 WHERE id = $1\") .bind(id).bind(imported).bind",
+              "bytescape-server.src.db:sqlx::query(\"UPDATE import_sessions SET imported_posts = $2, total_posts = $3 WHERE id = $1\") .bind(id).bind",
+              "bytescape-server.src.db:sqlx::query(\"UPDATE import_sessions SET imported_posts = $2, total_posts = $3 WHERE id = $1\") .bind",
+              "bytescape-server.src.db:sqlx::query"
+            ]
+          }
+        },
+        {
+          "id": "flow-9a8ff6ca87017be6:n3",
+          "kind": "call",
+          "label": "Call Ok()",
+          "location": {
+            "path": "bytescape-server/src/db/archive.rs",
+            "start_line": 89,
+            "end_line": 89
+          },
+          "evidence": "VERIFIED",
+          "detail": "Ok(())",
+          "metadata": {
+            "calls": [
+              "Ok"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:Ok"
+            ]
+          }
+        },
+        {
+          "id": "flow-9a8ff6ca87017be6:n4",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/archive.rs",
+            "start_line": 86,
+            "end_line": 90
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-9a8ff6ca87017be6:e1",
+          "source": "flow-9a8ff6ca87017be6:n1",
+          "target": "flow-9a8ff6ca87017be6:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-9a8ff6ca87017be6:e2",
+          "source": "flow-9a8ff6ca87017be6:n2",
+          "target": "flow-9a8ff6ca87017be6:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-9a8ff6ca87017be6:e3",
+          "source": "flow-9a8ff6ca87017be6:n3",
+          "target": "flow-9a8ff6ca87017be6:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-37e27bb521f99982",
+      "name": "ImportSessionRow.complete",
+      "symbol": "bytescape-server.src.db:ImportSessionRow.complete",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/archive.rs",
+        "start_line": 92,
+        "end_line": 96
+      },
+      "nodes": [
+        {
+          "id": "flow-37e27bb521f99982:n1",
+          "kind": "entry",
+          "label": "ImportSessionRow.complete",
+          "location": {
+            "path": "bytescape-server/src/db/archive.rs",
+            "start_line": 92,
+            "end_line": 96
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:ImportSessionRow.complete",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-37e27bb521f99982:n2",
+          "kind": "call",
+          "label": "Call sqlx::query(\"UPDATE import_sessions SET status = 'completed', completed_at = NOW() WHERE id = $1\") .bind(id).execu...",
+          "location": {
+            "path": "bytescape-server/src/db/archive.rs",
+            "start_line": 93,
+            "end_line": 94
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query(\"UPDATE import_sessions SET status = 'completed', completed_at = NOW() WHERE id = $1\") .bind(id).execute(pool).await?",
+          "metadata": {
+            "calls": [
+              "sqlx::query(\"UPDATE import_sessions SET status = 'completed', completed_at = NOW() WHERE id = $1\") .bind(id).execute",
+              "sqlx::query(\"UPDATE import_sessions SET status = 'completed', completed_at = NOW() WHERE id = $1\") .bind",
+              "sqlx::query"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query(\"UPDATE import_sessions SET status = 'completed', completed_at = NOW() WHERE id = $1\") .bind(id).execute",
+              "bytescape-server.src.db:sqlx::query(\"UPDATE import_sessions SET status = 'completed', completed_at = NOW() WHERE id = $1\") .bind",
+              "bytescape-server.src.db:sqlx::query"
+            ]
+          }
+        },
+        {
+          "id": "flow-37e27bb521f99982:n3",
+          "kind": "call",
+          "label": "Call Ok()",
+          "location": {
+            "path": "bytescape-server/src/db/archive.rs",
+            "start_line": 95,
+            "end_line": 95
+          },
+          "evidence": "VERIFIED",
+          "detail": "Ok(())",
+          "metadata": {
+            "calls": [
+              "Ok"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:Ok"
+            ]
+          }
+        },
+        {
+          "id": "flow-37e27bb521f99982:n4",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/archive.rs",
+            "start_line": 92,
+            "end_line": 96
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-37e27bb521f99982:e1",
+          "source": "flow-37e27bb521f99982:n1",
+          "target": "flow-37e27bb521f99982:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-37e27bb521f99982:e2",
+          "source": "flow-37e27bb521f99982:n2",
+          "target": "flow-37e27bb521f99982:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-37e27bb521f99982:e3",
+          "source": "flow-37e27bb521f99982:n3",
+          "target": "flow-37e27bb521f99982:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-bafba7932e6d5b1f",
+      "name": "ImportSessionRow.fail",
+      "symbol": "bytescape-server.src.db:ImportSessionRow.fail",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/archive.rs",
+        "start_line": 98,
+        "end_line": 102
+      },
+      "nodes": [
+        {
+          "id": "flow-bafba7932e6d5b1f:n1",
+          "kind": "entry",
+          "label": "ImportSessionRow.fail",
+          "location": {
+            "path": "bytescape-server/src/db/archive.rs",
+            "start_line": 98,
+            "end_line": 102
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:ImportSessionRow.fail",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-bafba7932e6d5b1f:n2",
+          "kind": "call",
+          "label": "Call sqlx::query(\"UPDATE import_sessions SET status = 'failed', error_message = $2, completed_at = NOW() WHERE id = $1\"...",
+          "location": {
+            "path": "bytescape-server/src/db/archive.rs",
+            "start_line": 99,
+            "end_line": 100
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query(\"UPDATE import_sessions SET status = 'failed', error_message = $2, completed_at = NOW() WHERE id = $1\") .bind(id).bind(error).execute(pool).await?",
+          "metadata": {
+            "calls": [
+              "sqlx::query(\"UPDATE import_sessions SET status = 'failed', error_message = $2, completed_at = NOW() WHERE id = $1\") .bind(id).bind(error).execute",
+              "sqlx::query(\"UPDATE import_sessions SET status = 'failed', error_message = $2, completed_at = NOW() WHERE id = $1\") .bind(id).bind",
+              "sqlx::query(\"UPDATE import_sessions SET status = 'failed', error_message = $2, completed_at = NOW() WHERE id = $1\") .bind",
+              "sqlx::query"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query(\"UPDATE import_sessions SET status = 'failed', error_message = $2, completed_at = NOW() WHERE id = $1\") .bind(id).bind(error).execute",
+              "bytescape-server.src.db:sqlx::query(\"UPDATE import_sessions SET status = 'failed', error_message = $2, completed_at = NOW() WHERE id = $1\") .bind(id).bind",
+              "bytescape-server.src.db:sqlx::query(\"UPDATE import_sessions SET status = 'failed', error_message = $2, completed_at = NOW() WHERE id = $1\") .bind",
+              "bytescape-server.src.db:sqlx::query"
+            ]
+          }
+        },
+        {
+          "id": "flow-bafba7932e6d5b1f:n3",
+          "kind": "call",
+          "label": "Call Ok()",
+          "location": {
+            "path": "bytescape-server/src/db/archive.rs",
+            "start_line": 101,
+            "end_line": 101
+          },
+          "evidence": "VERIFIED",
+          "detail": "Ok(())",
+          "metadata": {
+            "calls": [
+              "Ok"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:Ok"
+            ]
+          }
+        },
+        {
+          "id": "flow-bafba7932e6d5b1f:n4",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/archive.rs",
+            "start_line": 98,
+            "end_line": 102
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-bafba7932e6d5b1f:e1",
+          "source": "flow-bafba7932e6d5b1f:n1",
+          "target": "flow-bafba7932e6d5b1f:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-bafba7932e6d5b1f:e2",
+          "source": "flow-bafba7932e6d5b1f:n2",
+          "target": "flow-bafba7932e6d5b1f:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-bafba7932e6d5b1f:e3",
+          "source": "flow-bafba7932e6d5b1f:n3",
+          "target": "flow-bafba7932e6d5b1f:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    }
+  ],
+  "enums": {},
+  "constants": {},
+  "dependencies": []
+}

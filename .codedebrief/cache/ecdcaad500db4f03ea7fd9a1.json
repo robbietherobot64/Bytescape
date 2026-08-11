@@ -1,0 +1,1222 @@
+{
+  "path": "bytescape-server/src/db/notifications.rs",
+  "language": "rust",
+  "sha256": "d0c6859affe4f59cfd1e9b058c067d20c9db26c14138426553505d1c0c6c30a8",
+  "flows": [
+    {
+      "id": "flow-93dbd8170a5bf82c",
+      "name": "NotificationRow.create",
+      "symbol": "bytescape-server.src.db:NotificationRow.create",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/notifications.rs",
+        "start_line": 18,
+        "end_line": 35
+      },
+      "nodes": [
+        {
+          "id": "flow-93dbd8170a5bf82c:n1",
+          "kind": "entry",
+          "label": "NotificationRow.create",
+          "location": {
+            "path": "bytescape-server/src/db/notifications.rs",
+            "start_line": 18,
+            "end_line": 35
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:NotificationRow.create",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-93dbd8170a5bf82c:n2",
+          "kind": "call",
+          "label": "Call sqlx::query_as( \"INSERT INTO notifications (user_did, type, actor_did, subject_uri) VALUES ($1, $2, $3, $4) RETURN...",
+          "location": {
+            "path": "bytescape-server/src/db/notifications.rs",
+            "start_line": 25,
+            "end_line": 34
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query_as( \"INSERT INTO notifications (user_did, type, actor_did, subject_uri) VALUES ($1, $2, $3, $4) RETURNING *\", ) .bind(user_did) .bind(notification_type) .bind(actor_did) .bind(subject_uri) .fetch_one(pool) .await",
+          "metadata": {
+            "calls": [
+              "sqlx::query_as( \"INSERT INTO notifications (user_did, type, actor_did, subject_uri) VALUES ($1, $2, $3, $4) RETURNING *\", ) .bind(user_did) .bind(notification_type) .bind(actor_did) .bind(subject_uri) .fetch_one",
+              "sqlx::query_as( \"INSERT INTO notifications (user_did, type, actor_did, subject_uri) VALUES ($1, $2, $3, $4) RETURNING *\", ) .bind(user_did) .bind(notification_type) .bind(actor_did) .bind",
+              "sqlx::query_as( \"INSERT INTO notifications (user_did, type, actor_did, subject_uri) VALUES ($1, $2, $3, $4) RETURNING *\", ) .bind(user_did) .bind(notification_type) .bind",
+              "sqlx::query_as( \"INSERT INTO notifications (user_did, type, actor_did, subject_uri) VALUES ($1, $2, $3, $4) RETURNING *\", ) .bind(user_did) .bind",
+              "sqlx::query_as( \"INSERT INTO notifications (user_did, type, actor_did, subject_uri) VALUES ($1, $2, $3, $4) RETURNING *\", ) .bind",
+              "sqlx::query_as"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query_as( \"INSERT INTO notifications (user_did, type, actor_did, subject_uri) VALUES ($1, $2, $3, $4) RETURNING *\", ) .bind(user_did) .bind(notification_type) .bind(actor_did) .bind(subject_uri) .fetch_one",
+              "bytescape-server.src.db:sqlx::query_as( \"INSERT INTO notifications (user_did, type, actor_did, subject_uri) VALUES ($1, $2, $3, $4) RETURNING *\", ) .bind(user_did) .bind(notification_type) .bind(actor_did) .bind",
+              "bytescape-server.src.db:sqlx::query_as( \"INSERT INTO notifications (user_did, type, actor_did, subject_uri) VALUES ($1, $2, $3, $4) RETURNING *\", ) .bind(user_did) .bind(notification_type) .bind",
+              "bytescape-server.src.db:sqlx::query_as( \"INSERT INTO notifications (user_did, type, actor_did, subject_uri) VALUES ($1, $2, $3, $4) RETURNING *\", ) .bind(user_did) .bind",
+              "bytescape-server.src.db:sqlx::query_as( \"INSERT INTO notifications (user_did, type, actor_did, subject_uri) VALUES ($1, $2, $3, $4) RETURNING *\", ) .bind",
+              "bytescape-server.src.db:sqlx::query_as"
+            ]
+          }
+        },
+        {
+          "id": "flow-93dbd8170a5bf82c:n3",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/notifications.rs",
+            "start_line": 18,
+            "end_line": 35
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-93dbd8170a5bf82c:e1",
+          "source": "flow-93dbd8170a5bf82c:n1",
+          "target": "flow-93dbd8170a5bf82c:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-93dbd8170a5bf82c:e2",
+          "source": "flow-93dbd8170a5bf82c:n2",
+          "target": "flow-93dbd8170a5bf82c:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-84772ef79d8f9800",
+      "name": "NotificationRow.list_for_user",
+      "symbol": "bytescape-server.src.db:NotificationRow.list_for_user",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/notifications.rs",
+        "start_line": 37,
+        "end_line": 49
+      },
+      "nodes": [
+        {
+          "id": "flow-84772ef79d8f9800:n1",
+          "kind": "entry",
+          "label": "NotificationRow.list_for_user",
+          "location": {
+            "path": "bytescape-server/src/db/notifications.rs",
+            "start_line": 37,
+            "end_line": 49
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:NotificationRow.list_for_user",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-84772ef79d8f9800:n2",
+          "kind": "decision",
+          "label": "Switch on cursor",
+          "location": {
+            "path": "bytescape-server/src/db/notifications.rs",
+            "start_line": 43,
+            "end_line": 48
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "condition": "cursor",
+            "domain": "",
+            "values": [
+              "None",
+              "Some(c)"
+            ],
+            "subject": "cursor",
+            "operator": "switch",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Some(c)",
+                "outcome": "falls_through",
+                "implicit": false
+              },
+              {
+                "label": "None",
+                "outcome": "falls_through",
+                "implicit": false
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-84772ef79d8f9800:n3",
+          "kind": "call",
+          "label": "Call sqlx::query_as(\"SELECT * FROM notifications WHERE user_did = $1 AND created_at < $2 ORDER BY created_at DESC LIMIT...",
+          "location": {
+            "path": "bytescape-server/src/db/notifications.rs",
+            "start_line": 44,
+            "end_line": 45
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query_as(\"SELECT * FROM notifications WHERE user_did = $1 AND created_at < $2 ORDER BY created_at DESC LIMIT $3\") .bind(user_did).bind(c).bind(limit).fetch_all(pool).await",
+          "metadata": {
+            "calls": [
+              "sqlx::query_as(\"SELECT * FROM notifications WHERE user_did = $1 AND created_at < $2 ORDER BY created_at DESC LIMIT $3\") .bind(user_did).bind(c).bind(limit).fetch_all",
+              "sqlx::query_as(\"SELECT * FROM notifications WHERE user_did = $1 AND created_at < $2 ORDER BY created_at DESC LIMIT $3\") .bind(user_did).bind(c).bind",
+              "sqlx::query_as(\"SELECT * FROM notifications WHERE user_did = $1 AND created_at < $2 ORDER BY created_at DESC LIMIT $3\") .bind(user_did).bind",
+              "sqlx::query_as(\"SELECT * FROM notifications WHERE user_did = $1 AND created_at < $2 ORDER BY created_at DESC LIMIT $3\") .bind",
+              "sqlx::query_as"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query_as(\"SELECT * FROM notifications WHERE user_did = $1 AND created_at < $2 ORDER BY created_at DESC LIMIT $3\") .bind(user_did).bind(c).bind(limit).fetch_all",
+              "bytescape-server.src.db:sqlx::query_as(\"SELECT * FROM notifications WHERE user_did = $1 AND created_at < $2 ORDER BY created_at DESC LIMIT $3\") .bind(user_did).bind(c).bind",
+              "bytescape-server.src.db:sqlx::query_as(\"SELECT * FROM notifications WHERE user_did = $1 AND created_at < $2 ORDER BY created_at DESC LIMIT $3\") .bind(user_did).bind",
+              "bytescape-server.src.db:sqlx::query_as(\"SELECT * FROM notifications WHERE user_did = $1 AND created_at < $2 ORDER BY created_at DESC LIMIT $3\") .bind",
+              "bytescape-server.src.db:sqlx::query_as"
+            ]
+          }
+        },
+        {
+          "id": "flow-84772ef79d8f9800:n4",
+          "kind": "call",
+          "label": "Call sqlx::query_as(\"SELECT * FROM notifications WHERE user_did = $1 ORDER BY created_at DESC LIMIT $2\") .bind(user_did...",
+          "location": {
+            "path": "bytescape-server/src/db/notifications.rs",
+            "start_line": 46,
+            "end_line": 47
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query_as(\"SELECT * FROM notifications WHERE user_did = $1 ORDER BY created_at DESC LIMIT $2\") .bind(user_did).bind(limit).fetch_all(pool).await",
+          "metadata": {
+            "calls": [
+              "sqlx::query_as(\"SELECT * FROM notifications WHERE user_did = $1 ORDER BY created_at DESC LIMIT $2\") .bind(user_did).bind(limit).fetch_all",
+              "sqlx::query_as(\"SELECT * FROM notifications WHERE user_did = $1 ORDER BY created_at DESC LIMIT $2\") .bind(user_did).bind",
+              "sqlx::query_as(\"SELECT * FROM notifications WHERE user_did = $1 ORDER BY created_at DESC LIMIT $2\") .bind",
+              "sqlx::query_as"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query_as(\"SELECT * FROM notifications WHERE user_did = $1 ORDER BY created_at DESC LIMIT $2\") .bind(user_did).bind(limit).fetch_all",
+              "bytescape-server.src.db:sqlx::query_as(\"SELECT * FROM notifications WHERE user_did = $1 ORDER BY created_at DESC LIMIT $2\") .bind(user_did).bind",
+              "bytescape-server.src.db:sqlx::query_as(\"SELECT * FROM notifications WHERE user_did = $1 ORDER BY created_at DESC LIMIT $2\") .bind",
+              "bytescape-server.src.db:sqlx::query_as"
+            ]
+          }
+        },
+        {
+          "id": "flow-84772ef79d8f9800:n5",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/notifications.rs",
+            "start_line": 37,
+            "end_line": 49
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-84772ef79d8f9800:e1",
+          "source": "flow-84772ef79d8f9800:n1",
+          "target": "flow-84772ef79d8f9800:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-84772ef79d8f9800:e2",
+          "source": "flow-84772ef79d8f9800:n2",
+          "target": "flow-84772ef79d8f9800:n3",
+          "label": "Some(c)",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-84772ef79d8f9800:e3",
+          "source": "flow-84772ef79d8f9800:n2",
+          "target": "flow-84772ef79d8f9800:n4",
+          "label": "None",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-84772ef79d8f9800:e4",
+          "source": "flow-84772ef79d8f9800:n3",
+          "target": "flow-84772ef79d8f9800:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-84772ef79d8f9800:e5",
+          "source": "flow-84772ef79d8f9800:n4",
+          "target": "flow-84772ef79d8f9800:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-3c925ce82bd6cfa4",
+      "name": "NotificationRow.unread_count",
+      "symbol": "bytescape-server.src.db:NotificationRow.unread_count",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/notifications.rs",
+        "start_line": 51,
+        "end_line": 55
+      },
+      "nodes": [
+        {
+          "id": "flow-3c925ce82bd6cfa4:n1",
+          "kind": "entry",
+          "label": "NotificationRow.unread_count",
+          "location": {
+            "path": "bytescape-server/src/db/notifications.rs",
+            "start_line": 51,
+            "end_line": 55
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:NotificationRow.unread_count",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-3c925ce82bd6cfa4:n2",
+          "kind": "call",
+          "label": "Call sqlx::query_as(\"SELECT COUNT(*) FROM notifications WHERE user_did = $1 AND read = FALSE\") .bind(user_did).fetch_on...",
+          "location": {
+            "path": "bytescape-server/src/db/notifications.rs",
+            "start_line": 52,
+            "end_line": 53
+          },
+          "evidence": "VERIFIED",
+          "detail": "let row: (i64,) = sqlx::query_as(\"SELECT COUNT(*) FROM notifications WHERE user_did = $1 AND read = FALSE\") .bind(user_did).fetch_one(pool).await?;",
+          "metadata": {
+            "calls": [
+              "sqlx::query_as(\"SELECT COUNT(*) FROM notifications WHERE user_did = $1 AND read = FALSE\") .bind(user_did).fetch_one",
+              "sqlx::query_as(\"SELECT COUNT(*) FROM notifications WHERE user_did = $1 AND read = FALSE\") .bind",
+              "sqlx::query_as"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query_as(\"SELECT COUNT(*) FROM notifications WHERE user_did = $1 AND read = FALSE\") .bind(user_did).fetch_one",
+              "bytescape-server.src.db:sqlx::query_as(\"SELECT COUNT(*) FROM notifications WHERE user_did = $1 AND read = FALSE\") .bind",
+              "bytescape-server.src.db:sqlx::query_as"
+            ]
+          }
+        },
+        {
+          "id": "flow-3c925ce82bd6cfa4:n3",
+          "kind": "call",
+          "label": "Call Ok()",
+          "location": {
+            "path": "bytescape-server/src/db/notifications.rs",
+            "start_line": 54,
+            "end_line": 54
+          },
+          "evidence": "VERIFIED",
+          "detail": "Ok(row.0)",
+          "metadata": {
+            "calls": [
+              "Ok"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:Ok"
+            ]
+          }
+        },
+        {
+          "id": "flow-3c925ce82bd6cfa4:n4",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/notifications.rs",
+            "start_line": 51,
+            "end_line": 55
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-3c925ce82bd6cfa4:e1",
+          "source": "flow-3c925ce82bd6cfa4:n1",
+          "target": "flow-3c925ce82bd6cfa4:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-3c925ce82bd6cfa4:e2",
+          "source": "flow-3c925ce82bd6cfa4:n2",
+          "target": "flow-3c925ce82bd6cfa4:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-3c925ce82bd6cfa4:e3",
+          "source": "flow-3c925ce82bd6cfa4:n3",
+          "target": "flow-3c925ce82bd6cfa4:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-08bf9f0d1533014c",
+      "name": "NotificationRow.mark_read",
+      "symbol": "bytescape-server.src.db:NotificationRow.mark_read",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/notifications.rs",
+        "start_line": 57,
+        "end_line": 61
+      },
+      "nodes": [
+        {
+          "id": "flow-08bf9f0d1533014c:n1",
+          "kind": "entry",
+          "label": "NotificationRow.mark_read",
+          "location": {
+            "path": "bytescape-server/src/db/notifications.rs",
+            "start_line": 57,
+            "end_line": 61
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:NotificationRow.mark_read",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-08bf9f0d1533014c:n2",
+          "kind": "call",
+          "label": "Call sqlx::query(\"UPDATE notifications SET read = TRUE WHERE id = $1\") .bind(id).execute()",
+          "location": {
+            "path": "bytescape-server/src/db/notifications.rs",
+            "start_line": 58,
+            "end_line": 59
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query(\"UPDATE notifications SET read = TRUE WHERE id = $1\") .bind(id).execute(pool).await?",
+          "metadata": {
+            "calls": [
+              "sqlx::query(\"UPDATE notifications SET read = TRUE WHERE id = $1\") .bind(id).execute",
+              "sqlx::query(\"UPDATE notifications SET read = TRUE WHERE id = $1\") .bind",
+              "sqlx::query"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query(\"UPDATE notifications SET read = TRUE WHERE id = $1\") .bind(id).execute",
+              "bytescape-server.src.db:sqlx::query(\"UPDATE notifications SET read = TRUE WHERE id = $1\") .bind",
+              "bytescape-server.src.db:sqlx::query"
+            ]
+          }
+        },
+        {
+          "id": "flow-08bf9f0d1533014c:n3",
+          "kind": "call",
+          "label": "Call Ok()",
+          "location": {
+            "path": "bytescape-server/src/db/notifications.rs",
+            "start_line": 60,
+            "end_line": 60
+          },
+          "evidence": "VERIFIED",
+          "detail": "Ok(())",
+          "metadata": {
+            "calls": [
+              "Ok"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:Ok"
+            ]
+          }
+        },
+        {
+          "id": "flow-08bf9f0d1533014c:n4",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/notifications.rs",
+            "start_line": 57,
+            "end_line": 61
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-08bf9f0d1533014c:e1",
+          "source": "flow-08bf9f0d1533014c:n1",
+          "target": "flow-08bf9f0d1533014c:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-08bf9f0d1533014c:e2",
+          "source": "flow-08bf9f0d1533014c:n2",
+          "target": "flow-08bf9f0d1533014c:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-08bf9f0d1533014c:e3",
+          "source": "flow-08bf9f0d1533014c:n3",
+          "target": "flow-08bf9f0d1533014c:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-ecd50cb3fb8e28bd",
+      "name": "NotificationRow.mark_all_read",
+      "symbol": "bytescape-server.src.db:NotificationRow.mark_all_read",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/notifications.rs",
+        "start_line": 63,
+        "end_line": 67
+      },
+      "nodes": [
+        {
+          "id": "flow-ecd50cb3fb8e28bd:n1",
+          "kind": "entry",
+          "label": "NotificationRow.mark_all_read",
+          "location": {
+            "path": "bytescape-server/src/db/notifications.rs",
+            "start_line": 63,
+            "end_line": 67
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:NotificationRow.mark_all_read",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-ecd50cb3fb8e28bd:n2",
+          "kind": "call",
+          "label": "Call sqlx::query(\"UPDATE notifications SET read = TRUE WHERE user_did = $1 AND read = FALSE\") .bind(user_did).execute()",
+          "location": {
+            "path": "bytescape-server/src/db/notifications.rs",
+            "start_line": 64,
+            "end_line": 65
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query(\"UPDATE notifications SET read = TRUE WHERE user_did = $1 AND read = FALSE\") .bind(user_did).execute(pool).await?",
+          "metadata": {
+            "calls": [
+              "sqlx::query(\"UPDATE notifications SET read = TRUE WHERE user_did = $1 AND read = FALSE\") .bind(user_did).execute",
+              "sqlx::query(\"UPDATE notifications SET read = TRUE WHERE user_did = $1 AND read = FALSE\") .bind",
+              "sqlx::query"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query(\"UPDATE notifications SET read = TRUE WHERE user_did = $1 AND read = FALSE\") .bind(user_did).execute",
+              "bytescape-server.src.db:sqlx::query(\"UPDATE notifications SET read = TRUE WHERE user_did = $1 AND read = FALSE\") .bind",
+              "bytescape-server.src.db:sqlx::query"
+            ]
+          }
+        },
+        {
+          "id": "flow-ecd50cb3fb8e28bd:n3",
+          "kind": "call",
+          "label": "Call Ok()",
+          "location": {
+            "path": "bytescape-server/src/db/notifications.rs",
+            "start_line": 66,
+            "end_line": 66
+          },
+          "evidence": "VERIFIED",
+          "detail": "Ok(())",
+          "metadata": {
+            "calls": [
+              "Ok"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:Ok"
+            ]
+          }
+        },
+        {
+          "id": "flow-ecd50cb3fb8e28bd:n4",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/notifications.rs",
+            "start_line": 63,
+            "end_line": 67
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-ecd50cb3fb8e28bd:e1",
+          "source": "flow-ecd50cb3fb8e28bd:n1",
+          "target": "flow-ecd50cb3fb8e28bd:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ecd50cb3fb8e28bd:e2",
+          "source": "flow-ecd50cb3fb8e28bd:n2",
+          "target": "flow-ecd50cb3fb8e28bd:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ecd50cb3fb8e28bd:e3",
+          "source": "flow-ecd50cb3fb8e28bd:n3",
+          "target": "flow-ecd50cb3fb8e28bd:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-5b2d06880a1353bd",
+      "name": "MutedAccountRow.mute",
+      "symbol": "bytescape-server.src.db:MutedAccountRow.mute",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/notifications.rs",
+        "start_line": 79,
+        "end_line": 85
+      },
+      "nodes": [
+        {
+          "id": "flow-5b2d06880a1353bd:n1",
+          "kind": "entry",
+          "label": "MutedAccountRow.mute",
+          "location": {
+            "path": "bytescape-server/src/db/notifications.rs",
+            "start_line": 79,
+            "end_line": 85
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:MutedAccountRow.mute",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-5b2d06880a1353bd:n2",
+          "kind": "call",
+          "label": "Call sqlx::query( \"INSERT INTO muted_accounts (user_did, muted_did) VALUES ($1, $2) ON CONFLICT DO NOTHING\", ) .bind(us...",
+          "location": {
+            "path": "bytescape-server/src/db/notifications.rs",
+            "start_line": 80,
+            "end_line": 83
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query( \"INSERT INTO muted_accounts (user_did, muted_did) VALUES ($1, $2) ON CONFLICT DO NOTHING\", ) .bind(user_did).bind(muted_did).execute(pool).await?",
+          "metadata": {
+            "calls": [
+              "sqlx::query( \"INSERT INTO muted_accounts (user_did, muted_did) VALUES ($1, $2) ON CONFLICT DO NOTHING\", ) .bind(user_did).bind(muted_did).execute",
+              "sqlx::query( \"INSERT INTO muted_accounts (user_did, muted_did) VALUES ($1, $2) ON CONFLICT DO NOTHING\", ) .bind(user_did).bind",
+              "sqlx::query( \"INSERT INTO muted_accounts (user_did, muted_did) VALUES ($1, $2) ON CONFLICT DO NOTHING\", ) .bind",
+              "sqlx::query"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query( \"INSERT INTO muted_accounts (user_did, muted_did) VALUES ($1, $2) ON CONFLICT DO NOTHING\", ) .bind(user_did).bind(muted_did).execute",
+              "bytescape-server.src.db:sqlx::query( \"INSERT INTO muted_accounts (user_did, muted_did) VALUES ($1, $2) ON CONFLICT DO NOTHING\", ) .bind(user_did).bind",
+              "bytescape-server.src.db:sqlx::query( \"INSERT INTO muted_accounts (user_did, muted_did) VALUES ($1, $2) ON CONFLICT DO NOTHING\", ) .bind",
+              "bytescape-server.src.db:sqlx::query"
+            ]
+          }
+        },
+        {
+          "id": "flow-5b2d06880a1353bd:n3",
+          "kind": "call",
+          "label": "Call Ok()",
+          "location": {
+            "path": "bytescape-server/src/db/notifications.rs",
+            "start_line": 84,
+            "end_line": 84
+          },
+          "evidence": "VERIFIED",
+          "detail": "Ok(())",
+          "metadata": {
+            "calls": [
+              "Ok"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:Ok"
+            ]
+          }
+        },
+        {
+          "id": "flow-5b2d06880a1353bd:n4",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/notifications.rs",
+            "start_line": 79,
+            "end_line": 85
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-5b2d06880a1353bd:e1",
+          "source": "flow-5b2d06880a1353bd:n1",
+          "target": "flow-5b2d06880a1353bd:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-5b2d06880a1353bd:e2",
+          "source": "flow-5b2d06880a1353bd:n2",
+          "target": "flow-5b2d06880a1353bd:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-5b2d06880a1353bd:e3",
+          "source": "flow-5b2d06880a1353bd:n3",
+          "target": "flow-5b2d06880a1353bd:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-5463e961867bbe6a",
+      "name": "MutedAccountRow.unmute",
+      "symbol": "bytescape-server.src.db:MutedAccountRow.unmute",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/notifications.rs",
+        "start_line": 87,
+        "end_line": 91
+      },
+      "nodes": [
+        {
+          "id": "flow-5463e961867bbe6a:n1",
+          "kind": "entry",
+          "label": "MutedAccountRow.unmute",
+          "location": {
+            "path": "bytescape-server/src/db/notifications.rs",
+            "start_line": 87,
+            "end_line": 91
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:MutedAccountRow.unmute",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-5463e961867bbe6a:n2",
+          "kind": "call",
+          "label": "Call sqlx::query(\"DELETE FROM muted_accounts WHERE user_did = $1 AND muted_did = $2\") .bind(user_did).bind(muted_did).e...",
+          "location": {
+            "path": "bytescape-server/src/db/notifications.rs",
+            "start_line": 88,
+            "end_line": 89
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query(\"DELETE FROM muted_accounts WHERE user_did = $1 AND muted_did = $2\") .bind(user_did).bind(muted_did).execute(pool).await?",
+          "metadata": {
+            "calls": [
+              "sqlx::query(\"DELETE FROM muted_accounts WHERE user_did = $1 AND muted_did = $2\") .bind(user_did).bind(muted_did).execute",
+              "sqlx::query(\"DELETE FROM muted_accounts WHERE user_did = $1 AND muted_did = $2\") .bind(user_did).bind",
+              "sqlx::query(\"DELETE FROM muted_accounts WHERE user_did = $1 AND muted_did = $2\") .bind",
+              "sqlx::query"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query(\"DELETE FROM muted_accounts WHERE user_did = $1 AND muted_did = $2\") .bind(user_did).bind(muted_did).execute",
+              "bytescape-server.src.db:sqlx::query(\"DELETE FROM muted_accounts WHERE user_did = $1 AND muted_did = $2\") .bind(user_did).bind",
+              "bytescape-server.src.db:sqlx::query(\"DELETE FROM muted_accounts WHERE user_did = $1 AND muted_did = $2\") .bind",
+              "bytescape-server.src.db:sqlx::query"
+            ]
+          }
+        },
+        {
+          "id": "flow-5463e961867bbe6a:n3",
+          "kind": "call",
+          "label": "Call Ok()",
+          "location": {
+            "path": "bytescape-server/src/db/notifications.rs",
+            "start_line": 90,
+            "end_line": 90
+          },
+          "evidence": "VERIFIED",
+          "detail": "Ok(())",
+          "metadata": {
+            "calls": [
+              "Ok"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:Ok"
+            ]
+          }
+        },
+        {
+          "id": "flow-5463e961867bbe6a:n4",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/notifications.rs",
+            "start_line": 87,
+            "end_line": 91
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-5463e961867bbe6a:e1",
+          "source": "flow-5463e961867bbe6a:n1",
+          "target": "flow-5463e961867bbe6a:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-5463e961867bbe6a:e2",
+          "source": "flow-5463e961867bbe6a:n2",
+          "target": "flow-5463e961867bbe6a:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-5463e961867bbe6a:e3",
+          "source": "flow-5463e961867bbe6a:n3",
+          "target": "flow-5463e961867bbe6a:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-e67f866d1bf3b122",
+      "name": "MutedAccountRow.list_muted",
+      "symbol": "bytescape-server.src.db:MutedAccountRow.list_muted",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/notifications.rs",
+        "start_line": 93,
+        "end_line": 97
+      },
+      "nodes": [
+        {
+          "id": "flow-e67f866d1bf3b122:n1",
+          "kind": "entry",
+          "label": "MutedAccountRow.list_muted",
+          "location": {
+            "path": "bytescape-server/src/db/notifications.rs",
+            "start_line": 93,
+            "end_line": 97
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:MutedAccountRow.list_muted",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-e67f866d1bf3b122:n2",
+          "kind": "call",
+          "label": "Call sqlx::query_as(\"SELECT muted_did FROM muted_accounts WHERE user_did = $1\") .bind(user_did).fetch_all()",
+          "location": {
+            "path": "bytescape-server/src/db/notifications.rs",
+            "start_line": 94,
+            "end_line": 95
+          },
+          "evidence": "VERIFIED",
+          "detail": "let rows: Vec<(String,)> = sqlx::query_as(\"SELECT muted_did FROM muted_accounts WHERE user_did = $1\") .bind(user_did).fetch_all(pool).await?;",
+          "metadata": {
+            "calls": [
+              "sqlx::query_as(\"SELECT muted_did FROM muted_accounts WHERE user_did = $1\") .bind(user_did).fetch_all",
+              "sqlx::query_as(\"SELECT muted_did FROM muted_accounts WHERE user_did = $1\") .bind",
+              "sqlx::query_as"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query_as(\"SELECT muted_did FROM muted_accounts WHERE user_did = $1\") .bind(user_did).fetch_all",
+              "bytescape-server.src.db:sqlx::query_as(\"SELECT muted_did FROM muted_accounts WHERE user_did = $1\") .bind",
+              "bytescape-server.src.db:sqlx::query_as"
+            ]
+          }
+        },
+        {
+          "id": "flow-e67f866d1bf3b122:n3",
+          "kind": "call",
+          "label": "Call Ok()",
+          "location": {
+            "path": "bytescape-server/src/db/notifications.rs",
+            "start_line": 96,
+            "end_line": 96
+          },
+          "evidence": "VERIFIED",
+          "detail": "Ok(rows.into_iter().map(|r| r.0).collect())",
+          "metadata": {
+            "calls": [
+              "Ok",
+              "rows.into_iter().map(|r| r.0).collect",
+              "rows.into_iter().map",
+              "rows.into_iter"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:Ok",
+              "bytescape-server.src.db:rows.into_iter().map(|r| r.0).collect",
+              "bytescape-server.src.db:rows.into_iter().map",
+              "bytescape-server.src.db:rows.into_iter"
+            ]
+          }
+        },
+        {
+          "id": "flow-e67f866d1bf3b122:n4",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/notifications.rs",
+            "start_line": 93,
+            "end_line": 97
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-e67f866d1bf3b122:e1",
+          "source": "flow-e67f866d1bf3b122:n1",
+          "target": "flow-e67f866d1bf3b122:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-e67f866d1bf3b122:e2",
+          "source": "flow-e67f866d1bf3b122:n2",
+          "target": "flow-e67f866d1bf3b122:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-e67f866d1bf3b122:e3",
+          "source": "flow-e67f866d1bf3b122:n3",
+          "target": "flow-e67f866d1bf3b122:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-505f2d3190d42b1b",
+      "name": "MutedAccountRow.is_muted",
+      "symbol": "bytescape-server.src.db:MutedAccountRow.is_muted",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/notifications.rs",
+        "start_line": 99,
+        "end_line": 103
+      },
+      "nodes": [
+        {
+          "id": "flow-505f2d3190d42b1b:n1",
+          "kind": "entry",
+          "label": "MutedAccountRow.is_muted",
+          "location": {
+            "path": "bytescape-server/src/db/notifications.rs",
+            "start_line": 99,
+            "end_line": 103
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:MutedAccountRow.is_muted",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-505f2d3190d42b1b:n2",
+          "kind": "call",
+          "label": "Call sqlx::query_as(\"SELECT EXISTS(SELECT 1 FROM muted_accounts WHERE user_did = $1 AND muted_did = $2)\") .bind(user_di...",
+          "location": {
+            "path": "bytescape-server/src/db/notifications.rs",
+            "start_line": 100,
+            "end_line": 101
+          },
+          "evidence": "VERIFIED",
+          "detail": "let row: (bool,) = sqlx::query_as(\"SELECT EXISTS(SELECT 1 FROM muted_accounts WHERE user_did = $1 AND muted_did = $2)\") .bind(user_did).bind(muted_did).fetch_one(pool).await?;",
+          "metadata": {
+            "calls": [
+              "sqlx::query_as(\"SELECT EXISTS(SELECT 1 FROM muted_accounts WHERE user_did = $1 AND muted_did = $2)\") .bind(user_did).bind(muted_did).fetch_one",
+              "sqlx::query_as(\"SELECT EXISTS(SELECT 1 FROM muted_accounts WHERE user_did = $1 AND muted_did = $2)\") .bind(user_did).bind",
+              "sqlx::query_as(\"SELECT EXISTS(SELECT 1 FROM muted_accounts WHERE user_did = $1 AND muted_did = $2)\") .bind",
+              "sqlx::query_as"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query_as(\"SELECT EXISTS(SELECT 1 FROM muted_accounts WHERE user_did = $1 AND muted_did = $2)\") .bind(user_did).bind(muted_did).fetch_one",
+              "bytescape-server.src.db:sqlx::query_as(\"SELECT EXISTS(SELECT 1 FROM muted_accounts WHERE user_did = $1 AND muted_did = $2)\") .bind(user_did).bind",
+              "bytescape-server.src.db:sqlx::query_as(\"SELECT EXISTS(SELECT 1 FROM muted_accounts WHERE user_did = $1 AND muted_did = $2)\") .bind",
+              "bytescape-server.src.db:sqlx::query_as"
+            ]
+          }
+        },
+        {
+          "id": "flow-505f2d3190d42b1b:n3",
+          "kind": "call",
+          "label": "Call Ok()",
+          "location": {
+            "path": "bytescape-server/src/db/notifications.rs",
+            "start_line": 102,
+            "end_line": 102
+          },
+          "evidence": "VERIFIED",
+          "detail": "Ok(row.0)",
+          "metadata": {
+            "calls": [
+              "Ok"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:Ok"
+            ]
+          }
+        },
+        {
+          "id": "flow-505f2d3190d42b1b:n4",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/notifications.rs",
+            "start_line": 99,
+            "end_line": 103
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-505f2d3190d42b1b:e1",
+          "source": "flow-505f2d3190d42b1b:n1",
+          "target": "flow-505f2d3190d42b1b:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-505f2d3190d42b1b:e2",
+          "source": "flow-505f2d3190d42b1b:n2",
+          "target": "flow-505f2d3190d42b1b:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-505f2d3190d42b1b:e3",
+          "source": "flow-505f2d3190d42b1b:n3",
+          "target": "flow-505f2d3190d42b1b:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    }
+  ],
+  "enums": {},
+  "constants": {},
+  "dependencies": []
+}

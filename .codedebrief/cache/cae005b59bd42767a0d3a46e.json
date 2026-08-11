@@ -1,0 +1,1907 @@
+{
+  "path": "bytescape-server/src/db/appview.rs",
+  "language": "rust",
+  "sha256": "4e129527a47746924ffb79496f90cec6fb54dbc7a3cc3c23156a1c10b32552b9",
+  "flows": [
+    {
+      "id": "flow-7a6ce113d9c47bc8",
+      "name": "AppviewDidHandleRow.upsert",
+      "symbol": "bytescape-server.src.db:AppviewDidHandleRow.upsert",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/appview.rs",
+        "start_line": 14,
+        "end_line": 31
+      },
+      "nodes": [
+        {
+          "id": "flow-7a6ce113d9c47bc8:n1",
+          "kind": "entry",
+          "label": "AppviewDidHandleRow.upsert",
+          "location": {
+            "path": "bytescape-server/src/db/appview.rs",
+            "start_line": 14,
+            "end_line": 31
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:AppviewDidHandleRow.upsert",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-7a6ce113d9c47bc8:n2",
+          "kind": "call",
+          "label": "Call sqlx::query( \"INSERT INTO appview_did_handle (did, handle, pds_endpoint, updated_at) VALUES ($1, $2, $3, NOW()) ON...",
+          "location": {
+            "path": "bytescape-server/src/db/appview.rs",
+            "start_line": 20,
+            "end_line": 29
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query( \"INSERT INTO appview_did_handle (did, handle, pds_endpoint, updated_at) VALUES ($1, $2, $3, NOW()) ON CONFLICT (did) DO UPDATE SET handle = $2, pds_endpoint = COALESCE($3, appview_did_handle.pds_endpoint), updated_at = NOW()\", ) .bind(did) .bind(handle) .bind(pds_endpoint) .execute(pool) .await?",
+          "metadata": {
+            "calls": [
+              "sqlx::query( \"INSERT INTO appview_did_handle (did, handle, pds_endpoint, updated_at) VALUES ($1, $2, $3, NOW()) ON CONFLICT (did) DO UPDATE SET handle = $2, pds_endpoint = COALESCE($3, appview_did_handle.pds_endpoint), updated_at = NOW()\", ) .bind(did) .bind(handle) .bind(pds_endpoint) .execute",
+              "sqlx::query( \"INSERT INTO appview_did_handle (did, handle, pds_endpoint, updated_at) VALUES ($1, $2, $3, NOW()) ON CONFLICT (did) DO UPDATE SET handle = $2, pds_endpoint = COALESCE($3, appview_did_handle.pds_endpoint), updated_at = NOW()\", ) .bind(did) .bind(handle) .bind",
+              "sqlx::query( \"INSERT INTO appview_did_handle (did, handle, pds_endpoint, updated_at) VALUES ($1, $2, $3, NOW()) ON CONFLICT (did) DO UPDATE SET handle = $2, pds_endpoint = COALESCE($3, appview_did_handle.pds_endpoint), updated_at = NOW()\", ) .bind(did) .bind",
+              "sqlx::query( \"INSERT INTO appview_did_handle (did, handle, pds_endpoint, updated_at) VALUES ($1, $2, $3, NOW()) ON CONFLICT (did) DO UPDATE SET handle = $2, pds_endpoint = COALESCE($3, appview_did_handle.pds_endpoint), updated_at = NOW()\", ) .bind",
+              "sqlx::query"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query( \"INSERT INTO appview_did_handle (did, handle, pds_endpoint, updated_at) VALUES ($1, $2, $3, NOW()) ON CONFLICT (did) DO UPDATE SET handle = $2, pds_endpoint = COALESCE($3, appview_did_handle.pds_endpoint), updated_at = NOW()\", ) .bind(did) .bind(handle) .bind(pds_endpoint) .execute",
+              "bytescape-server.src.db:sqlx::query( \"INSERT INTO appview_did_handle (did, handle, pds_endpoint, updated_at) VALUES ($1, $2, $3, NOW()) ON CONFLICT (did) DO UPDATE SET handle = $2, pds_endpoint = COALESCE($3, appview_did_handle.pds_endpoint), updated_at = NOW()\", ) .bind(did) .bind(handle) .bind",
+              "bytescape-server.src.db:sqlx::query( \"INSERT INTO appview_did_handle (did, handle, pds_endpoint, updated_at) VALUES ($1, $2, $3, NOW()) ON CONFLICT (did) DO UPDATE SET handle = $2, pds_endpoint = COALESCE($3, appview_did_handle.pds_endpoint), updated_at = NOW()\", ) .bind(did) .bind",
+              "bytescape-server.src.db:sqlx::query( \"INSERT INTO appview_did_handle (did, handle, pds_endpoint, updated_at) VALUES ($1, $2, $3, NOW()) ON CONFLICT (did) DO UPDATE SET handle = $2, pds_endpoint = COALESCE($3, appview_did_handle.pds_endpoint), updated_at = NOW()\", ) .bind",
+              "bytescape-server.src.db:sqlx::query"
+            ]
+          }
+        },
+        {
+          "id": "flow-7a6ce113d9c47bc8:n3",
+          "kind": "call",
+          "label": "Call Ok()",
+          "location": {
+            "path": "bytescape-server/src/db/appview.rs",
+            "start_line": 30,
+            "end_line": 30
+          },
+          "evidence": "VERIFIED",
+          "detail": "Ok(())",
+          "metadata": {
+            "calls": [
+              "Ok"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:Ok"
+            ]
+          }
+        },
+        {
+          "id": "flow-7a6ce113d9c47bc8:n4",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/appview.rs",
+            "start_line": 14,
+            "end_line": 31
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-7a6ce113d9c47bc8:e1",
+          "source": "flow-7a6ce113d9c47bc8:n1",
+          "target": "flow-7a6ce113d9c47bc8:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-7a6ce113d9c47bc8:e2",
+          "source": "flow-7a6ce113d9c47bc8:n2",
+          "target": "flow-7a6ce113d9c47bc8:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-7a6ce113d9c47bc8:e3",
+          "source": "flow-7a6ce113d9c47bc8:n3",
+          "target": "flow-7a6ce113d9c47bc8:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-7404a32530250f17",
+      "name": "AppviewDidHandleRow.find_by_did",
+      "symbol": "bytescape-server.src.db:AppviewDidHandleRow.find_by_did",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/appview.rs",
+        "start_line": 33,
+        "end_line": 38
+      },
+      "nodes": [
+        {
+          "id": "flow-7404a32530250f17:n1",
+          "kind": "entry",
+          "label": "AppviewDidHandleRow.find_by_did",
+          "location": {
+            "path": "bytescape-server/src/db/appview.rs",
+            "start_line": 33,
+            "end_line": 38
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:AppviewDidHandleRow.find_by_did",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-7404a32530250f17:n2",
+          "kind": "call",
+          "label": "Call sqlx::query_as(\"SELECT * FROM appview_did_handle WHERE did = $1\") .bind(did) .fetch_optional()",
+          "location": {
+            "path": "bytescape-server/src/db/appview.rs",
+            "start_line": 34,
+            "end_line": 37
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query_as(\"SELECT * FROM appview_did_handle WHERE did = $1\") .bind(did) .fetch_optional(pool) .await",
+          "metadata": {
+            "calls": [
+              "sqlx::query_as(\"SELECT * FROM appview_did_handle WHERE did = $1\") .bind(did) .fetch_optional",
+              "sqlx::query_as(\"SELECT * FROM appview_did_handle WHERE did = $1\") .bind",
+              "sqlx::query_as"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query_as(\"SELECT * FROM appview_did_handle WHERE did = $1\") .bind(did) .fetch_optional",
+              "bytescape-server.src.db:sqlx::query_as(\"SELECT * FROM appview_did_handle WHERE did = $1\") .bind",
+              "bytescape-server.src.db:sqlx::query_as"
+            ]
+          }
+        },
+        {
+          "id": "flow-7404a32530250f17:n3",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/appview.rs",
+            "start_line": 33,
+            "end_line": 38
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-7404a32530250f17:e1",
+          "source": "flow-7404a32530250f17:n1",
+          "target": "flow-7404a32530250f17:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-7404a32530250f17:e2",
+          "source": "flow-7404a32530250f17:n2",
+          "target": "flow-7404a32530250f17:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-8b2605b201b5c9c3",
+      "name": "AppviewDidHandleRow.find_by_handle",
+      "symbol": "bytescape-server.src.db:AppviewDidHandleRow.find_by_handle",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/appview.rs",
+        "start_line": 40,
+        "end_line": 45
+      },
+      "nodes": [
+        {
+          "id": "flow-8b2605b201b5c9c3:n1",
+          "kind": "entry",
+          "label": "AppviewDidHandleRow.find_by_handle",
+          "location": {
+            "path": "bytescape-server/src/db/appview.rs",
+            "start_line": 40,
+            "end_line": 45
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:AppviewDidHandleRow.find_by_handle",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-8b2605b201b5c9c3:n2",
+          "kind": "call",
+          "label": "Call sqlx::query_as(\"SELECT * FROM appview_did_handle WHERE handle = $1\") .bind(handle) .fetch_optional()",
+          "location": {
+            "path": "bytescape-server/src/db/appview.rs",
+            "start_line": 41,
+            "end_line": 44
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query_as(\"SELECT * FROM appview_did_handle WHERE handle = $1\") .bind(handle) .fetch_optional(pool) .await",
+          "metadata": {
+            "calls": [
+              "sqlx::query_as(\"SELECT * FROM appview_did_handle WHERE handle = $1\") .bind(handle) .fetch_optional",
+              "sqlx::query_as(\"SELECT * FROM appview_did_handle WHERE handle = $1\") .bind",
+              "sqlx::query_as"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query_as(\"SELECT * FROM appview_did_handle WHERE handle = $1\") .bind(handle) .fetch_optional",
+              "bytescape-server.src.db:sqlx::query_as(\"SELECT * FROM appview_did_handle WHERE handle = $1\") .bind",
+              "bytescape-server.src.db:sqlx::query_as"
+            ]
+          }
+        },
+        {
+          "id": "flow-8b2605b201b5c9c3:n3",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/appview.rs",
+            "start_line": 40,
+            "end_line": 45
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-8b2605b201b5c9c3:e1",
+          "source": "flow-8b2605b201b5c9c3:n1",
+          "target": "flow-8b2605b201b5c9c3:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-8b2605b201b5c9c3:e2",
+          "source": "flow-8b2605b201b5c9c3:n2",
+          "target": "flow-8b2605b201b5c9c3:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-b50bd07ad3248fe0",
+      "name": "AppviewPostRow.upsert",
+      "symbol": "bytescape-server.src.db:AppviewPostRow.upsert",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/appview.rs",
+        "start_line": 67,
+        "end_line": 86
+      },
+      "nodes": [
+        {
+          "id": "flow-b50bd07ad3248fe0:n1",
+          "kind": "entry",
+          "label": "AppviewPostRow.upsert",
+          "location": {
+            "path": "bytescape-server/src/db/appview.rs",
+            "start_line": 67,
+            "end_line": 86
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:AppviewPostRow.upsert",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-b50bd07ad3248fe0:n2",
+          "kind": "call",
+          "label": "Call sqlx::query( \"INSERT INTO appview_posts (uri, cid, author_did, author_handle, text, created_at, embeds, reply_pare...",
+          "location": {
+            "path": "bytescape-server/src/db/appview.rs",
+            "start_line": 68,
+            "end_line": 84
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query( \"INSERT INTO appview_posts (uri, cid, author_did, author_handle, text, created_at, embeds, reply_parent, reply_root, labels, indexed_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, NOW()) ON CONFLICT (uri) DO UPDATE SET cid = $2, author_handle = COALESCE($4, appview_posts.author_handle), text = $5, embeds = $7, labels = $10, indexed_at = NOW()\", ) .bind(&row.uri) .bind(&row.cid) .bind(&row.author_did) .bind(&row.author_handle) .bind(&row.text) .bind(row.created_at) .bind(&row....",
+          "metadata": {
+            "calls": [
+              "sqlx::query( \"INSERT INTO appview_posts (uri, cid, author_did, author_handle, text, created_at, embeds, reply_parent, reply_root, labels, indexed_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, NOW()) ON CONFLICT (uri) DO UPDATE SET cid = $2, author_handle = COALESCE($4, appview_posts.author_handle), text = $5, embeds = $7, labels = $10, indexed_at = NOW()\", ) .bind(&row.uri) .bind(&row.cid) .bind(&row.author_did) .bind(&row.author_handle) .bind(&row.text) .bind(row.created_at) .bind(&row....",
+              "sqlx::query( \"INSERT INTO appview_posts (uri, cid, author_did, author_handle, text, created_at, embeds, reply_parent, reply_root, labels, indexed_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, NOW()) ON CONFLICT (uri) DO UPDATE SET cid = $2, author_handle = COALESCE($4, appview_posts.author_handle), text = $5, embeds = $7, labels = $10, indexed_at = NOW()\", ) .bind(&row.uri) .bind(&row.cid) .bind(&row.author_did) .bind(&row.author_handle) .bind(&row.text) .bind(row.created_at) .bind(&row....",
+              "sqlx::query( \"INSERT INTO appview_posts (uri, cid, author_did, author_handle, text, created_at, embeds, reply_parent, reply_root, labels, indexed_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, NOW()) ON CONFLICT (uri) DO UPDATE SET cid = $2, author_handle = COALESCE($4, appview_posts.author_handle), text = $5, embeds = $7, labels = $10, indexed_at = NOW()\", ) .bind(&row.uri) .bind(&row.cid) .bind(&row.author_did) .bind(&row.author_handle) .bind(&row.text) .bind(row.created_at) .bind(&row....",
+              "sqlx::query( \"INSERT INTO appview_posts (uri, cid, author_did, author_handle, text, created_at, embeds, reply_parent, reply_root, labels, indexed_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, NOW()) ON CONFLICT (uri) DO UPDATE SET cid = $2, author_handle = COALESCE($4, appview_posts.author_handle), text = $5, embeds = $7, labels = $10, indexed_at = NOW()\", ) .bind(&row.uri) .bind(&row.cid) .bind(&row.author_did) .bind(&row.author_handle) .bind(&row.text) .bind(row.created_at) .bind(&row....",
+              "sqlx::query( \"INSERT INTO appview_posts (uri, cid, author_did, author_handle, text, created_at, embeds, reply_parent, reply_root, labels, indexed_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, NOW()) ON CONFLICT (uri) DO UPDATE SET cid = $2, author_handle = COALESCE($4, appview_posts.author_handle), text = $5, embeds = $7, labels = $10, indexed_at = NOW()\", ) .bind(&row.uri) .bind(&row.cid) .bind(&row.author_did) .bind(&row.author_handle) .bind(&row.text) .bind(row.created_at) .bind",
+              "sqlx::query( \"INSERT INTO appview_posts (uri, cid, author_did, author_handle, text, created_at, embeds, reply_parent, reply_root, labels, indexed_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, NOW()) ON CONFLICT (uri) DO UPDATE SET cid = $2, author_handle = COALESCE($4, appview_posts.author_handle), text = $5, embeds = $7, labels = $10, indexed_at = NOW()\", ) .bind(&row.uri) .bind(&row.cid) .bind(&row.author_did) .bind(&row.author_handle) .bind(&row.text) .bind",
+              "sqlx::query( \"INSERT INTO appview_posts (uri, cid, author_did, author_handle, text, created_at, embeds, reply_parent, reply_root, labels, indexed_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, NOW()) ON CONFLICT (uri) DO UPDATE SET cid = $2, author_handle = COALESCE($4, appview_posts.author_handle), text = $5, embeds = $7, labels = $10, indexed_at = NOW()\", ) .bind(&row.uri) .bind(&row.cid) .bind(&row.author_did) .bind(&row.author_handle) .bind",
+              "sqlx::query( \"INSERT INTO appview_posts (uri, cid, author_did, author_handle, text, created_at, embeds, reply_parent, reply_root, labels, indexed_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, NOW()) ON CONFLICT (uri) DO UPDATE SET cid = $2, author_handle = COALESCE($4, appview_posts.author_handle), text = $5, embeds = $7, labels = $10, indexed_at = NOW()\", ) .bind(&row.uri) .bind(&row.cid) .bind(&row.author_did) .bind",
+              "sqlx::query( \"INSERT INTO appview_posts (uri, cid, author_did, author_handle, text, created_at, embeds, reply_parent, reply_root, labels, indexed_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, NOW()) ON CONFLICT (uri) DO UPDATE SET cid = $2, author_handle = COALESCE($4, appview_posts.author_handle), text = $5, embeds = $7, labels = $10, indexed_at = NOW()\", ) .bind(&row.uri) .bind(&row.cid) .bind",
+              "sqlx::query( \"INSERT INTO appview_posts (uri, cid, author_did, author_handle, text, created_at, embeds, reply_parent, reply_root, labels, indexed_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, NOW()) ON CONFLICT (uri) DO UPDATE SET cid = $2, author_handle = COALESCE($4, appview_posts.author_handle), text = $5, embeds = $7, labels = $10, indexed_at = NOW()\", ) .bind(&row.uri) .bind",
+              "sqlx::query( \"INSERT INTO appview_posts (uri, cid, author_did, author_handle, text, created_at, embeds, reply_parent, reply_root, labels, indexed_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, NOW()) ON CONFLICT (uri) DO UPDATE SET cid = $2, author_handle = COALESCE($4, appview_posts.author_handle), text = $5, embeds = $7, labels = $10, indexed_at = NOW()\", ) .bind",
+              "sqlx::query"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query( \"INSERT INTO appview_posts (uri, cid, author_did, author_handle, text, created_at, embeds, reply_parent, reply_root, labels, indexed_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, NOW()) ON CONFLICT (uri) DO UPDATE SET cid = $2, author_handle = COALESCE($4, appview_posts.author_handle), text = $5, embeds = $7, labels = $10, indexed_at = NOW()\", ) .bind(&row.uri) .bind(&row.cid) .bind(&row.author_did) .bind(&row.author_handle) .bind(&row.text) .bind(row.created_at) .bind(&row....",
+              "bytescape-server.src.db:sqlx::query( \"INSERT INTO appview_posts (uri, cid, author_did, author_handle, text, created_at, embeds, reply_parent, reply_root, labels, indexed_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, NOW()) ON CONFLICT (uri) DO UPDATE SET cid = $2, author_handle = COALESCE($4, appview_posts.author_handle), text = $5, embeds = $7, labels = $10, indexed_at = NOW()\", ) .bind(&row.uri) .bind(&row.cid) .bind(&row.author_did) .bind(&row.author_handle) .bind(&row.text) .bind(row.created_at) .bind(&row....",
+              "bytescape-server.src.db:sqlx::query( \"INSERT INTO appview_posts (uri, cid, author_did, author_handle, text, created_at, embeds, reply_parent, reply_root, labels, indexed_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, NOW()) ON CONFLICT (uri) DO UPDATE SET cid = $2, author_handle = COALESCE($4, appview_posts.author_handle), text = $5, embeds = $7, labels = $10, indexed_at = NOW()\", ) .bind(&row.uri) .bind(&row.cid) .bind(&row.author_did) .bind(&row.author_handle) .bind(&row.text) .bind(row.created_at) .bind(&row....",
+              "bytescape-server.src.db:sqlx::query( \"INSERT INTO appview_posts (uri, cid, author_did, author_handle, text, created_at, embeds, reply_parent, reply_root, labels, indexed_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, NOW()) ON CONFLICT (uri) DO UPDATE SET cid = $2, author_handle = COALESCE($4, appview_posts.author_handle), text = $5, embeds = $7, labels = $10, indexed_at = NOW()\", ) .bind(&row.uri) .bind(&row.cid) .bind(&row.author_did) .bind(&row.author_handle) .bind(&row.text) .bind(row.created_at) .bind(&row....",
+              "bytescape-server.src.db:sqlx::query( \"INSERT INTO appview_posts (uri, cid, author_did, author_handle, text, created_at, embeds, reply_parent, reply_root, labels, indexed_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, NOW()) ON CONFLICT (uri) DO UPDATE SET cid = $2, author_handle = COALESCE($4, appview_posts.author_handle), text = $5, embeds = $7, labels = $10, indexed_at = NOW()\", ) .bind(&row.uri) .bind(&row.cid) .bind(&row.author_did) .bind(&row.author_handle) .bind(&row.text) .bind(row.created_at) .bind",
+              "bytescape-server.src.db:sqlx::query( \"INSERT INTO appview_posts (uri, cid, author_did, author_handle, text, created_at, embeds, reply_parent, reply_root, labels, indexed_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, NOW()) ON CONFLICT (uri) DO UPDATE SET cid = $2, author_handle = COALESCE($4, appview_posts.author_handle), text = $5, embeds = $7, labels = $10, indexed_at = NOW()\", ) .bind(&row.uri) .bind(&row.cid) .bind(&row.author_did) .bind(&row.author_handle) .bind(&row.text) .bind",
+              "bytescape-server.src.db:sqlx::query( \"INSERT INTO appview_posts (uri, cid, author_did, author_handle, text, created_at, embeds, reply_parent, reply_root, labels, indexed_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, NOW()) ON CONFLICT (uri) DO UPDATE SET cid = $2, author_handle = COALESCE($4, appview_posts.author_handle), text = $5, embeds = $7, labels = $10, indexed_at = NOW()\", ) .bind(&row.uri) .bind(&row.cid) .bind(&row.author_did) .bind(&row.author_handle) .bind",
+              "bytescape-server.src.db:sqlx::query( \"INSERT INTO appview_posts (uri, cid, author_did, author_handle, text, created_at, embeds, reply_parent, reply_root, labels, indexed_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, NOW()) ON CONFLICT (uri) DO UPDATE SET cid = $2, author_handle = COALESCE($4, appview_posts.author_handle), text = $5, embeds = $7, labels = $10, indexed_at = NOW()\", ) .bind(&row.uri) .bind(&row.cid) .bind(&row.author_did) .bind",
+              "bytescape-server.src.db:sqlx::query( \"INSERT INTO appview_posts (uri, cid, author_did, author_handle, text, created_at, embeds, reply_parent, reply_root, labels, indexed_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, NOW()) ON CONFLICT (uri) DO UPDATE SET cid = $2, author_handle = COALESCE($4, appview_posts.author_handle), text = $5, embeds = $7, labels = $10, indexed_at = NOW()\", ) .bind(&row.uri) .bind(&row.cid) .bind",
+              "bytescape-server.src.db:sqlx::query( \"INSERT INTO appview_posts (uri, cid, author_did, author_handle, text, created_at, embeds, reply_parent, reply_root, labels, indexed_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, NOW()) ON CONFLICT (uri) DO UPDATE SET cid = $2, author_handle = COALESCE($4, appview_posts.author_handle), text = $5, embeds = $7, labels = $10, indexed_at = NOW()\", ) .bind(&row.uri) .bind",
+              "bytescape-server.src.db:sqlx::query( \"INSERT INTO appview_posts (uri, cid, author_did, author_handle, text, created_at, embeds, reply_parent, reply_root, labels, indexed_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, NOW()) ON CONFLICT (uri) DO UPDATE SET cid = $2, author_handle = COALESCE($4, appview_posts.author_handle), text = $5, embeds = $7, labels = $10, indexed_at = NOW()\", ) .bind",
+              "bytescape-server.src.db:sqlx::query"
+            ]
+          }
+        },
+        {
+          "id": "flow-b50bd07ad3248fe0:n3",
+          "kind": "call",
+          "label": "Call Ok()",
+          "location": {
+            "path": "bytescape-server/src/db/appview.rs",
+            "start_line": 85,
+            "end_line": 85
+          },
+          "evidence": "VERIFIED",
+          "detail": "Ok(())",
+          "metadata": {
+            "calls": [
+              "Ok"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:Ok"
+            ]
+          }
+        },
+        {
+          "id": "flow-b50bd07ad3248fe0:n4",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/appview.rs",
+            "start_line": 67,
+            "end_line": 86
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-b50bd07ad3248fe0:e1",
+          "source": "flow-b50bd07ad3248fe0:n1",
+          "target": "flow-b50bd07ad3248fe0:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b50bd07ad3248fe0:e2",
+          "source": "flow-b50bd07ad3248fe0:n2",
+          "target": "flow-b50bd07ad3248fe0:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b50bd07ad3248fe0:e3",
+          "source": "flow-b50bd07ad3248fe0:n3",
+          "target": "flow-b50bd07ad3248fe0:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-0c8de2b5bf18b257",
+      "name": "AppviewPostRow.find_by_uri",
+      "symbol": "bytescape-server.src.db:AppviewPostRow.find_by_uri",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/appview.rs",
+        "start_line": 88,
+        "end_line": 93
+      },
+      "nodes": [
+        {
+          "id": "flow-0c8de2b5bf18b257:n1",
+          "kind": "entry",
+          "label": "AppviewPostRow.find_by_uri",
+          "location": {
+            "path": "bytescape-server/src/db/appview.rs",
+            "start_line": 88,
+            "end_line": 93
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:AppviewPostRow.find_by_uri",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-0c8de2b5bf18b257:n2",
+          "kind": "call",
+          "label": "Call sqlx::query_as(\"SELECT * FROM appview_posts WHERE uri = $1\") .bind(uri) .fetch_optional()",
+          "location": {
+            "path": "bytescape-server/src/db/appview.rs",
+            "start_line": 89,
+            "end_line": 92
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query_as(\"SELECT * FROM appview_posts WHERE uri = $1\") .bind(uri) .fetch_optional(pool) .await",
+          "metadata": {
+            "calls": [
+              "sqlx::query_as(\"SELECT * FROM appview_posts WHERE uri = $1\") .bind(uri) .fetch_optional",
+              "sqlx::query_as(\"SELECT * FROM appview_posts WHERE uri = $1\") .bind",
+              "sqlx::query_as"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query_as(\"SELECT * FROM appview_posts WHERE uri = $1\") .bind(uri) .fetch_optional",
+              "bytescape-server.src.db:sqlx::query_as(\"SELECT * FROM appview_posts WHERE uri = $1\") .bind",
+              "bytescape-server.src.db:sqlx::query_as"
+            ]
+          }
+        },
+        {
+          "id": "flow-0c8de2b5bf18b257:n3",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/appview.rs",
+            "start_line": 88,
+            "end_line": 93
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-0c8de2b5bf18b257:e1",
+          "source": "flow-0c8de2b5bf18b257:n1",
+          "target": "flow-0c8de2b5bf18b257:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-0c8de2b5bf18b257:e2",
+          "source": "flow-0c8de2b5bf18b257:n2",
+          "target": "flow-0c8de2b5bf18b257:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-4b3150d24f1bcbc0",
+      "name": "AppviewPostRow.list_by_author",
+      "symbol": "bytescape-server.src.db:AppviewPostRow.list_by_author",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/appview.rs",
+        "start_line": 95,
+        "end_line": 107
+      },
+      "nodes": [
+        {
+          "id": "flow-4b3150d24f1bcbc0:n1",
+          "kind": "entry",
+          "label": "AppviewPostRow.list_by_author",
+          "location": {
+            "path": "bytescape-server/src/db/appview.rs",
+            "start_line": 95,
+            "end_line": 107
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:AppviewPostRow.list_by_author",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-4b3150d24f1bcbc0:n2",
+          "kind": "decision",
+          "label": "Switch on cursor",
+          "location": {
+            "path": "bytescape-server/src/db/appview.rs",
+            "start_line": 101,
+            "end_line": 106
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "condition": "cursor",
+            "domain": "",
+            "values": [
+              "None",
+              "Some(c)"
+            ],
+            "subject": "cursor",
+            "operator": "switch",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Some(c)",
+                "outcome": "falls_through",
+                "implicit": false
+              },
+              {
+                "label": "None",
+                "outcome": "falls_through",
+                "implicit": false
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-4b3150d24f1bcbc0:n3",
+          "kind": "call",
+          "label": "Call sqlx::query_as(\"SELECT * FROM appview_posts WHERE author_did = $1 AND created_at < $2 ORDER BY created_at DESC LIM...",
+          "location": {
+            "path": "bytescape-server/src/db/appview.rs",
+            "start_line": 102,
+            "end_line": 103
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query_as(\"SELECT * FROM appview_posts WHERE author_did = $1 AND created_at < $2 ORDER BY created_at DESC LIMIT $3\") .bind(did).bind(c).bind(limit).fetch_all(pool).await",
+          "metadata": {
+            "calls": [
+              "sqlx::query_as(\"SELECT * FROM appview_posts WHERE author_did = $1 AND created_at < $2 ORDER BY created_at DESC LIMIT $3\") .bind(did).bind(c).bind(limit).fetch_all",
+              "sqlx::query_as(\"SELECT * FROM appview_posts WHERE author_did = $1 AND created_at < $2 ORDER BY created_at DESC LIMIT $3\") .bind(did).bind(c).bind",
+              "sqlx::query_as(\"SELECT * FROM appview_posts WHERE author_did = $1 AND created_at < $2 ORDER BY created_at DESC LIMIT $3\") .bind(did).bind",
+              "sqlx::query_as(\"SELECT * FROM appview_posts WHERE author_did = $1 AND created_at < $2 ORDER BY created_at DESC LIMIT $3\") .bind",
+              "sqlx::query_as"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query_as(\"SELECT * FROM appview_posts WHERE author_did = $1 AND created_at < $2 ORDER BY created_at DESC LIMIT $3\") .bind(did).bind(c).bind(limit).fetch_all",
+              "bytescape-server.src.db:sqlx::query_as(\"SELECT * FROM appview_posts WHERE author_did = $1 AND created_at < $2 ORDER BY created_at DESC LIMIT $3\") .bind(did).bind(c).bind",
+              "bytescape-server.src.db:sqlx::query_as(\"SELECT * FROM appview_posts WHERE author_did = $1 AND created_at < $2 ORDER BY created_at DESC LIMIT $3\") .bind(did).bind",
+              "bytescape-server.src.db:sqlx::query_as(\"SELECT * FROM appview_posts WHERE author_did = $1 AND created_at < $2 ORDER BY created_at DESC LIMIT $3\") .bind",
+              "bytescape-server.src.db:sqlx::query_as"
+            ]
+          }
+        },
+        {
+          "id": "flow-4b3150d24f1bcbc0:n4",
+          "kind": "call",
+          "label": "Call sqlx::query_as(\"SELECT * FROM appview_posts WHERE author_did = $1 ORDER BY created_at DESC LIMIT $2\") .bind(did).b...",
+          "location": {
+            "path": "bytescape-server/src/db/appview.rs",
+            "start_line": 104,
+            "end_line": 105
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query_as(\"SELECT * FROM appview_posts WHERE author_did = $1 ORDER BY created_at DESC LIMIT $2\") .bind(did).bind(limit).fetch_all(pool).await",
+          "metadata": {
+            "calls": [
+              "sqlx::query_as(\"SELECT * FROM appview_posts WHERE author_did = $1 ORDER BY created_at DESC LIMIT $2\") .bind(did).bind(limit).fetch_all",
+              "sqlx::query_as(\"SELECT * FROM appview_posts WHERE author_did = $1 ORDER BY created_at DESC LIMIT $2\") .bind(did).bind",
+              "sqlx::query_as(\"SELECT * FROM appview_posts WHERE author_did = $1 ORDER BY created_at DESC LIMIT $2\") .bind",
+              "sqlx::query_as"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query_as(\"SELECT * FROM appview_posts WHERE author_did = $1 ORDER BY created_at DESC LIMIT $2\") .bind(did).bind(limit).fetch_all",
+              "bytescape-server.src.db:sqlx::query_as(\"SELECT * FROM appview_posts WHERE author_did = $1 ORDER BY created_at DESC LIMIT $2\") .bind(did).bind",
+              "bytescape-server.src.db:sqlx::query_as(\"SELECT * FROM appview_posts WHERE author_did = $1 ORDER BY created_at DESC LIMIT $2\") .bind",
+              "bytescape-server.src.db:sqlx::query_as"
+            ]
+          }
+        },
+        {
+          "id": "flow-4b3150d24f1bcbc0:n5",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/appview.rs",
+            "start_line": 95,
+            "end_line": 107
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-4b3150d24f1bcbc0:e1",
+          "source": "flow-4b3150d24f1bcbc0:n1",
+          "target": "flow-4b3150d24f1bcbc0:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-4b3150d24f1bcbc0:e2",
+          "source": "flow-4b3150d24f1bcbc0:n2",
+          "target": "flow-4b3150d24f1bcbc0:n3",
+          "label": "Some(c)",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-4b3150d24f1bcbc0:e3",
+          "source": "flow-4b3150d24f1bcbc0:n2",
+          "target": "flow-4b3150d24f1bcbc0:n4",
+          "label": "None",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-4b3150d24f1bcbc0:e4",
+          "source": "flow-4b3150d24f1bcbc0:n3",
+          "target": "flow-4b3150d24f1bcbc0:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-4b3150d24f1bcbc0:e5",
+          "source": "flow-4b3150d24f1bcbc0:n4",
+          "target": "flow-4b3150d24f1bcbc0:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-bafd75b10b7e1994",
+      "name": "AppviewPostRow.list_recent",
+      "symbol": "bytescape-server.src.db:AppviewPostRow.list_recent",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/appview.rs",
+        "start_line": 109,
+        "end_line": 120
+      },
+      "nodes": [
+        {
+          "id": "flow-bafd75b10b7e1994:n1",
+          "kind": "entry",
+          "label": "AppviewPostRow.list_recent",
+          "location": {
+            "path": "bytescape-server/src/db/appview.rs",
+            "start_line": 109,
+            "end_line": 120
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:AppviewPostRow.list_recent",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-bafd75b10b7e1994:n2",
+          "kind": "decision",
+          "label": "Switch on cursor",
+          "location": {
+            "path": "bytescape-server/src/db/appview.rs",
+            "start_line": 114,
+            "end_line": 119
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "condition": "cursor",
+            "domain": "",
+            "values": [
+              "None",
+              "Some(c)"
+            ],
+            "subject": "cursor",
+            "operator": "switch",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Some(c)",
+                "outcome": "falls_through",
+                "implicit": false
+              },
+              {
+                "label": "None",
+                "outcome": "falls_through",
+                "implicit": false
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-bafd75b10b7e1994:n3",
+          "kind": "call",
+          "label": "Call sqlx::query_as(\"SELECT * FROM appview_posts WHERE created_at < $1 ORDER BY created_at DESC LIMIT $2\") .bind(c).bin...",
+          "location": {
+            "path": "bytescape-server/src/db/appview.rs",
+            "start_line": 115,
+            "end_line": 116
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query_as(\"SELECT * FROM appview_posts WHERE created_at < $1 ORDER BY created_at DESC LIMIT $2\") .bind(c).bind(limit).fetch_all(pool).await",
+          "metadata": {
+            "calls": [
+              "sqlx::query_as(\"SELECT * FROM appview_posts WHERE created_at < $1 ORDER BY created_at DESC LIMIT $2\") .bind(c).bind(limit).fetch_all",
+              "sqlx::query_as(\"SELECT * FROM appview_posts WHERE created_at < $1 ORDER BY created_at DESC LIMIT $2\") .bind(c).bind",
+              "sqlx::query_as(\"SELECT * FROM appview_posts WHERE created_at < $1 ORDER BY created_at DESC LIMIT $2\") .bind",
+              "sqlx::query_as"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query_as(\"SELECT * FROM appview_posts WHERE created_at < $1 ORDER BY created_at DESC LIMIT $2\") .bind(c).bind(limit).fetch_all",
+              "bytescape-server.src.db:sqlx::query_as(\"SELECT * FROM appview_posts WHERE created_at < $1 ORDER BY created_at DESC LIMIT $2\") .bind(c).bind",
+              "bytescape-server.src.db:sqlx::query_as(\"SELECT * FROM appview_posts WHERE created_at < $1 ORDER BY created_at DESC LIMIT $2\") .bind",
+              "bytescape-server.src.db:sqlx::query_as"
+            ]
+          }
+        },
+        {
+          "id": "flow-bafd75b10b7e1994:n4",
+          "kind": "call",
+          "label": "Call sqlx::query_as(\"SELECT * FROM appview_posts ORDER BY created_at DESC LIMIT $1\") .bind(limit).fetch_all()",
+          "location": {
+            "path": "bytescape-server/src/db/appview.rs",
+            "start_line": 117,
+            "end_line": 118
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query_as(\"SELECT * FROM appview_posts ORDER BY created_at DESC LIMIT $1\") .bind(limit).fetch_all(pool).await",
+          "metadata": {
+            "calls": [
+              "sqlx::query_as(\"SELECT * FROM appview_posts ORDER BY created_at DESC LIMIT $1\") .bind(limit).fetch_all",
+              "sqlx::query_as(\"SELECT * FROM appview_posts ORDER BY created_at DESC LIMIT $1\") .bind",
+              "sqlx::query_as"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query_as(\"SELECT * FROM appview_posts ORDER BY created_at DESC LIMIT $1\") .bind(limit).fetch_all",
+              "bytescape-server.src.db:sqlx::query_as(\"SELECT * FROM appview_posts ORDER BY created_at DESC LIMIT $1\") .bind",
+              "bytescape-server.src.db:sqlx::query_as"
+            ]
+          }
+        },
+        {
+          "id": "flow-bafd75b10b7e1994:n5",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/appview.rs",
+            "start_line": 109,
+            "end_line": 120
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-bafd75b10b7e1994:e1",
+          "source": "flow-bafd75b10b7e1994:n1",
+          "target": "flow-bafd75b10b7e1994:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-bafd75b10b7e1994:e2",
+          "source": "flow-bafd75b10b7e1994:n2",
+          "target": "flow-bafd75b10b7e1994:n3",
+          "label": "Some(c)",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-bafd75b10b7e1994:e3",
+          "source": "flow-bafd75b10b7e1994:n2",
+          "target": "flow-bafd75b10b7e1994:n4",
+          "label": "None",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-bafd75b10b7e1994:e4",
+          "source": "flow-bafd75b10b7e1994:n3",
+          "target": "flow-bafd75b10b7e1994:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-bafd75b10b7e1994:e5",
+          "source": "flow-bafd75b10b7e1994:n4",
+          "target": "flow-bafd75b10b7e1994:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-3494a3dcbfa00d63",
+      "name": "AppviewLikeRow.upsert",
+      "symbol": "bytescape-server.src.db:AppviewLikeRow.upsert",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/appview.rs",
+        "start_line": 148,
+        "end_line": 166
+      },
+      "nodes": [
+        {
+          "id": "flow-3494a3dcbfa00d63:n1",
+          "kind": "entry",
+          "label": "AppviewLikeRow.upsert",
+          "location": {
+            "path": "bytescape-server/src/db/appview.rs",
+            "start_line": 148,
+            "end_line": 166
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:AppviewLikeRow.upsert",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-3494a3dcbfa00d63:n2",
+          "kind": "call",
+          "label": "Call sqlx::query( \"INSERT INTO appview_likes (uri, cid, actor_did, subject_uri, subject_cid, created_at, indexed_at) VA...",
+          "location": {
+            "path": "bytescape-server/src/db/appview.rs",
+            "start_line": 157,
+            "end_line": 164
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query( \"INSERT INTO appview_likes (uri, cid, actor_did, subject_uri, subject_cid, created_at, indexed_at) VALUES ($1, $2, $3, $4, $5, $6, NOW()) ON CONFLICT (actor_did, subject_uri) DO UPDATE SET cid = $2, subject_cid = $5, indexed_at = NOW()\", ) .bind(uri).bind(cid).bind(actor_did).bind(subject_uri).bind(subject_cid).bind(created_at) .execute(pool) .await?",
+          "metadata": {
+            "calls": [
+              "sqlx::query( \"INSERT INTO appview_likes (uri, cid, actor_did, subject_uri, subject_cid, created_at, indexed_at) VALUES ($1, $2, $3, $4, $5, $6, NOW()) ON CONFLICT (actor_did, subject_uri) DO UPDATE SET cid = $2, subject_cid = $5, indexed_at = NOW()\", ) .bind(uri).bind(cid).bind(actor_did).bind(subject_uri).bind(subject_cid).bind(created_at) .execute",
+              "sqlx::query( \"INSERT INTO appview_likes (uri, cid, actor_did, subject_uri, subject_cid, created_at, indexed_at) VALUES ($1, $2, $3, $4, $5, $6, NOW()) ON CONFLICT (actor_did, subject_uri) DO UPDATE SET cid = $2, subject_cid = $5, indexed_at = NOW()\", ) .bind(uri).bind(cid).bind(actor_did).bind(subject_uri).bind(subject_cid).bind",
+              "sqlx::query( \"INSERT INTO appview_likes (uri, cid, actor_did, subject_uri, subject_cid, created_at, indexed_at) VALUES ($1, $2, $3, $4, $5, $6, NOW()) ON CONFLICT (actor_did, subject_uri) DO UPDATE SET cid = $2, subject_cid = $5, indexed_at = NOW()\", ) .bind(uri).bind(cid).bind(actor_did).bind(subject_uri).bind",
+              "sqlx::query( \"INSERT INTO appview_likes (uri, cid, actor_did, subject_uri, subject_cid, created_at, indexed_at) VALUES ($1, $2, $3, $4, $5, $6, NOW()) ON CONFLICT (actor_did, subject_uri) DO UPDATE SET cid = $2, subject_cid = $5, indexed_at = NOW()\", ) .bind(uri).bind(cid).bind(actor_did).bind",
+              "sqlx::query( \"INSERT INTO appview_likes (uri, cid, actor_did, subject_uri, subject_cid, created_at, indexed_at) VALUES ($1, $2, $3, $4, $5, $6, NOW()) ON CONFLICT (actor_did, subject_uri) DO UPDATE SET cid = $2, subject_cid = $5, indexed_at = NOW()\", ) .bind(uri).bind(cid).bind",
+              "sqlx::query( \"INSERT INTO appview_likes (uri, cid, actor_did, subject_uri, subject_cid, created_at, indexed_at) VALUES ($1, $2, $3, $4, $5, $6, NOW()) ON CONFLICT (actor_did, subject_uri) DO UPDATE SET cid = $2, subject_cid = $5, indexed_at = NOW()\", ) .bind(uri).bind",
+              "sqlx::query( \"INSERT INTO appview_likes (uri, cid, actor_did, subject_uri, subject_cid, created_at, indexed_at) VALUES ($1, $2, $3, $4, $5, $6, NOW()) ON CONFLICT (actor_did, subject_uri) DO UPDATE SET cid = $2, subject_cid = $5, indexed_at = NOW()\", ) .bind",
+              "sqlx::query"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query( \"INSERT INTO appview_likes (uri, cid, actor_did, subject_uri, subject_cid, created_at, indexed_at) VALUES ($1, $2, $3, $4, $5, $6, NOW()) ON CONFLICT (actor_did, subject_uri) DO UPDATE SET cid = $2, subject_cid = $5, indexed_at = NOW()\", ) .bind(uri).bind(cid).bind(actor_did).bind(subject_uri).bind(subject_cid).bind(created_at) .execute",
+              "bytescape-server.src.db:sqlx::query( \"INSERT INTO appview_likes (uri, cid, actor_did, subject_uri, subject_cid, created_at, indexed_at) VALUES ($1, $2, $3, $4, $5, $6, NOW()) ON CONFLICT (actor_did, subject_uri) DO UPDATE SET cid = $2, subject_cid = $5, indexed_at = NOW()\", ) .bind(uri).bind(cid).bind(actor_did).bind(subject_uri).bind(subject_cid).bind",
+              "bytescape-server.src.db:sqlx::query( \"INSERT INTO appview_likes (uri, cid, actor_did, subject_uri, subject_cid, created_at, indexed_at) VALUES ($1, $2, $3, $4, $5, $6, NOW()) ON CONFLICT (actor_did, subject_uri) DO UPDATE SET cid = $2, subject_cid = $5, indexed_at = NOW()\", ) .bind(uri).bind(cid).bind(actor_did).bind(subject_uri).bind",
+              "bytescape-server.src.db:sqlx::query( \"INSERT INTO appview_likes (uri, cid, actor_did, subject_uri, subject_cid, created_at, indexed_at) VALUES ($1, $2, $3, $4, $5, $6, NOW()) ON CONFLICT (actor_did, subject_uri) DO UPDATE SET cid = $2, subject_cid = $5, indexed_at = NOW()\", ) .bind(uri).bind(cid).bind(actor_did).bind",
+              "bytescape-server.src.db:sqlx::query( \"INSERT INTO appview_likes (uri, cid, actor_did, subject_uri, subject_cid, created_at, indexed_at) VALUES ($1, $2, $3, $4, $5, $6, NOW()) ON CONFLICT (actor_did, subject_uri) DO UPDATE SET cid = $2, subject_cid = $5, indexed_at = NOW()\", ) .bind(uri).bind(cid).bind",
+              "bytescape-server.src.db:sqlx::query( \"INSERT INTO appview_likes (uri, cid, actor_did, subject_uri, subject_cid, created_at, indexed_at) VALUES ($1, $2, $3, $4, $5, $6, NOW()) ON CONFLICT (actor_did, subject_uri) DO UPDATE SET cid = $2, subject_cid = $5, indexed_at = NOW()\", ) .bind(uri).bind",
+              "bytescape-server.src.db:sqlx::query( \"INSERT INTO appview_likes (uri, cid, actor_did, subject_uri, subject_cid, created_at, indexed_at) VALUES ($1, $2, $3, $4, $5, $6, NOW()) ON CONFLICT (actor_did, subject_uri) DO UPDATE SET cid = $2, subject_cid = $5, indexed_at = NOW()\", ) .bind",
+              "bytescape-server.src.db:sqlx::query"
+            ]
+          }
+        },
+        {
+          "id": "flow-3494a3dcbfa00d63:n3",
+          "kind": "call",
+          "label": "Call Ok()",
+          "location": {
+            "path": "bytescape-server/src/db/appview.rs",
+            "start_line": 165,
+            "end_line": 165
+          },
+          "evidence": "VERIFIED",
+          "detail": "Ok(())",
+          "metadata": {
+            "calls": [
+              "Ok"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:Ok"
+            ]
+          }
+        },
+        {
+          "id": "flow-3494a3dcbfa00d63:n4",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/appview.rs",
+            "start_line": 148,
+            "end_line": 166
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-3494a3dcbfa00d63:e1",
+          "source": "flow-3494a3dcbfa00d63:n1",
+          "target": "flow-3494a3dcbfa00d63:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-3494a3dcbfa00d63:e2",
+          "source": "flow-3494a3dcbfa00d63:n2",
+          "target": "flow-3494a3dcbfa00d63:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-3494a3dcbfa00d63:e3",
+          "source": "flow-3494a3dcbfa00d63:n3",
+          "target": "flow-3494a3dcbfa00d63:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-a098f1d6b354280e",
+      "name": "AppviewLikeRow.delete",
+      "symbol": "bytescape-server.src.db:AppviewLikeRow.delete",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/appview.rs",
+        "start_line": 168,
+        "end_line": 173
+      },
+      "nodes": [
+        {
+          "id": "flow-a098f1d6b354280e:n1",
+          "kind": "entry",
+          "label": "AppviewLikeRow.delete",
+          "location": {
+            "path": "bytescape-server/src/db/appview.rs",
+            "start_line": 168,
+            "end_line": 173
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:AppviewLikeRow.delete",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-a098f1d6b354280e:n2",
+          "kind": "call",
+          "label": "Call sqlx::query(\"DELETE FROM appview_likes WHERE actor_did = $1 AND subject_uri = $2\") .bind(actor_did).bind(subject_u...",
+          "location": {
+            "path": "bytescape-server/src/db/appview.rs",
+            "start_line": 169,
+            "end_line": 171
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query(\"DELETE FROM appview_likes WHERE actor_did = $1 AND subject_uri = $2\") .bind(actor_did).bind(subject_uri) .execute(pool).await?",
+          "metadata": {
+            "calls": [
+              "sqlx::query(\"DELETE FROM appview_likes WHERE actor_did = $1 AND subject_uri = $2\") .bind(actor_did).bind(subject_uri) .execute",
+              "sqlx::query(\"DELETE FROM appview_likes WHERE actor_did = $1 AND subject_uri = $2\") .bind(actor_did).bind",
+              "sqlx::query(\"DELETE FROM appview_likes WHERE actor_did = $1 AND subject_uri = $2\") .bind",
+              "sqlx::query"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query(\"DELETE FROM appview_likes WHERE actor_did = $1 AND subject_uri = $2\") .bind(actor_did).bind(subject_uri) .execute",
+              "bytescape-server.src.db:sqlx::query(\"DELETE FROM appview_likes WHERE actor_did = $1 AND subject_uri = $2\") .bind(actor_did).bind",
+              "bytescape-server.src.db:sqlx::query(\"DELETE FROM appview_likes WHERE actor_did = $1 AND subject_uri = $2\") .bind",
+              "bytescape-server.src.db:sqlx::query"
+            ]
+          }
+        },
+        {
+          "id": "flow-a098f1d6b354280e:n3",
+          "kind": "call",
+          "label": "Call Ok()",
+          "location": {
+            "path": "bytescape-server/src/db/appview.rs",
+            "start_line": 172,
+            "end_line": 172
+          },
+          "evidence": "VERIFIED",
+          "detail": "Ok(())",
+          "metadata": {
+            "calls": [
+              "Ok"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:Ok"
+            ]
+          }
+        },
+        {
+          "id": "flow-a098f1d6b354280e:n4",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/appview.rs",
+            "start_line": 168,
+            "end_line": 173
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-a098f1d6b354280e:e1",
+          "source": "flow-a098f1d6b354280e:n1",
+          "target": "flow-a098f1d6b354280e:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-a098f1d6b354280e:e2",
+          "source": "flow-a098f1d6b354280e:n2",
+          "target": "flow-a098f1d6b354280e:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-a098f1d6b354280e:e3",
+          "source": "flow-a098f1d6b354280e:n3",
+          "target": "flow-a098f1d6b354280e:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-3344e6466080699f",
+      "name": "AppviewLikeRow.exists",
+      "symbol": "bytescape-server.src.db:AppviewLikeRow.exists",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/appview.rs",
+        "start_line": 175,
+        "end_line": 179
+      },
+      "nodes": [
+        {
+          "id": "flow-3344e6466080699f:n1",
+          "kind": "entry",
+          "label": "AppviewLikeRow.exists",
+          "location": {
+            "path": "bytescape-server/src/db/appview.rs",
+            "start_line": 175,
+            "end_line": 179
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:AppviewLikeRow.exists",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-3344e6466080699f:n2",
+          "kind": "call",
+          "label": "Call sqlx::query_as(\"SELECT EXISTS(SELECT 1 FROM appview_likes WHERE actor_did = $1 AND subject_uri = $2)\") .bind(actor...",
+          "location": {
+            "path": "bytescape-server/src/db/appview.rs",
+            "start_line": 176,
+            "end_line": 177
+          },
+          "evidence": "VERIFIED",
+          "detail": "let row: (bool,) = sqlx::query_as(\"SELECT EXISTS(SELECT 1 FROM appview_likes WHERE actor_did = $1 AND subject_uri = $2)\") .bind(actor_did).bind(subject_uri).fetch_one(pool).await?;",
+          "metadata": {
+            "calls": [
+              "sqlx::query_as(\"SELECT EXISTS(SELECT 1 FROM appview_likes WHERE actor_did = $1 AND subject_uri = $2)\") .bind(actor_did).bind(subject_uri).fetch_one",
+              "sqlx::query_as(\"SELECT EXISTS(SELECT 1 FROM appview_likes WHERE actor_did = $1 AND subject_uri = $2)\") .bind(actor_did).bind",
+              "sqlx::query_as(\"SELECT EXISTS(SELECT 1 FROM appview_likes WHERE actor_did = $1 AND subject_uri = $2)\") .bind",
+              "sqlx::query_as"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query_as(\"SELECT EXISTS(SELECT 1 FROM appview_likes WHERE actor_did = $1 AND subject_uri = $2)\") .bind(actor_did).bind(subject_uri).fetch_one",
+              "bytescape-server.src.db:sqlx::query_as(\"SELECT EXISTS(SELECT 1 FROM appview_likes WHERE actor_did = $1 AND subject_uri = $2)\") .bind(actor_did).bind",
+              "bytescape-server.src.db:sqlx::query_as(\"SELECT EXISTS(SELECT 1 FROM appview_likes WHERE actor_did = $1 AND subject_uri = $2)\") .bind",
+              "bytescape-server.src.db:sqlx::query_as"
+            ]
+          }
+        },
+        {
+          "id": "flow-3344e6466080699f:n3",
+          "kind": "call",
+          "label": "Call Ok()",
+          "location": {
+            "path": "bytescape-server/src/db/appview.rs",
+            "start_line": 178,
+            "end_line": 178
+          },
+          "evidence": "VERIFIED",
+          "detail": "Ok(row.0)",
+          "metadata": {
+            "calls": [
+              "Ok"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:Ok"
+            ]
+          }
+        },
+        {
+          "id": "flow-3344e6466080699f:n4",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/appview.rs",
+            "start_line": 175,
+            "end_line": 179
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-3344e6466080699f:e1",
+          "source": "flow-3344e6466080699f:n1",
+          "target": "flow-3344e6466080699f:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-3344e6466080699f:e2",
+          "source": "flow-3344e6466080699f:n2",
+          "target": "flow-3344e6466080699f:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-3344e6466080699f:e3",
+          "source": "flow-3344e6466080699f:n3",
+          "target": "flow-3344e6466080699f:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-f1a1edd3288946ac",
+      "name": "AppviewFollowRow.upsert",
+      "symbol": "bytescape-server.src.db:AppviewFollowRow.upsert",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/appview.rs",
+        "start_line": 193,
+        "end_line": 209
+      },
+      "nodes": [
+        {
+          "id": "flow-f1a1edd3288946ac:n1",
+          "kind": "entry",
+          "label": "AppviewFollowRow.upsert",
+          "location": {
+            "path": "bytescape-server/src/db/appview.rs",
+            "start_line": 193,
+            "end_line": 209
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:AppviewFollowRow.upsert",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-f1a1edd3288946ac:n2",
+          "kind": "call",
+          "label": "Call sqlx::query( \"INSERT INTO appview_follows (uri, cid, actor_did, subject_did, created_at, indexed_at) VALUES ($1, $...",
+          "location": {
+            "path": "bytescape-server/src/db/appview.rs",
+            "start_line": 201,
+            "end_line": 207
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query( \"INSERT INTO appview_follows (uri, cid, actor_did, subject_did, created_at, indexed_at) VALUES ($1, $2, $3, $4, $5, NOW()) ON CONFLICT (actor_did, subject_did) DO UPDATE SET cid = $2, indexed_at = NOW()\", ) .bind(uri).bind(cid).bind(actor_did).bind(subject_did).bind(created_at) .execute(pool).await?",
+          "metadata": {
+            "calls": [
+              "sqlx::query( \"INSERT INTO appview_follows (uri, cid, actor_did, subject_did, created_at, indexed_at) VALUES ($1, $2, $3, $4, $5, NOW()) ON CONFLICT (actor_did, subject_did) DO UPDATE SET cid = $2, indexed_at = NOW()\", ) .bind(uri).bind(cid).bind(actor_did).bind(subject_did).bind(created_at) .execute",
+              "sqlx::query( \"INSERT INTO appview_follows (uri, cid, actor_did, subject_did, created_at, indexed_at) VALUES ($1, $2, $3, $4, $5, NOW()) ON CONFLICT (actor_did, subject_did) DO UPDATE SET cid = $2, indexed_at = NOW()\", ) .bind(uri).bind(cid).bind(actor_did).bind(subject_did).bind",
+              "sqlx::query( \"INSERT INTO appview_follows (uri, cid, actor_did, subject_did, created_at, indexed_at) VALUES ($1, $2, $3, $4, $5, NOW()) ON CONFLICT (actor_did, subject_did) DO UPDATE SET cid = $2, indexed_at = NOW()\", ) .bind(uri).bind(cid).bind(actor_did).bind",
+              "sqlx::query( \"INSERT INTO appview_follows (uri, cid, actor_did, subject_did, created_at, indexed_at) VALUES ($1, $2, $3, $4, $5, NOW()) ON CONFLICT (actor_did, subject_did) DO UPDATE SET cid = $2, indexed_at = NOW()\", ) .bind(uri).bind(cid).bind",
+              "sqlx::query( \"INSERT INTO appview_follows (uri, cid, actor_did, subject_did, created_at, indexed_at) VALUES ($1, $2, $3, $4, $5, NOW()) ON CONFLICT (actor_did, subject_did) DO UPDATE SET cid = $2, indexed_at = NOW()\", ) .bind(uri).bind",
+              "sqlx::query( \"INSERT INTO appview_follows (uri, cid, actor_did, subject_did, created_at, indexed_at) VALUES ($1, $2, $3, $4, $5, NOW()) ON CONFLICT (actor_did, subject_did) DO UPDATE SET cid = $2, indexed_at = NOW()\", ) .bind",
+              "sqlx::query"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query( \"INSERT INTO appview_follows (uri, cid, actor_did, subject_did, created_at, indexed_at) VALUES ($1, $2, $3, $4, $5, NOW()) ON CONFLICT (actor_did, subject_did) DO UPDATE SET cid = $2, indexed_at = NOW()\", ) .bind(uri).bind(cid).bind(actor_did).bind(subject_did).bind(created_at) .execute",
+              "bytescape-server.src.db:sqlx::query( \"INSERT INTO appview_follows (uri, cid, actor_did, subject_did, created_at, indexed_at) VALUES ($1, $2, $3, $4, $5, NOW()) ON CONFLICT (actor_did, subject_did) DO UPDATE SET cid = $2, indexed_at = NOW()\", ) .bind(uri).bind(cid).bind(actor_did).bind(subject_did).bind",
+              "bytescape-server.src.db:sqlx::query( \"INSERT INTO appview_follows (uri, cid, actor_did, subject_did, created_at, indexed_at) VALUES ($1, $2, $3, $4, $5, NOW()) ON CONFLICT (actor_did, subject_did) DO UPDATE SET cid = $2, indexed_at = NOW()\", ) .bind(uri).bind(cid).bind(actor_did).bind",
+              "bytescape-server.src.db:sqlx::query( \"INSERT INTO appview_follows (uri, cid, actor_did, subject_did, created_at, indexed_at) VALUES ($1, $2, $3, $4, $5, NOW()) ON CONFLICT (actor_did, subject_did) DO UPDATE SET cid = $2, indexed_at = NOW()\", ) .bind(uri).bind(cid).bind",
+              "bytescape-server.src.db:sqlx::query( \"INSERT INTO appview_follows (uri, cid, actor_did, subject_did, created_at, indexed_at) VALUES ($1, $2, $3, $4, $5, NOW()) ON CONFLICT (actor_did, subject_did) DO UPDATE SET cid = $2, indexed_at = NOW()\", ) .bind(uri).bind",
+              "bytescape-server.src.db:sqlx::query( \"INSERT INTO appview_follows (uri, cid, actor_did, subject_did, created_at, indexed_at) VALUES ($1, $2, $3, $4, $5, NOW()) ON CONFLICT (actor_did, subject_did) DO UPDATE SET cid = $2, indexed_at = NOW()\", ) .bind",
+              "bytescape-server.src.db:sqlx::query"
+            ]
+          }
+        },
+        {
+          "id": "flow-f1a1edd3288946ac:n3",
+          "kind": "call",
+          "label": "Call Ok()",
+          "location": {
+            "path": "bytescape-server/src/db/appview.rs",
+            "start_line": 208,
+            "end_line": 208
+          },
+          "evidence": "VERIFIED",
+          "detail": "Ok(())",
+          "metadata": {
+            "calls": [
+              "Ok"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:Ok"
+            ]
+          }
+        },
+        {
+          "id": "flow-f1a1edd3288946ac:n4",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/appview.rs",
+            "start_line": 193,
+            "end_line": 209
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-f1a1edd3288946ac:e1",
+          "source": "flow-f1a1edd3288946ac:n1",
+          "target": "flow-f1a1edd3288946ac:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-f1a1edd3288946ac:e2",
+          "source": "flow-f1a1edd3288946ac:n2",
+          "target": "flow-f1a1edd3288946ac:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-f1a1edd3288946ac:e3",
+          "source": "flow-f1a1edd3288946ac:n3",
+          "target": "flow-f1a1edd3288946ac:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-dee0cc5f68b5ee8e",
+      "name": "AppviewFollowRow.delete",
+      "symbol": "bytescape-server.src.db:AppviewFollowRow.delete",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/appview.rs",
+        "start_line": 211,
+        "end_line": 216
+      },
+      "nodes": [
+        {
+          "id": "flow-dee0cc5f68b5ee8e:n1",
+          "kind": "entry",
+          "label": "AppviewFollowRow.delete",
+          "location": {
+            "path": "bytescape-server/src/db/appview.rs",
+            "start_line": 211,
+            "end_line": 216
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:AppviewFollowRow.delete",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-dee0cc5f68b5ee8e:n2",
+          "kind": "call",
+          "label": "Call sqlx::query(\"DELETE FROM appview_follows WHERE actor_did = $1 AND subject_did = $2\") .bind(actor_did).bind(subject...",
+          "location": {
+            "path": "bytescape-server/src/db/appview.rs",
+            "start_line": 212,
+            "end_line": 214
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query(\"DELETE FROM appview_follows WHERE actor_did = $1 AND subject_did = $2\") .bind(actor_did).bind(subject_did) .execute(pool).await?",
+          "metadata": {
+            "calls": [
+              "sqlx::query(\"DELETE FROM appview_follows WHERE actor_did = $1 AND subject_did = $2\") .bind(actor_did).bind(subject_did) .execute",
+              "sqlx::query(\"DELETE FROM appview_follows WHERE actor_did = $1 AND subject_did = $2\") .bind(actor_did).bind",
+              "sqlx::query(\"DELETE FROM appview_follows WHERE actor_did = $1 AND subject_did = $2\") .bind",
+              "sqlx::query"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query(\"DELETE FROM appview_follows WHERE actor_did = $1 AND subject_did = $2\") .bind(actor_did).bind(subject_did) .execute",
+              "bytescape-server.src.db:sqlx::query(\"DELETE FROM appview_follows WHERE actor_did = $1 AND subject_did = $2\") .bind(actor_did).bind",
+              "bytescape-server.src.db:sqlx::query(\"DELETE FROM appview_follows WHERE actor_did = $1 AND subject_did = $2\") .bind",
+              "bytescape-server.src.db:sqlx::query"
+            ]
+          }
+        },
+        {
+          "id": "flow-dee0cc5f68b5ee8e:n3",
+          "kind": "call",
+          "label": "Call Ok()",
+          "location": {
+            "path": "bytescape-server/src/db/appview.rs",
+            "start_line": 215,
+            "end_line": 215
+          },
+          "evidence": "VERIFIED",
+          "detail": "Ok(())",
+          "metadata": {
+            "calls": [
+              "Ok"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:Ok"
+            ]
+          }
+        },
+        {
+          "id": "flow-dee0cc5f68b5ee8e:n4",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/appview.rs",
+            "start_line": 211,
+            "end_line": 216
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-dee0cc5f68b5ee8e:e1",
+          "source": "flow-dee0cc5f68b5ee8e:n1",
+          "target": "flow-dee0cc5f68b5ee8e:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-dee0cc5f68b5ee8e:e2",
+          "source": "flow-dee0cc5f68b5ee8e:n2",
+          "target": "flow-dee0cc5f68b5ee8e:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-dee0cc5f68b5ee8e:e3",
+          "source": "flow-dee0cc5f68b5ee8e:n3",
+          "target": "flow-dee0cc5f68b5ee8e:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-a961ae141b363f20",
+      "name": "AppviewFollowRow.follows",
+      "symbol": "bytescape-server.src.db:AppviewFollowRow.follows",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/appview.rs",
+        "start_line": 218,
+        "end_line": 222
+      },
+      "nodes": [
+        {
+          "id": "flow-a961ae141b363f20:n1",
+          "kind": "entry",
+          "label": "AppviewFollowRow.follows",
+          "location": {
+            "path": "bytescape-server/src/db/appview.rs",
+            "start_line": 218,
+            "end_line": 222
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:AppviewFollowRow.follows",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-a961ae141b363f20:n2",
+          "kind": "call",
+          "label": "Call sqlx::query_as(\"SELECT subject_did FROM appview_follows WHERE actor_did = $1 LIMIT $2\") .bind(actor_did).bind(limi...",
+          "location": {
+            "path": "bytescape-server/src/db/appview.rs",
+            "start_line": 219,
+            "end_line": 220
+          },
+          "evidence": "VERIFIED",
+          "detail": "let rows: Vec<(String,)> = sqlx::query_as(\"SELECT subject_did FROM appview_follows WHERE actor_did = $1 LIMIT $2\") .bind(actor_did).bind(limit).fetch_all(pool).await?;",
+          "metadata": {
+            "calls": [
+              "sqlx::query_as(\"SELECT subject_did FROM appview_follows WHERE actor_did = $1 LIMIT $2\") .bind(actor_did).bind(limit).fetch_all",
+              "sqlx::query_as(\"SELECT subject_did FROM appview_follows WHERE actor_did = $1 LIMIT $2\") .bind(actor_did).bind",
+              "sqlx::query_as(\"SELECT subject_did FROM appview_follows WHERE actor_did = $1 LIMIT $2\") .bind",
+              "sqlx::query_as"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query_as(\"SELECT subject_did FROM appview_follows WHERE actor_did = $1 LIMIT $2\") .bind(actor_did).bind(limit).fetch_all",
+              "bytescape-server.src.db:sqlx::query_as(\"SELECT subject_did FROM appview_follows WHERE actor_did = $1 LIMIT $2\") .bind(actor_did).bind",
+              "bytescape-server.src.db:sqlx::query_as(\"SELECT subject_did FROM appview_follows WHERE actor_did = $1 LIMIT $2\") .bind",
+              "bytescape-server.src.db:sqlx::query_as"
+            ]
+          }
+        },
+        {
+          "id": "flow-a961ae141b363f20:n3",
+          "kind": "call",
+          "label": "Call Ok()",
+          "location": {
+            "path": "bytescape-server/src/db/appview.rs",
+            "start_line": 221,
+            "end_line": 221
+          },
+          "evidence": "VERIFIED",
+          "detail": "Ok(rows.into_iter().map(|r| r.0).collect())",
+          "metadata": {
+            "calls": [
+              "Ok",
+              "rows.into_iter().map(|r| r.0).collect",
+              "rows.into_iter().map",
+              "rows.into_iter"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:Ok",
+              "bytescape-server.src.db:rows.into_iter().map(|r| r.0).collect",
+              "bytescape-server.src.db:rows.into_iter().map",
+              "bytescape-server.src.db:rows.into_iter"
+            ]
+          }
+        },
+        {
+          "id": "flow-a961ae141b363f20:n4",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/appview.rs",
+            "start_line": 218,
+            "end_line": 222
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-a961ae141b363f20:e1",
+          "source": "flow-a961ae141b363f20:n1",
+          "target": "flow-a961ae141b363f20:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-a961ae141b363f20:e2",
+          "source": "flow-a961ae141b363f20:n2",
+          "target": "flow-a961ae141b363f20:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-a961ae141b363f20:e3",
+          "source": "flow-a961ae141b363f20:n3",
+          "target": "flow-a961ae141b363f20:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-9e0051e79a414eb0",
+      "name": "AppviewFollowRow.is_following",
+      "symbol": "bytescape-server.src.db:AppviewFollowRow.is_following",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/appview.rs",
+        "start_line": 224,
+        "end_line": 228
+      },
+      "nodes": [
+        {
+          "id": "flow-9e0051e79a414eb0:n1",
+          "kind": "entry",
+          "label": "AppviewFollowRow.is_following",
+          "location": {
+            "path": "bytescape-server/src/db/appview.rs",
+            "start_line": 224,
+            "end_line": 228
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:AppviewFollowRow.is_following",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-9e0051e79a414eb0:n2",
+          "kind": "call",
+          "label": "Call sqlx::query_as(\"SELECT EXISTS(SELECT 1 FROM appview_follows WHERE actor_did = $1 AND subject_did = $2)\") .bind(act...",
+          "location": {
+            "path": "bytescape-server/src/db/appview.rs",
+            "start_line": 225,
+            "end_line": 226
+          },
+          "evidence": "VERIFIED",
+          "detail": "let row: (bool,) = sqlx::query_as(\"SELECT EXISTS(SELECT 1 FROM appview_follows WHERE actor_did = $1 AND subject_did = $2)\") .bind(actor_did).bind(subject_did).fetch_one(pool).await?;",
+          "metadata": {
+            "calls": [
+              "sqlx::query_as(\"SELECT EXISTS(SELECT 1 FROM appview_follows WHERE actor_did = $1 AND subject_did = $2)\") .bind(actor_did).bind(subject_did).fetch_one",
+              "sqlx::query_as(\"SELECT EXISTS(SELECT 1 FROM appview_follows WHERE actor_did = $1 AND subject_did = $2)\") .bind(actor_did).bind",
+              "sqlx::query_as(\"SELECT EXISTS(SELECT 1 FROM appview_follows WHERE actor_did = $1 AND subject_did = $2)\") .bind",
+              "sqlx::query_as"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query_as(\"SELECT EXISTS(SELECT 1 FROM appview_follows WHERE actor_did = $1 AND subject_did = $2)\") .bind(actor_did).bind(subject_did).fetch_one",
+              "bytescape-server.src.db:sqlx::query_as(\"SELECT EXISTS(SELECT 1 FROM appview_follows WHERE actor_did = $1 AND subject_did = $2)\") .bind(actor_did).bind",
+              "bytescape-server.src.db:sqlx::query_as(\"SELECT EXISTS(SELECT 1 FROM appview_follows WHERE actor_did = $1 AND subject_did = $2)\") .bind",
+              "bytescape-server.src.db:sqlx::query_as"
+            ]
+          }
+        },
+        {
+          "id": "flow-9e0051e79a414eb0:n3",
+          "kind": "call",
+          "label": "Call Ok()",
+          "location": {
+            "path": "bytescape-server/src/db/appview.rs",
+            "start_line": 227,
+            "end_line": 227
+          },
+          "evidence": "VERIFIED",
+          "detail": "Ok(row.0)",
+          "metadata": {
+            "calls": [
+              "Ok"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:Ok"
+            ]
+          }
+        },
+        {
+          "id": "flow-9e0051e79a414eb0:n4",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/appview.rs",
+            "start_line": 224,
+            "end_line": 228
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-9e0051e79a414eb0:e1",
+          "source": "flow-9e0051e79a414eb0:n1",
+          "target": "flow-9e0051e79a414eb0:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-9e0051e79a414eb0:e2",
+          "source": "flow-9e0051e79a414eb0:n2",
+          "target": "flow-9e0051e79a414eb0:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-9e0051e79a414eb0:e3",
+          "source": "flow-9e0051e79a414eb0:n3",
+          "target": "flow-9e0051e79a414eb0:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    }
+  ],
+  "enums": {},
+  "constants": {},
+  "dependencies": []
+}

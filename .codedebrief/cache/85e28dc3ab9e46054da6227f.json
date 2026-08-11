@@ -1,0 +1,447 @@
+{
+  "path": "bytescape-server/src/db/exchange.rs",
+  "language": "rust",
+  "sha256": "80e8d1f12af72be3265f105416ffc728da2e130eb3a8dceb3916acbfb2cfd205",
+  "flows": [
+    {
+      "id": "flow-5dec230a1ba39f4d",
+      "name": "ExchangeListingRow.upsert",
+      "symbol": "bytescape-server.src.db:ExchangeListingRow.upsert",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/exchange.rs",
+        "start_line": 22,
+        "end_line": 33
+      },
+      "nodes": [
+        {
+          "id": "flow-5dec230a1ba39f4d:n1",
+          "kind": "entry",
+          "label": "ExchangeListingRow.upsert",
+          "location": {
+            "path": "bytescape-server/src/db/exchange.rs",
+            "start_line": 22,
+            "end_line": 33
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:ExchangeListingRow.upsert",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-5dec230a1ba39f4d:n2",
+          "kind": "call",
+          "label": "Call sqlx::query( \"INSERT INTO exchange_listings (uri, cid, author_did, title, description, price, category, image_urls...",
+          "location": {
+            "path": "bytescape-server/src/db/exchange.rs",
+            "start_line": 23,
+            "end_line": 31
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query( \"INSERT INTO exchange_listings (uri, cid, author_did, title, description, price, category, image_urls, status, created_at, indexed_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, NOW()) ON CONFLICT (uri) DO UPDATE SET cid = $2, title = $4, description = $5, price = $6, category = $7, image_urls = $8, status = $9, indexed_at = NOW()\", ) .bind(&row.uri).bind(&row.cid).bind(&row.author_did).bind(&row.title) .bind(&row.description).bind(&row.price).bind(&row.category).bind(&row.im...",
+          "metadata": {
+            "calls": [
+              "sqlx::query( \"INSERT INTO exchange_listings (uri, cid, author_did, title, description, price, category, image_urls, status, created_at, indexed_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, NOW()) ON CONFLICT (uri) DO UPDATE SET cid = $2, title = $4, description = $5, price = $6, category = $7, image_urls = $8, status = $9, indexed_at = NOW()\", ) .bind(&row.uri).bind(&row.cid).bind(&row.author_did).bind(&row.title) .bind(&row.description).bind(&row.price).bind(&row.category).bind(&row.im...",
+              "sqlx::query( \"INSERT INTO exchange_listings (uri, cid, author_did, title, description, price, category, image_urls, status, created_at, indexed_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, NOW()) ON CONFLICT (uri) DO UPDATE SET cid = $2, title = $4, description = $5, price = $6, category = $7, image_urls = $8, status = $9, indexed_at = NOW()\", ) .bind(&row.uri).bind(&row.cid).bind(&row.author_did).bind(&row.title) .bind(&row.description).bind(&row.price).bind(&row.category).bind(&row.im...",
+              "sqlx::query( \"INSERT INTO exchange_listings (uri, cid, author_did, title, description, price, category, image_urls, status, created_at, indexed_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, NOW()) ON CONFLICT (uri) DO UPDATE SET cid = $2, title = $4, description = $5, price = $6, category = $7, image_urls = $8, status = $9, indexed_at = NOW()\", ) .bind(&row.uri).bind(&row.cid).bind(&row.author_did).bind(&row.title) .bind(&row.description).bind(&row.price).bind(&row.category).bind(&row.im...",
+              "sqlx::query( \"INSERT INTO exchange_listings (uri, cid, author_did, title, description, price, category, image_urls, status, created_at, indexed_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, NOW()) ON CONFLICT (uri) DO UPDATE SET cid = $2, title = $4, description = $5, price = $6, category = $7, image_urls = $8, status = $9, indexed_at = NOW()\", ) .bind(&row.uri).bind(&row.cid).bind(&row.author_did).bind(&row.title) .bind(&row.description).bind(&row.price).bind(&row.category).bind",
+              "sqlx::query( \"INSERT INTO exchange_listings (uri, cid, author_did, title, description, price, category, image_urls, status, created_at, indexed_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, NOW()) ON CONFLICT (uri) DO UPDATE SET cid = $2, title = $4, description = $5, price = $6, category = $7, image_urls = $8, status = $9, indexed_at = NOW()\", ) .bind(&row.uri).bind(&row.cid).bind(&row.author_did).bind(&row.title) .bind(&row.description).bind(&row.price).bind",
+              "sqlx::query( \"INSERT INTO exchange_listings (uri, cid, author_did, title, description, price, category, image_urls, status, created_at, indexed_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, NOW()) ON CONFLICT (uri) DO UPDATE SET cid = $2, title = $4, description = $5, price = $6, category = $7, image_urls = $8, status = $9, indexed_at = NOW()\", ) .bind(&row.uri).bind(&row.cid).bind(&row.author_did).bind(&row.title) .bind(&row.description).bind",
+              "sqlx::query( \"INSERT INTO exchange_listings (uri, cid, author_did, title, description, price, category, image_urls, status, created_at, indexed_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, NOW()) ON CONFLICT (uri) DO UPDATE SET cid = $2, title = $4, description = $5, price = $6, category = $7, image_urls = $8, status = $9, indexed_at = NOW()\", ) .bind(&row.uri).bind(&row.cid).bind(&row.author_did).bind(&row.title) .bind",
+              "sqlx::query( \"INSERT INTO exchange_listings (uri, cid, author_did, title, description, price, category, image_urls, status, created_at, indexed_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, NOW()) ON CONFLICT (uri) DO UPDATE SET cid = $2, title = $4, description = $5, price = $6, category = $7, image_urls = $8, status = $9, indexed_at = NOW()\", ) .bind(&row.uri).bind(&row.cid).bind(&row.author_did).bind",
+              "sqlx::query( \"INSERT INTO exchange_listings (uri, cid, author_did, title, description, price, category, image_urls, status, created_at, indexed_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, NOW()) ON CONFLICT (uri) DO UPDATE SET cid = $2, title = $4, description = $5, price = $6, category = $7, image_urls = $8, status = $9, indexed_at = NOW()\", ) .bind(&row.uri).bind(&row.cid).bind",
+              "sqlx::query( \"INSERT INTO exchange_listings (uri, cid, author_did, title, description, price, category, image_urls, status, created_at, indexed_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, NOW()) ON CONFLICT (uri) DO UPDATE SET cid = $2, title = $4, description = $5, price = $6, category = $7, image_urls = $8, status = $9, indexed_at = NOW()\", ) .bind(&row.uri).bind",
+              "sqlx::query( \"INSERT INTO exchange_listings (uri, cid, author_did, title, description, price, category, image_urls, status, created_at, indexed_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, NOW()) ON CONFLICT (uri) DO UPDATE SET cid = $2, title = $4, description = $5, price = $6, category = $7, image_urls = $8, status = $9, indexed_at = NOW()\", ) .bind",
+              "sqlx::query"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query( \"INSERT INTO exchange_listings (uri, cid, author_did, title, description, price, category, image_urls, status, created_at, indexed_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, NOW()) ON CONFLICT (uri) DO UPDATE SET cid = $2, title = $4, description = $5, price = $6, category = $7, image_urls = $8, status = $9, indexed_at = NOW()\", ) .bind(&row.uri).bind(&row.cid).bind(&row.author_did).bind(&row.title) .bind(&row.description).bind(&row.price).bind(&row.category).bind(&row.im...",
+              "bytescape-server.src.db:sqlx::query( \"INSERT INTO exchange_listings (uri, cid, author_did, title, description, price, category, image_urls, status, created_at, indexed_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, NOW()) ON CONFLICT (uri) DO UPDATE SET cid = $2, title = $4, description = $5, price = $6, category = $7, image_urls = $8, status = $9, indexed_at = NOW()\", ) .bind(&row.uri).bind(&row.cid).bind(&row.author_did).bind(&row.title) .bind(&row.description).bind(&row.price).bind(&row.category).bind(&row.im...",
+              "bytescape-server.src.db:sqlx::query( \"INSERT INTO exchange_listings (uri, cid, author_did, title, description, price, category, image_urls, status, created_at, indexed_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, NOW()) ON CONFLICT (uri) DO UPDATE SET cid = $2, title = $4, description = $5, price = $6, category = $7, image_urls = $8, status = $9, indexed_at = NOW()\", ) .bind(&row.uri).bind(&row.cid).bind(&row.author_did).bind(&row.title) .bind(&row.description).bind(&row.price).bind(&row.category).bind(&row.im...",
+              "bytescape-server.src.db:sqlx::query( \"INSERT INTO exchange_listings (uri, cid, author_did, title, description, price, category, image_urls, status, created_at, indexed_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, NOW()) ON CONFLICT (uri) DO UPDATE SET cid = $2, title = $4, description = $5, price = $6, category = $7, image_urls = $8, status = $9, indexed_at = NOW()\", ) .bind(&row.uri).bind(&row.cid).bind(&row.author_did).bind(&row.title) .bind(&row.description).bind(&row.price).bind(&row.category).bind",
+              "bytescape-server.src.db:sqlx::query( \"INSERT INTO exchange_listings (uri, cid, author_did, title, description, price, category, image_urls, status, created_at, indexed_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, NOW()) ON CONFLICT (uri) DO UPDATE SET cid = $2, title = $4, description = $5, price = $6, category = $7, image_urls = $8, status = $9, indexed_at = NOW()\", ) .bind(&row.uri).bind(&row.cid).bind(&row.author_did).bind(&row.title) .bind(&row.description).bind(&row.price).bind",
+              "bytescape-server.src.db:sqlx::query( \"INSERT INTO exchange_listings (uri, cid, author_did, title, description, price, category, image_urls, status, created_at, indexed_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, NOW()) ON CONFLICT (uri) DO UPDATE SET cid = $2, title = $4, description = $5, price = $6, category = $7, image_urls = $8, status = $9, indexed_at = NOW()\", ) .bind(&row.uri).bind(&row.cid).bind(&row.author_did).bind(&row.title) .bind(&row.description).bind",
+              "bytescape-server.src.db:sqlx::query( \"INSERT INTO exchange_listings (uri, cid, author_did, title, description, price, category, image_urls, status, created_at, indexed_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, NOW()) ON CONFLICT (uri) DO UPDATE SET cid = $2, title = $4, description = $5, price = $6, category = $7, image_urls = $8, status = $9, indexed_at = NOW()\", ) .bind(&row.uri).bind(&row.cid).bind(&row.author_did).bind(&row.title) .bind",
+              "bytescape-server.src.db:sqlx::query( \"INSERT INTO exchange_listings (uri, cid, author_did, title, description, price, category, image_urls, status, created_at, indexed_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, NOW()) ON CONFLICT (uri) DO UPDATE SET cid = $2, title = $4, description = $5, price = $6, category = $7, image_urls = $8, status = $9, indexed_at = NOW()\", ) .bind(&row.uri).bind(&row.cid).bind(&row.author_did).bind",
+              "bytescape-server.src.db:sqlx::query( \"INSERT INTO exchange_listings (uri, cid, author_did, title, description, price, category, image_urls, status, created_at, indexed_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, NOW()) ON CONFLICT (uri) DO UPDATE SET cid = $2, title = $4, description = $5, price = $6, category = $7, image_urls = $8, status = $9, indexed_at = NOW()\", ) .bind(&row.uri).bind(&row.cid).bind",
+              "bytescape-server.src.db:sqlx::query( \"INSERT INTO exchange_listings (uri, cid, author_did, title, description, price, category, image_urls, status, created_at, indexed_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, NOW()) ON CONFLICT (uri) DO UPDATE SET cid = $2, title = $4, description = $5, price = $6, category = $7, image_urls = $8, status = $9, indexed_at = NOW()\", ) .bind(&row.uri).bind",
+              "bytescape-server.src.db:sqlx::query( \"INSERT INTO exchange_listings (uri, cid, author_did, title, description, price, category, image_urls, status, created_at, indexed_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, NOW()) ON CONFLICT (uri) DO UPDATE SET cid = $2, title = $4, description = $5, price = $6, category = $7, image_urls = $8, status = $9, indexed_at = NOW()\", ) .bind",
+              "bytescape-server.src.db:sqlx::query"
+            ]
+          }
+        },
+        {
+          "id": "flow-5dec230a1ba39f4d:n3",
+          "kind": "call",
+          "label": "Call Ok()",
+          "location": {
+            "path": "bytescape-server/src/db/exchange.rs",
+            "start_line": 32,
+            "end_line": 32
+          },
+          "evidence": "VERIFIED",
+          "detail": "Ok(())",
+          "metadata": {
+            "calls": [
+              "Ok"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:Ok"
+            ]
+          }
+        },
+        {
+          "id": "flow-5dec230a1ba39f4d:n4",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/exchange.rs",
+            "start_line": 22,
+            "end_line": 33
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-5dec230a1ba39f4d:e1",
+          "source": "flow-5dec230a1ba39f4d:n1",
+          "target": "flow-5dec230a1ba39f4d:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-5dec230a1ba39f4d:e2",
+          "source": "flow-5dec230a1ba39f4d:n2",
+          "target": "flow-5dec230a1ba39f4d:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-5dec230a1ba39f4d:e3",
+          "source": "flow-5dec230a1ba39f4d:n3",
+          "target": "flow-5dec230a1ba39f4d:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-e48917474acad626",
+      "name": "ExchangeListingRow.find_by_uri",
+      "symbol": "bytescape-server.src.db:ExchangeListingRow.find_by_uri",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/exchange.rs",
+        "start_line": 35,
+        "end_line": 37
+      },
+      "nodes": [
+        {
+          "id": "flow-e48917474acad626:n1",
+          "kind": "entry",
+          "label": "ExchangeListingRow.find_by_uri",
+          "location": {
+            "path": "bytescape-server/src/db/exchange.rs",
+            "start_line": 35,
+            "end_line": 37
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:ExchangeListingRow.find_by_uri",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-e48917474acad626:n2",
+          "kind": "call",
+          "label": "Call sqlx::query_as(\"SELECT * FROM exchange_listings WHERE uri = $1\").bind(uri).fetch_optional()",
+          "location": {
+            "path": "bytescape-server/src/db/exchange.rs",
+            "start_line": 36,
+            "end_line": 36
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query_as(\"SELECT * FROM exchange_listings WHERE uri = $1\").bind(uri).fetch_optional(pool).await",
+          "metadata": {
+            "calls": [
+              "sqlx::query_as(\"SELECT * FROM exchange_listings WHERE uri = $1\").bind(uri).fetch_optional",
+              "sqlx::query_as(\"SELECT * FROM exchange_listings WHERE uri = $1\").bind",
+              "sqlx::query_as"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query_as(\"SELECT * FROM exchange_listings WHERE uri = $1\").bind(uri).fetch_optional",
+              "bytescape-server.src.db:sqlx::query_as(\"SELECT * FROM exchange_listings WHERE uri = $1\").bind",
+              "bytescape-server.src.db:sqlx::query_as"
+            ]
+          }
+        },
+        {
+          "id": "flow-e48917474acad626:n3",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/exchange.rs",
+            "start_line": 35,
+            "end_line": 37
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-e48917474acad626:e1",
+          "source": "flow-e48917474acad626:n1",
+          "target": "flow-e48917474acad626:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-e48917474acad626:e2",
+          "source": "flow-e48917474acad626:n2",
+          "target": "flow-e48917474acad626:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-b83f6fffc74c3e94",
+      "name": "ExchangeListingRow.list_active",
+      "symbol": "bytescape-server.src.db:ExchangeListingRow.list_active",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/exchange.rs",
+        "start_line": 39,
+        "end_line": 50
+      },
+      "nodes": [
+        {
+          "id": "flow-b83f6fffc74c3e94:n1",
+          "kind": "entry",
+          "label": "ExchangeListingRow.list_active",
+          "location": {
+            "path": "bytescape-server/src/db/exchange.rs",
+            "start_line": 39,
+            "end_line": 50
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:ExchangeListingRow.list_active",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-b83f6fffc74c3e94:n2",
+          "kind": "decision",
+          "label": "Switch on cursor",
+          "location": {
+            "path": "bytescape-server/src/db/exchange.rs",
+            "start_line": 44,
+            "end_line": 49
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "condition": "cursor",
+            "domain": "",
+            "values": [
+              "None",
+              "Some(c)"
+            ],
+            "subject": "cursor",
+            "operator": "switch",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Some(c)",
+                "outcome": "falls_through",
+                "implicit": false
+              },
+              {
+                "label": "None",
+                "outcome": "falls_through",
+                "implicit": false
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-b83f6fffc74c3e94:n3",
+          "kind": "call",
+          "label": "Call sqlx::query_as(\"SELECT * FROM exchange_listings WHERE status = 'active' AND created_at < $1 ORDER BY created_at DE...",
+          "location": {
+            "path": "bytescape-server/src/db/exchange.rs",
+            "start_line": 45,
+            "end_line": 46
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query_as(\"SELECT * FROM exchange_listings WHERE status = 'active' AND created_at < $1 ORDER BY created_at DESC LIMIT $2\") .bind(c).bind(limit).fetch_all(pool).await",
+          "metadata": {
+            "calls": [
+              "sqlx::query_as(\"SELECT * FROM exchange_listings WHERE status = 'active' AND created_at < $1 ORDER BY created_at DESC LIMIT $2\") .bind(c).bind(limit).fetch_all",
+              "sqlx::query_as(\"SELECT * FROM exchange_listings WHERE status = 'active' AND created_at < $1 ORDER BY created_at DESC LIMIT $2\") .bind(c).bind",
+              "sqlx::query_as(\"SELECT * FROM exchange_listings WHERE status = 'active' AND created_at < $1 ORDER BY created_at DESC LIMIT $2\") .bind",
+              "sqlx::query_as"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query_as(\"SELECT * FROM exchange_listings WHERE status = 'active' AND created_at < $1 ORDER BY created_at DESC LIMIT $2\") .bind(c).bind(limit).fetch_all",
+              "bytescape-server.src.db:sqlx::query_as(\"SELECT * FROM exchange_listings WHERE status = 'active' AND created_at < $1 ORDER BY created_at DESC LIMIT $2\") .bind(c).bind",
+              "bytescape-server.src.db:sqlx::query_as(\"SELECT * FROM exchange_listings WHERE status = 'active' AND created_at < $1 ORDER BY created_at DESC LIMIT $2\") .bind",
+              "bytescape-server.src.db:sqlx::query_as"
+            ]
+          }
+        },
+        {
+          "id": "flow-b83f6fffc74c3e94:n4",
+          "kind": "call",
+          "label": "Call sqlx::query_as(\"SELECT * FROM exchange_listings WHERE status = 'active' ORDER BY created_at DESC LIMIT $1\") .bind(...",
+          "location": {
+            "path": "bytescape-server/src/db/exchange.rs",
+            "start_line": 47,
+            "end_line": 48
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query_as(\"SELECT * FROM exchange_listings WHERE status = 'active' ORDER BY created_at DESC LIMIT $1\") .bind(limit).fetch_all(pool).await",
+          "metadata": {
+            "calls": [
+              "sqlx::query_as(\"SELECT * FROM exchange_listings WHERE status = 'active' ORDER BY created_at DESC LIMIT $1\") .bind(limit).fetch_all",
+              "sqlx::query_as(\"SELECT * FROM exchange_listings WHERE status = 'active' ORDER BY created_at DESC LIMIT $1\") .bind",
+              "sqlx::query_as"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query_as(\"SELECT * FROM exchange_listings WHERE status = 'active' ORDER BY created_at DESC LIMIT $1\") .bind(limit).fetch_all",
+              "bytescape-server.src.db:sqlx::query_as(\"SELECT * FROM exchange_listings WHERE status = 'active' ORDER BY created_at DESC LIMIT $1\") .bind",
+              "bytescape-server.src.db:sqlx::query_as"
+            ]
+          }
+        },
+        {
+          "id": "flow-b83f6fffc74c3e94:n5",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/exchange.rs",
+            "start_line": 39,
+            "end_line": 50
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-b83f6fffc74c3e94:e1",
+          "source": "flow-b83f6fffc74c3e94:n1",
+          "target": "flow-b83f6fffc74c3e94:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b83f6fffc74c3e94:e2",
+          "source": "flow-b83f6fffc74c3e94:n2",
+          "target": "flow-b83f6fffc74c3e94:n3",
+          "label": "Some(c)",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b83f6fffc74c3e94:e3",
+          "source": "flow-b83f6fffc74c3e94:n2",
+          "target": "flow-b83f6fffc74c3e94:n4",
+          "label": "None",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b83f6fffc74c3e94:e4",
+          "source": "flow-b83f6fffc74c3e94:n3",
+          "target": "flow-b83f6fffc74c3e94:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b83f6fffc74c3e94:e5",
+          "source": "flow-b83f6fffc74c3e94:n4",
+          "target": "flow-b83f6fffc74c3e94:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    }
+  ],
+  "enums": {},
+  "constants": {},
+  "dependencies": []
+}
