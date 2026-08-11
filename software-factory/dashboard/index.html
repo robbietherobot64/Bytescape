@@ -2185,6 +2185,15 @@ function buildAgentCard(s, team, teamClass, model, provider) {
                     </div>`;
                 }).join('') || '<div style="color:var(--text-dim);font-size:10px;padding:4px 0">Waiting for tool calls...</div>'}
             </div>
+            <div style="padding:4px 0 0">
+                <button onclick="showSession('${sid}')" style="
+                    width:100%;padding:6px;background:var(--bg);border:1px solid var(--border);
+                    color:var(--accent);border-radius:4px;cursor:pointer;font-size:11px;
+                    font-family:var(--mono);transition:all 0.15s;
+                " onmouseover="this.style.borderColor='var(--accent)'" onmouseout="this.style.borderColor='var(--border)'">
+                    View Full Session →
+                </button>
+            </div>
         </div>`;
 }
 
