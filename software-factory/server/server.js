@@ -125,7 +125,7 @@ route("GET", "/api/health", () => {
 route("GET", "/api/sessions", (req, url) => {
     const limit = Math.min(intQuery(url, "limit", 200), 1000);
     const rows = db.prepare(`
-        SELECT id, project, title, started_at, ended_at, model, provider,
+        SELECT id, project, title, started_at, ended_at, model, provider, cwd,
                status, total_tokens, total_cost, duration_ms, run_id, is_archived
         FROM sessions
         WHERE COALESCE(is_archived, 0) = 0

@@ -83,6 +83,10 @@ const stmts = {
         UPDATE sessions SET cwd = @cwd WHERE id = @id
     `),
 
+    updateSessionRunId: db.prepare(`
+        UPDATE sessions SET run_id = @runId WHERE id = @id
+    `),
+
     updateSessionEnded: db.prepare(`
         UPDATE sessions SET ended_at = @endedAt, status = @status WHERE id = @id
     `),
@@ -229,9 +233,16 @@ function processLine(obj, sessionId, seq, ctx) {
                     id: sessionId,
                     cwd: obj.cwd,
                 });
+                // Extract run_id from worktree path pattern: /tmp/sf-sandbox/<run-id>/team-X
+                const runMatch = obj.cwd.match(/\/sf-sandbox\/(run-[a-z0-9-]+)\//);
+                if (runMatch) {
+                    stmts.updateSessionRunId.run({
+                        id: sessionId,
+                        runId: runMatch[1],
+                    });
+                }
             }
             break;
-
         case "model_change":
             stmts.insertModelChange.run({
                 sessionId,
