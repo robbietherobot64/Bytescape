@@ -283,7 +283,7 @@ primary scoring criteria. Start editing NOW. Do not plan. Edit.`;
         cwd: wtPath,
         detached: true,
         stdio: ["pipe", "pipe", "pipe"],
-        env: { ...process.env, PI_NO_PTY: "1" },
+        env: { ...process.env, PI_NO_PTY: "1", BROWSER: "echo", PI_NO_BROWSER: "1" },
     });
 
     // Close stdin immediately — OMP waits for EOF on piped stdin before starting
