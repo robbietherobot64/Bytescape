@@ -19,7 +19,7 @@ import { execSync, spawn } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync, appendFileSync } from "node:fs";
 import { join, resolve, dirname } from "node:path";
 import { randomUUID } from "node:crypto";
-import { homedir } from "node:os";
+import { request as httpRequest } from "node:http";
 
 // Prevent uncaught errors (e.g. preview server EADDRINUSE) from killing the
 // parent process and taking down already-spawned agent processes with it.
@@ -289,6 +289,25 @@ for (const p of processes) {
     const dashPath = join(p.wtPath, "software-factory", "dashboard", "index.html");
 
     const server = createServer((req, res) => {
+        // Proxy all /api/* requests to the main API server on port 4600
+        if (req.url.startsWith("/api/")) {
+            const proxyReq = httpRequest({
+                hostname: "127.0.0.1",
+                port: 4600,
+                path: req.url,
+                method: req.method,
+                headers: { ...req.headers, host: "localhost:4600" },
+            }, (proxyRes) => {
+                res.writeHead(proxyRes.statusCode || 502, proxyRes.headers);
+                proxyRes.pipe(res);
+            });
+            proxyReq.on("error", () => {
+                res.writeHead(502, { "content-type": "application/json" });
+                res.end(JSON.stringify({ error: "API server unavailable" }));
+            });
+            req.pipe(proxyReq);
+            return;
+        }
         if (req.url === "/" || req.url === "/index.html") {
             if (exists(dashPath)) {
                 res.writeHead(200, { "content-type": "text/html; charset=utf-8" });
@@ -297,9 +316,6 @@ for (const p of processes) {
                 res.writeHead(404);
                 res.end("Dashboard file not found in this worktree");
             }
-        } else if (req.url === "/api/health") {
-            res.writeHead(200, { "content-type": "application/json" });
-            res.end(JSON.stringify({ team: p.team.letter, model: p.team.model, run_id: runId }));
         } else {
             res.writeHead(404);
             res.end("Not found — previews serve the team's dashboard only");
