@@ -210,23 +210,28 @@ for (const team of TEAMS) {
     }
 
     // Build the prompt
-    const prompt = `You are Team ${team.letter}, running on ${team.label} (${team.model}).
+    const prompt = `You are Team ${team.letter}, competing against 2 other AI teams in a best-of-3 sprint.
 
-BEST-OF-3 ${runType.toUpperCase()} SPRINT
-Brief: ${brief}
+TASK: ${brief}
 
-Work in your isolated worktree. Do NOT merge to main. The human will compare your output with 2 other teams and pick a winner.
+The file to improve is: software-factory/dashboard/index.html
+It is a self-contained HTML+JS+CSS dashboard (no build step, no external deps).
 
-Run ID for reference: ${runId}
+YOU MUST:
+1. Read software-factory/dashboard/index.html first
+2. Make at least 5 concrete, visible improvements to the dashboard's visual design
+3. Each improvement must be a real edit to the file — not a plan or suggestion
+4. Focus on VISIBLE changes: layout, colors, spacing, typography, animations, shadows, transitions
+5. Commit your changes: git add software-factory/dashboard/index.html && git commit -m "feat: dashboard improvements by Team ${team.letter}"
 
-Instructions:
-1. Read the file you are being asked to improve (look for it in the current directory)
-2. Assess its current quality
-3. Make concrete improvements — edit the actual file
-4. Keep it self-contained (no external dependencies, no build step)
-5. Do not break existing functionality
+DO NOT:
+- Spend more than 2 tool calls reading files — you have the file, start editing
+- Write planning documents or TODO lists — edit the actual HTML
+- Make changes to any file other than software-factory/dashboard/index.html
+- Break existing JavaScript functionality
 
-When done, print a summary of what you changed.`;
+You have limited time. Prioritize making real, visible changes over planning.
+Start editing NOW.`;
 
     // Launch OMP in the worktree with the team's model
     console.log(`   model: ${team.model}`);
