@@ -36,7 +36,7 @@ const WORKTREE_BASE = "/tmp/sf-sandbox";
 
 const TEAMS = [
     { letter: "A", model: "ollama-cloud/deepseek-v4-flash:0731", provider: "ollama-cloud", label: "DeepSeek V4 Flash 0731" },
-    { letter: "B", model: "ollama-cloud/glm-5.2",                provider: "ollama-cloud", label: "GLM 5.2" },
+    { letter: "B", model: "ollama-cloud/kimi-k2.6",                provider: "ollama-cloud", label: "Kimi K2.6" },
     { letter: "C", model: "xiaomi/mimo-v2.5-pro",               provider: "xiaomi",      label: "MiMo V2.5 Pro" },
 ];
 
