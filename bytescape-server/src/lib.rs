@@ -2,6 +2,7 @@
 //! and the binary.
 
 pub mod api;
+pub mod appview;
 pub mod config;
 pub mod db;
 pub mod error;

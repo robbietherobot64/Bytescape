@@ -28,6 +28,10 @@ async fn main() {
 
     tracing::info!("database connected and migrations complete");
 
+    // Start firehose consumer background task
+    bytescape_server::appview::firehose_consumer::start(db_pool.clone());
+    tracing::info!("firehose consumer started");
+
     // Build shared state
     let port = config.port;
     let state = AppState {

@@ -159,15 +159,18 @@ pub struct PdsIndexedRecordRow {
 }
 
 impl PdsIndexedRecordRow {
-    pub async fn upsert(
-        pool: &PgPool,
+    pub async fn upsert<'e, E>(
+        executor: E,
         did: &str,
         collection: &str,
         rkey: &str,
         cid: &str,
         value_json: &serde_json::Value,
         rev: &str,
-    ) -> Result<(), sqlx::Error> {
+    ) -> Result<(), sqlx::Error>
+    where
+        E: sqlx::PgExecutor<'e>,
+    {
         sqlx::query(
             "INSERT INTO pds_indexed_records (did, collection, rkey, cid, value_json, rev, indexed_at)
              VALUES ($1, $2, $3, $4, $5, $6, NOW())
@@ -179,7 +182,7 @@ impl PdsIndexedRecordRow {
         .bind(cid)
         .bind(value_json)
         .bind(rev)
-        .execute(pool)
+        .execute(executor)
         .await?;
         Ok(())
     }
@@ -219,17 +222,20 @@ impl PdsIndexedRecordRow {
         }
     }
 
-    pub async fn delete(
-        pool: &PgPool,
+    pub async fn delete<'e, E>(
+        executor: E,
         did: &str,
         collection: &str,
         rkey: &str,
-    ) -> Result<(), sqlx::Error> {
+    ) -> Result<(), sqlx::Error>
+    where
+        E: sqlx::PgExecutor<'e>,
+    {
         sqlx::query("DELETE FROM pds_indexed_records WHERE did = $1 AND collection = $2 AND rkey = $3")
             .bind(did)
             .bind(collection)
             .bind(rkey)
-            .execute(pool)
+            .execute(executor)
             .await?;
         Ok(())
     }
@@ -305,14 +311,17 @@ impl PdsConsumerOffsetRow {
         Ok(row.map(|r| r.0).unwrap_or(0))
     }
 
-    pub async fn update(pool: &PgPool, last_seq: i64) -> Result<(), sqlx::Error> {
+    pub async fn update<'e, E>(executor: E, last_seq: i64) -> Result<(), sqlx::Error>
+    where
+        E: sqlx::PgExecutor<'e>,
+    {
         sqlx::query(
             "INSERT INTO pds_consumer_offset (id, last_seq, updated_at)
              VALUES (1, $1, NOW())
              ON CONFLICT (id) DO UPDATE SET last_seq = $1, updated_at = NOW()",
         )
         .bind(last_seq)
-        .execute(pool)
+        .execute(executor)
         .await?;
         Ok(())
     }
