@@ -1054,7 +1054,7 @@ async function loadSprint() {
                         </div>
                     </div>
                     ${synthSection}
-                    ${previewSection}
+                    <div id="preview-strip-${runId}">${previewSection}</div>
                     <div class="run-group-agents">`;
 
                 // Model-based labels with (1)/(2) disambiguators per run
@@ -2430,7 +2430,7 @@ function buildPreviewSection(runId, previews, sessions) {
             ${failNote}
         </div>`;
     }).join('');
-    return `<div id="preview-strip-${runId}" style="margin:8px 12px 0;padding:10px 12px;background:var(--bg);border:1px solid var(--border);border-left:3px solid var(--accent);border-radius:6px">
+    return `<div style="margin:8px 12px 0;padding:10px 12px;background:var(--bg);border:1px solid var(--border);border-left:3px solid var(--accent);border-radius:6px">
         <div style="font-weight:600;font-size:12px">🖥 Sandbox
             <span style="color:var(--text-dim);font-weight:400;font-size:11px">— ▶ Play builds backend + frontend together; ↗ Open appears when ready (per-agent copies; builds are memory-heavy)</span>
         </div>
@@ -2457,6 +2457,7 @@ async function refreshPreviewStrips() {
     if (!strips.length) return;
     const sessionsByRun = window._sfSessionsByRun || {};
     for (const strip of strips) {
+        if (strip.closest('[id^="preview-strip-"]')) continue; // never re-render nested copies
         const runId = strip.id.replace('preview-strip-', '');
         let previews = [];
         try { previews = (await fetchJSON(`/api/runs/${runId}/previews`)) || []; } catch { continue; }
