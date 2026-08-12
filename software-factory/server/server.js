@@ -550,6 +550,135 @@ route("POST", "/api/runs/([^/]+)/winner-and-merge", async (req, url, params) => 
     return json({ run_id: id, team_letter: teamLetter, feedback, status: "merged", log: logFile });
 });
 
+// POST /api/runs/:id/draw-merge-best — draw outcome: all teams good enough, no
+// model wins. Merge the team whose model has the highest win rate (ties broken
+// by lowest session cost) and launch the next iteration with feedback.
+// Spawns the runner detached (--winner-and-iterate) and returns immediately.
+route("POST", "/api/runs/([^/]+)/draw-merge-best", async (req, url, params) => {
+    const id = params[1];
+    const body = await readBody(req);
+    const feedback = (body.feedback || "").trim();
+    if (!feedback) return json({ error: "feedback required" }, 400);
+
+    const run = db.prepare("SELECT id, status FROM runs WHERE id = ?").get(id);
+    if (!run) return json({ error: `no run ${id}` }, 404);
+    if (run.status === "completed") return json({ error: `run ${id} already completed` }, 409);
+
+    // Teams = the run's sessions, mapped to letters from their worktree cwd
+    const sessions = db.prepare(`
+        SELECT model, provider, total_cost, cwd
+        FROM sessions WHERE run_id = ? ORDER BY started_at
+    `).all(id);
+    if (sessions.length === 0) return json({ error: `run ${id} has no sessions` }, 409);
+    const teams = sessions.map((s, i) => {
+        const m = /\/team-([A-Z])(?:\/|$)/.exec(s.cwd || "");
+        return {
+            letter: m ? m[1] : String.fromCharCode(65 + i),
+            model: s.model || "?",
+            cost: Number(s.total_cost) || 0,
+        };
+    });
+
+    // Win counts per model (bare names, draws + solo excluded — same basis as
+    // the analytics win-rate chart)
+    const winRows = db.prepare(`
+        SELECT winner_model as model, COUNT(*) as wins
+        FROM runs WHERE winner_model IS NOT NULL AND winner_model != 'draw' AND solo IS NOT 1
+        GROUP BY winner_model
+    `).all();
+    const wins = Object.fromEntries(winRows.map(w => [w.model, w.wins]));
+
+    // Pick: highest win count; tie → lowest session cost; tie → earliest letter
+    teams.forEach(t => t.wins = wins[t.model] || 0);
+    teams.sort((a, b) => b.wins - a.wins || a.cost - b.cost || a.letter.localeCompare(b.letter));
+    const best = teams[0];
+
+    const { spawn } = await import("node:child_process");
+    const { mkdirSync, appendFileSync } = await import("node:fs");
+    const runnerPath = resolve(dirname(new URL(import.meta.url).pathname), "..", "best-of-3.js");
+    const logDir = resolve(dirname(new URL(import.meta.url).pathname), "..", "logs");
+    mkdirSync(logDir, { recursive: true });
+    const logFile = `${logDir}/winner-and-iterate-${id}.log`;
+    appendFileSync(logFile, `\n===== ${new Date().toISOString()} — draw-merge-best → ${best.letter} (${best.model}, ${best.wins} wins, $${best.cost}) =====\n`);
+    const child = spawn("node", [runnerPath, "--winner-and-iterate", id, best.letter, feedback, "--no-previews"], {
+        cwd: resolve(dirname(new URL(import.meta.url).pathname), ".."),
+        detached: true,
+        stdio: ["ignore", "pipe", "pipe"],
+        env: { ...process.env, PI_NO_PTY: "1", BROWSER: "echo", PI_NO_BROWSER: "1" },
+    });
+    child.stdout.on("data", d => appendFileSync(logFile, d));
+    child.stderr.on("data", d => appendFileSync(logFile, `[stderr] ${d}`));
+    child.on("exit", (code) => appendFileSync(logFile, `\n[exit code: ${code}]\n`));
+    child.unref();
+
+    return json({ run_id: id, team_letter: best.letter, model: best.model, wins: best.wins, cost: best.cost, status: "merged-best-and-iterate" });
+});
+
+// POST /api/runs/:id/draw-redo — draw outcome: rerun the same sprint (same
+// models + same brief) as a fresh run. The old run is recorded as a draw (no
+// merge); optional feedback is stored as a pending ticket.
+route("POST", "/api/runs/([^/]+)/draw-redo", async (req, url, params) => {
+    const id = params[1];
+    const body = await readBody(req);
+    const feedback = (body.feedback || "").trim();
+
+    const run = db.prepare("SELECT * FROM runs WHERE id = ?").get(id);
+    if (!run) return json({ error: `no run ${id}` }, 404);
+    if (run.status === "completed") return json({ error: `run ${id} already completed` }, 409);
+
+    const sessions = db.prepare(`
+        SELECT model, provider FROM sessions WHERE run_id = ? ORDER BY started_at
+    `).all(id);
+    if (sessions.length === 0) return json({ error: `run ${id} has no sessions` }, 409);
+
+    // Reconstruct the model lineup: provider/model (full ids the runner expects)
+    const models = sessions.map(s => ({ id: `${s.provider || "opencode-go"}/${s.model}` }));
+    if (models.length > 26) return json({ error: "too many teams" }, 400);
+
+    // Finalize the old run as a draw (no merge)
+    const writerDb = new Database(DB_PATH);
+    writerDb.pragma("busy_timeout = 5000");
+    const now = new Date().toISOString();
+    writerDb.prepare(`
+        UPDATE runs SET winner_model = 'draw', winner_reason = ?, status = 'completed', ended_at = ?
+        WHERE id = ?
+    `).run(feedback ? `Draw — redo launched: ${feedback.substring(0, 120)}` : "Draw — redo launched", now, id);
+    // Optional feedback → pending ticket
+    let ticketId = null;
+    if (feedback) {
+        const t = writerDb.prepare(`
+            INSERT INTO feedback (run_id, iteration_run_id, feedback, created_at)
+            VALUES (?, NULL, ?, ?)
+        `).run(id, feedback, now);
+        ticketId = t.lastInsertRowid;
+    }
+    writerDb.close();
+
+    // Write sprint config (same shape as /api/sprints) and spawn the runner
+    const { mkdirSync, writeFileSync } = await import("node:fs");
+    const { spawn } = await import("node:child_process");
+    const logDir = resolve(dirname(new URL(import.meta.url).pathname), "..", "logs");
+    mkdirSync(logDir, { recursive: true });
+    const configFile = `${logDir}/sprint-config-${Date.now()}.json`;
+    writeFileSync(configFile, JSON.stringify({ models, brief: run.brief, attachments: [], ticket_ids: [] }, null, 2));
+    const runnerPath = resolve(dirname(new URL(import.meta.url).pathname), "..", "best-of-3.js");
+    const child = spawn("node", [runnerPath, "--sprint-config", configFile], {
+        cwd: resolve(dirname(new URL(import.meta.url).pathname), ".."),
+        detached: true,
+        stdio: ["ignore", "pipe", "pipe"],
+        env: { ...process.env, PI_NO_PTY: "1", BROWSER: "echo", PI_NO_BROWSER: "1" },
+    });
+    const logFile = `${logDir}/sprint-${Date.now()}.log`;
+    const { appendFileSync } = await import("node:fs");
+    appendFileSync(logFile, `===== ${new Date().toISOString()} — draw-redo of ${id} =====\n`);
+    child.stdout.on("data", d => appendFileSync(logFile, d));
+    child.stderr.on("data", d => appendFileSync(logFile, `[stderr] ${d}`));
+    child.on("exit", (code) => appendFileSync(logFile, `\n[exit code: ${code}]\n`));
+    child.unref();
+
+    return json({ run_id: id, status: "redo-launched", models: models.map(m => m.id), ticket_id: ticketId });
+});
+
 // POST /api/runs/:id/merge-solo — merge a single-model sprint's only team into
 // main. No winner picking (no competition). Spawns the runner detached
 // (--merge-solo), which merges the branch, marks the run completed with solo=1
