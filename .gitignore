@@ -34,6 +34,7 @@ fix_summary.md
 bytescape-server/uploads/
 
 # SQLite transient files (WAL/SHM must never be committed — breaks live ingester)
+software-factory/db/trace.db
 software-factory/db/trace.db-shm
 software-factory/db/trace.db-wal
 software-factory/logs/
