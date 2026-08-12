@@ -132,7 +132,8 @@ CREATE TABLE IF NOT EXISTS runs (
     ended_at        TEXT,
     winner_session_id TEXT REFERENCES sessions(id), -- the human's pick
     winner_model    TEXT,
-    winner_reason   TEXT                          -- why the human picked it
+    winner_reason   TEXT,                          -- why the human picked it
+    solo            INTEGER DEFAULT 0              -- 1 = single-model sprint merged (no competition)
 );
 
 -- ── Feedback (Iteration Loop) ───────────────────────────────────────────────

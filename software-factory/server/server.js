@@ -463,7 +463,7 @@ route("POST", "/api/runs/([^/]+)/winner-and-iterate", async (req, url, params) =
     if (!teamLetter || !feedback) {
         return json({ error: "team_letter and feedback required" }, 400);
     }
-    if (!/^[ABCD]$/.test(teamLetter)) {
+    if (!/^[A-Z]$/.test(teamLetter)) {
         return json({ error: "team_letter must be A-Z (D = draw)" }, 400);
     }
 
@@ -499,7 +499,7 @@ route("POST", "/api/runs/([^/]+)/winner-and-merge", async (req, url, params) => 
     if (!teamLetter) {
         return json({ error: "team_letter required" }, 400);
     }
-    if (!/^[ABCD]$/.test(teamLetter)) {
+    if (!/^[A-Z]$/.test(teamLetter)) {
         return json({ error: "team_letter must be A-Z (D = draw)" }, 400);
     }
 
@@ -533,6 +533,38 @@ route("POST", "/api/runs/([^/]+)/winner-and-merge", async (req, url, params) => 
     return json({ run_id: id, team_letter: teamLetter, feedback, status: "merged", log: logFile });
 });
 
+// POST /api/runs/:id/merge-solo — merge a single-model sprint's only team into
+// main. No winner picking (no competition). Spawns the runner detached
+// (--merge-solo), which merges the branch, marks the run completed with solo=1
+// (excluded from win analytics), and logs output for visibility.
+route("POST", "/api/runs/([^/]+)/merge-solo", async (req, url, params) => {
+    const id = params[1];
+
+    const run = db.prepare("SELECT id, status FROM runs WHERE id = ?").get(id);
+    if (!run) return json({ error: `no run ${id}` }, 404);
+    if (run.status === "completed") return json({ error: `run ${id} already completed` }, 409);
+
+    const { spawn } = await import("node:child_process");
+    const { mkdirSync, appendFileSync } = await import("node:fs");
+    const runnerPath = resolve(dirname(new URL(import.meta.url).pathname), "..", "best-of-3.js");
+    const logDir = resolve(dirname(new URL(import.meta.url).pathname), "..", "logs");
+    mkdirSync(logDir, { recursive: true });
+    const logFile = `${logDir}/merge-solo-${id}.log`;
+    appendFileSync(logFile, `\n===== ${new Date().toISOString()} — merge-solo ${id} =====\n`);
+    const child = spawn("node", [runnerPath, "--merge-solo", id], {
+        cwd: resolve(dirname(new URL(import.meta.url).pathname), ".."),
+        detached: true,
+        stdio: ["ignore", "pipe", "pipe"],
+        env: { ...process.env, PI_NO_PTY: "1", BROWSER: "echo", PI_NO_BROWSER: "1" },
+    });
+    child.stdout.on("data", d => appendFileSync(logFile, d));
+    child.stderr.on("data", d => appendFileSync(logFile, `[stderr] ${d}`));
+    child.on("exit", (code) => appendFileSync(logFile, `\n[exit code: ${code}]\n`));
+    child.unref();
+
+    return json({ run_id: id, status: "merged", solo: true, log: logFile });
+});
+
 // POST /api/sprints — launch a new sprint with chosen models, an optional issue
 // list, and optional attachments. Writes a config file the runner consumes via
 // --sprint-config, then spawns the runner detached. Returns immediately; the
@@ -540,10 +572,11 @@ route("POST", "/api/runs/([^/]+)/winner-and-merge", async (req, url, params) => 
 route("POST", "/api/sprints", async (req, url, params) => {
     const body = await readBody(req);
 
-    // models: array of { id, label? } — require at least one, cap at 8
+    // models: array of { id, label? } — one entry per team instance (duplicates
+    // allowed for quantity). Require at least one, cap at 26 (team letters A-Z).
     const models = Array.isArray(body.models) ? body.models.filter(m => m && m.id) : [];
     if (models.length === 0) return json({ error: "at least one model required" }, 400);
-    if (models.length > 8) return json({ error: "max 8 models per sprint" }, 400);
+    if (models.length > 26) return json({ error: "max 26 teams per sprint (letters A-Z)" }, 400);
 
     // brief: new description text (optional if issues are selected)
     const brief = (body.brief || "").trim();
@@ -630,12 +663,12 @@ route("GET", "/api/analytics/model-winrate", () => {
         SELECT
             r.winner_model as model,
             COUNT(*) as wins,
-            (SELECT COUNT(*) FROM runs r2 WHERE r2.winner_model IS NOT NULL AND r2.winner_model != 'draw') as total_decided,
+            (SELECT COUNT(*) FROM runs r2 WHERE r2.winner_model IS NOT NULL AND r2.winner_model != 'draw' AND r2.solo IS NOT 1) as total_decided,
             (SELECT COUNT(DISTINCT s.id) FROM sessions s
              JOIN runs r3 ON r3.id = s.run_id
-             WHERE r3.winner_model IS NOT NULL AND r3.winner_model != 'draw' AND s.model = r.winner_model) as total_runs
+             WHERE r3.winner_model IS NOT NULL AND r3.winner_model != 'draw' AND r3.solo IS NOT 1 AND s.model = r.winner_model) as total_runs
         FROM runs r
-        WHERE r.winner_model IS NOT NULL AND r.winner_model != 'draw'
+        WHERE r.winner_model IS NOT NULL AND r.winner_model != 'draw' AND r.solo IS NOT 1
         GROUP BY r.winner_model
         ORDER BY wins DESC
     `).all();
@@ -684,8 +717,8 @@ route("GET", "/api/analytics/cost-per-quality", () => {
             SUM(m.total_cost) as total_spend,
             SUM(m.total_tokens) as total_tokens,
             COUNT(DISTINCT m.session_id) as session_count,
-            (SELECT COUNT(*) FROM runs r WHERE r.winner_model = m.model) as wins,
-            (SELECT COUNT(*) FROM runs r WHERE r.winner_model IS NOT NULL AND r.winner_model != 'draw') as total_decided
+            (SELECT COUNT(*) FROM runs r WHERE r.winner_model = m.model AND r.solo IS NOT 1) as wins,
+            (SELECT COUNT(*) FROM runs r WHERE r.winner_model IS NOT NULL AND r.winner_model != 'draw' AND r.solo IS NOT 1) as total_decided
         FROM messages m
         WHERE m.model IS NOT NULL
         GROUP BY m.model, m.provider

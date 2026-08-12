@@ -1030,7 +1030,7 @@ async function loadSprint() {
                         </div>
                         <div style="display:flex;gap:8px;align-items:center">
                             ${anyRunning ? statusBadge('running') : allComplete ? statusBadge('completed') : ''}
-                            ${runWinner === 'draw' ? '<span class="badge badge-interrupted">🤝 No winner</span>' : (runWinner ? `<span class="badge badge-completed">🏆 ${escapeHtml(runWinner)}</span>` : '')}
+                            ${runWinner === 'draw' ? '<span class="badge badge-interrupted">🤝 No winner</span>' : (runWinner ? (meta && meta.solo ? `<span class="badge badge-completed">🔀 merged</span>` : `<span class="badge badge-completed">🏆 ${escapeHtml(runWinner)}</span>`) : '')}
                         </div>
                     </div>
                     <div class="run-group-agents">`;
@@ -1132,6 +1132,13 @@ async function loadSprint() {
                             " onmouseover="this.style.borderColor='var(--purple)'" onmouseout="this.style.borderColor='var(--border)'">
                                 View Result →
                             </a>` : ''}
+                            ${(!runWinner && sessions.length === 1) ? `<button onclick="mergeSolo('${runId}')" style="
+                                flex:1;padding:6px;background:rgba(88,166,255,0.1);border:1px solid var(--accent);
+                                color:var(--accent);border-radius:4px;cursor:pointer;font-size:11px;
+                                font-family:var(--mono);transition:all 0.15s;
+                            " onmouseover="this.style.background='rgba(88,166,255,0.2)'" onmouseout="this.style.background='rgba(88,166,255,0.1)'">
+                                🔀 Merge
+                            </button>` : ''}
                             ${(!runWinner && sessions.length > 1) ? `<button onclick="pickWinner('${runId}','${team}')" style="
                                 flex:1;padding:6px;background:rgba(63,185,80,0.1);border:1px solid var(--green);
                                 color:var(--green);border-radius:4px;cursor:pointer;font-size:11px;
@@ -1836,11 +1843,16 @@ async function openAddSprint() {
     sprintIssues = issues.filter(i => i.status !== 'fixed');
     sprintAttachments = [];
 
+    // Quantity steppers — 0 = not in the sprint, N = N parallel teams
     document.getElementById('sprint-models').innerHTML = models.map((m, i) => `
-        <label style="display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid var(--border);border-radius:6px;cursor:pointer;background:var(--bg)">
-            <input type="checkbox" class="sprint-model-cb" value="${escapeHtml(m.id)}" ${i < 3 ? 'checked' : ''} style="accent-color:var(--accent)">
+        <div style="display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid var(--border);border-radius:6px;background:var(--bg)">
             <div style="flex:1;font-size:13px">${escapeHtml(m.label)} <span style="color:var(--text-dim);font-family:var(--mono);font-size:11px">${escapeHtml(m.id)}</span></div>
-        </label>
+            <div style="display:flex;align-items:center;gap:6px">
+                <button onclick="sprintQty(${i}, -1)" style="width:26px;height:26px;background:var(--bg-hover);border:1px solid var(--border);color:var(--text);border-radius:4px;cursor:pointer;font-size:14px;line-height:1">−</button>
+                <span id="sprint-qty-${i}" style="min-width:22px;text-align:center;font-family:var(--mono);font-size:13px;color:${i < 3 ? 'var(--accent)' : 'var(--text-dim)'}">${i < 3 ? 1 : 0}</span>
+                <button onclick="sprintQty(${i}, 1)" style="width:26px;height:26px;background:var(--bg-hover);border:1px solid var(--border);color:var(--text);border-radius:4px;cursor:pointer;font-size:14px;line-height:1">＋</button>
+            </div>
+        </div>
     `).join('');
 
     const issueRows = sprintIssues.length
@@ -1865,6 +1877,16 @@ function closeAddSprint() {
     if (modal) modal.style.display = 'none';
 }
 
+// Quantity stepper for the Add Sprint modal. qty 0 = model not in this sprint;
+// N = N parallel teams running that model (duplicates allowed).
+function sprintQty(idx, delta) {
+    const el = document.getElementById('sprint-qty-' + idx);
+    if (!el) return;
+    let qty = Math.max(0, (parseInt(el.textContent, 10) || 0) + delta);
+    el.textContent = qty;
+    el.style.color = qty > 0 ? 'var(--accent)' : 'var(--text-dim)';
+}
+
 function onSprintAttach(input) {
     const files = Array.from(input.files || []);
     sprintAttachments = files.map(f => ({ name: f.name, file: f }));
@@ -1879,8 +1901,13 @@ function onSprintAttach(input) {
 }
 
 async function submitAddSprint() {
-    const selectedModels = Array.from(document.querySelectorAll('.sprint-model-cb:checked')).map(cb => cb.value);
-    if (selectedModels.length === 0) { alert('Select at least one model.'); return; }
+    // Read quantity steppers — each model appears once per unit of quantity
+    const selectedModels = [];
+    for (let i = 0; i < sprintModels.length; i++) {
+        const qty = parseInt((document.getElementById('sprint-qty-' + i) || {}).textContent, 10) || 0;
+        for (let q = 0; q < qty; q++) selectedModels.push({ id: sprintModels[i].id });
+    }
+    if (selectedModels.length === 0) { alert('Select at least one model (set a quantity ≥ 1).'); return; }
     const brief = document.getElementById('sprint-brief').value.trim();
     const issueIds = Array.from(document.querySelectorAll('.sprint-issue-cb:checked')).map(cb => Number(cb.value));
     if (!brief && issueIds.length === 0) { alert('Enter a brief or select at least one issue.'); return; }
@@ -1914,6 +1941,17 @@ async function submitAddSprint() {
     } catch (e) {
         statusEl.textContent = 'Failed: ' + e.message;
         statusEl.style.color = 'var(--red)';
+    }
+}
+
+// Single-model sprint: merge the only team's branch into main, no winner picked
+async function mergeSolo(runId) {
+    if (!confirm(`Merge this single-model sprint (${runId}) into main?`)) return;
+    try {
+        await postJSON(`/api/runs/${runId}/merge-solo`, {});
+        if (typeof loadSprint === 'function') loadSprint();
+    } catch (e) {
+        alert('Merge failed: ' + e.message);
     }
 }
 
@@ -2858,7 +2896,7 @@ init();
             Launch a new sprint: pick the models that will work in parallel, choose what they should do (a new brief and/or existing issues), and attach any reference files.
         </div>
 
-        <div style="font-size:13px;font-weight:600;margin-bottom:6px">Models <span style="font-weight:400;color:var(--text-dim);font-size:11px">(first 3 pre-selected)</span></div>
+        <div style="font-size:13px;font-weight:600;margin-bottom:6px">Models <span style="font-weight:400;color:var(--text-dim);font-size:11px">(quantity = parallel teams; first 3 default to 1)</span></div>
         <div id="sprint-models" style="display:flex;flex-direction:column;gap:6px;margin-bottom:14px"></div>
 
         <div style="font-size:13px;font-weight:600;margin-bottom:6px">Brief (new description)</div>

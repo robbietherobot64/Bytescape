@@ -257,6 +257,62 @@ if (mode === "--winner-and-store") {
 
     process.exit(0);
 }
+// ── Merge solo sprint (single-model run) ─────────────────────────────────────
+// For custom sprints with ONE model (no competition): merge the single team's
+// branch into main and mark the run completed with solo=1. The merge is NOT
+// counted as a "win" in analytics (no other teams to beat).
+
+if (mode === "--merge-solo") {
+    const runId = args[1];
+    if (!runId) {
+        console.error("Usage: node best-of-3.js --merge-solo <run-id>");
+        process.exit(1);
+    }
+
+    const run = db.prepare("SELECT * FROM runs WHERE id = ?").get(runId);
+    if (!run) { console.error(`Run not found: ${runId}`); process.exit(1); }
+    if (run.status === "completed") { console.error(`Run already completed: ${runId}`); process.exit(1); }
+
+    // Find the run's session(s) — a solo sprint has exactly one team
+    const sessions = db.prepare("SELECT * FROM sessions WHERE run_id = ? ORDER BY started_at").all(runId);
+    if (sessions.length !== 1) {
+        console.error(`Run ${runId} has ${sessions.length} sessions — expected 1 for a solo sprint. Use --winner-and-store for multi-team runs.`);
+        process.exit(1);
+    }
+    const session = sessions[0];
+    const letter = session.cwd?.match(/team-([A-Z])/i)?.[1]?.toUpperCase();
+    const bareModel = String(session.model || "").split("/").pop() || "unknown";
+
+    const branch = `sandbox/${runId}/team-${letter || "A"}`;
+    console.log(`\n🔀 BoT Factory — Merge Solo Sprint`);
+    console.log(`   Run:      ${runId}`);
+    console.log(`   Team:     ${letter || "A"} (${session.model || bareModel}) — single model, no competition`);
+
+    // 1. Merge the team's branch into main
+    try {
+        runGit(`git merge --no-ff ${branch} -m "Merge solo sprint: Team ${letter || "A"} (${bareModel}) — ${run.brief?.substring(0, 80) || runId}"`);
+        console.log(`[runner] Merged ${branch} into current branch ✓`);
+    } catch (e) {
+        console.error(`[runner] Merge failed: ${e.message}`);
+        console.error(`[runner] You can merge manually: git merge ${branch}`);
+        process.exit(1);
+    }
+
+    // 2. Record the outcome (bare model name, solo flag — excluded from win analytics)
+    db.prepare(`
+        UPDATE runs SET
+            winner_session_id = ?,
+            winner_model = ?,
+            winner_reason = ?,
+            solo = 1,
+            status = 'completed',
+            ended_at = ?
+        WHERE id = ?
+    `).run(session.id, bareModel, `Solo merge (single-model sprint): ${run.brief?.substring(0, 120) || ""}`, timestamp(), runId);
+
+    console.log(`[runner] Solo merge recorded: ${bareModel} (solo=1, excluded from win analytics)`);
+    process.exit(0);
+}
 // Merges ALL team branches into the current branch. In the fusion workflow each
 // team produces a FULL implementation of the same task, so wholesale merging is
 // only safe where the teams touched disjoint files. Where they overlap, the
@@ -959,8 +1015,8 @@ if (mode === "--sprint-config") {
         console.error("[runner] config must have models[] and a brief");
         process.exit(1);
     }
-    if (modelSpecs.length > 8) {
-        console.error("[runner] max 8 models per sprint");
+    if (modelSpecs.length > 26) {
+        console.error("[runner] max 26 teams per sprint (letters A-Z)");
         process.exit(1);
     }
 
@@ -1142,7 +1198,7 @@ You are judged ONLY on completing the task well. Start editing NOW. Do not plan.
 // --winner, --merge-all, --cleanup, --status) are handled above and must NOT
 // fall through here (they keep the parent alive waiting for children).
 
-const SPECIAL_MODES = ["--council", "--fuse", "--review", "--winner", "--winner-and-iterate", "--winner-and-store", "--iterate-ticket", "--merge-all", "--cleanup", "--status", "--feedback", "--sprint-config"];
+const SPECIAL_MODES = ["--council", "--fuse", "--review", "--winner", "--winner-and-iterate", "--winner-and-store", "--merge-solo", "--iterate-ticket", "--merge-all", "--cleanup", "--status", "--feedback", "--sprint-config"];
 if (SPECIAL_MODES.includes(mode)) {
     // A special mode was handled above but is still running (waiting for
     // children). Keep the process alive — do nothing here.
