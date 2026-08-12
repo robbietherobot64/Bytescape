@@ -1055,6 +1055,19 @@ async function loadSprint() {
                     ${previewSection}
                     <div class="run-group-agents">`;
 
+                // Model-based labels with (1)/(2) disambiguators per run
+                const modelTotals = {};
+                for (const sx of sessions) {
+                    const k = (sx.provider ? sx.provider + '/' : '') + (sx.model || 'unknown');
+                    modelTotals[k] = (modelTotals[k] || 0) + 1;
+                }
+                const modelSeen = {};
+                const modelLabel = (s) => {
+                    const k = (s.provider ? s.provider + '/' : '') + (s.model || 'unknown');
+                    modelSeen[k] = (modelSeen[k] || 0) + 1;
+                    return modelTotals[k] > 1 ? `${k} (${modelSeen[k]})` : k;
+                };
+
                 for (const s of sessions) {
                     const teamRaw = extractTeam(s.cwd);
                     const isOrch = teamRaw === '?' && /\/(run-[^\/]+)(?:\/|$)/.test(s.cwd || '');
@@ -1069,7 +1082,7 @@ async function loadSprint() {
                     const messages = el.messages || [];
                     const liveData = el.live || null;
 
-                    const currentPhase = detectPhase(toolCalls, messages, isRunning);
+                    const currentPhase = phaseFor(toolCalls, messages, isRunning, sid);
                     const phaseIndex = ['plan','explore','implement','verify','commit'].indexOf(currentPhase);
                     const totalT = s.total_tokens || 0;
                     const progressPct = computeProgress(sid, toolCalls, messages, isRunning);
@@ -1084,14 +1097,14 @@ async function loadSprint() {
                         <div class="agent-card-header">
                             <div>
                                 <div class="agent-card-title">
-                                    <span class="sprint-team-badge sprint-team-${team}">${isOrch ? '🧠 Orchestrator' : 'Team ' + team}</span>
-                                    ${escapeHtml(isOrch ? 'Synthesis review' : (s.title || sid.substring(0, 12)))}
+                                    <span class="sprint-team-badge sprint-team-${team}">${isOrch ? '🧠 Orchestrator' : escapeHtml(modelLabel(s))}</span>
+                                    ${escapeHtml(isOrch ? 'Synthesis review' : '')}
                                 </div>
                                 <div class="agent-card-model">${escapeHtml(model)}${provider ? ' · ' + escapeHtml(provider) : ''}</div>
                             </div>
                             <div>
-                                <span class="agent-pulse-dot ${dotClass}"></span>
-                                <span style="font-size:11px;font-family:var(--mono);color:var(--text-dim)">${escapeHtml(statusText)}</span>
+                                <span class="agent-pulse-dot ${dotClass}" id="agent-dot-${sid}"></span>
+                                <span style="font-size:11px;font-family:var(--mono);color:var(--text-dim)" id="agent-status-${sid}">${escapeHtml(statusText)}</span>
                             </div>
                         </div>
 
@@ -1102,7 +1115,7 @@ async function loadSprint() {
                             <span>💰 ${fmtCostDefensive(s.total_cost)}</span>
                         </div>
 
-                        <div class="phase-timeline">
+                        <div class="phase-timeline" id="agent-phase-${sid}">
                             ${['plan','explore','implement','verify','commit'].map((p, i) => {
                                 let cls = '';
                                 if (i < phaseIndex) cls = 'done';
@@ -1147,7 +1160,7 @@ async function loadSprint() {
                             " onmouseover="this.style.borderColor='var(--accent)'" onmouseout="this.style.borderColor='var(--border)'">
                                 View Session →
                             </button>
-                            ${team !== '?' ? `<a href="/preview/${runId}/${team}" target="_blank" style="
+                            ${!isOrch && team !== '?' ? `<a href="/preview/${runId}/${team}" target="_blank" style="
                                 flex:1;padding:6px;background:var(--bg);border:1px solid var(--border);
                                 color:var(--purple);border-radius:4px;cursor:pointer;font-size:11px;
                                 font-family:var(--mono);transition:all 0.15s;text-align:center;text-decoration:none;
@@ -1161,7 +1174,7 @@ async function loadSprint() {
                             " onmouseover="this.style.background='rgba(88,166,255,0.2)'" onmouseout="this.style.background='rgba(88,166,255,0.1)'">
                                 🔀 Merge
                             </button>` : ''}
-                            ${(!runWinner && sessions.length > 1) ? `<button onclick="pickWinner('${runId}','${team}')" style="
+                            ${(!runWinner && !isOrch && sessions.length > 1) ? `<button onclick="pickWinner('${runId}','${team}')" style="
                                 flex:1;padding:6px;background:rgba(63,185,80,0.1);border:1px solid var(--green);
                                 color:var(--green);border-radius:4px;cursor:pointer;font-size:11px;
                                 font-family:var(--mono);transition:all 0.15s;
@@ -1190,11 +1203,10 @@ async function loadSprint() {
             fetchSprintAgentLive(s.id);
         }
 
-        // Fetch tool call data for completed sessions so task lists show correctly
+        // Fetch final tool call data for completed sessions — the live cache may
+        // hold a stale mid-run window, which froze the phase timeline at 'plan'
         for (const s of allSprint) {
-            if (s.status === 'completed' && (!sprintLiveCache[s.id] || !sprintLiveCache[s.id].toolCalls || sprintLiveCache[s.id].toolCalls.length === 0)) {
-                fetchSprintCompletedToolCalls(s.id);
-            }
+            if (s.status === 'completed') fetchSprintCompletedToolCalls(s.id);
         }
 
     } catch (e) {
@@ -1217,6 +1229,54 @@ function detectPhase(toolCalls, messages, isRunning) {
     if (hasEdit) return 'implement';
     if (hasExplore) return 'explore';
     return 'plan';
+}
+
+// Monotonic phase: advance-only across polls so the timeline never regresses.
+// The live cache holds only the last ~20 tool calls, so a sliding window can
+// lose an early commit and flip the phase backwards ("not sequential").
+function phaseFor(toolCalls, messages, isRunning, sid) {
+    if (!isRunning) return 'commit';
+    if (toolCalls.length === 0) return 'plan';
+    // tool_name alone misses most real work (tests/commits run through `bash`);
+    // include intents so `bash cargo test` → verify and `git commit` → commit
+    const allNames = toolCalls.map(t => t.tool_name + ' ' + (t.intent || '')).join(' ');
+    let ph;
+    if (/commit|push|merge|pr\b/.test(allNames)) ph = 'commit';
+    else if (/test|verify|check|assert|lint/.test(allNames)) ph = 'verify';
+    else if (/edit|write|replace|insert|transform/.test(allNames)) ph = 'implement';
+    else if (/read|glob|grep|search|find|ls|codebase/.test(allNames)) ph = 'explore';
+    else ph = 'plan';
+    const order = ['plan', 'explore', 'implement', 'verify', 'commit'];
+    const prev = (sprintLiveCache[sid] && sprintLiveCache[sid].maxPhase) || 'plan';
+    ph = order.indexOf(ph) > order.indexOf(prev) ? ph : prev;
+    if (sprintLiveCache[sid]) sprintLiveCache[sid].maxPhase = ph;
+    return ph;
+}
+
+// Patch the phase timeline dots + status dot/text after a cache update. The
+// timeline used to be rendered once at loadSprint from an empty cache and
+// never updated — every card froze at 'plan' even after the agent finished.
+function patchPhase(sid, toolCalls, messages, isRunning, status) {
+    const phase = phaseFor(toolCalls, messages, isRunning, sid);
+    const phaseIndex = ['plan', 'explore', 'implement', 'verify', 'commit'].indexOf(phase);
+    const timeline = document.getElementById(`agent-phase-${sid}`);
+    if (timeline) {
+        timeline.innerHTML = ['plan', 'explore', 'implement', 'verify', 'commit'].map((p, i) => {
+            let cls = '';
+            if (i < phaseIndex) cls = 'done';
+            else if (i === phaseIndex && isRunning) cls = 'active';
+            else if (i === phaseIndex) cls = 'current';
+            return `<div class="phase-step">
+                <div class="phase-dot ${cls}"></div>
+                <div class="phase-label">${p}</div>
+            </div>`;
+        }).join('');
+    }
+    const stText = getStatusText(toolCalls, messages, isRunning, status);
+    const stEl = document.getElementById(`agent-status-${sid}`);
+    if (stEl) stEl.textContent = stText;
+    const dotEl = document.getElementById(`agent-dot-${sid}`);
+    if (dotEl) dotEl.className = 'agent-pulse-dot ' + statusToDotClass(stText, isRunning);
 }
 
 function getStatusText(toolCalls, messages, isRunning, status) {
@@ -1292,6 +1352,8 @@ async function fetchSprintAgentLive(sid) {
 
         sprintLiveCache[sid] = { live: data, toolCalls, messages };
 
+        patchPhase(sid, toolCalls, messages, true, data.session ? data.session.status : 'running');
+
         if (!changed) return; // Skip DOM update if nothing changed
 
         const streamEl = document.getElementById(`agent-tool-stream-${sid}`);
@@ -1334,6 +1396,7 @@ async function fetchSprintCompletedToolCalls(sid) {
         sprintLiveCache[sid].toolCalls = (toolCalls || []).slice(0, 20);
         sprintLiveCache[sid].messages = sprintLiveCache[sid].messages || [];
         const tc = sprintLiveCache[sid].toolCalls;
+        patchPhase(sid, tc, sprintLiveCache[sid].messages, false, 'completed');
 
         // Update tool call count
         const tcEl = document.getElementById(`agent-tc-count-${sid}`);
