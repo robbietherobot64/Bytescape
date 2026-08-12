@@ -1016,7 +1016,15 @@ async function loadSprint() {
                             <div class="run-group-title">${escapeHtml(runName)}</div>
                             <div class="run-group-meta">
                                 ${runStatus} · ${fmtTime(runStarted)}
-                                ${runBrief ? ' · ' + escapeHtml(runBrief.substring(0, 80)) : ''}
+                                ${runBrief ? `
+                                <div style="margin-top:4px">
+                                    <button onclick="toggleBrief('${runId}')" title="Click to expand/collapse the full sprint prompt" style="display:flex;align-items:center;gap:6px;padding:3px 8px;background:var(--bg);border:1px solid var(--border);color:var(--accent);border-radius:4px;cursor:pointer;font-size:11px;font-family:var(--mono);max-width:100%">
+                                        <span id="brief-arrow-${runId}" style="color:var(--text-dim);font-size:9px">▶</span>
+                                        <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escapeHtml(runBrief.replace(/\s+/g, ' ').substring(0, 90))}${runBrief.length > 90 ? '…' : ''}</span>
+                                        <span style="color:var(--text-dim);flex-shrink:0">${runBrief.length} ch</span>
+                                    </button>
+                                    <div id="brief-full-${runId}" style="display:none;margin-top:6px;padding:10px 12px;background:var(--bg);border:1px solid var(--border);border-left:3px solid var(--accent);border-radius:6px;font-size:12px;line-height:1.55;white-space:pre-wrap;font-family:var(--sans);max-height:320px;overflow-y:auto">${escapeHtml(runBrief)}</div>
+                                </div>` : ''}
                             </div>
                             ${(feedbackByRun[runId] || []).length > 0 ? `
                             <div style="margin-top:6px;font-size:11px;font-family:var(--mono)">
@@ -1744,12 +1752,21 @@ async function pickWinner(runId, teamLetter) {
 
 const ISSUE_STATUS = { created: 'var(--yellow)', in_progress: 'var(--accent)', fixed: 'var(--green)' };
 
+function toggleBrief(runId) {
+    const panel = document.getElementById('brief-full-' + runId);
+    const arrow = document.getElementById('brief-arrow-' + runId);
+    if (!panel) return;
+    const open = panel.style.display !== 'none';
+    panel.style.display = open ? 'none' : 'block';
+    if (arrow) arrow.textContent = open ? '▶' : '▼';
+}
+
 async function loadIssues() {
     const main = document.getElementById('main');
     main.innerHTML = `
         <div style="max-width:900px;margin:0 auto;padding:20px">
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
-                <h2 style="font-size:18px">🎫 Issues</h2>
+                <h2 style="font-size:18px">🎫 Issues & Tickets</h2>
                 <span style="font-size:12px;color:var(--text-dim)" id="issues-count">…</span>
             </div>
 
@@ -1769,19 +1786,23 @@ async function loadIssues() {
 
 async function refreshIssues() {
     try {
-        const issues = await fetchJSON('/api/issues');
+        const [issues, tickets] = await Promise.all([
+            fetchJSON('/api/issues'),
+            fetchJSON('/api/feedback/tickets').catch(() => []),
+        ]);
         const countEl = document.getElementById('issues-count');
         if (countEl) {
             const open = issues.filter(i => i.status !== 'fixed').length;
-            countEl.textContent = `${open} open · ${issues.length} total`;
+            const pendingTickets = (tickets || []).length;
+            countEl.textContent = `${open} open issues · ${pendingTickets} pending ticket${pendingTickets === 1 ? '' : 's'} · ${issues.length} total issues`;
         }
         const list = document.getElementById('issues-list');
         if (!list) return;
-        if (issues.length === 0) {
-            list.innerHTML = '<div style="color:var(--text-dim);font-size:13px;text-align:center;padding:30px">No issues yet — add one above.</div>';
+        if (issues.length === 0 && (tickets || []).length === 0) {
+            list.innerHTML = '<div style="color:var(--text-dim);font-size:13px;text-align:center;padding:30px">No issues or tickets yet — add one above.</div>';
             return;
         }
-        list.innerHTML = issues.map(i => `
+        const issueCards = issues.map(i => `
             <div class="card" style="margin-bottom:10px;padding:14px 16px">
                 <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px">
                     <div style="flex:1">
@@ -1801,6 +1822,28 @@ async function refreshIssues() {
                 </div>
             </div>
         `).join('');
+
+        // Pending feedback tickets — deferred feedback awaiting a sprint
+        const ticketCards = (tickets || []).map(t => `
+            <div class="card" style="margin-bottom:10px;padding:14px 16px;border-left:3px solid var(--purple)">
+                <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px">
+                    <div style="flex:1">
+                        <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px">
+                            <span style="font-family:var(--mono);font-size:11px;color:var(--text-dim)">🎫 #${t.id}</span>
+                            <span style="font-size:10px;font-family:var(--mono);padding:2px 8px;border-radius:10px;background:rgba(139,92,246,0.15);color:var(--purple);border:1px solid var(--purple)">ticket · pending</span>
+                            ${t.run_id ? `<span style="font-size:10px;font-family:var(--mono);color:var(--text-dim)">from ${escapeHtml(t.run_id)}</span>` : ''}
+                        </div>
+                        <div style="font-size:13px;white-space:pre-wrap">${escapeHtml(t.feedback)}</div>
+                        <div style="font-size:10px;color:var(--text-dim);font-family:var(--mono);margin-top:6px">created ${escapeHtml((t.created_at || '').replace('T', ' ').slice(0, 16))}</div>
+                    </div>
+                    <div style="display:flex;flex-direction:column;gap:6px;flex-shrink:0">
+                        <button onclick="openAddSprintWithTicket(${t.id})" style="padding:4px 10px;background:var(--bg);border:1px solid var(--purple);color:var(--purple);border-radius:4px;cursor:pointer;font-size:11px">＋ Add to Sprint</button>
+                    </div>
+                </div>
+            </div>
+        `).join('');
+
+        list.innerHTML = issueCards + ticketCards;
     } catch (e) {
         const list = document.getElementById('issues-list');
         if (list) list.innerHTML = `<div style="color:var(--red);font-size:13px">Failed to load issues: ${escapeHtml(e.message)}</div>`;
@@ -1891,6 +1934,13 @@ async function openAddSprint() {
 function closeAddSprint() {
     const modal = document.getElementById('add-sprint-modal');
     if (modal) modal.style.display = 'none';
+}
+
+// Open the Add Sprint modal with a pending ticket pre-checked
+async function openAddSprintWithTicket(ticketId) {
+    await openAddSprint();
+    const cb = document.querySelector(`.sprint-ticket-cb[value="${ticketId}"]`);
+    if (cb) cb.checked = true;
 }
 
 // Quantity stepper for the Add Sprint modal. qty 0 = model not in this sprint;
