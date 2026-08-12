@@ -2575,9 +2575,9 @@ async function loadAnalytics() {
                 </div>
                 ` : ''}
                 ${cleanWinRate.length > 0 ? `
-                <div class="card">
+                <div class="card" style="display:flex;flex-direction:column">
                     <div class="card-title">🏆 Win-Rate Comparison <span style="font-size:10px;color:var(--text-dim)">(green=wins, red=losses)</span></div>
-                    <div style="display:flex;flex-direction:column;gap:8px;padding:4px 0">
+                    <div style="display:flex;flex-direction:column;gap:8px;padding:4px 0;flex:1">
                         ${cleanWinRate.map((w, i) => {
                             const winPct = w.total_decided > 0 ? (w.wins / w.total_decided * 100) : 0;
                             const lossPct = 100 - winPct;
@@ -2594,7 +2594,7 @@ async function loadAnalytics() {
                             </div>`;
                         }).join('')}
                     </div>
-                    <div style="display:flex;gap:16px;font-size:10px;font-family:var(--mono);justify-content:center;margin-top:8px;color:var(--text-dim)">
+                    <div style="display:flex;gap:16px;font-size:10px;font-family:var(--mono);justify-content:center;margin-top:auto;padding-top:8px;color:var(--text-dim)">
                         <span><span style="display:inline-block;width:10px;height:10px;background:var(--green);border-radius:2px;vertical-align:middle"></span> Wins</span>
                         <span><span style="display:inline-block;width:10px;height:10px;background:var(--red);border-radius:2px;vertical-align:middle;opacity:0.7"></span> Losses</span>
                     </div>
