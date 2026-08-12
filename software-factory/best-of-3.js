@@ -216,58 +216,115 @@ Your work will be compared side-by-side and a human picks the winner.
 TASK: ${brief}
 
 The file to improve is: software-factory/dashboard/index.html
-It is a self-contained HTML+JS+CSS dashboard at ~2500 lines. No build step, no external deps.
-Currently it has 7 nav tabs: Sessions, Live Agents, Live Stream, Sprint, Analytics, Trends, Best-of-3.
-That is TOO MANY tabs. Your job is to CONSOLIDATE them into fewer, richer views.
+It is a self-contained HTML+JS+CSS dashboard at ~2700 lines. No build step, no external deps.
+It currently has 4 nav tabs: Sessions, Sprint, Analytics, Best-of-3.
+Your job is to fix the bugs listed below and consolidate from 4 tabs to 2.
 
-YOU MUST DO ALL OF THE FOLLOWING:
+══════════════════════════════════════════════════════════════════════════════
+TAB CONSOLIDATION: 4 tabs → 2 tabs (Sprint + Analytics only)
+══════════════════════════════════════════════════════════════════════════════
 
-1. COMBINE Sessions + Live Agents + Live Stream into ONE "Sessions" tab:
-   - Show a session list on the left (like current Sessions) with status badges
-   - When you click a session, show its detail on the right (like current showSession)
-   - Show live streaming messages at the bottom of the detail panel
-   - Include a "Live Agents" section at the top showing only running sessions with
-     their current activity (what tool they're using, phase, token count)
-   - This is the default view when the page loads
-   - Poll /api/sessions and /api/sessions/:id/live for live updates
-   - Smooth transitions, no jarring full-page re-renders — only update changed elements
+1. MERGE Sessions tab INTO Sprint tab:
+   - Remove the separate Sessions tab. Individual sessions are accessible by clicking
+     into each agent's card on the Sprint screen.
+   - When viewing an individual session, the back button should say "Return to Sprint"
+     not "Return to Sessions"
+   - Sprint cards should be grouped by run (like the Best-of-3 screen does — all 3 teams
+     in a run share a container/box, not just sitting on the same row)
 
-2. COMBINE Analytics + Trends into ONE "Analytics" tab:
-   - Show stat cards at the top (total sessions, tokens, cost, cost-per-token trends)
-   - Time-series charts in the middle (sessions over time, cost over time, model comparison)
-   - Model breakdown section (donut charts for token/cost distribution, bar charts for model usage)
-   - Keep the heatmap (it's good)
-   - Keep tool sequence patterns
-   - Fix bar chart alignment: when model names are long, bars should be left-aligned,
-     not pushed right by name width. Use a fixed-width label column or truncate names.
-   - Fix chart overflow: ensure SVG charts stay within their card boundaries,
-     use overflow:hidden or proper viewBox sizing
-   - Keep the existing api endpoints (/api/analytics/* and /api/sessions)
+2. MERGE Best-of-3 tab INTO Sprint tab:
+   - Show session time, start time, and other Best-of-3 metadata within the sprint cards
+   - When a run completes, show "View" and "Pick Winner" buttons at the bottom of each
+     agent's card for viewing work and selecting winner
+   - Do NOT include a delete button
+   - Do NOT include a compare button
 
-3. KEEP the Sprint tab as-is (it already has the live agent monitoring,
-   phase tracker, and View Full Session button)
+3. Final nav bar: Sprint, Analytics (only 2 tabs)
 
-4. KEEP the Best-of-3 tab as-is (the runs comparison view)
+══════════════════════════════════════════════════════════════════════════════
+SESSIONS SCREEN BUGS (now part of Sprint)
+══════════════════════════════════════════════════════════════════════════════
 
-5. Update the nav bar: reduce from 7 buttons to 4: Sessions, Sprint, Analytics, Best-of-3
-   Delete the loadAgents, loadStream, loadTrends functions and fold their content
-   into the new combined functions
+- Tasks completed shows "0" for every model — fix the task counting logic
+- Model changes section shows the same model name repeated over and over — remove this
+  section entirely, OR only show it when a DIFFERENT model was actually added/changed
+  (not when the same model is re-used). Never show duplicate model entries.
+- The session detail view is not the best landing screen — Sprint should land on the
+  sprint overview (agent cards), not individual session detail
 
-6. The switchView function must route to the correct new functions
+══════════════════════════════════════════════════════════════════════════════
+SPRINT SCREEN BUGS
+══════════════════════════════════════════════════════════════════════════════
 
-7. Commit: git add software-factory/dashboard/index.html && git commit -m "feat: combine sessions+agents+stream, analytics+trends by Team ${team.letter}"
+- "Running agents" shows EVERY agent that has previously run, not just currently running
+  ones. Filter to status === 'running' ONLY. When no agents are running, show a message
+  like "No agents currently running" instead of listing old ones.
+- "Efficiency" shows 0% for all agents. Fix the calculation — efficiency should be
+  output_tokens / total_tokens * 100, and must use real values from the API.
+- Tasks do not update properly: at sprint end several are left unchecked despite agents
+  completing all tasks, and tasks are sometimes checked out of order. Fix the task
+  tracking to correctly mark tasks complete based on actual tool calls observed.
+- Tool calls update every second causing constant blinking. Only update the tool stream
+  DOM when the data actually CHANGES — compare new tool calls to the last rendered set
+  and skip the DOM update if nothing changed.
+
+══════════════════════════════════════════════════════════════════════════════
+ANALYTICS SCREEN BUGS
+══════════════════════════════════════════════════════════════════════════════
+
+- Total errors showing as 0 — check the API and fix the error counting
+- Stat card sub-metrics are sloppy and misplaced:
+  * "0.24 $/M tok" under Total Sessions — remove this, it belongs nowhere on that card
+  * "$0.97/session" under Total Tokens — move this to Total Sessions card
+  * "$/tok rising" under Total Cost — move this to its own meaningful location or replace
+  * Format consistently: always use $ prefix for dollar amounts
+- Bar graphs on "Token Volume by Model" and "Cost by Model": the tallest bar bumps into
+  the chart title and the data number on top of bars gets cut off. Add top padding to
+  charts and ensure bar value labels never get clipped.
+- Pie/donut charts have slices missing — they are 99% or 75% circles instead of full
+  circles. Fix the arc math so the donut forms a complete ring with each model as a
+  proper proportion of the full 360 degrees.
+- Win rate chart glitches into the title and nearly out of its container. Fix the
+  layout and sizing.
+- Cost vs Quality scatter plot: model names overlap making it unreadable, and the actual
+  winner (deepseek) is missing from the graph. This should be the FIRST chart on the
+  Analytics screen. Fix the data source and use positioned labels that don't overlap.
+- Tool usage patterns: right side of bars bump out when call counts get into 4+ digits.
+  Keep bar numbers within the chart bounds.
+- "Errors Over Time" Y-axis shows absurd precision (e.g., 0.0000001). Round to integers
+  or at most 1 decimal place. If all values are 0, consider hiding the chart.
+- Duplicate models from multiple providers (e.g., 3x GLM 5.2). Deduplicate models by
+  name — if the same model appears from multiple providers, merge their stats or show
+  only the one with the most usage. Do not show 3 entries for the same model name.
+- Add navigation/sub-tabs within the Analytics screen so it's not one endless scroll.
+  Group into sections like "Overview", "Models", "Costs", "Errors" with clickable tabs
+  at the top of the Analytics view.
+
+══════════════════════════════════════════════════════════════════════════════
+GENERAL BUGS
+══════════════════════════════════════════════════════════════════════════════
+
+- Top right shows "36 sessions" with a green dot implying 36 active sessions. Fix to
+  show the actual RUNNING session count, and use a green dot only when >0 running.
+  When 0 running, show a gray/red dot and "0 running" text.
+- Rename "Software Factory" to "BoT Factory" in the top left header.
+
+══════════════════════════════════════════════════════════════════════════════
+
+YOU MUST:
+1. Read software-factory/dashboard/index.html (1 read call, then START EDITING)
+2. Fix ALL bugs listed above — each is a real issue reported by the user
+3. Commit: git add software-factory/dashboard/index.html && git commit -m "fix: sprint+analytics bug fixes, 4→2 tab consolidation by Team ${team.letter}"
 
 DO NOT:
-- Read the file more than once — you have ~2500 lines, start editing immediately
+- Read the file more than once — start editing immediately
 - Write TODO lists or planning docs — every tool call after the first read should be an edit
-- Make trivial changes (font size, padding, colors) — restructure the actual view functions
-- Break existing Sprint or Best-of-3 views
-- Leave the page in a broken state — all nav buttons must work and show content
-- Create functions that reference undefined functions (like initChartTooltips)
+- Break the Sprint or Analytics views — all nav buttons must work
+- Leave the page in a broken state
+- Create functions that reference undefined functions
 - Let charts overflow their container bounds
 
-The human judge will compare all 4 tabs. The combined Sessions and Analytics tabs are the
-primary scoring criteria. Start editing NOW. Do not plan. Edit.`;
+The human judge will compare both tabs. Start editing NOW. Do not plan. Edit.`;
 
     // Launch OMP in the worktree with the team's model
     console.log(`   model: ${team.model}`);
