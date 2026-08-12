@@ -621,6 +621,56 @@ route("GET", "/api/runs/([^/]+)", (req, url, params) => {
     return json({ run, sessions });
 });
 
+// GET /api/runs/:id/sessions/live — session tracker: every agent for this run
+// (team worktrees + the synthesis orchestrator, found by cwd match) with the
+// latest ingested activity. The ingester streams omp jsonl → trace.db, so
+// last_tool_call / last_message are live (seconds-old) without touching the
+// session files here.
+route("GET", "/api/runs/([^/]+)/sessions/live", (req, url, params) => {
+    const id = params[1];
+    if (!SAFE_SEGMENT.test(id)) return json({ error: "invalid id" }, 400);
+    const run = db.prepare("SELECT id, status, started_at FROM runs WHERE id = ?").get(id);
+    if (!run) return notFound(`no run ${id}`);
+
+    const sessions = db.prepare(`
+        SELECT id, title, cwd, model, provider, status, started_at, ended_at,
+               total_tokens, total_cost, duration_ms
+        FROM sessions
+        WHERE run_id = ? OR cwd LIKE ?
+        ORDER BY started_at
+    `).all(id, `%${id}%`);
+
+    const out = [];
+    for (const s of sessions) {
+        const tm = /\/team-([A-Z])(?:\/|$)/.exec(s.cwd || "");
+        const isRunDir = (s.cwd || "").includes(id) && !tm;
+        const lastTc = db.prepare(`
+            SELECT tool_name, intent, started_at FROM tool_calls
+            WHERE session_id = ? ORDER BY id DESC LIMIT 1
+        `).get(s.id);
+        const lastMsg = db.prepare(`
+            SELECT role, content_json FROM messages
+            WHERE session_id = ? ORDER BY seq DESC LIMIT 1
+        `).get(s.id);
+        out.push({
+            id: s.id,
+            role: tm ? "team" : (isRunDir ? "orchestrator" : "other"),
+            letter: tm ? tm[1] : null,
+            model: s.model, provider: s.provider, status: s.status,
+            started_at: s.started_at, ended_at: s.ended_at,
+            total_tokens: s.total_tokens, total_cost: s.total_cost, duration_ms: s.duration_ms,
+            tool_call_count: db.prepare("SELECT COUNT(*) AS c FROM tool_calls WHERE session_id = ?").get(s.id).c,
+            message_count: db.prepare("SELECT COUNT(*) AS c FROM messages WHERE session_id = ?").get(s.id).c,
+            last_tool_call: lastTc || null,
+            last_message: lastMsg ? {
+                role: lastMsg.role,
+                excerpt: String(lastMsg.content_json || "").replace(/\\n/g, " ").slice(0, 300),
+            } : null,
+        });
+    }
+    return json({ run: { id: run.id, status: run.status, started_at: run.started_at }, sessions: out });
+});
+
 // POST /api/runs/:id/winner
 route("POST", "/api/runs/([^/]+)/winner", async (req, url, params) => {
     const id = params[1];

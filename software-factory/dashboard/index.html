@@ -907,8 +907,10 @@ async function loadSprint() {
             fetchJSON('/api/runs').catch(() => []),
         ]);
 
-        // Filter sprint sessions (those with run_id)
-        const allSprint = allSessions.filter(s => s.run_id && s.run_id !== null);
+        // Sprint sessions = factory agents: linked by run_id OR by sandbox cwd
+        // (the synthesis orchestrator runs with cwd = the run dir but run_id = null)
+        const runIdFromCwd = (cwd) => { const m = /\/(run-[^\/]+)(?:\/|$)/.exec(cwd || ''); return m ? m[1] : null; };
+        const allSprint = allSessions.filter(s => (s.run_id && s.run_id !== null) || runIdFromCwd(s.cwd));
         const runningSprint = allSprint.filter(s => s.status === 'running');
         const completedCount = allSprint.filter(s => s.status === 'completed').length;
         const totalCost = allSprint.reduce((s, v) => s + (v.total_cost || 0), 0);
@@ -946,7 +948,7 @@ async function loadSprint() {
         // Group by run_id
         const runGroups = {};
         for (const s of allSprint) {
-            const rid = s.run_id || 'no-run';
+            const rid = s.run_id || runIdFromCwd(s.cwd) || 'no-run';
             if (!runGroups[rid]) runGroups[rid] = [];
             runGroups[rid].push(s);
         }
@@ -1054,7 +1056,9 @@ async function loadSprint() {
                     <div class="run-group-agents">`;
 
                 for (const s of sessions) {
-                    const team = extractTeam(s.cwd);
+                    const teamRaw = extractTeam(s.cwd);
+                    const isOrch = teamRaw === '?' && /\/(run-[^\/]+)(?:\/|$)/.test(s.cwd || '');
+                    const team = isOrch ? 'O' : teamRaw;
                     const teamClass = `sprint-team-${team}`;
                     const model = s.model || '?';
                     const provider = s.provider || '';
@@ -1080,8 +1084,8 @@ async function loadSprint() {
                         <div class="agent-card-header">
                             <div>
                                 <div class="agent-card-title">
-                                    <span class="sprint-team-badge sprint-team-${team}">Team ${team}</span>
-                                    ${escapeHtml(s.title || sid.substring(0, 12))}
+                                    <span class="sprint-team-badge sprint-team-${team}">${isOrch ? '🧠 Orchestrator' : 'Team ' + team}</span>
+                                    ${escapeHtml(isOrch ? 'Synthesis review' : (s.title || sid.substring(0, 12)))}
                                 </div>
                                 <div class="agent-card-model">${escapeHtml(model)}${provider ? ' · ' + escapeHtml(provider) : ''}</div>
                             </div>
@@ -3225,7 +3229,7 @@ function switchView(view) {
             sprintPollInterval = setInterval(async () => {
                 try {
                     const allSessions = await fetchJSON('/api/sessions?limit=200');
-                    const sprintSessions = allSessions.filter(s => s.run_id && s.status === 'running');
+                    const sprintSessions = allSessions.filter(s => s.status === 'running' && (s.run_id || /\/(run-[^\/]+)(?:\/|$)/.test(s.cwd || '')));
                     for (const session of sprintSessions) {
                         fetchSprintAgentLive(session.id);
                     }
