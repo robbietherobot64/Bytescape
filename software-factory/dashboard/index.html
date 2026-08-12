@@ -482,6 +482,7 @@ svg .axis-line { stroke: var(--border); stroke-width: 1; }
 .agent-pulse-dot.reading { background: var(--accent); animation: pulse 0.8s infinite; }
 .agent-pulse-dot.editing { background: var(--yellow); animation: pulse 0.6s infinite; }
 .agent-pulse-dot.committing { background: var(--green); animation: pulse 0.5s infinite; }
+.agent-pulse-dot.delegating { background: var(--orange); animation: pulse 0.7s infinite; }
 .agent-pulse-dot.idle { background: var(--text-dim); }
 
 .phase-timeline {
@@ -531,30 +532,6 @@ svg .axis-line { stroke: var(--border); stroke-width: 1; }
     white-space: nowrap;
 }
 
-.efficiency-gauge {
-    position: relative;
-    width: 100%;
-    height: 8px;
-    background: var(--bg);
-    border-radius: 4px;
-    overflow: hidden;
-    margin: 8px 0;
-}
-.efficiency-fill {
-    height: 100%;
-    border-radius: 4px;
-    transition: width 0.5s ease;
-    background: linear-gradient(90deg, var(--red), var(--yellow), var(--green));
-}
-.efficiency-label {
-    display: flex;
-    justify-content: space-between;
-    font-size: 10px;
-    font-family: var(--mono);
-    color: var(--text-dim);
-    margin-bottom: 2px;
-}
-
 .live-tool-stream {
     max-height: 160px;
     overflow-y: auto;
@@ -593,12 +570,6 @@ svg .axis-line { stroke: var(--border); stroke-width: 1; }
     transition: width 0.6s ease;
     background: var(--accent);
 }
-
-.task-list { margin: 8px 0; font-size: 11px; font-family: var(--mono); }
-.task-item { display: flex; align-items: center; gap: 6px; padding: 2px 0; color: var(--text-dim); transition: color 0.3s; }
-.task-item.done { color: var(--green); text-decoration: line-through; }
-.task-item.active { color: var(--accent); font-weight: 500; }
-.task-check { font-size: 10px; }
 
 .comparison-table { margin-top: 8px; overflow-x: auto; }
 .comparison-table table { font-size: 12px; }
@@ -1070,12 +1041,11 @@ async function loadSprint() {
                     const currentPhase = detectPhase(toolCalls, messages, isRunning);
                     const phaseIndex = ['plan','explore','implement','verify','commit'].indexOf(currentPhase);
                     const totalT = s.total_tokens || 0;
-                    const outputT = liveData && liveData.session ? (liveData.session.output_tokens || 0) : (s.output_tokens || 0);
-                    const effPct = totalT > 0 ? Math.min(100, (outputT / totalT * 100)) : 0;
-                    const progressPct = isRunning ? Math.min(95, (phaseIndex + 1) * 20 + (toolCalls.length % 20)) : (s.status === 'completed' ? 100 : 0);
+                    const progressPct = computeProgress(sid, toolCalls, messages, isRunning);
                     const lastTool = toolCalls.length > 0 ? toolCalls[0] : null;
                     const lastToolName = lastTool ? lastTool.tool_name : 'none';
                     const statusText = getStatusText(toolCalls, messages, isRunning, s.status);
+                    const dotClass = statusToDotClass(statusText, isRunning);
                     const isWinner = sid === runWinnerSession;
 
                     html += `
@@ -1089,7 +1059,7 @@ async function loadSprint() {
                                 <div class="agent-card-model">${escapeHtml(model)}${provider ? ' · ' + escapeHtml(provider) : ''}</div>
                             </div>
                             <div>
-                                <span class="agent-pulse-dot ${isRunning ? currentPhase : 'idle'}"></span>
+                                <span class="agent-pulse-dot ${dotClass}"></span>
                                 <span style="font-size:11px;font-family:var(--mono);color:var(--text-dim)">${escapeHtml(statusText)}</span>
                             </div>
                         </div>
@@ -1124,18 +1094,6 @@ async function loadSprint() {
                         <div style="display:flex;gap:12px;font-size:11px;font-family:var(--mono);color:var(--text-dim);margin:8px 0;flex-wrap:wrap" id="agent-stats-${sid}">
                             <span>🔧 <span id="agent-tc-count-${sid}">${toolCalls.length}</span> calls</span>
                             <span>🔨 Last: <span style="color:var(--accent)" id="agent-last-tool-${sid}">${escapeHtml(lastToolName)}</span></span>
-                        </div>
-
-                        <div class="efficiency-label">
-                            <span>Token Efficiency</span>
-                            <span id="agent-eff-pct-${sid}">${effPct.toFixed(0)}% output</span>
-                        </div>
-                        <div class="efficiency-gauge">
-                            <div class="efficiency-fill" id="agent-eff-gauge-${sid}" style="width:${effPct}%;background:${effPct < 15 ? 'var(--red)' : effPct < 30 ? 'var(--yellow)' : 'linear-gradient(90deg,var(--yellow),var(--green))'}"></div>
-                        </div>
-
-                        <div class="task-list" id="agent-tasks-${sid}">
-                            ${buildTaskList(toolCalls, messages, isRunning)}
                         </div>
 
                         <div class="live-tool-stream" id="agent-tool-stream-${sid}">
@@ -1208,14 +1166,19 @@ async function loadSprint() {
 
 function detectPhase(toolCalls, messages, isRunning) {
     if (!isRunning) return 'commit';
-    const toolNames = toolCalls.slice(0, 10).map(t => t.tool_name);
-    const allNames = toolNames.join(' ');
-    if (/commit|push|merge|pr/.test(allNames)) return 'commit';
-    if (/test|verify|check|assert|lint/.test(allNames)) return 'verify';
-    if (/edit|write|replace|insert|transform/.test(allNames)) return 'implement';
-    if (/read|glob|grep|search|find|ls|codebase/.test(allNames)) return 'explore';
-    if (/plan|todo|think|design/.test(allNames) || toolCalls.length === 0) return 'plan';
-    return 'implement';
+    if (toolCalls.length === 0) return 'plan';
+    // Look at the FULL session history, not just the last 10 calls, so the
+    // phase only advances (a read after edits doesn't flip back to explore).
+    const allNames = toolCalls.map(t => t.tool_name).join(' ');
+    const hasCommit = /commit|push|merge|pr\b/.test(allNames);
+    const hasEdit = /edit|write|replace|insert|transform/.test(allNames);
+    const hasTest = /test|verify|check|assert|lint/.test(allNames);
+    const hasExplore = /read|glob|grep|search|find|ls|codebase/.test(allNames);
+    if (hasCommit) return 'commit';
+    if (hasTest) return 'verify';
+    if (hasEdit) return 'implement';
+    if (hasExplore) return 'explore';
+    return 'plan';
 }
 
 function getStatusText(toolCalls, messages, isRunning, status) {
@@ -1230,39 +1193,16 @@ function getStatusText(toolCalls, messages, isRunning, status) {
     return detectPhase(toolCalls, messages, isRunning);
 }
 
-function buildTaskList(toolCalls, messages, isRunning) {
-    const items = [];
-    const uniqueTools = new Set(toolCalls.map(t => t.tool_name));
-
-    const hasRead = [...uniqueTools].some(n => /read|glob|grep/.test(n));
-    const hasEdit = [...uniqueTools].some(n => /edit|write/.test(n));
-    const hasBash = [...uniqueTools].some(n => /bash|eval/.test(n));
-    const hasCommit = [...uniqueTools].some(n => /commit|git/.test(n));
-    const hasTest = toolCalls.some(t => /test|verify|check|lint/.test(t.intent || ''));
-
-    items.push({ name: 'Analyze requirements', done: toolCalls.length > 0 });
-    items.push({ name: 'Explore codebase', done: hasRead });
-    items.push({ name: 'Implement changes', done: hasEdit });
-    items.push({ name: 'Run validation', done: hasBash || hasTest });
-    items.push({ name: 'Commit & cleanup', done: hasCommit });
-
-    let activeIdx = -1;
-    if (isRunning) {
-        for (let i = items.length - 1; i >= 0; i--) {
-            if (items[i].done) { activeIdx = Math.min(i + 1, items.length - 1); break; }
-        }
-        if (activeIdx === -1) activeIdx = 0;
-    }
-
-    return items.map((item, i) => {
-        let cls = '';
-        if (item.done) cls = 'done';
-        else if (i === activeIdx && isRunning) cls = 'active';
-        return `<div class="task-item ${cls}">
-            <span class="task-check">${item.done ? '✅' : i === activeIdx && isRunning ? '🔄' : '⬜'}</span>
-            ${item.name}
-        </div>`;
-    }).join('');
+// Map status text to a pulse-dot CSS class. The dot blinks with the agent's
+// current activity — this is the primary live status indicator.
+function statusToDotClass(statusText, isRunning) {
+    if (!isRunning) return 'idle';
+    if (/thinking|plan/.test(statusText)) return 'thinking';
+    if (/reading|explor/.test(statusText)) return 'reading';
+    if (/editing|implement/.test(statusText)) return 'editing';
+    if (/committing|commit/.test(statusText)) return 'committing';
+    if (/delegating|evaluating|verif/.test(statusText)) return 'delegating';
+    return 'thinking';
 }
 
 function buildComparisonTable(allSprint) {
@@ -1336,32 +1276,13 @@ async function fetchSprintAgentLive(sid) {
         if (ltEl && toolCalls.length > 0) ltEl.textContent = toolCalls[0].tool_name;
 
         if (data.session) {
-            const totalT = data.session.total_tokens || 0;
-            const outputT = data.session.output_tokens || 0;
-            const effPct = totalT > 0 ? Math.min(100, (outputT / totalT * 100)) : 0;
-
-            const effEl = document.getElementById(`agent-eff-pct-${sid}`);
-            const gaugeEl = document.getElementById(`agent-eff-gauge-${sid}`);
-            if (effEl) effEl.textContent = effPct.toFixed(0) + '% output';
-            if (gaugeEl) {
-                gaugeEl.style.width = effPct + '%';
-                gaugeEl.style.background = effPct < 15 ? 'var(--red)' : effPct < 30 ? 'var(--yellow)' : 'linear-gradient(90deg,var(--yellow),var(--green))';
-            }
-
             const progEl = document.getElementById(`agent-progress-${sid}`);
             const progPctEl = document.getElementById(`agent-progress-pct-${sid}`);
             if (progEl && progPctEl) {
-                const phase = detectPhase(toolCalls, messages, true);
-                const phaseIndex = ['plan','explore','implement','verify','commit'].indexOf(phase);
-                const pct = Math.min(95, (phaseIndex + 1) * 20 + (toolCalls.length % 20));
+                const pct = computeProgress(sid, toolCalls, messages, true);
                 progEl.style.width = pct + '%';
                 progPctEl.textContent = pct + '%';
             }
-        }
-
-        const tasksEl = document.getElementById(`agent-tasks-${sid}`);
-        if (tasksEl) {
-            tasksEl.innerHTML = buildTaskList(toolCalls, messages, true);
         }
 
     } catch (e) { /* silent */ }
@@ -1375,12 +1296,6 @@ async function fetchSprintCompletedToolCalls(sid) {
         sprintLiveCache[sid].toolCalls = (toolCalls || []).slice(0, 20);
         sprintLiveCache[sid].messages = sprintLiveCache[sid].messages || [];
         const tc = sprintLiveCache[sid].toolCalls;
-
-        // Update task list
-        const tasksEl = document.getElementById(`agent-tasks-${sid}`);
-        if (tasksEl) {
-            tasksEl.innerHTML = buildTaskList(tc, [], false);
-        }
 
         // Update tool call count
         const tcEl = document.getElementById(`agent-tc-count-${sid}`);
@@ -1685,6 +1600,21 @@ function renderMessage(m) {
 
 let pickWinnerRunId = null;
 let pickWinnerTeams = [];
+
+// Monotonic progress tracker — progress never goes down. Keyed by session id.
+// Stores the highest phase index + tool-call count seen so far.
+const progressCache = {};
+
+function computeProgress(sid, toolCalls, messages, isRunning) {
+    if (!isRunning) return 100;
+    const phase = detectPhase(toolCalls, messages, true);
+    const phaseIndex = ['plan','explore','implement','verify','commit'].indexOf(phase);
+    const pct = Math.min(95, (phaseIndex + 1) * 20 + (toolCalls.length % 20));
+    const prev = progressCache[sid] || 0;
+    const next = Math.max(prev, pct);
+    progressCache[sid] = next;
+    return next;
+}
 
 function openPickWinner(runId, teams) {
     pickWinnerRunId = runId;
