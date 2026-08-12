@@ -92,6 +92,11 @@ function notFound(msg) {
     return json({ error: msg }, 404);
 }
 
+// Minimal HTML escaping for server-rendered pages (dashboard has its own).
+function escHtml(s) {
+    return String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+
 function intQuery(url, key, fallback) {
     const raw = url.searchParams.get(key);
     if (!raw || raw.trim() === "") return fallback;
@@ -1073,20 +1078,6 @@ function refreshPreviewRows(id) {
             const app = existsSync(mwt) ? detectApp(mwt) : { kind: "merged", label: "Fused Merge (live preview)" };
             upsert.run(id, "merged", app.kind, app.label, now, now);
         }
-        const live = wr.prepare("SELECT team, pid, status FROM previews WHERE run_id = ? AND status IN ('starting','running')").all(id);
-        for (const r of live) {
-            if (!r.pid) continue;
-            let alive = true;
-            try { process.kill(r.pid, 0); } catch { alive = false; }
-            if (alive) continue;
-            if (r.status === "starting") {
-                wr.prepare("UPDATE previews SET status = 'failed', error = ?, updated_at = ? WHERE run_id = ? AND team = ?")
-                    .run("process exited during startup — see log", now, id, r.team);
-            } else {
-                wr.prepare("UPDATE previews SET status = 'stopped', error = NULL, updated_at = ? WHERE run_id = ? AND team = ?")
-                    .run(now, id, r.team);
-            }
-        }
     } finally {
         wr.close();
     }
@@ -1208,7 +1199,7 @@ async function stopPreview(runId, team) {
     const row = wr.prepare("SELECT pid FROM previews WHERE run_id = ? AND team = ?").get(runId, team);
     const now = new Date().toISOString();
     if (!row || !row.pid) {
-        wr.prepare("UPDATE previews SET status = 'stopped', error = NULL, updated_at = ? WHERE run_id = ? AND team = ?")
+        wr.prepare("UPDATE previews SET status = 'stopped', pid = NULL, error = NULL, updated_at = ? WHERE run_id = ? AND team = ?")
             .run(now, runId, team);
         wr.close();
         return { run_id: runId, team, status: "stopped" };
@@ -1217,10 +1208,55 @@ async function stopPreview(runId, team) {
     setTimeout(() => {
         try { process.kill(-row.pid, "SIGKILL"); } catch {}
     }, 3000).unref?.();
-    wr.prepare("UPDATE previews SET status = 'stopped', error = NULL, updated_at = ? WHERE run_id = ? AND team = ?")
+    wr.prepare("UPDATE previews SET status = 'stopped', pid = NULL, error = NULL, updated_at = ? WHERE run_id = ? AND team = ?")
         .run(now, runId, team);
     wr.close();
     return { run_id: runId, team, status: "stopped" };
+}
+
+// Serialize preview starts: findFreePort + spawn must not interleave across
+// concurrent POSTs, or two previews can grab the same port (observed: team B
+// crashed with EADDRINUSE on A's port).
+let previewStartChain = Promise.resolve();
+function withPreviewStartLock(fn) {
+    const run = previewStartChain.then(fn, fn);
+    previewStartChain = run.catch(() => {});
+    return run;
+}
+
+// run:team → last auto-restart timestamp, 90s grace so a restart storm (server
+// restarts in quick succession) doesn't hot-loop spawns.
+const previewRestartedAt = new Map();
+
+// Called from the GET /previews poll: any preview marked running/starting whose
+// process is DEAD gets handled — running → auto-restart (a factory-server
+// restart kills the preview tree, and the user's Start intent should survive
+// that), starting → failed (boot crash; retrying would hot-loop).
+async function autoRestartDeadPreviews(id) {
+    const rows = db.prepare("SELECT team, pid, status FROM previews WHERE run_id = ? AND status IN ('starting','running')").all(id);
+    for (const r of rows) {
+        if (!r.pid) continue;
+        let alive = true;
+        try { process.kill(r.pid, 0); } catch { alive = false; }
+        if (alive) continue;
+        const key = `${id}:${r.team}`;
+        if ((previewRestartedAt.get(key) || 0) > Date.now() - 90000) continue;
+        if (r.status === "starting") {
+            const wr = new Database(DB_PATH);
+            wr.pragma("busy_timeout = 5000");
+            wr.prepare("UPDATE previews SET status = 'failed', pid = NULL, error = ?, updated_at = ? WHERE run_id = ? AND team = ?")
+                .run("process exited during startup — see log", new Date().toISOString(), id, r.team);
+            wr.close();
+            continue;
+        }
+        previewRestartedAt.set(key, Date.now());
+        console.log(`[api] preview ${id} ${r.team} died (pid ${r.pid}) — auto-restarting`);
+        try {
+            await withPreviewStartLock(() => startPreview(id, r.team));
+        } catch (e) {
+            console.error(`[api] preview auto-restart ${id} ${r.team} failed: ${e.message}`);
+        }
+    }
 }
 
 // GET /api/runs/:id/previews — all sandbox preview rows for the run.
@@ -1228,12 +1264,15 @@ route("GET", "/api/runs/([^/]+)/previews", (req, url, params) => {
     const id = params[1];
     try { refreshPreviewRows(id); } catch (e) { console.error(`[api] preview refresh failed: ${e.message}`); }
     const rows = db.prepare("SELECT * FROM previews WHERE run_id = ? ORDER BY team").all(id);
+    // Fire-and-forget: dead running previews get brought back, which also
+    // flips any stale 'running' rows the user would otherwise see.
+    void autoRestartDeadPreviews(id);
     return json(rows);
 });
 
 // POST /api/runs/:id/preview/:team/start — spawn the team's own live copy.
 route("POST", "/api/runs/([^/]+)/preview/([A-Za-z]+)/start", async (req, url, params) => {
-    const out = await startPreview(params[1], params[2]);
+    const out = await withPreviewStartLock(() => startPreview(params[1], params[2]));
     if (out.error) return json(out, 409);
     return json(out);
 });
@@ -1241,6 +1280,88 @@ route("POST", "/api/runs/([^/]+)/preview/([A-Za-z]+)/start", async (req, url, pa
 // POST /api/runs/:id/preview/:team/stop — stop the team's preview.
 route("POST", "/api/runs/([^/]+)/preview/([A-Za-z]+)/stop", async (req, url, params) => {
     return json(await stopPreview(params[1], params[2]));
+});
+
+// GET /api/previews/:id/:team/health — server-side health probe of a running
+// preview (the app itself sends no CORS headers, so the browser can't probe
+// it directly; the factory proxies instead).
+route("GET", "/api/previews/([^/]+)/([A-Za-z]+)/health", async (req, url, params) => {
+    const [id, team] = [params[1], params[2]];
+    const row = db.prepare("SELECT port, status FROM previews WHERE run_id = ? AND team = ?").get(id, team);
+    if (!row || row.status !== "running" || !row.port) return json({ status: "not_running" });
+    try {
+        const res = await fetch(`http://127.0.0.1:${row.port}/api/health`, { signal: AbortSignal.timeout(3000) });
+        const body = await res.text();
+        return json({ status: "ok", http: res.status, body });
+    } catch (e) {
+        return json({ status: "error", error: String(e.message || e) });
+    }
+});
+
+// GET /preview/:id/:team — human-facing landing page for a sandbox preview.
+// Backend-only previews (bytescape-server) have NO root route, so opening the
+// raw port 404s — this page is the view: live status, health probe, and the
+// app's endpoints as links.
+route("GET", "/preview/([^/]+)/([A-Za-z]+)", (req, url, params) => {
+    const [id, team] = [params[1], params[2]];
+    const row = db.prepare("SELECT * FROM previews WHERE run_id = ? AND team = ?").get(id, team);
+    const port = row?.port || "?";
+    const label = row?.label || "Preview";
+    const runName = db.prepare("SELECT sprint_name, sprint_id FROM runs WHERE id = ?").get(id);
+    const title = `${runName?.sprint_name || id} — Team ${team} preview`;
+    return {
+        status: 200,
+        headers: { "content-type": "text/html; charset=utf-8" },
+        body: `<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>${escHtml(title)}</title>
+<style>
+:root { --bg:#0d1117; --panel:#161b22; --border:#30363d; --text:#e6edf3; --dim:#8b949e; --green:#3fb950; --red:#e84848; --yellow:#d29922; --accent:#58a6ff; --mono:ui-monospace,SFMono-Regular,Menlo,monospace; }
+body { margin:0; background:var(--bg); color:var(--text); font-family:var(--mono); padding:32px; }
+h1 { font-size:16px; margin:0 0 4px; } .sub { color:var(--dim); font-size:12px; margin-bottom:20px; }
+.card { background:var(--panel); border:1px solid var(--border); border-radius:8px; padding:16px; margin-bottom:16px; max-width:860px; }
+.row { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; }
+.chip { font-size:11px; padding:3px 8px; border-radius:4px; border:1px solid var(--border); }
+.chip.ok { color:var(--green); border-color:var(--green); } .chip.bad { color:var(--red); border-color:var(--red); } .chip.wait { color:var(--yellow); border-color:var(--yellow); }
+a { color:var(--accent); text-decoration:none; } a:hover { text-decoration:underline; }
+table { border-collapse:collapse; width:100%; margin-top:8px; } td, th { text-align:left; padding:6px 8px; border-bottom:1px solid var(--border); font-size:12px; }
+pre { background:#0a0e14; border:1px solid var(--border); border-radius:6px; padding:10px; font-size:11px; overflow:auto; color:#7ee787; }
+.btn { display:inline-block; padding:6px 12px; border-radius:4px; font-size:12px; border:1px solid var(--green); color:var(--green); }
+</style></head><body>
+<h1>🖥 Sandbox Preview — ${escHtml(id)} · Team ${escHtml(team)}</h1>
+<div class="sub">${escHtml(label)} · port <b>:${port}</b> · ${runName?.sprint_id ? escHtml("story " + runName.sprint_id) : ""}</div>
+<div class="card">
+  <div class="row">
+    <span>Health <span id="chip" class="chip wait">checking…</span></span>
+    <span><a class="btn" id="open" href="${row?.url || `http://127.0.0.1:${port}`}" target="_blank" rel="noopener">↗ Open at :${port}</a></span>
+  </div>
+  <pre id="health">—</pre>
+</div>
+<div class="card">
+  <b style="font-size:12px">This preview is the Bytescape backend (API only — no web UI yet).</b>
+  <table>
+    <tr><th>Endpoint</th><th>Purpose</th></tr>
+    <tr><td><a href="http://127.0.0.1:${port}/api/health" target="_blank" rel="noopener">GET /api/health</a></td><td>server + database status</td></tr>
+    <tr><td><a href="http://127.0.0.1:${port}/.well-known/did.json" target="_blank" rel="noopener">GET /{handle}/.well-known/did.json</a></td><td>resolve a did:web DID document (404 for unknown handles)</td></tr>
+    <tr><td><code>POST /api/accounts</code> <span style="color:var(--dim)">{"username":"alice","email":"alice@x.dev"}</span></td><td>create a native user → did:web identity (key material never returned)</td></tr>
+  </table>
+  <div style="color:var(--dim);font-size:11px;margin-top:8px">The v2 frontend is an empty scaffold — the dashboard's Sandbox Live Views are the preview surface until it exists.</div>
+</div>
+<div style="color:var(--dim);font-size:11px"><a href="/">← back to dashboard</a></div>
+<script>
+async function poll() {
+    try {
+        const r = await fetch("/api/previews/${id}/${team}/health");
+        const j = await r.json();
+        const chip = document.getElementById("chip");
+        if (j.status === "ok") { chip.textContent = "● healthy"; chip.className = "chip ok"; document.getElementById("health").textContent = j.body; }
+        else if (j.status === "not_running") { chip.textContent = "○ stopped"; chip.className = "chip"; document.getElementById("health").textContent = "preview not running — start it from the dashboard"; }
+        else { chip.textContent = "✗ error"; chip.className = "chip bad"; document.getElementById("health").textContent = j.error || "unreachable"; }
+    } catch (e) { document.getElementById("chip").textContent = "✗ unreachable"; }
+}
+poll(); setInterval(poll, 3000);
+</script>
+</body></html>`,
+    };
 });
 
 // POST /api/sprints — launch a new sprint with chosen models, an optional issue
@@ -1750,6 +1871,25 @@ const server = createServer(async (req, res) => {
         res.writeHead(404, { "content-type": "application/json" });
         res.end(JSON.stringify({ error: `no route ${pathname}` }));
         return;
+    }
+
+    // Non-API routes (e.g. the /preview landing page) — matched before the
+    // dashboard static fallback, which would otherwise swallow them.
+    for (const r of routes) {
+        if (r.method !== req.method) continue;
+        const match = r.pattern.exec(pathname);
+        if (match) {
+            try {
+                const result = await r.handler(req, url, match);
+                res.writeHead(result.status, result.headers);
+                res.end(result.body);
+            } catch (e) {
+                console.error(`[api] ${req.method} ${pathname}:`, e);
+                res.writeHead(500, { "content-type": "application/json" });
+                res.end(JSON.stringify({ error: e.message }));
+            }
+            return;
+        }
     }
 
     // Static files (dashboard)
