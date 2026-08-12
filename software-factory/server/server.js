@@ -30,7 +30,7 @@
 
 import Database from "better-sqlite3";
 import { existsSync, statSync, readFileSync } from "node:fs";
-import { join, resolve, dirname, sep } from "node:path";
+import { join, resolve, dirname, sep, basename } from "node:path";
 import { createServer } from "node:http";
 
 // ── Config ───────────────────────────────────────────────────────────────────
@@ -623,7 +623,7 @@ route("POST", "/api/sprints", async (req, url, params) => {
         stdio: ["ignore", "pipe", "pipe"],
         env: { ...process.env, PI_NO_PTY: "1", BROWSER: "echo", PI_NO_BROWSER: "1" },
     });
-    const logFile = `${configDir}/sprint-${path.basename(configFile).replace(/[^0-9]/g, "")}.log`;
+    const logFile = `${configDir}/sprint-${basename(configFile).replace(/[^0-9]/g, "")}.log`;
     const { appendFileSync } = await import("node:fs");
     appendFileSync(logFile, `===== ${new Date().toISOString()} — sprint launch =====\n`);
     child.stdout.on("data", d => appendFileSync(logFile, d));
