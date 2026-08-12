@@ -25,6 +25,11 @@ pub struct AppConfig {
     // OAuth — Bluesky
     pub bluesky_client_id: String,
     pub bluesky_redirect_uri: String,
+    pub bluesky_authorize_url: String,
+    pub bluesky_token_url: String,
+    pub bluesky_par_url: String,
+    pub bluesky_plc_directory: String,
+    pub bluesky_scope: String,
 
     // OAuth — Mastodon
     pub mastodon_redirect_uri: String,
@@ -81,6 +86,26 @@ impl AppConfig {
             bluesky_redirect_uri: env_or(
                 "BLUESKY_REDIRECT_URI",
                 "http://127.0.0.1:8080/api/auth/bluesky/callback",
+            ),
+            bluesky_authorize_url: env_or(
+                "BLUESKY_AUTHORIZE_URL",
+                "https://bsky.social/oauth/authorize",
+            ),
+            bluesky_token_url: env_or(
+                "BLUESKY_TOKEN_URL",
+                "https://bsky.social/oauth/token",
+            ),
+            bluesky_par_url: env_or(
+                "BLUESKY_PAR_URL",
+                "https://bsky.social/oauth/par",
+            ),
+            bluesky_plc_directory: env_or(
+                "BLUESKY_PLC_DIRECTORY",
+                "https://plc.directory",
+            ),
+            bluesky_scope: env_or(
+                "BLUESKY_SCOPE",
+                "atproto transition:generic",
             ),
 
             // OAuth — Mastodon

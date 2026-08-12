@@ -1,0 +1,125 @@
+import { useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { startBlueskyAuth } from "../lib/api";
+
+/**
+ * Landing / Login page — dual-path entry (FR-27).
+ *
+ * "Sign in with Bluesky" → OAuth flow (DPoP + PKCE).
+ * "Create a Bytescape account" → placeholder (native signup is FR-30, separate story).
+ */
+export function Login() {
+  const navigate = useNavigate();
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const handleBlueskySignIn = async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const { authorization_url, state } = await startBlueskyAuth();
+      // Store state for callback validation
+      sessionStorage.setItem("bytescape_oauth_state", state);
+      window.location.href = authorization_url;
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to start sign-in");
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div style={{
+      display: "flex",
+      flexDirection: "column",
+      alignItems: "center",
+      justifyContent: "center",
+      minHeight: "100vh",
+      fontFamily: "'Share Tech Mono', monospace",
+      background: "#1a1a2e",
+      color: "#33ff33",
+      padding: "2rem",
+    }}>
+      <div style={{ maxWidth: "420px", width: "100%", textAlign: "center" }}>
+        <h1 style={{
+          fontFamily: "'VT323', monospace",
+          fontSize: "2.5rem",
+          marginBottom: "0.25rem",
+          letterSpacing: "0.15em",
+        }}>
+          BYTESCAPE
+        </h1>
+        <p style={{ opacity: 0.6, marginBottom: "2.5rem", fontSize: "0.9rem" }}>
+          your home on the open web
+        </p>
+
+        {error && (
+          <div style={{
+            background: "#2a1a1a",
+            border: "1px solid #ff3333",
+            borderRadius: "4px",
+            padding: "0.75rem",
+            marginBottom: "1.5rem",
+            color: "#ff6666",
+            textAlign: "left",
+            fontSize: "0.85rem",
+          }}>
+            ⚠ {error}
+          </div>
+        )}
+
+        {/* Bluesky OAuth button */}
+        <button
+          onClick={() => void handleBlueskySignIn()}
+          disabled={loading}
+          style={{
+            width: "100%",
+            padding: "0.9rem 1.5rem",
+            marginBottom: "0.75rem",
+            background: loading ? "#33ff3320" : "#33ff3318",
+            border: "1px solid #33ff33",
+            borderRadius: "4px",
+            color: "#33ff33",
+            fontFamily: "'Share Tech Mono', monospace",
+            fontSize: "1rem",
+            cursor: loading ? "wait" : "pointer",
+            transition: "background 0.2s",
+          }}
+        >
+          {loading ? "&gt; CONNECTING..." : "🦋  Sign in with Bluesky"}
+        </button>
+
+        {/* Native signup button (placeholder) */}
+        <button
+          onClick={() => navigate("/signup")}
+          style={{
+            width: "100%",
+            padding: "0.9rem 1.5rem",
+            marginBottom: "2rem",
+            background: "transparent",
+            border: "1px solid #33ff3360",
+            borderRadius: "4px",
+            color: "#33ff33aa",
+            fontFamily: "'Share Tech Mono', monospace",
+            fontSize: "1rem",
+            cursor: "pointer",
+            transition: "border-color 0.2s",
+          }}
+        >
+          📦  Create a Bytescape account
+          <br />
+          <span style={{ fontSize: "0.75rem", opacity: 0.6 }}>(invite required)</span>
+        </button>
+
+        <div style={{ fontSize: "0.8rem", opacity: 0.4, lineHeight: 1.8 }}>
+          <div>
+            no Bluesky account?{" "}
+            <a href="https://bsky.social" target="_blank" rel="noopener noreferrer"
+              style={{ color: "#33ff33aa", textDecoration: "underline" }}>
+              get one at bsky.social
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

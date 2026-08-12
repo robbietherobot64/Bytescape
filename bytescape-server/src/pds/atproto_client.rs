@@ -3,9 +3,13 @@
 //! The trait abstracts over local (Bytescape-hosted) and remote (e.g. bsky.social)
 //! PDS writes. App handlers take `Arc<dyn AtProtoClient>` and never branch on PDS type.
 
+use parking_lot::Mutex;
+
 use async_trait::async_trait;
+use reqwest::StatusCode;
 use serde::{Deserialize, Serialize};
 
+use crate::bluesky::dpop::{self, DpopKey};
 use crate::error::{AppError, AppResult};
 use crate::pds::cid::Cid;
 use crate::pds::storage::{SqlxPostgresStorage, WriteOp};
@@ -276,23 +280,105 @@ impl AtProtoClient for LocalPdsClient {
 // RemotePdsClient — XRPC to the user's remote PDS (e.g. bsky.social)
 // ============================================================================
 
-/// Client for Bluesky-hosted users. Writes via XRPC to the remote PDS
-/// using the user's access token.
+/// Client for Bluesky-hosted users. Writes via XRPC to the remote PDS using
+/// the user's access token, with optional DPoP proof-of-possession (required
+/// by bsky.social for tokens obtained through AT Protocol OAuth).
 pub struct RemotePdsClient {
     did: String,
     pds_endpoint: String,
     access_token: String,
     http: reqwest::Client,
+    /// Present when the access token is DPoP-bound (OAuth). `None` for legacy
+    /// bearer tokens.
+    dpop_key: Option<DpopKey>,
+    /// Cached `DPoP-Nonce` from the most recent PDS response.
+    dpop_nonce: Mutex<Option<String>>,
 }
 
 impl RemotePdsClient {
+    /// Build a client that authenticates with a plain bearer token (no DPoP).
     pub fn new(did: String, pds_endpoint: String, access_token: String) -> Self {
         Self {
             did,
             pds_endpoint,
             access_token,
             http: reqwest::Client::new(),
+            dpop_key: None,
+            dpop_nonce: Mutex::new(None),
         }
+    }
+
+    /// Build a DPoP-enabled client for a Bluesky OAuth session.
+    ///
+    /// `dpop_seed_hex` is the hex-encoded Ed25519 seed persisted in
+    /// `linked_accounts.dpop_private_key`.
+    pub fn new_with_dpop(
+        did: String,
+        pds_endpoint: String,
+        access_token: String,
+        dpop_seed_hex: &str,
+    ) -> AppResult<Self> {
+        Ok(Self {
+            did,
+            pds_endpoint,
+            access_token,
+            http: reqwest::Client::new(),
+            dpop_key: Some(DpopKey::from_seed_hex(dpop_seed_hex)?),
+            dpop_nonce: Mutex::new(None),
+        })
+    }
+
+    /// Send a request with the correct auth scheme, retrying once on
+    /// `use_dpop_nonce` (RFC 9449 §8). The closure builds the request with
+    /// everything except auth headers.
+    async fn send<F>(&self, method: &str, url: &str, build: F) -> AppResult<reqwest::Response>
+    where
+        F: Fn(reqwest::Client) -> reqwest::RequestBuilder,
+    {
+        for attempt in 0..2 {
+            let (auth, proof) = self.auth_headers(method, url)?;
+            let mut req = build(self.http.clone());
+            req = req.header("Authorization", &auth);
+            if !proof.is_empty() {
+                req = req.header("DPoP", &proof);
+            }
+
+            let resp = req
+                .send()
+                .await
+                .map_err(|e| AppError::Internal(format!("XRPC request failed: {e}")))?;
+
+            // Always capture a fresh nonce when the server offers one.
+            if let Some(n) = resp
+                .headers()
+                .get("dpop-nonce")
+                .and_then(|v| v.to_str().ok())
+            {
+                *self.dpop_nonce.lock() = Some(n.to_string());
+            }
+
+            let status = resp.status();
+            let dpop_retry = self.dpop_key.is_some()
+                && (status == StatusCode::UNAUTHORIZED || status == StatusCode::BAD_REQUEST)
+                && attempt == 0;
+            if !dpop_retry {
+                return Ok(resp);
+            }
+        }
+        Err(AppError::Internal(
+            "DPoP nonce negotiation exhausted".into(),
+        ))
+    }
+
+    /// Compute the `Authorization` and `DPoP` header values for a request.
+    fn auth_headers(&self, method: &str, url: &str) -> AppResult<(String, String)> {
+        let Some(key) = &self.dpop_key else {
+            return Ok((format!("Bearer {}", self.access_token), String::new()));
+        };
+        let nonce = self.dpop_nonce.lock().clone();
+        let ath = dpop::access_token_hash(&self.access_token);
+        let proof = key.proof(method, url, nonce.as_deref(), Some(&ath))?;
+        Ok((format!("DPoP {}", self.access_token), proof))
     }
 }
 
@@ -318,13 +404,8 @@ impl AtProtoClient for RemotePdsClient {
             self.pds_endpoint
         );
         let resp = self
-            .http
-            .post(&url)
-            .bearer_auth(&self.access_token)
-            .json(&body)
-            .send()
-            .await
-            .map_err(|e| AppError::Internal(format!("XRPC createRecord failed: {e}")))?;
+            .send("POST", &url, |client| client.post(url.as_str()).json(&body))
+            .await?;
 
         if !resp.status().is_success() {
             let status = resp.status();
@@ -371,13 +452,8 @@ impl AtProtoClient for RemotePdsClient {
             self.pds_endpoint
         );
         let resp = self
-            .http
-            .post(&url)
-            .bearer_auth(&self.access_token)
-            .json(&body)
-            .send()
-            .await
-            .map_err(|e| AppError::Internal(format!("XRPC deleteRecord failed: {e}")))?;
+            .send("POST", &url, |client| client.post(url.as_str()).json(&body))
+            .await?;
 
         if !resp.status().is_success() {
             let status = resp.status();
@@ -428,13 +504,8 @@ impl AtProtoClient for RemotePdsClient {
             self.pds_endpoint
         );
         let resp = self
-            .http
-            .post(&url)
-            .bearer_auth(&self.access_token)
-            .json(&body)
-            .send()
-            .await
-            .map_err(|e| AppError::Internal(format!("XRPC applyWrites failed: {e}")))?;
+            .send("POST", &url, |client| client.post(url.as_str()).json(&body))
+            .await?;
 
         if !resp.status().is_success() {
             let status = resp.status();
@@ -478,14 +549,13 @@ impl AtProtoClient for RemotePdsClient {
             self.pds_endpoint
         );
         let resp = self
-            .http
-            .post(&url)
-            .bearer_auth(&self.access_token)
-            .header("Content-Type", mime_type)
-            .body(data.clone())
-            .send()
-            .await
-            .map_err(|e| AppError::Internal(format!("XRPC uploadBlob failed: {e}")))?;
+            .send("POST", &url, |client| {
+                client
+                    .post(url.as_str())
+                    .header("Content-Type", mime_type)
+                    .body(data.clone())
+            })
+            .await?;
 
         if !resp.status().is_success() {
             let status = resp.status();

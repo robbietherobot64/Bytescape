@@ -1,6 +1,7 @@
 pub mod users;
 pub mod pds;
 pub mod linked_accounts;
+pub mod oauth;
 pub mod appview;
 pub mod archive;
 pub mod events;
@@ -25,6 +26,7 @@ const MIGRATIONS: &[(&str, &str)] = &[
     ("007_exchange", include_str!("../../migrations/007_exchange.sql")),
     ("008_chat", include_str!("../../migrations/008_chat.sql")),
     ("009_app_features", include_str!("../../migrations/009_app_features.sql")),
+    ("010_oauth_sessions", include_str!("../../migrations/010_oauth_sessions.sql")),
 ];
 
 /// Create a connection pool and run all migrations.
