@@ -89,6 +89,26 @@ try {
     } catch (e) {
         console.error(`[api] synthesis migration warning: ${e.message}`);
     }
+    // synthesis v3: next-sprint suggestion + auto-launch. The review panel
+    // shows the suggested next sprint from the Plane backlog; approving the
+    // fusion with auto_launch kicks it off the moment the merged state lands.
+    try {
+        const scols = writer.prepare("PRAGMA table_info(synthesis)").all().map(c => c.name);
+        if (!scols.includes("next_sprint_json")) {
+            writer.exec("ALTER TABLE synthesis ADD COLUMN next_sprint_json TEXT");
+            console.log("[api] synthesis schema migrated (next_sprint_json)");
+        }
+        if (!scols.includes("auto_launch")) {
+            writer.exec("ALTER TABLE synthesis ADD COLUMN auto_launch INTEGER NOT NULL DEFAULT 0");
+            console.log("[api] synthesis schema migrated (auto_launch)");
+        }
+        if (!scols.includes("next_sprint_launched_at")) {
+            writer.exec("ALTER TABLE synthesis ADD COLUMN next_sprint_launched_at TEXT");
+            console.log("[api] synthesis schema migrated (next_sprint_launched_at)");
+        }
+    } catch (e) {
+        console.error(`[api] synthesis v3 migration warning: ${e.message}`);
+    }
     try {
         const pcols = writer.prepare("PRAGMA table_info(previews)").all().map(c => c.name);
         if (pcols.length && !pcols.includes("app")) {
@@ -467,6 +487,14 @@ route("GET", "/api/runs", async () => {
         }
     } catch (e) {
         console.error(`[api] synthesis watchdog failed: ${e.message}`);
+    }
+
+    // Auto-launch: fusion approved with auto_launch + merged → start the next
+    // sprint from the backlog suggestion. Also driven by a 15s server timer.
+    try {
+        await autoLaunchPendingSprints();
+    } catch (e) {
+        console.error(`[api] auto-launch check failed: ${e.message}`);
     }
 
     return json(rows);
@@ -933,12 +961,20 @@ async function spawnSynthesis(id) {
 }
 
 // GET /api/runs/:id/synthesis — the synthesis report for a run (or the empty
-// pending state). The dashboard polls this to render the review panel.
-route("GET", "/api/runs/([^/]+)/synthesis", (req, url, params) => {
+// pending state). The dashboard polls this to render the review panel. Also
+// carries next_sprint: the suggested next sprint from the Plane backlog
+// (computed once per run, cached on the row).
+route("GET", "/api/runs/([^/]+)/synthesis", async (req, url, params) => {
     const id = params[1];
     const row = db.prepare("SELECT * FROM synthesis WHERE run_id = ?").get(id);
     if (!row) return json({ run_id: id, status: "pending", report_json: null, selections_json: null });
-    return json(row);
+    const out = { ...row };
+    if (row.next_sprint_json) {
+        try { out.next_sprint = JSON.parse(row.next_sprint_json); } catch {}
+    } else if (row.status === "awaiting_approval" || row.status === "merged") {
+        out.next_sprint = await ensureNextSprint(id);
+    }
+    return json(out);
 });
 
 // POST /api/runs/:id/synthesize — trigger the orchestrator synthesis review.
@@ -966,6 +1002,210 @@ route("POST", "/api/runs/([^/]+)/synthesize", async (req, url, params) => {
     return json({ run_id: id, status: "triggered", triggered: true });
 });
 
+// ── Next-sprint suggestion + auto-launch ─────────────────────────────────────
+// After a fusion approval the factory can automatically kick off the next
+// sprint from the Plane backlog. The suggestion is computed from the LIVE
+// backlog (highest-priority unstarted story whose ancestor chain is not in
+// flight), cached on the synthesis row so the review panel shows it, and —
+// when the approval carries auto_launch — launched the moment the merged
+// state lands. Launch-once is guarded by synthesis.next_sprint_launched_at.
+
+const BACKLOG_STATE_NAMES = ["Backlog", "Unstarted"];
+const IN_FLIGHT_STATE_NAMES = ["In Progress", "Review", "Done"];
+const PRIO_RANK = { urgent: 4, high: 3, medium: 2, low: 1, none: 0 };
+
+function defaultTeamModels() {
+    // Read the runner's TEAMS at call time so model changes apply without restart.
+    try {
+        const src = readFileSync(resolve(dirname(new URL(import.meta.url).pathname), "..", "best-of-3.js"), "utf8");
+        const m = src.match(/const TEAMS = \[([\s\S]*?)\];/);
+        if (m) {
+            const ids = [...m[1].matchAll(/model:\s*"([^"]+)"/g)].map(x => x[1]);
+            if (ids.length) return ids.map(id => ({ id }));
+        }
+    } catch {}
+    return [{ id: "xiaomi/mimo-v2.5-pro" }, { id: "ollama-cloud/deepseek-v4-flash" }, { id: "opencode-go/deepseek-v4-flash" }];
+}
+
+function stripHtml(html) {
+    return String(html || "")
+        .replace(/<[^>]+>/g, " ")
+        .replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">")
+        .replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&#x27;/g, "'")
+        .replace(/\s+/g, " ").trim();
+}
+
+// Pick the next sprint from the Plane backlog. Returns { story_id, story_seq,
+// story_name, epic_id, epic_name, priority, brief } or null when the backlog
+// holds no unstarted story that isn't already being worked.
+async function computeNextSprint() {
+    const r = await planeFetch("/issues/?per_page=200");
+    if (!r.ok || !Array.isArray(r.data?.results)) return null;
+    const items = r.data.results;
+    const byId = new Map(items.map(i => [i.id, i]));
+    const isEpic = i => /^\[Epic\]/.test(i.name || "");
+    const isContainer = i => /^\[Sprint\]/.test(i.name || "");
+    const statesRes = await planeFetch("/states/");
+    const stateNameById = new Map();
+    for (const s of statesRes.ok ? (statesRes.data?.results || []) : []) stateNameById.set(s.id, s.name);
+    const stateOf = i => (i.state && typeof i.state === "object" && i.state.name)
+        ? i.state.name
+        : stateNameById.get(i.state) || null;
+
+    // Walk ancestors: the story's epic, and whether any [Sprint] container in
+    // the chain is in flight (its work is being done → not a candidate).
+    const epicOf = (item) => {
+        let cur = item;
+        for (let hops = 0; cur && hops < 8; hops++) {
+            const parent = cur.parent ? byId.get(cur.parent) : null;
+            if (!parent) return null;
+            if (isEpic(parent)) return { epicId: parent.id, epicName: parent.name.replace(/^\[Epic\]\s*/, "") };
+            cur = parent;
+        }
+        return null;
+    };
+    const blockedInFlight = (item) => {
+        let cur = item;
+        for (let hops = 0; cur && hops < 8; hops++) {
+            const parent = cur.parent ? byId.get(cur.parent) : null;
+            if (!parent) return false;
+            if (isContainer(parent)) {
+                const st = stateOf(parent);
+                if (st && IN_FLIGHT_STATE_NAMES.includes(st)) return true;
+            }
+            cur = parent;
+        }
+        return false;
+    };
+
+    const candidates = [];
+    for (const i of items) {
+        if (isEpic(i) || isContainer(i)) continue;
+        const name = i.name || "";
+        if (/^\[UI\]/.test(name)) continue;        // screen specs are not sprints
+        if (/^Sprint \d/.test(name)) continue;      // v1-era sprint labels (stale)
+        const st = stateOf(i);
+        if (!st || IN_FLIGHT_STATE_NAMES.includes(st)) continue;
+        if (blockedInFlight(i)) continue;           // story belongs to a sprint being worked
+        const epic = epicOf(i);
+        candidates.push({
+            story_id: i.id,
+            story_seq: i.sequence_id,
+            story_name: name,
+            priority: i.priority || "none",
+            prio: PRIO_RANK[i.priority] ?? 0,
+            epic_id: epic?.epicId || null,
+            epic_name: epic?.epicName || "(no epic)",
+            description: stripHtml(i.description_html),
+        });
+    }
+    if (!candidates.length) return null;
+    candidates.sort((a, b) => (b.prio - a.prio) || (a.story_seq - b.story_seq));
+    const top = candidates[0];
+    const brief = [
+        `Sprint brief — ${top.story_name} (BYTES-${top.story_seq}).`,
+        ``,
+        `Source: Plane backlog — epic: ${top.epic_name}${top.priority !== "none" ? `, priority ${top.priority}` : ""}.`,
+        `Work from the story's acceptance criteria below; read the repo (wiki/architecture/decisions.md, code comments) for current state and conventions.`,
+        ``,
+        top.description,
+    ].join("\n");
+    return { ...top, brief };
+}
+
+// Cache the suggestion on the synthesis row (Plane call is once per run).
+async function ensureNextSprint(runId) {
+    const row = db.prepare("SELECT next_sprint_json FROM synthesis WHERE run_id = ?").get(runId);
+    if (row?.next_sprint_json) {
+        try { return JSON.parse(row.next_sprint_json); } catch { return null; }
+    }
+    const sug = await computeNextSprint();
+    if (sug) {
+        const w = new Database(DB_PATH);
+        w.pragma("busy_timeout = 5000");
+        w.prepare(`UPDATE synthesis SET next_sprint_json = ?, updated_at = ? WHERE run_id = ?`)
+            .run(JSON.stringify(sug), new Date().toISOString(), runId);
+        w.close();
+    }
+    return sug;
+}
+
+// Launch a sprint run detached (shared by /api/sprints and the auto-launch).
+async function launchSprintRun({ models, brief, plane_story, attachments = [], ticket_ids = [], logTag }) {
+    const { mkdirSync, writeFileSync, appendFileSync } = await import("node:fs");
+    const { spawn } = await import("node:child_process");
+    const configDir = resolve(dirname(new URL(import.meta.url).pathname), "..", "logs");
+    mkdirSync(configDir, { recursive: true });
+    const configFile = `${configDir}/sprint-config-${Date.now()}.json`;
+    writeFileSync(configFile, JSON.stringify({ models, brief, attachments, ticket_ids, plane_story: plane_story || undefined }, null, 2));
+    const runnerPath = resolve(dirname(new URL(import.meta.url).pathname), "..", "best-of-3.js");
+    const child = spawn("node", [runnerPath, "--sprint-config", configFile], {
+        cwd: resolve(dirname(new URL(import.meta.url).pathname), ".."),
+        detached: true,
+        stdio: ["ignore", "pipe", "pipe"],
+        env: { ...process.env, PI_NO_PTY: "1", BROWSER: "echo", PI_NO_BROWSER: "1" },
+    });
+    const logFile = `${configDir}/sprint-${basename(configFile).replace(/[^0-9]/g, "")}.log`;
+    appendFileSync(logFile, `===== ${new Date().toISOString()} — sprint launch${logTag ? ` (${logTag})` : ""} =====\n`);
+    child.stdout.on("data", d => appendFileSync(logFile, d));
+    child.stderr.on("data", d => appendFileSync(logFile, `[stderr] ${d}`));
+    child.on("exit", (code) => appendFileSync(logFile, `\n[exit code: ${code}]\n`));
+    child.unref();
+    return { configFile, logFile };
+}
+
+// Kick off the queued next sprint for any fusion approved with auto_launch that
+// has since merged. Guarded by next_sprint_launched_at; runs on dashboard polls
+// AND a server-side timer so the factory stays autonomous without a dashboard.
+async function autoLaunchPendingSprints() {
+    const pending = db.prepare(`
+        SELECT run_id, next_sprint_json FROM synthesis
+        WHERE status = 'merged' AND auto_launch = 1
+          AND next_sprint_json IS NOT NULL AND next_sprint_json != ''
+          AND next_sprint_launched_at IS NULL
+    `).all();
+    for (const row of pending) {
+        let sug = null;
+        try { sug = JSON.parse(row.next_sprint_json); } catch {}
+        if (!sug || !sug.story_id) {
+            console.log(`[api] auto-launch: ${row.run_id} has no usable suggestion — closing`);
+            const w = new Database(DB_PATH);
+            w.pragma("busy_timeout = 5000");
+            w.prepare(`UPDATE synthesis SET next_sprint_launched_at = ? WHERE run_id = ?`).run(new Date().toISOString(), row.run_id);
+            w.close();
+            continue;
+        }
+        try {
+            console.log(`[api] auto-launch next sprint after ${row.run_id}: BYTES-${sug.story_seq} ${sug.story_name}`);
+            // Create a [Sprint] container under the story's epic, nest the story.
+            let planeStory = sug.story_id;
+            if (sug.epic_id) {
+                const c = await planeFetch("/issues/", {
+                    method: "POST",
+                    body: JSON.stringify({
+                        name: `[Sprint] ${sug.story_name}`.slice(0, 200),
+                        description_html: `<p>Sprint brief — ${escHtml(sug.story_name)} (BYTES-${sug.story_seq}). Auto-launched from fusion approval.</p>`,
+                        priority: sug.priority === "none" ? "medium" : sug.priority,
+                        parent: sug.epic_id,
+                    }),
+                });
+                if (c.ok && c.data?.id) {
+                    planeStory = c.data.id;
+                    await planeFetch(`/issues/${sug.story_id}/`, { method: "PATCH", body: JSON.stringify({ parent: planeStory }) });
+                }
+            }
+            await launchSprintRun({ models: defaultTeamModels(), brief: sug.brief, plane_story: planeStory, logTag: `auto after ${row.run_id}` });
+            const w = new Database(DB_PATH);
+            w.pragma("busy_timeout = 5000");
+            w.prepare(`UPDATE synthesis SET next_sprint_launched_at = ? WHERE run_id = ?`).run(new Date().toISOString(), row.run_id);
+            w.close();
+        } catch (e) {
+            console.error(`[api] auto-launch failed for ${row.run_id}: ${e.message}`);
+        }
+    }
+}
+setInterval(() => { autoLaunchPendingSprints().catch(e => console.error(`[api] auto-launch timer: ${e.message}`)); }, 15000);
+
 // POST /api/runs/:id/merge-fusion — approve the synthesis report and spawn the
 // selective merge. Body may carry `selections` (the human's edited fusion plan:
 // [{file, team}]); without it the report's own selections are used. Returns
@@ -987,11 +1227,17 @@ route("POST", "/api/runs/([^/]+)/merge-fusion", async (req, url, params) => {
             }
         }
     }
+    // auto_launch: after this merge lands, automatically kick off the next
+    // sprint from the Plane backlog (the suggestion shown on the review panel).
+    const autoLaunch = body?.auto_launch === true || body?.auto_launch === "true" || body?.auto_launch === 1;
+    if (autoLaunch) {
+        await ensureNextSprint(id); // compute + cache the suggestion now if missing
+    }
 
     const writerDb = new Database(DB_PATH);
     writerDb.pragma("busy_timeout = 5000");
-    writerDb.prepare(`UPDATE synthesis SET status = 'merging', selections_json = ?, updated_at = ? WHERE run_id = ?`)
-        .run(selections ? JSON.stringify(selections) : null, new Date().toISOString(), id);
+    writerDb.prepare(`UPDATE synthesis SET status = 'merging', selections_json = ?, auto_launch = ?, updated_at = ? WHERE run_id = ?`)
+        .run(selections ? JSON.stringify(selections) : null, autoLaunch ? 1 : 0, new Date().toISOString(), id);
     writerDb.close();
 
     const runnerPath = resolve(dirname(new URL(import.meta.url).pathname), "..", "best-of-3.js");
@@ -1697,28 +1943,8 @@ route("POST", "/api/sprints", async (req, url, params) => {
     const fullBrief = [brief, issueText, ticketText].filter(Boolean)
         .join("\n\n════════════════════════════\n\nSELECTED ITEMS TO FIX:\n\n");
 
-    // Write sprint config file for the runner
-    const { mkdirSync, writeFileSync } = await import("node:fs");
-    const configDir = resolve(dirname(new URL(import.meta.url).pathname), "..", "logs");
-    mkdirSync(configDir, { recursive: true });
-    const configFile = `${configDir}/sprint-config-${Date.now()}.json`;
-    writeFileSync(configFile, JSON.stringify({ models, brief: fullBrief, attachments, ticket_ids: ticketIds, plane_story: planeStory }, null, 2));
-
-    const { spawn } = await import("node:child_process");
-    const runnerPath = resolve(dirname(new URL(import.meta.url).pathname), "..", "best-of-3.js");
-    const child = spawn("node", [runnerPath, "--sprint-config", configFile], {
-        cwd: resolve(dirname(new URL(import.meta.url).pathname), ".."),
-        detached: true,
-        stdio: ["ignore", "pipe", "pipe"],
-        env: { ...process.env, PI_NO_PTY: "1", BROWSER: "echo", PI_NO_BROWSER: "1" },
-    });
-    const logFile = `${configDir}/sprint-${basename(configFile).replace(/[^0-9]/g, "")}.log`;
-    const { appendFileSync } = await import("node:fs");
-    appendFileSync(logFile, `===== ${new Date().toISOString()} — sprint launch =====\n`);
-    child.stdout.on("data", d => appendFileSync(logFile, d));
-    child.stderr.on("data", d => appendFileSync(logFile, `[stderr] ${d}`));
-    child.on("exit", (code) => appendFileSync(logFile, `\n[exit code: ${code}]\n`));
-    child.unref();
+    // Write sprint config file for the runner and launch it detached.
+    await launchSprintRun({ models, brief: fullBrief, attachments, ticket_ids: ticketIds, plane_story: planeStory });
 
     return json({
         status: "launched",

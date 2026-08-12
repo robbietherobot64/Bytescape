@@ -2145,9 +2145,16 @@ function buildSynthSection(runId, synth, allComplete) {
         </div>`;
     }
     if (st === 'merged') {
+        const next = synth.next_sprint;
+        const autoNote = (synth.auto_launch == 1)
+            ? (next && next.story_id
+                ? `<div style="font-size:11px;color:var(--green);margin-top:4px">⏭ Next sprint queued for auto-launch: BYTES-${escapeHtml(String(next.story_seq))} ${escapeHtml(next.story_name)}</div>`
+                : `<div style="font-size:11px;color:var(--text-dim);margin-top:4px">⏭ Auto-launch requested but no backlog suggestion available</div>`)
+            : '';
         return `<div style="margin:8px 12px 0;padding:10px 12px;background:var(--bg);border:1px solid var(--border);border-left:3px solid var(--green);border-radius:6px">
             <div style="font-weight:600;font-size:12px">🧬 Fused Merge Complete <span style="color:var(--green)">✓</span></div>
             <div style="font-size:11px;color:var(--text-dim);margin-top:4px;font-family:var(--mono)">${escapeHtml(synth.merge_commit || '')}</div>
+            ${autoNote}
         </div>`;
     }
     if (st === 'failed') {
@@ -2194,13 +2201,35 @@ function buildSynthSection(runId, synth, allComplete) {
         </div>
         ${report.synthesis ? `<div style="font-size:11px;color:var(--text-dim);margin-top:8px;line-height:1.5">${escapeHtml(report.synthesis)}</div>` : ''}
         <div style="font-size:11px;color:var(--text-dim);margin-top:8px;font-family:var(--mono)">Fusion plan: ${(report.selections || []).length} files mapped · ${selSummary}</div>
+        ${buildNextSprintBlock(runId, synth)}
+    </div>`;
+}
+
+// Next-sprint suggestion + auto-launch toggle (shown on the review panel when a
+// fusion is awaiting approval). Approving with the box checked auto-launches
+// the suggested backlog sprint the moment the merged state lands.
+function buildNextSprintBlock(runId, synth) {
+    const next = synth.next_sprint;
+    if (!next || !next.story_id) return '';
+    const desc = String(next.description || '');
+    return `<div style="font-size:11px;margin-top:10px;padding:8px 10px;background:rgba(63,185,80,0.08);border:1px solid var(--border);border-left:3px solid var(--green);border-radius:6px">
+        <div style="font-weight:600;color:var(--green)">⏭ Next sprint — auto-launch on approval</div>
+        <div style="margin-top:3px"><b>BYTES-${escapeHtml(String(next.story_seq))} ${escapeHtml(next.story_name)}</b> <span style="color:var(--text-dim)">· epic: ${escapeHtml(next.epic_name || '')}</span></div>
+        <div style="color:var(--text-dim);margin-top:3px;line-height:1.5">${escapeHtml(desc.substring(0, 240))}${desc.length > 240 ? '…' : ''}</div>
+        <label style="display:flex;align-items:center;gap:6px;margin-top:6px;cursor:pointer;font-size:11px">
+            <input type="checkbox" id="auto-launch-${runId}" checked style="accent-color:var(--green)"> Auto-launch this sprint when the merge lands
+        </label>
     </div>`;
 }
 
 async function approveFusion(runId) {
-    if (!confirm(`Approve the synthesis report for ${runId}?\n\nA fused merge will be created with the report's selections (each file from the team the orchestrator judged best for it).`)) return;
+    const cb = document.getElementById('auto-launch-' + runId);
+    const autoLaunch = cb ? cb.checked : false;
+    let msg = `Approve the synthesis report for ${runId}?\n\nA fused merge will be created with the report's selections (each file from the team the orchestrator judged best for it).`;
+    if (autoLaunch) msg += `\n\n⏭ Auto-launch is ON: the next backlog sprint (shown above) will start automatically when the merge lands.`;
+    if (!confirm(msg)) return;
     try {
-        const r = await postJSON(`/api/runs/${runId}/merge-fusion`, {});
+        const r = await postJSON(`/api/runs/${runId}/merge-fusion`, { auto_launch: autoLaunch });
         alert(`Fused merge started — status: ${r.status}`);
         setTimeout(() => { if (typeof loadSprint === 'function') loadSprint(); }, 1500);
     } catch (e) {
@@ -2243,7 +2272,9 @@ async function submitEditedSelections() {
     const selections = editFusionData.map(d => ({ file: d.file, team: d.team }));
     if (!selections.length) { alert('No selections.'); return; }
     try {
-        const r = await postJSON(`/api/runs/${editFusionRunId}/merge-fusion`, { selections });
+        const cb = document.getElementById('auto-launch-' + editFusionRunId);
+        const autoLaunch = cb ? cb.checked : false;
+        const r = await postJSON(`/api/runs/${editFusionRunId}/merge-fusion`, { selections, auto_launch: autoLaunch });
         document.getElementById('edit-selections-modal').style.display = 'none';
         alert(`Fused merge started with ${selections.length} custom selections (${r.selections}).`);
         setTimeout(() => { if (typeof loadSprint === 'function') loadSprint(); }, 1500);
