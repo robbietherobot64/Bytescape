@@ -721,6 +721,13 @@ svg .area-fill { opacity: 0.12; }
     margin-bottom: 16px;
 }
 @media (max-width: 900px) { .overview-two-col { grid-template-columns: 1fr; } }
+.trends-grid-3 {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+    margin-bottom: 16px;
+}
+@media (max-width: 1100px) { .trends-grid-3 { grid-template-columns: 1fr; } }
 </style>
 </head>
 <body>
@@ -2561,7 +2568,7 @@ async function loadAnalytics() {
             pts += `<text x="${gx.toFixed(1)}" y="${svgH - padB + 16}" text-anchor="middle" fill="var(--text-dim)" font-size="10" font-family="var(--mono)">${fmtCost(val)}</text>`;
         }
 
-        scatterSvg = `<svg width="100%" viewBox="0 0 ${svgW} ${svgH}" style="max-width:${svgW}px;overflow:visible" class="scatter-plot">
+        scatterSvg = `<svg width="100%" viewBox="0 0 ${svgW} ${svgH}" style="overflow:visible" class="scatter-plot">
             <line x1="${padL}" y1="${svgH-padB}" x2="${svgW-padR}" y2="${svgH-padB}" class="axis-line"/>
             <line x1="${padL}" y1="${padT}" x2="${padL}" y2="${svgH-padB}" class="axis-line"/>
             <text x="${(padL + plotW/2)}" y="${svgH-4}" text-anchor="middle" fill="var(--text-dim)" font-size="11" font-weight="500">Total Spend →</text>
@@ -2603,6 +2610,38 @@ async function loadAnalytics() {
         </div>`;
     }).join('');
 
+    // ── Cost per session / per win bars ──
+    const hasCostPerWin = cleanCPQ.some(c => (c.wins || 0) > 0);
+    const maxCps = Math.max(...dedupedModelUsage.map(m => (m.session_count || 0) > 0 ? ((m.total_cost || 0) / m.session_count) : 0), 0.01);
+    const costPerSessionBars = dedupedModelUsage.map((m, i) => {
+        const cps = (m.session_count || 0) > 0 ? ((m.total_cost || 0) / m.session_count) : 0;
+        const pct = (cps / maxCps) * 100;
+        const barH = Math.min(pct * 1.3, 140);
+        return `<div class="bar-col">
+            <div class="bar-value">${fmtCost(cps)}</div>
+            <div class="bar-rect" style="height:${Math.max(barH, 4)}px;background:${pal[i % pal.length]}" data-tip="${escapeHtml(m.model)}: ${fmtCost(cps)}/session"></div>
+            <div class="bar-label" title="${escapeHtml(m.model)}">${escapeHtml((m.model||'').substring(0,12))}</div>
+        </div>`;
+    }).join('');
+
+    const cpwModels = cleanCPQ.filter(c => (c.wins || 0) > 0);
+    const maxCpw = Math.max(...cpwModels.map(c => ((c.total_spend || 0) / c.wins)), 0.01);
+    const costPerWinBars = cpwModels.map((c, i) => {
+        const cpw = (c.total_spend || 0) / c.wins;
+        const pct = (cpw / maxCpw) * 100;
+        const barH = Math.min(pct * 1.3, 140);
+        return `<div class="bar-col">
+            <div class="bar-value">${fmtCost(cpw)}</div>
+            <div class="bar-rect" style="height:${Math.max(barH, 4)}px;background:${pal[i % pal.length]}" data-tip="${escapeHtml(c.model)}: ${fmtCost(cpw)}/win"></div>
+            <div class="bar-label" title="${escapeHtml(c.model)}">${escapeHtml((c.model||'').substring(0,12))}</div>
+        </div>`;
+    }).join('');
+
+    // ── Overview layout flags ──
+    const hasScatter = cleanCPQ.length > 0;
+    const hasWinBars = cleanWinRate.length > 0;
+    const pairOnly = hasScatter !== hasWinBars;
+
     // ── Check if errors are all zero ──
     const hasErrors = totalErrors > 0;
 
@@ -2612,6 +2651,7 @@ async function loadAnalytics() {
             <button class="analytics-subtab active" onclick="switchAnalyticsTab('overview')">Overview</button>
             <button class="analytics-subtab" onclick="switchAnalyticsTab('models')">Models</button>
             <button class="analytics-subtab" onclick="switchAnalyticsTab('costs')">Costs</button>
+            <button class="analytics-subtab" onclick="switchAnalyticsTab('workflow')">Workflow</button>
             <button class="analytics-subtab" onclick="switchAnalyticsTab('errors')">Errors</button>
         </div>
 
@@ -2640,29 +2680,26 @@ async function loadAnalytics() {
                 </div>
             </div>
 
-            <div class="overview-two-col">
+            ${hasScatter || hasWinBars ? `<div class="overview-two-col">
                 ${cleanCPQ.length > 0 ? `
-                <div class="card" style="overflow-x:auto">
+                <div class="card" style="overflow-x:auto${pairOnly ? ';grid-column:1/-1' : ''}">
                     <div class="card-title">🎯 Cost vs Quality (Scatter)</div>
                     <div style="font-size:11px;color:var(--text-dim);margin-bottom:8px">Bubble size = wins · Larger & higher = better ROI · Hover for details</div>
                     <div>${scatterSvg}</div>
                 </div>
                 ` : ''}
                 ${cleanWinRate.length > 0 ? `
-                <div class="card" style="display:flex;flex-direction:column">
+                <div class="card" style="display:flex;flex-direction:column${pairOnly ? ';grid-column:1/-1' : ''}">
                     <div class="card-title">🏆 Win-Rate Comparison <span style="font-size:10px;color:var(--text-dim)">(green=wins, red=losses)</span></div>
                     <div style="display:flex;flex-direction:column;gap:8px;padding:4px 0;flex:1">
-                        ${cleanWinRate.map((w, i) => {
+                        ${cleanWinRate.map((w) => {
                             const winPct = w.total_decided > 0 ? (w.wins / w.total_decided * 100) : 0;
                             const lossPct = 100 - winPct;
-                            const barMaxW = 200;
-                            const winW = (winPct / 100) * barMaxW;
-                            const lossW = (lossPct / 100) * barMaxW;
                             return `<div style="display:flex;align-items:center;gap:8px">
                                 <span style="min-width:100px;max-width:120px;font-size:12px;font-family:var(--mono);color:var(--text);text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${escapeHtml(w.model)}">${escapeHtml((w.model||'').substring(0,14))}</span>
                                 <div style="display:flex;height:20px;border-radius:3px;overflow:hidden;min-width:0;flex:1">
-                                    ${winW > 0 ? `<div style="width:${winW}px;background:var(--green);height:100%;display:flex;align-items:center;justify-content:center;font-size:10px;font-family:var(--mono);color:var(--bg);font-weight:600;min-width:${winW > 18 ? winW : 0}px">${winW > 18 ? w.wins : ''}</div>` : ''}
-                                    ${lossW > 0 ? `<div style="width:${lossW}px;background:var(--red);height:100%;display:flex;align-items:center;justify-content:center;font-size:10px;font-family:var(--mono);color:var(--bg);opacity:0.7;min-width:${lossW > 18 ? lossW : 0}px">${lossW > 18 ? (w.total_decided - w.wins) : ''}</div>` : ''}
+                                    ${winPct > 0 ? `<div style="width:${winPct}%;background:var(--green);height:100%;display:flex;align-items:center;justify-content:center;font-size:10px;font-family:var(--mono);color:var(--bg);font-weight:600">${winPct >= 12 ? w.wins : ''}</div>` : ''}
+                                    ${lossPct > 0 ? `<div style="width:${lossPct}%;background:var(--red);height:100%;display:flex;align-items:center;justify-content:center;font-size:10px;font-family:var(--mono);color:var(--bg);opacity:0.7">${lossPct >= 12 ? (w.total_decided - w.wins) : ''}</div>` : ''}
                                 </div>
                                 <span style="font-size:11px;font-family:var(--mono);color:var(--green);min-width:36px">${winPct.toFixed(0)}%</span>
                             </div>`;
@@ -2674,9 +2711,9 @@ async function loadAnalytics() {
                     </div>
                 </div>
                 ` : ''}
-            </div>
+            </div>` : ''}
 
-            <div class="trends-grid">
+            <div class="trends-grid-3">
                 <div class="card">
                     <div class="card-title">📈 Sessions Over Time</div>
                     <div class="chart-container">${svgLineChart(sessionLine, {width:620, height:180, color:TREND_PALETTE[0], fill:TREND_PALETTE[0], yLabel:'Sessions', yTickCount:4, integerY: true})}</div>
@@ -2685,20 +2722,15 @@ async function loadAnalytics() {
                     <div class="card-title">💰 Cost Over Time</div>
                     <div class="chart-container">${svgLineChart(costLine, {width:620, height:180, color:TREND_PALETTE[4], fill:TREND_PALETTE[4], yLabel:'Cost ($)', yTickCount:4, fmtY:fmtCost})}</div>
                 </div>
-                <div class="card span-2">
-                    <div class="card-title">📊 Model Token Usage Comparison</div>
-                    ${svgMultiLineChart(modelSeries, dates, {width:1260, height:240, yLabel:'Tokens', yTickCount:5})}
+                <div class="card">
+                    <div class="card-title">📊 Token Volume Over Time</div>
+                    <div class="chart-container">${svgLineChart(tokenLine, {width:620, height:180, color:TREND_PALETTE[1], fill:TREND_PALETTE[1], yLabel:'Tokens', yTickCount:4})}</div>
                 </div>
             </div>
 
             <div class="card" style="margin-top:16px">
-                <div class="card-title">📅 Daily Activity Heatmap</div>
-                <div style="overflow-x:auto;padding:8px 0">${svgHeatmap(dailyActivity)}</div>
-            </div>
-
-            <div class="card">
-                <div class="card-title">🔀 Tool Sequence Patterns (Workflow Flow)</div>
-                ${svgFlowDiagram(toolSeq, {width:1260, height:Math.min(toolSeq.slice(0,15).length * 36 + 20, 500)})}
+                <div class="card-title">📊 Model Token Usage Comparison</div>
+                ${svgMultiLineChart(modelSeries, dates, {width:1260, height:240, yLabel:'Tokens', yTickCount:5})}
             </div>
         </div>
 
@@ -2713,15 +2745,14 @@ async function loadAnalytics() {
                     <div class="card-title">🍩 Token Distribution by Model</div>
                     ${svgDonut(tokenDonut, {size:200, innerR:55, outerR:85})}
                 </div>
-                <!-- Win-Rate moved to Overview section -->
                 ${cleanTE.length > 0 ? `
-                    <div class="card">
+                    <div class="card"${phaseDuration.length === 0 ? ' style="grid-column:1/-1"' : ''}>
                         <div class="card-title">⚡ Token Efficiency (Output Ratio)</div>
                         ${effBars}
                     </div>
                 ` : ''}
                 ${phaseDuration.length > 0 ? `
-                    <div class="card">
+                    <div class="card"${cleanTE.length === 0 ? ' style="grid-column:1/-1"' : ''}>
                         <div class="card-title">⏱ Phase Duration by Model & Agent</div>
                         <div style="max-height:260px;overflow-y:auto">${phaseBars}</div>
                     </div>
@@ -2756,10 +2787,16 @@ async function loadAnalytics() {
                     <div class="card-title">🍩 Cost Distribution by Model</div>
                     ${svgDonut(donutSlices, {size:200, innerR:55, outerR:85, fmtValue:fmtCost})}
                 </div>
-                <div class="card" style="grid-column:1/-1">
-                    <div class="card-title">🔧 Tool Usage Patterns</div>
-                    <div style="max-height:260px;overflow-y:auto">${toolPatterns}</div>
+                <div class="card"${hasCostPerWin ? '' : ' style="grid-column:1/-1"'}>
+                    <div class="card-title">💵 Cost per Session</div>
+                    <div class="bar-chart-v">${costPerSessionBars}</div>
                 </div>
+                ${hasCostPerWin ? `
+                    <div class="card">
+                        <div class="card-title">🏆 Cost per Win (Spend ÷ Wins)</div>
+                        <div class="bar-chart-v">${costPerWinBars}</div>
+                    </div>
+                ` : ''}
                 <div class="card" style="grid-column:1/-1">
                     <div class="card-title">⏱ Model Latency Details</div>
                     <div style="overflow-x:auto">
@@ -2781,10 +2818,28 @@ async function loadAnalytics() {
             </div>
         </div>
 
+        <!-- WORKFLOW SECTION -->
+        <div class="analytics-section" id="analytics-workflow">
+            <div class="analytics-grid">
+                <div class="card">
+                    <div class="card-title">🔧 Tool Usage Patterns</div>
+                    <div style="max-height:260px;overflow-y:auto">${toolPatterns}</div>
+                </div>
+                <div class="card">
+                    <div class="card-title">📅 Daily Activity Heatmap</div>
+                    <div style="overflow-x:auto;padding:8px 0">${svgHeatmap(dailyActivity)}</div>
+                </div>
+                <div class="card" style="grid-column:1/-1">
+                    <div class="card-title">🔀 Tool Sequence Patterns (Workflow Flow)</div>
+                    ${svgFlowDiagram(toolSeq, {width:1260, height:Math.min(toolSeq.slice(0,15).length * 36 + 20, 500)})}
+                </div>
+            </div>
+        </div>
+
         <!-- ERRORS SECTION -->
         <div class="analytics-section" id="analytics-errors">
-            ${!hasErrors ? `<div class="card" style="text-align:center;padding:40px">
-                <div style="font-size:48px;margin-bottom:16px">✅</div>
+            ${!hasErrors ? `<div class="card" style="text-align:center;padding:32px 16px;grid-column:1/-1">
+                <div style="font-size:40px;margin-bottom:12px">✅</div>
                 <div class="card-title">No Errors</div>
                 <p style="color:var(--text-dim);margin-top:8px">No errors recorded across all sessions.</p>
             </div>` : ''}
@@ -2793,11 +2848,7 @@ async function loadAnalytics() {
                     <div class="card-title">❌ Errors Over Time</div>
                     <div class="chart-container">${svgLineChart(errorLine, {width:620, height:180, color:TREND_PALETTE[5], fill:TREND_PALETTE[5], yLabel:'Errors', yTickCount:4, integerY: true})}</div>
                 </div>` : ''}
-                <div class="card">
-                    <div class="card-title">📊 Token Volume Over Time</div>
-                    <div class="chart-container">${svgLineChart(tokenLine, {width:620, height:180, color:TREND_PALETTE[1], fill:TREND_PALETTE[1], yLabel:'Tokens', yTickCount:4})}</div>
-                </div>
-                <div class="card" style="grid-column:1/-1">
+                <div class="card"${!hasErrors ? ' style="grid-column:1/-1"' : ''}>
                     <div class="card-title">❌ Error Rates by Model</div>
                     <div style="overflow-x:auto">
                     <table>
