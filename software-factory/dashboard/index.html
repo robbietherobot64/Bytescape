@@ -2445,7 +2445,6 @@ async function loadAnalytics() {
             const totalCount = (e.message_count || 0) + (l.message_count || 0);
             if (totalCount > 0) {
                 e.avg_duration_ms = ((e.avg_duration_ms || 0) * (e.message_count || 0) + (l.avg_duration_ms || 0) * (l.message_count || 0)) / totalCount;
-                e.avg_ttff_ms = ((e.avg_ttff_ms || 0) * (e.message_count || 0) + (l.avg_ttff_ms || 0) * (l.message_count || 0)) / totalCount;
             }
             e.message_count = totalCount;
             e.reasoning_tokens = (e.reasoning_tokens || 0) + (l.reasoning_tokens || 0);
@@ -2507,9 +2506,6 @@ async function loadAnalytics() {
     const totalTokens = overTime.reduce((s,d) => s + (d.total_tokens||0), 0);
     const totalCost = overTime.reduce((s,d) => s + (d.total_cost||0), 0);
     const totalErrors = overTime.reduce((s,d) => s + (d.errors||0), 0);
-    const avgLatency = cleanLatency.length > 0
-        ? cleanLatency.reduce((s,l) => s + (l.avg_duration_ms||0), 0) / cleanLatency.length
-        : 0;
 
     // ── Build model bars (vertical) ──
     const maxTokens = Math.max(...dedupedModelUsage.map(m => m.total_tokens || 0), 1);
@@ -2703,6 +2699,20 @@ async function loadAnalytics() {
     // ── Check if errors are all zero ──
     const hasErrors = totalErrors > 0;
 
+    // ── Merge latency details into model usage rows ──
+    const latencyByModel = {};
+    for (const l of cleanLatency) latencyByModel[(l.model || '').toLowerCase().trim()] = l;
+    const mergedModelRows = dedupedModelUsage.map(m => ({
+        usage: m,
+        lat: latencyByModel[(m.model || '').toLowerCase().trim()] || null
+    }));
+    // Append any latency-only models (no usage records)
+    for (const l of cleanLatency) {
+        if (!dedupedUsage[(l.model || '').toLowerCase().trim()]) {
+            mergedModelRows.push({ usage: null, lat: l });
+        }
+    }
+
     main.innerHTML = `
         <!-- Analytics Sub-tabs -->
         <div class="analytics-subtabs">
@@ -2714,22 +2724,29 @@ async function loadAnalytics() {
         <!-- MODELS SECTION -->
         <div class="analytics-section" id="analytics-models">
             <div class="analytics-grid">
-                <!-- 1. Model Details table — full width -->
+                <!-- 1. Model Details table (usage + latency merged) — full width -->
                 <div class="card" style="grid-column:1/-1">
                     <div class="card-title">📋 Model Details</div>
+                    <div style="overflow-x:auto">
                     <table>
-                        <tr><th>Model</th><th>Provider</th><th>Sessions</th><th>Tokens</th><th>Cost</th><th>Duration</th></tr>
-                        ${dedupedModelUsage.map(m => `
+                        <tr><th>Model</th><th>Provider</th><th>Sessions</th><th>Messages</th><th>Tokens</th><th>Cost</th><th>Duration</th><th>Avg Duration</th><th>Reasoning Tok</th></tr>
+                        ${mergedModelRows.map(({usage: m, lat}) => {
+                            const model = m ? m.model : lat.model;
+                            return `
                             <tr>
-                                <td>${escapeHtml(m.model)}</td>
-                                <td style="color:var(--text-dim)">${escapeHtml(m.provider)}</td>
-                                <td>${m.session_count}</td>
-                                <td>${fmtTokens(m.total_tokens)}</td>
-                                <td style="color:var(--yellow)">${fmtCostDefensive(m.total_cost)}</td>
-                                <td style="color:var(--text-dim)">${fmtDuration(m.duration_ms)}</td>
-                            </tr>
-                        `).join('')}
+                                <td>${escapeHtml(model)}</td>
+                                <td style="color:var(--text-dim)">${m ? escapeHtml(m.provider) : '—'}</td>
+                                <td>${m ? m.session_count : '—'}</td>
+                                <td>${lat && lat.message_count ? lat.message_count : '—'}</td>
+                                <td>${fmtTokens(m ? (m.total_tokens || 0) : (lat.total_tokens || 0))}</td>
+                                <td style="color:var(--yellow)">${m ? fmtCostDefensive(m.total_cost) : '—'}</td>
+                                <td style="color:var(--text-dim)">${m ? fmtDuration(m.duration_ms) : '—'}</td>
+                                <td style="color:var(--text-dim)">${lat && lat.avg_duration_ms ? fmtDuration(lat.avg_duration_ms) : '—'}</td>
+                                <td>${lat && lat.reasoning_tokens ? fmtTokens(lat.reasoning_tokens) : '—'}</td>
+                            </tr>`;
+                        }).join('')}
                     </table>
+                    </div>
                 </div>
 
                 <!-- 2. Cost vs Quality (Scatter) | Win-Rate Comparison -->
@@ -2811,24 +2828,6 @@ async function loadAnalytics() {
                         <div class="bar-chart-v">${costPerWinBars}</div>
                     </div>
                 ` : ''}
-                <div class="card" style="grid-column:1/-1">
-                    <div class="card-title">⏱ Model Latency Details</div>
-                    <div style="overflow-x:auto">
-                    <table>
-                        <tr><th>Model</th><th>Messages</th><th>Avg Duration</th><th>Avg TTFF</th><th>Reasoning Tok</th><th>Total Tok</th></tr>
-                        ${cleanLatency.map(l => `
-                            <tr>
-                                <td>${escapeHtml(l.model)}</td>
-                                <td>${l.message_count}</td>
-                                <td>${fmtDuration(l.avg_duration_ms)}</td>
-                                <td>${l.avg_ttff_ms ? l.avg_ttff_ms.toFixed(0) + 'ms' : '—'}</td>
-                                <td>${fmtTokens(l.reasoning_tokens)}</td>
-                                <td>${fmtTokens(l.total_tokens)}</td>
-                            </tr>
-                        `).join('')}
-                    </table>
-                    </div>
-                </div>
             </div>
         </div>
 
