@@ -235,6 +235,60 @@ impl PdsIndexedRecordRow {
     }
 }
 
+/// PDS firehose sequence row. Each commit emits one row.
+#[derive(Debug, Clone, FromRow)]
+pub struct PdsFirehoseSeqRow {
+    pub seq: i64,
+    pub did: String,
+    pub commit_cid: String,
+    pub rev: String,
+    pub since: Option<String>,
+    pub prev_data_cid: Option<String>,
+    pub ops: serde_json::Value,
+    pub blocks: Vec<u8>,
+    pub time: chrono::DateTime<chrono::Utc>,
+}
+
+impl PdsFirehoseSeqRow {
+    /// Insert a firehose event row. Returns the assigned sequence number.
+    pub async fn insert(
+        pool: &PgPool,
+        did: &str,
+        commit_cid: &str,
+        rev: &str,
+        since: Option<&str>,
+        prev_data_cid: Option<&str>,
+        ops: &serde_json::Value,
+        blocks: &[u8],
+    ) -> Result<i64, sqlx::Error> {
+        let row: (i64,) = sqlx::query_as(
+            "INSERT INTO pds_firehose_seq (did, commit_cid, rev, since, prev_data_cid, ops, blocks)
+             VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING seq",
+        )
+        .bind(did)
+        .bind(commit_cid)
+        .bind(rev)
+        .bind(since)
+        .bind(prev_data_cid)
+        .bind(ops)
+        .bind(blocks)
+        .fetch_one(pool)
+        .await?;
+        Ok(row.0)
+    }
+
+    /// Get the latest sequence number for a DID.
+    pub async fn latest_seq_for_did(pool: &PgPool, did: &str) -> Result<Option<i64>, sqlx::Error> {
+        let row: Option<(i64,)> = sqlx::query_as(
+            "SELECT seq FROM pds_firehose_seq WHERE did = $1 ORDER BY seq DESC LIMIT 1",
+        )
+        .bind(did)
+        .fetch_optional(pool)
+        .await?;
+        Ok(row.map(|r| r.0))
+    }
+}
+
 /// PDS consumer offset. Single-row tracking.
 #[derive(Debug, Clone, FromRow)]
 pub struct PdsConsumerOffsetRow {

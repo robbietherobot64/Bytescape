@@ -1,0 +1,15 @@
+//! Bytescape server library — re-exports public modules for integration tests
+//! and the binary.
+
+pub mod api;
+pub mod config;
+pub mod db;
+pub mod error;
+pub mod pds;
+
+/// Shared application state passed to all handlers.
+#[derive(Clone)]
+pub struct AppState {
+    pub config: std::sync::Arc<config::AppConfig>,
+    pub db: db::DbPool,
+}

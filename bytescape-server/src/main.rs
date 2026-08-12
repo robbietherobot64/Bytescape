@@ -1,9 +1,4 @@
-mod api;
-mod config;
-mod db;
-mod error;
-mod pds;
-
+use bytescape_server::{api, config, db, AppState};
 use axum::routing::get;
 use axum::extract::State;
 use axum::Json;
@@ -11,13 +6,6 @@ use serde_json::json;
 use tracing_subscriber::EnvFilter;
 
 use config::AppConfig;
-
-/// Shared application state passed to all handlers.
-#[derive(Clone)]
-pub struct AppState {
-    pub config: std::sync::Arc<AppConfig>,
-    pub db: db::DbPool,
-}
 
 #[tokio::main]
 async fn main() {
