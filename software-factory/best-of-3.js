@@ -18,7 +18,7 @@
  */
 
 import Database from "better-sqlite3";
-import { execSync, spawn } from "node:child_process";
+import { execSync, execFile, spawn } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync, appendFileSync, copyFileSync } from "node:fs";
 import { join, resolve, dirname } from "node:path";
 import { randomUUID } from "node:crypto";
@@ -552,6 +552,433 @@ if (mode === "--merge-all") {
         console.log(`[runner] Worktrees cleaned up.`);
     }
 
+    process.exit(0);
+}
+
+// ── Synthesis mode ───────────────────────────────────────────────────────────
+// Phase 3.5 of the fusion workflow: when all teams finish, the orchestrator
+// model (the default role) reviews every implementation — assessing quality,
+// running tests in each team's worktree, picking a winner with reasons — and
+// emits a FUSION PLAN mapping every changed file to the team whose version to
+// keep. The report is stored for the human to approve or edit, then
+// --merge-fusion performs the selective merge.
+
+const ORCHESTRATOR_MODEL = "ollama-cloud/deepseek-v4-flash:0731";
+
+function tail(s, n = 3000) {
+    const t = String(s || "");
+    return t.length > n ? "…" + t.slice(-n) : t;
+}
+
+// Deterministic test run per team worktree. Returns { status, summary }:
+// pass | fail | timeout | skipped. Parallel-safe (each worktree is separate).
+function runTestsIn(dir) {
+    const hasCargo = existsSync(join(dir, "Cargo.toml"));
+    const hasPkg = existsSync(join(dir, "package.json"));
+    if (!hasCargo && !hasPkg) {
+        return Promise.resolve({ status: "skipped", summary: "no Cargo.toml or package.json — no automated test suite detected" });
+    }
+    const cmd = hasCargo ? "cargo test --no-fail-fast" : "npm test";
+    const timeout = hasCargo ? 900000 : 300000;
+    return new Promise((resolve) => {
+        execFile(cmd.split(" ")[0], cmd.split(" ").slice(1), {
+            cwd: dir, timeout, maxBuffer: 64 * 1024 * 1024, env: { ...process.env, CI: "1" },
+        }, (err, stdout, stderr) => {
+            const out = tail(`${stdout || ""}\n${stderr || ""}`);
+            if (!err) return resolve({ status: "pass", summary: out });
+            const timedOut = /ETIMEDOUT|timed out|SIGTERM/i.test(String(err.message));
+            resolve({ status: timedOut ? "timeout" : "fail", summary: out || String(err.message) });
+        });
+    });
+}
+
+// Team letter for a session by its worktree cwd ("/tmp/sf-sandbox/<run>/team-A/…")
+function teamLetterFromCwd(cwd) {
+    const m = String(cwd || "").match(/team-([A-Z])/i);
+    return m ? m[1].toUpperCase() : null;
+}
+
+// Teams for a run, derived from its sessions (works for any model count —
+// sprint-config launches 1..N teams, letters A..Z). Falls back to TEAMS.
+function teamsForRun(runId) {
+    const sessions = db.prepare("SELECT * FROM sessions WHERE run_id = ? ORDER BY started_at").all(runId);
+    const teams = [];
+    const seen = new Set();
+    sessions.forEach((s, i) => {
+        const letter = teamLetterFromCwd(s.cwd) || String.fromCharCode(65 + i);
+        if (seen.has(letter)) return;
+        seen.add(letter);
+        teams.push({ letter, session: s });
+    });
+    return teams.length > 0 ? teams : TEAMS.map(t => ({ letter: t.letter }));
+}
+
+if (mode === "--synthesize") {
+    const runId = args[1];
+    if (!runId) {
+        console.error("Usage: node best-of-3.js --synthesize <run-id>");
+        process.exit(1);
+    }
+
+    const run = db.prepare("SELECT * FROM runs WHERE id = ?").get(runId);
+    if (!run) { console.error(`Run not found: ${runId}`); process.exit(1); }
+
+    db.prepare(`
+        INSERT OR IGNORE INTO synthesis (run_id, status, created_at, updated_at)
+        VALUES (?, 'running', ?, ?)
+    `).run(runId, timestamp(), timestamp());
+    db.prepare(`UPDATE synthesis SET status = 'running', updated_at = ? WHERE run_id = ?`).run(timestamp(), runId);
+
+    console.log(`\n🧬 BoT Factory — Synthesis Review (${runId})`);
+    console.log(`   Orchestrator: ${ORCHESTRATOR_MODEL}\n`);
+
+    const sessions = db.prepare("SELECT * FROM sessions WHERE run_id = ? ORDER BY started_at").all(runId);
+    if (sessions.length === 0) {
+        console.error(`[runner] No sessions for run ${runId} — nothing to assess.`);
+        db.prepare(`UPDATE synthesis SET status = 'failed', report_json = ?, updated_at = ? WHERE run_id = ?`)
+            .run(JSON.stringify({ error: "no sessions" }), timestamp(), runId);
+        process.exit(1);
+    }
+
+    // Group sessions by team letter (fallback: session order A, B, C...)
+    const teams = teamsForRun(runId);
+
+    const runDir = `${WORKTREE_BASE}/${runId}`;
+    mkdirSync(runDir, { recursive: true });
+
+    // 1. Ensure a worktree per team (existing ones are reused; cancelled/cleanup
+    //    runs get fresh checkouts of their branches for review).
+    const created = [];
+    for (const t of teams) {
+        const wt = `${runDir}/team-${t.letter}`;
+        const branch = `sandbox/${runId}/team-${t.letter}`;
+        if (!existsSync(wt)) {
+            try {
+                runGit(`git worktree add "${wt}" ${branch}`);
+                created.push(wt);
+                console.log(`   worktree ${branch} → ${wt}`);
+            } catch (e) {
+                console.error(`   ⚠ could not materialize ${branch}: ${e.message}`);
+                t.missing = true;
+            }
+        }
+        t.wt = wt;
+    }
+
+    // 2. Collect git facts + run tests per team (parallel).
+    const facts = await Promise.all(teams.filter(t => !t.missing).map(async (t) => {
+        const branch = `sandbox/${runId}/team-${t.letter}`;
+        let commits = "", changed = "";
+        try { commits = runGit(`git log --oneline HEAD..${branch} --max-count=30`) || "(no commits past HEAD)"; } catch {}
+        try { changed = runGit(`git diff --name-status HEAD...${branch}`) || ""; } catch {}
+        const tests = await runTestsIn(t.wt);
+        console.log(`   Team ${t.letter}: tests ${tests.status}`);
+        return { letter: t.letter, session: t.session, wt: t.wt, branch, commits, changed, tests };
+    }));
+    for (const t of teams) {
+        if (t.missing) facts.push({ letter: t.letter, session: t.session, wt: null, branch: `sandbox/${runId}/team-${t.letter}`, commits: "(branch missing)", changed: "", tests: { status: "skipped", summary: "worktree could not be materialized" } });
+    }
+
+    // 3. Build the orchestrator prompt.
+    const brief = run.brief || "(no brief)";
+    const teamBlocks = facts.map(t => {
+        const s = t.session;
+        return `=== TEAM ${t.letter} — ${s.model || "?"} (${s.provider || "?"}) ===
+Status: ${s.status} | tokens: ${s.total_tokens ?? 0} | cost: $${(s.total_cost ?? 0).toFixed(4)}
+Commits on branch ${t.branch}:
+${t.commits}
+Changed files (vs launch base):
+${t.changed || "(none)"}
+TEST RESULTS (run by the factory in the worktree):
+${JSON.stringify(t.tests, null, 2)}
+WORKTREE (read the code here): ${t.wt}`;
+    }).join("\n\n");
+
+    const prompt = `You are the SYNTHESIS ORCHESTRATOR for the Bytescape Software Factory.
+Several agent teams independently implemented the SAME sprint task. Your job: review each
+implementation IN DEPTH, pick a winner with reasons, and produce a precise FUSION PLAN —
+which team's version of every changed file should be kept to create the best overall outcome.
+
+THE TASK (sprint brief):
+${brief}
+
+THE IMPLEMENTATIONS:
+${teamBlocks}
+
+REVIEW EACH WORKTREE. Judge: code quality and correctness, adherence to the brief,
+test outcomes, edge-case handling. Cite specific files in your assessments.
+
+Output STRICT JSON ONLY (no markdown fences, no prose outside the JSON) with this exact shape:
+{
+  "assessments": [
+    {
+      "team": "A",
+      "model": "…",
+      "quality_score": 0-10,
+      "tests": "pass|fail|timeout|skipped",
+      "test_evidence": "what you verified",
+      "strengths": ["…"],
+      "weaknesses": ["…"],
+      "overall": "2-4 sentence assessment citing files"
+    }
+  ],
+  "winner": { "team": "B", "model": "…", "reasons": ["…"] },
+  "synthesis": "narrative — how to combine the best parts of each implementation into the best overall outcome",
+  "selections": [
+    { "file": "relative/path", "team": "A" },
+    { "file": "relative/path", "team": "C" }
+  ],
+  "remove": [ "relative/path" ]
+}
+
+RULES:
+- "selections" plus "remove" must account for EVERY changed file from EVERY team: each file is
+  either kept (assigned in "selections" to the team whose version should be merged) or deleted
+  (listed in "remove" — use this only for genuinely redundant/obsolete files). Do not omit files.
+  Do not list unchanged files.
+- If a team's work is broken or redundant, assign it no files and remove its files if the merged
+  outcome should not contain them.
+- "winner" is the team whose implementation is closest to done overall — even if parts of
+  others are better (the synthesis/fusion plan captures those).
+- Paths are repo-root-relative (e.g. "bytescape-server/src/main.rs").
+
+OUTPUT: write your report as JSON to the file: ${runDir}/synthesis/report.json
+Create the directory first (mkdir -p). Write ONLY that file — do not edit anything else.
+Do NOT print the JSON to stdout; the factory reads it from the file.`;
+
+    const reportPath = `${runDir}/synthesis/report.json`;
+    console.log(`\n   Spawning ${ORCHESTRATOR_MODEL} to review ${facts.length} implementations...`);
+    console.log(`   Report target: ${reportPath}`);
+
+    const synthProc = spawn("omp", [
+        "--cwd", runDir,
+        "--model", ORCHESTRATOR_MODEL,
+        "--no-prewalk",
+        "-p", prompt,
+    ], {
+        cwd: runDir,
+        detached: true,
+        stdio: ["pipe", "pipe", "pipe"],
+        env: { ...process.env, PI_NO_PTY: "1", BROWSER: "echo", PI_NO_BROWSER: "1" },
+    });
+    synthProc.stdin.end();
+
+    const logDir = resolve(SCRIPT_DIR, "logs");
+    mkdirSync(logDir, { recursive: true });
+    const logFile = `${logDir}/synthesize-${runId}.log`;
+    writeFileSync(logFile, `===== ${timestamp()} — ${ORCHESTRATOR_MODEL} =====\n`);
+    synthProc.stdout.on("data", (d) => appendFileSync(logFile, d));
+    synthProc.stderr.on("data", (d) => appendFileSync(logFile, `[stderr] ${d}`));
+
+    await new Promise((res) => synthProc.on("exit", res));
+    appendFileSync(logFile, `\n[exit code: ${synthProc.exitCode}]\n`);
+
+    // 4. Read the report file (deterministic — no stdout parsing).
+    let report = null;
+    if (existsSync(reportPath)) {
+        const raw = readFileSync(reportPath, "utf8");
+        const clean = raw.replace(/```json|```/g, "");
+        const first = clean.indexOf("{");
+        const last = clean.lastIndexOf("}");
+        if (first !== -1 && last > first) {
+            try { report = JSON.parse(clean.slice(first, last + 1)); } catch (e) {
+                console.error(`[runner] JSON parse failed: ${e.message}`);
+            }
+        }
+    } else {
+        console.error(`[runner] Orchestrator did not write ${reportPath}`);
+    }
+    if (!report) {
+        report = { error: "report could not be parsed", raw: tail(readFileSync(logFile, "utf8"), 8000) };
+        db.prepare(`UPDATE synthesis SET status = 'failed', report_json = ?, updated_at = ? WHERE run_id = ?`)
+            .run(JSON.stringify(report), timestamp(), runId);
+        console.error(`[runner] Synthesis FAILED — raw output in ${logFile}`);
+        process.exit(1);
+    }
+
+    db.prepare(`
+        UPDATE synthesis SET status = 'awaiting_approval', report_json = ?, updated_at = ?
+        WHERE run_id = ?
+    `).run(JSON.stringify(report), timestamp(), runId);
+
+    // Clean up worktrees we created for review only (real run worktrees stay for merge)
+    for (const wt of created) {
+        try { runGit(`git worktree remove "${wt}" --force`); console.log(`   removed review worktree ${wt}`); } catch {}
+    }
+
+    console.log(`\n🧬 Synthesis complete — report stored, awaiting approval.`);
+    console.log(`   winner: ${report.winner?.team || "?"} (${report.winner?.model || "?"})`);
+    console.log(`   selections: ${(report.selections || []).length} files mapped`);
+    process.exit(0);
+}
+
+// ── Merge-fusion mode ─────────────────────────────────────────────────────────
+// Approved synthesis merge: takes the FUSION PLAN (the report's selections, or
+// the human's edited selections) and materializes the merged implementation on
+// the current branch — file-by-file from the owning team's branch. No merge
+// conflicts by construction (each file has exactly one owner).
+
+if (mode === "--merge-fusion") {
+    const runId = args[1];
+    if (!runId) {
+        console.error("Usage: node best-of-3.js --merge-fusion <run-id> [--selections <file.json>]");
+        process.exit(1);
+    }
+    const selIdx = args.indexOf("--selections");
+    const selFile = selIdx !== -1 ? args[selIdx + 1] : null;
+
+    const run = db.prepare("SELECT * FROM runs WHERE id = ?").get(runId);
+    if (!run) { console.error(`Run not found: ${runId}`); process.exit(1); }
+    const synth = db.prepare("SELECT * FROM synthesis WHERE run_id = ?").get(runId);
+    if (!synth || !["awaiting_approval", "merging"].includes(synth.status)) {
+        console.error(`[runner] No synthesis awaiting approval for ${runId} (status: ${synth?.status || "none"})`);
+        process.exit(1);
+    }
+
+    let report = null;
+    try { report = JSON.parse(synth.report_json || "null"); } catch {}
+    let selections = null;
+    if (selFile) {
+        try { selections = JSON.parse(readFileSync(selFile, "utf8")); }
+        catch (e) { console.error(`[runner] Could not read selections file ${selFile}: ${e.message}`); process.exit(1); }
+    } else {
+        selections = report?.selections || [];
+    }
+    if (!Array.isArray(selections) || selections.length === 0) {
+        console.error(`[runner] No selections to merge — approve a report first.`);
+        process.exit(1);
+    }
+
+    console.log(`\n🧬 BoT Factory — Fused Merge (${runId})`);
+    console.log(`   ${selections.length} file selections from ${new Set(selections.map(s => s.team).filter(t => t !== "__remove__")).size} team(s)`);
+
+    // Coverage enforcement: every changed file across all teams must be either
+    // selected or removed. Uncovered files default to their owning team (the
+    // team that changed them) so no work is silently dropped.
+    const runTeams = teamsForRun(runId);
+    const ownerByFile = new Map();
+    for (const t of runTeams) {
+        try {
+            for (const line of runGit(`git diff --name-status HEAD...sandbox/${runId}/team-${t.letter}`).split("\n")) {
+                const parts = line.split("\t");
+                if (parts.length >= 2 && parts[0] !== "D") ownerByFile.set(parts[1].trim(), t.letter);
+            }
+        } catch {}
+    }
+    const covered = new Set(selections.map(s => s.file));
+    const missing = [...ownerByFile.keys()].filter(f => !covered.has(f));
+    for (const f of missing) {
+        const owner = ownerByFile.get(f);
+        if (owner) {
+            console.log(`   ⚠ ${f} not in selections — defaulting to owner Team ${owner}`);
+            selections.push({ file: f, team: owner });
+        } else {
+            console.log(`   ⚠ ${f} not in selections and has no owner — skipping`);
+        }
+    }
+
+    // Report-level removals apply only when using the report's selections.
+    const apply = [...selections];
+    if (!selFile) {
+        for (const f of report?.remove || []) {
+            if (!apply.some(s => s.file === f)) apply.push({ file: f, team: "__remove__" });
+        }
+    }
+
+    // Apply the selections: checkout each file from its owning team's branch
+    // (or delete it for "__remove__").
+    let staged = 0, removed = 0;
+    for (const sel of apply) {
+        const file = sel.file;
+        if (sel.team === "__remove__") {
+            try {
+                runGit(`git rm -f --ignore-unmatch "${file}"`);
+                removed++;
+                console.log(`   🗑 ${file} removed`);
+            } catch (e) {
+                console.error(`   ✗ ${file} remove failed: ${e.message}`);
+            }
+            continue;
+        }
+        const branch = `sandbox/${runId}/team-${sel.team}`;
+        const exists = (() => { try { runGit(`git cat-file -e ${branch}:${file}`); return true; } catch { return false; } })();
+        try {
+            if (exists) {
+                runGit(`git checkout ${branch} -- "${file}"`);
+                staged++;
+            } else {
+                // The chosen team never touched this file. Keep the current
+                // version (do NOT delete — removal is explicit via __remove__)
+                // and warn so the user can correct the selection.
+                console.log(`   ⚠ ${file} not on team ${sel.team}'s branch — keeping current version (use 🗑 Delete to remove)`);
+            }
+        } catch (e) {
+            console.error(`   ✗ ${file} ← team ${sel.team}: ${e.message}`);
+        }
+    }
+    console.log(`   staged ${staged} file(s), removed ${removed} file(s)`);
+
+    const statusOut = runGit(`git status --porcelain`);
+    if (!statusOut.trim()) {
+        console.log(`   nothing changed — the merged state already matches the selections.`);
+    } else {
+        const label = (run.sprint_name || runId).replace(/\s+/g, " ");
+        const firstLine = String(run.brief || "").split("\n")[0].substring(0, 60) || "fused merge";
+        // Stage EXACTLY the selection targets — the current working tree may hold
+        // unrelated uncommitted changes and `git add -A` would sweep them in.
+        for (const f of apply.map(s => s.file)) {
+            try { runGit(`git add -- "${f}"`); } catch {}
+        }
+        // Guard: the index must contain ONLY selection targets. Unrelated staged
+        // changes (user work-in-progress) abort the merge instead of being swept
+        // into the sprint merge commit.
+        const stagedFiles = runGit(`git diff --cached --name-only`).split("\n").filter(Boolean);
+        const allowed = new Set(apply.map(s => s.file));
+        const extras = stagedFiles.filter(f => !allowed.has(f));
+        if (extras.length > 0) {
+            console.error(`[runner] Refusing to commit — index contains ${extras.length} file(s) outside the selections:`);
+            console.error(`   ${extras.slice(0, 20).join(", ")}`);
+            console.error(`   Unstage them (git restore --staged) or commit them separately, then re-run --merge-fusion.`);
+            process.exit(1);
+        }
+        runGit(`git commit -m "sprint: ${label} — ${firstLine} (fused merge, synthesis ${runId})"`);
+        console.log(`   ✓ committed fused merge`);
+    }
+    const commit = runGit(`git rev-parse HEAD`);
+
+    // Record outcome: winner model comes from the report (real model for analytics).
+    const winnerTeam = report?.winner?.team || null;
+    const sessions = db.prepare("SELECT * FROM sessions WHERE run_id = ?").all(runId);
+    const winSess = sessions.find(s => teamLetterFromCwd(s.cwd) === winnerTeam);
+    db.prepare(`
+        UPDATE runs SET
+            winner_session_id = ?, winner_model = ?, winner_reason = ?,
+            status = 'completed', ended_at = ?
+        WHERE id = ?
+    `).run(
+        winSess?.id || null,
+        winSess?.model || (winnerTeam ? "fusion" : "fusion"),
+        `Fused merge per synthesis report${winnerTeam ? ` — winner ${winnerTeam} (${report.winner?.model || "?"})` : ""}`,
+        timestamp(), runId
+    );
+    db.prepare(`
+        UPDATE synthesis SET status = 'merged', selections_json = ?, merged_at = ?, merge_commit = ?, updated_at = ?
+        WHERE run_id = ?
+    `).run(JSON.stringify(selections), timestamp(), commit, timestamp(), runId);
+
+    if (run.sprint_id) await planeSync(run.sprint_id, "Review", "merge-fusion");
+
+    // Cleanup worktrees for this run.
+    for (const t of teamsForRun(runId)) {
+        const wt = `${WORKTREE_BASE}/${runId}/team-${t.letter}`;
+        if (existsSync(wt)) {
+            try { runGit(`git worktree remove "${wt}" --force`); } catch {}
+        }
+    }
+    try { rmSync(`${WORKTREE_BASE}/${runId}`, { recursive: true, force: true }); } catch {}
+
+    console.log(`\n🧬 Fused merge complete → ${commit}`);
+    console.log(`   Run ${runId} marked completed; Plane → Review.`);
     process.exit(0);
 }
 
@@ -1354,7 +1781,7 @@ if (mode === "--sprint-config") {
 // --winner, --merge-all, --cleanup, --status) are handled above and must NOT
 // fall through here (they keep the parent alive waiting for children).
 
-const SPECIAL_MODES = ["--council", "--fuse", "--review", "--winner", "--winner-and-iterate", "--winner-and-store", "--merge-solo", "--iterate-ticket", "--merge-all", "--cancel", "--cleanup", "--status", "--feedback", "--sprint-config"];
+const SPECIAL_MODES = ["--council", "--fuse", "--review", "--winner", "--winner-and-iterate", "--winner-and-store", "--merge-solo", "--iterate-ticket", "--merge-all", "--cancel", "--cleanup", "--status", "--feedback", "--sprint-config", "--synthesize", "--merge-fusion"];
 if (SPECIAL_MODES.includes(mode)) {
     // A special mode was handled above but is still running (waiting for
     // children). Keep the process alive — do nothing here.

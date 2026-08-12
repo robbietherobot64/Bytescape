@@ -62,6 +62,18 @@ if (!existsSync(DB_PATH)) {
 const db = new Database(DB_PATH, { readonly: true });
 db.pragma("busy_timeout = 5000");
 
+// Apply schema (idempotent) so tables like `synthesis` exist even before the
+// runner has run once. The main connection is read-only; use a writer briefly.
+try {
+    const schemaPath = resolve(dirname(new URL(import.meta.url).pathname), "..", "db", "schema.sql");
+    const writer = new Database(DB_PATH);
+    writer.pragma("busy_timeout = 5000");
+    writer.exec(readFileSync(schemaPath, "utf8"));
+    writer.close();
+} catch (e) {
+    console.error(`[api] schema apply warning: ${e.message}`);
+}
+
 const journalMode = db.pragma("journal_mode", { simple: true });
 console.log(`[api] db: ${DB_PATH} [journal_mode=${journalMode}]`);
 
@@ -340,7 +352,7 @@ route("GET", "/api/models/usage", () => {
 });
 
 // GET /api/runs
-route("GET", "/api/runs", () => {
+route("GET", "/api/runs", async () => {
     const rows = db.prepare(`
         SELECT r.*,
                (SELECT COUNT(*) FROM sessions s WHERE s.run_id = r.id) as session_count,
@@ -348,6 +360,35 @@ route("GET", "/api/runs", () => {
         FROM runs r
         ORDER BY r.started_at DESC
     `).all();
+
+    // Auto-trigger the synthesis review: a run whose sessions are ALL finished
+    // (still 'running' in the runs table, not yet merged/cancelled) gets an
+    // orchestrator review. INSERT OR IGNORE on the synthesis row makes this
+    // race-safe across concurrent polls — only the first poll spawns.
+    try {
+        const busy = new Set(
+            db.prepare("SELECT DISTINCT run_id FROM sessions WHERE status = 'running' AND run_id IS NOT NULL")
+                .all().map(r => r.run_id)
+        );
+        const writerDb = new Database(DB_PATH);
+        writerDb.pragma("busy_timeout = 5000");
+        const now = new Date().toISOString();
+        for (const r of rows) {
+            if (r.status !== "running" || (r.session_count || 0) === 0) continue;
+            if (busy.has(r.id)) continue;
+            const ins = writerDb.prepare(`
+                INSERT OR IGNORE INTO synthesis (run_id, status, created_at, updated_at)
+                VALUES (?, 'pending', ?, ?)
+            `).run(r.id, now, now);
+            if (ins.changes > 0) {
+                console.log(`[api] all sessions complete for ${r.id} — auto-triggering synthesis review`);
+                spawnSynthesis(r.id);
+            }
+        }
+        writerDb.close();
+    } catch (e) {
+        console.error(`[api] synthesis auto-trigger failed: ${e.message}`);
+    }
 
     return json(rows);
 });
@@ -786,6 +827,121 @@ route("POST", "/api/runs/([^/]+)/merge-solo", async (req, url, params) => {
     child.unref();
 
     return json({ run_id: id, status: "merged", solo: true, log: logFile });
+});
+
+// ── Synthesis (orchestrator review + fusion approval) ─────────────────────────
+
+// Spawn the synthesis review runner detached. Callers must INSERT OR IGNORE a
+// synthesis row first — that row is the dedupe guard for concurrent polls.
+async function spawnSynthesis(id) {
+    const { spawn } = await import("node:child_process");
+    const { mkdirSync, appendFileSync } = await import("node:fs");
+    const runnerPath = resolve(dirname(new URL(import.meta.url).pathname), "..", "best-of-3.js");
+    const logDir = resolve(dirname(new URL(import.meta.url).pathname), "..", "logs");
+    mkdirSync(logDir, { recursive: true });
+    const logFile = `${logDir}/synthesize-${id}.log`;
+    appendFileSync(logFile, `\n===== ${new Date().toISOString()} — synthesize ${id} =====\n`);
+    const child = spawn("node", [runnerPath, "--synthesize", id], {
+        cwd: resolve(dirname(new URL(import.meta.url).pathname), ".."),
+        detached: true,
+        stdio: ["ignore", "pipe", "pipe"],
+        env: { ...process.env, PI_NO_PTY: "1", BROWSER: "echo", PI_NO_BROWSER: "1" },
+    });
+    child.stdout.on("data", d => appendFileSync(logFile, d));
+    child.stderr.on("data", d => appendFileSync(logFile, `[stderr] ${d}`));
+    child.on("exit", (code) => appendFileSync(logFile, `\n[exit code: ${code}]\n`));
+    child.unref();
+}
+
+// GET /api/runs/:id/synthesis — the synthesis report for a run (or the empty
+// pending state). The dashboard polls this to render the review panel.
+route("GET", "/api/runs/([^/]+)/synthesis", (req, url, params) => {
+    const id = params[1];
+    const row = db.prepare("SELECT * FROM synthesis WHERE run_id = ?").get(id);
+    if (!row) return json({ run_id: id, status: "pending", report_json: null, selections_json: null });
+    return json(row);
+});
+
+// POST /api/runs/:id/synthesize — trigger the orchestrator synthesis review.
+// Insert-or-ignore means only the first trigger (manual or auto) spawns.
+route("POST", "/api/runs/([^/]+)/synthesize", async (req, url, params) => {
+    const id = params[1];
+    const run = db.prepare("SELECT id, status FROM runs WHERE id = ?").get(id);
+    if (!run) return json({ error: `no run ${id}` }, 404);
+    if (run.status === "cancelled") return json({ error: `run ${id} cancelled — nothing to review` }, 409);
+
+    const writerDb = new Database(DB_PATH);
+    writerDb.pragma("busy_timeout = 5000");
+    const now = new Date().toISOString();
+    const ins = writerDb.prepare(`
+        INSERT OR IGNORE INTO synthesis (run_id, status, created_at, updated_at)
+        VALUES (?, 'pending', ?, ?)
+    `).run(id, now, now);
+    const status = writerDb.prepare("SELECT status FROM synthesis WHERE run_id = ?").get(id);
+    writerDb.close();
+
+    if (ins.changes === 0) {
+        return json({ run_id: id, status: status?.status || "exists", triggered: false });
+    }
+    spawnSynthesis(id);
+    return json({ run_id: id, status: "triggered", triggered: true });
+});
+
+// POST /api/runs/:id/merge-fusion — approve the synthesis report and spawn the
+// selective merge. Body may carry `selections` (the human's edited fusion plan:
+// [{file, team}]); without it the report's own selections are used. Returns
+// immediately; the runner does the checkout-based merge on the current branch.
+route("POST", "/api/runs/([^/]+)/merge-fusion", async (req, url, params) => {
+    const id = params[1];
+    const run = db.prepare("SELECT id, status FROM runs WHERE id = ?").get(id);
+    if (!run) return json({ error: `no run ${id}` }, 404);
+    const synth = db.prepare("SELECT status FROM synthesis WHERE run_id = ?").get(id);
+    if (!synth || synth.status !== "awaiting_approval") {
+        return json({ error: `synthesis for ${id} not awaiting approval (${synth?.status || "none"})` }, 409);
+    }
+    const body = await readBody(req);
+    const selections = Array.isArray(body?.selections) ? body.selections : null;
+    if (selections) {
+        for (const s of selections) {
+            if (!s || typeof s.file !== "string" || typeof s.team !== "string") {
+                return json({ error: "selections must be [{file, team}, ...]" }, 400);
+            }
+        }
+    }
+
+    const writerDb = new Database(DB_PATH);
+    writerDb.pragma("busy_timeout = 5000");
+    writerDb.prepare(`UPDATE synthesis SET status = 'merging', selections_json = ?, updated_at = ? WHERE run_id = ?`)
+        .run(selections ? JSON.stringify(selections) : null, new Date().toISOString(), id);
+    writerDb.close();
+
+    const runnerPath = resolve(dirname(new URL(import.meta.url).pathname), "..", "best-of-3.js");
+    const runnerArgs = [runnerPath, "--merge-fusion", id];
+    let tmpFile = null;
+    if (selections) {
+        const { writeFileSync } = await import("node:fs");
+        tmpFile = `/tmp/sf-selections-${id}.json`;
+        writeFileSync(tmpFile, JSON.stringify(selections));
+        runnerArgs.push("--selections", tmpFile);
+    }
+    const { spawn } = await import("node:child_process");
+    const { mkdirSync, appendFileSync } = await import("node:fs");
+    const logDir = resolve(dirname(new URL(import.meta.url).pathname), "..", "logs");
+    mkdirSync(logDir, { recursive: true });
+    const logFile = `${logDir}/merge-fusion-${id}.log`;
+    appendFileSync(logFile, `\n===== ${new Date().toISOString()} — merge-fusion ${id} =====\n`);
+    const child = spawn("node", runnerArgs, {
+        cwd: resolve(dirname(new URL(import.meta.url).pathname), ".."),
+        detached: true,
+        stdio: ["ignore", "pipe", "pipe"],
+        env: { ...process.env, PI_NO_PTY: "1", BROWSER: "echo", PI_NO_BROWSER: "1" },
+    });
+    child.stdout.on("data", d => appendFileSync(logFile, d));
+    child.stderr.on("data", d => appendFileSync(logFile, `[stderr] ${d}`));
+    child.on("exit", (code) => appendFileSync(logFile, `\n[exit code: ${code}]\n`));
+    child.unref();
+
+    return json({ run_id: id, status: "merging", selections: selections ? "custom" : "report", log: logFile });
 });
 
 // POST /api/sprints — launch a new sprint with chosen models, an optional issue

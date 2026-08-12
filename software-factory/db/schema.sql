@@ -172,6 +172,25 @@ CREATE TABLE IF NOT EXISTS file_offsets (
     last_processed   TEXT
 );
 
+-- ── Synthesis (Orchestrator Review + Fusion Approval) ────────────────────────
+-- One row per run: the orchestrator-model synthesis report assessing each team
+-- implementation, recommending a winner, and proposing a FUSION PLAN (every
+-- changed file mapped to the team whose version should be kept). Lifecycle:
+--   pending → running → awaiting_approval → merged | rejected | failed
+-- The server inserts the 'pending' row when it first observes all sessions
+-- complete, which also guards the auto-trigger against double-spawning.
+
+CREATE TABLE IF NOT EXISTS synthesis (
+    run_id          TEXT PRIMARY KEY REFERENCES runs(id),
+    status          TEXT NOT NULL DEFAULT 'pending', -- pending|running|awaiting_approval|merging|merged|rejected|failed
+    report_json     TEXT,                             -- orchestrator's full report
+    selections_json TEXT,                             -- user override (NULL = report's)
+    created_at      TEXT,
+    updated_at      TEXT,
+    merged_at       TEXT,
+    merge_commit    TEXT
+);
+
 -- ── Indexes ──────────────────────────────────────────────────────────────────
 
 CREATE INDEX IF NOT EXISTS idx_sessions_started ON sessions(started_at DESC);

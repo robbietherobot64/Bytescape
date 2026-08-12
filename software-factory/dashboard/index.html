@@ -994,6 +994,16 @@ async function loadSprint() {
                     try { compareData = await fetchJSON(`/api/runs/${meta.id}/compare`); } catch {}
                 }
 
+                // Synthesis review state (orchestrator report + fusion plan)
+                let synth = null;
+                if (meta && meta.id) {
+                    try { synth = await fetchJSON(`/api/runs/${meta.id}/synthesis`); } catch {}
+                }
+                let synthSection = '';
+                if (synth && (synth.status !== 'pending' || allComplete)) {
+                    synthSection = buildSynthSection(runId, synth, allComplete);
+                }
+
                 html += `<div class="run-group">
                     <div class="run-group-header">
                         <div>
@@ -1032,6 +1042,7 @@ async function loadSprint() {
                             </button>` : ''}
                         </div>
                     </div>
+                    ${synthSection}
                     <div class="run-group-agents">`;
 
                 for (const s of sessions) {
@@ -2104,6 +2115,135 @@ async function cancelSprint(runId) {
     }
 }
 
+// ── Synthesis Review (orchestrator report + fusion approval) ──────────────────
+
+// Renders the synthesis panel for a run card. States:
+//   pending/running → "orchestrator assessing" notice
+//   merging         → "fused merge in progress"
+//   merged          → commit hash
+//   failed          → error
+//   awaiting_approval → full report + Approve / Edit & Merge actions
+function buildSynthSection(runId, synth, allComplete) {
+    const st = synth.status || 'pending';
+    if (st === 'pending' || st === 'running') {
+        return `<div style="margin:8px 12px 0;padding:10px 12px;background:var(--bg);border:1px solid var(--border);border-left:3px solid var(--yellow);border-radius:6px">
+            <div style="font-weight:600;font-size:12px">🧬 Synthesis Review ${st === 'running' ? '<span style="color:var(--yellow)">— orchestrator assessing…</span>' : '<span style="color:var(--text-dim);font-weight:400">(auto-starts when all agents finish)</span>'}</div>
+            <div style="font-size:11px;color:var(--text-dim);margin-top:4px;line-height:1.5">The orchestrator model reviews each implementation, runs tests in each worktree, and builds a fusion plan (winner recommendation + best-parts merge selections). Takes a few minutes — refresh or check the Sprint view.</div>
+        </div>`;
+    }
+    if (st === 'merging') {
+        return `<div style="margin:8px 12px 0;padding:10px 12px;background:var(--bg);border:1px solid var(--border);border-left:3px solid var(--yellow);border-radius:6px">
+            <div style="font-weight:600;font-size:12px">🧬 Fused merge in progress… <span style="color:var(--yellow)">applying selections</span></div>
+        </div>`;
+    }
+    if (st === 'merged') {
+        return `<div style="margin:8px 12px 0;padding:10px 12px;background:var(--bg);border:1px solid var(--border);border-left:3px solid var(--green);border-radius:6px">
+            <div style="font-weight:600;font-size:12px">🧬 Fused Merge Complete <span style="color:var(--green)">✓</span></div>
+            <div style="font-size:11px;color:var(--text-dim);margin-top:4px;font-family:var(--mono)">${escapeHtml(synth.merge_commit || '')}</div>
+        </div>`;
+    }
+    if (st === 'failed') {
+        return `<div style="margin:8px 12px 0;padding:10px 12px;background:var(--bg);border:1px solid rgba(232,72,72,0.5);border-left:3px solid #e84848;border-radius:6px">
+            <div style="font-weight:600;font-size:12px;color:#e84848">🧬 Synthesis failed</div>
+            <div style="font-size:11px;color:var(--text-dim);margin-top:4px">The orchestrator report could not be produced — check logs/synthesize-${escapeHtml(runId)}.log</div>
+        </div>`;
+    }
+    // awaiting_approval — the full report
+    let report = null;
+    try { report = JSON.parse(synth.report_json || 'null'); } catch {}
+    if (!report || report.error) {
+        return `<div style="margin:8px 12px 0;padding:10px 12px;background:var(--bg);border:1px solid rgba(232,72,72,0.5);border-left:3px solid #e84848;border-radius:6px">
+            <div style="font-weight:600;font-size:12px;color:#e84848">🧬 Synthesis error</div>
+            <div style="font-size:11px;color:var(--text-dim);margin-top:4px">${escapeHtml((report && report.error) || 'no report')}</div>
+        </div>`;
+    }
+    const assessments = (report.assessments || []).map(a => `
+        <div style="padding:8px 10px;background:var(--bg);border:1px solid var(--border);border-radius:6px;margin-top:6px">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:4px">
+                <span style="font-weight:600;font-size:12px">Team ${escapeHtml(a.team)} <span style="color:var(--text-dim);font-weight:400">· ${escapeHtml(a.model || '?')}</span></span>
+                <span style="font-size:11px;font-family:var(--mono)">${a.quality_score != null ? 'Score <b>' + escapeHtml(String(a.quality_score)) + '</b>/10' : ''} · tests: <span style="color:${a.tests === 'pass' ? 'var(--green)' : a.tests === 'fail' ? '#e84848' : 'var(--yellow)'}">${escapeHtml(a.tests || '?')}</span></span>
+            </div>
+            <div style="font-size:11px;color:var(--text-dim);margin-top:6px;line-height:1.5">${escapeHtml(a.overall || '')}</div>
+            ${(a.strengths || []).length ? `<div style="font-size:11px;margin-top:4px"><span style="color:var(--green)">+</span> ${a.strengths.map(s => escapeHtml(s)).join(' · ')}</div>` : ''}
+            ${(a.weaknesses || []).length ? `<div style="font-size:11px;margin-top:2px"><span style="color:#e84848">−</span> ${a.weaknesses.map(s => escapeHtml(s)).join(' · ')}</div>` : ''}
+        </div>`).join('');
+    const winner = report.winner || {};
+    const byTeam = {};
+    for (const s of report.selections || []) byTeam[s.team] = (byTeam[s.team] || 0) + 1;
+    const selSummary = Object.keys(byTeam).map(t => `Team ${escapeHtml(t)}: ${byTeam[t]}`).join(' · ');
+    return `<div style="margin:8px 12px 0;padding:10px 12px;background:var(--bg);border:1px solid var(--border);border-left:3px solid var(--green);border-radius:6px">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
+            <div style="font-weight:600;font-size:12px">🧬 Synthesis Review <span style="color:var(--text-dim);font-weight:400">— ready for your approval</span></div>
+            <div style="display:flex;gap:6px">
+                <button onclick="editSelections('${runId}')" style="padding:5px 10px;background:var(--bg);border:1px solid var(--yellow);color:var(--yellow);border-radius:4px;cursor:pointer;font-size:11px;font-family:var(--mono)">✏️ Edit & Merge</button>
+                <button onclick="approveFusion('${runId}')" style="padding:5px 10px;background:rgba(63,185,80,0.15);border:1px solid var(--green);color:var(--green);border-radius:4px;cursor:pointer;font-size:11px;font-family:var(--mono);font-weight:600">✅ Approve & Fused Merge</button>
+            </div>
+        </div>
+        ${assessments}
+        <div style="font-size:11px;margin-top:8px;padding-top:8px;border-top:1px solid var(--border)">
+            <div><span style="color:var(--green);font-weight:600">🏆 Winner: Team ${escapeHtml(winner.team || '?')}</span> <span style="color:var(--text-dim)">${escapeHtml(winner.model || '')}</span></div>
+            ${(winner.reasons || []).length ? `<ul style="margin:4px 0 0 16px;color:var(--text-dim);font-size:11px">${winner.reasons.map(r => `<li>${escapeHtml(r)}</li>`).join('')}</ul>` : ''}
+        </div>
+        ${report.synthesis ? `<div style="font-size:11px;color:var(--text-dim);margin-top:8px;line-height:1.5">${escapeHtml(report.synthesis)}</div>` : ''}
+        <div style="font-size:11px;color:var(--text-dim);margin-top:8px;font-family:var(--mono)">Fusion plan: ${(report.selections || []).length} files mapped · ${selSummary}</div>
+    </div>`;
+}
+
+async function approveFusion(runId) {
+    if (!confirm(`Approve the synthesis report for ${runId}?\n\nA fused merge will be created with the report's selections (each file from the team the orchestrator judged best for it).`)) return;
+    try {
+        const r = await postJSON(`/api/runs/${runId}/merge-fusion`, {});
+        alert(`Fused merge started — status: ${r.status}`);
+        setTimeout(() => { if (typeof loadSprint === 'function') loadSprint(); }, 1500);
+    } catch (e) {
+        alert('Approve failed: ' + e.message);
+    }
+}
+
+// Edit the fusion selections: one row per file, team dropdown per row.
+let editFusionRunId = null;
+let editFusionData = [];
+
+function editSelections(runId) {
+    fetchJSON(`/api/runs/${runId}/synthesis`).then(synth => {
+        let report = null;
+        try { report = JSON.parse(synth.report_json || 'null'); } catch {}
+        const sels = (report && Array.isArray(report.selections)) ? report.selections : [];
+        const removes = (report && Array.isArray(report.remove))
+            ? report.remove.map(f => ({ file: f, team: '__remove__' }))
+            : [];
+        const all = [...sels, ...removes.filter(r => !sels.some(s => s.file === r.file))];
+        if (!all.length) { alert('No selections in the report to edit.'); return; }
+        editFusionRunId = runId;
+        editFusionData = all.map(s => ({ file: s.file, team: s.team }));
+        const teams = [...new Set(all.map(s => s.team))];
+        document.getElementById('edit-selections-list').innerHTML = all.map((s, i) => `
+            <div style="display:flex;gap:8px;align-items:center;margin-bottom:6px">
+                <span style="flex:1;font-size:11px;font-family:var(--mono);overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${escapeHtml(s.file)}">${escapeHtml(s.file)}</span>
+                <select id="edit-sel-team-${i}" onchange="editFusionData[${i}].team = this.value" style="background:var(--bg);border:1px solid var(--border);color:var(--text);border-radius:4px;padding:3px 6px;font-size:11px">
+                    ${teams.map(t => `<option value="${escapeHtml(t)}" ${t === s.team ? 'selected' : ''}>Team ${escapeHtml(t)}</option>`).join('')}
+                    <option value="__remove__" ${s.team === '__remove__' ? 'selected' : ''}>🗑 Delete (exclude from merge)</option>
+                </select>
+            </div>`).join('');
+        document.getElementById('edit-selections-run').textContent = `${runId} — ${all.length} files · pick which team's version to merge for each file`;
+        document.getElementById('edit-selections-modal').style.display = 'flex';
+    }).catch(e => alert('Failed to load report: ' + e.message));
+}
+
+async function submitEditedSelections() {
+    if (!editFusionRunId) return;
+    const selections = editFusionData.map(d => ({ file: d.file, team: d.team }));
+    if (!selections.length) { alert('No selections.'); return; }
+    try {
+        const r = await postJSON(`/api/runs/${editFusionRunId}/merge-fusion`, { selections });
+        document.getElementById('edit-selections-modal').style.display = 'none';
+        alert(`Fused merge started with ${selections.length} custom selections (${r.selections}).`);
+        setTimeout(() => { if (typeof loadSprint === 'function') loadSprint(); }, 1500);
+    } catch (e) {
+        alert('Merge failed: ' + e.message);
+    }
+}
+
 // ── SVG Chart Functions ──
 
 const TREND_PALETTE = ['#58a6ff', '#3fb950', '#a371f7', '#db6d28', '#d29922', '#f85149', '#79c0ff'];
@@ -3060,6 +3200,22 @@ init();
         <div style="display:flex;gap:8px;justify-content:flex-end">
             <button onclick="closeAddSprint()" style="padding:8px 16px;background:var(--bg);border:1px solid var(--border);color:var(--text);border-radius:6px;cursor:pointer;font-size:13px">Cancel</button>
             <button onclick="submitAddSprint()" style="padding:8px 16px;background:rgba(88,166,255,0.15);border:1px solid var(--accent);color:var(--accent);border-radius:6px;cursor:pointer;font-size:13px;font-weight:600">🚀 Launch Sprint</button>
+        </div>
+    </div>
+</div>
+
+<!-- Edit Fusion Selections modal — human override of the synthesis fusion plan -->
+<div id="edit-selections-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.6);z-index:1000;align-items:center;justify-content:center">
+    <div style="background:var(--bg-card);border:1px solid var(--border);border-radius:12px;max-width:640px;width:90%;max-height:85vh;overflow-y:auto;padding:20px">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+            <div class="card-title">✏️ Edit Fusion Selections</div>
+            <button onclick="document.getElementById('edit-selections-modal').style.display='none'" style="background:none;border:none;color:var(--text-dim);font-size:18px;cursor:pointer">✕</button>
+        </div>
+        <div id="edit-selections-run" style="font-size:11px;color:var(--text-dim);margin-bottom:8px;font-family:var(--mono)"></div>
+        <div id="edit-selections-list" style="margin-bottom:12px"></div>
+        <div style="display:flex;justify-content:flex-end;gap:8px">
+            <button onclick="document.getElementById('edit-selections-modal').style.display='none'" style="padding:8px 16px;background:var(--bg);border:1px solid var(--border);color:var(--text);border-radius:6px;cursor:pointer;font-size:13px">Cancel</button>
+            <button onclick="submitEditedSelections()" style="padding:8px 16px;background:rgba(63,185,80,0.15);border:1px solid var(--green);color:var(--green);border-radius:6px;cursor:pointer;font-size:13px;font-weight:600">🧬 Merge with my selections</button>
         </div>
     </div>
 </div>
