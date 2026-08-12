@@ -40,7 +40,7 @@ const WORKTREE_BASE = "/tmp/sf-sandbox";
 
 const TEAMS = [
     { letter: "A", model: "xiaomi/mimo-v2.5-pro",                provider: "xiaomi",      label: "MiMo V2.5 Pro" },
-    { letter: "B", model: "ollama-cloud/deepseek-v4-pro",        provider: "ollama-cloud", label: "DeepSeek V4 Pro" },
+    { letter: "B", model: "ollama-cloud/deepseek-v4-flash",     provider: "ollama-cloud", label: "DeepSeek V4 Flash (Ollama Cloud)" },
     { letter: "C", model: "opencode-go/deepseek-v4-flash",      provider: "opencode-go", label: "DeepSeek V4 Flash 0731" },
 ];
 
