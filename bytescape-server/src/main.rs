@@ -1,6 +1,8 @@
+mod api;
 mod config;
 mod db;
 mod error;
+mod pds;
 
 use axum::routing::get;
 use axum::extract::State;
@@ -45,10 +47,12 @@ async fn main() {
         db: db_pool,
     };
 
-    // Build router
-    let app = axum::Router::new()
-        .route("/api/health", get(health_check))
-        .with_state(state);
+    // Build router: health + API routes
+    let app = api::routes(
+        axum::Router::new()
+            .route("/api/health", get(health_check))
+    )
+    .with_state(state);
 
     // Bind and serve
     let addr = format!("0.0.0.0:{}", port);
