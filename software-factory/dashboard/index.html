@@ -987,6 +987,18 @@ async function loadSprint() {
             runMeta[r.id] = r;
         }
 
+        // Feedback loop history — map run_id → feedback rows targeting it
+        let feedbackByRun = {};
+        try {
+            const fb = await fetchJSON('/api/feedback');
+            if (Array.isArray(fb)) {
+                for (const f of fb) {
+                    if (!feedbackByRun[f.run_id]) feedbackByRun[f.run_id] = [];
+                    feedbackByRun[f.run_id].push(f);
+                }
+            }
+        } catch { /* feedback panel is optional */ }
+
         if (allSprint.length === 0) {
             html += `<div class="card" style="text-align:center;padding:40px">
                 <div style="font-size:48px;margin-bottom:16px">🛌</div>
@@ -1020,6 +1032,15 @@ async function loadSprint() {
                                 ${runStatus} · ${fmtTime(runStarted)}
                                 ${runBrief ? ' · ' + escapeHtml(runBrief.substring(0, 80)) : ''}
                             </div>
+                            ${(feedbackByRun[runId] || []).length > 0 ? `
+                            <div style="margin-top:6px;font-size:11px;font-family:var(--mono)">
+                                ${feedbackByRun[runId].map(f => `
+                                    <div style="color:var(--yellow);margin:2px 0">
+                                        🔁 feedback → <span style="color:var(--accent)">${escapeHtml(f.iteration_run_id)}</span>
+                                        <span style="color:var(--text-dim)">(${f.run_status}${f.winner_model ? ', 🏆 ' + escapeHtml(f.winner_model) : ''})</span>
+                                        <div style="color:var(--text-dim);margin-left:16px">"${escapeHtml(f.feedback.substring(0, 100))}${f.feedback.length > 100 ? '…' : ''}"</div>
+                                    </div>`).join('')}
+                            </div>` : ''}
                         </div>
                         <div style="display:flex;gap:8px;align-items:center">
                             ${anyRunning ? statusBadge('running') : allComplete ? statusBadge('completed') : ''}

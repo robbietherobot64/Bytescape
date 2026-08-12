@@ -135,6 +135,30 @@ CREATE TABLE IF NOT EXISTS runs (
     winner_reason   TEXT                          -- why the human picked it
 );
 
+-- ── Feedback (Iteration Loop) ───────────────────────────────────────────────
+-- User feedback that drives the next iteration of a run. Each row is one
+-- feedback round; iteration_run_id links to the new run created to address it.
+
+CREATE TABLE IF NOT EXISTS feedback (
+    id              INTEGER PRIMARY KEY AUTOINCREMENT,
+    run_id          TEXT NOT NULL REFERENCES runs(id),   -- run the feedback targets
+    iteration_run_id TEXT,                                -- new run created for this feedback
+    feedback        TEXT NOT NULL,
+    created_at      TEXT
+);
+
+-- ── Feedback (Iteration Loop) ───────────────────────────────────────────────
+-- User feedback that drives the next iteration of a run. Each row is one
+-- feedback round; iteration_run_id links to the new run created to address it.
+
+CREATE TABLE IF NOT EXISTS feedback (
+    id              INTEGER PRIMARY KEY AUTOINCREMENT,
+    run_id          TEXT NOT NULL REFERENCES runs(id),   -- run the feedback targets
+    iteration_run_id TEXT,                                -- new run created for this feedback
+    feedback        TEXT NOT NULL,
+    created_at      TEXT
+);
+
 -- ── File Offsets (ingester resume) ───────────────────────────────────────────
 -- Tracks how far the ingester has read into each .jsonl file, so restarts resume.
 

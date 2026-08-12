@@ -9,6 +9,7 @@
  * Usage:
  *   node best-of-3.js "Design the profile settings screen"
  *   node best-of-3.js "Refactor auth module" --type build
+ *   node best-of-3.js --feedback <run-id> "<feedback>"  # iterate on a run
  *   node best-of-3.js --winner <run-id> <team-letter>   # pick and merge winner
  *   node best-of-3.js --cleanup <run-id>                  # remove worktrees
  *   node best-of-3.js --status                            # show all active runs
@@ -19,7 +20,7 @@ import { execSync, spawn } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync, appendFileSync } from "node:fs";
 import { join, resolve, dirname } from "node:path";
 import { randomUUID } from "node:crypto";
-import { request as httpRequest } from "node:http";
+import { request as httpRequest, createServer } from "node:http";
 
 // Prevent uncaught errors (e.g. preview server EADDRINUSE) from killing the
 // parent process and taking down already-spawned agent processes with it.
@@ -50,6 +51,14 @@ const mode = args[0];
 const db = new Database(DB_PATH);
 db.pragma("busy_timeout = 5000");
 
+// Apply schema (idempotent) so new tables like `feedback` exist even if the
+// ingester hasn't restarted since the schema changed.
+try {
+    db.exec(readFileSync(resolve(SCRIPT_DIR, "db", "schema.sql"), "utf8"));
+} catch (e) {
+    console.error("[runner] schema apply warning:", e.message);
+}
+
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
 function runGit(cmd, opts = {}) {
@@ -69,6 +78,11 @@ if (mode === "--status") {
         console.log(`\n  ${r.id} | ${r.type} | ${r.status} | ${r.brief?.substring(0, 60)}`);
         console.log(`    started: ${r.started_at} | ended: ${r.ended_at || "running"}`);
         if (r.winner_model) console.log(`    winner: ${r.winner_model}`);
+        // Feedback iterations targeting this run
+        const fb = db.prepare("SELECT iteration_run_id, feedback FROM feedback WHERE run_id = ?").all(r.id);
+        for (const f of fb) {
+            console.log(`    🔁 feedback → ${f.iteration_run_id}: ${f.feedback.substring(0, 60)}`);
+        }
         // Check for worktrees
         const wtBase = `${WORKTREE_BASE}/${r.id}`;
         for (const team of TEAMS) {
@@ -509,12 +523,217 @@ Keep it under 200 lines. Write the file and STOP. Do not edit any other files.`;
     });
 }
 
+// ── Feedback mode ─────────────────────────────────────────────────────────────
+// Iteration loop: user gives feedback on a completed run, we launch a NEW run
+// (type 'feedback') whose teams iterate on the merged result. The feedback is
+// recorded in the feedback table so the loop history is auditable.
+
+if (mode === "--feedback") {
+    const prevRunId = args[1];
+    const feedback = args.slice(2).join(" ");
+
+    if (!prevRunId || !feedback) {
+        console.error("Usage: node best-of-3.js --feedback <run-id> \"<feedback>\"");
+        process.exit(1);
+    }
+
+    const prevRun = db.prepare("SELECT * FROM runs WHERE id = ?").get(prevRunId);
+    if (!prevRun) { console.error(`Run not found: ${prevRunId}`); process.exit(1); }
+
+    const runId = `run-${timestamp().slice(0, 10).replace(/-/g, "")}-${randomUUID().slice(0, 6)}`;
+    const runDir = `${WORKTREE_BASE}/${runId}`;
+
+    console.log(`\n🔁 BoT Factory — Feedback Iteration`);
+    console.log(`   Previous run: ${prevRunId} (${prevRun.status}${prevRun.winner_model ? `, winner: ${prevRun.winner_model}` : ""})`);
+    console.log(`   New run ID:   ${runId}`);
+    console.log(`   Feedback:     ${feedback}\n`);
+
+    // Record the feedback and chain the new run
+    db.prepare(`
+        INSERT INTO runs (id, sprint_name, type, brief, status, started_at)
+        VALUES (?, ?, 'feedback', ?, 'running', ?)
+    `).run(runId, `feedback-${runId.slice(-6)}`, feedback, timestamp());
+
+    db.prepare(`
+        INSERT INTO feedback (run_id, iteration_run_id, feedback, created_at)
+        VALUES (?, ?, ?, ?)
+    `).run(prevRunId, runId, feedback, timestamp());
+
+    // Launch the teams — same machinery as dispatch, with the feedback as brief
+    // and the previous run's context appended.
+    const brief = feedback;
+    const runType = "feedback";
+    const designDoc = null;
+    const iterationContext = `This is iteration on top of run ${prevRunId}.
+Previous run brief: ${prevRun.brief || "(none)"}
+Previous run winner: ${prevRun.winner_model || "not picked yet"}
+The current dashboard on main already includes the merged result of that run.
+Your job: apply the user's NEW feedback below to the CURRENT state of the file.`;
+
+    // ── shared launch (same as dispatch) ──
+    mkdirSync(runDir, { recursive: true });
+    const processes = [];
+    const previewPorts = { A: 4701, B: 4702, C: 4703 };
+
+    for (const team of TEAMS) {
+        const branch = `sandbox/${runId}/team-${team.letter}`;
+        const wtPath = `${runDir}/team-${team.letter}`;
+
+        console.log(`\n── Team ${team.letter} (${team.label}) ──`);
+
+        try {
+            runGit(`git worktree add "${wtPath}" -b "${branch}"`);
+            console.log(`   worktree: ${wtPath} ✓`);
+        } catch (e) {
+            console.error(`   worktree FAILED: ${e.message}`);
+            continue;
+        }
+
+        const prompt = `You are Team ${team.letter} (${team.label}), one of 3 teams working in parallel on the same product.
+Each team has a DIFFERENT focus area. Your results will be merged together into the final product,
+so do your focus area EXCELLENTLY and do not waste effort on other teams' areas.
+
+YOUR FOCUS AREA: ${team.focus}
+
+══════════════════════════════════════════════════════════════════════════════
+ITERATION CONTEXT — this is a feedback iteration, not a fresh sprint
+══════════════════════════════════════════════════════════════════════════════
+${iterationContext}
+
+USER FEEDBACK (this is the task — address it completely):
+${feedback}
+══════════════════════════════════════════════════════════════════════════════
+
+The file to improve is: software-factory/dashboard/index.html
+It is a self-contained HTML+JS+CSS dashboard. No build step, no external deps.
+It currently has 2 nav tabs: Sprint, Analytics.
+
+YOU MUST:
+1. Read software-factory/dashboard/index.html (1 read call, then START EDITING)
+2. Address the USER FEEDBACK above completely and well — this is the ONLY thing you are judged on
+3. Do NOT touch code in other teams' focus areas (they are being handled in parallel)
+4. Commit: git add software-factory/dashboard/index.html && git commit -m "fix: ${team.focus.split(':')[0]} by Team ${team.letter} (feedback iteration)"
+
+DO NOT:
+- Read the file more than once — start editing immediately
+- Write TODO lists or planning docs — every tool call after the first read should be an edit
+- Break the Sprint or Analytics views — all nav buttons must work
+- Leave the page in a broken state
+- Create functions that reference undefined functions
+- Let charts overflow their container bounds
+
+Your focus area is the ONLY thing you will be judged on. Start editing NOW. Do not plan. Edit.`;
+
+        console.log(`   model: ${team.model}`);
+        console.log(`   launching OMP...`);
+
+        const proc = spawn("omp", [
+            "--cwd", wtPath,
+            "--model", team.model,
+            "--mode", "json",
+            "--no-prewalk",
+            "-p", prompt,
+        ], {
+            cwd: wtPath,
+            detached: true,
+            stdio: ["pipe", "pipe", "pipe"],
+            env: { ...process.env, PI_NO_PTY: "1", BROWSER: "echo", PI_NO_BROWSER: "1" },
+        });
+
+        proc.stdin.end();
+
+        const logFile = `${wtPath}/.omp-output.log`;
+        writeFileSync(logFile, "");
+        proc.stdout.on("data", (data) => appendFileSync(logFile, data));
+        proc.stderr.on("data", (data) => appendFileSync(logFile, `[stderr] ${data}`));
+        proc.on("exit", (code) => appendFileSync(logFile, `\n[exit code: ${code}]\n`));
+
+        proc.unref();
+
+        processes.push({ team, proc, wtPath, branch, logFile });
+        console.log(`   PID: ${proc.pid}`);
+        console.log(`   log: ${logFile}`);
+    }
+
+    // Summary + preview servers (same as dispatch)
+    console.log(`\n══════════════════════════════════════════════════════════════`);
+    console.log(`  ${processes.length} teams launched. Run ID: ${runId}`);
+    console.log(``);
+    console.log(`  Dashboard:    http://localhost:4600  (Best-of-3 tab)`);
+    console.log(`  Status:       node best-of-3.js --status`);
+    console.log(`  Pick winner:  node best-of-3.js --winner ${runId} <A|B|C> [reason]`);
+    console.log(`  Cleanup:      node best-of-3.js --cleanup ${runId}`);
+    console.log(`══════════════════════════════════════════════════════════════\n`);
+
+    console.log(`  Comparison previews:`);
+    for (const p of processes) {
+        console.log(`    Team ${p.team.letter}: http://localhost:${previewPorts[p.team.letter]}`);
+    }
+    console.log();
+
+    for (const p of processes) {
+        const port = previewPorts[p.team.letter];
+        const dashPath = join(p.wtPath, "software-factory", "dashboard", "index.html");
+
+        const server = createServer((req, res) => {
+            if (req.url.startsWith("/api/")) {
+                const proxyReq = httpRequest({
+                    hostname: "127.0.0.1",
+                    port: 4600,
+                    path: req.url,
+                    method: req.method,
+                    headers: { ...req.headers, host: "localhost:4600" },
+                }, (proxyRes) => {
+                    res.writeHead(proxyRes.statusCode || 502, proxyRes.headers);
+                    proxyRes.pipe(res);
+                });
+                proxyReq.on("error", () => {
+                    res.writeHead(502, { "content-type": "application/json" });
+                    res.end(JSON.stringify({ error: "API server unavailable" }));
+                });
+                req.pipe(proxyReq);
+                return;
+            }
+            if (req.url === "/" || req.url === "/index.html") {
+                if (existsSync(dashPath)) {
+                    res.writeHead(200, { "content-type": "text/html; charset=utf-8" });
+                    res.end(readFileSync(dashPath));
+                } else {
+                    res.writeHead(404);
+                    res.end("Dashboard file not found in this worktree");
+                }
+            } else {
+                res.writeHead(404);
+                res.end("Not found — previews serve the team's dashboard only");
+            }
+        });
+
+        server.on("error", (err) => {
+            if (err.code === "EADDRINUSE") {
+                console.log(`  [preview] Team ${p.team.letter}: port ${port} busy (previous run still holding it) — skipping`);
+            } else {
+                console.error(`  [preview] Team ${p.team.letter}: server error:`, err.message);
+            }
+        });
+        server.listen(port, "127.0.0.1");
+        console.log(`  [preview] Team ${p.team.letter}: http://localhost:${port} (serving ${dashPath})`);
+    }
+
+    console.log(`\n  Preview servers will run until you Ctrl+C or run --cleanup.`);
+    console.log(`  The ingester (if running in watch mode) will capture all 3 sessions live.\n`);
+
+    process.on("SIGINT", () => {
+        console.log("\n[runner] Stopping preview servers...");
+        process.exit(0);
+    });
+}
+
 // ── Dispatch mode ─────────────────────────────────────────────────────────────
 // Only reached for actual briefs — special modes (--council, --fuse, --review,
 // --winner, --merge-all, --cleanup, --status) are handled above and must NOT
 // fall through here (they keep the parent alive waiting for children).
 
-const SPECIAL_MODES = ["--council", "--fuse", "--review", "--winner", "--merge-all", "--cleanup", "--status"];
+const SPECIAL_MODES = ["--council", "--fuse", "--review", "--winner", "--merge-all", "--cleanup", "--status", "--feedback"];
 if (SPECIAL_MODES.includes(mode)) {
     // A special mode was handled above but is still running (waiting for
     // children). Keep the process alive — do nothing here.
@@ -530,6 +749,7 @@ if (SPECIAL_MODES.includes(mode)) {
         console.error("Usage: node best-of-3.js \"<brief>\" [--type design|build|review] [--design <council-run-id>]");
         console.error("       node best-of-3.js --council \"<task>\"");
         console.error("       node best-of-3.js --fuse <council-run-id>");
+        console.error("       node best-of-3.js --feedback <run-id> \"<feedback>\"");
         console.error("       node best-of-3.js --winner <run-id> <A|B|C> [reason]");
         console.error("       node best-of-3.js --merge-all <run-id>");
         console.error("       node best-of-3.js --cleanup <run-id>");

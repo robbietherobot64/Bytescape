@@ -331,6 +331,17 @@ route("GET", "/api/runs", () => {
     return json(rows);
 });
 
+// GET /api/feedback — feedback loop history (run → iteration chain)
+route("GET", "/api/feedback", () => {
+    const rows = db.prepare(`
+        SELECT f.*, r.status as run_status, r.winner_model
+        FROM feedback f
+        JOIN runs r ON r.id = f.iteration_run_id
+        ORDER BY f.created_at DESC
+    `).all();
+    return json(rows);
+});
+
 // GET /api/runs/:id
 route("GET", "/api/runs/([^/]+)", (req, url, params) => {
     const id = params[1];
