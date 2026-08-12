@@ -1011,6 +1011,8 @@ async function loadSprint() {
                 if (meta && meta.id) {
                     try { previews = (await fetchJSON(`/api/runs/${meta.id}/previews`)) || []; } catch {}
                 }
+                window._sfSessionsByRun = window._sfSessionsByRun || {};
+                window._sfSessionsByRun[runId] = sessions;
                 const previewSection = buildPreviewSection(runId, previews, sessions);
 
                 html += `<div class="run-group">
@@ -2356,10 +2358,10 @@ async function submitEditedSelections() {
 
 // ── Sandbox Live Views (per-team + fused-merge previews) ─────────────────────
 
-// Renders the preview strip on a run card. One row per deliverable the team's
-// sprint actually produced (detected from changed files): backend (Rust API),
-// frontend (Vite), or design specs (rendered markdown). Backend/frontend start
-// on demand (builds are the memory spike on this box); specs are always live.
+// Renders the preview strip on a run card. One block per team with a single
+// ▶ Play control: builds the backend (Rust) and frontend (Vite) together and
+// auto-opens the site when ready. Design-spec deliverables (docs) stay as
+// one-click reads. The strip is re-rendered by the 2s poll via its id.
 function buildPreviewSection(runId, previews, sessions) {
     if (!previews || !previews.length) return '';
     // team letter → model, so labels read "mimo-v2.5-pro" not "Team A"
@@ -2379,53 +2381,90 @@ function buildPreviewSection(runId, previews, sessions) {
         if (p.status === 'failed') return `<span style="color:#e84848">● failed</span>`;
         return `<span style="color:var(--text-dim)">○ stopped</span>`;
     };
-    const controls = (p) => {
-        if (p.kind === 'docs') {
-            return `<a href="/preview/${runId}/${p.team}/docs" target="_blank" rel="noopener" style="padding:4px 9px;background:rgba(63,185,80,0.12);border:1px solid var(--green);color:var(--green);border-radius:4px;text-decoration:none;font-size:11px;font-family:var(--mono)">↗ Read</a>`;
-        }
-        if (p.status === 'running') {
-            const openHref = p.kind === 'cargo'
-                ? `/preview/${runId}/${p.team}/backend`
-                : `/preview/${runId}/${p.team}/frontend`;
-            return `<a href="${openHref}" target="_blank" rel="noopener" style="padding:4px 9px;background:rgba(63,185,80,0.12);border:1px solid var(--green);color:var(--green);border-radius:4px;text-decoration:none;font-size:11px;font-family:var(--mono)">↗ Open</a>
-                <button onclick="stopPreview('${runId}','${p.team}','${p.app}')" style="padding:4px 9px;background:var(--bg);border:1px solid var(--border);color:var(--text-dim);border-radius:4px;cursor:pointer;font-size:11px;font-family:var(--mono)">⏹ Stop</button>`;
-        }
-        if (p.status === 'starting') return `<span style="font-size:11px;color:var(--text-dim);font-family:var(--mono)">building…</span>`;
-        return `<button onclick="startPreview('${runId}','${p.team}','${p.app}')" style="padding:4px 9px;background:var(--bg);border:1px solid var(--accent);color:var(--accent);border-radius:4px;cursor:pointer;font-size:11px;font-family:var(--mono)">▶ Start</button>`;
-    };
-    // group rows by team, one block per team
+    const btn = (label, border, color, onclick) =>
+        `<button onclick="${onclick}" style="padding:5px 12px;background:var(--bg);border:1px solid ${border};color:${color};border-radius:4px;cursor:pointer;font-size:11px;font-family:var(--mono);transition:all 0.15s">${label}</button>`;
     const teams = [...new Set(previews.map(p => p.team))].sort();
     const blocks = teams.map(t => {
         const rows = previews.filter(p => p.team === t);
-        return `<div style="padding:4px 0;border-top:1px solid var(--border)">
-            <div style="display:flex;align-items:center;gap:8px;margin:4px 0">
+        const runnable = rows.filter(p => p.kind === 'cargo' || p.kind === 'vite');
+        const running = runnable.filter(p => p.status === 'running');
+        const anyStarting = runnable.some(p => p.status === 'starting');
+        const anyFailed = runnable.some(p => p.status === 'failed');
+        const ready = runnable.length > 0 && running.length === runnable.length;
+        let control;
+        if (!runnable.length) {
+            control = `<span style="font-size:11px;color:var(--text-dim);font-family:var(--mono)">docs only</span>`;
+        } else if (ready) {
+            const fe = runnable.find(p => p.app === 'frontend');
+            const openHref = fe ? `/preview/${runId}/${t}/frontend` : `/preview/${runId}/${t}/backend`;
+            control = `<a href="${openHref}" target="_blank" rel="noopener" style="padding:5px 12px;background:rgba(63,185,80,0.12);border:1px solid var(--green);color:var(--green);border-radius:4px;text-decoration:none;font-size:11px;font-family:var(--mono)">↗ Open</a>
+                ${btn('⏹ Stop', 'var(--border)', 'var(--text-dim)', `stopPreview('${runId}','${t}','all')`)}`;
+        } else if (anyStarting) {
+            control = `<span style="font-size:11px;color:var(--yellow);font-family:var(--mono)">⏳ building…</span>`;
+        } else {
+            control = btn(anyFailed ? '↻ Retry' : '▶ Play', 'var(--accent)', 'var(--accent)', `playPreview('${runId}','${t}')`);
+        }
+        const failNote = anyFailed && !anyStarting
+            ? `<div style="color:#e84848;font-size:10px;margin-top:3px;word-break:break-word">✗ ${escapeHtml(runnable.filter(p => p.error).map(p => `${p.label}: ${p.error}`).join(' · '))}</div>`
+            : '';
+        return `<div style="padding:6px 0;border-top:1px solid var(--border)">
+            <div style="display:flex;align-items:center;gap:8px;margin:2px 0">
                 <span style="font-weight:600;font-size:12px">${teamLabel(t)}</span>
-                <a href="/preview/${runId}/${t}" target="_blank" rel="noopener" style="font-size:10px;color:var(--dim)">(view →)</a>
+                <div style="flex:1"></div>
+                <div style="display:flex;gap:6px;flex-shrink:0">${control}</div>
             </div>
             ${rows.map(p => `
-            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:4px 0 4px 8px">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:2px 0 2px 8px">
                 <div style="min-width:0">
                     <span style="font-size:11px">${escapeHtml(p.label || p.app)}</span>
-                    <div style="font-size:10px;margin-top:1px">${chip(p)}${p.error ? ` <span style="color:#e84848">— ${escapeHtml(p.error)}</span>` : ''}</div>
+                    <div style="font-size:10px;margin-top:1px">${chip(p)}</div>
                 </div>
-                <div style="display:flex;gap:6px;flex-shrink:0">${controls(p)}</div>
+                <div style="display:flex;gap:6px;flex-shrink:0">
+                    ${p.kind === 'docs'
+                        ? `<a href="/preview/${runId}/${p.team}/docs" target="_blank" rel="noopener" style="padding:3px 8px;background:rgba(63,185,80,0.12);border:1px solid var(--green);color:var(--green);border-radius:4px;text-decoration:none;font-size:10px;font-family:var(--mono)">↗ Read</a>`
+                        : p.status === 'running'
+                            ? `<a href="/preview/${runId}/${p.team}/${p.app}" target="_blank" rel="noopener" style="padding:3px 8px;background:var(--bg);border:1px solid var(--border);color:var(--green);border-radius:4px;text-decoration:none;font-size:10px;font-family:var(--mono)">open</a>`
+                            : ''}
+                </div>
             </div>`).join('')}
+            ${failNote}
         </div>`;
     }).join('');
-    return `<div style="margin:8px 12px 0;padding:10px 12px;background:var(--bg);border:1px solid var(--border);border-left:3px solid var(--accent);border-radius:6px">
-        <div style="font-weight:600;font-size:12px">🖥 Sandbox Live Views
-            <span style="color:var(--text-dim);font-weight:400;font-size:11px">— each agent works in its own isolated copy of the repo; this shows what it produced (apps run on demand — builds are memory-heavy)</span>
+    return `<div id="preview-strip-${runId}" style="margin:8px 12px 0;padding:10px 12px;background:var(--bg);border:1px solid var(--border);border-left:3px solid var(--accent);border-radius:6px">
+        <div style="font-weight:600;font-size:12px">🖥 Sandbox
+            <span style="color:var(--text-dim);font-weight:400;font-size:11px">— ▶ Play builds backend + frontend together; ↗ Open appears when ready (per-agent copies; builds are memory-heavy)</span>
         </div>
         ${blocks}
     </div>`;
 }
 
-async function startPreview(runId, team, app) {
+async function playPreview(runId, team) {
+    let r;
     try {
-        await postJSON(`/api/runs/${runId}/preview/${team}/${app}/start`, {});
-        if (typeof loadSprint === 'function') loadSprint();
+        r = await postJSON(`/api/runs/${runId}/preview/${team}/play`, {});
     } catch (e) {
-        alert('Start preview failed: ' + e.message);
+        alert('Play failed: ' + e.message);
+        return;
+    }
+    if (r && r.error) { alert('Play failed: ' + r.error); return; }
+    if (typeof loadSprint === 'function') loadSprint();
+}
+
+// Poll-driven: re-render preview strips from fresh rows so statuses (building…
+// → running → failed) update live. Runs on the 2s sprint interval.
+async function refreshPreviewStrips() {
+    const strips = document.querySelectorAll('[id^="preview-strip-"]');
+    if (!strips.length) return;
+    const sessionsByRun = window._sfSessionsByRun || {};
+    for (const strip of strips) {
+        const runId = strip.id.replace('preview-strip-', '');
+        let previews = [];
+        try { previews = (await fetchJSON(`/api/runs/${runId}/previews`)) || []; } catch { continue; }
+        const sig = JSON.stringify(previews.map(p => [p.app, p.status, p.port, p.error]));
+        if (strip.dataset.sig !== sig) {
+            strip.innerHTML = buildPreviewSection(runId, previews, sessionsByRun[runId] || null);
+            strip.dataset.sig = sig;
+        }
     }
 }
 
@@ -3310,6 +3349,7 @@ function switchView(view) {
                     for (const session of sprintSessions) {
                         fetchSprintAgentLive(session.id);
                     }
+                    await refreshPreviewStrips();
                     lastUpdateTimestamp = new Date().toISOString();
                 } catch (e) { console.warn('Sprint poll error:', e); }
             }, 2000);
