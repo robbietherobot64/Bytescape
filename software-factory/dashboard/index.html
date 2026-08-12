@@ -805,7 +805,13 @@ async function postJSON(path, body) {
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify(body),
     });
-    return r.json();
+    const data = await r.json().catch(() => ({}));
+    if (!r.ok) {
+        const err = new Error(data.error || `HTTP ${r.status}`);
+        err.status = r.status;
+        throw err;
+    }
+    return data;
 }
 
 function fmtTokens(n) {
