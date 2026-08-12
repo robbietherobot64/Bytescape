@@ -91,6 +91,7 @@ omp --model xiaomi/mimo-v2.5-pro   # pick a model explicitly
 
 **Factory ↔ Plane sync** (`software-factory/plane-sync.js`, best-effort — Plane being down never blocks a sprint):
 - Launch a sprint with a `plane_story` (BYTES-45 / "45" / UUID, via the Add Sprint modal field) → story moves **In Progress**
+- **The board is the brief:** the Add Sprint modal's "Load brief from Plane story" dropdown pulls the story's description straight into the brief box — no copy/paste; edit after loading if needed
 - Merge (winner / solo / merge-all / draw-merge-best) → story moves **Review**
 - Feedback iterations inherit the story and flip it back to In Progress; sign-off → **Done** is done manually on the board
 - Credentials live in `software-factory/plane.local.json` (gitignored; env `PLANE_*` overrides)

@@ -32,6 +32,7 @@ import Database from "better-sqlite3";
 import { existsSync, statSync, readFileSync } from "node:fs";
 import { join, resolve, dirname, sep, basename } from "node:path";
 import { createServer } from "node:http";
+import { planeFetch, loadConfig } from "../plane-sync.js";
 
 // ── Config ───────────────────────────────────────────────────────────────────
 
@@ -82,6 +83,24 @@ function intQuery(url, key, fallback) {
 }
 
 const SAFE_SEGMENT = /^[A-Za-z0-9._-]+$/;
+
+// Strip Plane rich-text HTML into a plain-text brief (paragraphs → newlines).
+function htmlToText(html) {
+    if (!html) return "";
+    return String(html)
+        .replace(/<br\s*\/?\s*>/gi, "\n")
+        .replace(/<\/(p|div|li|h[1-6]|pre|blockquote|ol|ul)>/gi, "\n")
+        .replace(/<li[^>]*>/gi, "- ")
+        .replace(/<[^>]+>/g, "")
+        .replace(/&nbsp;/g, " ")
+        .replace(/&amp;/g, "&")
+        .replace(/&lt;/g, "<")
+        .replace(/&gt;/g, ">")
+        .replace(/&quot;/g, '"')
+        .replace(/&#39;/g, "'")
+        .replace(/\n{3,}/g, "\n\n")
+        .trim();
+}
 
 // ── Query helpers ─────────────────────────────────────────────────────────────
 
@@ -426,6 +445,37 @@ route("GET", "/api/models", () => {
         { id: "ollama-cloud/kimi-k3", label: "Kimi K3", provider: "ollama-cloud" },
         { id: "ollama-cloud/gemma4:31b", label: "Gemma 4 31B", provider: "ollama-cloud" },
     ]);
+});
+
+// GET /api/plane/stories — stories from the Plane board, one-click brief loading.
+// Each story carries its plain-text description (the brief) + identifier, so the
+// Add Sprint modal can fill the brief box without copy/paste. Best-effort: on
+// failure returns an empty list so the modal still works with manual entry.
+route("GET", "/api/plane/stories", async () => {
+    const { projectPrefix } = loadConfig();
+    const [issuesR, statesR] = await Promise.all([
+        planeFetch("/issues/?per_page=200"),
+        planeFetch("/states/"),
+    ]);
+    if (!issuesR.ok || !statesR.ok) {
+        return json({ stories: [], error: `plane unavailable: ${issuesR.error || statesR.error || "unknown"}` });
+    }
+    const states = {};
+    for (const s of statesR.data?.results || []) states[s.id] = s.name;
+    const EXCLUDE = new Set(["Done", "Cancelled"]);
+    const stories = (issuesR.data?.results || [])
+        .filter(i => !EXCLUDE.has(states[i.state] || ""))
+        .map(i => ({
+            id: i.id,
+            identifier: `${projectPrefix}-${i.sequence_id}`,
+            sequence_id: i.sequence_id,
+            name: i.name || "",
+            priority: i.priority || "none",
+            state: states[i.state] || "unknown",
+            description: htmlToText(i.description_html),
+        }))
+        .sort((a, b) => a.state.localeCompare(b.state) || a.name.localeCompare(b.name));
+    return json({ stories });
 });
 
 // GET /api/runs/:id

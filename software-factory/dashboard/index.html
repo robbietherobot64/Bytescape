@@ -1872,20 +1872,32 @@ let sprintModels = [];
 let sprintIssues = [];
 let sprintTickets = [];
 let sprintAttachments = [];
+let sprintPlaneStories = [];
 
 async function openAddSprint() {
     const modal = document.getElementById('add-sprint-modal');
     if (!modal) return;
-    // Load model catalog + open issues + pending feedback tickets in parallel
-    const [models, issues, tickets] = await Promise.all([
+    // Load model catalog + open issues + pending feedback tickets + Plane stories in parallel
+    const [models, issues, tickets, plane] = await Promise.all([
         fetchJSON('/api/models').catch(() => []),
         fetchJSON('/api/issues').catch(() => []),
         fetchJSON('/api/feedback/tickets').catch(() => []),
+        fetchJSON('/api/plane/stories').catch(() => ({ stories: [] })),
     ]);
     sprintModels = models;
     sprintIssues = issues.filter(i => i.status !== 'fixed');
     sprintTickets = (Array.isArray(tickets) ? tickets : []).filter(t => t.state === 'pending' || t.iteration_run_id == null);
     sprintAttachments = [];
+    const planeStories = (plane && Array.isArray(plane.stories)) ? plane.stories : [];
+    sprintPlaneStories = planeStories;
+
+    // Plane story picker — one click loads the story's brief, no copy/paste
+    const storySel = document.getElementById('sprint-plane-story-select');
+    storySel.innerHTML = '<option value="">— pick a Plane story (loads its brief) —</option>'
+        + planeStories.map(s => `
+            <option value="${s.id}">${s.identifier} · ${s.state} · ${escapeHtml(s.name)}</option>
+        `).join('');
+    storySel.disabled = planeStories.length === 0;
 
     // Quantity steppers — 0 = not in the sprint, N = N parallel teams
     document.getElementById('sprint-models').innerHTML = models.map((m, i) => `
@@ -1926,9 +1938,24 @@ async function openAddSprint() {
 
     document.getElementById('sprint-brief').value = '';
     document.getElementById('sprint-plane-story').value = '';
+    document.getElementById('sprint-plane-story-select').value = '';
     document.getElementById('sprint-status').textContent = '';
     updateSprintPreview();
     modal.style.display = 'flex';
+}
+
+// Pick a Plane story → load its description as the brief + set the sync field.
+function onPlaneStorySelected() {
+    const sel = document.getElementById('sprint-plane-story-select');
+    const id = sel.value;
+    if (!id) return;
+    const story = (sprintPlaneStories || []).find(s => s.id === id);
+    if (!story) return;
+    document.getElementById('sprint-plane-story').value = story.identifier;
+    if (story.description) {
+        document.getElementById('sprint-brief').value = story.description;
+    }
+    updateSprintPreview();
 }
 
 function closeAddSprint() {
@@ -2982,6 +3009,11 @@ init();
 
         <div style="font-size:13px;font-weight:600;margin-bottom:6px">Models <span style="font-weight:400;color:var(--text-dim);font-size:11px">(quantity = parallel teams; first 3 default to 1)</span></div>
         <div id="sprint-models" style="display:flex;flex-direction:column;gap:6px;margin-bottom:14px"></div>
+
+        <div style="font-size:13px;font-weight:600;margin-bottom:6px">Load brief from Plane story <span style="font-weight:400;color:var(--text-dim);font-size:11px">(the board is the brief — no copy/paste; editable after loading)</span></div>
+        <select id="sprint-plane-story-select" onchange="onPlaneStorySelected()" style="width:100%;background:var(--bg);border:1px solid var(--border);border-radius:6px;color:var(--text);padding:8px;font-family:var(--sans);font-size:13px;box-sizing:border-box;margin-bottom:14px">
+            <option value="">— pick a Plane story —</option>
+        </select>
 
         <div style="font-size:13px;font-weight:600;margin-bottom:6px">Brief (new description)</div>
         <textarea id="sprint-brief" rows="3" placeholder="Describe what the sprint should accomplish..." oninput="updateSprintPreview()" style="width:100%;background:var(--bg);border:1px solid var(--border);border-radius:6px;color:var(--text);padding:8px;font-family:var(--sans);font-size:13px;resize:vertical;box-sizing:border-box;margin-bottom:14px"></textarea>
