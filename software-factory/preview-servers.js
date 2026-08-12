@@ -1,13 +1,18 @@
 import { createServer, request as httpRequest } from "node:http";
-import { readFileSync, existsSync } from "node:fs";
+import { readFileSync, existsSync, statSync } from "node:fs";
 import { readdirSync } from "node:fs";
 
 const SANDBOX_BASE = "/tmp/sf-sandbox";
 const PORTS = { A: 4701, B: 4702, C: 4703 };
 
-// Find the latest run directory
-const runs = readdirSync(SANDBOX_BASE).filter(d => d.startsWith("run-")).sort();
-const runId = runs[runs.length - 1];
+// Find the latest run directory (by mtime — lexicographic sort breaks when
+// run ids don't sort by creation order, e.g. run-...-6184db vs run-...-517144)
+const runs = readdirSync(SANDBOX_BASE)
+  .filter(d => d.startsWith("run-"))
+  .map(d => ({ d, m: statSync(`${SANDBOX_BASE}/${d}`).mtimeMs }))
+  .sort((a, b) => b.m - a.m)
+  .map(x => x.d);
+const runId = runs[0];
 if (!runId) { console.log("No runs found"); process.exit(1); }
 
 console.log(`[previews] serving run: ${runId}`);

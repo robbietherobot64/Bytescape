@@ -1131,6 +1131,13 @@ async function loadSprint() {
                             " onmouseover="this.style.borderColor='var(--accent)'" onmouseout="this.style.borderColor='var(--border)'">
                                 View Session →
                             </button>
+                            ${team !== '?' ? `<a href="http://localhost:${4700 + ['A','B','C'].indexOf(team) + 1}" target="_blank" style="
+                                flex:1;padding:6px;background:var(--bg);border:1px solid var(--border);
+                                color:var(--purple);border-radius:4px;cursor:pointer;font-size:11px;
+                                font-family:var(--mono);transition:all 0.15s;text-align:center;text-decoration:none;
+                            " onmouseover="this.style.borderColor='var(--purple)'" onmouseout="this.style.borderColor='var(--border)'">
+                                View Result →
+                            </a>` : ''}
                             ${(s.status === 'completed' && !runWinner) ? `<button onclick="pickWinner('${runId}','${team}')" style="
                                 flex:1;padding:6px;background:rgba(63,185,80,0.1);border:1px solid var(--green);
                                 color:var(--green);border-radius:4px;cursor:pointer;font-size:11px;
