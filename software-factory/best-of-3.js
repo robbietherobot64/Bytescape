@@ -1051,6 +1051,10 @@ if (mode === "--merge-fusion") {
     }
     console.log(`   staged ${staged} file(s), removed ${removed} file(s)`);
 
+    // Capture the pre-merge HEAD BEFORE committing: the merged-preview diff
+    // base (changedBase prefers it over the HEAD^ fallback). Must be captured
+    // before the commit lands or the diff collapses to the correction delta.
+    const baseCommit = runGit(`git rev-parse HEAD`);
     const statusOut = runGit(`git status --porcelain`);
     if (!statusOut.trim()) {
         console.log(`   nothing changed — the merged state already matches the selections.`);
@@ -1065,8 +1069,7 @@ if (mode === "--merge-fusion") {
         // Guard: the index must contain ONLY selection targets. Unrelated staged
         // changes (user work-in-progress) abort the merge instead of being swept
         // into the sprint merge commit.
-        const baseCommit = runGit(`git rev-parse HEAD`);
-    const stagedFiles = runGit(`git diff --cached --name-only`).split("\n").filter(Boolean);
+        const stagedFiles = runGit(`git diff --cached --name-only`).split("\n").filter(Boolean);
         const allowed = new Set(apply.map(s => s.file));
         const extras = stagedFiles.filter(f => !allowed.has(f));
         if (extras.length > 0) {
