@@ -837,14 +837,62 @@ Do NOT print the JSON to stdout; the factory reads it from the file.`;
     // APPEND (not truncate) — the server pipes our stdout here; truncating at
     // this point would wipe the earlier progress lines.
     appendFileSync(logFile, `\n===== ${timestamp()} — ${ORCHESTRATOR_MODEL} =====\n`);
-    synthProc.stdout.on("data", (d) => appendFileSync(logFile, d));
-    synthProc.stderr.on("data", (d) => appendFileSync(logFile, `[stderr] ${d}`));
+    let orchOut = "", orchErr = "";
+    synthProc.stdout.on("data", (d) => { const s = String(d); orchOut += s; appendFileSync(logFile, s); });
+    synthProc.stderr.on("data", (d) => { const s = String(d); orchErr += s; appendFileSync(logFile, `[stderr] ${s}`); });
 
-    await new Promise((res) => synthProc.on("exit", res));
-    appendFileSync(logFile, `\n[exit code: ${synthProc.exitCode}]\n`);
-
-    // 4. Read the report file (deterministic — no stdout parsing).
+    // The omp CLI parent can exit 1 ("Failed to parse JSONL") while the actual
+    // agent session keeps working as a detached child — so the parent's exit
+    // code must NOT be treated as failure. Poll for the report file instead
+    // (the orchestrator writes it when done), up to a generous deadline.
+    // Also capture output as a fallback: if the model replies with the JSON
+    // instead of writing the file, we recover it from the transcript.
+    const orchDeadline = Date.now() + 15 * 60 * 1000;
+    let parentExited = false;
+    synthProc.on("exit", (code) => {
+        parentExited = true;
+        appendFileSync(logFile, `\n[omp parent exit code: ${code}]\n`);
+    });
     let report = null;
+    while (Date.now() < orchDeadline) {
+        if (existsSync(reportPath)) {
+            try {
+                const raw = readFileSync(reportPath, "utf8");
+                const clean = raw.replace(/```json|```/g, "");
+                const first = clean.indexOf("{");
+                const last = clean.lastIndexOf("}");
+                if (first !== -1 && last > first) {
+                    report = JSON.parse(clean.slice(first, last + 1));
+                    break;
+                }
+            } catch (e) {
+                appendFileSync(logFile, `[runner] report file present but unparseable: ${e.message}\n`);
+            }
+        }
+        await new Promise((r) => setTimeout(r, 2000));
+    }
+
+    // 4. Fallback: the model may have replied with the JSON instead of writing
+    //    the file (observed). Recover it from the captured transcript.
+    if (!report) {
+        const transcript = orchOut + "\n" + orchErr;
+        const clean = transcript.replace(/```json|```/g, "");
+        const first = clean.indexOf("{");
+        const last = clean.lastIndexOf("}");
+        if (first !== -1 && last > first) {
+            try {
+                const cand = JSON.parse(clean.slice(first, last + 1));
+                if (cand && Array.isArray(cand.assessments) && cand.winner) {
+                    report = cand;
+                    try { writeFileSync(reportPath, JSON.stringify(cand, null, 2)); } catch {}
+                    appendFileSync(logFile, `[runner] recovered report from orchestrator output\n`);
+                }
+            } catch {}
+        }
+    }
+    appendFileSync(logFile, parentExited ? `\n[orchestrator wait ended: ${report ? "report ready" : "NO REPORT"}(parent exited ${synthProc.exitCode})]\n` : `\n[orchestrator wait ended: ${report ? "report ready" : "NO REPORT"}(parent still alive)\n]`);
+
+    // 4b. Read the report file (deterministic — no stdout parsing).
     if (existsSync(reportPath)) {
         const raw = readFileSync(reportPath, "utf8");
         const clean = raw.replace(/```json|```/g, "");
