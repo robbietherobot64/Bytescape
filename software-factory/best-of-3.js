@@ -23,6 +23,7 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync, appendFileS
 import { join, resolve, dirname } from "node:path";
 import { randomUUID } from "node:crypto";
 import { request as httpRequest, createServer } from "node:http";
+import { setStoryState } from "./plane-sync.js";
 
 // Prevent uncaught errors (e.g. preview server EADDRINUSE) from killing the
 // parent process and taking down already-spawned agent processes with it.
@@ -69,6 +70,20 @@ function runGit(cmd, opts = {}) {
 
 function timestamp() {
     return new Date().toISOString();
+}
+
+// Best-effort Plane board sync. Never throws, never blocks the factory: a
+// failure logs a SKIPPED line and the run continues. story is the Plane issue
+// reference ("BYTES-45", "45", or UUID) stored on the run row's sprint_id.
+async function planeSync(story, stateName, context) {
+    if (!story) return;
+    try {
+        const res = await setStoryState(story, stateName);
+        if (res.ok) console.log(`[plane] ${context}: ${story} → ${stateName}`);
+        else console.log(`[plane] ${context}: SKIPPED — ${res.error || "unknown"} (factory continues)`);
+    } catch (e) {
+        console.log(`[plane] ${context}: SKIPPED — ${e.message} (factory continues)`);
+    }
 }
 
 // Resolve a team for a run by letter. Looks up the session that ran in that
@@ -171,6 +186,9 @@ if (mode === "--winner") {
 
     console.log(`[runner] Outcome recorded: ${isDraw ? "draw" : team.model}`);
 
+    // Sync the linked Plane story to Review after a real merge
+    if (!isDraw && run.sprint_id) await planeSync(run.sprint_id, "Review", "winner merge");
+
     // Optionally cleanup
     if (args.includes("--cleanup")) {
         for (const t of TEAMS) {
@@ -256,6 +274,9 @@ if (mode === "--winner-and-store") {
         console.log(`[runner] No feedback — merged without a ticket.`);
     }
 
+    // Sync the linked Plane story to Review after a real merge (draw = no merge, leave state)
+    if (!isDraw && run.sprint_id) await planeSync(run.sprint_id, "Review", "winner merge");
+
     process.exit(0);
 }
 // ── Merge solo sprint (single-model run) ─────────────────────────────────────
@@ -312,6 +333,8 @@ if (mode === "--merge-solo") {
     `).run(session.id, bareModel, `Solo merge (single-model sprint): ${run.brief?.substring(0, 120) || ""}`, timestamp(), runId);
 
     console.log(`[runner] Solo merge recorded: ${bareModel} (solo=1, excluded from win analytics)`);
+
+    if (run.sprint_id) await planeSync(run.sprint_id, "Review", "solo merge");
     process.exit(0);
 }
 // Merges ALL team branches into the current branch. In the fusion workflow each
@@ -365,6 +388,8 @@ if (mode === "--merge-all") {
 
     console.log(`[runner] All teams merged into current branch ✓`);
     console.log(`[runner] Run ${runId} marked as merged-all`);
+
+    if (run.sprint_id) await planeSync(run.sprint_id, "Review", "merge-all");
 
     // Optionally cleanup
     if (args.includes("--cleanup")) {
@@ -687,7 +712,7 @@ Keep it under 200 lines. Write the file and STOP. Do not edit any other files.`;
 // feedback, launches 3 teams in fresh worktrees, and starts preview servers.
 // Used by --feedback and --winner-and-iterate. Returns the new run id.
 
-function launchIteration(prevRunId, feedback, opts = {}) {
+async function launchIteration(prevRunId, feedback, opts = {}) {
     const { noPreviews = false } = opts;
     const prevRun = db.prepare("SELECT * FROM runs WHERE id = ?").get(prevRunId);
     if (!prevRun) { console.error(`Run not found: ${prevRunId}`); process.exit(1); }
@@ -700,16 +725,20 @@ function launchIteration(prevRunId, feedback, opts = {}) {
     console.log(`   New run ID:   ${runId}`);
     console.log(`   Feedback:     ${feedback}\n`);
 
-    // Record the feedback and chain the new run
+    // Record the feedback and chain the new run (inherits the Plane story so
+    // the board sync keeps tracking this story across iterations)
+    const planeStory = prevRun.sprint_id || null;
     db.prepare(`
-        INSERT INTO runs (id, sprint_name, type, brief, status, started_at)
-        VALUES (?, ?, 'feedback', ?, 'running', ?)
-    `).run(runId, `feedback-${runId.slice(-6)}`, feedback, timestamp());
+        INSERT INTO runs (id, sprint_name, type, brief, status, started_at, sprint_id)
+        VALUES (?, ?, 'feedback', ?, 'running', ?, ?)
+    `).run(runId, `feedback-${runId.slice(-6)}`, feedback, timestamp(), planeStory);
 
     db.prepare(`
         INSERT INTO feedback (run_id, iteration_run_id, feedback, created_at)
         VALUES (?, ?, ?, ?)
     `).run(prevRunId, runId, feedback, timestamp());
+
+    if (planeStory) await planeSync(planeStory, "In Progress", "iteration launch");
 
     // Launch the teams — same machinery as dispatch, with the feedback as brief
     // and the previous run's context appended.
@@ -910,7 +939,7 @@ if (mode === "--iterate-ticket") {
 
     // Launch the iteration; this also inserts the chained feedback row and
     // returns the new run id.
-    const newRunId = launchIteration(ticket.run_id, ticket.feedback);
+    const newRunId = await launchIteration(ticket.run_id, ticket.feedback);
 
     // Mark the ticket consumed
     db.prepare("UPDATE feedback SET iteration_run_id = ? WHERE id = ?").run(newRunId, Number(ticketId));
@@ -931,7 +960,7 @@ if (mode === "--feedback") {
         process.exit(1);
     }
 
-    launchIteration(prevRunId, feedback);
+    await launchIteration(prevRunId, feedback);
 }
 
 // ── Winner-and-iterate mode ──────────────────────────────────────────────────
@@ -991,8 +1020,12 @@ if (mode === "--winner-and-iterate") {
 
     console.log(`[runner] Outcome recorded: ${winnerModel}`);
 
-    // 3. Launch the next iteration with the feedback
-    launchIteration(runId, feedback, { noPreviews });
+    // 3. Sync the linked Plane story to Review (the iteration below flips it
+    // back to In Progress — the story is being worked again)
+    if (!isDraw && run.sprint_id) await planeSync(run.sprint_id, "Review", "winner merge");
+
+    // 4. Launch the next iteration with the feedback
+    await launchIteration(runId, feedback, { noPreviews });
 }
 
 // ── Sprint-config mode ────────────────────────────────────────────────────────
@@ -1011,6 +1044,7 @@ if (mode === "--sprint-config") {
     const modelSpecs = Array.isArray(config.models) ? config.models.filter(m => m && m.id) : [];
     const brief = (config.brief || "").trim();
     const attachments = Array.isArray(config.attachments) ? config.attachments : [];
+    const planeStory = (config.plane_story || "").toString().trim() || null;
 
     if (modelSpecs.length === 0 || !brief) {
         console.error("[runner] config must have models[] and a brief");
@@ -1043,11 +1077,14 @@ if (mode === "--sprint-config") {
     console.log(`   Models: ${teams.map(t => `${t.letter}=${t.model}`).join(", ")}`);
     if (attachments.length) console.log(`   Attachments: ${attachments.map(a => a.name).join(", ")}`);
 
-    // Create run record
+    // Create run record (sprint_id carries the optional Plane story reference)
     db.prepare(`
-        INSERT INTO runs (id, sprint_name, type, brief, status, started_at)
-        VALUES (?, ?, 'sprint', ?, 'running', ?)
-    `).run(runId, `sprint-${teams.length}`, brief, timestamp());
+        INSERT INTO runs (id, sprint_name, type, brief, status, started_at, sprint_id)
+        VALUES (?, ?, 'sprint', ?, 'running', ?, ?)
+    `).run(runId, `sprint-${teams.length}`, brief, timestamp(), planeStory);
+
+    // Sync the linked Plane story to In Progress (best-effort)
+    if (planeStory) await planeSync(planeStory, "In Progress", "sprint launch");
 
     // Consume attached tickets: link them to this run (same semantics as
     // --iterate-ticket, but batched into the sprint launch).

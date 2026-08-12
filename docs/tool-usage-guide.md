@@ -1,6 +1,6 @@
 # Bytescape — Tool Usage Guide
 
-**Last updated:** 2026-08-09
+**Last updated:** 2026-08-12
 **Primary CLI:** Oh My Pi (OMP) — see [omp-migration.md](./omp-migration.md) for the migration record.
 **Companion doc:** [tool-stack-inventory.md](./tool-stack-inventory.md)
 
@@ -87,6 +87,13 @@ omp --model xiaomi/mimo-v2.5-pro   # pick a model explicitly
 - `state` param needs a **state UUID** (from `list_states`), not a name
 - `estimate_point` needs an **estimate point UUID**, not an int
 - Workspace slug: `bytescape`
+- The REST API does **not** accept issue identifiers in the URL (`/issues/BYTES-45/` → 404) — the factory sync resolves `BYTES-45` / `45` → UUID via a cached `sequence_id` lookup
+
+**Factory ↔ Plane sync** (`software-factory/plane-sync.js`, best-effort — Plane being down never blocks a sprint):
+- Launch a sprint with a `plane_story` (BYTES-45 / "45" / UUID, via the Add Sprint modal field) → story moves **In Progress**
+- Merge (winner / solo / merge-all / draw-merge-best) → story moves **Review**
+- Feedback iterations inherit the story and flip it back to In Progress; sign-off → **Done** is done manually on the board
+- Credentials live in `software-factory/plane.local.json` (gitignored; env `PLANE_*` overrides)
 
 **Troubleshooting:** `docker compose --env-file plane.env ps` in `/home/korendian/plane-selfhost/plane-app`. Port conflict → `LISTEN_HTTP_PORT` in plane.env.
 

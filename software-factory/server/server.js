@@ -656,7 +656,7 @@ route("POST", "/api/runs/([^/]+)/draw-redo", async (req, url, params) => {
     const logDir = resolve(dirname(new URL(import.meta.url).pathname), "..", "logs");
     mkdirSync(logDir, { recursive: true });
     const configFile = `${logDir}/sprint-config-${Date.now()}.json`;
-    writeFileSync(configFile, JSON.stringify({ models, brief: newBrief, attachments: [], ticket_ids: [] }, null, 2));
+    writeFileSync(configFile, JSON.stringify({ models, brief: newBrief, attachments: [], ticket_ids: [], plane_story: run.sprint_id || undefined }, null, 2));
     const runnerPath = resolve(dirname(new URL(import.meta.url).pathname), "..", "best-of-3.js");
     const child = spawn("node", [runnerPath, "--sprint-config", configFile], {
         cwd: resolve(dirname(new URL(import.meta.url).pathname), ".."),
@@ -728,6 +728,14 @@ route("POST", "/api/sprints", async (req, url, params) => {
     // brief: new description text (optional if issues are selected)
     const brief = (body.brief || "").trim();
 
+    // plane_story: optional Plane issue reference ("BYTES-45", "45", or UUID).
+    // Syncs the board: launch → In Progress, merge → Review.
+    let planeStory = (body.plane_story || "").toString().trim();
+    if (planeStory && !/^[A-Za-z0-9-]+$/.test(planeStory)) {
+        return json({ error: "plane_story must be an identifier like BYTES-45 or a UUID" }, 400);
+    }
+    planeStory = planeStory || null;
+
     // issues: array of issue ids to include in the brief
     const issueIds = Array.isArray(body.issue_ids)
         ? body.issue_ids.map(Number).filter(n => Number.isInteger(n) && n > 0)
@@ -770,7 +778,7 @@ route("POST", "/api/sprints", async (req, url, params) => {
     const configDir = resolve(dirname(new URL(import.meta.url).pathname), "..", "logs");
     mkdirSync(configDir, { recursive: true });
     const configFile = `${configDir}/sprint-config-${Date.now()}.json`;
-    writeFileSync(configFile, JSON.stringify({ models, brief: fullBrief, attachments, ticket_ids: ticketIds }, null, 2));
+    writeFileSync(configFile, JSON.stringify({ models, brief: fullBrief, attachments, ticket_ids: ticketIds, plane_story: planeStory }, null, 2));
 
     const { spawn } = await import("node:child_process");
     const runnerPath = resolve(dirname(new URL(import.meta.url).pathname), "..", "best-of-3.js");
@@ -794,6 +802,7 @@ route("POST", "/api/sprints", async (req, url, params) => {
         issue_count: issues.length,
         ticket_count: tickets.length,
         attachment_count: attachments.length,
+        plane_story: planeStory,
         brief: fullBrief,
     });
 });
