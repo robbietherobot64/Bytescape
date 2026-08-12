@@ -847,10 +847,16 @@ Do NOT print the JSON to stdout; the factory reads it from the file.`;
     // (the orchestrator writes it when done), up to a generous deadline.
     // Also capture output as a fallback: if the model replies with the JSON
     // instead of writing the file, we recover it from the transcript.
-    const orchDeadline = Date.now() + 15 * 60 * 1000;
+    // Big briefs need long reviews — the orchestrator deeply verifies each
+    // implementation (this PDS review took ~19 min and hit the old 15-min
+    // cap, failing a healthy review). Poll for the report up to a 90-minute
+    // hard cap; only a genuinely hung session (no report in 90 min) is a failure.
+    const orchDeadline = Date.now() + 90 * 60 * 1000;
     let parentExited = false;
+    let parentExitedAt = null;
     synthProc.on("exit", (code) => {
         parentExited = true;
+        parentExitedAt = Date.now();
         appendFileSync(logFile, `\n[omp parent exit code: ${code}]\n`);
     });
     let report = null;
@@ -869,6 +875,10 @@ Do NOT print the JSON to stdout; the factory reads it from the file.`;
                 appendFileSync(logFile, `[runner] report file present but unparseable: ${e.message}\n`);
             }
         }
+        // The omp CLI parent can exit 1 ("Failed to parse JSONL") while the
+        // detached agent session keeps working — keep polling a grace window
+        // after the parent exits, then fall through to transcript recovery.
+        if (parentExitedAt && Date.now() - parentExitedAt > 10 * 60 * 1000) break;
         await new Promise((r) => setTimeout(r, 2000));
     }
 
