@@ -344,6 +344,19 @@ route("GET", "/api/feedback", () => {
     return json(rows);
 });
 
+// GET /api/feedback/tickets — pending (uniterated) feedback tickets: feedback
+// rows with iteration_run_id NULL. These can be attached to a new sprint.
+route("GET", "/api/feedback/tickets", () => {
+    const rows = db.prepare(`
+        SELECT f.*, r.brief as source_brief
+        FROM feedback f
+        LEFT JOIN runs r ON r.id = f.run_id
+        WHERE f.iteration_run_id IS NULL
+        ORDER BY f.created_at DESC
+    `).all();
+    return json(rows);
+});
+
 // ── Issues ────────────────────────────────────────────────────────────────────
 
 // GET /api/issues — all tracked issues, newest first
@@ -595,8 +608,17 @@ route("POST", "/api/sprints", async (req, url, params) => {
         : [];
     const issueText = issues.map(i => `- ISSUE #${i.id}: ${i.feedback.trim()}`).join("\n");
 
-    if (!brief && !issueText) {
-        return json({ error: "brief or at least one issue required" }, 400);
+    // tickets: pending feedback tickets (iteration_run_id IS NULL) to attach
+    const ticketIds = Array.isArray(body.ticket_ids)
+        ? body.ticket_ids.map(Number).filter(n => Number.isInteger(n) && n > 0)
+        : [];
+    const tickets = ticketIds.length
+        ? db.prepare(`SELECT id, feedback FROM feedback WHERE iteration_run_id IS NULL AND id IN (${ticketIds.map(() => "?").join(",")})`).all(...ticketIds)
+        : [];
+    const ticketText = tickets.map(t => `- TICKET #${t.id}: ${t.feedback.trim()}`).join("\n");
+
+    if (!brief && !issueText && !ticketText) {
+        return json({ error: "brief, at least one issue, or at least one ticket required" }, 400);
     }
 
     // attachments: array of { name, data (base64) } — cap total size at 8 MB
@@ -610,15 +632,16 @@ route("POST", "/api/sprints", async (req, url, params) => {
     }
     if (totalBytes > MAX_ATTACH) return json({ error: "attachments total exceeds 8 MB" }, 400);
 
-    // Compose the full brief: new text first, then selected issues
-    const fullBrief = [brief, issueText].filter(Boolean).join("\n\n════════════════════════════\n\nSELECTED ISSUES TO FIX:\n\n");
+    // Compose the full brief: new text first, then selected issues + tickets
+    const fullBrief = [brief, issueText, ticketText].filter(Boolean)
+        .join("\n\n════════════════════════════\n\nSELECTED ITEMS TO FIX:\n\n");
 
     // Write sprint config file for the runner
     const { mkdirSync, writeFileSync } = await import("node:fs");
     const configDir = resolve(dirname(new URL(import.meta.url).pathname), "..", "logs");
     mkdirSync(configDir, { recursive: true });
     const configFile = `${configDir}/sprint-config-${Date.now()}.json`;
-    writeFileSync(configFile, JSON.stringify({ models, brief: fullBrief, attachments }, null, 2));
+    writeFileSync(configFile, JSON.stringify({ models, brief: fullBrief, attachments, ticket_ids: ticketIds }, null, 2));
 
     const { spawn } = await import("node:child_process");
     const runnerPath = resolve(dirname(new URL(import.meta.url).pathname), "..", "best-of-3.js");
@@ -640,6 +663,7 @@ route("POST", "/api/sprints", async (req, url, params) => {
         status: "launched",
         models: models.map(m => m.id),
         issue_count: issues.length,
+        ticket_count: tickets.length,
         attachment_count: attachments.length,
         brief: fullBrief,
     });

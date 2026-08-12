@@ -1049,6 +1049,17 @@ if (mode === "--sprint-config") {
         VALUES (?, ?, 'sprint', ?, 'running', ?)
     `).run(runId, `sprint-${teams.length}`, brief, timestamp());
 
+    // Consume attached tickets: link them to this run (same semantics as
+    // --iterate-ticket, but batched into the sprint launch).
+    const ticketIds = Array.isArray(config.ticket_ids) ? config.ticket_ids.map(Number).filter(n => n > 0) : [];
+    if (ticketIds.length) {
+        db.prepare(`
+            UPDATE feedback SET iteration_run_id = ?
+            WHERE iteration_run_id IS NULL AND id IN (${ticketIds.map(() => "?").join(",")})
+        `).run(runId, ...ticketIds);
+        console.log(`   Tickets consumed: ${ticketIds.join(", ")} → ${runId}`);
+    }
+
     // Write attachments to a shared staging dir, then copy into each worktree
     mkdirSync(runDir, { recursive: true });
     const attachStaging = `${runDir}/_attachments`;

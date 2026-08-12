@@ -1829,18 +1829,21 @@ async function setIssueStatus(id, status) {
 
 let sprintModels = [];
 let sprintIssues = [];
+let sprintTickets = [];
 let sprintAttachments = [];
 
 async function openAddSprint() {
     const modal = document.getElementById('add-sprint-modal');
     if (!modal) return;
-    // Load model catalog + open issues in parallel
-    const [models, issues] = await Promise.all([
+    // Load model catalog + open issues + pending feedback tickets in parallel
+    const [models, issues, tickets] = await Promise.all([
         fetchJSON('/api/models').catch(() => []),
         fetchJSON('/api/issues').catch(() => []),
+        fetchJSON('/api/feedback/tickets').catch(() => []),
     ]);
     sprintModels = models;
     sprintIssues = issues.filter(i => i.status !== 'fixed');
+    sprintTickets = Array.isArray(tickets) ? tickets : [];
     sprintAttachments = [];
 
     // Quantity steppers — 0 = not in the sprint, N = N parallel teams
@@ -1865,6 +1868,19 @@ async function openAddSprint() {
         `).join('')
         : '<div style="color:var(--text-dim);font-size:12px;padding:6px">No open issues.</div>';
     document.getElementById('sprint-issues').innerHTML = issueRows;
+
+    // Pending feedback tickets (deferred feedback from past runs)
+    const ticketRows = sprintTickets.length
+        ? sprintTickets.map(t => `
+            <label style="display:flex;align-items:center;gap:8px;padding:6px 10px;border:1px solid var(--border);border-radius:6px;cursor:pointer;background:var(--bg)">
+                <input type="checkbox" class="sprint-ticket-cb" value="${t.id}" style="accent-color:var(--purple)">
+                <div style="flex:1;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">🎫 TICKET #${t.id} — ${escapeHtml(t.feedback.substring(0, 90))}</div>
+                <span style="font-size:10px;font-family:var(--mono);color:var(--text-dim)">from ${escapeHtml(t.run_id || '?')}</span>
+            </label>
+        `).join('')
+        : '<div style="color:var(--text-dim);font-size:12px;padding:6px">No pending tickets.</div>';
+    document.getElementById('sprint-tickets').innerHTML = ticketRows;
+
     document.getElementById('sprint-attach-list').innerHTML = '<div style="color:var(--text-dim);font-size:12px">No files attached.</div>';
 
     document.getElementById('sprint-brief').value = '';
@@ -1910,7 +1926,8 @@ async function submitAddSprint() {
     if (selectedModels.length === 0) { alert('Select at least one model (set a quantity ≥ 1).'); return; }
     const brief = document.getElementById('sprint-brief').value.trim();
     const issueIds = Array.from(document.querySelectorAll('.sprint-issue-cb:checked')).map(cb => Number(cb.value));
-    if (!brief && issueIds.length === 0) { alert('Enter a brief or select at least one issue.'); return; }
+    const ticketIds = Array.from(document.querySelectorAll('.sprint-ticket-cb:checked')).map(cb => Number(cb.value));
+    if (!brief && issueIds.length === 0 && ticketIds.length === 0) { alert('Enter a brief or select at least one issue/ticket.'); return; }
 
     // Read attachments as base64
     const attachments = [];
@@ -1933,9 +1950,10 @@ async function submitAddSprint() {
             models: selectedModels,
             brief,
             issue_ids: issueIds,
+            ticket_ids: ticketIds,
             attachments,
         });
-        statusEl.textContent = `✅ Sprint launched — ${result.models.length} teams, ${result.issue_count} issue(s), ${result.attachment_count} attachment(s). Watch the Sprint view.`;
+        statusEl.textContent = `✅ Sprint launched — ${result.models.length} teams, ${result.issue_count} issue(s), ${result.ticket_count || 0} ticket(s), ${result.attachment_count} attachment(s). Watch the Sprint view.`;
         statusEl.style.color = 'var(--green)';
         setTimeout(() => { closeAddSprint(); switchView('sprint'); }, 1500);
     } catch (e) {
@@ -2904,6 +2922,9 @@ init();
 
         <div style="font-size:13px;font-weight:600;margin-bottom:6px">Include issues <span style="font-weight:400;color:var(--text-dim);font-size:11px">(open issues, appended to the brief)</span></div>
         <div id="sprint-issues" style="display:flex;flex-direction:column;gap:6px;margin-bottom:14px"></div>
+
+        <div style="font-size:13px;font-weight:600;margin-bottom:6px">Include pending tickets <span style="font-weight:400;color:var(--text-dim);font-size:11px">(deferred feedback from past runs; consumed when the sprint launches)</span></div>
+        <div id="sprint-tickets" style="display:flex;flex-direction:column;gap:6px;margin-bottom:14px"></div>
 
         <div style="font-size:13px;font-weight:600;margin-bottom:6px">Attachments</div>
         <input type="file" id="sprint-attach-input" multiple onchange="onSprintAttach(this)" style="margin-bottom:6px">
