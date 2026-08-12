@@ -1793,8 +1793,10 @@ async function refreshIssues() {
         const countEl = document.getElementById('issues-count');
         if (countEl) {
             const open = issues.filter(i => i.status !== 'fixed').length;
-            const pendingTickets = (tickets || []).length;
-            countEl.textContent = `${open} open issues · ${pendingTickets} pending ticket${pendingTickets === 1 ? '' : 's'} · ${issues.length} total issues`;
+            const allTickets = tickets || [];
+            const pendingTickets = allTickets.filter(t => t.state === 'pending').length;
+            const iteratingTickets = allTickets.length - pendingTickets;
+            countEl.textContent = `${open} open issues · ${pendingTickets} pending ticket${pendingTickets === 1 ? '' : 's'} · ${iteratingTickets} in progress · ${issues.length} total issues`;
         }
         const list = document.getElementById('issues-list');
         if (!list) return;
@@ -1823,25 +1825,37 @@ async function refreshIssues() {
             </div>
         `).join('');
 
-        // Pending feedback tickets — deferred feedback awaiting a sprint
-        const ticketCards = (tickets || []).map(t => `
-            <div class="card" style="margin-bottom:10px;padding:14px 16px;border-left:3px solid var(--purple)">
+        // Feedback tickets — pending (deferred feedback awaiting a sprint) or
+        // iterating (consumed by a running/completed sprint; kept visible)
+        const ticketCards = (tickets || []).map(t => {
+            const pending = t.state === 'pending';
+            const iterRun = t.iteration_run_id;
+            const iterBadge = pending
+                ? `<span style="font-size:10px;font-family:var(--mono);padding:2px 8px;border-radius:10px;background:rgba(139,92,246,0.15);color:var(--purple);border:1px solid var(--purple)">ticket · pending</span>`
+                : `<span style="font-size:10px;font-family:var(--mono);padding:2px 8px;border-radius:10px;background:rgba(88,166,255,0.15);color:var(--accent);border:1px solid var(--accent)" title="${escapeHtml(iterRun)}">ticket · in progress → ${escapeHtml(iterRun)}</span>`;
+            const iterMeta = pending ? '' : `
+                <div style="font-size:10px;color:var(--text-dim);font-family:var(--mono);margin-top:2px">
+                    iterating run: ${escapeHtml(t.iter_run_status || '?')}${t.iter_winner ? (t.iter_winner === 'draw' ? ' · 🤝 draw' : ' · 🏆 ' + escapeHtml(t.iter_winner)) : ''}
+                </div>`;
+            return `
+            <div class="card" style="margin-bottom:10px;padding:14px 16px;border-left:3px solid ${pending ? 'var(--purple)' : 'var(--accent)'}">
                 <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px">
                     <div style="flex:1">
-                        <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px">
+                        <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;flex-wrap:wrap">
                             <span style="font-family:var(--mono);font-size:11px;color:var(--text-dim)">🎫 #${t.id}</span>
-                            <span style="font-size:10px;font-family:var(--mono);padding:2px 8px;border-radius:10px;background:rgba(139,92,246,0.15);color:var(--purple);border:1px solid var(--purple)">ticket · pending</span>
+                            ${iterBadge}
                             ${t.run_id ? `<span style="font-size:10px;font-family:var(--mono);color:var(--text-dim)">from ${escapeHtml(t.run_id)}</span>` : ''}
                         </div>
                         <div style="font-size:13px;white-space:pre-wrap">${escapeHtml(t.feedback)}</div>
+                        ${iterMeta}
                         <div style="font-size:10px;color:var(--text-dim);font-family:var(--mono);margin-top:6px">created ${escapeHtml((t.created_at || '').replace('T', ' ').slice(0, 16))}</div>
                     </div>
                     <div style="display:flex;flex-direction:column;gap:6px;flex-shrink:0">
-                        <button onclick="openAddSprintWithTicket(${t.id})" style="padding:4px 10px;background:var(--bg);border:1px solid var(--purple);color:var(--purple);border-radius:4px;cursor:pointer;font-size:11px">＋ Add to Sprint</button>
+                        ${pending ? `<button onclick="openAddSprintWithTicket(${t.id})" style="padding:4px 10px;background:var(--bg);border:1px solid var(--purple);color:var(--purple);border-radius:4px;cursor:pointer;font-size:11px">＋ Add to Sprint</button>` : ''}
                     </div>
                 </div>
-            </div>
-        `).join('');
+            </div>`;
+        }).join('');
 
         list.innerHTML = issueCards + ticketCards;
     } catch (e) {
@@ -1886,7 +1900,7 @@ async function openAddSprint() {
     ]);
     sprintModels = models;
     sprintIssues = issues.filter(i => i.status !== 'fixed');
-    sprintTickets = Array.isArray(tickets) ? tickets : [];
+    sprintTickets = (Array.isArray(tickets) ? tickets : []).filter(t => t.state === 'pending' || t.iteration_run_id == null);
     sprintAttachments = [];
 
     // Quantity steppers — 0 = not in the sprint, N = N parallel teams
@@ -1904,7 +1918,7 @@ async function openAddSprint() {
     const issueRows = sprintIssues.length
         ? sprintIssues.map(i => `
             <label style="display:flex;align-items:center;gap:8px;padding:6px 10px;border:1px solid var(--border);border-radius:6px;cursor:pointer;background:var(--bg)">
-                <input type="checkbox" class="sprint-issue-cb" value="${i.id}" style="accent-color:var(--yellow)">
+                <input type="checkbox" class="sprint-issue-cb" value="${i.id}" onchange="updateSprintPreview()" style="accent-color:var(--yellow)">
                 <div style="flex:1;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">#${i.id} — ${escapeHtml(i.feedback.substring(0, 90))}</div>
                 <span style="font-size:10px;font-family:var(--mono);color:${ISSUE_STATUS[i.status] || 'var(--text-dim)'}">${i.status}</span>
             </label>
@@ -1916,7 +1930,7 @@ async function openAddSprint() {
     const ticketRows = sprintTickets.length
         ? sprintTickets.map(t => `
             <label style="display:flex;align-items:center;gap:8px;padding:6px 10px;border:1px solid var(--border);border-radius:6px;cursor:pointer;background:var(--bg)">
-                <input type="checkbox" class="sprint-ticket-cb" value="${t.id}" style="accent-color:var(--purple)">
+                <input type="checkbox" class="sprint-ticket-cb" value="${t.id}" onchange="updateSprintPreview()" style="accent-color:var(--purple)">
                 <div style="flex:1;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">🎫 TICKET #${t.id} — ${escapeHtml(t.feedback.substring(0, 90))}</div>
                 <span style="font-size:10px;font-family:var(--mono);color:var(--text-dim)">from ${escapeHtml(t.run_id || '?')}</span>
             </label>
@@ -1928,6 +1942,7 @@ async function openAddSprint() {
 
     document.getElementById('sprint-brief').value = '';
     document.getElementById('sprint-status').textContent = '';
+    updateSprintPreview();
     modal.style.display = 'flex';
 }
 
@@ -1941,6 +1956,40 @@ async function openAddSprintWithTicket(ticketId) {
     await openAddSprint();
     const cb = document.querySelector(`.sprint-ticket-cb[value="${ticketId}"]`);
     if (cb) cb.checked = true;
+    updateSprintPreview();
+}
+
+// Compose the exact prompt the runner will send to every team — mirrors the
+// server's /api/sprints composition (brief + selected issues + selected tickets).
+function composeSprintPrompt() {
+    const brief = document.getElementById('sprint-brief')?.value.trim() || '';
+    const issueIds = Array.from(document.querySelectorAll('.sprint-issue-cb:checked')).map(cb => Number(cb.value));
+    const ticketIds = Array.from(document.querySelectorAll('.sprint-ticket-cb:checked')).map(cb => Number(cb.value));
+    const issueText = sprintIssues
+        .filter(i => issueIds.includes(i.id))
+        .map(i => `- ISSUE #${i.id}: ${i.feedback.trim()}`).join('\n');
+    const ticketText = sprintTickets
+        .filter(t => ticketIds.includes(t.id))
+        .map(t => `- TICKET #${t.id}: ${t.feedback.trim()}`).join('\n');
+    const parts = [brief, issueText, ticketText].filter(Boolean);
+    return parts.length
+        ? parts.join('\n\n════════════════════════════\n\nSELECTED ITEMS TO FIX:\n\n')
+        : '';
+}
+
+function updateSprintPreview() {
+    const preview = document.getElementById('sprint-preview');
+    const empty = document.getElementById('sprint-preview-empty');
+    if (!preview || !empty) return;
+    const prompt = composeSprintPrompt();
+    if (!prompt) {
+        preview.style.display = 'none';
+        empty.style.display = 'block';
+        return;
+    }
+    empty.style.display = 'none';
+    preview.style.display = 'block';
+    preview.textContent = prompt + `\n\n[${prompt.length} characters — this exact text is sent to every team]`;
 }
 
 // Quantity stepper for the Add Sprint modal. qty 0 = model not in this sprint;
@@ -2968,7 +3017,7 @@ init();
         <div id="sprint-models" style="display:flex;flex-direction:column;gap:6px;margin-bottom:14px"></div>
 
         <div style="font-size:13px;font-weight:600;margin-bottom:6px">Brief (new description)</div>
-        <textarea id="sprint-brief" rows="3" placeholder="Describe what the sprint should accomplish..." style="width:100%;background:var(--bg);border:1px solid var(--border);border-radius:6px;color:var(--text);padding:8px;font-family:var(--sans);font-size:13px;resize:vertical;box-sizing:border-box;margin-bottom:14px"></textarea>
+        <textarea id="sprint-brief" rows="3" placeholder="Describe what the sprint should accomplish..." oninput="updateSprintPreview()" style="width:100%;background:var(--bg);border:1px solid var(--border);border-radius:6px;color:var(--text);padding:8px;font-family:var(--sans);font-size:13px;resize:vertical;box-sizing:border-box;margin-bottom:14px"></textarea>
 
         <div style="font-size:13px;font-weight:600;margin-bottom:6px">Include issues <span style="font-weight:400;color:var(--text-dim);font-size:11px">(open issues, appended to the brief)</span></div>
         <div id="sprint-issues" style="display:flex;flex-direction:column;gap:6px;margin-bottom:14px"></div>
@@ -2979,6 +3028,12 @@ init();
         <div style="font-size:13px;font-weight:600;margin-bottom:6px">Attachments</div>
         <input type="file" id="sprint-attach-input" multiple onchange="onSprintAttach(this)" style="margin-bottom:6px">
         <div id="sprint-attach-list" style="font-size:12px;margin-bottom:14px;color:var(--text-dim)">No files attached.</div>
+
+        <div style="font-size:13px;font-weight:600;margin-bottom:6px">Prompt preview <span style="font-weight:400;color:var(--text-dim);font-size:11px">(this is the EXACT task every team receives — brief + selected issues/tickets)</span></div>
+        <div style="border:1px solid var(--border);border-radius:6px;background:var(--bg);margin-bottom:14px;overflow:hidden">
+            <div id="sprint-preview-empty" style="padding:10px 12px;font-size:12px;color:var(--text-dim)">Nothing composed yet — type a brief or select issues/tickets. You cannot launch an empty sprint.</div>
+            <pre id="sprint-preview" style="display:none;margin:0;padding:10px 12px;font-size:11px;line-height:1.5;white-space:pre-wrap;word-break:break-word;font-family:var(--mono);color:var(--text);max-height:200px;overflow-y:auto;background:var(--bg)"></pre>
+        </div>
 
         <div id="sprint-status" style="font-size:12px;margin:10px 0;min-height:16px"></div>
         <div style="display:flex;gap:8px;justify-content:flex-end">

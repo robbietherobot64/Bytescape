@@ -344,14 +344,18 @@ route("GET", "/api/feedback", () => {
     return json(rows);
 });
 
-// GET /api/feedback/tickets — pending (uniterated) feedback tickets: feedback
-// rows with iteration_run_id NULL. These can be attached to a new sprint.
+// GET /api/feedback/tickets — ALL feedback tickets, newest first. Each row
+// carries a derived state: 'pending' (iteration_run_id NULL — attachable to a
+// new sprint) or 'iterating' (linked to an iteration run). Consumed tickets
+// stay visible so the dashboard shows the full ticket history.
 route("GET", "/api/feedback/tickets", () => {
     const rows = db.prepare(`
-        SELECT f.*, r.brief as source_brief
+        SELECT f.*, r.brief as source_brief,
+               it.status as iter_run_status, it.winner_model as iter_winner,
+               CASE WHEN f.iteration_run_id IS NULL THEN 'pending' ELSE 'iterating' END as state
         FROM feedback f
         LEFT JOIN runs r ON r.id = f.run_id
-        WHERE f.iteration_run_id IS NULL
+        LEFT JOIN runs it ON it.id = f.iteration_run_id
         ORDER BY f.created_at DESC
     `).all();
     return json(rows);
