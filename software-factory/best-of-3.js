@@ -71,21 +71,22 @@ function timestamp() {
     return new Date().toISOString();
 }
 
-// Resolve a team for a run by letter. Uses the standard TEAMS config when the
-// letter matches (A/B/C standard sprints); otherwise looks up the session that
-// ran in that run's worktree (custom --sprint-config sprints with N models).
+// Resolve a team for a run by letter. Looks up the session that ran in that
+// run's worktree (custom --sprint-config sprints with N models, or standard
+// 3-team sprints — both have real sessions by the time a winner is picked).
+// Falls back to the standard TEAMS config only if no session is found.
 function resolveTeamForRun(runId, teamLetter) {
-    const standard = TEAMS.find(t => t.letter === teamLetter);
-    if (standard) return standard;
     const session = db.prepare(`
         SELECT model, provider FROM sessions
-        WHERE run_id = ? AND cwd LIKE ?
+        WHERE run_id = ? AND (cwd LIKE ? OR cwd LIKE ?)
         ORDER BY started_at LIMIT 1
-    `).get(runId, `%/team-${teamLetter}/%`);
+    `).get(runId, `%/team-${teamLetter}`, `%/team-${teamLetter}/%`);
     if (session) {
         const bare = String(session.model).split("/").pop();
         return { letter: teamLetter, model: session.model, provider: session.provider || "?", label: bare };
     }
+    const standard = TEAMS.find(t => t.letter === teamLetter);
+    if (standard) return standard;
     return null;
 }
 
