@@ -523,20 +523,13 @@ Keep it under 200 lines. Write the file and STOP. Do not edit any other files.`;
     });
 }
 
-// ── Feedback mode ─────────────────────────────────────────────────────────────
-// Iteration loop: user gives feedback on a completed run, we launch a NEW run
-// (type 'feedback') whose teams iterate on the merged result. The feedback is
-// recorded in the feedback table so the loop history is auditable.
+// ── Shared: launch a feedback iteration run ──────────────────────────────────
+// Creates a new run (type 'feedback') chained to prevRunId, records the
+// feedback, launches 3 teams in fresh worktrees, and starts preview servers.
+// Used by --feedback and --winner-and-iterate. Returns the new run id.
 
-if (mode === "--feedback") {
-    const prevRunId = args[1];
-    const feedback = args.slice(2).join(" ");
-
-    if (!prevRunId || !feedback) {
-        console.error("Usage: node best-of-3.js --feedback <run-id> \"<feedback>\"");
-        process.exit(1);
-    }
-
+function launchIteration(prevRunId, feedback, opts = {}) {
+    const { noPreviews = false } = opts;
     const prevRun = db.prepare("SELECT * FROM runs WHERE id = ?").get(prevRunId);
     if (!prevRun) { console.error(`Run not found: ${prevRunId}`); process.exit(1); }
 
@@ -665,6 +658,12 @@ Your focus area is the ONLY thing you will be judged on. Start editing NOW. Do n
     console.log(`  Cleanup:      node best-of-3.js --cleanup ${runId}`);
     console.log(`══════════════════════════════════════════════════════════════\n`);
 
+    if (noPreviews) {
+        console.log(`  (preview servers skipped — sf-previews serves the latest run)`);
+        console.log(`  The ingester (if running in watch mode) will capture all 3 sessions live.\n`);
+        return runId;
+    }
+
     console.log(`  Comparison previews:`);
     for (const p of processes) {
         console.log(`    Team ${p.team.letter}: http://localhost:${previewPorts[p.team.letter]}`);
@@ -726,6 +725,82 @@ Your focus area is the ONLY thing you will be judged on. Start editing NOW. Do n
         console.log("\n[runner] Stopping preview servers...");
         process.exit(0);
     });
+
+    return runId;
+}
+
+// ── Feedback mode ─────────────────────────────────────────────────────────────
+// Iteration loop: user gives feedback on a completed run, we launch a NEW run
+// (type 'feedback') whose teams iterate on the merged result. The feedback is
+// recorded in the feedback table so the loop history is auditable.
+
+if (mode === "--feedback") {
+    const prevRunId = args[1];
+    const feedback = args.slice(2).join(" ");
+
+    if (!prevRunId || !feedback) {
+        console.error("Usage: node best-of-3.js --feedback <run-id> \"<feedback>\"");
+        process.exit(1);
+    }
+
+    launchIteration(prevRunId, feedback);
+}
+
+// ── Winner-and-iterate mode ──────────────────────────────────────────────────
+// One-shot loop: pick the winner (merges its branch into main), record the
+// winner, then immediately launch the next iteration with the user's feedback.
+// This is what the dashboard's winner picker calls.
+
+if (mode === "--winner-and-iterate") {
+    const runId = args[1];
+    const teamLetter = args[2]?.toUpperCase();
+    const feedback = args.slice(3).join(" ");
+
+    if (!runId || !teamLetter || !feedback) {
+        console.error("Usage: node best-of-3.js --winner-and-iterate <run-id> <A|B|C> \"<feedback>\"");
+        process.exit(1);
+    }
+
+    const run = db.prepare("SELECT * FROM runs WHERE id = ?").get(runId);
+    if (!run) { console.error(`Run not found: ${runId}`); process.exit(1); }
+
+    const team = TEAMS.find(t => t.letter === teamLetter);
+    if (!team) { console.error(`Unknown team: ${teamLetter}`); process.exit(1); }
+
+    const branch = `sandbox/${runId}/team-${teamLetter}`;
+    const wtPath = `${WORKTREE_BASE}/${runId}/team-${teamLetter}`;
+
+    console.log(`\n🏆 BoT Factory — Winner + Iterate`);
+    console.log(`   Run:      ${runId}`);
+    console.log(`   Winner:   Team ${teamLetter} (${team.label})`);
+    console.log(`   Feedback: ${feedback}\n`);
+
+    // 1. Merge the winner's branch into main
+    try {
+        runGit(`git merge --no-ff ${branch} -m "Merge best-of-3 winner: Team ${teamLetter} (${team.label}) — ${run.brief?.substring(0, 80) || runId}"`);
+        console.log(`[runner] Merged ${branch} into current branch ✓`);
+    } catch (e) {
+        console.error(`[runner] Merge failed: ${e.message}`);
+        console.error(`[runner] You can merge manually: git merge ${branch}`);
+        process.exit(1);
+    }
+
+    // 2. Record the winner (bare model name so it matches messages.model)
+    const bareModel = team.model.split("/").pop();
+    db.prepare(`
+        UPDATE runs SET
+            winner_session_id = ?,
+            winner_model = ?,
+            winner_reason = ?,
+            status = 'completed',
+            ended_at = ?
+        WHERE id = ?
+    `).run(null, bareModel, `Winner + iterate: ${feedback.substring(0, 120)}`, timestamp(), runId);
+
+    console.log(`[runner] Winner recorded: ${bareModel}`);
+
+    // 3. Launch the next iteration with the feedback
+    launchIteration(runId, feedback, { noPreviews: args.includes("--no-previews") });
 }
 
 // ── Dispatch mode ─────────────────────────────────────────────────────────────
@@ -733,7 +808,7 @@ Your focus area is the ONLY thing you will be judged on. Start editing NOW. Do n
 // --winner, --merge-all, --cleanup, --status) are handled above and must NOT
 // fall through here (they keep the parent alive waiting for children).
 
-const SPECIAL_MODES = ["--council", "--fuse", "--review", "--winner", "--merge-all", "--cleanup", "--status", "--feedback"];
+const SPECIAL_MODES = ["--council", "--fuse", "--review", "--winner", "--winner-and-iterate", "--merge-all", "--cleanup", "--status", "--feedback"];
 if (SPECIAL_MODES.includes(mode)) {
     // A special mode was handled above but is still running (waiting for
     // children). Keep the process alive — do nothing here.
@@ -750,6 +825,7 @@ if (SPECIAL_MODES.includes(mode)) {
         console.error("       node best-of-3.js --council \"<task>\"");
         console.error("       node best-of-3.js --fuse <council-run-id>");
         console.error("       node best-of-3.js --feedback <run-id> \"<feedback>\"");
+        console.error("       node best-of-3.js --winner-and-iterate <run-id> <A|B|C> \"<feedback>\"");
         console.error("       node best-of-3.js --winner <run-id> <A|B|C> [reason]");
         console.error("       node best-of-3.js --merge-all <run-id>");
         console.error("       node best-of-3.js --cleanup <run-id>");

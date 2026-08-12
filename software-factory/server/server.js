@@ -382,6 +382,41 @@ route("POST", "/api/runs/([^/]+)/winner", async (req, url, params) => {
     return json({ run_id: id, winner_session_id: sessionId, winner_model: session.model });
 });
 
+// POST /api/runs/:id/winner-and-iterate — pick winner + feedback, launch next iteration
+// Spawns the runner detached (merge winner → record → launch iteration) and
+// returns immediately. The dashboard polls /api/runs to see the new run appear.
+route("POST", "/api/runs/([^/]+)/winner-and-iterate", async (req, url, params) => {
+    const id = params[1];
+    const body = await readBody(req);
+    const teamLetter = (body.team_letter || "").toUpperCase();
+    const feedback = (body.feedback || "").trim();
+
+    if (!teamLetter || !feedback) {
+        return json({ error: "team_letter and feedback required" }, 400);
+    }
+    if (!/^[ABC]$/.test(teamLetter)) {
+        return json({ error: "team_letter must be A, B, or C" }, 400);
+    }
+
+    const run = db.prepare("SELECT id, status FROM runs WHERE id = ?").get(id);
+    if (!run) return json({ error: `no run ${id}` }, 404);
+    if (run.status === "completed") return json({ error: `run ${id} already completed` }, 409);
+
+    // Spawn the runner detached — it merges the winner, records it, and
+    // launches the next iteration. Detached so it survives this server.
+    const { spawn } = await import("node:child_process");
+    const runnerPath = resolve(dirname(new URL(import.meta.url).pathname), "..", "best-of-3.js");
+    const child = spawn("node", [runnerPath, "--winner-and-iterate", id, teamLetter, feedback, "--no-previews"], {
+        cwd: resolve(dirname(new URL(import.meta.url).pathname), ".."),
+        detached: true,
+        stdio: "ignore",
+        env: { ...process.env, PI_NO_PTY: "1", BROWSER: "echo", PI_NO_BROWSER: "1" },
+    });
+    child.unref();
+
+    return json({ run_id: id, team_letter: teamLetter, feedback, status: "launched" });
+});
+
 // POST /api/sessions/:id/archive
 route("POST", "/api/sessions/([^/]+)/archive", async (req, url, params) => {
     const id = params[1];
