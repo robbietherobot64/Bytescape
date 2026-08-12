@@ -19,7 +19,7 @@
 
 import Database from "better-sqlite3";
 import { execSync, execFile, spawn } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync, appendFileSync, copyFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync, appendFileSync, copyFileSync, readdirSync } from "node:fs";
 import { join, resolve, dirname } from "node:path";
 import { randomUUID } from "node:crypto";
 import { request as httpRequest, createServer } from "node:http";
@@ -570,19 +570,42 @@ function tail(s, n = 3000) {
     return t.length > n ? "…" + t.slice(-n) : t;
 }
 
+// Find a test manifest for a team worktree: Cargo.toml/package.json at the
+// worktree root or one level down (bytescape-server/, bytescape-frontend/).
+// Returns { dir, cmd, timeout } or null when no suite exists.
+function findTestManifest(dir) {
+    // Root-level manifests win.
+    if (existsSync(join(dir, "Cargo.toml"))) return { dir, cmd: "cargo test --no-fail-fast", timeout: 900000 };
+    if (existsSync(join(dir, "package.json"))) return { dir, cmd: "npm test", timeout: 300000 };
+    // One level down. Prefer the Rust backend (bytescape-server/) — app work
+    // lives there — over the frontend scaffold: check all Cargo.toml first,
+    // then package.json. Deterministic regardless of readdir order.
+    let sub = null;
+    try {
+        sub = readdirSync(dir, { withFileTypes: true }).filter(d => d.isDirectory() && !d.name.startsWith("."));
+    } catch { return null; }
+    for (const ent of sub) {
+        if (existsSync(join(dir, ent.name, "Cargo.toml"))) return { dir: join(dir, ent.name), cmd: "cargo test --no-fail-fast", timeout: 900000 };
+    }
+    for (const ent of sub) {
+        if (existsSync(join(dir, ent.name, "package.json"))) return { dir: join(dir, ent.name), cmd: "npm test", timeout: 300000 };
+    }
+    return null;
+}
+
 // Deterministic test run per team worktree. Returns { status, summary }:
-// pass | fail | timeout | skipped. Parallel-safe (each worktree is separate).
+// pass | fail | timeout | skipped. Runs SEQUENTIALLY across teams (3 parallel
+// cargo builds spike memory hard on this box — swap fills and the OOM killer
+// can take the orchestrator down mid-review).
 function runTestsIn(dir) {
-    const hasCargo = existsSync(join(dir, "Cargo.toml"));
-    const hasPkg = existsSync(join(dir, "package.json"));
-    if (!hasCargo && !hasPkg) {
+    const manifest = findTestManifest(dir);
+    if (!manifest) {
         return Promise.resolve({ status: "skipped", summary: "no Cargo.toml or package.json — no automated test suite detected" });
     }
-    const cmd = hasCargo ? "cargo test --no-fail-fast" : "npm test";
-    const timeout = hasCargo ? 900000 : 300000;
+    const { dir: tdir, cmd, timeout } = manifest;
     return new Promise((resolve) => {
         execFile(cmd.split(" ")[0], cmd.split(" ").slice(1), {
-            cwd: dir, timeout, maxBuffer: 64 * 1024 * 1024, env: { ...process.env, CI: "1" },
+            cwd: tdir, timeout, maxBuffer: 64 * 1024 * 1024, env: { ...process.env, CI: "1" },
         }, (err, stdout, stderr) => {
             const out = tail(`${stdout || ""}\n${stderr || ""}`);
             if (!err) return resolve({ status: "pass", summary: out });
@@ -629,6 +652,25 @@ if (mode === "--synthesize") {
     `).run(runId, timestamp(), timestamp());
     db.prepare(`UPDATE synthesis SET status = 'running', updated_at = ? WHERE run_id = ?`).run(timestamp(), runId);
 
+    // Marker for the server's stale-synthesis watchdog: our pid. If this
+    // process dies (e.g. a server restart while the review is in flight), the
+    // watchdog detects the stale 'running' row and re-spawns a fresh review.
+    try {
+        const logDir0 = resolve(SCRIPT_DIR, "logs");
+        mkdirSync(logDir0, { recursive: true });
+        writeFileSync(`${logDir0}/synthesize-${runId}.pid`, String(process.pid));
+    } catch {}
+    // Graceful death: if we're SIGTERM'd (restart, cleanup), record the failure
+    // so the dashboard shows it instead of a permanently stuck 'running'.
+    process.on("SIGTERM", () => {
+        console.error(`[runner] synthesize ${runId} terminated by signal — marking failed`);
+        try {
+            db.prepare(`UPDATE synthesis SET status = 'failed', report_json = ?, updated_at = ? WHERE run_id = ?`)
+                .run(JSON.stringify({ error: "synthesis terminated by signal" }), timestamp(), runId);
+        } catch {}
+        process.exit(143);
+    });
+
     console.log(`\n🧬 BoT Factory — Synthesis Review (${runId})`);
     console.log(`   Orchestrator: ${ORCHESTRATOR_MODEL}\n`);
 
@@ -665,16 +707,42 @@ if (mode === "--synthesize") {
         t.wt = wt;
     }
 
-    // 2. Collect git facts + run tests per team (parallel).
-    const facts = await Promise.all(teams.filter(t => !t.missing).map(async (t) => {
+    // 1b. Materialize uncommitted work: agents sometimes finish without
+    //     committing (team worktrees can hold the full implementation while
+    //     the branch tip is empty). The review and the fused merge read git
+    //     history, so uncommitted changes would be invisible. Commit them onto
+    //     the sandbox branch — never onto main — so the real work is assessed.
+    for (const t of teams) {
+        if (t.missing || !t.wt) continue;
+        try {
+            const dirty = runGit(`git -C "${t.wt}" status --porcelain`);
+            if (dirty.trim()) {
+                const label = (run.sprint_name || runId).replace(/\s+/g, " ");
+                runGit(`git -C "${t.wt}" add -A`);
+                runGit(`git -C "${t.wt}" commit -m "sprint: ${label} — Team ${t.letter} uncommitted work (auto-committed for synthesis)"`);
+                console.log(`   Team ${t.letter}: committed uncommitted work (${dirty.split("\n").length} file(s))`);
+            }
+        } catch (e) {
+            console.log(`   Team ${t.letter}: auto-commit skipped (${e.message})`);
+        }
+    }
+
+    // 2. Collect git facts + run tests per team (sequential — parallel cargo
+    //    builds spike memory and the OOM killer can take the review down).
+    const facts = [];
+    for (const t of teams.filter(x => !x.missing)) {
         const branch = `sandbox/${runId}/team-${t.letter}`;
         let commits = "", changed = "";
         try { commits = runGit(`git log --oneline HEAD..${branch} --max-count=30`) || "(no commits past HEAD)"; } catch {}
         try { changed = runGit(`git diff --name-status HEAD...${branch}`) || ""; } catch {}
-        const tests = await runTestsIn(t.wt);
+        // A team with zero changes has nothing of its own to validate — skip the
+        // test run (avoids cold-building the base project just to see it pass).
+        const tests = changed.trim()
+            ? await runTestsIn(t.wt)
+            : { status: "skipped", summary: "no changes on this team's branch — nothing to test" };
         console.log(`   Team ${t.letter}: tests ${tests.status}`);
-        return { letter: t.letter, session: t.session, wt: t.wt, branch, commits, changed, tests };
-    }));
+        facts.push({ letter: t.letter, session: t.session, wt: t.wt, branch, commits, changed, tests });
+    }
     for (const t of teams) {
         if (t.missing) facts.push({ letter: t.letter, session: t.session, wt: null, branch: `sandbox/${runId}/team-${t.letter}`, commits: "(branch missing)", changed: "", tests: { status: "skipped", summary: "worktree could not be materialized" } });
     }
@@ -766,7 +834,9 @@ Do NOT print the JSON to stdout; the factory reads it from the file.`;
     const logDir = resolve(SCRIPT_DIR, "logs");
     mkdirSync(logDir, { recursive: true });
     const logFile = `${logDir}/synthesize-${runId}.log`;
-    writeFileSync(logFile, `===== ${timestamp()} — ${ORCHESTRATOR_MODEL} =====\n`);
+    // APPEND (not truncate) — the server pipes our stdout here; truncating at
+    // this point would wipe the earlier progress lines.
+    appendFileSync(logFile, `\n===== ${timestamp()} — ${ORCHESTRATOR_MODEL} =====\n`);
     synthProc.stdout.on("data", (d) => appendFileSync(logFile, d));
     synthProc.stderr.on("data", (d) => appendFileSync(logFile, `[stderr] ${d}`));
 

@@ -191,6 +191,28 @@ CREATE TABLE IF NOT EXISTS synthesis (
     merge_commit    TEXT
 );
 
+-- ── Sandbox Previews (per-team + fused-merge live views) ─────────────────────
+-- Each team worktree can run its OWN live copy of the app (bytescape-server on
+-- a unique localhost port), and the fused merge gets a preview worktree at its
+-- merge commit. Started on demand from the dashboard (memory: builds are the
+-- spike, so nothing auto-starts). Lifecycle:
+--   stopped → starting → running | failed
+CREATE TABLE IF NOT EXISTS previews (
+    run_id      TEXT NOT NULL,
+    team        TEXT NOT NULL,                 -- 'A'..'Z' or 'merged'
+    kind        TEXT NOT NULL DEFAULT 'none',  -- cargo | vite | merged | none
+    label       TEXT,                          -- human label, e.g. "Bytescape Server (Rust backend)"
+    port        INTEGER,
+    url         TEXT,
+    pid         INTEGER,                       -- process-group leader pid (kill -pid to stop all)
+    status      TEXT NOT NULL DEFAULT 'stopped', -- stopped|starting|running|failed
+    error       TEXT,
+    log_file    TEXT,
+    created_at  TEXT,
+    updated_at  TEXT,
+    PRIMARY KEY (run_id, team)
+);
+
 -- ── Indexes ──────────────────────────────────────────────────────────────────
 
 CREATE INDEX IF NOT EXISTS idx_sessions_started ON sessions(started_at DESC);

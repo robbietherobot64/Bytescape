@@ -29,9 +29,11 @@
  */
 
 import Database from "better-sqlite3";
-import { existsSync, statSync, readFileSync } from "node:fs";
+import { existsSync, statSync, readFileSync, readdirSync } from "node:fs";
 import { join, resolve, dirname, sep, basename } from "node:path";
 import { createServer } from "node:http";
+import { createServer as netListen, connect as netConnect } from "node:net";
+import { execFileSync } from "node:child_process";
 import { planeFetch, loadConfig } from "../plane-sync.js";
 
 // ── Config ───────────────────────────────────────────────────────────────────
@@ -39,6 +41,9 @@ import { planeFetch, loadConfig } from "../plane-sync.js";
 const PORT = Number(process.env.PORT || 4600);
 const DASHBOARD_DIR = resolve(dirname(new URL(import.meta.url).pathname), "..", "dashboard");
 const DEFAULT_DB = resolve(dirname(new URL(import.meta.url).pathname), "..", "db", "trace.db");
+
+// run_id → last respawn timestamp, for the stale-synthesis watchdog dedupe.
+const respawnedAt = new Map();
 
 function resolveDbPath() {
     const args = process.argv;
@@ -388,6 +393,39 @@ route("GET", "/api/runs", async () => {
         writerDb.close();
     } catch (e) {
         console.error(`[api] synthesis auto-trigger failed: ${e.message}`);
+    }
+
+    // Stale-synthesis watchdog: a synthesis stuck in pending/running whose
+    // runner process is DEAD (e.g. the server was restarted mid-review, which
+    // SIGTERMs the direct-child runner) gets reset and re-triggered. Rows
+    // younger than 60s and live runners are left alone; the in-memory
+    // respawned-map prevents double-spawns within a grace window.
+    try {
+        const stale = db.prepare("SELECT run_id, created_at FROM synthesis WHERE status IN ('pending','running')").all();
+        const cutoff = Date.now() - 60000;
+        for (const s of stale) {
+            if (new Date(s.created_at || 0).getTime() > cutoff) continue;
+            if ((respawnedAt.get(s.run_id) || 0) > Date.now() - 60000) continue;
+            let alive = false;
+            try {
+                const pidFile = resolve(dirname(new URL(import.meta.url).pathname), "..", "logs", `synthesize-${s.run_id}.pid`);
+                const pid = Number(readFileSync(pidFile, "utf8"));
+                process.kill(pid, 0);
+                alive = true;
+            } catch {}
+            if (alive) continue;
+            const wr = new Database(DB_PATH);
+            wr.pragma("busy_timeout = 5000");
+            const now = new Date().toISOString();
+            wr.prepare(`UPDATE synthesis SET status = 'pending', created_at = ?, updated_at = ?, report_json = NULL WHERE run_id = ?`)
+                .run(now, now, s.run_id);
+            wr.close();
+            respawnedAt.set(s.run_id, Date.now());
+            console.log(`[api] stale synthesis for ${s.run_id} (runner dead) — re-triggering review`);
+            spawnSynthesis(s.run_id);
+        }
+    } catch (e) {
+        console.error(`[api] synthesis watchdog failed: ${e.message}`);
     }
 
     return json(rows);
@@ -942,6 +980,267 @@ route("POST", "/api/runs/([^/]+)/merge-fusion", async (req, url, params) => {
     child.unref();
 
     return json({ run_id: id, status: "merging", selections: selections ? "custom" : "report", log: logFile });
+});
+
+// ── Sandbox Previews (per-team + fused-merge live views) ─────────────────────
+// Each team worktree runs its OWN live copy of the app (bytescape-server on a
+// unique localhost port), and the fused merge gets a preview worktree at its
+// merge commit. Started on demand from the dashboard — nothing auto-starts,
+// because cargo builds are the memory spike on this box.
+
+const SANDBOX_ROOT = "/tmp/sf-sandbox";
+const REPO_ROOT = resolve(dirname(new URL(import.meta.url).pathname), "..", "..");
+
+// Detect the runnable app inside a worktree. Prefer the Rust backend (the real
+// deliverable of app sprints); fall back to the Vite frontend scaffold.
+function detectApp(wt) {
+    const serverDir = join(wt, "bytescape-server");
+    if (existsSync(join(serverDir, "Cargo.toml"))) {
+        return { kind: "cargo", dir: serverDir, cmd: "cargo", args: ["run"], label: "Bytescape Server (Rust backend)" };
+    }
+    const feDir = join(wt, "bytescape-frontend");
+    try {
+        const pkg = JSON.parse(readFileSync(join(feDir, "package.json"), "utf8"));
+        if (pkg.scripts && pkg.scripts.dev) {
+            return { kind: "vite", dir: feDir, cmd: "npm", args: ["run", "dev", "--", "--host", "127.0.0.1"], label: "Bytescape Frontend (Vite)" };
+        }
+    } catch {}
+    return { kind: "none", dir: wt, label: "No runnable app detected" };
+}
+
+// Allocate the first free localhost port at/above `from`.
+function findFreePort(from = 8110, tries = 40) {
+    return new Promise((resolve) => {
+        const attempt = (p) => {
+            if (p >= from + tries) return resolve(null);
+            const srv = netListen();
+            srv.once("error", () => { srv.close(); attempt(p + 1); });
+            srv.listen(p, "127.0.0.1", () => {
+                const port = srv.address().port;
+                srv.close(() => resolve(port));
+            });
+        };
+        attempt(from);
+    });
+}
+
+// Ensure the merged-preview worktree for a run exists at the merge commit.
+function ensureMergedWorktree(runId, commit) {
+    const wt = `${SANDBOX_ROOT}/${runId}/merged`;
+    if (existsSync(wt)) return wt;
+    execFileSync("git", ["worktree", "add", "--detach", wt, commit], { cwd: REPO_ROOT, stdio: "pipe" });
+    return wt;
+}
+
+// Upsert preview rows for every team worktree that exists for a run, plus the
+// merged worktree when the run has a merge commit. Read-then-write so the
+// dashboard's poll loop doesn't hammer the DB. Also flips dead-pid previews:
+// running → stopped, starting → failed.
+function refreshPreviewRows(id) {
+    const base = `${SANDBOX_ROOT}/${id}`;
+    const wr = new Database(DB_PATH);
+    wr.pragma("busy_timeout = 5000");
+    const now = new Date().toISOString();
+    try {
+        const upsert = wr.prepare(`
+            INSERT INTO previews (run_id, team, kind, label, created_at, updated_at)
+            VALUES (?, ?, ?, ?, ?, ?)
+            ON CONFLICT(run_id, team) DO UPDATE SET kind = excluded.kind, label = excluded.label, updated_at = excluded.updated_at
+        `);
+        let teams = [];
+        try {
+            teams = readdirSync(base, { withFileTypes: true })
+                .filter(d => d.isDirectory() && /^team-[A-Z]$/.test(d.name))
+                .map(d => d.name.slice(5));
+        } catch {}
+        for (const t of teams.sort()) {
+            const app = detectApp(join(base, `team-${t}`));
+            upsert.run(id, t, app.kind, app.label, now, now);
+        }
+        // Stale rows: team worktrees are removed after a fused merge (runner
+        // cleanup) — drop stopped rows whose worktree no longer exists so the
+        // dashboard doesn't show Start buttons for dead sandboxes.
+        const known = new Set(teams);
+        const stale = wr.prepare("SELECT team, status FROM previews WHERE run_id = ? AND team != 'merged'").all(id);
+        for (const r of stale) {
+            if (!known.has(r.team) && (r.status === "stopped" || r.status === "failed")) {
+                wr.prepare("DELETE FROM previews WHERE run_id = ? AND team = ?").run(id, r.team);
+            }
+        }
+        const merged = wr.prepare("SELECT merge_commit FROM synthesis WHERE run_id = ?").get(id);
+        if (merged && merged.merge_commit) {
+            const mwt = `${base}/merged`;
+            const app = existsSync(mwt) ? detectApp(mwt) : { kind: "merged", label: "Fused Merge (live preview)" };
+            upsert.run(id, "merged", app.kind, app.label, now, now);
+        }
+        const live = wr.prepare("SELECT team, pid, status FROM previews WHERE run_id = ? AND status IN ('starting','running')").all(id);
+        for (const r of live) {
+            if (!r.pid) continue;
+            let alive = true;
+            try { process.kill(r.pid, 0); } catch { alive = false; }
+            if (alive) continue;
+            if (r.status === "starting") {
+                wr.prepare("UPDATE previews SET status = 'failed', error = ?, updated_at = ? WHERE run_id = ? AND team = ?")
+                    .run("process exited during startup — see log", now, id, r.team);
+            } else {
+                wr.prepare("UPDATE previews SET status = 'stopped', error = NULL, updated_at = ? WHERE run_id = ? AND team = ?")
+                    .run(now, id, r.team);
+            }
+        }
+    } finally {
+        wr.close();
+    }
+}
+
+// Spawn a preview app in the team worktree (or the merged worktree) and poll
+// its port until it accepts connections. Long-running and detached: a server
+// restart does NOT kill it (unlike the synthesis runner, which deliberately
+// stays a direct child so its SIGTERM recovery path works).
+async function startPreview(runId, team) {
+    const base = `${SANDBOX_ROOT}/${runId}`;
+    let wt;
+    if (team === "merged") {
+        const synth = db.prepare("SELECT merge_commit FROM synthesis WHERE run_id = ?").get(runId);
+        if (!synth || !synth.merge_commit) return { error: `run ${runId} has no merge commit yet` };
+        wt = ensureMergedWorktree(runId, synth.merge_commit);
+    } else {
+        if (!/^[A-Z]$/.test(team)) return { error: `invalid team ${team}` };
+        wt = `${base}/team-${team}`;
+        if (!existsSync(wt)) return { error: `worktree ${wt} does not exist` };
+    }
+    const app = detectApp(wt);
+    if (app.kind === "none") {
+        const wr = new Database(DB_PATH);
+        wr.pragma("busy_timeout = 5000");
+        wr.prepare("UPDATE previews SET status = 'failed', error = ?, updated_at = ? WHERE run_id = ? AND team = ?")
+            .run("no runnable app in this worktree (no Cargo.toml / package.json)", new Date().toISOString(), runId, team);
+        wr.close();
+        return { error: "no runnable app in this worktree" };
+    }
+
+    const { spawn } = await import("node:child_process");
+    const { mkdirSync, appendFileSync, writeFileSync, copyFileSync } = await import("node:fs");
+    const logDir = resolve(dirname(new URL(import.meta.url).pathname), "..", "logs");
+    mkdirSync(logDir, { recursive: true });
+
+    const port = await findFreePort(8110);
+    if (!port) return { error: "no free port found above 8110" };
+
+    // Cargo servers read PORT from the environment (dotenvy does not override
+    // existing env). Ensure a .env exists so DB/JWT/etc. defaults are present.
+    if (app.kind === "cargo" && !existsSync(join(app.dir, ".env"))) {
+        const example = join(REPO_ROOT, ".env.example");
+        try {
+            copyFileSync(example, join(app.dir, ".env"));
+            console.log(`[api] preview ${runId} ${team}: copied .env.example -> ${join(app.dir, ".env")}`);
+        } catch (e) {
+            console.error(`[api] preview ${runId} ${team}: .env copy failed: ${e.message}`);
+        }
+    }
+    const spawnEnv = { ...process.env, PORT: String(port), PI_NO_PTY: "1", BROWSER: "echo", PI_NO_BROWSER: "1" };
+    if (app.kind === "cargo" && !existsSync(join(app.dir, ".env"))) {
+        // Last resort: point at the local dev Postgres so the server can boot.
+        spawnEnv.DATABASE_URL = "postgres://bytescape:bytescape@localhost:5432/bytescape";
+    }
+
+    const logFile = `${logDir}/preview-${runId}-${team}.log`;
+    writeFileSync(logFile, `===== ${new Date().toISOString()} — preview ${runId} team ${team} (${app.label}) on port ${port} =====\n`);
+
+    const args = app.kind === "vite" ? [...app.args, "--port", String(port)] : app.args;
+    const child = spawn(app.cmd, args, {
+        cwd: app.dir,
+        detached: true,
+        stdio: ["ignore", "pipe", "pipe"],
+        env: spawnEnv,
+    });
+    child.stdout.on("data", d => appendFileSync(logFile, d));
+    child.stderr.on("data", d => appendFileSync(logFile, `[stderr] ${d}`));
+    let exited = false;
+    child.once("exit", (code, sig) => { exited = true; appendFileSync(logFile, `\n[exit ${code ?? sig}]\n`); });
+
+    const now = new Date().toISOString();
+    const wr = new Database(DB_PATH);
+    wr.pragma("busy_timeout = 5000");
+    wr.prepare(`UPDATE previews SET status = 'starting', pid = ?, port = ?, url = ?, log_file = ?, error = NULL, kind = ?, label = ?, updated_at = ? WHERE run_id = ? AND team = ?`)
+        .run(child.pid, port, `http://127.0.0.1:${port}`, logFile, app.kind, app.label, now, runId, team);
+    wr.close();
+
+    // Poll the port (cargo builds take a while). State transitions happen
+    // server-side; the dashboard just reads the row.
+    (async () => {
+        const deadline = Date.now() + 900000;
+        while (Date.now() < deadline) {
+            await new Promise(r => setTimeout(r, 2000));
+            if (exited) break;
+            const open = await new Promise((resolve) => {
+                const sock = netConnect({ port, host: "127.0.0.1" });
+                sock.once("connect", () => { sock.destroy(); resolve(true); });
+                sock.once("error", () => resolve(false));
+                setTimeout(() => { sock.destroy(); resolve(false); }, 1200).unref?.();
+            });
+            if (open) {
+                const w2 = new Database(DB_PATH);
+                w2.pragma("busy_timeout = 5000");
+                w2.prepare("UPDATE previews SET status = 'running', error = NULL, updated_at = ? WHERE run_id = ? AND team = ?")
+                    .run(new Date().toISOString(), runId, team);
+                w2.close();
+                return;
+            }
+        }
+        const w3 = new Database(DB_PATH);
+        w3.pragma("busy_timeout = 5000");
+        const row = w3.prepare("SELECT pid FROM previews WHERE run_id = ? AND team = ?").get(runId, team);
+        const err = exited ? "process exited before the port opened — see log" : "timed out waiting for the app to bind its port";
+        w3.prepare("UPDATE previews SET status = 'failed', error = ?, updated_at = ? WHERE run_id = ? AND team = ?")
+            .run(err, new Date().toISOString(), runId, team);
+        w3.close();
+        if (row?.pid) { try { process.kill(-row.pid, "SIGKILL"); } catch {} }
+    })();
+    child.unref();
+    return { run_id: runId, team, status: "starting", port, log: logFile };
+}
+
+// Stop a preview by killing its process GROUP (cargo spawns the server binary
+// as a child — killing only cargo would orphan it).
+async function stopPreview(runId, team) {
+    const wr = new Database(DB_PATH);
+    wr.pragma("busy_timeout = 5000");
+    const row = wr.prepare("SELECT pid FROM previews WHERE run_id = ? AND team = ?").get(runId, team);
+    const now = new Date().toISOString();
+    if (!row || !row.pid) {
+        wr.prepare("UPDATE previews SET status = 'stopped', error = NULL, updated_at = ? WHERE run_id = ? AND team = ?")
+            .run(now, runId, team);
+        wr.close();
+        return { run_id: runId, team, status: "stopped" };
+    }
+    try { process.kill(-row.pid, "SIGTERM"); } catch {}
+    setTimeout(() => {
+        try { process.kill(-row.pid, "SIGKILL"); } catch {}
+    }, 3000).unref?.();
+    wr.prepare("UPDATE previews SET status = 'stopped', error = NULL, updated_at = ? WHERE run_id = ? AND team = ?")
+        .run(now, runId, team);
+    wr.close();
+    return { run_id: runId, team, status: "stopped" };
+}
+
+// GET /api/runs/:id/previews — all sandbox preview rows for the run.
+route("GET", "/api/runs/([^/]+)/previews", (req, url, params) => {
+    const id = params[1];
+    try { refreshPreviewRows(id); } catch (e) { console.error(`[api] preview refresh failed: ${e.message}`); }
+    const rows = db.prepare("SELECT * FROM previews WHERE run_id = ? ORDER BY team").all(id);
+    return json(rows);
+});
+
+// POST /api/runs/:id/preview/:team/start — spawn the team's own live copy.
+route("POST", "/api/runs/([^/]+)/preview/([A-Za-z]+)/start", async (req, url, params) => {
+    const out = await startPreview(params[1], params[2]);
+    if (out.error) return json(out, 409);
+    return json(out);
+});
+
+// POST /api/runs/:id/preview/:team/stop — stop the team's preview.
+route("POST", "/api/runs/([^/]+)/preview/([A-Za-z]+)/stop", async (req, url, params) => {
+    return json(await stopPreview(params[1], params[2]));
 });
 
 // POST /api/sprints — launch a new sprint with chosen models, an optional issue
