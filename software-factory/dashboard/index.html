@@ -1011,7 +1011,7 @@ async function loadSprint() {
                 if (meta && meta.id) {
                     try { previews = (await fetchJSON(`/api/runs/${meta.id}/previews`)) || []; } catch {}
                 }
-                const previewSection = buildPreviewSection(runId, previews);
+                const previewSection = buildPreviewSection(runId, previews, sessions);
 
                 html += `<div class="run-group">
                     <div class="run-group-header">
@@ -1670,8 +1670,8 @@ function openPickWinner(runId, teams) {
         <label class="pick-winner-team" style="display:flex;align-items:center;gap:10px;padding:10px;border:1px solid var(--border);border-radius:6px;margin-bottom:8px;cursor:pointer;background:var(--bg)">
             <input type="radio" name="pick-winner" value="${t.letter}" onchange="onPickWinnerChange()" style="accent-color:var(--green)">
             <div style="flex:1">
-                <div style="font-weight:600;font-size:13px">Team ${t.letter} <span style="color:var(--text-dim);font-weight:400">· ${escapeHtml(t.model || '?')}</span></div>
-                <div style="font-size:11px;color:var(--text-dim);font-family:var(--mono)">${t.status} · ${fmtTokens(t.total_tokens || 0)} tok · ${fmtCostDefensive(t.total_cost)}</div>
+                <div style="font-weight:600;font-size:13px">${escapeHtml(t.model || t.letter || '?')} <span style="color:var(--text-dim);font-weight:400">· ${t.status}</span></div>
+                <div style="font-size:11px;color:var(--text-dim);font-family:var(--mono)">${fmtTokens(t.total_tokens || 0)} tok · ${fmtCostDefensive(t.total_cost)}</div>
             </div>
         </label>`).join('') : '<div style="color:var(--text-dim);font-size:12px;margin-bottom:8px">No team sessions found for this run.</div>';
     list.innerHTML = teamRows + `
@@ -2242,7 +2242,7 @@ function buildSynthSection(runId, synth, allComplete) {
     const assessments = (report.assessments || []).map(a => `
         <div style="padding:8px 10px;background:var(--bg);border:1px solid var(--border);border-radius:6px;margin-top:6px">
             <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:4px">
-                <span style="font-weight:600;font-size:12px">Team ${escapeHtml(a.team)} <span style="color:var(--text-dim);font-weight:400">· ${escapeHtml(a.model || '?')}</span></span>
+                <span style="font-weight:600;font-size:12px">${escapeHtml(a.model || a.team || '?')}</span>
                 <span style="font-size:11px;font-family:var(--mono)">${a.quality_score != null ? 'Score <b>' + escapeHtml(String(a.quality_score)) + '</b>/10' : ''} · tests: <span style="color:${a.tests === 'pass' ? 'var(--green)' : a.tests === 'fail' ? '#e84848' : 'var(--yellow)'}">${escapeHtml(a.tests || '?')}</span></span>
             </div>
             <div style="font-size:11px;color:var(--text-dim);margin-top:6px;line-height:1.5">${escapeHtml(a.overall || '')}</div>
@@ -2250,9 +2250,11 @@ function buildSynthSection(runId, synth, allComplete) {
             ${(a.weaknesses || []).length ? `<div style="font-size:11px;margin-top:2px"><span style="color:#e84848">−</span> ${a.weaknesses.map(s => escapeHtml(s)).join(' · ')}</div>` : ''}
         </div>`).join('');
     const winner = report.winner || {};
+    const teamModel = {};
+    for (const a of report.assessments || []) teamModel[a.team] = a.model;
     const byTeam = {};
     for (const s of report.selections || []) byTeam[s.team] = (byTeam[s.team] || 0) + 1;
-    const selSummary = Object.keys(byTeam).map(t => `Team ${escapeHtml(t)}: ${byTeam[t]}`).join(' · ');
+    const selSummary = Object.keys(byTeam).map(t => `${escapeHtml(teamModel[t] || t)}: ${byTeam[t]}`).join(' · ');
     return `<div style="margin:8px 12px 0;padding:10px 12px;background:var(--bg);border:1px solid var(--border);border-left:3px solid var(--green);border-radius:6px">
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
             <div style="font-weight:600;font-size:12px">🧬 Synthesis Review <span style="color:var(--text-dim);font-weight:400">— ready for your approval</span></div>
@@ -2263,7 +2265,7 @@ function buildSynthSection(runId, synth, allComplete) {
         </div>
         ${assessments}
         <div style="font-size:11px;margin-top:8px;padding-top:8px;border-top:1px solid var(--border)">
-            <div><span style="color:var(--green);font-weight:600">🏆 Winner: Team ${escapeHtml(winner.team || '?')}</span> <span style="color:var(--text-dim)">${escapeHtml(winner.model || '')}</span></div>
+            <div><span style="color:var(--green);font-weight:600">🏆 Winner: ${escapeHtml(winner.model || winner.team || '?')}</span></div>
             ${(winner.reasons || []).length ? `<ul style="margin:4px 0 0 16px;color:var(--text-dim);font-size:11px">${winner.reasons.map(r => `<li>${escapeHtml(r)}</li>`).join('')}</ul>` : ''}
         </div>
         ${report.synthesis ? `<div style="font-size:11px;color:var(--text-dim);margin-top:8px;line-height:1.5">${escapeHtml(report.synthesis)}</div>` : ''}
@@ -2313,6 +2315,8 @@ function editSelections(runId) {
         let report = null;
         try { report = JSON.parse(synth.report_json || 'null'); } catch {}
         const sels = (report && Array.isArray(report.selections)) ? report.selections : [];
+        const teamModel = {};
+        for (const a of (report && report.assessments) || []) teamModel[a.team] = a.model;
         const removes = (report && Array.isArray(report.remove))
             ? report.remove.map(f => ({ file: f, team: '__remove__' }))
             : [];
@@ -2325,7 +2329,7 @@ function editSelections(runId) {
             <div style="display:flex;gap:8px;align-items:center;margin-bottom:6px">
                 <span style="flex:1;font-size:11px;font-family:var(--mono);overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${escapeHtml(s.file)}">${escapeHtml(s.file)}</span>
                 <select id="edit-sel-team-${i}" onchange="editFusionData[${i}].team = this.value" style="background:var(--bg);border:1px solid var(--border);color:var(--text);border-radius:4px;padding:3px 6px;font-size:11px">
-                    ${teams.map(t => `<option value="${escapeHtml(t)}" ${t === s.team ? 'selected' : ''}>Team ${escapeHtml(t)}</option>`).join('')}
+                    ${teams.map(t => `<option value="${escapeHtml(t)}" ${t === s.team ? 'selected' : ''}>${escapeHtml(teamModel[t] || t)}</option>`).join('')}
                     <option value="__remove__" ${s.team === '__remove__' ? 'selected' : ''}>🗑 Delete (exclude from merge)</option>
                 </select>
             </div>`).join('');
@@ -2356,9 +2360,19 @@ async function submitEditedSelections() {
 // sprint actually produced (detected from changed files): backend (Rust API),
 // frontend (Vite), or design specs (rendered markdown). Backend/frontend start
 // on demand (builds are the memory spike on this box); specs are always live.
-function buildPreviewSection(runId, previews) {
+function buildPreviewSection(runId, previews, sessions) {
     if (!previews || !previews.length) return '';
-    const teamLabel = (t) => t === 'merged' ? 'Fused Merge' : `Team ${escapeHtml(t)}`;
+    // team letter → model, so labels read "mimo-v2.5-pro" not "Team A"
+    const sessByTeam = {};
+    for (const s of sessions || []) {
+        const m = /\/team-([A-Z])(?:\/|$)/.exec(s.cwd || '');
+        if (m) sessByTeam[m[1]] = s;
+    }
+    const teamLabel = (t) => {
+        if (t === 'merged') return 'Fused Merge';
+        const s = sessByTeam[t];
+        return s ? `${escapeHtml(s.model || t)}` : `Team ${escapeHtml(t)}`;
+    };
     const chip = (p) => {
         if (p.status === 'running') return `<span style="color:var(--green);font-weight:600">● running</span>${p.port ? ` <span style="color:var(--text-dim);font-family:var(--mono)">:${p.port}</span>` : ''}`;
         if (p.status === 'starting') return `<span style="color:var(--yellow)">● starting — building…</span>`;
