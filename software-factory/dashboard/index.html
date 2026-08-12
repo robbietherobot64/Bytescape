@@ -753,7 +753,9 @@ svg .area-fill { opacity: 0.12; }
     <nav>
         <button class="active" data-view="sprint">Sprint</button>
         <button data-view="analytics">Analytics</button>
+        <button data-view="issues">Issues</button>
     </nav>
+    <button onclick="openAddSprint()" style="padding:6px 14px;background:rgba(88,166,255,0.12);border:1px solid var(--accent);color:var(--accent);border-radius:var(--radius);cursor:pointer;font-size:13px;font-weight:600;white-space:nowrap">＋ Add Sprint</button>
     <div id="status-bar">
         <span class="status-dot idle" id="status-dot"></span>
         <span id="status-text">connecting...</span>
@@ -856,8 +858,8 @@ function statusBadge(status) {
 
 function extractTeam(cwd) {
     if (!cwd) return '?';
-    const m = cwd.match(/team-([A-C])/i);
-    return m ? m[1] : '?';
+    const m = cwd.match(/team-([A-Z])/i);
+    return m ? m[1].toUpperCase() : '?';
 }
 
 function modelProvider(s) {
@@ -1728,6 +1730,190 @@ async function pickWinner(runId, teamLetter) {
     } catch (e) {
         // Fallback: open modal with just the clicked team
         openPickWinner(runId, [{ letter: teamLetter, model: '?', status: 'completed', total_tokens: 0, total_cost: 0 }]);
+    }
+}
+
+// ── Issues Screen ──────────────────────────────────────────────────────────────
+
+const ISSUE_STATUS = { created: 'var(--yellow)', in_progress: 'var(--accent)', fixed: 'var(--green)' };
+
+async function loadIssues() {
+    const main = document.getElementById('main');
+    main.innerHTML = `
+        <div style="max-width:900px;margin:0 auto;padding:20px">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+                <h2 style="font-size:18px">🎫 Issues</h2>
+                <span style="font-size:12px;color:var(--text-dim)" id="issues-count">…</span>
+            </div>
+
+            <div class="card" style="margin-bottom:16px">
+                <div style="font-size:13px;font-weight:600;margin-bottom:8px">Add Issue</div>
+                <textarea id="issue-new-feedback" rows="2" placeholder="Describe the issue, bug, or improvement..." style="width:100%;background:var(--bg);border:1px solid var(--border);border-radius:6px;color:var(--text);padding:8px;font-family:var(--sans);font-size:13px;resize:vertical;box-sizing:border-box;margin-bottom:8px"></textarea>
+                <div style="display:flex;justify-content:flex-end">
+                    <button onclick="addIssue()" style="padding:8px 16px;background:rgba(63,185,80,0.15);border:1px solid var(--green);color:var(--green);border-radius:6px;cursor:pointer;font-size:13px;font-weight:600">＋ Add Issue</button>
+                </div>
+            </div>
+
+            <div id="issues-list"></div>
+        </div>
+    `;
+    await refreshIssues();
+}
+
+async function refreshIssues() {
+    try {
+        const issues = await fetchJSON('/api/issues');
+        const countEl = document.getElementById('issues-count');
+        if (countEl) {
+            const open = issues.filter(i => i.status !== 'fixed').length;
+            countEl.textContent = `${open} open · ${issues.length} total`;
+        }
+        const list = document.getElementById('issues-list');
+        if (!list) return;
+        if (issues.length === 0) {
+            list.innerHTML = '<div style="color:var(--text-dim);font-size:13px;text-align:center;padding:30px">No issues yet — add one above.</div>';
+            return;
+        }
+        list.innerHTML = issues.map(i => `
+            <div class="card" style="margin-bottom:10px;padding:14px 16px">
+                <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px">
+                    <div style="flex:1">
+                        <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px">
+                            <span style="font-family:var(--mono);font-size:11px;color:var(--text-dim)">#${i.id}</span>
+                            <span style="font-size:10px;font-family:var(--mono);padding:2px 8px;border-radius:10px;background:rgba(127,133,144,0.15);color:${ISSUE_STATUS[i.status] || 'var(--text-dim)'};border:1px solid ${ISSUE_STATUS[i.status] || 'var(--border)'}">${i.status}</span>
+                            ${i.source_run_id ? `<span style="font-size:10px;font-family:var(--mono);color:var(--text-dim)">from ${escapeHtml(i.source_run_id)}</span>` : ''}
+                        </div>
+                        <div style="font-size:13px;white-space:pre-wrap">${escapeHtml(i.feedback)}</div>
+                        <div style="font-size:10px;color:var(--text-dim);font-family:var(--mono);margin-top:6px">created ${escapeHtml((i.created_at || '').replace('T', ' ').slice(0, 16))}</div>
+                    </div>
+                    <div style="display:flex;flex-direction:column;gap:6px;flex-shrink:0">
+                        ${i.status !== 'in_progress' && i.status !== 'fixed' ? `<button onclick="setIssueStatus(${i.id},'in_progress')" style="padding:4px 10px;background:var(--bg);border:1px solid var(--accent);color:var(--accent);border-radius:4px;cursor:pointer;font-size:11px">Start</button>` : ''}
+                        ${i.status !== 'fixed' ? `<button onclick="setIssueStatus(${i.id},'fixed')" style="padding:4px 10px;background:var(--bg);border:1px solid var(--green);color:var(--green);border-radius:4px;cursor:pointer;font-size:11px">✓ Mark Fixed</button>` : ''}
+                        ${i.status === 'fixed' ? `<button onclick="setIssueStatus(${i.id},'created')" style="padding:4px 10px;background:var(--bg);border:1px solid var(--border);color:var(--text-dim);border-radius:4px;cursor:pointer;font-size:11px">↺ Reopen</button>` : ''}
+                    </div>
+                </div>
+            </div>
+        `).join('');
+    } catch (e) {
+        const list = document.getElementById('issues-list');
+        if (list) list.innerHTML = `<div style="color:var(--red);font-size:13px">Failed to load issues: ${escapeHtml(e.message)}</div>`;
+    }
+}
+
+async function addIssue() {
+    const input = document.getElementById('issue-new-feedback');
+    const feedback = (input.value || '').trim();
+    if (!feedback) { alert('Enter issue feedback first.'); return; }
+    await postJSON('/api/issues', { feedback });
+    input.value = '';
+    await refreshIssues();
+}
+
+async function setIssueStatus(id, status) {
+    try {
+        await postJSON(`/api/issues/${id}/status`, { status });
+        await refreshIssues();
+    } catch (e) {
+        alert('Failed: ' + e.message);
+    }
+}
+
+// ── Add Sprint Modal ──────────────────────────────────────────────────────────
+
+let sprintModels = [];
+let sprintIssues = [];
+let sprintAttachments = [];
+
+async function openAddSprint() {
+    const modal = document.getElementById('add-sprint-modal');
+    if (!modal) return;
+    // Load model catalog + open issues in parallel
+    const [models, issues] = await Promise.all([
+        fetchJSON('/api/models').catch(() => []),
+        fetchJSON('/api/issues').catch(() => []),
+    ]);
+    sprintModels = models;
+    sprintIssues = issues.filter(i => i.status !== 'fixed');
+    sprintAttachments = [];
+
+    document.getElementById('sprint-models').innerHTML = models.map((m, i) => `
+        <label style="display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid var(--border);border-radius:6px;cursor:pointer;background:var(--bg)">
+            <input type="checkbox" class="sprint-model-cb" value="${escapeHtml(m.id)}" ${i < 3 ? 'checked' : ''} style="accent-color:var(--accent)">
+            <div style="flex:1;font-size:13px">${escapeHtml(m.label)} <span style="color:var(--text-dim);font-family:var(--mono);font-size:11px">${escapeHtml(m.id)}</span></div>
+        </label>
+    `).join('');
+
+    const issueRows = sprintIssues.length
+        ? sprintIssues.map(i => `
+            <label style="display:flex;align-items:center;gap:8px;padding:6px 10px;border:1px solid var(--border);border-radius:6px;cursor:pointer;background:var(--bg)">
+                <input type="checkbox" class="sprint-issue-cb" value="${i.id}" style="accent-color:var(--yellow)">
+                <div style="flex:1;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">#${i.id} — ${escapeHtml(i.feedback.substring(0, 90))}</div>
+                <span style="font-size:10px;font-family:var(--mono);color:${ISSUE_STATUS[i.status] || 'var(--text-dim)'}">${i.status}</span>
+            </label>
+        `).join('')
+        : '<div style="color:var(--text-dim);font-size:12px;padding:6px">No open issues.</div>';
+    document.getElementById('sprint-issues').innerHTML = issueRows;
+    document.getElementById('sprint-attach-list').innerHTML = '<div style="color:var(--text-dim);font-size:12px">No files attached.</div>';
+
+    document.getElementById('sprint-brief').value = '';
+    document.getElementById('sprint-status').textContent = '';
+    modal.style.display = 'flex';
+}
+
+function closeAddSprint() {
+    const modal = document.getElementById('add-sprint-modal');
+    if (modal) modal.style.display = 'none';
+}
+
+function onSprintAttach(input) {
+    const files = Array.from(input.files || []);
+    sprintAttachments = files.map(f => ({ name: f.name, file: f }));
+    const list = document.getElementById('sprint-attach-list');
+    if (sprintAttachments.length === 0) {
+        list.innerHTML = '<div style="color:var(--text-dim);font-size:12px">No files attached.</div>';
+    } else {
+        list.innerHTML = sprintAttachments.map(a => `
+            <div style="font-size:12px;font-family:var(--mono);color:var(--accent)">📎 ${escapeHtml(a.name)}</div>
+        `).join('');
+    }
+}
+
+async function submitAddSprint() {
+    const selectedModels = Array.from(document.querySelectorAll('.sprint-model-cb:checked')).map(cb => cb.value);
+    if (selectedModels.length === 0) { alert('Select at least one model.'); return; }
+    const brief = document.getElementById('sprint-brief').value.trim();
+    const issueIds = Array.from(document.querySelectorAll('.sprint-issue-cb:checked')).map(cb => Number(cb.value));
+    if (!brief && issueIds.length === 0) { alert('Enter a brief or select at least one issue.'); return; }
+
+    // Read attachments as base64
+    const attachments = [];
+    for (const a of sprintAttachments) {
+        const data = await new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(String(reader.result).split(',')[1] || '');
+            reader.onerror = reject;
+            reader.readAsDataURL(a.file);
+        });
+        attachments.push({ name: a.name, data });
+    }
+
+    const statusEl = document.getElementById('sprint-status');
+    statusEl.textContent = `Launching sprint with ${selectedModels.length} model(s)...`;
+    statusEl.style.color = 'var(--yellow)';
+
+    try {
+        const result = await postJSON('/api/sprints', {
+            models: selectedModels.map(id => ({ id })),
+            brief,
+            issue_ids: issueIds,
+            attachments,
+        });
+        statusEl.textContent = `✅ Sprint launched — ${result.models.length} teams, ${result.issue_count} issue(s), ${result.attachment_count} attachment(s). Watch the Sprint view.`;
+        statusEl.style.color = 'var(--green)';
+        setTimeout(() => { closeAddSprint(); switchView('sprint'); }, 1500);
+    } catch (e) {
+        statusEl.textContent = 'Failed: ' + e.message;
+        statusEl.style.color = 'var(--red)';
     }
 }
 
@@ -2629,6 +2815,9 @@ function switchView(view) {
         case 'analytics':
             loadAnalytics();
             break;
+        case 'issues':
+            loadIssues();
+            break;
     }
 }
 
@@ -2656,6 +2845,39 @@ async function init() {
 
 init();
 </script>
+
+<!-- Add Sprint modal -->
+<div id="add-sprint-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.6);z-index:1000;align-items:center;justify-content:center">
+    <div style="background:var(--bg-card);border:1px solid var(--border);border-radius:12px;max-width:620px;width:90%;max-height:85vh;overflow-y:auto;padding:20px">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+            <div class="card-title">＋ Add Sprint</div>
+            <button onclick="closeAddSprint()" style="background:none;border:none;color:var(--text-dim);font-size:18px;cursor:pointer">✕</button>
+        </div>
+
+        <div style="font-size:12px;color:var(--text-dim);margin-bottom:12px">
+            Launch a new sprint: pick the models that will work in parallel, choose what they should do (a new brief and/or existing issues), and attach any reference files.
+        </div>
+
+        <div style="font-size:13px;font-weight:600;margin-bottom:6px">Models <span style="font-weight:400;color:var(--text-dim);font-size:11px">(first 3 pre-selected)</span></div>
+        <div id="sprint-models" style="display:flex;flex-direction:column;gap:6px;margin-bottom:14px"></div>
+
+        <div style="font-size:13px;font-weight:600;margin-bottom:6px">Brief (new description)</div>
+        <textarea id="sprint-brief" rows="3" placeholder="Describe what the sprint should accomplish..." style="width:100%;background:var(--bg);border:1px solid var(--border);border-radius:6px;color:var(--text);padding:8px;font-family:var(--sans);font-size:13px;resize:vertical;box-sizing:border-box;margin-bottom:14px"></textarea>
+
+        <div style="font-size:13px;font-weight:600;margin-bottom:6px">Include issues <span style="font-weight:400;color:var(--text-dim);font-size:11px">(open issues, appended to the brief)</span></div>
+        <div id="sprint-issues" style="display:flex;flex-direction:column;gap:6px;margin-bottom:14px"></div>
+
+        <div style="font-size:13px;font-weight:600;margin-bottom:6px">Attachments</div>
+        <input type="file" id="sprint-attach-input" multiple onchange="onSprintAttach(this)" style="margin-bottom:6px">
+        <div id="sprint-attach-list" style="font-size:12px;margin-bottom:14px;color:var(--text-dim)">No files attached.</div>
+
+        <div id="sprint-status" style="font-size:12px;margin:10px 0;min-height:16px"></div>
+        <div style="display:flex;gap:8px;justify-content:flex-end">
+            <button onclick="closeAddSprint()" style="padding:8px 16px;background:var(--bg);border:1px solid var(--border);color:var(--text);border-radius:6px;cursor:pointer;font-size:13px">Cancel</button>
+            <button onclick="submitAddSprint()" style="padding:8px 16px;background:rgba(88,166,255,0.15);border:1px solid var(--accent);color:var(--accent);border-radius:6px;cursor:pointer;font-size:13px;font-weight:600">🚀 Launch Sprint</button>
+        </div>
+    </div>
+</div>
 
 <!-- Pick Winner + Feedback modal -->
 <div id="pick-winner-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.6);z-index:1000;align-items:center;justify-content:center">

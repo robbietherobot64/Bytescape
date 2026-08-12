@@ -19,7 +19,7 @@
 
 import Database from "better-sqlite3";
 import { execSync, spawn } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync, appendFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync, appendFileSync, copyFileSync } from "node:fs";
 import { join, resolve, dirname } from "node:path";
 import { randomUUID } from "node:crypto";
 import { request as httpRequest, createServer } from "node:http";
@@ -71,6 +71,24 @@ function timestamp() {
     return new Date().toISOString();
 }
 
+// Resolve a team for a run by letter. Uses the standard TEAMS config when the
+// letter matches (A/B/C standard sprints); otherwise looks up the session that
+// ran in that run's worktree (custom --sprint-config sprints with N models).
+function resolveTeamForRun(runId, teamLetter) {
+    const standard = TEAMS.find(t => t.letter === teamLetter);
+    if (standard) return standard;
+    const session = db.prepare(`
+        SELECT model, provider FROM sessions
+        WHERE run_id = ? AND cwd LIKE ?
+        ORDER BY started_at LIMIT 1
+    `).get(runId, `%/team-${teamLetter}/%`);
+    if (session) {
+        const bare = String(session.model).split("/").pop();
+        return { letter: teamLetter, model: session.model, provider: session.provider || "?", label: bare };
+    }
+    return null;
+}
+
 // ── Status mode ───────────────────────────────────────────────────────────────
 
 if (mode === "--status") {
@@ -109,7 +127,7 @@ if (mode === "--winner") {
     const reason = args.slice(3).join(" ") || null;
 
     if (!runId || !teamLetter) {
-        console.error("Usage: node best-of-3.js --winner <run-id> <A|B|C|D> [reason...]");
+        console.error("Usage: node best-of-3.js --winner <run-id> <A-Z> [reason...]");
         process.exit(1);
     }
 
@@ -117,7 +135,7 @@ if (mode === "--winner") {
     if (!run) { console.error(`Run not found: ${runId}`); process.exit(1); }
 
     const isDraw = teamLetter === "D";
-    const team = isDraw ? null : TEAMS.find(t => t.letter === teamLetter);
+    const team = isDraw ? null : resolveTeamForRun(runId, teamLetter);
     if (!isDraw && !team) { console.error(`Unknown team: ${teamLetter}`); process.exit(1); }
 
     if (isDraw) {
@@ -179,7 +197,7 @@ if (mode === "--winner-and-store") {
     const feedback = args.slice(3).join(" ").trim();
 
     if (!runId || !teamLetter) {
-        console.error("Usage: node best-of-3.js --winner-and-store <run-id> <A|B|C|D> [\"feedback\"]");
+        console.error("Usage: node best-of-3.js --winner-and-store <run-id> <A-Z> [\"feedback\"]");
         process.exit(1);
     }
 
@@ -187,7 +205,7 @@ if (mode === "--winner-and-store") {
     if (!run) { console.error(`Run not found: ${runId}`); process.exit(1); }
 
     const isDraw = teamLetter === "D";
-    const team = isDraw ? null : TEAMS.find(t => t.letter === teamLetter);
+    const team = isDraw ? null : resolveTeamForRun(runId, teamLetter);
     if (!isDraw && !team) { console.error(`Unknown team: ${teamLetter}`); process.exit(1); }
 
     console.log(`\n🏆 BoT Factory — Winner + Merge (no iteration)`);
@@ -872,7 +890,7 @@ if (mode === "--winner-and-iterate") {
     const feedback = args.slice(3).filter(a => a !== "--no-previews").join(" ");
 
     if (!runId || !teamLetter || !feedback) {
-        console.error("Usage: node best-of-3.js --winner-and-iterate <run-id> <A|B|C|D> \"<feedback>\"");
+        console.error("Usage: node best-of-3.js --winner-and-iterate <run-id> <A-Z> \"<feedback>\"");
         process.exit(1);
     }
 
@@ -880,7 +898,7 @@ if (mode === "--winner-and-iterate") {
     if (!run) { console.error(`Run not found: ${runId}`); process.exit(1); }
 
     const isDraw = teamLetter === "D";
-    const team = isDraw ? null : TEAMS.find(t => t.letter === teamLetter);
+    const team = isDraw ? null : resolveTeamForRun(runId, teamLetter);
     if (!isDraw && !team) { console.error(`Unknown team: ${teamLetter}`); process.exit(1); }
 
     console.log(`\n🏆 BoT Factory — Winner + Iterate`);
@@ -921,12 +939,211 @@ if (mode === "--winner-and-iterate") {
     launchIteration(runId, feedback, { noPreviews });
 }
 
+// ── Sprint-config mode ────────────────────────────────────────────────────────
+// Launches a sprint from a config file written by POST /api/sprints:
+//   { models: [{ id, label? }], brief: "...", attachments: [{ name, data (b64) }] }
+// Supports 1..N models (team letters A..Z), optional attachments copied into
+// each worktree under attachments/, and dynamic preview ports (4701+N).
+
+if (mode === "--sprint-config") {
+    const configFile = args[1];
+    if (!configFile || !existsSync(configFile)) {
+        console.error("Usage: node best-of-3.js --sprint-config <config.json>");
+        process.exit(1);
+    }
+    const config = JSON.parse(readFileSync(configFile, "utf8"));
+    const modelSpecs = Array.isArray(config.models) ? config.models.filter(m => m && m.id) : [];
+    const brief = (config.brief || "").trim();
+    const attachments = Array.isArray(config.attachments) ? config.attachments : [];
+
+    if (modelSpecs.length === 0 || !brief) {
+        console.error("[runner] config must have models[] and a brief");
+        process.exit(1);
+    }
+    if (modelSpecs.length > 8) {
+        console.error("[runner] max 8 models per sprint");
+        process.exit(1);
+    }
+
+    // Build team objects with dynamic letters A..Z
+    const LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+    const teams = modelSpecs.map((m, i) => {
+        const [provider, modelName] = String(m.id).split("/");
+        const label = m.label || modelName || m.id;
+        return { letter: LETTERS[i], model: m.id, provider: provider || "opencode-go", label };
+    });
+
+    const runId = `run-${timestamp().slice(0, 10).replace(/-/g, "")}-${randomUUID().slice(0, 6)}`;
+    const runDir = `${WORKTREE_BASE}/${runId}`;
+
+    console.log(`\n🏭 BoT Factory — Custom Sprint (${teams.length} models)`);
+    console.log(`   Run ID: ${runId}`);
+    console.log(`   Brief:  ${brief.substring(0, 100)}${brief.length > 100 ? "…" : ""}`);
+    console.log(`   Models: ${teams.map(t => `${t.letter}=${t.model}`).join(", ")}`);
+    if (attachments.length) console.log(`   Attachments: ${attachments.map(a => a.name).join(", ")}`);
+
+    // Create run record
+    db.prepare(`
+        INSERT INTO runs (id, sprint_name, type, brief, status, started_at)
+        VALUES (?, ?, 'sprint', ?, 'running', ?)
+    `).run(runId, `sprint-${teams.length}`, brief, timestamp());
+
+    // Write attachments to a shared staging dir, then copy into each worktree
+    mkdirSync(runDir, { recursive: true });
+    const attachStaging = `${runDir}/_attachments`;
+    mkdirSync(attachStaging, { recursive: true });
+    for (const a of attachments) {
+        writeFileSync(`${attachStaging}/${a.name}`, Buffer.from(a.data, "base64"));
+    }
+
+    const processes = [];
+    const previewPorts = {};
+
+    for (let i = 0; i < teams.length; i++) {
+        const team = teams[i];
+        const branch = `sandbox/${runId}/team-${team.letter}`;
+        const wtPath = `${runDir}/team-${team.letter}`;
+
+        console.log(`\n── Team ${team.letter} (${team.label}) ──`);
+
+        try {
+            runGit(`git worktree add "${wtPath}" -b "${branch}"`);
+            console.log(`   worktree: ${wtPath} ✓`);
+        } catch (e) {
+            console.error(`   worktree FAILED: ${e.message}`);
+            continue;
+        }
+
+        // Copy attachments into the worktree so agents can read them
+        let attachNote = "";
+        if (attachments.length) {
+            const wtAttach = `${wtPath}/attachments`;
+            mkdirSync(wtAttach, { recursive: true });
+            for (const a of attachments) {
+                copyFileSync(`${attachStaging}/${a.name}`, `${wtAttach}/${a.name}`);
+            }
+            attachNote = `\n\nAttached files (read them if relevant to the task — they are in the attachments/ folder of your worktree):\n${attachments.map(a => `- attachments/${a.name}`).join("\n")}`;
+        }
+
+        const prompt = `You are Team ${team.letter} (${team.label}), one of ${teams.length} teams working in parallel on the same product.
+Each team works on the SAME task independently with a different model. Your results will be compared,
+and the best one will be merged into the final product — so do the ENTIRE task excellently and completely.
+
+TASK:
+${brief}
+${attachNote}
+
+The file to improve is: software-factory/dashboard/index.html
+It is a self-contained HTML+JS+CSS dashboard. No build step, no external deps.
+It currently has 2 nav tabs: Sprint, Analytics. Keep them working.
+
+YOU MUST:
+1. Read software-factory/dashboard/index.html (1 read call, then START EDITING)
+2. Complete the TASK above completely and well — this is the ONLY thing you are judged on
+3. Commit: git add software-factory/dashboard/index.html && git commit -m "sprint: ${team.label} — ${brief.split('\\n')[0].substring(0, 60)}"
+
+DO NOT:
+- Read the file more than once — start editing immediately
+- Write TODO lists or planning docs — every tool call after the first read should be an edit
+- Break the Sprint or Analytics views — all nav buttons must work
+- Leave the page in a broken state
+- Create functions that reference undefined functions
+- Let charts overflow their container bounds
+
+You are judged ONLY on completing the task well. Start editing NOW. Do not plan. Edit.`;
+
+        console.log(`   model: ${team.model}`);
+        console.log(`   launching OMP...`);
+
+        const proc = spawn("omp", [
+            "--cwd", wtPath,
+            "--model", team.model,
+            "--mode", "json",
+            "--no-prewalk",
+            "-p", prompt,
+        ], {
+            cwd: wtPath,
+            detached: true,
+            stdio: ["pipe", "pipe", "pipe"],
+            env: { ...process.env, PI_NO_PTY: "1", BROWSER: "echo", PI_NO_BROWSER: "1" },
+        });
+
+        proc.stdin.end();
+
+        const logFile = `${wtPath}/.omp-output.log`;
+        writeFileSync(logFile, "");
+        proc.stdout.on("data", (data) => appendFileSync(logFile, data));
+        proc.stderr.on("data", (data) => appendFileSync(logFile, `[stderr] ${data}`));
+        proc.on("exit", (code) => appendFileSync(logFile, `\n[exit code: ${code}]\n`));
+
+        proc.unref();
+
+        processes.push({ team, proc, wtPath, branch, logFile });
+        previewPorts[team.letter] = 4701 + i;
+        console.log(`   PID: ${proc.pid}`);
+        console.log(`   log: ${logFile}`);
+    }
+
+    console.log(`\n══════════════════════════════════════════════════════════════`);
+    console.log(`  ${processes.length} teams launched. Run ID: ${runId}`);
+    console.log(`  Status:       node best-of-3.js --status`);
+    console.log(`  Pick winner:  node best-of-3.js --winner ${runId} <A|B|C> [reason]`);
+    console.log(`  Cleanup:      node best-of-3.js --cleanup ${runId}`);
+    console.log(`══════════════════════════════════════════════════════════════\n`);
+
+    // Inline preview servers (per-team dashboard, latest run per request)
+    const { createServer: previewServer } = await import("node:http");
+    for (const p of processes) {
+        const port = previewPorts[p.team.letter];
+        const server = previewServer((req, res) => {
+            if (req.url.startsWith("/api/")) {
+                const proxyReq = httpRequest(
+                    { hostname: "127.0.0.1", port: 4600, path: req.url, method: req.method,
+                      headers: { ...req.headers, host: "localhost:4600" } },
+                    (proxyRes) => {
+                        res.writeHead(proxyRes.statusCode || 502, proxyRes.headers);
+                        proxyRes.pipe(res);
+                    }
+                );
+                proxyReq.on("error", () => { res.writeHead(502); res.end("API unavailable"); });
+                req.pipe(proxyReq);
+                return;
+            }
+            if (req.url === "/" || req.url === "/index.html") {
+                const dashPath = `${p.wtPath}/software-factory/dashboard/index.html`;
+                if (existsSync(dashPath)) {
+                    res.writeHead(200, { "content-type": "text/html; charset=utf-8" });
+                    res.end(readFileSync(dashPath));
+                } else {
+                    res.writeHead(404);
+                    res.end("Dashboard not found for this team");
+                }
+            } else {
+                res.writeHead(404);
+                res.end("Not found");
+            }
+        });
+        server.on("error", (err) => {
+            if (err.code === "EADDRINUSE") {
+                console.log(`  [preview] Team ${p.team.letter}: port ${port} busy — skipping`);
+            } else {
+                console.error(`  [preview] Team ${p.team.letter}: server error:`, err.message);
+            }
+        });
+        server.listen(port, "127.0.0.1");
+        console.log(`  [preview] Team ${p.team.letter}: http://localhost:${port}`);
+    }
+
+    process.on("SIGINT", () => process.exit(0));
+    process.on("uncaughtException", (err) => { console.error("[runner] non-fatal:", err.message); });
+}
+
 // ── Dispatch mode ─────────────────────────────────────────────────────────────
 // Only reached for actual briefs — special modes (--council, --fuse, --review,
 // --winner, --merge-all, --cleanup, --status) are handled above and must NOT
 // fall through here (they keep the parent alive waiting for children).
 
-const SPECIAL_MODES = ["--council", "--fuse", "--review", "--winner", "--winner-and-iterate", "--winner-and-store", "--iterate-ticket", "--merge-all", "--cleanup", "--status", "--feedback"];
+const SPECIAL_MODES = ["--council", "--fuse", "--review", "--winner", "--winner-and-iterate", "--winner-and-store", "--iterate-ticket", "--merge-all", "--cleanup", "--status", "--feedback", "--sprint-config"];
 if (SPECIAL_MODES.includes(mode)) {
     // A special mode was handled above but is still running (waiting for
     // children). Keep the process alive — do nothing here.

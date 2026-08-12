@@ -344,6 +344,73 @@ route("GET", "/api/feedback", () => {
     return json(rows);
 });
 
+// ── Issues ────────────────────────────────────────────────────────────────────
+
+// GET /api/issues — all tracked issues, newest first
+route("GET", "/api/issues", () => {
+    const rows = db.prepare(`
+        SELECT * FROM issues
+        ORDER BY CASE status WHEN 'created' THEN 0 WHEN 'in_progress' THEN 1 ELSE 2 END, created_at DESC
+    `).all();
+    return json(rows);
+});
+
+// POST /api/issues — create an issue from the Issues screen feedback box
+route("POST", "/api/issues", async (req, url, params) => {
+    const body = await readBody(req);
+    const feedback = (body.feedback || "").trim();
+    const sourceRunId = body.source_run_id || null;
+    if (!feedback) return json({ error: "feedback required" }, 400);
+    if (sourceRunId && !SAFE_SEGMENT.test(sourceRunId)) return json({ error: "invalid source_run_id" }, 400);
+
+    const writerDb = new Database(DB_PATH);
+    writerDb.pragma("busy_timeout = 5000");
+    const now = new Date().toISOString();
+    const result = writerDb.prepare(`
+        INSERT INTO issues (feedback, status, source_run_id, created_at, updated_at)
+        VALUES (?, 'created', ?, ?, ?)
+    `).run(feedback, sourceRunId, now, now);
+    writerDb.close();
+
+    return json({ id: result.lastInsertRowid, feedback, status: "created", created_at: now }, 201);
+});
+
+// POST /api/issues/:id/status — set status: created | in_progress | fixed
+route("POST", "/api/issues/([^/]+)/status", async (req, url, params) => {
+    const id = params[1];
+    if (!/^\d+$/.test(id)) return json({ error: "invalid issue id" }, 400);
+    const body = await readBody(req);
+    const status = (body.status || "").trim();
+    if (!["created", "in_progress", "fixed"].includes(status)) {
+        return json({ error: "status must be created, in_progress, or fixed" }, 400);
+    }
+
+    const writerDb = new Database(DB_PATH);
+    writerDb.pragma("busy_timeout = 5000");
+    const result = writerDb.prepare(`
+        UPDATE issues SET status = ?, updated_at = ? WHERE id = ?
+    `).run(status, new Date().toISOString(), Number(id));
+    writerDb.close();
+
+    return result.changes > 0
+        ? json({ id: Number(id), status })
+        : notFound(`no issue ${id}`);
+});
+
+// GET /api/models — catalog of models the Add Sprint screen can choose from
+route("GET", "/api/models", () => {
+    return json([
+        { id: "xiaomi/mimo-v2.5-pro", label: "MiMo V2.5 Pro", provider: "xiaomi" },
+        { id: "ollama-cloud/deepseek-v4-pro", label: "DeepSeek V4 Pro", provider: "ollama-cloud" },
+        { id: "opencode-go/deepseek-v4-flash", label: "DeepSeek V4 Flash 0731", provider: "opencode-go" },
+        { id: "opencode-go/glm-5.2", label: "GLM 5.2", provider: "opencode-go" },
+        { id: "ollama-cloud/glm-5.2", label: "GLM 5.2 (Ollama Cloud)", provider: "ollama-cloud" },
+        { id: "ollama-cloud/kimi-k2.6", label: "Kimi K2.6", provider: "ollama-cloud" },
+        { id: "ollama-cloud/kimi-k3", label: "Kimi K3", provider: "ollama-cloud" },
+        { id: "ollama-cloud/gemma4:31b", label: "Gemma 4 31B", provider: "ollama-cloud" },
+    ]);
+});
+
 // GET /api/runs/:id
 route("GET", "/api/runs/([^/]+)", (req, url, params) => {
     const id = params[1];
@@ -397,7 +464,7 @@ route("POST", "/api/runs/([^/]+)/winner-and-iterate", async (req, url, params) =
         return json({ error: "team_letter and feedback required" }, 400);
     }
     if (!/^[ABCD]$/.test(teamLetter)) {
-        return json({ error: "team_letter must be A, B, C, or D (draw)" }, 400);
+        return json({ error: "team_letter must be A-Z (D = draw)" }, 400);
     }
 
     const run = db.prepare("SELECT id, status FROM runs WHERE id = ?").get(id);
@@ -433,7 +500,7 @@ route("POST", "/api/runs/([^/]+)/winner-and-merge", async (req, url, params) => 
         return json({ error: "team_letter required" }, 400);
     }
     if (!/^[ABCD]$/.test(teamLetter)) {
-        return json({ error: "team_letter must be A, B, C, or D (draw)" }, 400);
+        return json({ error: "team_letter must be A-Z (D = draw)" }, 400);
     }
 
     const run = db.prepare("SELECT id, status FROM runs WHERE id = ?").get(id);
@@ -464,6 +531,80 @@ route("POST", "/api/runs/([^/]+)/winner-and-merge", async (req, url, params) => 
     child.unref();
 
     return json({ run_id: id, team_letter: teamLetter, feedback, status: "merged", log: logFile });
+});
+
+// POST /api/sprints — launch a new sprint with chosen models, an optional issue
+// list, and optional attachments. Writes a config file the runner consumes via
+// --sprint-config, then spawns the runner detached. Returns immediately; the
+// dashboard polls /api/runs to see the new run appear.
+route("POST", "/api/sprints", async (req, url, params) => {
+    const body = await readBody(req);
+
+    // models: array of { id, label? } — require at least one, cap at 8
+    const models = Array.isArray(body.models) ? body.models.filter(m => m && m.id) : [];
+    if (models.length === 0) return json({ error: "at least one model required" }, 400);
+    if (models.length > 8) return json({ error: "max 8 models per sprint" }, 400);
+
+    // brief: new description text (optional if issues are selected)
+    const brief = (body.brief || "").trim();
+
+    // issues: array of issue ids to include in the brief
+    const issueIds = Array.isArray(body.issue_ids)
+        ? body.issue_ids.map(Number).filter(n => Number.isInteger(n) && n > 0)
+        : [];
+    const issues = issueIds.length
+        ? db.prepare(`SELECT id, feedback FROM issues WHERE id IN (${issueIds.map(() => "?").join(",")})`).all(...issueIds)
+        : [];
+    const issueText = issues.map(i => `- ISSUE #${i.id}: ${i.feedback.trim()}`).join("\n");
+
+    if (!brief && !issueText) {
+        return json({ error: "brief or at least one issue required" }, 400);
+    }
+
+    // attachments: array of { name, data (base64) } — cap total size at 8 MB
+    const attachments = Array.isArray(body.attachments) ? body.attachments : [];
+    const MAX_ATTACH = 8 * 1024 * 1024;
+    let totalBytes = 0;
+    for (const a of attachments) {
+        if (!a.name || typeof a.data !== "string") return json({ error: "attachment must have name and base64 data" }, 400);
+        if (!/^[A-Za-z0-9._ -]+$/.test(a.name)) return json({ error: `invalid attachment name: ${a.name}` }, 400);
+        totalBytes += a.data.length * 0.75;
+    }
+    if (totalBytes > MAX_ATTACH) return json({ error: "attachments total exceeds 8 MB" }, 400);
+
+    // Compose the full brief: new text first, then selected issues
+    const fullBrief = [brief, issueText].filter(Boolean).join("\n\n════════════════════════════\n\nSELECTED ISSUES TO FIX:\n\n");
+
+    // Write sprint config file for the runner
+    const { mkdirSync, writeFileSync } = await import("node:fs");
+    const configDir = resolve(dirname(new URL(import.meta.url).pathname), "..", "logs");
+    mkdirSync(configDir, { recursive: true });
+    const configFile = `${configDir}/sprint-config-${Date.now()}.json`;
+    writeFileSync(configFile, JSON.stringify({ models, brief: fullBrief, attachments }, null, 2));
+
+    const { spawn } = await import("node:child_process");
+    const runnerPath = resolve(dirname(new URL(import.meta.url).pathname), "..", "best-of-3.js");
+    const child = spawn("node", [runnerPath, "--sprint-config", configFile], {
+        cwd: resolve(dirname(new URL(import.meta.url).pathname), ".."),
+        detached: true,
+        stdio: ["ignore", "pipe", "pipe"],
+        env: { ...process.env, PI_NO_PTY: "1", BROWSER: "echo", PI_NO_BROWSER: "1" },
+    });
+    const logFile = `${configDir}/sprint-${path.basename(configFile).replace(/[^0-9]/g, "")}.log`;
+    const { appendFileSync } = await import("node:fs");
+    appendFileSync(logFile, `===== ${new Date().toISOString()} — sprint launch =====\n`);
+    child.stdout.on("data", d => appendFileSync(logFile, d));
+    child.stderr.on("data", d => appendFileSync(logFile, `[stderr] ${d}`));
+    child.on("exit", (code) => appendFileSync(logFile, `\n[exit code: ${code}]\n`));
+    child.unref();
+
+    return json({
+        status: "launched",
+        models: models.map(m => m.id),
+        issue_count: issues.length,
+        attachment_count: attachments.length,
+        brief: fullBrief,
+    });
 });
 
 // POST /api/sessions/:id/archive

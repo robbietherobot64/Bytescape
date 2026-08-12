@@ -147,16 +147,17 @@ CREATE TABLE IF NOT EXISTS feedback (
     created_at      TEXT
 );
 
--- ── Feedback (Iteration Loop) ───────────────────────────────────────────────
--- User feedback that drives the next iteration of a run. Each row is one
--- feedback round; iteration_run_id links to the new run created to address it.
+-- ── Issues (tracked feedback tickets) ────────────────────────────────────────
+-- A user-reported issue or task. Created from the Issues screen's feedback box
+-- (or programmatically). Status lifecycle: created → in_progress → fixed.
 
-CREATE TABLE IF NOT EXISTS feedback (
+CREATE TABLE IF NOT EXISTS issues (
     id              INTEGER PRIMARY KEY AUTOINCREMENT,
-    run_id          TEXT NOT NULL REFERENCES runs(id),   -- run the feedback targets
-    iteration_run_id TEXT,                                -- new run created for this feedback
-    feedback        TEXT NOT NULL,
-    created_at      TEXT
+    feedback        TEXT NOT NULL,                -- the issue text
+    status          TEXT NOT NULL DEFAULT 'created' CHECK (status IN ('created','in_progress','fixed')),
+    source_run_id   TEXT,                         -- run this issue came from (if any)
+    created_at      TEXT,
+    updated_at      TEXT
 );
 
 -- ── File Offsets (ingester resume) ───────────────────────────────────────────
