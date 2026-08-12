@@ -1167,6 +1167,13 @@ async function loadSprint() {
             fetchSprintAgentLive(s.id);
         }
 
+        // Fetch tool call data for completed sessions so task lists show correctly
+        for (const s of allSprint) {
+            if (s.status === 'completed' && (!sprintLiveCache[s.id] || !sprintLiveCache[s.id].toolCalls || sprintLiveCache[s.id].toolCalls.length === 0)) {
+                fetchSprintCompletedToolCalls(s.id);
+            }
+        }
+
     } catch (e) {
         main.innerHTML = `<div class="card"><div class="card-title">Error loading sprint</div><p style="color:var(--text-dim)">${e.message}</p></div>`;
     }
@@ -1330,6 +1337,45 @@ async function fetchSprintAgentLive(sid) {
             tasksEl.innerHTML = buildTaskList(toolCalls, messages, true);
         }
 
+    } catch (e) { /* silent */ }
+}
+
+// ── Fetch tool calls for completed sprint sessions ──
+async function fetchSprintCompletedToolCalls(sid) {
+    try {
+        const toolCalls = await fetchJSON(`/api/sessions/${sid}/tool-calls`);
+        if (!sprintLiveCache[sid]) sprintLiveCache[sid] = {};
+        sprintLiveCache[sid].toolCalls = (toolCalls || []).slice(0, 20);
+        sprintLiveCache[sid].messages = sprintLiveCache[sid].messages || [];
+        const tc = sprintLiveCache[sid].toolCalls;
+
+        // Update task list
+        const tasksEl = document.getElementById(`agent-tasks-${sid}`);
+        if (tasksEl) {
+            tasksEl.innerHTML = buildTaskList(tc, [], false);
+        }
+
+        // Update tool call count
+        const tcEl = document.getElementById(`agent-tc-count-${sid}`);
+        if (tcEl) tcEl.textContent = tc.length;
+
+        // Update last tool
+        const ltEl = document.getElementById(`agent-last-tool-${sid}`);
+        if (ltEl && tc.length > 0) ltEl.textContent = tc[0].tool_name;
+
+        // Update tool stream display
+        const streamEl = document.getElementById(`agent-tool-stream-${sid}`);
+        if (streamEl && tc.length > 0) {
+            streamEl.innerHTML = tc.slice(0, 5).map(t => {
+                const dur = t.duration_ms ? fmtDuration(t.duration_ms) : '';
+                const hasResult = t.has_result ? '✓' : '⏳';
+                return `<div class="live-tool-entry">
+                    <span class="tl-name">${escapeHtml(t.tool_name)}</span>
+                    <span class="tl-intent">${escapeHtml((t.intent || '').substring(0, 60))}</span>
+                    <span class="tl-time">${dur} ${hasResult}</span>
+                </div>`;
+            }).join('');
+        }
     } catch (e) { /* silent */ }
 }
 
@@ -1963,6 +2009,37 @@ async function loadAnalytics() {
     }
     const cleanCPQ = Object.values(dedupedCPQ);
 
+    // Cross-reference CPQ with win rate data to get accurate wins
+    const winRateLookup = {};
+    for (const w of cleanWinRate) {
+        winRateLookup[(w.model || '').toLowerCase().trim()] = w;
+    }
+    const cpqKeys = new Set();
+    for (const c of cleanCPQ) {
+        const key = (c.model || '').toLowerCase().trim();
+        cpqKeys.add(key);
+        const wr = winRateLookup[key];
+        if (wr && (wr.wins || 0) > 0) {
+            c.wins = wr.wins || 0;
+            c.total_decided = wr.total_decided || c.total_decided || 0;
+            c.win_rate = c.total_decided > 0 ? (c.wins / c.total_decided * 100) : 0;
+        }
+    }
+    // Append models that exist in winRate but are missing from CPQ (e.g. actual winners)
+    for (const w of cleanWinRate) {
+        const key = (w.model || '').toLowerCase().trim();
+        if (!cpqKeys.has(key) && (w.wins || 0) > 0) {
+            cleanCPQ.push({
+                model: w.model,
+                total_spend: 0,
+                wins: w.wins || 0,
+                total_decided: w.total_decided || 0,
+                win_rate: (w.total_decided || 0) > 0 ? ((w.wins || 0) / w.total_decided * 100) : 0,
+                quality_score: 0,
+            });
+        }
+    }
+
     // Deduplicate latency
     const dedupedLatency = {};
     for (const l of latency) {
@@ -2076,45 +2153,97 @@ async function loadAnalytics() {
         </div>`;
     }).join('');
 
-    // ── Cost-per-quality scatter (FIXED: positioned labels, all models) ──
+    // ── Cost-per-quality scatter (force-directed label placement, accurate wins) ──
     let scatterSvg = '';
     if (cleanCPQ.length > 0) {
         const maxSpend = Math.max(...cleanCPQ.map(c => c.total_spend || 0), 0.01);
         const maxWinRate = Math.max(...cleanCPQ.map(c => c.win_rate || 0), 1);
-        const svgW = 580, svgH = 280, padL = 70, padR = 40, padT = 30, padB = 50;
+        const svgW = 640, svgH = Math.max(360, cleanCPQ.length * 55 + 120), padL = 70, padR = 140, padT = 40, padB = 50;
         const plotW = svgW - padL - padR, plotH = svgH - padT - padB;
         let pts = '';
 
-        // Calculate positions for label anti-overlap
+        // Calculate dot positions
         const positions = cleanCPQ.map((c, i) => {
             const x = padL + ((c.total_spend || 0) / maxSpend) * plotW;
             const y = padT + plotH - (((c.win_rate || 0)) / maxWinRate) * plotH;
-            return { x, y, c, i, col: pal[i % pal.length] };
+            const r = 7 + Math.min((c.wins || 0) * 2, 10);
+            // Label starts to the right of the dot
+            const lbl = (c.model || '').substring(0, 16);
+            const estLblW = lbl.length * 6.5 + 8;
+            return { x, y, r, c, i, col: pal[i % pal.length], lbl, estLblW,
+                     lx: x + r + 10, ly: y + 4, origLx: x + r + 10, origLy: y + 4 };
         });
 
-        // Simple anti-overlap: nudge labels
-        for (let i = 0; i < positions.length; i++) {
-            for (let j = 0; j < i; j++) {
-                const dx = Math.abs(positions[i].x - positions[j].x);
-                const dy = Math.abs(positions[i].y - positions[j].y);
-                if (dx < 60 && dy < 14) {
-                    positions[i].y -= 14;
+        // Force-directed label separation (iterative repulsion)
+        const labelH = 16;
+        for (let iter = 0; iter < 200; iter++) {
+            let moved = false;
+            for (let i = 0; i < positions.length; i++) {
+                for (let j = i + 1; j < positions.length; j++) {
+                    const a = positions[i], b = positions[j];
+                    const aRight = a.lx + a.estLblW;
+                    const bRight = b.lx + b.estLblW;
+                    const overlapX = Math.min(aRight, bRight) - Math.max(a.lx, b.lx);
+                    const overlapY = labelH - Math.abs(a.ly - b.ly);
+                    if (overlapX > 0 && overlapY > 0) {
+                        if (overlapX < overlapY) {
+                            const push = overlapX / 2 + 3;
+                            if (a.lx <= b.lx) { a.lx -= push; b.lx += push; }
+                            else { a.lx += push; b.lx -= push; }
+                        } else {
+                            const push = overlapY / 2 + 3;
+                            if (a.ly <= b.ly) { a.ly -= push; b.ly += push; }
+                            else { a.ly += push; b.ly -= push; }
+                        }
+                        moved = true;
+                    }
                 }
+            }
+            // Clamp labels to SVG plot area bounds
+            for (const p of positions) {
+                p.lx = Math.max(padL + 4, Math.min(svgW - p.estLblW - 4, p.lx));
+                p.ly = Math.max(padT + 10, Math.min(svgH - padB + 20, p.ly));
+            }
+            if (!moved) break;
+        }
+
+        // Render dots, leader lines, and labels
+        for (const p of positions) {
+            const { x, y, r, c, col, lx, ly, lbl } = p;
+            const tipText = `${escapeHtml(c.model)} | ${fmtCost(c.total_spend)} · ${(c.win_rate||0).toFixed(0)}% WR · ${c.wins||0} wins`;
+            pts += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r}" fill="${col}" opacity="0.85" class="scatter-dot" data-tip="${tipText}"/>`;
+            // Leader line from dot edge to label
+            const lineStartX = x + r * 0.7;
+            const lineStartY = y - r * 0.3;
+            const lineEndX = lx;
+            const lineEndY = ly - 5;
+            const dist = Math.sqrt((lineEndX - lineStartX) ** 2 + (lineEndY - lineStartY) ** 2);
+            if (dist > 12) {
+                pts += `<line x1="${lineStartX.toFixed(1)}" y1="${lineStartY.toFixed(1)}" x2="${lineEndX.toFixed(1)}" y2="${lineEndY.toFixed(1)}" stroke="${col}" stroke-width="1" opacity="0.5" stroke-dasharray="3,2"/>`;
+            }
+            // Label with background for readability
+            pts += `<rect x="${(lx - 3).toFixed(1)}" y="${(ly - 11).toFixed(1)}" width="${(lbl.length * 6.5 + 6).toFixed(1)}" height="14" rx="2" fill="var(--bg)" opacity="0.85"/>`;
+            pts += `<text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="start" fill="${col}" font-size="10" font-family="var(--mono)" font-weight="600">${escapeHtml(lbl)}</text>`;
+            // Win count badge on dot
+            if ((c.wins || 0) > 0) {
+                pts += `<text x="${x.toFixed(1)}" y="${y + 3.5}" text-anchor="middle" fill="var(--bg)" font-size="9" font-family="var(--mono)" font-weight="700">${c.wins}</text>`;
             }
         }
 
-        for (const p of positions) {
-            const { x, y, c, col } = p;
-            const r = 6 + Math.min((c.wins || 0) * 2, 12);
-            pts += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r}" fill="${col}" opacity="0.8" class="scatter-dot" data-tip="${escapeHtml(c.model)} | ${fmtCost(c.total_spend)} · ${(c.win_rate||0).toFixed(0)}% WR · ${c.wins||0} wins"/>`;
-            pts += `<text x="${x.toFixed(1)}" y="${y - r - 4}" text-anchor="middle" fill="${col}" font-size="10" font-family="var(--mono)" font-weight="600">${escapeHtml((c.model||'').substring(0,14))}</text>`;
+        // Y-axis grid lines
+        const yTickCount = 5;
+        for (let i = 0; i <= yTickCount; i++) {
+            const val = (maxWinRate / yTickCount) * i;
+            const gy = padT + plotH - (val / maxWinRate) * plotH;
+            pts += `<line x1="${padL}" y1="${gy.toFixed(1)}" x2="${svgW - padR}" y2="${gy.toFixed(1)}" class="grid-line"/>`;
+            pts += `<text x="${padL - 6}" y="${gy + 3}" text-anchor="end" fill="var(--text-dim)" font-size="9" font-family="var(--mono)">${val.toFixed(0)}%</text>`;
         }
 
         scatterSvg = `<svg width="${svgW}" height="${svgH}" viewBox="0 0 ${svgW} ${svgH}" style="max-width:100%;overflow:visible" class="scatter-plot">
             <line x1="${padL}" y1="${svgH-padB}" x2="${svgW-padR}" y2="${svgH-padB}" class="axis-line"/>
             <line x1="${padL}" y1="${padT}" x2="${padL}" y2="${svgH-padB}" class="axis-line"/>
-            <text x="${svgW/2}" y="${svgH-8}" text-anchor="middle" fill="var(--text-dim)" font-size="10">Total Spend →</text>
-            <text x="14" y="${padT+plotH/2}" text-anchor="middle" fill="var(--text-dim)" font-size="10" transform="rotate(-90,14,${padT+plotH/2})">Win Rate →</text>
+            <text x="${(padL + plotW/2)}" y="${svgH-8}" text-anchor="middle" fill="var(--text-dim)" font-size="10">Total Spend →</text>
+            <text x="14" y="${padT+plotH/2}" text-anchor="middle" fill="var(--text-dim)" font-size="10" transform="rotate(-90,14,${padT+plotH/2})">Win Rate (%) →</text>
             ${pts}
         </svg>`;
     }
@@ -2166,6 +2295,14 @@ async function loadAnalytics() {
 
         <!-- OVERVIEW SECTION -->
         <div class="analytics-section visible" id="analytics-overview">
+            ${cleanCPQ.length > 0 ? `
+                <div class="card">
+                    <div class="card-title">🎯 Cost vs Quality (Scatter)</div>
+                    <div style="font-size:11px;color:var(--text-dim);margin-bottom:8px">Bubble size = wins · Larger & higher = better ROI · Win count shown inside bubble</div>
+                    ${scatterSvg}
+                </div>
+            ` : ''}
+
             <div class="trend-stat-row">
                 <div class="trend-stat">
                     <div class="trend-stat-label">Total Sessions</div>
@@ -2188,14 +2325,6 @@ async function loadAnalytics() {
                     <div class="trend-stat-trend trend-neutral">${cleanLatency.length > 0 ? fmtDuration(avgLatency) + ' avg latency' : '—'}</div>
                 </div>
             </div>
-
-            ${cleanCPQ.length > 0 ? `
-                <div class="card">
-                    <div class="card-title">🎯 Cost vs Quality (Scatter)</div>
-                    <div style="font-size:11px;color:var(--text-dim);margin-bottom:8px">Bubble size = wins · Larger & higher = better ROI</div>
-                    ${scatterSvg}
-                </div>
-            ` : ''}
 
             <div class="trends-grid">
                 <div class="card">
