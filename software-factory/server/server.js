@@ -121,17 +121,19 @@ route("GET", "/api/health", () => {
     });
 });
 
-// GET /api/sessions?limit=200
+// GET /api/sessions?limit=200&status=running
 route("GET", "/api/sessions", (req, url) => {
     const limit = Math.min(intQuery(url, "limit", 200), 1000);
+    const statusFilter = url.searchParams.get("status");
     const rows = db.prepare(`
         SELECT id, project, title, started_at, ended_at, model, provider, cwd,
                status, total_tokens, total_cost, duration_ms, run_id, is_archived
         FROM sessions
         WHERE COALESCE(is_archived, 0) = 0
+          AND (? IS NULL OR status = ?)
         ORDER BY started_at DESC
         LIMIT ?
-    `).all(limit);
+    `).all(statusFilter, statusFilter, limit);
 
     // Embed task summaries for each session
     if (rows.length > 0) {
