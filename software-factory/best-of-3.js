@@ -1020,6 +1020,11 @@ if (mode === "--sprint-config") {
         console.error("[runner] max 26 teams per sprint (letters A-Z)");
         process.exit(1);
     }
+    const badSpec = modelSpecs.find(m => typeof m.id !== "string");
+    if (badSpec) {
+        console.error(`[runner] model id must be a string, got ${JSON.stringify(badSpec.id)} — refusing to launch`);
+        process.exit(1);
+    }
 
     // Build team objects with dynamic letters A..Z
     const LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";

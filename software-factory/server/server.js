@@ -575,6 +575,11 @@ route("POST", "/api/sprints", async (req, url, params) => {
     // models: array of { id, label? } — one entry per team instance (duplicates
     // allowed for quantity). Require at least one, cap at 26 (team letters A-Z).
     const models = Array.isArray(body.models) ? body.models.filter(m => m && m.id) : [];
+    for (const m of models) {
+        if (typeof m.id !== "string") {
+            return json({ error: `model id must be a string, got ${JSON.stringify(m.id)}` }, 400);
+        }
+    }
     if (models.length === 0) return json({ error: "at least one model required" }, 400);
     if (models.length > 26) return json({ error: "max 26 teams per sprint (letters A-Z)" }, 400);
 
