@@ -171,6 +171,18 @@ main { flex: 1; padding: 20px; max-width: 1400px; margin: 0 auto; width: 100%; }
 }
 .msg-toolcall-name { color: var(--accent); font-weight: 500; }
 .msg-toolcall-args { color: var(--text-dim); margin-top: 2px; word-break: break-all; }
+.msg-thinking details, .msg-toolcall details { margin-top: 2px; }
+.msg-thinking summary, .msg-toolcall summary {
+    cursor: pointer;
+    font-size: 11px;
+    color: var(--text-dim);
+    font-family: var(--mono);
+    user-select: none;
+}
+.msg-thinking summary { color: var(--text-dim); font-style: italic; }
+.msg-toolcall summary { color: var(--text-dim); }
+.msg-thinking summary:hover, .msg-toolcall summary:hover { color: var(--accent); }
+.msg-thinking-full { font-style: normal; color: var(--text-dim); line-height: 1.5; white-space: pre-wrap; word-break: break-word; margin-top: 4px; }
 
 .chart-bar { height: 20px; background: var(--bg); border-radius: 4px; overflow: hidden; margin: 4px 0; position: relative; }
 .chart-fill { height: 100%; border-radius: 4px; transition: width 0.3s; }
@@ -295,41 +307,6 @@ tr:hover { background: var(--bg-hover); }
 }
 .live-header-stats .cost { color: var(--yellow); }
 .live-header-stats .tokens { color: var(--accent); }
-
-.live-messages {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    max-height: 400px;
-    overflow-y: auto;
-}
-.live-message {
-    padding: 6px 10px;
-    border-radius: 4px;
-    font-size: 12px;
-    border: 1px solid var(--border);
-    font-family: var(--mono);
-}
-.live-message.user { background: rgba(88,166,255,0.05); border-color: rgba(88,166,255,0.2); }
-.live-message.assistant { background: var(--bg-card); }
-.live-message.tool_result { background: rgba(63,185,80,0.05); border-color: rgba(63,185,80,0.2); }
-.live-message.thinking { color: var(--text-dim); font-style: italic; background: var(--bg-card); }
-
-.live-tools {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    max-height: 200px;
-    overflow-y: auto;
-}
-.live-tool {
-    display: flex;
-    gap: 8px;
-    font-size: 11px;
-    font-family: var(--mono);
-    padding: 3px 0;
-    border-bottom: 1px solid var(--border);
-}
 
 .trends-grid {
     display: grid;
@@ -1349,14 +1326,12 @@ async function fetchSprintCompletedToolCalls(sid) {
 
 let sessionPollInterval = null;
 let sessionLastSeq = null;
-let sessionLastToolId = null;
 let selectedSessionId = null;
 
 async function showSession(id) {
     currentSessionId = id;
     selectedSessionId = id;
     sessionLastSeq = null;
-    sessionLastToolId = null;
 
     if (pollInterval) clearInterval(pollInterval);
     pollInterval = null;
@@ -1367,7 +1342,7 @@ async function showSession(id) {
 
     const [detail, messages, toolCalls] = await Promise.all([
         fetchJSON(`/api/sessions/${id}`),
-        fetchJSON(`/api/sessions/${id}/messages?limit=500`),
+        fetchJSON(`/api/sessions/${id}/messages?limit=2000`),
         fetchJSON(`/api/sessions/${id}/tool-calls`),
     ]);
 
@@ -1375,6 +1350,7 @@ async function showSession(id) {
     const u = detail.usage;
     const main = document.getElementById('main');
     const isRunning = s.status === 'running';
+    sessionLastSeq = messages.messages.length ? Math.max(...messages.messages.map(m => m.seq)) : 0;
 
     const liveIndicator = isRunning
         ? `<span class="live-indicator"><span class="live-dot"></span> LIVE</span>`
@@ -1405,14 +1381,16 @@ async function showSession(id) {
             </div>
         </div>
 
-        ${isRunning ? `<div class="live-header">
-            <div class="live-header-stats">
-                <span class="tokens" id="live-tokens">📝 ${fmtTokens(s.total_tokens || u?.totalTokens)}</span>
-                <span class="cost" id="live-cost">💰 ${fmtCostDefensive(s.total_cost || u?.totalCost)}</span>
-                <span id="live-duration">⏱ ${fmtDuration(s.duration_ms || u?.durationMs)}</span>
+        ${isRunning ? `
+            <div class="live-header">
+                <div class="live-header-stats">
+                    <span class="tokens" id="live-tokens">📝 ${fmtTokens(s.total_tokens || u?.totalTokens)}</span>
+                    <span class="cost" id="live-cost">💰 ${fmtCostDefensive(s.total_cost || u?.totalCost)}</span>
+                    <span id="live-duration">⏱ ${fmtDuration(s.duration_ms || u?.durationMs)}</span>
+                </div>
+                <span id="live-updated">${updatedAgoHTML(new Date().toISOString())}</span>
             </div>
-            <span id="live-updated">${updatedAgoHTML(new Date().toISOString())}</span>
-        </div>` : ''}
+        ` : ''}
 
         <div class="stats-row">
             <div class="stat"><div class="stat-label">Messages</div><div class="stat-value" id="detail-msg-count">${messages.messages.length}</div></div>
@@ -1448,33 +1426,16 @@ async function showSession(id) {
             </div>
         ` : ''}
 
-        ${isRunning ? `
-            <div class="card">
-                <div class="card-title">Live Messages <span class="live-indicator" style="margin-left:8px;font-size:10px"><span class="live-dot"></span> LIVE</span></div>
-                <div class="live-messages" id="live-messages">
-                    ${messages.messages.slice(0, 20).map(m => renderLiveMessage(m)).join('')}
-                </div>
+        <div class="card">
+            <div class="card-title">Chat Transcript <span class="live-indicator" style="margin-left:8px;font-size:10px">${isRunning ? '<span class="live-dot"></span> LIVE' : `${messages.messages.length} messages`}</span></div>
+            <div class="transcript" id="transcript">
+                ${messages.messages.map(m => renderMessage(m)).join('')}
             </div>
-            <div class="card">
-                <div class="card-title">Live Tool Calls</div>
-                <div class="live-tools" id="live-tools">
-                    ${toolCalls.slice(0, 50).map(t => renderLiveToolCall(t)).join('')}
-                </div>
-            </div>
-        ` : `
-            <div class="card">
-                <div class="card-title">Transcript</div>
-                <div class="transcript" id="transcript">
-                    ${messages.messages.map(m => renderMessage(m)).join('')}
-                </div>
-            </div>
-        `}
+        </div>
     `;
 
     if (sessionPollInterval) clearInterval(sessionPollInterval);
     if (isRunning) {
-        sessionLastSeq = messages.messages.length > 0 ? messages.messages[0].seq : 0;
-        sessionLastToolId = toolCalls.length > 0 ? toolCalls[0].tool_call_id : null;
         sessionPollInterval = setInterval(() => pollSessionLive(id), 2000);
     }
 }
@@ -1487,54 +1448,12 @@ function backToSprint() {
     switchView('sprint');
 }
 
-function renderLiveMessage(m) {
-    let content = '';
-    try {
-        const items = JSON.parse(m.content_json || '[]');
-        for (const item of items) {
-            if (item.type === 'text') {
-                content += `<div style="line-height:1.4">${escapeHtml((item.text || '').substring(0, 300))}${item.text && item.text.length > 300 ? '...' : ''}</div>`;
-            } else if (item.type === 'thinking') {
-                content += `<div style="color:var(--text-dim);font-style:italic;font-size:11px">💭 ${escapeHtml((item.text || '').substring(0, 150))}${item.text && item.text.length > 150 ? '...' : ''}</div>`;
-            } else if (item.type === 'toolCall') {
-                content += `<div style="font-family:var(--mono);font-size:11px;margin:2px 0"><span style="color:var(--accent)">🔧 ${escapeHtml(item.name || item.toolName || '?')}</span></div>`;
-            } else if (item.type === 'toolResult') {
-                const result = typeof item.content === 'string' ? item.content : JSON.stringify(item.content || '');
-                content += `<div style="font-family:var(--mono);font-size:11px;color:var(--green)">→ ${escapeHtml(result.substring(0, 200))}</div>`;
-            }
-        }
-    } catch { content = '<div style="color:var(--text-dim)">(unparseable)</div>'; }
-
-    const roleClass = m.role === 'user' ? 'user' : m.content_type === 'tool_result' ? 'tool_result' : m.content_type === 'thinking' ? 'thinking' : 'assistant';
-    const timeStr = m.timestamp ? fmtTimeShort(m.timestamp) : '';
-
-    return `<div class="live-message ${roleClass}" data-seq="${m.seq}">
-        <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--text-dim);margin-bottom:2px">
-            <span>${m.role} ${m.model ? '· ' + m.model : ''}</span>
-            <span>${timeStr}</span>
-        </div>
-        ${content}
-    </div>`;
-}
-
-function renderLiveToolCall(t) {
-    const hasResult = t.has_result ? '<span style="color:var(--green)">✓</span>' : '<span style="color:var(--yellow)">⏳</span>';
-    const dur = t.duration_ms ? ` ${fmtDuration(t.duration_ms)}` : '';
-    return `<div class="live-tool" data-tc-id="${t.tool_call_id}">
-        <span class="tool-name">${escapeHtml(t.tool_name)}</span>
-        <span class="tool-intent">${escapeHtml((t.intent || '').substring(0, 80))}</span>
-        <span style="color:var(--text-dim)">${dur}</span>
-        ${hasResult}
-    </div>`;
-}
-
 async function pollSessionLive(id) {
     try {
         const data = await fetchJSON(`/api/sessions/${id}/live`);
         lastUpdateTimestamp = new Date().toISOString();
 
-        const msgContainer = document.getElementById('live-messages');
-        const toolContainer = document.getElementById('live-tools');
+        const msgContainer = document.getElementById('transcript');
         const tokensEl = document.getElementById('live-tokens');
         const costEl = document.getElementById('live-cost');
         const durationEl = document.getElementById('live-duration');
@@ -1550,26 +1469,20 @@ async function pollSessionLive(id) {
         if (msgCountEl && data.counts) msgCountEl.textContent = data.counts.message_count;
         if (tcCountEl && data.counts) tcCountEl.textContent = data.counts.tool_call_count;
 
+        // Append any new messages to the chat transcript (messages arrive DESC,
+        // so reverse to chronological; skip seqs already rendered).
         if (msgContainer && data.messages && data.messages.length > 0) {
+            const pinned = msgContainer.scrollTop + msgContainer.clientHeight >= msgContainer.scrollHeight - 30;
             const messages = data.messages.slice().reverse();
+            let appended = 0;
             for (const m of messages) {
-                if (sessionLastSeq === null || m.seq > sessionLastSeq) {
-                    msgContainer.insertAdjacentHTML('beforeend', renderLiveMessage(m));
+                if (m.seq > sessionLastSeq) {
+                    msgContainer.insertAdjacentHTML('beforeend', renderMessage(m));
                     sessionLastSeq = m.seq;
+                    appended++;
                 }
             }
-            msgContainer.scrollTop = msgContainer.scrollHeight;
-        }
-
-        if (toolContainer && data.toolCalls && data.toolCalls.length > 0) {
-            const toolCalls = data.toolCalls.slice().reverse();
-            for (const t of toolCalls) {
-                if (sessionLastToolId === null || t.tool_call_id > sessionLastToolId) {
-                    toolContainer.insertAdjacentHTML('beforeend', renderLiveToolCall(t));
-                    sessionLastToolId = t.tool_call_id;
-                }
-            }
-            toolContainer.scrollTop = toolContainer.scrollHeight;
+            if (appended > 0 && pinned) msgContainer.scrollTop = msgContainer.scrollHeight;
         }
     } catch (e) {
         console.warn('Live poll error:', e);
@@ -1584,19 +1497,23 @@ function renderMessage(m) {
             if (item.type === 'text') {
                 content += `<div class="msg-content">${escapeHtml(item.text || '')}</div>`;
             } else if (item.type === 'thinking') {
-                content += `<div class="msg-thinking">${escapeHtml(item.text || '').substring(0, 500)}${item.text && item.text.length > 500 ? '...' : ''}</div>`;
+                content += `<div class="msg-thinking"><details><summary>💭 thinking</summary><div class="msg-thinking-full">${escapeHtml(item.text || '')}</div></details></div>`;
             } else if (item.type === 'toolCall') {
                 const args = item.arguments || {};
-                const argsStr = JSON.stringify(args).substring(0, 200);
+                const intent = typeof args.i === 'string' ? args.i : (args.intent || '');
+                const argsStr = JSON.stringify(args).substring(0, 300);
+                const name = item.name || item.toolName || '?';
                 content += `<div class="msg-toolcall">
-                    <span class="msg-toolcall-name">${item.name || item.toolName || '?'}</span>
-                    <div class="msg-toolcall-args">${escapeHtml(argsStr)}</div>
+                    <span class="msg-toolcall-name">🔧 ${escapeHtml(name)}</span>
+                    ${intent ? `<span style="color:var(--text)">${escapeHtml(intent.substring(0, 120))}</span>` : ''}
+                    <details><summary>args</summary><div class="msg-toolcall-args">${escapeHtml(argsStr)}${JSON.stringify(args).length > 300 ? '…' : ''}</div></details>
                 </div>`;
             } else if (item.type === 'toolResult') {
-                const result = typeof item.content === 'string' ? item.content : JSON.stringify(item.content || '').substring(0, 300);
+                const result = typeof item.content === 'string' ? item.content : JSON.stringify(item.content || '');
+                const preview = result.substring(0, 300);
                 content += `<div class="msg-toolcall" style="border-color:rgba(63,185,80,0.2)">
                     <span class="msg-toolcall-name" style="color:var(--green)">result</span>
-                    <div class="msg-toolcall-args">${escapeHtml(result)}</div>
+                    <details><summary>${escapeHtml(preview)}${result.length > 300 ? '…' : ''}</summary><div class="msg-toolcall-args" style="color:var(--green)">${escapeHtml(result)}</div></details>
                 </div>`;
             }
         }
@@ -1605,11 +1522,13 @@ function renderMessage(m) {
     const cost = m.total_cost ? `<span class="msg-cost">${fmtCost(m.total_cost)}</span>` : '';
     const model = m.model ? `<span class="msg-model">${m.model}${m.provider ? ' · ' + m.provider : ''}</span>` : '';
     const tokens = m.total_tokens ? `<span class="msg-cost">${fmtTokens(m.total_tokens)} tok</span>` : '';
+    const timeStr = m.timestamp ? fmtTimeShort(m.timestamp) : '';
 
     return `<div class="msg ${m.role}">
         <div class="msg-header">
             <span class="msg-role ${m.role}">${m.role}</span>
             ${model} ${tokens} ${cost}
+            ${timeStr ? `<span style="margin-left:auto;font-family:var(--mono)">${timeStr}</span>` : ''}
         </div>
         ${content}
     </div>`;
