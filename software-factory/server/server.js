@@ -68,12 +68,35 @@ const db = new Database(DB_PATH, { readonly: true });
 db.pragma("busy_timeout = 5000");
 
 // Apply schema (idempotent) so tables like `synthesis` exist even before the
-// runner has run once. The main connection is read-only; use a writer briefly.
+// runner has once. The main connection is read-only; use a writer briefly.
 try {
     const schemaPath = resolve(dirname(new URL(import.meta.url).pathname), "..", "db", "schema.sql");
     const writer = new Database(DB_PATH);
     writer.pragma("busy_timeout = 5000");
     writer.exec(readFileSync(schemaPath, "utf8"));
+    // previews v2: per-app rows (run_id, team, app). Rebuild if an old
+    // (run_id, team) table is present, preserving live rows.
+    try {
+        const pcols = writer.prepare("PRAGMA table_info(previews)").all().map(c => c.name);
+        if (pcols.length && !pcols.includes("app")) {
+            const old = writer.prepare("SELECT * FROM previews").all();
+            writer.exec("DROP TABLE previews");
+            writer.exec(`CREATE TABLE previews (
+                run_id TEXT NOT NULL, team TEXT NOT NULL, app TEXT NOT NULL DEFAULT 'backend',
+                kind TEXT NOT NULL DEFAULT 'none', label TEXT, port INTEGER, url TEXT, pid INTEGER,
+                status TEXT NOT NULL DEFAULT 'stopped', error TEXT, log_file TEXT,
+                created_at TEXT, updated_at TEXT, PRIMARY KEY (run_id, team, app))`);
+            const ins = writer.prepare("INSERT OR IGNORE INTO previews (run_id, team, app, kind, label, port, url, pid, status, error, log_file, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)");
+            const now = new Date().toISOString();
+            for (const r of old) {
+                const app = r.kind === "vite" ? "frontend" : r.kind === "docs" ? "docs" : "backend";
+                ins.run(r.run_id, r.team, app, r.kind, r.label, r.port, r.url, r.pid, r.status, r.error, r.log_file, r.created_at || now, r.updated_at || now);
+            }
+            console.log(`[api] previews schema migrated to per-app rows (${old.length} rows preserved)`);
+        }
+    } catch (e) {
+        console.error(`[api] previews migration warning: ${e.message}`);
+    }
     writer.close();
 } catch (e) {
     console.error(`[api] schema apply warning: ${e.message}`);
@@ -988,29 +1011,63 @@ route("POST", "/api/runs/([^/]+)/merge-fusion", async (req, url, params) => {
 });
 
 // ── Sandbox Previews (per-team + fused-merge live views) ─────────────────────
-// Each team worktree runs its OWN live copy of the app (bytescape-server on a
-// unique localhost port), and the fused merge gets a preview worktree at its
-// merge commit. Started on demand from the dashboard — nothing auto-starts,
-// because cargo builds are the memory spike on this box.
+// Content-aware: a preview reflects what the sprint's agents actually changed —
+// a backend (Rust), a frontend (Vite), or design specs (markdown rendered by
+// the factory). One row per (run, team, app). Backend/frontend rows build+run
+// on unique localhost ports, started on demand (builds are the memory spike);
+// docs rows are file views and never need a process.
 
 const SANDBOX_ROOT = "/tmp/sf-sandbox";
 const REPO_ROOT = resolve(dirname(new URL(import.meta.url).pathname), "..", "..");
 
-// Detect the runnable app inside a worktree. Prefer the Rust backend (the real
-// deliverable of app sprints); fall back to the Vite frontend scaffold.
-function detectApp(wt) {
+// Diff base for a worktree. Team worktrees fork off the dev branch (merge-base
+// gives the fork point). The MERGED worktree's HEAD is the merge commit itself
+// — it sits ON the dev branch, so merge-base HEAD rewrite/v2 = HEAD (empty
+// diff). Diff against the merge commit's first parent instead, which IS the
+// sprint's launch base.
+function changedBase(wt, isMerged) {
+    try {
+        if (isMerged) {
+            return execFileSync("git", ["-C", wt, "rev-parse", "--verify", "HEAD^"], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim() || null;
+        }
+        return execFileSync("git", ["-C", wt, "merge-base", "HEAD", "rewrite/v2"], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim() || null;
+    } catch { return null; }
+}
+
+// Files the team changed vs its launch base. The worktree holds the WHOLE
+// repo, so "what changed" is the only honest signal of what the team delivered.
+function gitChangedPaths(wt, isMerged = false) {
+    try {
+        const base = changedBase(wt, isMerged);
+        if (!base) return [];
+        const out = execFileSync("git", ["-C", wt, "diff", "--name-only", base, "HEAD"], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
+        return out.split("\n").filter(Boolean);
+    } catch { return []; }
+}
+
+// Which apps can be previewed in a worktree, based on what changed.
+function detectApps(wt, isMerged = false) {
+    const apps = [];
+    if (!existsSync(wt)) return apps;
+    const changed = gitChangedPaths(wt, isMerged);
+    const mdFiles = changed.filter(p => p.endsWith(".md") && !p.startsWith("software-factory/"));
+    if (mdFiles.length) {
+        apps.push({ app: "docs", kind: "docs", label: `Design Specs (${mdFiles.length} md)`, files: mdFiles });
+    }
     const serverDir = join(wt, "bytescape-server");
-    if (existsSync(join(serverDir, "Cargo.toml"))) {
-        return { kind: "cargo", dir: serverDir, cmd: "cargo", args: ["run"], label: "Bytescape Server (Rust backend)" };
+    if (existsSync(join(serverDir, "Cargo.toml")) && changed.some(p => p.startsWith("bytescape-server/") && !p.includes("target/"))) {
+        apps.push({ kind: "cargo", app: "backend", dir: serverDir, cmd: "cargo", args: ["run"], label: "Backend (Rust API)" });
     }
     const feDir = join(wt, "bytescape-frontend");
     try {
-        const pkg = JSON.parse(readFileSync(join(feDir, "package.json"), "utf8"));
-        if (pkg.scripts && pkg.scripts.dev) {
-            return { kind: "vite", dir: feDir, cmd: "npm", args: ["run", "dev", "--", "--host", "127.0.0.1"], label: "Bytescape Frontend (Vite)" };
+        if (existsSync(join(feDir, "package.json")) && changed.some(p => p.startsWith("bytescape-frontend/") && !p.includes("node_modules/"))) {
+            const pkg = JSON.parse(readFileSync(join(feDir, "package.json"), "utf8"));
+            if (pkg.scripts && pkg.scripts.dev) {
+                apps.push({ kind: "vite", app: "frontend", dir: feDir, cmd: "npm", args: ["run", "dev", "--", "--host", "127.0.0.1"], label: "Frontend (Vite)" });
+            }
         }
     } catch {}
-    return { kind: "none", dir: wt, label: "No runnable app detected" };
+    return apps;
 }
 
 // Allocate the first free localhost port at/above `from`.
@@ -1037,10 +1094,11 @@ function ensureMergedWorktree(runId, commit) {
     return wt;
 }
 
-// Upsert preview rows for every team worktree that exists for a run, plus the
+// Upsert preview rows for every (team, app) that exists for a run, plus the
 // merged worktree when the run has a merge commit. Read-then-write so the
-// dashboard's poll loop doesn't hammer the DB. Also flips dead-pid previews:
-// running → stopped, starting → failed.
+// dashboard's poll loop doesn't hammer the DB. Docs rows are always 'running'
+// (file views — no process). The merged worktree is created lazily here so the
+// merged rows are real, not placeholders.
 function refreshPreviewRows(id) {
     const base = `${SANDBOX_ROOT}/${id}`;
     const wr = new Database(DB_PATH);
@@ -1048,10 +1106,26 @@ function refreshPreviewRows(id) {
     const now = new Date().toISOString();
     try {
         const upsert = wr.prepare(`
-            INSERT INTO previews (run_id, team, kind, label, created_at, updated_at)
-            VALUES (?, ?, ?, ?, ?, ?)
-            ON CONFLICT(run_id, team) DO UPDATE SET kind = excluded.kind, label = excluded.label, updated_at = excluded.updated_at
+            INSERT INTO previews (run_id, team, app, kind, label, status, created_at, updated_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+            ON CONFLICT(run_id, team, app) DO UPDATE SET kind = excluded.kind, label = excluded.label, updated_at = excluded.updated_at
         `);
+        const docsUrl = wr.prepare("UPDATE previews SET url = ?, pid = NULL, error = NULL, updated_at = ? WHERE run_id = ? AND team = ? AND app = 'docs'");
+        const reconcile = (t, apps) => {
+            // Drop rows whose app is no longer detected (e.g. a backend preview
+            // started before a spec sprint's detection ran) — stop the process
+            // so nothing leaks, then delete. Docs rows are re-upserted below.
+            const detected = new Set(apps.map(a => a.app));
+            const existing = wr.prepare("SELECT app, status, pid FROM previews WHERE run_id = ? AND team = ?").all(id, t);
+            for (const r of existing) {
+                if (detected.has(r.app)) continue;
+                if (r.pid && (r.status === "running" || r.status === "starting")) {
+                    try { process.kill(-r.pid, "SIGTERM"); } catch {}
+                    setTimeout(() => { try { process.kill(-r.pid, "SIGKILL"); } catch {} }, 3000).unref?.();
+                }
+                wr.prepare("DELETE FROM previews WHERE run_id = ? AND team = ? AND app = ?").run(id, t, r.app);
+            }
+        };
         let teams = [];
         try {
             teams = readdirSync(base, { withFileTypes: true })
@@ -1059,87 +1133,142 @@ function refreshPreviewRows(id) {
                 .map(d => d.name.slice(5));
         } catch {}
         for (const t of teams.sort()) {
-            const app = detectApp(join(base, `team-${t}`));
-            upsert.run(id, t, app.kind, app.label, now, now);
-        }
-        // Stale rows: team worktrees are removed after a fused merge (runner
-        // cleanup) — drop stopped rows whose worktree no longer exists so the
-        // dashboard doesn't show Start buttons for dead sandboxes.
-        const known = new Set(teams);
-        const stale = wr.prepare("SELECT team, status FROM previews WHERE run_id = ? AND team != 'merged'").all(id);
-        for (const r of stale) {
-            if (!known.has(r.team) && (r.status === "stopped" || r.status === "failed")) {
-                wr.prepare("DELETE FROM previews WHERE run_id = ? AND team = ?").run(id, r.team);
+            const apps = detectApps(join(base, `team-${t}`));
+            reconcile(t, apps);
+            for (const app of apps) {
+                const st = app.kind === "docs" ? "running" : "stopped";
+                upsert.run(id, t, app.app, app.kind, app.label, st, now, now);
+                if (app.kind === "docs") docsUrl.run(`/preview/${id}/${t}/docs`, now, id, t);
             }
         }
         const merged = wr.prepare("SELECT merge_commit FROM synthesis WHERE run_id = ?").get(id);
         if (merged && merged.merge_commit) {
             const mwt = `${base}/merged`;
-            const app = existsSync(mwt) ? detectApp(mwt) : { kind: "merged", label: "Fused Merge (live preview)" };
-            upsert.run(id, "merged", app.kind, app.label, now, now);
+            if (!existsSync(mwt)) {
+                try { ensureMergedWorktree(id, merged.merge_commit); } catch (e) { console.error(`[api] merged worktree create failed: ${e.message}`); }
+            }
+            if (existsSync(mwt)) {
+                const apps = detectApps(mwt, true);
+                reconcile("merged", apps);
+                for (const app of apps) {
+                    const st = app.kind === "docs" ? "running" : "stopped";
+                    upsert.run(id, "merged", app.app, app.kind, app.label, st, now, now);
+                    if (app.kind === "docs") docsUrl.run(`/preview/${id}/merged/docs`, now, id, "merged");
+                }
+            }
+        }
+        // Stale rows: team worktrees are removed after a fused merge (runner
+        // cleanup) — drop stopped/failed rows whose worktree no longer exists.
+        const knownTeams = new Set(teams);
+        const stale = wr.prepare("SELECT team, status FROM previews WHERE run_id = ? AND team != 'merged'").all(id);
+        for (const r of stale) {
+            if (!knownTeams.has(r.team) && (r.status === "stopped" || r.status === "failed")) {
+                wr.prepare("DELETE FROM previews WHERE run_id = ? AND team = ?").run(id, r.team);
+            }
         }
     } finally {
         wr.close();
     }
 }
 
+// Serialize preview starts: findFreePort + spawn must not interleave across
+// concurrent POSTs, or two previews can grab the same port (observed: team B
+// crashed with EADDRINUSE on A's port).
+let previewStartChain = Promise.resolve();
+function withPreviewStartLock(fn) {
+    const run = previewStartChain.then(fn, fn);
+    previewStartChain = run.catch(() => {});
+    return run;
+}
+
+// run:team:app → last auto-restart timestamp, 90s grace so a restart storm
+// (server restarts in quick succession) doesn't hot-loop spawns.
+const previewRestartedAt = new Map();
+
+// Called from the GET /previews poll: any preview marked running/starting whose
+// process is DEAD gets handled — running → auto-restart (a factory-server
+// restart kills the preview tree, and the user's Start intent should survive
+// that), starting → failed (boot crash; retrying would hot-loop).
+async function autoRestartDeadPreviews(id) {
+    const rows = db.prepare("SELECT team, app, pid, status FROM previews WHERE run_id = ? AND status IN ('starting','running') AND pid IS NOT NULL").all(id);
+    for (const r of rows) {
+        let alive = true;
+        try { process.kill(r.pid, 0); } catch { alive = false; }
+        if (alive) continue;
+        const key = `${id}:${r.team}:${r.app}`;
+        if ((previewRestartedAt.get(key) || 0) > Date.now() - 90000) continue;
+        if (r.status === "starting") {
+            const wr = new Database(DB_PATH);
+            wr.pragma("busy_timeout = 5000");
+            wr.prepare("UPDATE previews SET status = 'failed', pid = NULL, error = ?, updated_at = ? WHERE run_id = ? AND team = ? AND app = ?")
+                .run("process exited during startup — see log", new Date().toISOString(), id, r.team, r.app);
+            wr.close();
+            continue;
+        }
+        previewRestartedAt.set(key, Date.now());
+        console.log(`[api] preview ${id} ${r.team}/${r.app} died (pid ${r.pid}) — auto-restarting`);
+        try {
+            await withPreviewStartLock(() => startPreview(id, r.team, r.app));
+        } catch (e) {
+            console.error(`[api] preview auto-restart ${id} ${r.team}/${r.app} failed: ${e.message}`);
+        }
+    }
+}
+
 // Spawn a preview app in the team worktree (or the merged worktree) and poll
-// its port until it accepts connections. Long-running and detached: a server
-// restart does NOT kill it (unlike the synthesis runner, which deliberately
-// stays a direct child so its SIGTERM recovery path works).
-async function startPreview(runId, team) {
+// its port until it accepts connections. Long-running and detached — but a
+// factory-server restart STILL kills the tree on this box, so the watchdog
+// (autoRestartDeadPreviews) brings it back on the next poll.
+async function startPreview(runId, team, app) {
     const base = `${SANDBOX_ROOT}/${runId}`;
     let wt;
+    let isMerged = false;
     if (team === "merged") {
         const synth = db.prepare("SELECT merge_commit FROM synthesis WHERE run_id = ?").get(runId);
         if (!synth || !synth.merge_commit) return { error: `run ${runId} has no merge commit yet` };
         wt = ensureMergedWorktree(runId, synth.merge_commit);
+        isMerged = true;
     } else {
         if (!/^[A-Z]$/.test(team)) return { error: `invalid team ${team}` };
         wt = `${base}/team-${team}`;
         if (!existsSync(wt)) return { error: `worktree ${wt} does not exist` };
     }
-    const app = detectApp(wt);
-    if (app.kind === "none") {
-        const wr = new Database(DB_PATH);
-        wr.pragma("busy_timeout = 5000");
-        wr.prepare("UPDATE previews SET status = 'failed', error = ?, updated_at = ? WHERE run_id = ? AND team = ?")
-            .run("no runnable app in this worktree (no Cargo.toml / package.json)", new Date().toISOString(), runId, team);
-        wr.close();
-        return { error: "no runnable app in this worktree" };
-    }
+    const entry = detectApps(wt, isMerged).find(a => a.app === app);
+    if (!entry) return { error: `no '${app}' deliverable in this worktree (the sprint's agents didn't change those files)` };
+    if (entry.kind === "docs") return { error: "docs are already live — open them from the panel" };
 
     const { spawn } = await import("node:child_process");
     const { mkdirSync, appendFileSync, writeFileSync, copyFileSync } = await import("node:fs");
     const logDir = resolve(dirname(new URL(import.meta.url).pathname), "..", "logs");
     mkdirSync(logDir, { recursive: true });
 
+    // Cargo servers read PORT from the environment (dotenvy does not override
+    // existing env). Ensure a .env exists so DB/JWT/etc. defaults are present.
+    if (entry.kind === "cargo" && !existsSync(join(entry.dir, ".env"))) {
+        const example = join(REPO_ROOT, ".env.example");
+        try {
+            copyFileSync(example, join(entry.dir, ".env"));
+            console.log(`[api] preview ${runId} ${team}/${app}: copied .env.example -> ${join(entry.dir, ".env")}`);
+        } catch (e) {
+            console.error(`[api] preview ${runId} ${team}/${app}: .env copy failed: ${e.message}`);
+        }
+    }
+
     const port = await findFreePort(8110);
     if (!port) return { error: "no free port found above 8110" };
 
-    // Cargo servers read PORT from the environment (dotenvy does not override
-    // existing env). Ensure a .env exists so DB/JWT/etc. defaults are present.
-    if (app.kind === "cargo" && !existsSync(join(app.dir, ".env"))) {
-        const example = join(REPO_ROOT, ".env.example");
-        try {
-            copyFileSync(example, join(app.dir, ".env"));
-            console.log(`[api] preview ${runId} ${team}: copied .env.example -> ${join(app.dir, ".env")}`);
-        } catch (e) {
-            console.error(`[api] preview ${runId} ${team}: .env copy failed: ${e.message}`);
-        }
-    }
     const spawnEnv = { ...process.env, PORT: String(port), PI_NO_PTY: "1", BROWSER: "echo", PI_NO_BROWSER: "1" };
-    if (app.kind === "cargo" && !existsSync(join(app.dir, ".env"))) {
+    if (entry.kind === "cargo" && !existsSync(join(entry.dir, ".env"))) {
         // Last resort: point at the local dev Postgres so the server can boot.
         spawnEnv.DATABASE_URL = "postgres://bytescape:bytescape@localhost:5432/bytescape";
     }
 
-    const logFile = `${logDir}/preview-${runId}-${team}.log`;
-    writeFileSync(logFile, `===== ${new Date().toISOString()} — preview ${runId} team ${team} (${app.label}) on port ${port} =====\n`);
+    const logFile = `${logDir}/preview-${runId}-${team}-${app}.log`;
+    writeFileSync(logFile, `===== ${new Date().toISOString()} — preview ${runId} ${team}/${app} (${entry.label}) on port ${port} =====\n`);
 
-    const args = app.kind === "vite" ? [...app.args, "--port", String(port)] : app.args;
-    const child = spawn(app.cmd, args, {
-        cwd: app.dir,
+    const args = entry.kind === "vite" ? [...entry.args, "--port", String(port)] : entry.args;
+    const child = spawn(entry.cmd, args, {
+        cwd: entry.dir,
         detached: true,
         stdio: ["ignore", "pipe", "pipe"],
         env: spawnEnv,
@@ -1152,8 +1281,8 @@ async function startPreview(runId, team) {
     const now = new Date().toISOString();
     const wr = new Database(DB_PATH);
     wr.pragma("busy_timeout = 5000");
-    wr.prepare(`UPDATE previews SET status = 'starting', pid = ?, port = ?, url = ?, log_file = ?, error = NULL, kind = ?, label = ?, updated_at = ? WHERE run_id = ? AND team = ?`)
-        .run(child.pid, port, `http://127.0.0.1:${port}`, logFile, app.kind, app.label, now, runId, team);
+    wr.prepare(`UPDATE previews SET status = 'starting', pid = ?, port = ?, url = ?, log_file = ?, error = NULL, kind = ?, label = ?, updated_at = ? WHERE run_id = ? AND team = ? AND app = ?`)
+        .run(child.pid, port, `http://127.0.0.1:${port}`, logFile, entry.kind, entry.label, now, runId, team, app);
     wr.close();
 
     // Poll the port (cargo builds take a while). State transitions happen
@@ -1172,185 +1301,254 @@ async function startPreview(runId, team) {
             if (open) {
                 const w2 = new Database(DB_PATH);
                 w2.pragma("busy_timeout = 5000");
-                w2.prepare("UPDATE previews SET status = 'running', error = NULL, updated_at = ? WHERE run_id = ? AND team = ?")
-                    .run(new Date().toISOString(), runId, team);
+                w2.prepare("UPDATE previews SET status = 'running', error = NULL, updated_at = ? WHERE run_id = ? AND team = ? AND app = ?")
+                    .run(new Date().toISOString(), runId, team, app);
                 w2.close();
                 return;
             }
         }
         const w3 = new Database(DB_PATH);
         w3.pragma("busy_timeout = 5000");
-        const row = w3.prepare("SELECT pid FROM previews WHERE run_id = ? AND team = ?").get(runId, team);
+        const row = w3.prepare("SELECT pid FROM previews WHERE run_id = ? AND team = ? AND app = ?").get(runId, team, app);
         const err = exited ? "process exited before the port opened — see log" : "timed out waiting for the app to bind its port";
-        w3.prepare("UPDATE previews SET status = 'failed', error = ?, updated_at = ? WHERE run_id = ? AND team = ?")
-            .run(err, new Date().toISOString(), runId, team);
+        w3.prepare("UPDATE previews SET status = 'failed', error = ?, updated_at = ? WHERE run_id = ? AND team = ? AND app = ?")
+            .run(err, new Date().toISOString(), runId, team, app);
         w3.close();
         if (row?.pid) { try { process.kill(-row.pid, "SIGKILL"); } catch {} }
     })();
     child.unref();
-    return { run_id: runId, team, status: "starting", port, log: logFile };
+    return { run_id: runId, team, app, status: "starting", port, log: logFile };
 }
 
 // Stop a preview by killing its process GROUP (cargo spawns the server binary
 // as a child — killing only cargo would orphan it).
-async function stopPreview(runId, team) {
+async function stopPreview(runId, team, app) {
     const wr = new Database(DB_PATH);
     wr.pragma("busy_timeout = 5000");
-    const row = wr.prepare("SELECT pid FROM previews WHERE run_id = ? AND team = ?").get(runId, team);
+    const row = wr.prepare("SELECT pid FROM previews WHERE run_id = ? AND team = ? AND app = ?").get(runId, team, app);
     const now = new Date().toISOString();
     if (!row || !row.pid) {
-        wr.prepare("UPDATE previews SET status = 'stopped', pid = NULL, error = NULL, updated_at = ? WHERE run_id = ? AND team = ?")
-            .run(now, runId, team);
+        wr.prepare("UPDATE previews SET status = 'stopped', pid = NULL, error = NULL, updated_at = ? WHERE run_id = ? AND team = ? AND app = ?")
+            .run(now, runId, team, app);
         wr.close();
-        return { run_id: runId, team, status: "stopped" };
+        return { run_id: runId, team, app, status: "stopped" };
     }
     try { process.kill(-row.pid, "SIGTERM"); } catch {}
     setTimeout(() => {
         try { process.kill(-row.pid, "SIGKILL"); } catch {}
     }, 3000).unref?.();
-    wr.prepare("UPDATE previews SET status = 'stopped', pid = NULL, error = NULL, updated_at = ? WHERE run_id = ? AND team = ?")
-        .run(now, runId, team);
+    wr.prepare("UPDATE previews SET status = 'stopped', pid = NULL, error = NULL, updated_at = ? WHERE run_id = ? AND team = ? AND app = ?")
+        .run(now, runId, team, app);
     wr.close();
-    return { run_id: runId, team, status: "stopped" };
-}
-
-// Serialize preview starts: findFreePort + spawn must not interleave across
-// concurrent POSTs, or two previews can grab the same port (observed: team B
-// crashed with EADDRINUSE on A's port).
-let previewStartChain = Promise.resolve();
-function withPreviewStartLock(fn) {
-    const run = previewStartChain.then(fn, fn);
-    previewStartChain = run.catch(() => {});
-    return run;
-}
-
-// run:team → last auto-restart timestamp, 90s grace so a restart storm (server
-// restarts in quick succession) doesn't hot-loop spawns.
-const previewRestartedAt = new Map();
-
-// Called from the GET /previews poll: any preview marked running/starting whose
-// process is DEAD gets handled — running → auto-restart (a factory-server
-// restart kills the preview tree, and the user's Start intent should survive
-// that), starting → failed (boot crash; retrying would hot-loop).
-async function autoRestartDeadPreviews(id) {
-    const rows = db.prepare("SELECT team, pid, status FROM previews WHERE run_id = ? AND status IN ('starting','running')").all(id);
-    for (const r of rows) {
-        if (!r.pid) continue;
-        let alive = true;
-        try { process.kill(r.pid, 0); } catch { alive = false; }
-        if (alive) continue;
-        const key = `${id}:${r.team}`;
-        if ((previewRestartedAt.get(key) || 0) > Date.now() - 90000) continue;
-        if (r.status === "starting") {
-            const wr = new Database(DB_PATH);
-            wr.pragma("busy_timeout = 5000");
-            wr.prepare("UPDATE previews SET status = 'failed', pid = NULL, error = ?, updated_at = ? WHERE run_id = ? AND team = ?")
-                .run("process exited during startup — see log", new Date().toISOString(), id, r.team);
-            wr.close();
-            continue;
-        }
-        previewRestartedAt.set(key, Date.now());
-        console.log(`[api] preview ${id} ${r.team} died (pid ${r.pid}) — auto-restarting`);
-        try {
-            await withPreviewStartLock(() => startPreview(id, r.team));
-        } catch (e) {
-            console.error(`[api] preview auto-restart ${id} ${r.team} failed: ${e.message}`);
-        }
-    }
+    return { run_id: runId, team, app, status: "stopped" };
 }
 
 // GET /api/runs/:id/previews — all sandbox preview rows for the run.
 route("GET", "/api/runs/([^/]+)/previews", (req, url, params) => {
     const id = params[1];
     try { refreshPreviewRows(id); } catch (e) { console.error(`[api] preview refresh failed: ${e.message}`); }
-    const rows = db.prepare("SELECT * FROM previews WHERE run_id = ? ORDER BY team").all(id);
+    const rows = db.prepare("SELECT * FROM previews WHERE run_id = ? ORDER BY team, app").all(id);
     // Fire-and-forget: dead running previews get brought back, which also
     // flips any stale 'running' rows the user would otherwise see.
     void autoRestartDeadPreviews(id);
     return json(rows);
 });
 
-// POST /api/runs/:id/preview/:team/start — spawn the team's own live copy.
-route("POST", "/api/runs/([^/]+)/preview/([A-Za-z]+)/start", async (req, url, params) => {
-    const out = await withPreviewStartLock(() => startPreview(params[1], params[2]));
+// POST /api/runs/:id/preview/:team/:app/start — spawn the team's own live copy.
+route("POST", "/api/runs/([^/]+)/preview/([A-Za-z]+)/([a-z]+)/start", async (req, url, params) => {
+    const out = await withPreviewStartLock(() => startPreview(params[1], params[2], params[3]));
     if (out.error) return json(out, 409);
     return json(out);
 });
 
-// POST /api/runs/:id/preview/:team/stop — stop the team's preview.
-route("POST", "/api/runs/([^/]+)/preview/([A-Za-z]+)/stop", async (req, url, params) => {
-    return json(await stopPreview(params[1], params[2]));
+// POST /api/runs/:id/preview/:team/:app/stop — stop the team's preview.
+route("POST", "/api/runs/([^/]+)/preview/([A-Za-z]+)/([a-z]+)/stop", async (req, url, params) => {
+    return json(await stopPreview(params[1], params[2], params[3]));
 });
 
-// GET /api/previews/:id/:team/health — server-side health probe of a running
+// GET /api/previews/:id/:team/:app/health — server-side probe of a running
 // preview (the app itself sends no CORS headers, so the browser can't probe
 // it directly; the factory proxies instead).
-route("GET", "/api/previews/([^/]+)/([A-Za-z]+)/health", async (req, url, params) => {
-    const [id, team] = [params[1], params[2]];
-    const row = db.prepare("SELECT port, status FROM previews WHERE run_id = ? AND team = ?").get(id, team);
+route("GET", "/api/previews/([^/]+)/([A-Za-z]+)/([a-z]+)/health", async (req, url, params) => {
+    const [id, team, app] = [params[1], params[2], params[3]];
+    const row = db.prepare("SELECT port, status FROM previews WHERE run_id = ? AND team = ? AND app = ?").get(id, team, app);
     if (!row || row.status !== "running" || !row.port) return json({ status: "not_running" });
+    const probePath = app === "frontend" ? "/" : "/api/health";
     try {
-        const res = await fetch(`http://127.0.0.1:${row.port}/api/health`, { signal: AbortSignal.timeout(3000) });
+        const res = await fetch(`http://127.0.0.1:${row.port}${probePath}`, { signal: AbortSignal.timeout(3000) });
         const body = await res.text();
-        return json({ status: "ok", http: res.status, body });
+        return json({ status: "ok", http: res.status, body: body.slice(0, 2000) });
     } catch (e) {
         return json({ status: "error", error: String(e.message || e) });
     }
 });
 
-// GET /preview/:id/:team — human-facing landing page for a sandbox preview.
-// Backend-only previews (bytescape-server) have NO root route, so opening the
-// raw port 404s — this page is the view: live status, health probe, and the
-// app's endpoints as links.
-route("GET", "/preview/([^/]+)/([A-Za-z]+)", (req, url, params) => {
+// GET /api/previews/:id/:team/docs — a spec file from the team worktree,
+// rendered to HTML. ?file= is repo-root-relative; guarded against traversal.
+route("GET", "/api/previews/([^/]+)/([A-Za-z]+)/docs", (req, url, params) => {
     const [id, team] = [params[1], params[2]];
-    const row = db.prepare("SELECT * FROM previews WHERE run_id = ? AND team = ?").get(id, team);
+    const isMerged = team === "merged";
+    const wt = isMerged ? `${SANDBOX_ROOT}/${id}/merged` : `${SANDBOX_ROOT}/${id}/team-${team}`;
+    if (!existsSync(wt)) return notFound(`no worktree for ${id} ${team}`);
+    const files = gitChangedPaths(wt, isMerged).filter(p => p.endsWith(".md") && !p.startsWith("software-factory/"));
+    const requested = url.searchParams.get("file");
+    let file = requested && files.includes(requested) ? requested : (files[0] || null);
+    if (!file) return json({ file: null, files, html: "<p><i>no spec files on this branch yet</i></p>" });
+    try {
+        const abs = resolve(wt, file);
+        if (!abs.startsWith(resolve(wt) + sep)) return json({ error: "bad path" }, 400);
+        const md = readFileSync(abs, "utf8");
+        return json({ file, files, html: mdToHtml(md) });
+    } catch (e) {
+        return json({ error: String(e.message || e) }, 500);
+    }
+});
+
+// Minimal markdown → HTML for the docs preview (specs are structured md:
+// headings, lists, code fences, tables, bold/italic/inline code, links).
+function mdToHtml(md) {
+    const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    const inline = (s) => s
+        .replace(/`([^`]+)`/g, (m, c) => `<code>${esc(c)}</code>`)
+        .replace(/\*\*([^*]+)\*\*/g, (m, b) => `<b>${b}</b>`)
+        .replace(/\*([^*]+)\*/g, (m, i) => `<i>${i}</i>`)
+        .replace(/\[([^\]]+)\]\(([^)]+)\)/g, (m, t, u) => `<a href="${esc(u)}" target="_blank" rel="noopener">${t}</a>`);
+    const lines = md.replace(/\r\n/g, "\n").split("\n");
+    const out = [];
+    let list = null, code = null, inTable = false, tableHead = false;
+    const closeList = () => { if (list) { out.push(`</${list}>`); list = null; } };
+    const closeTable = () => { if (inTable) { out.push("</table>"); inTable = false; } };
+    for (const raw of lines) {
+        if (code) {
+            if (/^```/.test(raw)) { out.push("</code></pre>"); code = null; }
+            else out.push(esc(raw));
+            continue;
+        }
+        if (/^```/.test(raw)) { closeList(); closeTable(); out.push("<pre><code>"); code = true; continue; }
+        const h = /^(#{1,6})\s+(.*)$/.exec(raw);
+        if (h) { closeList(); closeTable(); const n = h[1].length; out.push(`<h${n}>${inline(h[2])}</h${n}>`); continue; }
+        if (/^> ?/.test(raw)) { closeList(); closeTable(); out.push(`<blockquote>${inline(raw.replace(/^> ?/, ""))}</blockquote>`); continue; }
+        if (raw.trim().startsWith("|")) {
+            closeList();
+            if (!inTable) { inTable = true; tableHead = true; out.push("<table>"); }
+            const cells = raw.trim().replace(/^\||\|$/g, "").split("|").map(c => c.trim());
+            if (tableHead && cells.every(c => /^:?-+:?$/.test(c))) { tableHead = false; continue; }
+            const tag = tableHead ? "th" : "td";
+            out.push(`<tr>${cells.map(c => `<${tag}>${inline(c)}</${tag}>`).join("")}</tr>`);
+            tableHead = false;
+            continue;
+        }
+        if (inTable) { out.push("</table>"); inTable = false; }
+        const li = /^\s*[-*]\s+(.*)$/.exec(raw) || /^\s*\d+\.\s+(.*)$/.exec(raw);
+        if (li) {
+            if (list !== "ul") { closeList(); out.push("<ul>"); list = "ul"; }
+            out.push(`<li>${inline(li[1])}</li>`);
+            continue;
+        }
+        if (/^\s*$/.test(raw)) { closeList(); out.push(""); continue; }
+        out.push(`<p>${inline(raw)}</p>`);
+    }
+    if (code) out.push("</code></pre>");
+    closeList();
+    closeTable();
+    return out.join("\n");
+}
+
+// GET /preview/:id/:team/:app — human-facing landing page per deliverable.
+// Backend-only previews 404 at the root, so the raw port is a dead end; the
+// landing is the view (live status, endpoints). Frontend embeds the app.
+// Docs renders the team's spec files.
+route("GET", "/preview/([^/]+)/([A-Za-z]+)/([a-z]+)", (req, url, params) => {
+    const [id, team, app] = [params[1], params[2], params[3]];
+    const row = db.prepare("SELECT * FROM previews WHERE run_id = ? AND team = ? AND app = ?").get(id, team, app);
     const port = row?.port || "?";
-    const label = row?.label || "Preview";
     const runName = db.prepare("SELECT sprint_name, sprint_id FROM runs WHERE id = ?").get(id);
-    const title = `${runName?.sprint_name || id} — Team ${team} preview`;
-    return {
+    const story = runName?.sprint_id ? ` · ${runName.sprint_id}` : "";
+    const head = (body) => ({
         status: 200,
         headers: { "content-type": "text/html; charset=utf-8" },
-        body: `<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><title>${escHtml(title)}</title>
+        body: `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${escHtml(id)} · Team ${escHtml(team)} — ${escHtml(app)}</title>
 <style>
 :root { --bg:#0d1117; --panel:#161b22; --border:#30363d; --text:#e6edf3; --dim:#8b949e; --green:#3fb950; --red:#e84848; --yellow:#d29922; --accent:#58a6ff; --mono:ui-monospace,SFMono-Regular,Menlo,monospace; }
-body { margin:0; background:var(--bg); color:var(--text); font-family:var(--mono); padding:32px; }
-h1 { font-size:16px; margin:0 0 4px; } .sub { color:var(--dim); font-size:12px; margin-bottom:20px; }
-.card { background:var(--panel); border:1px solid var(--border); border-radius:8px; padding:16px; margin-bottom:16px; max-width:860px; }
-.row { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; }
+body { margin:0; background:var(--bg); color:var(--text); font-family:var(--mono); }
+.top { padding:16px 24px; border-bottom:1px solid var(--border); display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; }
+.top h1 { font-size:15px; margin:0; } .top .sub { color:var(--dim); font-size:11px; margin-top:2px; }
 .chip { font-size:11px; padding:3px 8px; border-radius:4px; border:1px solid var(--border); }
 .chip.ok { color:var(--green); border-color:var(--green); } .chip.bad { color:var(--red); border-color:var(--red); } .chip.wait { color:var(--yellow); border-color:var(--yellow); }
 a { color:var(--accent); text-decoration:none; } a:hover { text-decoration:underline; }
-table { border-collapse:collapse; width:100%; margin-top:8px; } td, th { text-align:left; padding:6px 8px; border-bottom:1px solid var(--border); font-size:12px; }
-pre { background:#0a0e14; border:1px solid var(--border); border-radius:6px; padding:10px; font-size:11px; overflow:auto; color:#7ee787; }
 .btn { display:inline-block; padding:6px 12px; border-radius:4px; font-size:12px; border:1px solid var(--green); color:var(--green); }
+pre { background:#0a0e14; border:1px solid var(--border); border-radius:6px; padding:10px; font-size:11px; overflow:auto; color:#7ee787; white-space:pre-wrap; }
+table { border-collapse:collapse; } td, th { text-align:left; padding:6px 8px; border-bottom:1px solid var(--border); font-size:12px; }
+.docs { display:flex; min-height:calc(100vh - 60px); }
+.side { width:260px; border-right:1px solid var(--border); padding:12px 0; overflow:auto; flex-shrink:0; }
+.side a { display:block; padding:6px 16px; font-size:12px; color:var(--text-dim); border-left:2px solid transparent; }
+.side a.on { color:var(--text); background:rgba(88,166,255,0.08); border-left-color:var(--accent); }
+.content { flex:1; padding:24px 32px; max-width:900px; font-family:var(--sans); line-height:1.6; }
+.content h1,h2,h3 { font-family:var(--mono); }
+.content code { background:#161b22; padding:1px 5px; border-radius:4px; font-size:12px; }
+.content pre code { background:none; padding:0; }
+.content blockquote { border-left:3px solid var(--border); margin:0; padding-left:12px; color:var(--dim); }
+iframe.frame { width:100%; height:calc(100vh - 60px); border:0; background:#fff; }
 </style></head><body>
-<h1>🖥 Sandbox Preview — ${escHtml(id)} · Team ${escHtml(team)}</h1>
-<div class="sub">${escHtml(label)} · port <b>:${port}</b> · ${runName?.sprint_id ? escHtml("story " + runName.sprint_id) : ""}</div>
-<div class="card">
-  <div class="row">
-    <span>Health <span id="chip" class="chip wait">checking…</span></span>
-    <span><a class="btn" id="open" href="${row?.url || `http://127.0.0.1:${port}`}" target="_blank" rel="noopener">↗ Open at :${port}</a></span>
-  </div>
-  <pre id="health">—</pre>
+${body}</body></html>`
+    });
+    if (app === "docs") {
+        return head(`<div class="docs">
+<div class="side" id="side">loading…</div>
+<div class="content" id="content"><i>loading specs…</i></div>
 </div>
-<div class="card">
-  <b style="font-size:12px">This preview is the Bytescape backend (API only — no web UI yet).</b>
-  <table>
-    <tr><th>Endpoint</th><th>Purpose</th></tr>
-    <tr><td><a href="http://127.0.0.1:${port}/api/health" target="_blank" rel="noopener">GET /api/health</a></td><td>server + database status</td></tr>
-    <tr><td><a href="http://127.0.0.1:${port}/.well-known/did.json" target="_blank" rel="noopener">GET /{handle}/.well-known/did.json</a></td><td>resolve a did:web DID document (404 for unknown handles)</td></tr>
-    <tr><td><code>POST /api/accounts</code> <span style="color:var(--dim)">{"username":"alice","email":"alice@x.dev"}</span></td><td>create a native user → did:web identity (key material never returned)</td></tr>
-  </table>
-  <div style="color:var(--dim);font-size:11px;margin-top:8px">The v2 frontend is an empty scaffold — the dashboard's Sandbox Live Views are the preview surface until it exists.</div>
+<script>
+async function load(file) {
+    const q = file ? "?file=" + encodeURIComponent(file) : "";
+    const r = await fetch("/api/previews/${id}/${team}/docs" + q);
+    const j = await r.json();
+    document.getElementById("side").innerHTML =
+        (j.files || []).map(f => '<a href="/preview/${id}/${team}/docs?file=' + encodeURIComponent(f) + '" class="' + (f === j.file ? "on" : "") + '">' + f.split("/").pop() + "</a>").join("") || "<div style='padding:0 16px;color:var(--dim);font-size:11px'>no specs yet</div>";
+    document.getElementById("content").innerHTML = j.html || "<p>no content</p>";
+}
+load("${escHtml(url.searchParams.get("file") || "")}");
+</script>`);
+    }
+    if (app === "frontend") {
+        return head(`<div class="top">
+<div><h1>🖥 Sandbox Preview — ${escHtml(id)} · Team ${escHtml(team)} · Frontend${story}</h1>
+<div class="sub">Vite dev server · port :${port} · <span id="chip" class="chip wait">checking…</span></div></div>
+<div style="display:flex;gap:10px;align-items:center"><a href="/preview/${id}/${team}" style="font-size:11px">← team</a><a class="btn" href="http://127.0.0.1:${port}" target="_blank" rel="noopener">↗ Open in new tab</a></div>
 </div>
-<div style="color:var(--dim);font-size:11px"><a href="/">← back to dashboard</a></div>
+<iframe class="frame" src="http://127.0.0.1:${port}" sandbox="allow-scripts allow-same-origin allow-forms allow-popups" title="frontend preview"></iframe>
+<script>
+setInterval(async () => {
+    try {
+        const r = await fetch("/api/previews/${id}/${team}/frontend/health");
+        const j = await r.json();
+        const c = document.getElementById("chip");
+        c.textContent = j.status === "ok" ? "● running" : "○ stopped";
+        c.className = "chip " + (j.status === "ok" ? "ok" : "");
+    } catch {}
+}, 3000);
+</script>`);
+    }
+    // backend landing
+    return head(`<div class="top">
+<div><h1>🖥 Sandbox Preview — ${escHtml(id)} · Team ${escHtml(team)} · Backend${story}</h1>
+<div class="sub">${escHtml(row?.label || "Bytescape Server")} · port :${port} · <span id="chip" class="chip wait">checking…</span></div></div>
+<div style="display:flex;gap:10px;align-items:center"><a href="/preview/${id}/${team}" style="font-size:11px">← team</a><a class="btn" id="open" href="http://127.0.0.1:${port}" target="_blank" rel="noopener">↗ Open at :${port}</a></div>
+</div>
+<div style="padding:16px 24px">
+<pre id="health">—</pre>
+<b style="font-size:12px">This preview is the Bytescape backend (API only — no web UI yet).</b>
+<table style="margin-top:8px">
+<tr><th>Endpoint</th><th>Purpose</th></tr>
+<tr><td><a href="http://127.0.0.1:${port}/api/health" target="_blank" rel="noopener">GET /api/health</a></td><td>server + database status</td></tr>
+<tr><td><a href="http://127.0.0.1:${port}/.well-known/did.json" target="_blank" rel="noopener">GET /{handle}/.well-known/did.json</a></td><td>resolve a did:web DID document (404 for unknown handles)</td></tr>
+<tr><td><code>POST /api/accounts</code> <span style="color:var(--dim)">{"username":"alice","email":"alice@x.dev"}</span></td><td>create a native user → did:web identity (key material never returned)</td></tr>
+</table>
+<div style="color:var(--dim);font-size:11px;margin-top:8px">A frontend preview appears here when a sprint changes <code>bytescape-frontend/</code> files; design-spec sprints get a rendered docs view instead.</div>
+</div>
 <script>
 async function poll() {
     try {
-        const r = await fetch("/api/previews/${id}/${team}/health");
+        const r = await fetch("/api/previews/${id}/${team}/backend/health");
         const j = await r.json();
         const chip = document.getElementById("chip");
         if (j.status === "ok") { chip.textContent = "● healthy"; chip.className = "chip ok"; document.getElementById("health").textContent = j.body; }
@@ -1359,8 +1557,30 @@ async function poll() {
     } catch (e) { document.getElementById("chip").textContent = "✗ unreachable"; }
 }
 poll(); setInterval(poll, 3000);
-</script>
-</body></html>`,
+</script>`);
+});
+
+// GET /preview/:id/:team — app chooser for a team's sandbox.
+route("GET", "/preview/([^/]+)/([A-Za-z]+)", (req, url, params) => {
+    const [id, team] = [params[1], params[2]];
+    const rows = db.prepare("SELECT app, label, status, port FROM previews WHERE run_id = ? AND team = ? ORDER BY app").all(id, team);
+    const runName = db.prepare("SELECT sprint_name FROM runs WHERE id = ?").get(id);
+    const list = rows.length
+        ? rows.map(r => `<div style="display:flex;justify-content:space-between;align-items:center;padding:10px 14px;border:1px solid var(--border);border-radius:6px;margin-bottom:8px">
+            <div><b style="font-size:13px">${escHtml(r.label || r.app)}</b>
+            <div style="color:var(--dim);font-size:11px;margin-top:2px">status: ${escHtml(r.status)}${r.port ? ` · port :${r.port}` : ""}</div></div>
+            <a href="/preview/${id}/${team}/${r.app}" style="color:var(--accent);font-size:12px">Open →</a></div>`).join("")
+        : `<div style="color:var(--dim);font-size:12px">No deliverables detected yet — the agents are still working or changed nothing.</div>`;
+    return {
+        status: 200,
+        headers: { "content-type": "text/html; charset=utf-8" },
+        body: `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${escHtml(id)} · Team ${escHtml(team)}</title>
+<style>:root{--bg:#0d1117;--panel:#161b22;--border:#30363d;--text:#e6edf3;--dim:#8b949e;--accent:#58a6ff;--mono:ui-monospace,SFMono-Regular,Menlo,monospace}body{margin:0;background:var(--bg);color:var(--text);font-family:var(--mono);padding:32px}h1{font-size:16px;margin:0 0 4px}.sub{color:var(--dim);font-size:12px;margin-bottom:20px}a{color:var(--accent);text-decoration:none}</style></head><body>
+<h1>🖥 Sandbox — ${escHtml(id)} · Team ${escHtml(team)}</h1>
+<div class="sub">${escHtml(runName?.sprint_name || "")} — the team's deliverables (detected from what they changed)</div>
+${list}
+<div style="margin-top:16px;font-size:11px;color:var(--dim)"><a href="/">← back to dashboard</a></div>
+</body></html>`
     };
 });
 

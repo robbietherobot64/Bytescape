@@ -2254,58 +2254,72 @@ async function submitEditedSelections() {
 
 // ── Sandbox Live Views (per-team + fused-merge previews) ─────────────────────
 
-// Renders the preview strip on a run card. Each team worktree can run its OWN
-// live copy of the app on a unique localhost port — started on demand (cargo
-// builds are the memory spike on this box, so nothing auto-starts).
+// Renders the preview strip on a run card. One row per deliverable the team's
+// sprint actually produced (detected from changed files): backend (Rust API),
+// frontend (Vite), or design specs (rendered markdown). Backend/frontend start
+// on demand (builds are the memory spike on this box); specs are always live.
 function buildPreviewSection(runId, previews) {
     if (!previews || !previews.length) return '';
-    const labelOf = (p) => p.team === 'merged' ? 'Fused Merge' : `Team ${escapeHtml(p.team)}`;
+    const teamLabel = (t) => t === 'merged' ? 'Fused Merge' : `Team ${escapeHtml(t)}`;
     const chip = (p) => {
-        if (p.status === 'running') return `<span style="color:var(--green);font-weight:600">● running</span> <span style="color:var(--text-dim);font-family:var(--mono)">:${p.port}</span>`;
+        if (p.status === 'running') return `<span style="color:var(--green);font-weight:600">● running</span>${p.port ? ` <span style="color:var(--text-dim);font-family:var(--mono)">:${p.port}</span>` : ''}`;
         if (p.status === 'starting') return `<span style="color:var(--yellow)">● starting — building…</span>`;
         if (p.status === 'failed') return `<span style="color:#e84848">● failed</span>`;
         return `<span style="color:var(--text-dim)">○ stopped</span>`;
     };
     const controls = (p) => {
+        if (p.kind === 'docs') {
+            return `<a href="/preview/${runId}/${p.team}/docs" target="_blank" rel="noopener" style="padding:4px 9px;background:rgba(63,185,80,0.12);border:1px solid var(--green);color:var(--green);border-radius:4px;text-decoration:none;font-size:11px;font-family:var(--mono)">↗ Read</a>`;
+        }
         if (p.status === 'running') {
-            // Backend-only previews 404 at the root — send users to the factory
-            // landing page (live health + endpoints) instead of the raw port.
             const openHref = p.kind === 'cargo'
-                ? `/preview/${runId}/${p.team}`
-                : p.url || `http://127.0.0.1:${p.port}`;
+                ? `/preview/${runId}/${p.team}/backend`
+                : `/preview/${runId}/${p.team}/frontend`;
             return `<a href="${openHref}" target="_blank" rel="noopener" style="padding:4px 9px;background:rgba(63,185,80,0.12);border:1px solid var(--green);color:var(--green);border-radius:4px;text-decoration:none;font-size:11px;font-family:var(--mono)">↗ Open</a>
-                <button onclick="stopPreview('${runId}','${p.team}')" style="padding:4px 9px;background:var(--bg);border:1px solid var(--border);color:var(--text-dim);border-radius:4px;cursor:pointer;font-size:11px;font-family:var(--mono)">⏹ Stop</button>`;
+                <button onclick="stopPreview('${runId}','${p.team}','${p.app}')" style="padding:4px 9px;background:var(--bg);border:1px solid var(--border);color:var(--text-dim);border-radius:4px;cursor:pointer;font-size:11px;font-family:var(--mono)">⏹ Stop</button>`;
         }
         if (p.status === 'starting') return `<span style="font-size:11px;color:var(--text-dim);font-family:var(--mono)">building…</span>`;
-        return `<button onclick="startPreview('${runId}','${p.team}')" style="padding:4px 9px;background:var(--bg);border:1px solid var(--accent);color:var(--accent);border-radius:4px;cursor:pointer;font-size:11px;font-family:var(--mono)">▶ Start</button>`;
+        return `<button onclick="startPreview('${runId}','${p.team}','${p.app}')" style="padding:4px 9px;background:var(--bg);border:1px solid var(--accent);color:var(--accent);border-radius:4px;cursor:pointer;font-size:11px;font-family:var(--mono)">▶ Start</button>`;
     };
-    const rows = previews.map(p => `
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--border)">
-            <div style="min-width:0">
-                <span style="font-weight:600;font-size:12px">${labelOf(p)}</span>
-                <span style="color:var(--text-dim);font-size:11px;margin-left:6px">${escapeHtml(p.label || '')}</span>
-                <div style="font-size:11px;margin-top:2px">${chip(p)}${p.error ? ` <span style="color:#e84848">— ${escapeHtml(p.error)}</span>` : ''}</div>
+    // group rows by team, one block per team
+    const teams = [...new Set(previews.map(p => p.team))].sort();
+    const blocks = teams.map(t => {
+        const rows = previews.filter(p => p.team === t);
+        return `<div style="padding:4px 0;border-top:1px solid var(--border)">
+            <div style="display:flex;align-items:center;gap:8px;margin:4px 0">
+                <span style="font-weight:600;font-size:12px">${teamLabel(t)}</span>
+                <a href="/preview/${runId}/${t}" target="_blank" rel="noopener" style="font-size:10px;color:var(--dim)">(view →)</a>
             </div>
-            <div style="display:flex;gap:6px;flex-shrink:0">${controls(p)}</div>
-        </div>`).join('');
+            ${rows.map(p => `
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:4px 0 4px 8px">
+                <div style="min-width:0">
+                    <span style="font-size:11px">${escapeHtml(p.label || p.app)}</span>
+                    <div style="font-size:10px;margin-top:1px">${chip(p)}${p.error ? ` <span style="color:#e84848">— ${escapeHtml(p.error)}</span>` : ''}</div>
+                </div>
+                <div style="display:flex;gap:6px;flex-shrink:0">${controls(p)}</div>
+            </div>`).join('')}
+        </div>`;
+    }).join('');
     return `<div style="margin:8px 12px 0;padding:10px 12px;background:var(--bg);border:1px solid var(--border);border-left:3px solid var(--accent);border-radius:6px">
-        <div style="font-weight:600;font-size:12px">🖥 Sandbox Live Views <span style="color:var(--text-dim);font-weight:400;font-size:11px">— each sandbox runs its own copy of the app; nothing auto-starts (builds are memory-heavy)</span></div>
-        ${rows}
+        <div style="font-weight:600;font-size:12px">🖥 Sandbox Live Views
+            <span style="color:var(--text-dim);font-weight:400;font-size:11px">— each agent works in its own isolated copy of the repo; this shows what it produced (apps run on demand — builds are memory-heavy)</span>
+        </div>
+        ${blocks}
     </div>`;
 }
 
-async function startPreview(runId, team) {
+async function startPreview(runId, team, app) {
     try {
-        await postJSON(`/api/runs/${runId}/preview/${team}/start`, {});
+        await postJSON(`/api/runs/${runId}/preview/${team}/${app}/start`, {});
         if (typeof loadSprint === 'function') loadSprint();
     } catch (e) {
         alert('Start preview failed: ' + e.message);
     }
 }
 
-async function stopPreview(runId, team) {
+async function stopPreview(runId, team, app) {
     try {
-        await postJSON(`/api/runs/${runId}/preview/${team}/stop`, {});
+        await postJSON(`/api/runs/${runId}/preview/${team}/${app}/stop`, {});
         if (typeof loadSprint === 'function') loadSprint();
     } catch (e) {
         alert('Stop preview failed: ' + e.message);
