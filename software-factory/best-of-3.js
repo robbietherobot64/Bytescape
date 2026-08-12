@@ -35,9 +35,9 @@ const WORKTREE_BASE = "/tmp/sf-sandbox";
 // ── Teams config ──────────────────────────────────────────────────────────────
 
 const TEAMS = [
-    { letter: "A", model: "xiaomi/mimo-v2.5-pro", provider: "xiaomi", label: "MiMo V2.5 Pro", focus: "Sprint screen: live agent cards, phase tracker, task tracking, running filter, efficiency calc, tool stream no-blink" },
-    { letter: "B", model: "xiaomi/mimo-v2.5-pro", provider: "xiaomi", label: "MiMo V2.5 Pro", focus: "Analytics screen: charts, donut fix, bar overflow, model dedup, sub-tabs, stat cards, cost-vs-quality first" },
-    { letter: "C", model: "xiaomi/mimo-v2.5-pro", provider: "xiaomi", label: "MiMo V2.5 Pro", focus: "General UX: tab consolidation, BoT Factory rename, running count, session detail, run grouping, View/Pick Winner buttons" },
+    { letter: "A", model: "xiaomi/mimo-v2.5-pro",                provider: "xiaomi",      label: "MiMo V2.5 Pro", focus: "Sprint screen: live agent cards, phase tracker, task tracking, running filter, efficiency calc, tool stream no-blink" },
+    { letter: "B", model: "ollama-cloud/deepseek-v4-pro",        provider: "ollama-cloud", label: "DeepSeek V4 Pro", focus: "Analytics screen: charts, donut fix, bar overflow, model dedup, sub-tabs, stat cards, cost-vs-quality first" },
+    { letter: "C", model: "opencode-go/deepseek-v4-flash:0731",  provider: "opencode-go", label: "DeepSeek V4 Flash 0731", focus: "General UX: tab consolidation, BoT Factory rename, running count, session detail, run grouping, View/Pick Winner buttons" },
 ];
 
 // ── Arg parsing ───────────────────────────────────────────────────────────────
@@ -209,6 +209,85 @@ if (mode === "--merge-all") {
     process.exit(0);
 }
 
+// ── Review mode ───────────────────────────────────────────────────────────────
+// Phase 3 of the fusion workflow: each team reviews the OTHER 2 teams' diffs
+// and writes review notes (errors found, improvements suggested). The notes
+// are then used by the fusion merge to decide what to keep.
+
+if (mode === "--review") {
+    const runId = args[1];
+    if (!runId) {
+        console.error("Usage: node best-of-3.js --review <run-id>");
+        process.exit(1);
+    }
+
+    const runDir = `${WORKTREE_BASE}/${runId}`;
+    const reviewDir = `${runDir}/reviews`;
+    mkdirSync(reviewDir, { recursive: true });
+
+    console.log(`\n🔍 BoT Factory — Cross-Review Phase`);
+    console.log(`   Run ID: ${runId}\n`);
+
+    // Each team reviews the other 2 teams' branches
+    const procs = [];
+    for (const team of TEAMS) {
+        const others = TEAMS.filter(t => t.letter !== team.letter);
+        console.log(`── ${team.label} reviewing Teams ${others.map(t => t.letter).join(" & ")}...`);
+
+        const prompt = `You are a code reviewer (${team.label}).
+Three teams worked in parallel on software-factory/dashboard/index.html.
+Your team (${team.letter}) implemented: ${team.focus}
+
+The OTHER teams' branches to review:
+${others.map(t => `- Team ${t.letter} (${t.label}): branch sandbox/${runId}/team-${t.letter}, focus: ${t.focus}`).join("\n")}
+
+Your job: review the OTHER teams' work for errors and write your findings to:
+reviews/review-${team.letter}.md
+
+For EACH other team, examine their diff:
+  git diff main...sandbox/${runId}/team-${t.letter} -- software-factory/dashboard/index.html
+
+Your review MUST include, per team reviewed:
+1. CRITICAL ERRORS: broken JS, undefined functions, broken nav, broken views
+2. MINOR ISSUES: layout problems, chart overflow, formatting
+3. WHAT'S GOOD: things worth keeping in the final merge
+4. VERDICT: merge as-is / merge with fixes / reject
+
+Be specific — cite function names and line numbers. Write the review file and STOP.
+Do not edit any source files. Do not run tests.`;
+
+        const proc = spawn("omp", [
+            "--cwd", runDir,
+            "--model", team.model,
+            "--mode", "json",
+            "--no-prewalk",
+            "-p", prompt,
+        ], {
+            cwd: runDir,
+            detached: true,
+            stdio: ["pipe", "pipe", "pipe"],
+            env: { ...process.env, PI_NO_PTY: "1", BROWSER: "echo", PI_NO_BROWSER: "1" },
+        });
+
+        proc.stdin.end();
+        const logFile = `${reviewDir}/review-${team.letter}.log`;
+        writeFileSync(logFile, "");
+        proc.stdout.on("data", (d) => appendFileSync(logFile, d));
+        proc.stderr.on("data", (d) => appendFileSync(logFile, `[stderr] ${d}`));
+        proc.on("exit", (code) => appendFileSync(logFile, `\n[exit code: ${code}]\n`));
+        proc.unref();
+        procs.push({ team, proc, logFile });
+        console.log(`   PID: ${proc.pid}`);
+    }
+
+    console.log(`\n══════════════════════════════════════════════════════════════`);
+    console.log(`  3 reviews being written to ${reviewDir}`);
+    console.log(`  When done, fuse with: node best-of-3.js --merge-all ${runId}`);
+    console.log(`══════════════════════════════════════════════════════════════\n`);
+
+    process.exit(0);
+}
+
 // ── Cleanup mode ──────────────────────────────────────────────────────────────
 
 if (mode === "--cleanup") {
@@ -227,27 +306,212 @@ if (mode === "--cleanup") {
     process.exit(0);
 }
 
+// ── Council mode ──────────────────────────────────────────────────────────────
+// Phase 1 of the fusion workflow: 3 models each write a design proposal for the
+// task, then a fusion agent (the orchestrator model) reads all 3 and writes a
+// single fused design.md. The dispatch mode then uses that design doc.
+
+if (mode === "--council") {
+    const brief = args[1];
+    if (!brief || brief.startsWith("--")) {
+        console.error("Usage: node best-of-3.js --council \"<task>\"");
+        process.exit(1);
+    }
+
+    const runId = `run-${timestamp().slice(0, 10).replace(/-/g, "")}-${randomUUID().slice(0, 6)}`;
+    const runDir = `${WORKTREE_BASE}/${runId}`;
+    const councilDir = `${runDir}/council`;
+    mkdirSync(councilDir, { recursive: true });
+
+    console.log(`\n🏛 BoT Factory — Council Phase`);
+    console.log(`   Run ID: ${runId}`);
+    console.log(`   Task:   ${brief}\n`);
+
+    // Create run record
+    db.prepare(`
+        INSERT INTO runs (id, sprint_name, type, brief, status, started_at)
+        VALUES (?, ?, 'council', ?, 'running', ?)
+    `).run(runId, `council-${runId.slice(-6)}`, brief, timestamp());
+
+    // Spawn 3 proposal agents — each writes proposal-<letter>.md
+    const procs = [];
+    for (const team of TEAMS) {
+        console.log(`── ${team.label} writing proposal...`);
+
+        const prompt = `You are a design council member (${team.label}).
+The task: ${brief}
+
+Your job: write a DESIGN PROPOSAL for how to accomplish this task in the file
+software-factory/dashboard/index.html (a self-contained HTML+JS+CSS dashboard).
+
+Write your proposal to: council/proposal-${team.letter}.md
+
+Your proposal MUST include:
+1. Your recommended approach for the task (2-4 paragraphs)
+2. Specific files/functions to change
+3. Your unique perspective — you are ${team.label}, so emphasize what your
+   strengths bring to this task
+4. Risks and things to watch out for
+5. What you think the OTHER teams will miss
+
+Keep it under 150 lines. Write the file and STOP. Do not edit any other files.
+Do not run tests. Just write the proposal markdown file.`;
+
+        const proc = spawn("omp", [
+            "--cwd", runDir,
+            "--model", team.model,
+            "--mode", "json",
+            "--no-prewalk",
+            "-p", prompt,
+        ], {
+            cwd: runDir,
+            detached: true,
+            stdio: ["pipe", "pipe", "pipe"],
+            env: { ...process.env, PI_NO_PTY: "1", BROWSER: "echo", PI_NO_BROWSER: "1" },
+        });
+
+        proc.stdin.end();
+        const logFile = `${councilDir}/proposal-${team.letter}.log`;
+        writeFileSync(logFile, "");
+        proc.stdout.on("data", (d) => appendFileSync(logFile, d));
+        proc.stderr.on("data", (d) => appendFileSync(logFile, `[stderr] ${d}`));
+        proc.on("exit", (code) => appendFileSync(logFile, `\n[exit code: ${code}]\n`));
+        proc.unref();
+        procs.push({ team, proc, logFile });
+        console.log(`   PID: ${proc.pid}`);
+    }
+
+    console.log(`\n══════════════════════════════════════════════════════════════`);
+    console.log(`  3 proposals being written. Council dir: ${councilDir}`);
+    console.log(`  When all 3 finish, run the fusion step:`);
+    console.log(`  node best-of-3.js --fuse ${runId}`);
+    console.log(`══════════════════════════════════════════════════════════════\n`);
+
+    process.exit(0);
+}
+
+// ── Fuse mode ─────────────────────────────────────────────────────────────────
+// Phase 1b: reads the 3 proposals and spawns a fusion agent (orchestrator model)
+// to write the single fused design.md.
+
+if (mode === "--fuse") {
+    const runId = args[1];
+    if (!runId) {
+        console.error("Usage: node best-of-3.js --fuse <run-id>");
+        process.exit(1);
+    }
+
+    const councilDir = `${WORKTREE_BASE}/${runId}/council`;
+    const proposals = ["A", "B", "C"].map(l => `${councilDir}/proposal-${l}.md`);
+    const missing = proposals.filter(p => !existsSync(p));
+    if (missing.length > 0) {
+        console.error(`[runner] Missing proposals: ${missing.join(", ")}`);
+        console.error(`[runner] Wait for all 3 council agents to finish first.`);
+        process.exit(1);
+    }
+
+    console.log(`\n🏛 BoT Factory — Fusion Step`);
+    console.log(`   Reading 3 proposals from ${councilDir}...`);
+
+    // Read the proposals to embed in the fusion prompt
+    const proposalTexts = ["A", "B", "C"].map(l => {
+        const p = `${councilDir}/proposal-${l}.md`;
+        return `=== PROPOSAL ${l} (${TEAMS.find(t => t.letter === l).label}) ===\n${readFileSync(p, "utf8")}`;
+    }).join("\n\n");
+
+    const run = db.prepare("SELECT brief FROM runs WHERE id = ?").get(runId);
+    const brief = run?.brief || "the task";
+
+    const fusionPrompt = `You are the FUSION agent. Three design council members wrote proposals
+for this task: ${brief}
+
+Here are their proposals:
+
+${proposalTexts}
+
+Your job: write the FUSED design document to: council/design.md
+
+The fused design MUST:
+1. Synthesize the best ideas from all 3 proposals into ONE coherent plan
+2. Resolve any conflicts between proposals (state which you chose and why)
+3. Assign clear ownership: which team (A/B/C) implements which part
+4. Be specific enough that 3 separate agents can work on it in parallel
+   without stepping on each other
+5. Include a section "FUSION CHECKLIST" listing what each team must verify
+   about the OTHER teams' work before merging
+
+Keep it under 200 lines. Write the file and STOP. Do not edit any other files.`;
+
+    const fuseProc = spawn("omp", [
+        "--cwd", `${WORKTREE_BASE}/${runId}`,
+        "--model", "ollama-cloud/deepseek-v4-flash:0731",
+        "--mode", "json",
+        "--no-prewalk",
+        "-p", fusionPrompt,
+    ], {
+        cwd: `${WORKTREE_BASE}/${runId}`,
+        detached: true,
+        stdio: ["pipe", "pipe", "pipe"],
+        env: { ...process.env, PI_NO_PTY: "1", BROWSER: "echo", PI_NO_BROWSER: "1" },
+    });
+
+    fuseProc.stdin.end();
+    const logFile = `${councilDir}/fusion.log`;
+    writeFileSync(logFile, "");
+    fuseProc.stdout.on("data", (d) => appendFileSync(logFile, d));
+    fuseProc.stderr.on("data", (d) => appendFileSync(logFile, `[stderr] ${d}`));
+    fuseProc.on("exit", (code) => appendFileSync(logFile, `\n[exit code: ${code}]\n`));
+    fuseProc.unref();
+
+    console.log(`   Fusion agent launched (PID ${fuseProc.pid})`);
+    console.log(`   Writes to: ${councilDir}/design.md`);
+    console.log(`   When done, dispatch with:`);
+    console.log(`   node best-of-3.js --dispatch "${brief}" --design ${runId}`);
+    console.log(`\n   (or just: node best-of-3.js "${brief}" --design ${runId})`);
+
+    process.exit(0);
+}
+
 // ── Dispatch mode ─────────────────────────────────────────────────────────────
 
 const brief = mode;
 const typeIdx = args.indexOf("--type");
 const runType = typeIdx !== -1 ? args[typeIdx + 1] : "design";
+const designIdx = args.indexOf("--design");
+const designRunId = designIdx !== -1 ? args[designIdx + 1] : null;
 
 if (!brief || brief.startsWith("--")) {
-    console.error("Usage: node best-of-3.js \"<brief>\" [--type design|build|review]");
+    console.error("Usage: node best-of-3.js \"<brief>\" [--type design|build|review] [--design <council-run-id>]");
+    console.error("       node best-of-3.js --council \"<task>\"");
+    console.error("       node best-of-3.js --fuse <council-run-id>");
     console.error("       node best-of-3.js --winner <run-id> <A|B|C> [reason]");
+    console.error("       node best-of-3.js --merge-all <run-id>");
     console.error("       node best-of-3.js --cleanup <run-id>");
     console.error("       node best-of-3.js --status");
     process.exit(1);
 }
 
+// If --design given, load the fused design doc from the council run
+let designDoc = null;
+if (designRunId) {
+    const designPath = `${WORKTREE_BASE}/${designRunId}/council/design.md`;
+    if (existsSync(designPath)) {
+        designDoc = readFileSync(designPath, "utf8");
+        console.log(`   Design doc: ${designPath} (${designDoc.split("\n").length} lines) ✓`);
+    } else {
+        console.error(`   ⚠ design.md not found at ${designPath}`);
+        console.error(`   Run the fusion step first: node best-of-3.js --fuse ${designRunId}`);
+        process.exit(1);
+    }
+}
+
 const runId = `run-${timestamp().slice(0, 10).replace(/-/g, "")}-${randomUUID().slice(0, 6)}`;
 const runDir = `${WORKTREE_BASE}/${runId}`;
 
-console.log(`\n🏭 Software Factory — Best-of-3 Sprint`);
+console.log(`\n🏭 BoT Factory — Best-of-3 Sprint`);
 console.log(`   Run ID: ${runId}`);
 console.log(`   Brief:  ${brief}`);
-console.log(`   Type:   ${runType}\n`);
+console.log(`   Type:   ${runType}${designDoc ? " (council-guided)" : ""}\n`);
 
 // Create run record
 db.prepare(`
@@ -277,12 +541,21 @@ for (const team of TEAMS) {
     }
 
     // Build the prompt
-    const prompt = `You are Team ${team.letter}, one of 3 teams of the SAME model (MiMo V2.5 Pro) working in parallel.
+    const prompt = `You are Team ${team.letter} (${team.label}), one of 3 teams working in parallel on the same product.
 Each team has a DIFFERENT focus area. Your results will be merged together into the final product,
 so do your focus area EXCELLENTLY and do not waste effort on other teams' areas.
 
 YOUR FOCUS AREA: ${team.focus}
-
+${designDoc ? `
+══════════════════════════════════════════════════════════════════════════════
+COUNCIL DESIGN DOC — read this carefully, it is the shared plan all 3 teams agreed on
+══════════════════════════════════════════════════════════════════════════════
+${designDoc}
+══════════════════════════════════════════════════════════════════════════════
+Follow the design doc's plan for YOUR focus area. If the doc assigns specific
+ownership, respect it. If the doc conflicts with your focus area, your focus
+area wins for your slice — but note the deviation in your commit message.
+` : ''}
 TASK: ${brief}
 
 The file to improve is: software-factory/dashboard/index.html
