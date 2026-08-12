@@ -437,8 +437,10 @@ route("POST", "/api/issues/([^/]+)/status", async (req, url, params) => {
 route("GET", "/api/models", () => {
     return json([
         { id: "xiaomi/mimo-v2.5-pro", label: "MiMo V2.5 Pro", provider: "xiaomi" },
-        { id: "ollama-cloud/deepseek-v4-pro", label: "DeepSeek V4 Pro", provider: "ollama-cloud" },
+        { id: "ollama-cloud/deepseek-v4-pro", label: "DeepSeek V4 Pro (Ollama Cloud)", provider: "ollama-cloud" },
+        { id: "opencode-go/deepseek-v4-pro", label: "DeepSeek V4 Pro (OpenCode)", provider: "opencode-go" },
         { id: "opencode-go/deepseek-v4-flash", label: "DeepSeek V4 Flash 0731", provider: "opencode-go" },
+        { id: "ollama-cloud/deepseek-v4-flash", label: "DeepSeek V4 Flash (Ollama Cloud)", provider: "ollama-cloud" },
         { id: "opencode-go/glm-5.2", label: "GLM 5.2", provider: "opencode-go" },
         { id: "ollama-cloud/glm-5.2", label: "GLM 5.2 (Ollama Cloud)", provider: "ollama-cloud" },
         { id: "ollama-cloud/kimi-k2.6", label: "Kimi K2.6", provider: "ollama-cloud" },
