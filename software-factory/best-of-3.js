@@ -38,9 +38,9 @@ const WORKTREE_BASE = "/tmp/sf-sandbox";
 // ── Teams config ──────────────────────────────────────────────────────────────
 
 const TEAMS = [
-    { letter: "A", model: "xiaomi/mimo-v2.5-pro",                provider: "xiaomi",      label: "MiMo V2.5 Pro", focus: "Sprint screen: live agent cards, phase tracker, task tracking, running filter, efficiency calc, tool stream no-blink" },
-    { letter: "B", model: "ollama-cloud/deepseek-v4-pro",        provider: "ollama-cloud", label: "DeepSeek V4 Pro", focus: "Analytics screen: charts, donut fix, bar overflow, model dedup, sub-tabs, stat cards, cost-vs-quality first" },
-    { letter: "C", model: "opencode-go/deepseek-v4-flash",      provider: "opencode-go", label: "DeepSeek V4 Flash 0731", focus: "General UX: tab consolidation, BoT Factory rename, running count, session detail, run grouping, View/Pick Winner buttons" },
+    { letter: "A", model: "xiaomi/mimo-v2.5-pro",                provider: "xiaomi",      label: "MiMo V2.5 Pro" },
+    { letter: "B", model: "ollama-cloud/deepseek-v4-pro",        provider: "ollama-cloud", label: "DeepSeek V4 Pro" },
+    { letter: "C", model: "opencode-go/deepseek-v4-flash",      provider: "opencode-go", label: "DeepSeek V4 Flash 0731" },
 ];
 
 // ── Arg parsing ───────────────────────────────────────────────────────────────
@@ -257,10 +257,11 @@ if (mode === "--winner-and-store") {
 
     process.exit(0);
 }
-// Merges ALL 3 team branches into the current branch, resolving conflicts by
-// preferring the team whose focus area matches the conflicting file region.
-// Used for the "same model, different focus" workflow where each team owns a
-// distinct area and the results are combined into one final product.
+// Merges ALL team branches into the current branch. In the fusion workflow each
+// team produces a FULL implementation of the same task, so wholesale merging is
+// only safe where the teams touched disjoint files. Where they overlap, the
+// first-merged team wins (keep-ours) — this mode is a coarse fuse, not a
+// surgical one. Prefer the winner-pick path for judging full-task results.
 
 if (mode === "--merge-all") {
     const runId = args[1];
@@ -274,14 +275,14 @@ if (mode === "--merge-all") {
 
     console.log(`[runner] Merging ALL teams from ${runId}...`);
 
-    // Merge each team's branch in order. Conflicts are resolved by taking
-    // "ours" (the previously merged teams) for non-focus areas — but since
-    // each team only touches its own focus area, conflicts should be rare.
+    // Merge each team's branch in order. In the fusion workflow each team
+    // produces a full implementation, so overlapping files will conflict —
+    // resolved by keeping the previously merged state (ours).
     for (const team of TEAMS) {
         const branch = `sandbox/${runId}/team-${team.letter}`;
         console.log(`[runner] Merging Team ${team.letter} (${team.label})...`);
         try {
-            runGit(`git merge --no-ff ${branch} -m "Merge Team ${team.letter} (${team.label}) — ${team.focus.split(':')[0]}"`);
+            runGit(`git merge --no-ff ${branch} -m "Merge Team ${team.letter} (${team.label}) — ${team.label}"`);
             console.log(`[runner]   ✓ merged ${branch}`);
         } catch (e) {
             console.log(`[runner]   ⚠ conflict in Team ${team.letter} merge — resolving by keeping merged state (ours)`);
@@ -350,10 +351,11 @@ if (mode === "--review") {
 
         const prompt = `You are a code reviewer (${team.label}).
 Three teams worked in parallel on software-factory/dashboard/index.html.
-Your team (${team.letter}) implemented: ${team.focus}
+Each team implemented the SAME task independently with a different model.
+Your team (${team.letter}) implemented its own full version.
 
 The OTHER teams' branches to review:
-${others.map(t => `- Team ${t.letter} (${t.label}): branch sandbox/${runId}/team-${t.letter}, focus: ${t.focus}`).join("\n")}
+${others.map(t => `- Team ${t.letter} (${t.label}): branch sandbox/${runId}/team-${t.letter}`).join("\n")}
 
 Your job: review the OTHER teams' work for errors and write your findings to:
 reviews/review-${team.letter}.md
@@ -683,10 +685,8 @@ Your job: apply the user's NEW feedback below to the CURRENT state of the file.`
         }
 
         const prompt = `You are Team ${team.letter} (${team.label}), one of 3 teams working in parallel on the same product.
-Each team has a DIFFERENT focus area. Your results will be merged together into the final product,
-so do your focus area EXCELLENTLY and do not waste effort on other teams' areas.
-
-YOUR FOCUS AREA: ${team.focus}
+Each team works on the SAME task independently with a different model. Your results will be compared,
+and the best one will be merged into the final product — so do the ENTIRE task excellently and completely.
 
 ══════════════════════════════════════════════════════════════════════════════
 ITERATION CONTEXT — this is a feedback iteration, not a fresh sprint
@@ -704,8 +704,7 @@ It currently has 2 nav tabs: Sprint, Analytics.
 YOU MUST:
 1. Read software-factory/dashboard/index.html (1 read call, then START EDITING)
 2. Address the USER FEEDBACK above completely and well — this is the ONLY thing you are judged on
-3. Do NOT touch code in other teams' focus areas (they are being handled in parallel)
-4. Commit: git add software-factory/dashboard/index.html && git commit -m "fix: ${team.focus.split(':')[0]} by Team ${team.letter} (feedback iteration)"
+3. Commit: git add software-factory/dashboard/index.html && git commit -m "fix: ${team.label} by Team ${team.letter} (feedback iteration)"
 
 DO NOT:
 - Read the file more than once — start editing immediately
@@ -715,7 +714,7 @@ DO NOT:
 - Create functions that reference undefined functions
 - Let charts overflow their container bounds
 
-Your focus area is the ONLY thing you will be judged on. Start editing NOW. Do not plan. Edit.`;
+You are judged ONLY on completing the task well. Start editing NOW. Do not plan. Edit.`;
 
         console.log(`   model: ${team.model}`);
         console.log(`   launching OMP...`);
@@ -1221,19 +1220,15 @@ for (const team of TEAMS) {
 
     // Build the prompt
     const prompt = `You are Team ${team.letter} (${team.label}), one of 3 teams working in parallel on the same product.
-Each team has a DIFFERENT focus area. Your results will be merged together into the final product,
-so do your focus area EXCELLENTLY and do not waste effort on other teams' areas.
-
-YOUR FOCUS AREA: ${team.focus}
+Each team works on the SAME task independently with a different model. Your results will be compared,
+and the best one will be merged into the final product — so do the ENTIRE task excellently and completely.
 ${designDoc ? `
 ══════════════════════════════════════════════════════════════════════════════
 COUNCIL DESIGN DOC — read this carefully, it is the shared plan all 3 teams agreed on
 ══════════════════════════════════════════════════════════════════════════════
 ${designDoc}
 ══════════════════════════════════════════════════════════════════════════════
-Follow the design doc's plan for YOUR focus area. If the doc assigns specific
-ownership, respect it. If the doc conflicts with your focus area, your focus
-area wins for your slice — but note the deviation in your commit message.
+Follow the design doc's plan for the ENTIRE task. The doc is the shared plan — implement it fully.
 ` : ''}
 TASK: ${brief}
 
@@ -1242,7 +1237,7 @@ It is a self-contained HTML+JS+CSS dashboard at ~2700 lines. No build step, no e
 It currently has 2 nav tabs: Sprint, Analytics.
 
 ══════════════════════════════════════════════════════════════════════════════
-CONTEXT — KNOWN BUGS ACROSS THE DASHBOARD (fix the ones in YOUR focus area)
+CONTEXT — KNOWN BUGS ACROSS THE DASHBOARD (fix them all — the entire task is yours)
 ══════════════════════════════════════════════════════════════════════════════
 
 SPRINT SCREEN BUGS:
@@ -1305,9 +1300,8 @@ GENERAL BUGS:
 
 YOU MUST:
 1. Read software-factory/dashboard/index.html (1 read call, then START EDITING)
-2. Fix ALL bugs in YOUR focus area — do them completely and well
-3. Do NOT touch code in other teams' focus areas (they are being handled in parallel)
-4. Commit: git add software-factory/dashboard/index.html && git commit -m "fix: ${team.focus.split(':')[0]} by Team ${team.letter}"
+2. Fix ALL the bugs above — do them completely and well. The entire task is yours.
+3. Commit: git add software-factory/dashboard/index.html && git commit -m "fix: ${team.label} by Team ${team.letter}"
 
 DO NOT:
 - Read the file more than once — start editing immediately
@@ -1317,7 +1311,7 @@ DO NOT:
 - Create functions that reference undefined functions
 - Let charts overflow their container bounds
 
-Your focus area is the ONLY thing you will be judged on. Start editing NOW. Do not plan. Edit.`;
+You are judged ONLY on completing the task well. Start editing NOW. Do not plan. Edit.`;
 
     // Launch OMP in the worktree with the team's model
     console.log(`   model: ${team.model}`);
