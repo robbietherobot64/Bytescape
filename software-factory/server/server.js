@@ -442,19 +442,28 @@ route("POST", "/api/runs/([^/]+)/winner-and-merge", async (req, url, params) => 
 
     // Spawn the runner detached — merges winner, records it, stores feedback
     // as a ticket. Feedback is optional; without it no ticket is created.
+    // Output is captured to a log file so failures are visible.
     const { spawn } = await import("node:child_process");
+    const { mkdirSync, appendFileSync } = await import("node:fs");
     const runnerPath = resolve(dirname(new URL(import.meta.url).pathname), "..", "best-of-3.js");
     const runnerArgs = ["--winner-and-store", id, teamLetter];
     if (feedback) runnerArgs.push(feedback);
-    const child = spawn("node", runnerArgs, {
+    const logDir = resolve(dirname(new URL(import.meta.url).pathname), "..", "logs");
+    mkdirSync(logDir, { recursive: true });
+    const logFile = `${logDir}/winner-and-store-${id}.log`;
+    appendFileSync(logFile, `\n===== ${new Date().toISOString()} — ${teamLetter} — ${feedback?.substring(0, 60) || "(no feedback)"} =====\n`);
+    const child = spawn("node", [runnerPath, ...runnerArgs], {
         cwd: resolve(dirname(new URL(import.meta.url).pathname), ".."),
         detached: true,
-        stdio: "ignore",
+        stdio: ["ignore", "pipe", "pipe"],
         env: { ...process.env, PI_NO_PTY: "1", BROWSER: "echo", PI_NO_BROWSER: "1" },
     });
+    child.stdout.on("data", d => appendFileSync(logFile, d));
+    child.stderr.on("data", d => appendFileSync(logFile, `[stderr] ${d}`));
+    child.on("exit", (code) => appendFileSync(logFile, `\n[exit code: ${code}]\n`));
     child.unref();
 
-    return json({ run_id: id, team_letter: teamLetter, feedback, status: "merged" });
+    return json({ run_id: id, team_letter: teamLetter, feedback, status: "merged", log: logFile });
 });
 
 // POST /api/sessions/:id/archive
@@ -842,6 +851,9 @@ const server = createServer(async (req, res) => {
 
     // API routes
     if (pathname.startsWith("/api/")) {
+        if (req.method === "POST") {
+            console.log(`[api] POST ${pathname}`);
+        }
         for (const r of routes) {
             if (r.method !== req.method) continue;
             const match = r.pattern.exec(pathname);
