@@ -1607,7 +1607,7 @@ function onPickWinnerChange() {
     document.getElementById('pick-winner-team-actions').style.display = isDraw ? 'none' : 'flex';
     document.getElementById('pick-winner-draw-actions').style.display = isDraw ? 'flex' : 'none';
     document.getElementById('pick-winner-feedback-hint').textContent = isDraw
-        ? 'Required for Merge Best & Iterate; optional for Redo (stored as a ticket).'
+        ? 'Required for Merge Best & Iterate; optional for Redo (appended to the new run\'s brief).'
         : 'Required for iterate; optional for merge-ticket.';
 }
 

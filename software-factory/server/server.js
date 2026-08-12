@@ -638,21 +638,17 @@ route("POST", "/api/runs/([^/]+)/draw-redo", async (req, url, params) => {
     // Finalize the old run as a draw (no merge)
     const writerDb = new Database(DB_PATH);
     writerDb.pragma("busy_timeout = 5000");
-    const now = new Date().toISOString();
     writerDb.prepare(`
         UPDATE runs SET winner_model = 'draw', winner_reason = ?, status = 'completed', ended_at = ?
         WHERE id = ?
-    `).run(feedback ? `Draw — redo launched: ${feedback.substring(0, 120)}` : "Draw — redo launched", now, id);
-    // Optional feedback → pending ticket
-    let ticketId = null;
-    if (feedback) {
-        const t = writerDb.prepare(`
-            INSERT INTO feedback (run_id, iteration_run_id, feedback, created_at)
-            VALUES (?, NULL, ?, ?)
-        `).run(id, feedback, now);
-        ticketId = t.lastInsertRowid;
-    }
+    `).run(feedback ? `Draw — redo launched: ${feedback.substring(0, 120)}` : "Draw — redo launched", new Date().toISOString(), id);
     writerDb.close();
+
+    // Compose the new brief: the original prompt + any redo feedback, so the
+    // teams see what to improve on the rerun.
+    const newBrief = feedback
+        ? `${run.brief}\n\n════════════════════════════\n\nREDO FEEDBACK (from the draw):\n\n${feedback}`
+        : run.brief;
 
     // Write sprint config (same shape as /api/sprints) and spawn the runner
     const { mkdirSync, writeFileSync } = await import("node:fs");
@@ -660,7 +656,7 @@ route("POST", "/api/runs/([^/]+)/draw-redo", async (req, url, params) => {
     const logDir = resolve(dirname(new URL(import.meta.url).pathname), "..", "logs");
     mkdirSync(logDir, { recursive: true });
     const configFile = `${logDir}/sprint-config-${Date.now()}.json`;
-    writeFileSync(configFile, JSON.stringify({ models, brief: run.brief, attachments: [], ticket_ids: [] }, null, 2));
+    writeFileSync(configFile, JSON.stringify({ models, brief: newBrief, attachments: [], ticket_ids: [] }, null, 2));
     const runnerPath = resolve(dirname(new URL(import.meta.url).pathname), "..", "best-of-3.js");
     const child = spawn("node", [runnerPath, "--sprint-config", configFile], {
         cwd: resolve(dirname(new URL(import.meta.url).pathname), ".."),
@@ -676,7 +672,7 @@ route("POST", "/api/runs/([^/]+)/draw-redo", async (req, url, params) => {
     child.on("exit", (code) => appendFileSync(logFile, `\n[exit code: ${code}]\n`));
     child.unref();
 
-    return json({ run_id: id, status: "redo-launched", models: models.map(m => m.id), ticket_id: ticketId });
+    return json({ run_id: id, status: "redo-launched", models: models.map(m => m.id), feedback_included: !!feedback });
 });
 
 // POST /api/runs/:id/merge-solo — merge a single-model sprint's only team into
