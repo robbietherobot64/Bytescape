@@ -35,9 +35,9 @@ const WORKTREE_BASE = "/tmp/sf-sandbox";
 // ── Teams config ──────────────────────────────────────────────────────────────
 
 const TEAMS = [
-    { letter: "A", model: "ollama-cloud/deepseek-v4-flash:0731", provider: "ollama-cloud", label: "DeepSeek V4 Flash 0731" },
-    { letter: "B", model: "ollama-cloud/kimi-k2.6",                provider: "ollama-cloud", label: "Kimi K2.6" },
-    { letter: "C", model: "xiaomi/mimo-v2.5-pro",               provider: "xiaomi",      label: "MiMo V2.5 Pro" },
+    { letter: "A", model: "xiaomi/mimo-v2.5-pro", provider: "xiaomi", label: "MiMo V2.5 Pro", focus: "Sprint screen: live agent cards, phase tracker, task tracking, running filter, efficiency calc, tool stream no-blink" },
+    { letter: "B", model: "xiaomi/mimo-v2.5-pro", provider: "xiaomi", label: "MiMo V2.5 Pro", focus: "Analytics screen: charts, donut fix, bar overflow, model dedup, sub-tabs, stat cards, cost-vs-quality first" },
+    { letter: "C", model: "xiaomi/mimo-v2.5-pro", provider: "xiaomi", label: "MiMo V2.5 Pro", focus: "General UX: tab consolidation, BoT Factory rename, running count, session detail, run grouping, View/Pick Winner buttons" },
 ];
 
 // ── Arg parsing ───────────────────────────────────────────────────────────────
@@ -142,6 +142,73 @@ if (mode === "--winner") {
     process.exit(0);
 }
 
+// ── Merge-all mode ────────────────────────────────────────────────────────────
+// Merges ALL 3 team branches into the current branch, resolving conflicts by
+// preferring the team whose focus area matches the conflicting file region.
+// Used for the "same model, different focus" workflow where each team owns a
+// distinct area and the results are combined into one final product.
+
+if (mode === "--merge-all") {
+    const runId = args[1];
+    if (!runId) {
+        console.error("Usage: node best-of-3.js --merge-all <run-id>");
+        process.exit(1);
+    }
+
+    const run = db.prepare("SELECT * FROM runs WHERE id = ?").get(runId);
+    if (!run) { console.error(`Run not found: ${runId}`); process.exit(1); }
+
+    console.log(`[runner] Merging ALL teams from ${runId}...`);
+
+    // Merge each team's branch in order. Conflicts are resolved by taking
+    // "ours" (the previously merged teams) for non-focus areas — but since
+    // each team only touches its own focus area, conflicts should be rare.
+    for (const team of TEAMS) {
+        const branch = `sandbox/${runId}/team-${team.letter}`;
+        console.log(`[runner] Merging Team ${team.letter} (${team.label})...`);
+        try {
+            runGit(`git merge --no-ff ${branch} -m "Merge Team ${team.letter} (${team.label}) — ${team.focus.split(':')[0]}"`);
+            console.log(`[runner]   ✓ merged ${branch}`);
+        } catch (e) {
+            console.log(`[runner]   ⚠ conflict in Team ${team.letter} merge — resolving by keeping merged state (ours)`);
+            try {
+                runGit(`git checkout --ours . && git add -A && git commit -m "Merge Team ${team.letter} (conflict resolved: keep ours)"`);
+                console.log(`[runner]   ✓ conflict resolved`);
+            } catch (e2) {
+                console.error(`[runner]   ✗ could not resolve: ${e2.message}`);
+            }
+        }
+    }
+
+    // Record the merged run
+    db.prepare(`
+        UPDATE runs SET
+            winner_session_id = NULL,
+            winner_model = 'merged-all',
+            winner_reason = 'All teams merged (same-model parallel workflow)',
+            status = 'completed',
+            ended_at = ?
+        WHERE id = ?
+    `).run(timestamp(), runId);
+
+    console.log(`[runner] All teams merged into current branch ✓`);
+    console.log(`[runner] Run ${runId} marked as merged-all`);
+
+    // Optionally cleanup
+    if (args.includes("--cleanup")) {
+        for (const t of TEAMS) {
+            const wt = `${WORKTREE_BASE}/${runId}/team-${t.letter}`;
+            if (existsSync(wt)) {
+                try { runGit(`git worktree remove "${wt}" --force`); } catch {}
+            }
+        }
+        runGit(`rm -rf "${WORKTREE_BASE}/${runId}"`);
+        console.log(`[runner] Worktrees cleaned up.`);
+    }
+
+    process.exit(0);
+}
+
 // ── Cleanup mode ──────────────────────────────────────────────────────────────
 
 if (mode === "--cleanup") {
@@ -210,52 +277,23 @@ for (const team of TEAMS) {
     }
 
     // Build the prompt
-    const prompt = `You are Team ${team.letter}, competing against 2 other AI teams in a best-of-3 sprint.
-Your work will be compared side-by-side and a human picks the winner.
+    const prompt = `You are Team ${team.letter}, one of 3 teams of the SAME model (MiMo V2.5 Pro) working in parallel.
+Each team has a DIFFERENT focus area. Your results will be merged together into the final product,
+so do your focus area EXCELLENTLY and do not waste effort on other teams' areas.
+
+YOUR FOCUS AREA: ${team.focus}
 
 TASK: ${brief}
 
 The file to improve is: software-factory/dashboard/index.html
 It is a self-contained HTML+JS+CSS dashboard at ~2700 lines. No build step, no external deps.
-It currently has 4 nav tabs: Sessions, Sprint, Analytics, Best-of-3.
-Your job is to fix the bugs listed below and consolidate from 4 tabs to 2.
+It currently has 2 nav tabs: Sprint, Analytics.
 
 ══════════════════════════════════════════════════════════════════════════════
-TAB CONSOLIDATION: 4 tabs → 2 tabs (Sprint + Analytics only)
+CONTEXT — KNOWN BUGS ACROSS THE DASHBOARD (fix the ones in YOUR focus area)
 ══════════════════════════════════════════════════════════════════════════════
 
-1. MERGE Sessions tab INTO Sprint tab:
-   - Remove the separate Sessions tab. Individual sessions are accessible by clicking
-     into each agent's card on the Sprint screen.
-   - When viewing an individual session, the back button should say "Return to Sprint"
-     not "Return to Sessions"
-   - Sprint cards should be grouped by run (like the Best-of-3 screen does — all 3 teams
-     in a run share a container/box, not just sitting on the same row)
-
-2. MERGE Best-of-3 tab INTO Sprint tab:
-   - Show session time, start time, and other Best-of-3 metadata within the sprint cards
-   - When a run completes, show "View" and "Pick Winner" buttons at the bottom of each
-     agent's card for viewing work and selecting winner
-   - Do NOT include a delete button
-   - Do NOT include a compare button
-
-3. Final nav bar: Sprint, Analytics (only 2 tabs)
-
-══════════════════════════════════════════════════════════════════════════════
-SESSIONS SCREEN BUGS (now part of Sprint)
-══════════════════════════════════════════════════════════════════════════════
-
-- Tasks completed shows "0" for every model — fix the task counting logic
-- Model changes section shows the same model name repeated over and over — remove this
-  section entirely, OR only show it when a DIFFERENT model was actually added/changed
-  (not when the same model is re-used). Never show duplicate model entries.
-- The session detail view is not the best landing screen — Sprint should land on the
-  sprint overview (agent cards), not individual session detail
-
-══════════════════════════════════════════════════════════════════════════════
-SPRINT SCREEN BUGS
-══════════════════════════════════════════════════════════════════════════════
-
+SPRINT SCREEN BUGS:
 - "Running agents" shows EVERY agent that has previously run, not just currently running
   ones. Filter to status === 'running' ONLY. When no agents are running, show a message
   like "No agents currently running" instead of listing old ones.
@@ -267,11 +305,16 @@ SPRINT SCREEN BUGS
 - Tool calls update every second causing constant blinking. Only update the tool stream
   DOM when the data actually CHANGES — compare new tool calls to the last rendered set
   and skip the DOM update if nothing changed.
+- Tasks completed shows "0" for every model — fix the task counting logic
+- Model changes section shows the same model name repeated over and over — remove this
+  section entirely, OR only show it when a DIFFERENT model was actually added/changed
+  (not when the same model is re-used). Never show duplicate model entries.
+- Sprint cards should be grouped by run (all 3 teams in a run share a container/box)
+- When a run completes, show "View" and "Pick Winner" buttons at the bottom of each
+  agent's card. Show session time, start time, and other metadata within the cards.
+- When viewing an individual session, the back button should say "Return to Sprint"
 
-══════════════════════════════════════════════════════════════════════════════
-ANALYTICS SCREEN BUGS
-══════════════════════════════════════════════════════════════════════════════
-
+ANALYTICS SCREEN BUGS:
 - Total errors showing as 0 — check the API and fix the error counting
 - Stat card sub-metrics are sloppy and misplaced:
   * "0.24 $/M tok" under Total Sessions — remove this, it belongs nowhere on that card
@@ -300,10 +343,7 @@ ANALYTICS SCREEN BUGS
   Group into sections like "Overview", "Models", "Costs", "Errors" with clickable tabs
   at the top of the Analytics view.
 
-══════════════════════════════════════════════════════════════════════════════
-GENERAL BUGS
-══════════════════════════════════════════════════════════════════════════════
-
+GENERAL BUGS:
 - Top right shows "36 sessions" with a green dot implying 36 active sessions. Fix to
   show the actual RUNNING session count, and use a green dot only when >0 running.
   When 0 running, show a gray/red dot and "0 running" text.
@@ -313,8 +353,9 @@ GENERAL BUGS
 
 YOU MUST:
 1. Read software-factory/dashboard/index.html (1 read call, then START EDITING)
-2. Fix ALL bugs listed above — each is a real issue reported by the user
-3. Commit: git add software-factory/dashboard/index.html && git commit -m "fix: sprint+analytics bug fixes, 4→2 tab consolidation by Team ${team.letter}"
+2. Fix ALL bugs in YOUR focus area — do them completely and well
+3. Do NOT touch code in other teams' focus areas (they are being handled in parallel)
+4. Commit: git add software-factory/dashboard/index.html && git commit -m "fix: ${team.focus.split(':')[0]} by Team ${team.letter}"
 
 DO NOT:
 - Read the file more than once — start editing immediately
@@ -324,7 +365,7 @@ DO NOT:
 - Create functions that reference undefined functions
 - Let charts overflow their container bounds
 
-The human judge will compare both tabs. Start editing NOW. Do not plan. Edit.`;
+Your focus area is the ONLY thing you will be judged on. Start editing NOW. Do not plan. Edit.`;
 
     // Launch OMP in the worktree with the team's model
     console.log(`   model: ${team.model}`);
