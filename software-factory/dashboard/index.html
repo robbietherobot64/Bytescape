@@ -1930,7 +1930,7 @@ async function submitAddSprint() {
 
     try {
         const result = await postJSON('/api/sprints', {
-            models: selectedModels.map(id => ({ id })),
+            models: selectedModels,
             brief,
             issue_ids: issueIds,
             attachments,
