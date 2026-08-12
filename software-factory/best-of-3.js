@@ -103,32 +103,37 @@ if (mode === "--winner") {
     const reason = args.slice(3).join(" ") || null;
 
     if (!runId || !teamLetter) {
-        console.error("Usage: node best-of-3.js --winner <run-id> <A|B|C> [reason...]");
+        console.error("Usage: node best-of-3.js --winner <run-id> <A|B|C|D> [reason...]");
         process.exit(1);
     }
 
     const run = db.prepare("SELECT * FROM runs WHERE id = ?").get(runId);
     if (!run) { console.error(`Run not found: ${runId}`); process.exit(1); }
 
-    const team = TEAMS.find(t => t.letter === teamLetter);
-    if (!team) { console.error(`Unknown team: ${teamLetter}`); process.exit(1); }
+    const isDraw = teamLetter === "D";
+    const team = isDraw ? null : TEAMS.find(t => t.letter === teamLetter);
+    if (!isDraw && !team) { console.error(`Unknown team: ${teamLetter}`); process.exit(1); }
 
-    const branch = `sandbox/${runId}/team-${teamLetter}`;
-    const wtPath = `${WORKTREE_BASE}/${runId}/team-${teamLetter}`;
+    if (isDraw) {
+        console.log(`[runner] Draw — no winner, no merge.`);
+    } else {
+        const branch = `sandbox/${runId}/team-${teamLetter}`;
+        const wtPath = `${WORKTREE_BASE}/${runId}/team-${teamLetter}`;
 
-    console.log(`[runner] Merging Team ${teamLetter} (${team.label}) as winner...`);
+        console.log(`[runner] Merging Team ${teamLetter} (${team.label}) as winner...`);
 
-    try {
-        // Merge the winner's branch into the current branch
-        runGit(`git merge --no-ff ${branch} -m "Merge best-of-3 winner: Team ${teamLetter} (${team.label}) — ${run.brief?.substring(0, 80) || runId}"`);
-        console.log(`[runner] Merged ${branch} into current branch ✓`);
-    } catch (e) {
-        console.error(`[runner] Merge failed: ${e.message}`);
-        console.error(`[runner] You can merge manually: git merge ${branch}`);
-        process.exit(1);
+        try {
+            // Merge the winner's branch into the current branch
+            runGit(`git merge --no-ff ${branch} -m "Merge best-of-3 winner: Team ${teamLetter} (${team.label}) — ${run.brief?.substring(0, 80) || runId}"`);
+            console.log(`[runner] Merged ${branch} into current branch ✓`);
+        } catch (e) {
+            console.error(`[runner] Merge failed: ${e.message}`);
+            console.error(`[runner] You can merge manually: git merge ${branch}`);
+            process.exit(1);
+        }
     }
 
-    // Record the winner
+    // Record the outcome ('draw' for no winner)
     db.prepare(`
         UPDATE runs SET
             winner_session_id = ?,
@@ -137,9 +142,9 @@ if (mode === "--winner") {
             status = 'completed',
             ended_at = ?
         WHERE id = ?
-    `).run(null, team.model, reason, timestamp(), runId);
+    `).run(null, isDraw ? "draw" : team.model, reason, timestamp(), runId);
 
-    console.log(`[runner] Winner recorded: ${team.model}`);
+    console.log(`[runner] Outcome recorded: ${isDraw ? "draw" : team.model}`);
 
     // Optionally cleanup
     if (args.includes("--cleanup")) {
@@ -758,36 +763,39 @@ if (mode === "--winner-and-iterate") {
     const feedback = args.slice(3).filter(a => a !== "--no-previews").join(" ");
 
     if (!runId || !teamLetter || !feedback) {
-        console.error("Usage: node best-of-3.js --winner-and-iterate <run-id> <A|B|C> \"<feedback>\"");
+        console.error("Usage: node best-of-3.js --winner-and-iterate <run-id> <A|B|C|D> \"<feedback>\"");
         process.exit(1);
     }
 
     const run = db.prepare("SELECT * FROM runs WHERE id = ?").get(runId);
     if (!run) { console.error(`Run not found: ${runId}`); process.exit(1); }
 
-    const team = TEAMS.find(t => t.letter === teamLetter);
-    if (!team) { console.error(`Unknown team: ${teamLetter}`); process.exit(1); }
-
-    const branch = `sandbox/${runId}/team-${teamLetter}`;
-    const wtPath = `${WORKTREE_BASE}/${runId}/team-${teamLetter}`;
+    const isDraw = teamLetter === "D";
+    const team = isDraw ? null : TEAMS.find(t => t.letter === teamLetter);
+    if (!isDraw && !team) { console.error(`Unknown team: ${teamLetter}`); process.exit(1); }
 
     console.log(`\n🏆 BoT Factory — Winner + Iterate`);
     console.log(`   Run:      ${runId}`);
-    console.log(`   Winner:   Team ${teamLetter} (${team.label})`);
+    console.log(`   Winner:   ${isDraw ? "No winner (draw)" : `Team ${teamLetter} (${team.label})`}`);
     console.log(`   Feedback: ${feedback}\n`);
 
-    // 1. Merge the winner's branch into main
-    try {
-        runGit(`git merge --no-ff ${branch} -m "Merge best-of-3 winner: Team ${teamLetter} (${team.label}) — ${run.brief?.substring(0, 80) || runId}"`);
-        console.log(`[runner] Merged ${branch} into current branch ✓`);
-    } catch (e) {
-        console.error(`[runner] Merge failed: ${e.message}`);
-        console.error(`[runner] You can merge manually: git merge ${branch}`);
-        process.exit(1);
+    // 1. Merge the winner's branch into main (skipped for a draw)
+    if (!isDraw) {
+        const branch = `sandbox/${runId}/team-${teamLetter}`;
+        try {
+            runGit(`git merge --no-ff ${branch} -m "Merge best-of-3 winner: Team ${teamLetter} (${team.label}) — ${run.brief?.substring(0, 80) || runId}"`);
+            console.log(`[runner] Merged ${branch} into current branch ✓`);
+        } catch (e) {
+            console.error(`[runner] Merge failed: ${e.message}`);
+            console.error(`[runner] You can merge manually: git merge ${branch}`);
+            process.exit(1);
+        }
+    } else {
+        console.log(`[runner] Draw — no branch merged.`);
     }
 
-    // 2. Record the winner (bare model name so it matches messages.model)
-    const bareModel = team.model.split("/").pop();
+    // 2. Record the outcome (bare model name so it matches messages.model; 'draw' for no winner)
+    const winnerModel = isDraw ? "draw" : team.model.split("/").pop();
     db.prepare(`
         UPDATE runs SET
             winner_session_id = ?,
@@ -796,9 +804,9 @@ if (mode === "--winner-and-iterate") {
             status = 'completed',
             ended_at = ?
         WHERE id = ?
-    `).run(null, bareModel, `Winner + iterate: ${feedback.substring(0, 120)}`, timestamp(), runId);
+    `).run(null, winnerModel, isDraw ? `Draw: ${feedback.substring(0, 120)}` : `Winner + iterate: ${feedback.substring(0, 120)}`, timestamp(), runId);
 
-    console.log(`[runner] Winner recorded: ${bareModel}`);
+    console.log(`[runner] Outcome recorded: ${winnerModel}`);
 
     // 3. Launch the next iteration with the feedback
     launchIteration(runId, feedback, { noPreviews });

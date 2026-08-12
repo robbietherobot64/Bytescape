@@ -396,8 +396,8 @@ route("POST", "/api/runs/([^/]+)/winner-and-iterate", async (req, url, params) =
     if (!teamLetter || !feedback) {
         return json({ error: "team_letter and feedback required" }, 400);
     }
-    if (!/^[ABC]$/.test(teamLetter)) {
-        return json({ error: "team_letter must be A, B, or C" }, 400);
+    if (!/^[ABCD]$/.test(teamLetter)) {
+        return json({ error: "team_letter must be A, B, C, or D (draw)" }, 400);
     }
 
     const run = db.prepare("SELECT id, status FROM runs WHERE id = ?").get(id);
@@ -442,12 +442,12 @@ route("GET", "/api/analytics/model-winrate", () => {
         SELECT
             r.winner_model as model,
             COUNT(*) as wins,
-            (SELECT COUNT(*) FROM runs r2 WHERE r2.winner_model IS NOT NULL) as total_decided,
+            (SELECT COUNT(*) FROM runs r2 WHERE r2.winner_model IS NOT NULL AND r2.winner_model != 'draw') as total_decided,
             (SELECT COUNT(DISTINCT s.id) FROM sessions s
              JOIN runs r3 ON r3.id = s.run_id
-             WHERE r3.winner_model IS NOT NULL AND s.model = r.winner_model) as total_runs
+             WHERE r3.winner_model IS NOT NULL AND r3.winner_model != 'draw' AND s.model = r.winner_model) as total_runs
         FROM runs r
-        WHERE r.winner_model IS NOT NULL
+        WHERE r.winner_model IS NOT NULL AND r.winner_model != 'draw'
         GROUP BY r.winner_model
         ORDER BY wins DESC
     `).all();
@@ -497,7 +497,7 @@ route("GET", "/api/analytics/cost-per-quality", () => {
             SUM(m.total_tokens) as total_tokens,
             COUNT(DISTINCT m.session_id) as session_count,
             (SELECT COUNT(*) FROM runs r WHERE r.winner_model = m.model) as wins,
-            (SELECT COUNT(*) FROM runs r WHERE r.winner_model IS NOT NULL) as total_decided
+            (SELECT COUNT(*) FROM runs r WHERE r.winner_model IS NOT NULL AND r.winner_model != 'draw') as total_decided
         FROM messages m
         WHERE m.model IS NOT NULL
         GROUP BY m.model, m.provider
