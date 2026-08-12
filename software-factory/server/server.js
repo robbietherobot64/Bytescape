@@ -1059,10 +1059,27 @@ function changedBase(wt, isMerged, runId) {
 // repo, so "what changed" is the only honest signal of what the team delivered.
 function gitChangedPaths(wt, isMerged = false, runId = null) {
     try {
+        const paths = new Set();
         const base = changedBase(wt, isMerged, runId);
-        if (!base) return [];
-        const out = execFileSync("git", ["-C", wt, "diff", "--name-only", base, "HEAD"], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
-        return out.split("\n").filter(Boolean);
+        if (base) {
+            const out = execFileSync("git", ["-C", wt, "diff", "--name-only", base, "HEAD"], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
+            for (const p of out.split("\n").filter(Boolean)) paths.add(p);
+        }
+        if (!isMerged) {
+            // LIVE work-in-progress: teams work without committing until the
+            // sprint ends, so the committed diff alone shows nothing mid-run.
+            // Union in the working tree (modified + untracked) so previews
+            // reflect what the team is building right now.
+            const st = execFileSync("git", ["-C", wt, "status", "--porcelain"], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
+            for (const line of st.split("\n")) {
+                if (!line || line.length < 4) continue;
+                let p = line.slice(3).trim();
+                if (p.includes(" -> ")) p = p.split(" -> ")[1].trim(); // rename target
+                if (p.startsWith('"')) { try { p = JSON.parse(p); } catch {} } // quoted paths
+                if (p) paths.add(p);
+            }
+        }
+        return [...paths];
     } catch { return []; }
 }
 

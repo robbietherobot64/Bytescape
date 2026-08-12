@@ -1853,49 +1853,12 @@ if (mode === "--sprint-config") {
     console.log(`  Cleanup:      node best-of-3.js --cleanup ${runId}`);
     console.log(`══════════════════════════════════════════════════════════════\n`);
 
-    // Inline preview servers (per-team dashboard, latest run per request)
-    const { createServer: previewServer } = await import("node:http");
-    for (const p of processes) {
-        const port = previewPorts[p.team.letter];
-        const server = previewServer((req, res) => {
-            if (req.url.startsWith("/api/")) {
-                const proxyReq = httpRequest(
-                    { hostname: "127.0.0.1", port: 4600, path: req.url, method: req.method,
-                      headers: { ...req.headers, host: "localhost:4600" } },
-                    (proxyRes) => {
-                        res.writeHead(proxyRes.statusCode || 502, proxyRes.headers);
-                        proxyRes.pipe(res);
-                    }
-                );
-                proxyReq.on("error", () => { res.writeHead(502); res.end("API unavailable"); });
-                req.pipe(proxyReq);
-                return;
-            }
-            if (req.url === "/" || req.url === "/index.html") {
-                const dashPath = `${p.wtPath}/software-factory/dashboard/index.html`;
-                if (existsSync(dashPath)) {
-                    res.writeHead(200, { "content-type": "text/html; charset=utf-8" });
-                    res.end(readFileSync(dashPath));
-                } else {
-                    res.writeHead(404);
-                    res.end("Dashboard not found for this team");
-                }
-            } else {
-                res.writeHead(404);
-                res.end("Not found");
-            }
-        });
-        server.on("error", (err) => {
-            if (err.code === "EADDRINUSE") {
-                console.log(`  [preview] Team ${p.team.letter}: port ${port} busy — skipping`);
-            } else {
-                console.error(`  [preview] Team ${p.team.letter}: server error:`, err.message);
-            }
-        });
-        server.listen(port, "127.0.0.1");
-        console.log(`  [preview] Team ${p.team.letter}: http://localhost:${port}`);
-    }
-
+    // Per-team comparison previews on 4701+ are superseded by the
+    // factory sandbox previews (localhost:4600 dashboard → Sandbox Live
+    // Views). The old inline servers held stale ports and confused the
+    // "View Result" links — do not resurrect them.
+    console.log('  Live views: localhost:4600 dashboard → Sandbox Live Views (per-team + merged)');
+    console.log();
     process.on("SIGINT", () => process.exit(0));
     process.on("uncaughtException", (err) => { console.error("[runner] non-fatal:", err.message); });
 }
