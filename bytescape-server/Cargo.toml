@@ -93,4 +93,7 @@ rand = "0.8"
 # URL encoding for OAuth redirects
 urlencoding = "2"
 
+# Sync primitives (used by atproto_client)
+parking_lot = "0.12"
+
 [workspace]

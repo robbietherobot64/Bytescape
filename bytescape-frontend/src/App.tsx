@@ -3,6 +3,8 @@ import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { Login } from "./pages/Login";
 import { OAuthCallback } from "./pages/OAuthCallback";
 import { getCurrentUser, refreshSession, storeTokens, clearTokens, type AuthUser } from "./lib/api";
+import { FeedScreen } from "./screens/FeedScreen";
+import "./styles.css";
 
 /**
  * Session bootstrap: validates stored token at app start.
@@ -115,7 +117,7 @@ export function App() {
           path="/"
           element={
             <SessionBootstrap>
-              {(user) => <AppShell user={user} />}
+              {(user) => <FeedScreen userHandle={user.username} />}
             </SessionBootstrap>
           }
         />

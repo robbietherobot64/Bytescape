@@ -1,0 +1,128 @@
+/** Shared types for the Bytescape feed system. */
+
+export interface FeedPost {
+  uri: string;
+  cid: string;
+  author_did: string;
+  author_handle: string;
+  author_display_name?: string;
+  author_avatar_url?: string;
+  text: string;
+  created_at: string;
+  embeds?: PostEmbeds;
+  reply_parent?: string;
+  reply_root?: string;
+  like_count: number;
+  repost_count: number;
+  reply_count: number;
+  labels?: string[];
+  /** Viewer's like URI if they've liked this post */
+  viewer_like?: string;
+  /** Repost attribution — who reposted this */
+  reposted_by?: {
+    did: string;
+    handle: string;
+    display_name?: string;
+    avatar_url?: string;
+  };
+  /** True if this is a repost record (app.bsky.feed.repost) */
+  is_repost?: boolean;
+}
+
+export interface PostEmbeds {
+  images?: EmbedImage[];
+  video?: EmbedVideo;
+  external?: EmbedExternal;
+  record?: EmbedRecord;
+  /** Bluesky: app.bsky.embed.recordWithMedia */
+  record_with_media?: {
+    record: EmbedRecord;
+    media?: { images?: EmbedImage[]; video?: EmbedVideo; external?: EmbedExternal };
+  };
+}
+
+export interface EmbedImage {
+  thumb: string;
+  fullsize: string;
+  alt?: string;
+  aspect_ratio?: { width: number; height: number };
+}
+
+export interface EmbedVideo {
+  playlist: string;
+  thumbnail?: string;
+  alt?: string;
+  aspect_ratio?: { width: number; height: number };
+}
+
+export interface EmbedExternal {
+  uri: string;
+  title?: string;
+  description?: string;
+  thumb?: string;
+}
+
+export interface EmbedRecord {
+  uri: string;
+  cid?: string;
+  /** Resolved quoted post (from appview) */
+  post?: FeedPost;
+}
+
+export type SortMode = "new" | "popular";
+
+export type SourceCategory = "following" | "feeds" | "hashtags" | "subscriptions";
+
+export interface SourceItem {
+  id: string;
+  label: string;
+  icon?: string;
+  avatar_url?: string;
+  platform?: string;
+  mutual?: boolean;
+}
+
+export interface SourceCategoryData {
+  key: SourceCategory;
+  label: string;
+  icon: string;
+  items: SourceItem[];
+  enabled: boolean;
+}
+
+export interface FeedFilter {
+  id: string;
+  label: string;
+  icon: string;
+  category: SourceCategory;
+}
+
+export interface ProfileSummary {
+  did: string;
+  handle: string;
+  display_name?: string;
+  avatar_url?: string;
+  is_mutual?: boolean;
+}
+
+export interface SearchResult {
+  did: string;
+  handle: string;
+  display_name?: string;
+  avatar_url?: string;
+  description?: string;
+  platform?: string;
+}
+
+export interface Notification {
+  id: string;
+  type: "like" | "repost" | "follow" | "reply" | "mention";
+  actor_did: string;
+  actor_handle: string;
+  actor_display_name?: string;
+  actor_avatar_url?: string;
+  subject_uri?: string;
+  subject_text?: string;
+  created_at: string;
+  read: boolean;
+}

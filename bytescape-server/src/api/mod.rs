@@ -1,5 +1,6 @@
 pub mod auth;
 pub mod did_doc;
+pub mod feed;
 
 use axum::Router;
 use crate::AppState;
@@ -28,4 +29,14 @@ pub fn routes(router: Router<AppState>) -> Router<AppState> {
             "/xrpc/com.bytescape.appview.countRecords",
             axum::routing::get(crate::appview::record_query::count_records),
         )
+        // Feed API endpoints (v2 frontend)
+        .route("/api/feed", axum::routing::get(feed::get_feed))
+        .route("/api/feed/friends", axum::routing::get(feed::get_friends))
+        .route("/api/feed/search", axum::routing::get(feed::search_sources))
+        .route("/api/feed/like", axum::routing::post(feed::like_post))
+        .route("/api/feed/like/delete", axum::routing::delete(feed::unlike_post))
+        .route("/api/feed/post", axum::routing::post(feed::create_post))
+        .route("/api/feed/post", axum::routing::delete(feed::delete_post))
+        .route("/api/feed/sources", axum::routing::post(feed::add_source))
+        .route("/api/feed/sources", axum::routing::delete(feed::remove_source))
 }
