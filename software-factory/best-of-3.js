@@ -86,11 +86,33 @@ async function planeSync(story, stateName, context) {
     }
 }
 
+// Repo orientation (environment knowledge) attached to app-sprint prompts.
+// Loaded once; auto-included for briefs that target the app, skipped for
+// dashboard-dogfooding sprints (they already know their single target file).
+const ORIENTATION_PATH = resolve(SCRIPT_DIR, "sprint-orientation.md");
+let orientationCache = null;
+function sprintOrientation() {
+    if (orientationCache === null) {
+        try { orientationCache = readFileSync(ORIENTATION_PATH, "utf8"); }
+        catch { orientationCache = ""; }
+    }
+    return orientationCache;
+}
+
 // ONE team prompt for every launch path (sprint-config, dispatch, iteration).
 // The TASK (the brief) is the entire job — no hardcoded file targets, so app
 // sprints and dashboard sprints alike get the same correct instructions.
 // extraContext carries iteration/council context; attachNote lists attachments.
-function buildTeamPrompt({ team, teamsCount = TEAMS.length, brief, attachNote = "", extraContext = "", commitLabel = "sprint" }) {
+function buildTeamPrompt({ team, teamsCount = TEAMS.length, brief, attachNote = "", extraContext = "", commitLabel = "sprint", orientation = "auto" }) {
+    let orientationText = "";
+    if (orientation === "auto") {
+        // App sprints (brief targets bytescape-server/-frontend) get the repo
+        // orientation; dashboard-dogfooding sprints skip it (their guardrails
+        // differ — they MAY edit software-factory/).
+        if (/bytescape-server|bytescape-frontend/.test(String(brief))) orientationText = sprintOrientation();
+    } else if (orientation) {
+        orientationText = orientation;
+    }
     const firstLine = String(brief).split("\n")[0].substring(0, 60) || "task";
     return `You are Team ${team.letter} (${team.label}), one of ${teamsCount} teams working in parallel on the same product.
 Each team works on the SAME task independently with a different model. Your results will be compared,
@@ -101,6 +123,13 @@ ${extraContext}
 TASK:
 ${brief}
 ${attachNote}
+${orientationText ? `
+══════════════════════════════════════════════════════════════════════════════
+REPO ORIENTATION — environment knowledge. Read this before coding; the TASK above is what you are judged on.
+══════════════════════════════════════════════════════════════════════════════
+${orientationText}
+══════════════════════════════════════════════════════════════════════════════
+` : ''}
 
 YOU MUST:
 1. Explore the repository just enough to understand the current state — then START EDITING
