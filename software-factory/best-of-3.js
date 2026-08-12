@@ -37,7 +37,7 @@ const WORKTREE_BASE = "/tmp/sf-sandbox";
 const TEAMS = [
     { letter: "A", model: "xiaomi/mimo-v2.5-pro",                provider: "xiaomi",      label: "MiMo V2.5 Pro", focus: "Sprint screen: live agent cards, phase tracker, task tracking, running filter, efficiency calc, tool stream no-blink" },
     { letter: "B", model: "ollama-cloud/deepseek-v4-pro",        provider: "ollama-cloud", label: "DeepSeek V4 Pro", focus: "Analytics screen: charts, donut fix, bar overflow, model dedup, sub-tabs, stat cards, cost-vs-quality first" },
-    { letter: "C", model: "opencode-go/deepseek-v4-flash:0731",  provider: "opencode-go", label: "DeepSeek V4 Flash 0731", focus: "General UX: tab consolidation, BoT Factory rename, running count, session detail, run grouping, View/Pick Winner buttons" },
+    { letter: "C", model: "opencode-go/deepseek-v4-flash",      provider: "opencode-go", label: "DeepSeek V4 Flash 0731", focus: "General UX: tab consolidation, BoT Factory rename, running count, session detail, run grouping, View/Pick Winner buttons" },
 ];
 
 // ── Arg parsing ───────────────────────────────────────────────────────────────
@@ -275,7 +275,7 @@ Do not edit any source files. Do not run tests.`;
         proc.stdout.on("data", (d) => appendFileSync(logFile, d));
         proc.stderr.on("data", (d) => appendFileSync(logFile, `[stderr] ${d}`));
         proc.on("exit", (code) => appendFileSync(logFile, `\n[exit code: ${code}]\n`));
-        proc.unref();
+        // NOTE: no proc.unref() — parent stays alive until all reviewers exit
         procs.push({ team, proc, logFile });
         console.log(`   PID: ${proc.pid}`);
     }
@@ -285,7 +285,17 @@ Do not edit any source files. Do not run tests.`;
     console.log(`  When done, fuse with: node best-of-3.js --merge-all ${runId}`);
     console.log(`══════════════════════════════════════════════════════════════\n`);
 
-    process.exit(0);
+    // Keep alive until all reviewers exit (do NOT process.exit early)
+    let remaining = procs.length;
+    for (const p of procs) {
+        p.proc.on("exit", () => {
+            remaining--;
+            if (remaining === 0) {
+                console.log(`\n[runner] All 3 reviews written. Run --merge-all ${runId} to fuse.`);
+                process.exit(0);
+            }
+        });
+    }
 }
 
 // ── Cleanup mode ──────────────────────────────────────────────────────────────
@@ -321,7 +331,6 @@ if (mode === "--council") {
     const runId = `run-${timestamp().slice(0, 10).replace(/-/g, "")}-${randomUUID().slice(0, 6)}`;
     const runDir = `${WORKTREE_BASE}/${runId}`;
     const councilDir = `${runDir}/council`;
-    mkdirSync(councilDir, { recursive: true });
 
     console.log(`\n🏛 BoT Factory — Council Phase`);
     console.log(`   Run ID: ${runId}`);
@@ -332,6 +341,17 @@ if (mode === "--council") {
         INSERT INTO runs (id, sprint_name, type, brief, status, started_at)
         VALUES (?, ?, 'council', ?, 'running', ?)
     `).run(runId, `council-${runId.slice(-6)}`, brief, timestamp());
+
+    // Create a worktree so OMP has a git repo to work in
+    const councilBranch = `sandbox/${runId}/council`;
+    try {
+        runGit(`git worktree add "${runDir}" -b "${councilBranch}"`);
+        console.log(`   worktree: ${runDir} ✓`);
+    } catch (e) {
+        console.error(`   worktree FAILED: ${e.message}`);
+        process.exit(1);
+    }
+    mkdirSync(councilDir, { recursive: true });
 
     // Spawn 3 proposal agents — each writes proposal-<letter>.md
     const procs = [];
@@ -376,7 +396,8 @@ Do not run tests. Just write the proposal markdown file.`;
         proc.stdout.on("data", (d) => appendFileSync(logFile, d));
         proc.stderr.on("data", (d) => appendFileSync(logFile, `[stderr] ${d}`));
         proc.on("exit", (code) => appendFileSync(logFile, `\n[exit code: ${code}]\n`));
-        proc.unref();
+        // NOTE: no proc.unref() here — the parent must stay alive until all
+        // children finish (the exit-counting block below exits cleanly).
         procs.push({ team, proc, logFile });
         console.log(`   PID: ${proc.pid}`);
     }
@@ -387,7 +408,19 @@ Do not run tests. Just write the proposal markdown file.`;
     console.log(`  node best-of-3.js --fuse ${runId}`);
     console.log(`══════════════════════════════════════════════════════════════\n`);
 
-    process.exit(0);
+    // Keep the parent alive until all children exit (stdout listeners hold
+    // the event loop). Do NOT process.exit — that kills the children before
+    // they detach. The parent exits naturally when all 3 finish.
+    let remaining = procs.length;
+    for (const p of procs) {
+        p.proc.on("exit", () => {
+            remaining--;
+            if (remaining === 0) {
+                console.log(`\n[runner] All 3 proposals written. Run --fuse ${runId} to fuse them.`);
+                process.exit(0);
+            }
+        });
+    }
 }
 
 // ── Fuse mode ─────────────────────────────────────────────────────────────────
@@ -461,7 +494,7 @@ Keep it under 200 lines. Write the file and STOP. Do not edit any other files.`;
     fuseProc.stdout.on("data", (d) => appendFileSync(logFile, d));
     fuseProc.stderr.on("data", (d) => appendFileSync(logFile, `[stderr] ${d}`));
     fuseProc.on("exit", (code) => appendFileSync(logFile, `\n[exit code: ${code}]\n`));
-    fuseProc.unref();
+    // NOTE: no fuseProc.unref() — parent stays alive until fusion agent exits
 
     console.log(`   Fusion agent launched (PID ${fuseProc.pid})`);
     console.log(`   Writes to: ${councilDir}/design.md`);
@@ -469,27 +502,40 @@ Keep it under 200 lines. Write the file and STOP. Do not edit any other files.`;
     console.log(`   node best-of-3.js --dispatch "${brief}" --design ${runId}`);
     console.log(`\n   (or just: node best-of-3.js "${brief}" --design ${runId})`);
 
-    process.exit(0);
+    // Keep alive until the fusion agent exits (do NOT process.exit early)
+    fuseProc.on("exit", () => {
+        console.log(`\n[runner] Fusion complete. design.md written.`);
+        process.exit(0);
+    });
 }
 
 // ── Dispatch mode ─────────────────────────────────────────────────────────────
+// Only reached for actual briefs — special modes (--council, --fuse, --review,
+// --winner, --merge-all, --cleanup, --status) are handled above and must NOT
+// fall through here (they keep the parent alive waiting for children).
 
-const brief = mode;
-const typeIdx = args.indexOf("--type");
-const runType = typeIdx !== -1 ? args[typeIdx + 1] : "design";
-const designIdx = args.indexOf("--design");
-const designRunId = designIdx !== -1 ? args[designIdx + 1] : null;
+const SPECIAL_MODES = ["--council", "--fuse", "--review", "--winner", "--merge-all", "--cleanup", "--status"];
+if (SPECIAL_MODES.includes(mode)) {
+    // A special mode was handled above but is still running (waiting for
+    // children). Keep the process alive — do nothing here.
+    process.on("SIGINT", () => process.exit(0));
+} else {
+    const brief = mode;
+    const typeIdx = args.indexOf("--type");
+    const runType = typeIdx !== -1 ? args[typeIdx + 1] : "design";
+    const designIdx = args.indexOf("--design");
+    const designRunId = designIdx !== -1 ? args[designIdx + 1] : null;
 
-if (!brief || brief.startsWith("--")) {
-    console.error("Usage: node best-of-3.js \"<brief>\" [--type design|build|review] [--design <council-run-id>]");
-    console.error("       node best-of-3.js --council \"<task>\"");
-    console.error("       node best-of-3.js --fuse <council-run-id>");
-    console.error("       node best-of-3.js --winner <run-id> <A|B|C> [reason]");
-    console.error("       node best-of-3.js --merge-all <run-id>");
-    console.error("       node best-of-3.js --cleanup <run-id>");
-    console.error("       node best-of-3.js --status");
-    process.exit(1);
-}
+    if (!brief || brief.startsWith("--")) {
+        console.error("Usage: node best-of-3.js \"<brief>\" [--type design|build|review] [--design <council-run-id>]");
+        console.error("       node best-of-3.js --council \"<task>\"");
+        console.error("       node best-of-3.js --fuse <council-run-id>");
+        console.error("       node best-of-3.js --winner <run-id> <A|B|C> [reason]");
+        console.error("       node best-of-3.js --merge-all <run-id>");
+        console.error("       node best-of-3.js --cleanup <run-id>");
+        console.error("       node best-of-3.js --status");
+        process.exit(1);
+    }
 
 // If --design given, load the fused design doc from the council run
 let designDoc = null;
@@ -754,3 +800,4 @@ process.on("SIGINT", () => {
     console.log("\n[runner] Stopping preview servers...");
     process.exit(0);
 });
+}
