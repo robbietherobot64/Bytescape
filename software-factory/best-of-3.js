@@ -86,6 +86,38 @@ async function planeSync(story, stateName, context) {
     }
 }
 
+// ONE team prompt for every launch path (sprint-config, dispatch, iteration).
+// The TASK (the brief) is the entire job — no hardcoded file targets, so app
+// sprints and dashboard sprints alike get the same correct instructions.
+// extraContext carries iteration/council context; attachNote lists attachments.
+function buildTeamPrompt({ team, teamsCount = TEAMS.length, brief, attachNote = "", extraContext = "", commitLabel = "sprint" }) {
+    const firstLine = String(brief).split("\n")[0].substring(0, 60) || "task";
+    return `You are Team ${team.letter} (${team.label}), one of ${teamsCount} teams working in parallel on the same product.
+Each team works on the SAME task independently with a different model. Your results will be compared,
+and the best one will be merged into the final product — so do the ENTIRE task excellently and completely.
+${extraContext ? `
+${extraContext}
+` : ''}
+TASK:
+${brief}
+${attachNote}
+
+YOU MUST:
+1. Explore the repository just enough to understand the current state — then START EDITING
+2. Complete the TASK above completely and well — this is the ONLY thing you are judged on
+3. Verify your work the way the TASK requires (build, tests, or manual checks) and report the results
+4. When done, commit your work: git add -A && git commit -m "${commitLabel}: ${team.label} — ${firstLine}"
+
+DO NOT:
+- Touch files or directories the TASK explicitly excludes
+- Write TODO lists or planning docs — after initial exploration, every tool call should be an edit
+- Leave the repository in a broken state
+- Invent APIs, endpoints, or files that don't exist — check what's already there first
+- Create functions that reference undefined functions
+
+You are judged ONLY on completing the task well. Start editing NOW. Do not plan. Edit.`;
+}
+
 // Resolve a team for a run by letter. Looks up the session that ran in that
 // run's worktree (custom --sprint-config sprints with N models, or standard
 // 3-team sprints — both have real sessions by the time a winner is picked).
@@ -342,6 +374,94 @@ if (mode === "--merge-solo") {
 // only safe where the teams touched disjoint files. Where they overlap, the
 // first-merged team wins (keep-ours) — this mode is a coarse fuse, not a
 // surgical one. Prefer the winner-pick path for judging full-task results.
+
+if (mode === "--cancel") {
+    const runId = args[1];
+    if (!runId) {
+        console.error("Usage: node best-of-3.js --cancel <run-id>");
+        process.exit(1);
+    }
+
+    const run = db.prepare("SELECT * FROM runs WHERE id = ?").get(runId);
+    if (!run) { console.error(`Run not found: ${runId}`); process.exit(1); }
+    if (run.status === "completed" || run.status === "cancelled") {
+        console.error(`Run ${runId} already ${run.status}`);
+        process.exit(1);
+    }
+
+    const runDir = `${WORKTREE_BASE}/${runId}`;
+    console.log(`\n🛑 BoT Factory — Cancel Sprint`);
+    console.log(`   Run: ${runId} (${run.status})`);
+
+    // 1. Kill the supervising runner parent (holds the preview servers)
+    const metaPath = `${runDir}/.runner.json`;
+    if (existsSync(metaPath)) {
+        try {
+            const meta = JSON.parse(readFileSync(metaPath, "utf8"));
+            if (meta.pid && meta.pid !== process.pid) {
+                try {
+                    process.kill(meta.pid, "SIGKILL");
+                    console.log(`   killed runner parent pid ${meta.pid} (preview servers freed)`);
+                } catch (e) {
+                    console.log(`   runner parent already gone (${e.message})`);
+                }
+            }
+        } catch {}
+    } else {
+        console.log(`   no .runner.json at ${metaPath} — teams killed by pattern below`);
+    }
+
+    // 2. Kill every team process working inside this run's sandbox
+    try {
+        execSync(`pkill -9 -f "${runDir}"`, { stdio: "ignore" });
+        console.log(`   killed team processes under ${runDir}`);
+    } catch {
+        console.log(`   no team processes matched under ${runDir}`);
+    }
+    // Give SIGKILL a beat to land before we delete the worktrees
+    await new Promise(r => setTimeout(r, 500));
+
+    // 3. Remove worktrees + sandbox dir
+    try {
+        const wts = execSync(`git worktree list --porcelain`, { cwd: REPO_ROOT, encoding: "utf8" }).split("\n\n");
+        for (const wt of wts) {
+            const pathMatch = wt.match(/^worktree (.+)$/m);
+            if (pathMatch && pathMatch[1].startsWith(runDir)) {
+                try {
+                    runGit(`git worktree remove "${pathMatch[1]}" --force`);
+                    console.log(`   removed worktree ${pathMatch[1]}`);
+                } catch (e) {
+                    console.log(`   worktree remove failed: ${e.message}`);
+                }
+            }
+        }
+    } catch (e) {
+        console.log(`   worktree scan failed: ${e.message}`);
+    }
+    try {
+        rmSync(runDir, { recursive: true, force: true });
+        console.log(`   removed ${runDir}`);
+    } catch {}
+
+    // 4. Mark the run + its running sessions cancelled
+    db.prepare(`
+        UPDATE runs SET status = 'cancelled', ended_at = ?, winner_reason = 'Cancelled by user'
+        WHERE id = ?
+    `).run(timestamp(), runId);
+    const s = db.prepare(`
+        UPDATE sessions SET status = 'cancelled', ended_at = ? WHERE run_id = ? AND status = 'running'
+    `).run(timestamp(), runId);
+    console.log(`   run + ${s.changes} session(s) marked cancelled`);
+
+    // 5. Revert a linked Plane story to Backlog — the cancelled run never worked it
+    if (run.sprint_id) {
+        const res = await setStoryState(run.sprint_id, "Backlog");
+        console.log(res.ok ? `   plane: ${run.sprint_id} → Backlog` : `   plane SKIPPED: ${res.error} (factory continues)`);
+    }
+
+    console.log(`[runner] Sprint ${runId} cancelled.`);
+    process.exit(0);
+}
 
 if (mode === "--merge-all") {
     const runId = args[1];
@@ -745,14 +865,15 @@ async function launchIteration(prevRunId, feedback, opts = {}) {
     const brief = feedback;
     const runType = "feedback";
     const designDoc = null;
-    const iterationContext = `This is iteration on top of run ${prevRunId}.
+    const iterationContext = `This is a feedback iteration on top of run ${prevRunId}.
 Previous run brief: ${prevRun.brief || "(none)"}
 Previous run winner: ${prevRun.winner_model || "not picked yet"}
-The current dashboard on main already includes the merged result of that run.
-Your job: apply the user's NEW feedback below to the CURRENT state of the file.`;
+The merged result of that run is already on the current branch — your worktree starts from it.
+Your job: apply the user's NEW feedback below to the CURRENT state of the code.`;
 
     // ── shared launch (same as dispatch) ──
     mkdirSync(runDir, { recursive: true });
+    writeFileSync(`${runDir}/.runner.json`, JSON.stringify({ pid: process.pid, runId, spawnedAt: timestamp() }));
     const processes = [];
     const previewPorts = { A: 4701, B: 4702, C: 4703 };
 
@@ -770,37 +891,13 @@ Your job: apply the user's NEW feedback below to the CURRENT state of the file.`
             continue;
         }
 
-        const prompt = `You are Team ${team.letter} (${team.label}), one of 3 teams working in parallel on the same product.
-Each team works on the SAME task independently with a different model. Your results will be compared,
-and the best one will be merged into the final product — so do the ENTIRE task excellently and completely.
-
-══════════════════════════════════════════════════════════════════════════════
-ITERATION CONTEXT — this is a feedback iteration, not a fresh sprint
-══════════════════════════════════════════════════════════════════════════════
-${iterationContext}
-
-USER FEEDBACK (this is the task — address it completely):
-${feedback}
-══════════════════════════════════════════════════════════════════════════════
-
-The file to improve is: software-factory/dashboard/index.html
-It is a self-contained HTML+JS+CSS dashboard. No build step, no external deps.
-It currently has 2 nav tabs: Sprint, Analytics.
-
-YOU MUST:
-1. Read software-factory/dashboard/index.html (1 read call, then START EDITING)
-2. Address the USER FEEDBACK above completely and well — this is the ONLY thing you are judged on
-3. Commit: git add software-factory/dashboard/index.html && git commit -m "fix: ${team.label} by Team ${team.letter} (feedback iteration)"
-
-DO NOT:
-- Read the file more than once — start editing immediately
-- Write TODO lists or planning docs — every tool call after the first read should be an edit
-- Break the Sprint or Analytics views — all nav buttons must work
-- Leave the page in a broken state
-- Create functions that reference undefined functions
-- Let charts overflow their container bounds
-
-You are judged ONLY on completing the task well. Start editing NOW. Do not plan. Edit.`;
+        const prompt = buildTeamPrompt({
+            team,
+            teamsCount: 3,
+            brief: `USER FEEDBACK (this is the task — address it completely):\n${feedback}`,
+            extraContext: iterationContext,
+            commitLabel: "fix",
+        });
 
         console.log(`   model: ${team.model}`);
         console.log(`   launching OMP...`);
@@ -1099,6 +1196,7 @@ if (mode === "--sprint-config") {
 
     // Write attachments to a shared staging dir, then copy into each worktree
     mkdirSync(runDir, { recursive: true });
+    writeFileSync(`${runDir}/.runner.json`, JSON.stringify({ pid: process.pid, runId, spawnedAt: timestamp() }));
     const attachStaging = `${runDir}/_attachments`;
     mkdirSync(attachStaging, { recursive: true });
     for (const a of attachments) {
@@ -1134,32 +1232,7 @@ if (mode === "--sprint-config") {
             attachNote = `\n\nAttached files (read them if relevant to the task — they are in the attachments/ folder of your worktree):\n${attachments.map(a => `- attachments/${a.name}`).join("\n")}`;
         }
 
-        const prompt = `You are Team ${team.letter} (${team.label}), one of ${teams.length} teams working in parallel on the same product.
-Each team works on the SAME task independently with a different model. Your results will be compared,
-and the best one will be merged into the final product — so do the ENTIRE task excellently and completely.
-
-TASK:
-${brief}
-${attachNote}
-
-The file to improve is: software-factory/dashboard/index.html
-It is a self-contained HTML+JS+CSS dashboard. No build step, no external deps.
-It currently has 2 nav tabs: Sprint, Analytics. Keep them working.
-
-YOU MUST:
-1. Read software-factory/dashboard/index.html (1 read call, then START EDITING)
-2. Complete the TASK above completely and well — this is the ONLY thing you are judged on
-3. Commit: git add software-factory/dashboard/index.html && git commit -m "sprint: ${team.label} — ${brief.split('\\n')[0].substring(0, 60)}"
-
-DO NOT:
-- Read the file more than once — start editing immediately
-- Write TODO lists or planning docs — every tool call after the first read should be an edit
-- Break the Sprint or Analytics views — all nav buttons must work
-- Leave the page in a broken state
-- Create functions that reference undefined functions
-- Let charts overflow their container bounds
-
-You are judged ONLY on completing the task well. Start editing NOW. Do not plan. Edit.`;
+        const prompt = buildTeamPrompt({ team, teamsCount: teams.length, brief, attachNote, commitLabel: "sprint" });
 
         console.log(`   model: ${team.model}`);
         console.log(`   launching OMP...`);
@@ -1252,7 +1325,7 @@ You are judged ONLY on completing the task well. Start editing NOW. Do not plan.
 // --winner, --merge-all, --cleanup, --status) are handled above and must NOT
 // fall through here (they keep the parent alive waiting for children).
 
-const SPECIAL_MODES = ["--council", "--fuse", "--review", "--winner", "--winner-and-iterate", "--winner-and-store", "--merge-solo", "--iterate-ticket", "--merge-all", "--cleanup", "--status", "--feedback", "--sprint-config"];
+const SPECIAL_MODES = ["--council", "--fuse", "--review", "--winner", "--winner-and-iterate", "--winner-and-store", "--merge-solo", "--iterate-ticket", "--merge-all", "--cancel", "--cleanup", "--status", "--feedback", "--sprint-config"];
 if (SPECIAL_MODES.includes(mode)) {
     // A special mode was handled above but is still running (waiting for
     // children). Keep the process alive — do nothing here.
@@ -1309,6 +1382,7 @@ db.prepare(`
 
 // Create worktrees and launch OMP processes
 mkdirSync(runDir, { recursive: true });
+writeFileSync(`${runDir}/.runner.json`, JSON.stringify({ pid: process.pid, runId, spawnedAt: timestamp() }));
 
 const processes = [];
 const previewPorts = { A: 4701, B: 4702, C: 4703 };
@@ -1329,99 +1403,15 @@ for (const team of TEAMS) {
     }
 
     // Build the prompt
-    const prompt = `You are Team ${team.letter} (${team.label}), one of 3 teams working in parallel on the same product.
-Each team works on the SAME task independently with a different model. Your results will be compared,
-and the best one will be merged into the final product — so do the ENTIRE task excellently and completely.
-${designDoc ? `
-══════════════════════════════════════════════════════════════════════════════
-COUNCIL DESIGN DOC — read this carefully, it is the shared plan all 3 teams agreed on
-══════════════════════════════════════════════════════════════════════════════
-${designDoc}
-══════════════════════════════════════════════════════════════════════════════
-Follow the design doc's plan for the ENTIRE task. The doc is the shared plan — implement it fully.
-` : ''}
-TASK: ${brief}
-
-The file to improve is: software-factory/dashboard/index.html
-It is a self-contained HTML+JS+CSS dashboard at ~2700 lines. No build step, no external deps.
-It currently has 2 nav tabs: Sprint, Analytics.
-
-══════════════════════════════════════════════════════════════════════════════
-CONTEXT — KNOWN BUGS ACROSS THE DASHBOARD (fix them all — the entire task is yours)
-══════════════════════════════════════════════════════════════════════════════
-
-SPRINT SCREEN BUGS:
-- "Running agents" shows EVERY agent that has previously run, not just currently running
-  ones. Filter to status === 'running' ONLY. When no agents are running, show a message
-  like "No agents currently running" instead of listing old ones.
-- "Efficiency" shows 0% for all agents. Fix the calculation — efficiency should be
-  output_tokens / total_tokens * 100, and must use real values from the API.
-- Tasks do not update properly: at sprint end several are left unchecked despite agents
-  completing all tasks, and tasks are sometimes checked out of order. Fix the task
-  tracking to correctly mark tasks complete based on actual tool calls observed.
-- Tool calls update every second causing constant blinking. Only update the tool stream
-  DOM when the data actually CHANGES — compare new tool calls to the last rendered set
-  and skip the DOM update if nothing changed.
-- Tasks completed shows "0" for every model — fix the task counting logic
-- Model changes section shows the same model name repeated over and over — remove this
-  section entirely, OR only show it when a DIFFERENT model was actually added/changed
-  (not when the same model is re-used). Never show duplicate model entries.
-- Sprint cards should be grouped by run (all 3 teams in a run share a container/box)
-- When a run completes, show "View" and "Pick Winner" buttons at the bottom of each
-  agent's card. Show session time, start time, and other metadata within the cards.
-- When viewing an individual session, the back button should say "Return to Sprint"
-
-ANALYTICS SCREEN BUGS:
-- Total errors showing as 0 — check the API and fix the error counting
-- Stat card sub-metrics are sloppy and misplaced:
-  * "0.24 $/M tok" under Total Sessions — remove this, it belongs nowhere on that card
-  * "$0.97/session" under Total Tokens — move this to Total Sessions card
-  * "$/tok rising" under Total Cost — move this to its own meaningful location or replace
-  * Format consistently: always use $ prefix for dollar amounts
-- Bar graphs on "Token Volume by Model" and "Cost by Model": the tallest bar bumps into
-  the chart title and the data number on top of bars gets cut off. Add top padding to
-  charts and ensure bar value labels never get clipped.
-- Pie/donut charts have slices missing — they are 99% or 75% circles instead of full
-  circles. Fix the arc math so the donut forms a complete ring with each model as a
-  proper proportion of the full 360 degrees.
-- Win rate chart glitches into the title and nearly out of its container. Fix the
-  layout and sizing.
-- Cost vs Quality scatter plot: model names overlap making it unreadable, and the actual
-  winner (deepseek) is missing from the graph. This should be the FIRST chart on the
-  Analytics screen. Fix the data source and use positioned labels that don't overlap.
-- Tool usage patterns: right side of bars bump out when call counts get into 4+ digits.
-  Keep bar numbers within the chart bounds.
-- "Errors Over Time" Y-axis shows absurd precision (e.g., 0.0000001). Round to integers
-  or at most 1 decimal place. If all values are 0, consider hiding the chart.
-- Duplicate models from multiple providers (e.g., 3x GLM 5.2). Deduplicate models by
-  name — if the same model appears from multiple providers, merge their stats or show
-  only the one with the most usage. Do not show 3 entries for the same model name.
-- Add navigation/sub-tabs within the Analytics screen so it's not one endless scroll.
-  Group into sections like "Overview", "Models", "Costs", "Errors" with clickable tabs
-  at the top of the Analytics view.
-
-GENERAL BUGS:
-- Top right shows "36 sessions" with a green dot implying 36 active sessions. Fix to
-  show the actual RUNNING session count, and use a green dot only when >0 running.
-  When 0 running, show a gray/red dot and "0 running" text.
-- Rename "Software Factory" to "BoT Factory" in the top left header.
-
-══════════════════════════════════════════════════════════════════════════════
-
-YOU MUST:
-1. Read software-factory/dashboard/index.html (1 read call, then START EDITING)
-2. Fix ALL the bugs above — do them completely and well. The entire task is yours.
-3. Commit: git add software-factory/dashboard/index.html && git commit -m "fix: ${team.label} by Team ${team.letter}"
-
-DO NOT:
-- Read the file more than once — start editing immediately
-- Write TODO lists or planning docs — every tool call after the first read should be an edit
-- Break the Sprint or Analytics views — all nav buttons must work
-- Leave the page in a broken state
-- Create functions that reference undefined functions
-- Let charts overflow their container bounds
-
-You are judged ONLY on completing the task well. Start editing NOW. Do not plan. Edit.`;
+    const prompt = buildTeamPrompt({
+        team,
+        teamsCount: 3,
+        brief,
+        extraContext: designDoc
+            ? `COUNCIL DESIGN DOC — read this carefully, it is the shared plan all 3 teams agreed on\n${designDoc}\nFollow the design doc's plan for the ENTIRE task. The doc is the shared plan — implement it fully.`
+            : "",
+        commitLabel: runType === "design" ? "design" : "sprint",
+    });
 
     // Launch OMP in the worktree with the team's model
     console.log(`   model: ${team.model}`);

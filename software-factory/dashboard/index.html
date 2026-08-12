@@ -1023,6 +1023,13 @@ async function loadSprint() {
                         <div style="display:flex;gap:8px;align-items:center">
                             ${anyRunning ? statusBadge('running') : allComplete ? statusBadge('completed') : ''}
                             ${runWinner === 'draw' ? '<span class="badge badge-interrupted">🤝 No winner</span>' : (runWinner ? (meta && meta.solo ? `<span class="badge badge-completed">🔀 merged</span>` : `<span class="badge badge-completed">🏆 ${escapeHtml(runWinner)}</span>`) : '')}
+                            ${anyRunning ? `<button onclick="cancelSprint('${runId}')" title="Kill the agents, clean up worktrees, mark the run cancelled" style="
+                                padding:4px 10px;background:rgba(232,72,72,0.1);border:1px solid rgba(232,72,72,0.5);
+                                color:#e84848;border-radius:4px;cursor:pointer;font-size:11px;font-family:var(--mono);
+                                transition:all 0.15s;
+                            " onmouseover="this.style.background='rgba(232,72,72,0.2)'" onmouseout="this.style.background='rgba(232,72,72,0.1)'">
+                                🛑 Cancel Sprint
+                            </button>` : ''}
                         </div>
                     </div>
                     <div class="run-group-agents">`;
@@ -2082,6 +2089,18 @@ async function mergeSolo(runId) {
         if (typeof loadSprint === 'function') loadSprint();
     } catch (e) {
         alert('Merge failed: ' + e.message);
+    }
+}
+
+// Cancel a running sprint: kills the agents, removes their worktrees, marks the
+// run + sessions cancelled, and reverts a linked Plane story to Backlog.
+async function cancelSprint(runId) {
+    if (!confirm(`Cancel sprint ${runId}?\n\nKills all running agents, removes their worktrees, and marks the run cancelled.\nA linked Plane story reverts to Backlog.`)) return;
+    try {
+        await postJSON(`/api/runs/${runId}/cancel`, {});
+        setTimeout(() => { if (typeof loadSprint === 'function') loadSprint(); }, 1500);
+    } catch (e) {
+        alert('Cancel failed: ' + e.message);
     }
 }
 

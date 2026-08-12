@@ -725,6 +725,35 @@ route("POST", "/api/runs/([^/]+)/draw-redo", async (req, url, params) => {
     return json({ run_id: id, status: "redo-launched", models: models.map(m => m.id), feedback_included: !!feedback });
 });
 
+// POST /api/runs/:id/cancel — kill the run's agent processes, clean up its
+// worktrees, mark the run + sessions cancelled, and revert a linked Plane story
+// to Backlog. Delegates to the runner's --cancel mode (detached), same as the
+// other merge/iterate actions.
+route("POST", "/api/runs/([^/]+)/cancel", async (req, url, params) => {
+    const id = params[1];
+    const run = db.prepare("SELECT id, status FROM runs WHERE id = ?").get(id);
+    if (!run) return json({ error: `no run ${id}` }, 404);
+    if (run.status === "completed" || run.status === "cancelled") {
+        return json({ error: `run ${id} already ${run.status}` }, 409);
+    }
+    const { spawn } = await import("node:child_process");
+    const runnerPath = resolve(dirname(new URL(import.meta.url).pathname), "..", "best-of-3.js");
+    const child = spawn("node", [runnerPath, "--cancel", id], {
+        cwd: resolve(dirname(new URL(import.meta.url).pathname), ".."),
+        detached: true,
+        stdio: ["ignore", "pipe", "pipe"],
+    });
+    const logFile = resolve(dirname(new URL(import.meta.url).pathname), "..", "logs", `cancel-${id}.log`);
+    const { mkdirSync, appendFileSync } = await import("node:fs");
+    mkdirSync(dirname(logFile), { recursive: true });
+    appendFileSync(logFile, `===== ${new Date().toISOString()} — cancel ${id} =====\n`);
+    child.stdout.on("data", d => appendFileSync(logFile, d));
+    child.stderr.on("data", d => appendFileSync(logFile, `[stderr] ${d}`));
+    child.on("exit", (code) => appendFileSync(logFile, `\n[exit code: ${code}]\n`));
+    child.unref();
+    return json({ status: "cancelling", run_id: id });
+});
+
 // POST /api/runs/:id/merge-solo — merge a single-model sprint's only team into
 // main. No winner picking (no competition). Spawns the runner detached
 // (--merge-solo), which merges the branch, marks the run completed with solo=1
