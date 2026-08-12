@@ -754,7 +754,8 @@ if (mode === "--feedback") {
 if (mode === "--winner-and-iterate") {
     const runId = args[1];
     const teamLetter = args[2]?.toUpperCase();
-    const feedback = args.slice(3).join(" ");
+    const noPreviews = args.includes("--no-previews");
+    const feedback = args.slice(3).filter(a => a !== "--no-previews").join(" ");
 
     if (!runId || !teamLetter || !feedback) {
         console.error("Usage: node best-of-3.js --winner-and-iterate <run-id> <A|B|C> \"<feedback>\"");
@@ -800,7 +801,7 @@ if (mode === "--winner-and-iterate") {
     console.log(`[runner] Winner recorded: ${bareModel}`);
 
     // 3. Launch the next iteration with the feedback
-    launchIteration(runId, feedback, { noPreviews: args.includes("--no-previews") });
+    launchIteration(runId, feedback, { noPreviews });
 }
 
 // ── Dispatch mode ─────────────────────────────────────────────────────────────
