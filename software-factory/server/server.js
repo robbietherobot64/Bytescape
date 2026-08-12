@@ -76,6 +76,19 @@ try {
     writer.exec(readFileSync(schemaPath, "utf8"));
     // previews v2: per-app rows (run_id, team, app). Rebuild if an old
     // (run_id, team) table is present, preserving live rows.
+    // synthesis v2: base_commit (the pre-merge HEAD the sprint diffed against).
+    // Required so merged-preview diffs survive correction commits on top of the
+    // merge (HEAD^ would then point at the previous merge commit instead of the
+    // launch base).
+    try {
+        const scols = writer.prepare("PRAGMA table_info(synthesis)").all().map(c => c.name);
+        if (!scols.includes("base_commit")) {
+            writer.exec("ALTER TABLE synthesis ADD COLUMN base_commit TEXT");
+            console.log("[api] synthesis schema migrated (base_commit)");
+        }
+    } catch (e) {
+        console.error(`[api] synthesis migration warning: ${e.message}`);
+    }
     try {
         const pcols = writer.prepare("PRAGMA table_info(previews)").all().map(c => c.name);
         if (pcols.length && !pcols.includes("app")) {
@@ -1025,9 +1038,17 @@ const REPO_ROOT = resolve(dirname(new URL(import.meta.url).pathname), "..", ".."
 // — it sits ON the dev branch, so merge-base HEAD rewrite/v2 = HEAD (empty
 // diff). Diff against the merge commit's first parent instead, which IS the
 // sprint's launch base.
-function changedBase(wt, isMerged) {
+function changedBase(wt, isMerged, runId) {
     try {
         if (isMerged) {
+            // The merged worktree diff must be against the SPRINT's launch base
+            // (pre-merge HEAD), not HEAD^ — once a correction commit lands on
+            // top of the merge, HEAD^ is the previous merge commit and the diff
+            // collapses to the correction delta. The runner stores base_commit.
+            if (runId) {
+                const row = db.prepare("SELECT base_commit FROM synthesis WHERE run_id = ?").get(runId);
+                if (row?.base_commit) return row.base_commit;
+            }
             return execFileSync("git", ["-C", wt, "rev-parse", "--verify", "HEAD^"], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim() || null;
         }
         return execFileSync("git", ["-C", wt, "merge-base", "HEAD", "rewrite/v2"], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim() || null;
@@ -1036,9 +1057,9 @@ function changedBase(wt, isMerged) {
 
 // Files the team changed vs its launch base. The worktree holds the WHOLE
 // repo, so "what changed" is the only honest signal of what the team delivered.
-function gitChangedPaths(wt, isMerged = false) {
+function gitChangedPaths(wt, isMerged = false, runId = null) {
     try {
-        const base = changedBase(wt, isMerged);
+        const base = changedBase(wt, isMerged, runId);
         if (!base) return [];
         const out = execFileSync("git", ["-C", wt, "diff", "--name-only", base, "HEAD"], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
         return out.split("\n").filter(Boolean);
@@ -1046,10 +1067,10 @@ function gitChangedPaths(wt, isMerged = false) {
 }
 
 // Which apps can be previewed in a worktree, based on what changed.
-function detectApps(wt, isMerged = false) {
+function detectApps(wt, isMerged = false, runId = null) {
     const apps = [];
     if (!existsSync(wt)) return apps;
-    const changed = gitChangedPaths(wt, isMerged);
+    const changed = gitChangedPaths(wt, isMerged, runId);
     const mdFiles = changed.filter(p => p.endsWith(".md") && !p.startsWith("software-factory/"));
     if (mdFiles.length) {
         apps.push({ app: "docs", kind: "docs", label: `Design Specs (${mdFiles.length} md)`, files: mdFiles });
@@ -1089,7 +1110,16 @@ function findFreePort(from = 8110, tries = 40) {
 // Ensure the merged-preview worktree for a run exists at the merge commit.
 function ensureMergedWorktree(runId, commit) {
     const wt = `${SANDBOX_ROOT}/${runId}/merged`;
-    if (existsSync(wt)) return wt;
+    if (existsSync(wt)) {
+        // Sync an existing worktree to the recorded merge commit: the merged
+        // head can move after creation (e.g. a correction commit landed on top
+        // of the merge) and the worktree should follow the authoritative state.
+        try {
+            const head = execFileSync("git", ["-C", wt, "rev-parse", "HEAD"], { encoding: "utf8" }).trim();
+            if (head !== commit) execFileSync("git", ["-C", wt, "checkout", "-q", commit], { stdio: "pipe" });
+        } catch {}
+        return wt;
+    }
     execFileSync("git", ["worktree", "add", "--detach", wt, commit], { cwd: REPO_ROOT, stdio: "pipe" });
     return wt;
 }
@@ -1133,7 +1163,7 @@ function refreshPreviewRows(id) {
                 .map(d => d.name.slice(5));
         } catch {}
         for (const t of teams.sort()) {
-            const apps = detectApps(join(base, `team-${t}`));
+            const apps = detectApps(join(base, `team-${t}`), false, id);
             reconcile(t, apps);
             for (const app of apps) {
                 const st = app.kind === "docs" ? "running" : "stopped";
@@ -1148,7 +1178,7 @@ function refreshPreviewRows(id) {
                 try { ensureMergedWorktree(id, merged.merge_commit); } catch (e) { console.error(`[api] merged worktree create failed: ${e.message}`); }
             }
             if (existsSync(mwt)) {
-                const apps = detectApps(mwt, true);
+                const apps = detectApps(mwt, true, id);
                 reconcile("merged", apps);
                 for (const app of apps) {
                     const st = app.kind === "docs" ? "running" : "stopped";
@@ -1233,7 +1263,7 @@ async function startPreview(runId, team, app) {
         wt = `${base}/team-${team}`;
         if (!existsSync(wt)) return { error: `worktree ${wt} does not exist` };
     }
-    const entry = detectApps(wt, isMerged).find(a => a.app === app);
+    const entry = detectApps(wt, isMerged, runId).find(a => a.app === app);
     if (!entry) return { error: `no '${app}' deliverable in this worktree (the sprint's agents didn't change those files)` };
     if (entry.kind === "docs") return { error: "docs are already live — open them from the panel" };
 
@@ -1390,7 +1420,7 @@ route("GET", "/api/previews/([^/]+)/([A-Za-z]+)/docs", (req, url, params) => {
     const isMerged = team === "merged";
     const wt = isMerged ? `${SANDBOX_ROOT}/${id}/merged` : `${SANDBOX_ROOT}/${id}/team-${team}`;
     if (!existsSync(wt)) return notFound(`no worktree for ${id} ${team}`);
-    const files = gitChangedPaths(wt, isMerged).filter(p => p.endsWith(".md") && !p.startsWith("software-factory/"));
+    const files = gitChangedPaths(wt, isMerged, id).filter(p => p.endsWith(".md") && !p.startsWith("software-factory/"));
     const requested = url.searchParams.get("file");
     let file = requested && files.includes(requested) ? requested : (files[0] || null);
     if (!file) return json({ file: null, files, html: "<p><i>no spec files on this branch yet</i></p>" });

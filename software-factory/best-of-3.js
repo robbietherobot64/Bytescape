@@ -996,10 +996,15 @@ if (mode === "--merge-fusion") {
     }
 
     // Report-level removals apply only when using the report's selections.
+    // Removal is AUTHORITATIVE: a file the orchestrator explicitly rejected
+    // must not survive via coverage-defaulting to its owning team (the
+    // coverage pass above may have already pushed it into selections).
     const apply = [...selections];
     if (!selFile) {
         for (const f of report?.remove || []) {
-            if (!apply.some(s => s.file === f)) apply.push({ file: f, team: "__remove__" });
+            const existing = apply.findIndex(s => s.file === f);
+            if (existing !== -1) apply.splice(existing, 1);
+            apply.push({ file: f, team: "__remove__" });
         }
     }
 
@@ -1050,7 +1055,8 @@ if (mode === "--merge-fusion") {
         // Guard: the index must contain ONLY selection targets. Unrelated staged
         // changes (user work-in-progress) abort the merge instead of being swept
         // into the sprint merge commit.
-        const stagedFiles = runGit(`git diff --cached --name-only`).split("\n").filter(Boolean);
+        const baseCommit = runGit(`git rev-parse HEAD`);
+    const stagedFiles = runGit(`git diff --cached --name-only`).split("\n").filter(Boolean);
         const allowed = new Set(apply.map(s => s.file));
         const extras = stagedFiles.filter(f => !allowed.has(f));
         if (extras.length > 0) {
@@ -1080,9 +1086,9 @@ if (mode === "--merge-fusion") {
         timestamp(), runId
     );
     db.prepare(`
-        UPDATE synthesis SET status = 'merged', selections_json = ?, merged_at = ?, merge_commit = ?, updated_at = ?
+        UPDATE synthesis SET status = 'merged', selections_json = ?, merged_at = ?, merge_commit = ?, base_commit = ?, updated_at = ?
         WHERE run_id = ?
-    `).run(JSON.stringify(selections), timestamp(), commit, timestamp(), runId);
+    `).run(JSON.stringify(selections), timestamp(), commit, baseCommit, timestamp(), runId);
 
     if (run.sprint_id) await planeSync(run.sprint_id, "Review", "merge-fusion");
 

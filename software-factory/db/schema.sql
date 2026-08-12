@@ -188,7 +188,8 @@ CREATE TABLE IF NOT EXISTS synthesis (
     created_at      TEXT,
     updated_at      TEXT,
     merged_at       TEXT,
-    merge_commit    TEXT
+    merge_commit    TEXT,
+    base_commit     TEXT                             -- pre-merge HEAD: what the sprint diffed against
 );
 
 -- ── Sandbox Previews (per-team + fused-merge live views) ─────────────────────
