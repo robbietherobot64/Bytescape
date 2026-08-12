@@ -419,6 +419,44 @@ route("POST", "/api/runs/([^/]+)/winner-and-iterate", async (req, url, params) =
     return json({ run_id: id, team_letter: teamLetter, feedback, status: "launched" });
 });
 
+// POST /api/runs/:id/winner-and-merge — pick winner + merge, store feedback as a
+// ticket, NO new iteration. Spawns the runner detached (merge winner → record →
+// insert feedback ticket with iteration_run_id NULL) and returns immediately.
+// The ticket can be kicked off later via node best-of-3.js --iterate-ticket <id>.
+route("POST", "/api/runs/([^/]+)/winner-and-merge", async (req, url, params) => {
+    const id = params[1];
+    const body = await readBody(req);
+    const teamLetter = (body.team_letter || "").toUpperCase();
+    const feedback = (body.feedback || "").trim();
+
+    if (!teamLetter) {
+        return json({ error: "team_letter required" }, 400);
+    }
+    if (!/^[ABCD]$/.test(teamLetter)) {
+        return json({ error: "team_letter must be A, B, C, or D (draw)" }, 400);
+    }
+
+    const run = db.prepare("SELECT id, status FROM runs WHERE id = ?").get(id);
+    if (!run) return json({ error: `no run ${id}` }, 404);
+    if (run.status === "completed") return json({ error: `run ${id} already completed` }, 409);
+
+    // Spawn the runner detached — merges winner, records it, stores feedback
+    // as a ticket. Feedback is optional; without it no ticket is created.
+    const { spawn } = await import("node:child_process");
+    const runnerPath = resolve(dirname(new URL(import.meta.url).pathname), "..", "best-of-3.js");
+    const runnerArgs = ["--winner-and-store", id, teamLetter];
+    if (feedback) runnerArgs.push(feedback);
+    const child = spawn("node", runnerArgs, {
+        cwd: resolve(dirname(new URL(import.meta.url).pathname), ".."),
+        detached: true,
+        stdio: "ignore",
+        env: { ...process.env, PI_NO_PTY: "1", BROWSER: "echo", PI_NO_BROWSER: "1" },
+    });
+    child.unref();
+
+    return json({ run_id: id, team_letter: teamLetter, feedback, status: "merged" });
+});
+
 // POST /api/sessions/:id/archive
 route("POST", "/api/sessions/([^/]+)/archive", async (req, url, params) => {
     const id = params[1];

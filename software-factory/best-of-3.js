@@ -11,6 +11,8 @@
  *   node best-of-3.js "Refactor auth module" --type build
  *   node best-of-3.js --feedback <run-id> "<feedback>"  # iterate on a run
  *   node best-of-3.js --winner <run-id> <team-letter>   # pick and merge winner
+ *   node best-of-3.js --winner-and-store <run-id> <A|B|C|D> ["feedback"]  # merge + ticket
+ *   node best-of-3.js --iterate-ticket <ticket-id>      # kick off from stored ticket
  *   node best-of-3.js --cleanup <run-id>                  # remove worktrees
  *   node best-of-3.js --status                            # show all active runs
  */
@@ -79,9 +81,13 @@ if (mode === "--status") {
         console.log(`    started: ${r.started_at} | ended: ${r.ended_at || "running"}`);
         if (r.winner_model) console.log(`    winner: ${r.winner_model}`);
         // Feedback iterations targeting this run
-        const fb = db.prepare("SELECT iteration_run_id, feedback FROM feedback WHERE run_id = ?").all(r.id);
+        const fb = db.prepare("SELECT id, iteration_run_id, feedback FROM feedback WHERE run_id = ?").all(r.id);
         for (const f of fb) {
-            console.log(`    🔁 feedback → ${f.iteration_run_id}: ${f.feedback.substring(0, 60)}`);
+            if (f.iteration_run_id === null) {
+                console.log(`    🎫 TICKET #${f.id}: ${f.feedback.substring(0, 60)} (kick off: node best-of-3.js --iterate-ticket ${f.id})`);
+            } else {
+                console.log(`    🔁 feedback → ${f.iteration_run_id}: ${f.feedback.substring(0, 60)}`);
+            }
         }
         // Check for worktrees
         const wtBase = `${WORKTREE_BASE}/${r.id}`;
@@ -161,7 +167,78 @@ if (mode === "--winner") {
     process.exit(0);
 }
 
-// ── Merge-all mode ────────────────────────────────────────────────────────────
+// ── Winner-and-store mode ─────────────────────────────────────────────────────
+// Pick the winner, merge its branch (or draw), record the outcome, and store
+// the feedback as an UNITERATED TICKET (feedback row with iteration_run_id
+// NULL) for a future --iterate-ticket kick-off. No iteration is launched.
+// Feedback is optional — omit it to merge with no ticket.
+
+if (mode === "--winner-and-store") {
+    const runId = args[1];
+    const teamLetter = args[2]?.toUpperCase();
+    const feedback = args.slice(3).join(" ").trim();
+
+    if (!runId || !teamLetter) {
+        console.error("Usage: node best-of-3.js --winner-and-store <run-id> <A|B|C|D> [\"feedback\"]");
+        process.exit(1);
+    }
+
+    const run = db.prepare("SELECT * FROM runs WHERE id = ?").get(runId);
+    if (!run) { console.error(`Run not found: ${runId}`); process.exit(1); }
+
+    const isDraw = teamLetter === "D";
+    const team = isDraw ? null : TEAMS.find(t => t.letter === teamLetter);
+    if (!isDraw && !team) { console.error(`Unknown team: ${teamLetter}`); process.exit(1); }
+
+    console.log(`\n🏆 BoT Factory — Winner + Merge (no iteration)`);
+    console.log(`   Run:      ${runId}`);
+    console.log(`   Winner:   ${isDraw ? "No winner (draw)" : `Team ${teamLetter} (${team.label})`}`);
+    if (feedback) console.log(`   Feedback: ${feedback.substring(0, 80)}${feedback.length > 80 ? "…" : ""} (→ ticket)`);
+
+    // 1. Merge the winner's branch into main (skipped for a draw)
+    if (!isDraw) {
+        const branch = `sandbox/${runId}/team-${teamLetter}`;
+        try {
+            runGit(`git merge --no-ff ${branch} -m "Merge best-of-3 winner: Team ${teamLetter} (${team.label}) — ${run.brief?.substring(0, 80) || runId}"`);
+            console.log(`[runner] Merged ${branch} into current branch ✓`);
+        } catch (e) {
+            console.error(`[runner] Merge failed: ${e.message}`);
+            console.error(`[runner] You can merge manually: git merge ${branch}`);
+            process.exit(1);
+        }
+    } else {
+        console.log(`[runner] Draw — no branch merged.`);
+    }
+
+    // 2. Record the outcome (bare model name so it matches messages.model; 'draw' for no winner)
+    const winnerModel = isDraw ? "draw" : team.model.split("/").pop();
+    db.prepare(`
+        UPDATE runs SET
+            winner_session_id = ?,
+            winner_model = ?,
+            winner_reason = ?,
+            status = 'completed',
+            ended_at = ?
+        WHERE id = ?
+    `).run(null, winnerModel, isDraw ? `Draw: ${feedback.substring(0, 120)}` : `Winner + merge: ${feedback.substring(0, 120)}`, timestamp(), runId);
+
+    console.log(`[runner] Outcome recorded: ${winnerModel}`);
+
+    // 3. Store the feedback as an uniterated ticket (feedback row, iteration_run_id NULL)
+    if (feedback) {
+        db.prepare(`
+            INSERT INTO feedback (run_id, iteration_run_id, feedback, created_at)
+            VALUES (?, NULL, ?, ?)
+        `).run(runId, feedback, timestamp());
+        const ticketId = db.prepare("SELECT last_insert_rowid() as id").get().id;
+        console.log(`[runner] Feedback stored as ticket #${ticketId}`);
+        console.log(`[runner] Kick off later:  node best-of-3.js --iterate-ticket ${ticketId}`);
+    } else {
+        console.log(`[runner] No feedback — merged without a ticket.`);
+    }
+
+    process.exit(0);
+}
 // Merges ALL 3 team branches into the current branch, resolving conflicts by
 // preferring the team whose focus area matches the conflicting file region.
 // Used for the "same model, different focus" workflow where each team owns a
@@ -734,6 +811,38 @@ Your focus area is the ONLY thing you will be judged on. Start editing NOW. Do n
     return runId;
 }
 
+// ── Iterate-ticket mode ───────────────────────────────────────────────────────
+// Kick off an iteration from a stored uniterated ticket (feedback row with
+// iteration_run_id NULL). Marks the ticket as consumed once the new run is
+// launched. This is how "Pick Winner & Merge" tickets get revisited later.
+
+if (mode === "--iterate-ticket") {
+    const ticketId = args[1];
+    if (!ticketId || !/^\d+$/.test(ticketId)) {
+        console.error("Usage: node best-of-3.js --iterate-ticket <ticket-id>");
+        process.exit(1);
+    }
+
+    const ticket = db.prepare("SELECT * FROM feedback WHERE id = ?").get(Number(ticketId));
+    if (!ticket) { console.error(`Ticket not found: ${ticketId}`); process.exit(1); }
+    if (ticket.iteration_run_id !== null) {
+        console.error(`Ticket ${ticketId} already consumed by run ${ticket.iteration_run_id}`);
+        process.exit(1);
+    }
+
+    console.log(`\n🔁 BoT Factory — Iterate ticket #${ticketId}`);
+    console.log(`   Source run: ${ticket.run_id}`);
+    console.log(`   Feedback:   ${ticket.feedback}\n`);
+
+    // Launch the iteration; this also inserts the chained feedback row and
+    // returns the new run id.
+    const newRunId = launchIteration(ticket.run_id, ticket.feedback);
+
+    // Mark the ticket consumed
+    db.prepare("UPDATE feedback SET iteration_run_id = ? WHERE id = ?").run(newRunId, Number(ticketId));
+    console.log(`[runner] Ticket #${ticketId} consumed → iteration ${newRunId}`);
+}
+
 // ── Feedback mode ─────────────────────────────────────────────────────────────
 // Iteration loop: user gives feedback on a completed run, we launch a NEW run
 // (type 'feedback') whose teams iterate on the merged result. The feedback is
@@ -817,7 +926,7 @@ if (mode === "--winner-and-iterate") {
 // --winner, --merge-all, --cleanup, --status) are handled above and must NOT
 // fall through here (they keep the parent alive waiting for children).
 
-const SPECIAL_MODES = ["--council", "--fuse", "--review", "--winner", "--winner-and-iterate", "--merge-all", "--cleanup", "--status", "--feedback"];
+const SPECIAL_MODES = ["--council", "--fuse", "--review", "--winner", "--winner-and-iterate", "--winner-and-store", "--iterate-ticket", "--merge-all", "--cleanup", "--status", "--feedback"];
 if (SPECIAL_MODES.includes(mode)) {
     // A special mode was handled above but is still running (waiting for
     // children). Keep the process alive — do nothing here.
@@ -835,6 +944,8 @@ if (SPECIAL_MODES.includes(mode)) {
         console.error("       node best-of-3.js --fuse <council-run-id>");
         console.error("       node best-of-3.js --feedback <run-id> \"<feedback>\"");
         console.error("       node best-of-3.js --winner-and-iterate <run-id> <A|B|C> \"<feedback>\"");
+        console.error("       node best-of-3.js --winner-and-store <run-id> <A|B|C|D> [\"feedback\"]");
+        console.error("       node best-of-3.js --iterate-ticket <ticket-id>");
         console.error("       node best-of-3.js --winner <run-id> <A|B|C> [reason]");
         console.error("       node best-of-3.js --merge-all <run-id>");
         console.error("       node best-of-3.js --cleanup <run-id>");
