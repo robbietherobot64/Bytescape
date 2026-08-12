@@ -2261,7 +2261,7 @@ function svgFlowDiagram(sequences, opts = {}) {
 
 // ── Analytics View (with sub-tabs) ──
 
-let currentAnalyticsTab = 'overview';
+let currentAnalyticsTab = 'models';
 
 async function loadAnalytics() {
     const [modelUsage, toolUsage, winRate, phaseDuration, costPerQuality, tokenEfficiency, overTime, modelOverTime, toolSeq, errorRate, latency] = await Promise.all([
@@ -2648,48 +2648,42 @@ async function loadAnalytics() {
     main.innerHTML = `
         <!-- Analytics Sub-tabs -->
         <div class="analytics-subtabs">
-            <button class="analytics-subtab active" onclick="switchAnalyticsTab('overview')">Overview</button>
-            <button class="analytics-subtab" onclick="switchAnalyticsTab('models')">Models</button>
+            <button class="analytics-subtab active" onclick="switchAnalyticsTab('models')">Models</button>
             <button class="analytics-subtab" onclick="switchAnalyticsTab('costs')">Costs</button>
-            <button class="analytics-subtab" onclick="switchAnalyticsTab('workflow')">Workflow</button>
             <button class="analytics-subtab" onclick="switchAnalyticsTab('errors')">Errors</button>
         </div>
 
-        <!-- OVERVIEW SECTION -->
-        <div class="analytics-section visible" id="analytics-overview">
-            <div class="trend-stat-row">
-                <div class="trend-stat">
-                    <div class="trend-stat-label">Total Sessions</div>
-                    <div class="trend-stat-value">${totalSessions}</div>
-                    <div class="trend-stat-trend trend-neutral">${totalSessions > 0 ? fmtCost(totalCost / totalSessions) + '/session' : '—'}</div>
+        <!-- MODELS SECTION -->
+        <div class="analytics-section" id="analytics-models">
+            <div class="analytics-grid">
+                <!-- 1. Model Details table — full width -->
+                <div class="card" style="grid-column:1/-1">
+                    <div class="card-title">📋 Model Details</div>
+                    <table>
+                        <tr><th>Model</th><th>Provider</th><th>Sessions</th><th>Tokens</th><th>Cost</th><th>Duration</th></tr>
+                        ${dedupedModelUsage.map(m => `
+                            <tr>
+                                <td>${escapeHtml(m.model)}</td>
+                                <td style="color:var(--text-dim)">${escapeHtml(m.provider)}</td>
+                                <td>${m.session_count}</td>
+                                <td>${fmtTokens(m.total_tokens)}</td>
+                                <td style="color:var(--yellow)">${fmtCostDefensive(m.total_cost)}</td>
+                                <td style="color:var(--text-dim)">${fmtDuration(m.duration_ms)}</td>
+                            </tr>
+                        `).join('')}
+                    </table>
                 </div>
-                <div class="trend-stat">
-                    <div class="trend-stat-label">Total Tokens</div>
-                    <div class="trend-stat-value">${fmtTokens(totalTokens)}</div>
-                    <div class="trend-stat-trend trend-neutral">${totalTokens > 0 ? fmtCost(totalCost / (totalTokens / 1e6)) + '/M tok' : '—'}</div>
-                </div>
-                <div class="trend-stat">
-                    <div class="trend-stat-label">Total Cost</div>
-                    <div class="trend-stat-value" style="color:var(--yellow)">${fmtCost(totalCost)}</div>
-                    <div class="trend-stat-trend trend-neutral">all sessions</div>
-                </div>
-                <div class="trend-stat">
-                    <div class="trend-stat-label">Total Errors</div>
-                    <div class="trend-stat-value" style="color:var(--red)">${totalErrors}</div>
-                    <div class="trend-stat-trend trend-neutral">${cleanLatency.length > 0 ? fmtDuration(avgLatency) + ' avg latency' : '—'}</div>
-                </div>
-            </div>
 
-            ${hasScatter || hasWinBars ? `<div class="overview-two-col">
+                <!-- 2. Cost vs Quality (Scatter) | Win-Rate Comparison -->
                 ${cleanCPQ.length > 0 ? `
-                <div class="card" style="overflow-x:auto${pairOnly ? ';grid-column:1/-1' : ''}">
+                <div class="card" style="overflow-x:auto">
                     <div class="card-title">🎯 Cost vs Quality (Scatter)</div>
                     <div style="font-size:11px;color:var(--text-dim);margin-bottom:8px">Bubble size = wins · Larger & higher = better ROI · Hover for details</div>
                     <div>${scatterSvg}</div>
                 </div>
                 ` : ''}
                 ${cleanWinRate.length > 0 ? `
-                <div class="card" style="display:flex;flex-direction:column${pairOnly ? ';grid-column:1/-1' : ''}">
+                <div class="card" style="display:flex;flex-direction:column">
                     <div class="card-title">🏆 Win-Rate Comparison <span style="font-size:10px;color:var(--text-dim)">(green=wins, red=losses)</span></div>
                     <div style="display:flex;flex-direction:column;gap:8px;padding:4px 0;flex:1">
                         ${cleanWinRate.map((w) => {
@@ -2711,32 +2705,8 @@ async function loadAnalytics() {
                     </div>
                 </div>
                 ` : ''}
-            </div>` : ''}
 
-            <div class="trends-grid-3">
-                <div class="card">
-                    <div class="card-title">📈 Sessions Over Time</div>
-                    <div class="chart-container">${svgLineChart(sessionLine, {width:620, height:180, color:TREND_PALETTE[0], fill:TREND_PALETTE[0], yLabel:'Sessions', yTickCount:4, integerY: true})}</div>
-                </div>
-                <div class="card">
-                    <div class="card-title">💰 Cost Over Time</div>
-                    <div class="chart-container">${svgLineChart(costLine, {width:620, height:180, color:TREND_PALETTE[4], fill:TREND_PALETTE[4], yLabel:'Cost ($)', yTickCount:4, fmtY:fmtCost})}</div>
-                </div>
-                <div class="card">
-                    <div class="card-title">📊 Token Volume Over Time</div>
-                    <div class="chart-container">${svgLineChart(tokenLine, {width:620, height:180, color:TREND_PALETTE[1], fill:TREND_PALETTE[1], yLabel:'Tokens', yTickCount:4})}</div>
-                </div>
-            </div>
-
-            <div class="card" style="margin-top:16px">
-                <div class="card-title">📊 Model Token Usage Comparison</div>
-                ${svgMultiLineChart(modelSeries, dates, {width:1260, height:240, yLabel:'Tokens', yTickCount:5})}
-            </div>
-        </div>
-
-        <!-- MODELS SECTION -->
-        <div class="analytics-section" id="analytics-models">
-            <div class="analytics-grid">
+                <!-- 3. Token Volume by Model | Token Distribution by Model -->
                 <div class="card">
                     <div class="card-title">📊 Token Volume by Model</div>
                     <div class="bar-chart-v">${modelBarsTokens}</div>
@@ -2745,6 +2715,8 @@ async function loadAnalytics() {
                     <div class="card-title">🍩 Token Distribution by Model</div>
                     ${svgDonut(tokenDonut, {size:200, innerR:55, outerR:85})}
                 </div>
+
+                <!-- 4. Token Efficiency -->
                 ${cleanTE.length > 0 ? `
                     <div class="card"${phaseDuration.length === 0 ? ' style="grid-column:1/-1"' : ''}>
                         <div class="card-title">⚡ Token Efficiency (Output Ratio)</div>
@@ -2757,22 +2729,6 @@ async function loadAnalytics() {
                         <div style="max-height:260px;overflow-y:auto">${phaseBars}</div>
                     </div>
                 ` : ''}
-                <div class="card" style="grid-column:1/-1">
-                    <div class="card-title">📋 Model Details</div>
-                    <table>
-                        <tr><th>Model</th><th>Provider</th><th>Sessions</th><th>Tokens</th><th>Cost</th><th>Duration</th></tr>
-                        ${dedupedModelUsage.map(m => `
-                            <tr>
-                                <td>${escapeHtml(m.model)}</td>
-                                <td style="color:var(--text-dim)">${escapeHtml(m.provider)}</td>
-                                <td>${m.session_count}</td>
-                                <td>${fmtTokens(m.total_tokens)}</td>
-                                <td style="color:var(--yellow)">${fmtCostDefensive(m.total_cost)}</td>
-                                <td style="color:var(--text-dim)">${fmtDuration(m.duration_ms)}</td>
-                            </tr>
-                        `).join('')}
-                    </table>
-                </div>
             </div>
         </div>
 
@@ -2814,24 +2770,6 @@ async function loadAnalytics() {
                         `).join('')}
                     </table>
                     </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- WORKFLOW SECTION -->
-        <div class="analytics-section" id="analytics-workflow">
-            <div class="analytics-grid">
-                <div class="card">
-                    <div class="card-title">🔧 Tool Usage Patterns</div>
-                    <div style="max-height:260px;overflow-y:auto">${toolPatterns}</div>
-                </div>
-                <div class="card">
-                    <div class="card-title">📅 Daily Activity Heatmap</div>
-                    <div style="overflow-x:auto;padding:8px 0">${svgHeatmap(dailyActivity)}</div>
-                </div>
-                <div class="card" style="grid-column:1/-1">
-                    <div class="card-title">🔀 Tool Sequence Patterns (Workflow Flow)</div>
-                    ${svgFlowDiagram(toolSeq, {width:1260, height:Math.min(toolSeq.slice(0,15).length * 36 + 20, 500)})}
                 </div>
             </div>
         </div>
