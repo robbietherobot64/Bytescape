@@ -431,30 +431,7 @@ route("GET", "/api/runs", async () => {
     // (still 'running' in the runs table, not yet merged/cancelled) gets an
     // orchestrator review. INSERT OR IGNORE on the synthesis row makes this
     // race-safe across concurrent polls — only the first poll spawns.
-    try {
-        const busy = new Set(
-            db.prepare("SELECT DISTINCT run_id FROM sessions WHERE status = 'running' AND run_id IS NOT NULL")
-                .all().map(r => r.run_id)
-        );
-        const writerDb = new Database(DB_PATH);
-        writerDb.pragma("busy_timeout = 5000");
-        const now = new Date().toISOString();
-        for (const r of rows) {
-            if (r.status !== "running" || (r.session_count || 0) === 0) continue;
-            if (busy.has(r.id)) continue;
-            const ins = writerDb.prepare(`
-                INSERT OR IGNORE INTO synthesis (run_id, status, created_at, updated_at)
-                VALUES (?, 'pending', ?, ?)
-            `).run(r.id, now, now);
-            if (ins.changes > 0) {
-                console.log(`[api] all sessions complete for ${r.id} — auto-triggering synthesis review`);
-                spawnSynthesis(r.id);
-            }
-        }
-        writerDb.close();
-    } catch (e) {
-        console.error(`[api] synthesis auto-trigger failed: ${e.message}`);
-    }
+    autoTriggerSynthesis();
 
     // Stale-synthesis watchdog: a synthesis stuck in pending/running whose
     // runner process is DEAD (e.g. the server was restarted mid-review, which
@@ -1204,7 +1181,39 @@ async function autoLaunchPendingSprints() {
         }
     }
 }
-setInterval(() => { autoLaunchPendingSprints().catch(e => console.error(`[api] auto-launch timer: ${e.message}`)); }, 15000);
+// Auto-trigger synthesis for runs whose sessions are all finished. Runs on
+// dashboard polls AND a server timer so the factory is fully autonomous.
+function autoTriggerSynthesis() {
+    try {
+        const busy = new Set(
+            db.prepare("SELECT DISTINCT run_id FROM sessions WHERE status = 'running' AND run_id IS NOT NULL")
+                .all().map(r => r.run_id)
+        );
+        const running = db.prepare("SELECT id FROM runs WHERE status = 'running'").all();
+        const writerDb = new Database(DB_PATH);
+        writerDb.pragma("busy_timeout = 5000");
+        const now = new Date().toISOString();
+        for (const r of running) {
+            const sessionCount = db.prepare("SELECT COUNT(*) AS c FROM sessions WHERE run_id = ?").get(r.id).c;
+            if (!sessionCount || busy.has(r.id)) continue;
+            const ins = writerDb.prepare(`
+                INSERT OR IGNORE INTO synthesis (run_id, status, created_at, updated_at)
+                VALUES (?, 'pending', ?, ?)
+            `).run(r.id, now, now);
+            if (ins.changes > 0) {
+                console.log(`[api] all sessions complete for ${r.id} — auto-triggering synthesis review`);
+                spawnSynthesis(r.id);
+            }
+        }
+        writerDb.close();
+    } catch (e) {
+        console.error(`[api] synthesis auto-trigger failed: ${e.message}`);
+    }
+}
+setInterval(() => {
+    autoTriggerSynthesis();
+    autoLaunchPendingSprints().catch(e => console.error(`[api] auto-launch timer: ${e.message}`));
+}, 15000);
 
 // POST /api/runs/:id/merge-fusion — approve the synthesis report and spawn the
 // selective merge. Body may carry `selections` (the human's edited fusion plan:
