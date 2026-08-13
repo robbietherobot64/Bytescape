@@ -3,6 +3,8 @@ pub mod did_doc;
 pub mod feed;
 pub mod import;
 pub mod import_facebook;
+pub mod import_instagram;
+pub mod import_threads;
 pub mod profile;
 
 use axum::Router;

@@ -94,6 +94,7 @@ pub struct ImportSessionRow {
     pub skipped_posts: i32,
     pub media_count: i32,
     pub error_count: i32,
+    pub contacts_count: i32,
     pub error_message: Option<String>,
     pub started_at: chrono::DateTime<chrono::Utc>,
     pub completed_at: Option<chrono::DateTime<chrono::Utc>>,
@@ -129,7 +130,7 @@ impl ImportSessionRow {
         Ok(())
     }
 
-    /// Update every progress counter in one write (imported, total, skipped, media, errors).
+    /// Update every progress counter in one write (imported, total, skipped, media, errors, contacts).
     pub async fn update_stats(
         pool: &PgPool,
         id: Uuid,
@@ -138,11 +139,12 @@ impl ImportSessionRow {
         skipped: i32,
         media: i32,
         errors: i32,
+        contacts: i32,
     ) -> Result<(), sqlx::Error> {
         sqlx::query(
-            "UPDATE import_sessions SET imported_posts = $2, total_posts = $3, skipped_posts = $4, media_count = $5, error_count = $6 WHERE id = $1",
+            "UPDATE import_sessions SET imported_posts = $2, total_posts = $3, skipped_posts = $4, media_count = $5, error_count = $6, contacts_count = $7 WHERE id = $1",
         )
-        .bind(id).bind(imported).bind(total).bind(skipped).bind(media).bind(errors)
+        .bind(id).bind(imported).bind(total).bind(skipped).bind(media).bind(errors).bind(contacts)
         .execute(pool).await?;
         Ok(())
     }
@@ -195,5 +197,49 @@ impl ImportErrorRow {
         .bind(session_id)
         .fetch_all(pool)
         .await
+    }
+}
+
+/// A contact (follower/following) extracted from an imported archive
+/// (FR-2/FR-3). Persisted for social graph reconstruction (FR-4).
+#[derive(Debug, Clone, FromRow)]
+pub struct ArchiveContactRow {
+    pub id: Uuid,
+    pub author_did: String,
+    pub source_platform: String,
+    pub username: String,
+    pub relationship: String,
+    pub contact_ts: Option<chrono::DateTime<chrono::Utc>>,
+    pub import_batch_id: Option<String>,
+    pub created_at: chrono::DateTime<chrono::Utc>,
+}
+
+impl ArchiveContactRow {
+    /// Upsert a contact for an author. Re-imports of the same archive
+    /// overwrite in place (unique on author + platform + username + relation).
+    pub async fn upsert(
+        pool: &PgPool,
+        author_did: &str,
+        source_platform: &str,
+        username: &str,
+        relationship: &str,
+        contact_ts: Option<chrono::DateTime<chrono::Utc>>,
+        import_batch_id: &str,
+    ) -> Result<(), sqlx::Error> {
+        sqlx::query(
+            "INSERT INTO archive_contacts (author_did, source_platform, username, relationship, contact_ts, import_batch_id)
+             VALUES ($1, $2, $3, $4, $5, $6)
+             ON CONFLICT (author_did, source_platform, username, relationship)
+             DO UPDATE SET contact_ts = COALESCE($5, archive_contacts.contact_ts), import_batch_id = $6",
+        )
+        .bind(author_did)
+        .bind(source_platform)
+        .bind(username)
+        .bind(relationship)
+        .bind(contact_ts)
+        .bind(import_batch_id)
+        .execute(pool)
+        .await?;
+        Ok(())
     }
 }

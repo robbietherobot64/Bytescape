@@ -1,4 +1,4 @@
-//! Archive import pipeline (FR-1: Facebook Archive Import).
+//! Archive import pipeline (FR-1: Facebook, FR-2: Instagram, FR-3: Threads).
 //!
 //! Endpoints:
 //!   POST /api/import/upload            — multipart ZIP upload (body limit disabled)
@@ -8,10 +8,13 @@
 //!   GET  /api/blobs/{cid}              — serve imported media blobs
 //!
 //! Flow (AD-01): the uploaded ZIP is streamed to a temp file, a session row is
-//! created, and a background task parses the Facebook archive, writes
+//! created, and a background task parses the archive (Facebook, Instagram, or
+//! Threads — Threads dispatch handles both the FB-style `your_threads_*.json`
+//! and IG-style `content/posts_*.json` layouts), writes
 //! `com.bytescape.archive.post` records to the user's PDS (batched signed
-//! commits), uploads media as blobs, dedupes by content hash, and fast-path
-//! indexes each post into `archive_posts` so it appears in the vault immediately.
+//! commits), uploads media as blobs, dedupes by content hash, persists
+//! extracted contacts (FR-4), and fast-path indexes each post into
+//! `archive_posts` so it appears in the vault immediately.
 
 use std::collections::{HashMap, HashSet};
 use std::io::Read;
@@ -29,7 +32,9 @@ use tokio::sync::broadcast;
 use tokio_stream::StreamExt;
 use uuid::Uuid;
 
-use crate::db::archive::{ArchivePostRow, ImportErrorRow, ImportSessionRow, NewArchivePost};
+use crate::db::archive::{
+    ArchiveContactRow, ArchivePostRow, ImportErrorRow, ImportSessionRow, NewArchivePost,
+};
 use crate::db::pds::PdsIpldBlockRow;
 use crate::db::users::UserRow;
 use crate::db::DbPool;
@@ -40,7 +45,15 @@ use crate::pds::storage::SqlxPostgresStorage;
 use crate::pds::tid;
 use crate::AppState;
 
-use super::import_facebook::{parse_posts_file, ParsedFacebookPost};
+use super::import_facebook::{parse_posts_file as parse_fb_posts, ParsedFacebookPost};
+use super::import_instagram::{
+    parse_contacts_file as parse_ig_contacts, parse_posts_file as parse_ig_posts,
+    ParsedInstagramContact, ParsedInstagramPost,
+};
+use super::import_threads::{
+    parse_instagram_style_file as parse_threads_ig_style, parse_threads_file as parse_threads_fb_style,
+    ParsedThreadsPost,
+};
 
 /// Lexicon collection for imported archive posts (AD-01c).
 pub const ARCHIVE_POST_COLLECTION: &str = "com.bytescape.archive.post";
@@ -50,6 +63,9 @@ const WRITE_BATCH: usize = 100;
 
 /// Max per-item errors persisted per session (avoid unbounded growth).
 const MAX_PERSISTED_ERRORS: usize = 1000;
+
+/// Platforms the import pipeline understands.
+const PLATFORMS: [&str; 3] = ["facebook", "instagram", "threads"];
 
 // ============================================================================
 // Progress hub (in-memory SSE fan-out)
@@ -64,13 +80,14 @@ pub struct ImportEvent {
     pub total: i32,
     pub skipped: i32,
     pub media: i32,
+    pub contacts: i32,
     pub error_count: i32,
     pub item_key: Option<String>,
     pub message: Option<String>,
 }
 
 impl ImportEvent {
-    fn progress(session_id: Uuid, imported: i32, total: i32, skipped: i32, media: i32, error_count: i32) -> Self {
+    fn progress(session_id: Uuid, imported: i32, total: i32, skipped: i32, media: i32, contacts: i32, error_count: i32) -> Self {
         Self {
             session_id: session_id.to_string(),
             kind: "progress".into(),
@@ -78,6 +95,7 @@ impl ImportEvent {
             total,
             skipped,
             media,
+            contacts,
             error_count,
             item_key: None,
             message: None,
@@ -92,13 +110,14 @@ impl ImportEvent {
             total: 0,
             skipped: 0,
             media: 0,
+            contacts: 0,
             error_count: 1,
             item_key: Some(item_key.to_string()),
             message: Some(message.to_string()),
         }
     }
 
-    fn complete(session_id: Uuid, imported: i32, total: i32, skipped: i32, media: i32, error_count: i32) -> Self {
+    fn complete(session_id: Uuid, imported: i32, total: i32, skipped: i32, media: i32, contacts: i32, error_count: i32) -> Self {
         Self {
             session_id: session_id.to_string(),
             kind: "complete".into(),
@@ -106,6 +125,7 @@ impl ImportEvent {
             total,
             skipped,
             media,
+            contacts,
             error_count,
             item_key: None,
             message: None,
@@ -120,6 +140,7 @@ impl ImportEvent {
             total: 0,
             skipped: 0,
             media: 0,
+            contacts: 0,
             error_count: 0,
             item_key: None,
             message: Some(message.to_string()),
@@ -265,13 +286,20 @@ pub async fn upload(
         let _ = tokio::fs::remove_file(&path).await;
         return Err(AppError::BadRequest("uploaded file is empty".into()));
     }
-    if platform != "facebook" && platform != "auto" {
+
+    // Resolve the platform: explicit selection, or auto-detect from the
+    // archive's file layout (FR-3: Threads dispatch handles both formats).
+    let platform = if platform == "auto" {
+        detect_platform(&path).await?
+    } else {
+        platform
+    };
+    if !PLATFORMS.contains(&platform.as_str()) {
         let _ = tokio::fs::remove_file(&path).await;
         return Err(AppError::BadRequest(format!(
-            "platform '{platform}' is not supported yet (supported: facebook)"
+            "platform '{platform}' is not supported yet (supported: facebook, instagram, threads)"
         )));
     }
-    let platform = if platform == "auto" { "facebook".to_string() } else { platform };
 
     let session = ImportSessionRow::create(&state.db, &did, &platform)
         .await
@@ -307,6 +335,7 @@ pub struct ImportSummary {
     pub total: i32,
     pub skipped: i32,
     pub media: i32,
+    pub contacts: i32,
     pub error_count: i32,
 }
 
@@ -332,6 +361,7 @@ async fn run_import(
                     summary.total,
                     summary.skipped,
                     summary.media,
+                    summary.contacts,
                     summary.error_count,
                 ),
         );
@@ -362,15 +392,40 @@ pub async fn import_archive(
     // Build the PDS client for native (Bytescape-hosted) accounts.
     let client = build_local_client(db, &did).await;
 
-    // Parse the archive.
-    let posts = parse_archive(zip_path).await.map_err(|e| format!("failed to parse archive: {e}"))?;
+    // Parse the archive (platform dispatch; Threads handles both formats).
+    let posts = parse_archive(zip_path, platform)
+        .await
+        .map_err(|e| format!("failed to parse archive: {e}"))?;
     let total = posts.len() as i32;
 
-    hub.publish(session_id, ImportEvent::progress(session_id, 0, total, 0, 0, 0));
-    let _ = ImportSessionRow::update_stats(db, session_id, 0, total, 0, 0, 0).await;
+    hub.publish(session_id, ImportEvent::progress(session_id, 0, total, 0, 0, 0, 0));
+    let _ = ImportSessionRow::update_stats(db, session_id, 0, total, 0, 0, 0, 0).await;
 
     if posts.is_empty() {
         return Err("no posts found in archive".to_string());
+    }
+
+    // Extract + persist contacts (FR-2/FR-3 → FR-4 social graph matching).
+    let contacts = parse_contacts(zip_path, platform).await;
+    let mut contacts_count: i32 = 0;
+    for contact in &contacts {
+        let contact_ts = contact
+            .timestamp
+            .and_then(|ts| chrono::DateTime::from_timestamp(ts, 0));
+        if ArchiveContactRow::upsert(
+            db,
+            &did,
+            platform,
+            &contact.username,
+            &contact.relationship,
+            contact_ts,
+            &session_id.to_string(),
+        )
+        .await
+        .is_ok()
+        {
+            contacts_count += 1;
+        }
     }
 
     let archive = zip::ZipArchive::new(
@@ -446,21 +501,21 @@ pub async fn import_archive(
 
         if batch.len() >= WRITE_BATCH {
             let drained = std::mem::take(&mut batch);
-            write_batch(db, &client, &did, session_id, &drained).await.map_err(|e| e.to_string())?;
+            write_batch(db, &client, &did, platform, session_id, &drained).await.map_err(|e| e.to_string())?;
             imported += drained.len() as i32;
-            let _ = ImportSessionRow::update_stats(db, session_id, imported, total, skipped, media_count, error_count).await;
+            let _ = ImportSessionRow::update_stats(db, session_id, imported, total, skipped, media_count, error_count, contacts_count).await;
             hub.publish(
                 session_id,
-                ImportEvent::progress(session_id, imported, total, skipped, media_count, error_count),
+                ImportEvent::progress(session_id, imported, total, skipped, media_count, contacts_count, error_count),
             );
         }
     }
 
     if !batch.is_empty() {
         let drained = std::mem::take(&mut batch);
-        write_batch(db, &client, &did, session_id, &drained).await.map_err(|e| e.to_string())?;
+        write_batch(db, &client, &did, platform, session_id, &drained).await.map_err(|e| e.to_string())?;
         imported += drained.len() as i32;
-        let _ = ImportSessionRow::update_stats(db, session_id, imported, total, skipped, media_count, error_count).await;
+        let _ = ImportSessionRow::update_stats(db, session_id, imported, total, skipped, media_count, error_count, contacts_count).await;
     }
 
     Ok(ImportSummary {
@@ -468,6 +523,7 @@ pub async fn import_archive(
         total,
         skipped,
         media: media_count,
+        contacts: contacts_count,
         error_count,
     })
 }
@@ -503,6 +559,7 @@ async fn write_batch(
     db: &DbPool,
     client: &Option<LocalPdsClient>,
     did: &str,
+    platform: &str,
     session_id: Uuid,
     batch: &[PendingPost],
 ) -> AppResult<()> {
@@ -541,7 +598,7 @@ async fn write_batch(
                 uri,
                 cid,
                 author_did: did.to_string(),
-                source_platform: "facebook".to_string(),
+                source_platform: platform.to_string(),
                 content_text: if p.text.is_empty() { None } else { Some(p.text.clone()) },
                 content_html: None,
                 media_urls: if p.media_cids.is_empty() { None } else { Some(p.media_cids.clone()) },
@@ -613,7 +670,7 @@ fn content_hash(platform: &str, timestamp: i64, text: &str, media_uris: &[String
     blake3::hash(canonical.as_bytes()).to_hex().to_string()
 }
 
-fn item_key(post: &ParsedFacebookPost) -> String {
+fn item_key(post: &ParsedArchivePost) -> String {
     format!("post_{}", post.timestamp)
 }
 
@@ -632,33 +689,102 @@ async fn record_error(
 }
 
 // ============================================================================
-// Archive parsing (ZIP + Facebook JSON)
+// Archive parsing (ZIP + platform JSON)
 // ============================================================================
 
 type SharedArchive = Arc<std::sync::Mutex<zip::ZipArchive<std::fs::File>>>;
 
-/// Extract every Facebook post from the archive's `posts/your_posts_*.json` files.
-async fn parse_archive(zip_path: &PathBuf) -> Result<Vec<ParsedFacebookPost>, String> {
+/// A post extracted from any supported archive, normalized to the shared
+/// shape consumed by the import pipeline.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ParsedArchivePost {
+    /// Unix epoch seconds when the post was originally created.
+    pub timestamp: i64,
+    /// Post body text (empty when the post has no caption).
+    pub text: String,
+    /// Media URIs referenced by the post (relative paths inside the archive).
+    pub media_uris: Vec<String>,
+    /// Original external link, when the post shared a URL.
+    pub original_url: Option<String>,
+}
+
+impl From<ParsedFacebookPost> for ParsedArchivePost {
+    fn from(p: ParsedFacebookPost) -> Self {
+        Self {
+            timestamp: p.timestamp,
+            text: p.text,
+            media_uris: p.media_uris,
+            original_url: p.original_url,
+        }
+    }
+}
+
+impl From<ParsedInstagramPost> for ParsedArchivePost {
+    fn from(p: ParsedInstagramPost) -> Self {
+        Self {
+            timestamp: p.timestamp,
+            text: p.text,
+            media_uris: p.media_uris,
+            original_url: None,
+        }
+    }
+}
+
+impl From<ParsedThreadsPost> for ParsedArchivePost {
+    fn from(p: ParsedThreadsPost) -> Self {
+        Self {
+            timestamp: p.timestamp,
+            text: p.text,
+            media_uris: p.media_uris,
+            original_url: p.original_url,
+        }
+    }
+}
+
+/// A contact extracted from an imported archive (FR-2/FR-3 → FR-4).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ParsedArchiveContact {
+    /// The platform username.
+    pub username: String,
+    /// Unix epoch seconds when the relationship was recorded, when present.
+    pub timestamp: Option<i64>,
+    /// 'follower' or 'following'.
+    pub relationship: String,
+}
+
+/// Extract every post from the archive for the given platform.
+///
+/// Threads dispatch (FR-3): a Threads archive may use the Facebook-style
+/// `your_threads_*.json` layout or the Instagram-style `content/posts_*.json`
+/// layout — both are handled, whichever the archive contains.
+async fn parse_archive(zip_path: &PathBuf, platform: &str) -> Result<Vec<ParsedArchivePost>, String> {
     let path = zip_path.clone();
-    tokio::task::spawn_blocking(move || parse_archive_blocking(&path))
+    let platform = platform.to_string();
+    tokio::task::spawn_blocking(move || parse_archive_blocking(&path, &platform))
         .await
         .map_err(|e| format!("parse task failed: {e}"))?
 }
 
-fn parse_archive_blocking(zip_path: &PathBuf) -> Result<Vec<ParsedFacebookPost>, String> {
+fn parse_archive_blocking(zip_path: &PathBuf, platform: &str) -> Result<Vec<ParsedArchivePost>, String> {
     let file = std::fs::File::open(zip_path).map_err(|e| format!("failed to open archive: {e}"))?;
     let mut archive = zip::ZipArchive::new(file).map_err(|e| format!("not a valid ZIP archive: {e}"))?;
 
-    let mut posts = Vec::new();
+    let mut posts: Vec<ParsedArchivePost> = Vec::new();
     let mut post_files: Vec<String> = Vec::new();
 
-    // Collect post JSON file names.
     for name in archive.file_names() {
         let lower = name.to_ascii_lowercase();
-        if (lower.starts_with("posts/") || lower.contains("/posts/"))
-            && lower.ends_with(".json")
-            && (lower.contains("your_posts") || lower.contains("your_uncategorized_posts") || lower.contains("posts_and_comments"))
-        {
+        if !lower.ends_with(".json") {
+            continue;
+        }
+        let is_fb_style = (lower.starts_with("posts/") || lower.contains("/posts/"))
+            && (lower.contains("your_posts")
+                || lower.contains("your_uncategorized_posts")
+                || lower.contains("posts_and_comments"));
+        let is_ig_style = lower.starts_with("content/")
+            && (lower.contains("posts_") || lower.contains("reels_") || lower.contains("stories_"));
+        let is_threads_fb_style = lower.contains("your_threads");
+        if is_fb_style || is_ig_style || is_threads_fb_style {
             post_files.push(name.to_string());
         }
     }
@@ -669,13 +795,131 @@ fn parse_archive_blocking(zip_path: &PathBuf) -> Result<Vec<ParsedFacebookPost>,
         entry
             .read_to_string(&mut buf)
             .map_err(|e| format!("failed to read {name}: {e}"))?;
-        posts.extend(parse_posts_file(&buf));
+
+        let lower = name.to_ascii_lowercase();
+        let parsed: Vec<ParsedArchivePost> = if lower.contains("your_threads") {
+            // Threads, Facebook-style layout.
+            parse_threads_fb_style(&buf).into_iter().map(Into::into).collect()
+        } else if lower.starts_with("content/") {
+            if platform == "threads" {
+                // Threads, Instagram-style layout.
+                parse_threads_ig_style(&buf).into_iter().map(Into::into).collect()
+            } else {
+                // Instagram posts/reels/stories.
+                parse_ig_posts(&buf).into_iter().map(Into::into).collect()
+            }
+        } else {
+            // Facebook posts.
+            parse_fb_posts(&buf).into_iter().map(Into::into).collect()
+        };
+        posts.extend(parsed);
     }
 
     Ok(posts)
 }
 
-/// Resolve a Facebook media URI to its bytes inside the archive.
+/// Extract contacts from the archive for the given platform.
+///
+/// Instagram and Threads archives carry `followers_*.json` / `following.json`
+/// with `relationships_followers` / `relationships_following` arrays.
+/// Facebook archives have no equivalent contact file (FR-1 scope is posts).
+async fn parse_contacts(zip_path: &PathBuf, platform: &str) -> Vec<ParsedArchiveContact> {
+    if platform != "instagram" && platform != "threads" {
+        return Vec::new();
+    }
+    let path = zip_path.clone();
+    tokio::task::spawn_blocking(move || parse_contacts_blocking(&path))
+        .await
+        .unwrap_or_default()
+}
+
+fn parse_contacts_blocking(zip_path: &PathBuf) -> Vec<ParsedArchiveContact> {
+    let Ok(file) = std::fs::File::open(zip_path) else {
+        return Vec::new();
+    };
+    let Ok(mut archive) = zip::ZipArchive::new(file) else {
+        return Vec::new();
+    };
+
+    let mut contacts: Vec<ParsedArchiveContact> = Vec::new();
+    let mut contact_files: Vec<String> = Vec::new();
+    for name in archive.file_names() {
+        let lower = name.to_ascii_lowercase();
+        if lower.ends_with(".json")
+            && (lower.contains("followers") || lower.contains("following"))
+            && !lower.contains("your_posts")
+        {
+            contact_files.push(name.to_string());
+        }
+    }
+
+    for name in contact_files {
+        let mut entry = match archive.by_name(&name) {
+            Ok(e) => e,
+            Err(_) => continue,
+        };
+        let mut buf = String::new();
+        if entry.read_to_string(&mut buf).is_err() {
+            continue;
+        }
+        let relationship = if name.to_ascii_lowercase().contains("following") {
+            "following"
+        } else {
+            "follower"
+        };
+        for contact in parse_ig_contacts(&buf) {
+            let ParsedInstagramContact { username, timestamp } = contact;
+            contacts.push(ParsedArchiveContact {
+                username,
+                timestamp,
+                relationship: relationship.to_string(),
+            });
+        }
+    }
+
+    contacts
+}
+
+/// Detect the archive's platform from its file layout (auto-detect).
+async fn detect_platform(zip_path: &PathBuf) -> AppResult<String> {
+    let path = zip_path.clone();
+    tokio::task::spawn_blocking(move || {
+        let file = std::fs::File::open(&path).map_err(|e| AppError::BadRequest(format!("failed to open archive: {e}")))?;
+        let archive = zip::ZipArchive::new(file).map_err(|e| AppError::BadRequest(format!("not a valid ZIP archive: {e}")))?;
+
+        let mut has_fb_posts = false;
+        let mut has_ig_posts = false;
+        let mut has_threads = false;
+        for name in archive.file_names() {
+            let lower = name.to_ascii_lowercase();
+            if lower.contains("your_threads") {
+                has_threads = true;
+            } else if lower.starts_with("content/") && (lower.contains("posts_") || lower.contains("reels_") || lower.contains("stories_")) {
+                has_ig_posts = true;
+            } else if (lower.starts_with("posts/") || lower.contains("/posts/"))
+                && (lower.contains("your_posts") || lower.contains("your_uncategorized_posts") || lower.contains("posts_and_comments"))
+            {
+                has_fb_posts = true;
+            }
+        }
+
+        if has_threads {
+            Ok("threads".to_string())
+        } else if has_ig_posts {
+            Ok("instagram".to_string())
+        } else if has_fb_posts {
+            Ok("facebook".to_string())
+        } else {
+            Err(AppError::BadRequest(
+                "could not detect the archive platform (expected a Facebook, Instagram, or Threads export)".into(),
+            ))
+        }
+    })
+    .await
+    .map_err(|e| AppError::Internal(format!("detect task failed: {e}")))?
+}
+
+/// Resolve a media URI to its bytes inside the archive (any platform).
 fn read_media(archive: &SharedArchive, uri: &str) -> Option<Vec<u8>> {
     let mut archive = archive.lock().expect("archive mutex poisoned");
     let normalized = normalize_uri(uri);
@@ -722,6 +966,10 @@ fn normalize_uri(uri: &str) -> String {
         "your_activity_across_facebook/",
         "your_facebook_activity/",
         "facebook-",
+        "your_instagram_activity/",
+        "instagram-",
+        "your_threads_activity/",
+        "threads-",
     ] {
         if let Some(stripped) = s.strip_prefix(root) {
             s = stripped.to_string();
@@ -800,6 +1048,7 @@ pub async fn import_progress(
                 session.total_posts,
                 session.skipped_posts,
                 session.media_count,
+                session.contacts_count,
                 session.error_count,
             )
         } else {
@@ -817,6 +1066,7 @@ pub async fn import_progress(
         session.total_posts,
         session.skipped_posts,
         session.media_count,
+        session.contacts_count,
         session.error_count,
     );
 
@@ -854,6 +1104,7 @@ pub struct SessionEntry {
     pub imported_posts: i32,
     pub skipped_posts: i32,
     pub media_count: i32,
+    pub contacts_count: i32,
     pub error_count: i32,
     pub started_at: String,
     pub completed_at: Option<String>,
@@ -878,6 +1129,7 @@ pub async fn list_sessions(State(state): State<AppState>, headers: HeaderMap) ->
             imported_posts: r.imported_posts,
             skipped_posts: r.skipped_posts,
             media_count: r.media_count,
+            contacts_count: r.contacts_count,
             error_count: r.error_count,
             started_at: r.started_at.to_rfc3339(),
             completed_at: r.completed_at.map(|t| t.to_rfc3339()),

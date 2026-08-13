@@ -32,6 +32,7 @@ export interface ImportProgressEvent {
   total: number;
   skipped: number;
   media: number;
+  contacts: number;
   error_count: number;
   item_key?: string;
   message?: string;
@@ -45,6 +46,7 @@ export interface ImportSession {
   imported_posts: number;
   skipped_posts: number;
   media_count: number;
+  contacts_count: number;
   error_count: number;
   started_at: string;
   completed_at?: string | null;

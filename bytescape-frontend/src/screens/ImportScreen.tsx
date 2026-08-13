@@ -70,6 +70,7 @@ export function ImportScreen({ userHandle }: { userHandle?: string }) {
           total: 0,
           skipped: 0,
           media: 0,
+          contacts: 0,
           error_count: 0,
         });
         setStage("processing");
@@ -149,7 +150,7 @@ export function ImportScreen({ userHandle }: { userHandle?: string }) {
             ))}
           </div>
           {platform !== "facebook" && (
-            <p className="import-note">Only Facebook archives are supported right now; Instagram and Threads are coming soon.</p>
+            <p className="import-note">Instagram and Threads archives are supported — upload your GDPR export ZIP to get started.</p>
           )}
         </section>
 
@@ -191,6 +192,9 @@ export function ImportScreen({ userHandle }: { userHandle?: string }) {
             <div className="import-progress">
               <ProgressBar label="Posts" current={progress.imported + progress.skipped} total={progress.total} />
               <ProgressBar label="Media" current={progress.media} total={progress.media > 0 ? progress.media : 0} />
+              {progress.contacts > 0 && (
+                <ProgressBar label="Contacts" current={progress.contacts} total={progress.contacts} />
+              )}
               {progress.skipped > 0 && (
                 <p className="import-progress-skipped">Skipped (duplicate): {progress.skipped}</p>
               )}
@@ -220,6 +224,7 @@ export function ImportScreen({ userHandle }: { userHandle?: string }) {
             <h2>✅ Import complete!</h2>
             <p className="import-done-stats">
               {progress.imported} posts · {progress.media} media
+              {progress.contacts > 0 ? ` · ${progress.contacts} contacts` : ""}
               {progress.skipped > 0 ? ` · ${progress.skipped} skipped (duplicate)` : ""}
               {progress.error_count > 0 ? ` · ${progress.error_count} errors` : ""}
             </p>
@@ -245,6 +250,7 @@ export function ImportScreen({ userHandle }: { userHandle?: string }) {
                   <span className={`import-session-status ${s.status}`}>{s.status}</span>
                   <span className="import-session-stats">
                     {s.imported_posts}/{s.total_posts} posts
+                    {s.contacts_count > 0 ? ` · ${s.contacts_count} contacts` : ""}
                   </span>
                 </li>
               ))}
