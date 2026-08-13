@@ -7,6 +7,7 @@ pub mod import_facebook;
 pub mod import_instagram;
 pub mod import_threads;
 pub mod media;
+pub mod notifications;
 pub mod profile;
 pub mod search;
 pub mod settings;
@@ -109,6 +110,29 @@ pub fn routes(router: Router<AppState>) -> Router<AppState> {
         .route("/api/profile/{handle}/wall", axum::routing::get(profile::get_wall))
         .route("/api/profile/{handle}/wall", axum::routing::post(profile::post_wall))
         .route("/api/profile/{handle}/wall/{wall_id}", axum::routing::delete(profile::delete_wall))
+        .route(
+            "/api/profile/{handle}/wall/{wall_id}/promote",
+            axum::routing::post(profile::promote_wall),
+        )
+        // Notifications (FR-25): feed (type-filterable), unread badge,
+        // read tracking, real-time SSE stream
+        .route("/api/notifications", axum::routing::get(notifications::list_notifications))
+        .route(
+            "/api/notifications/unread-count",
+            axum::routing::get(notifications::unread_count),
+        )
+        .route(
+            "/api/notifications/{id}/read",
+            axum::routing::post(notifications::mark_read),
+        )
+        .route(
+            "/api/notifications/read-all",
+            axum::routing::post(notifications::mark_all_read),
+        )
+        .route(
+            "/api/notifications/stream",
+            axum::routing::get(notifications::stream),
+        )
         // Archive import pipeline (FR-1): ZIP upload → SSE progress → vault
         .route(
             "/api/import/upload",

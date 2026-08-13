@@ -142,6 +142,9 @@ pub struct WallEntry {
     pub media_urls: Option<Vec<String>>,
     pub created_at: String,
     pub deletable: bool,
+    /// True when the profile owner has promoted this entry to their feed
+    /// (FR-24 promote-to-post).
+    pub promoted: bool,
 }
 
 // ── Row structs ─────────────────────────────────────────────────────
@@ -197,6 +200,18 @@ struct CommentRow {
     pub text: String,
     pub media_urls: Option<Vec<String>>,
     pub created_at: chrono::DateTime<chrono::Utc>,
+}
+
+#[derive(Debug, sqlx::FromRow)]
+struct WallRow {
+    pub id: Uuid,
+    pub author_handle: String,
+    pub author_display_name: Option<String>,
+    pub author_avatar_url: Option<String>,
+    pub text: String,
+    pub media_urls: Option<Vec<String>>,
+    pub created_at: chrono::DateTime<chrono::Utc>,
+    pub promoted_uri: Option<String>,
 }
 
 // ── Helpers ─────────────────────────────────────────────────────────
@@ -771,7 +786,7 @@ pub async fn follow_profile(
     }
 
     let uri = format!("at://{}/app.bsky.graph.follow/{}", viewer_did, uuid::Uuid::new_v4());
-    sqlx::query(
+    let inserted = sqlx::query(
         "INSERT INTO appview_follows (uri, cid, actor_did, subject_did, created_at, indexed_at)
          VALUES ($1, $2, $3, $4, NOW(), NOW())
          ON CONFLICT (actor_did, subject_did) DO NOTHING",
@@ -782,6 +797,20 @@ pub async fn follow_profile(
     .bind(&target_did)
     .execute(&state.db)
     .await?;
+
+    // Notify the followed user (FR-25 'follow'); skipped for already-following
+    // (ON CONFLICT DO NOTHING → 0 rows) so re-follows don't re-notify.
+    if inserted.rows_affected() > 0 {
+        crate::api::notifications::insert_notification(
+            &state,
+            &target_did,
+            "follow",
+            &viewer_did,
+            None,
+            None,
+        )
+        .await;
+    }
 
     Ok(Json(serde_json::json!({ "following": true })))
 }
@@ -985,13 +1014,14 @@ pub async fn post_comment(
                     .await?
                     .unwrap_or_default();
             if !actor_did.is_empty() {
-                let _ = sqlx::query(
-                    "INSERT INTO notifications (user_did, type, actor_did, subject_uri)
-                     VALUES ($1, 'profile_comment', $2, NULL)",
+                crate::api::notifications::insert_notification(
+                    &state,
+                    owner_did,
+                    "profile_comment",
+                    &actor_did,
+                    None,
+                    Some(text),
                 )
-                .bind(owner_did)
-                .bind(&actor_did)
-                .execute(&state.db)
                 .await;
             }
         }
@@ -1061,9 +1091,10 @@ pub async fn get_wall(
     };
     let viewer_id = viewer_id_from_headers(&state, &headers);
 
-    let rows: Vec<CommentRow> = sqlx::query_as(
+    let rows: Vec<WallRow> = sqlx::query_as(
         "SELECT w.id, u.username AS author_handle, u.display_name AS author_display_name,
-                u.avatar_url AS author_avatar_url, w.text, w.media_urls, w.created_at
+                u.avatar_url AS author_avatar_url, w.text, w.media_urls, w.created_at,
+                w.promoted_uri
          FROM wall_posts w
          JOIN users u ON w.author_id = u.id
          WHERE w.profile_id = $1
@@ -1086,6 +1117,7 @@ pub async fn get_wall(
                 media_urls: r.media_urls,
                 created_at: r.created_at.to_rfc3339(),
                 deletable: is_owner,
+                promoted: r.promoted_uri.is_some(),
             })
             .collect(),
     ))
@@ -1132,21 +1164,23 @@ pub async fn post_wall(
                     .await?
                     .unwrap_or_default();
             if !actor_did.is_empty() {
-                let _ = sqlx::query(
-                    "INSERT INTO notifications (user_did, type, actor_did, subject_uri)
-                     VALUES ($1, 'profile_comment', $2, NULL)",
+                crate::api::notifications::insert_notification(
+                    &state,
+                    owner_did,
+                    "profile_comment",
+                    &actor_did,
+                    None,
+                    Some(text),
                 )
-                .bind(owner_did)
-                .bind(&actor_did)
-                .execute(&state.db)
                 .await;
             }
         }
     }
 
-    let entry: CommentRow = sqlx::query_as(
+    let entry: WallRow = sqlx::query_as(
         "SELECT w.id, u.username AS author_handle, u.display_name AS author_display_name,
-                u.avatar_url AS author_avatar_url, w.text, w.media_urls, w.created_at
+                u.avatar_url AS author_avatar_url, w.text, w.media_urls, w.created_at,
+                w.promoted_uri
          FROM wall_posts w
          JOIN users u ON w.author_id = u.id
          WHERE w.id = $1",
@@ -1164,6 +1198,7 @@ pub async fn post_wall(
         media_urls: entry.media_urls,
         created_at: entry.created_at.to_rfc3339(),
         deletable: row.id == viewer_id,
+        promoted: entry.promoted_uri.is_some(),
     }))
 }
 
@@ -1193,4 +1228,124 @@ pub async fn delete_wall(
         return Err(AppError::NotFound("Wall entry not found".into()));
     }
     Ok(Json(serde_json::json!({ "deleted": true })))
+}
+
+// ── Promote to post (FR-24) ────────────────────────────────────────
+//
+// The profile owner promotes a wall entry to a regular app.bsky.feed.post
+// in their own feed. The promoted post keeps the original text and carries
+// a `bytescape.promoted_from` embed block crediting the wall author; the
+// wall entry's `promoted_uri` is set so the UI can show "Promoted" and a
+// second promotion is rejected (409).
+
+pub async fn promote_wall(
+    State(state): State<AppState>,
+    Path((handle, wall_id)): Path<(String, String)>,
+    headers: axum::http::HeaderMap,
+) -> AppResult<Json<serde_json::Value>> {
+    let Some(viewer_id) = viewer_id_from_headers(&state, &headers) else {
+        return Err(AppError::Auth("Login required".into()));
+    };
+    let Some(row) = find_profile_by_handle(&state, &handle).await? else {
+        return Err(AppError::NotFound(format!("Profile '{handle}' not found")));
+    };
+    // Only the profile owner promotes wall entries on their own profile.
+    if row.id != viewer_id {
+        return Err(AppError::Forbidden(
+            "Only the profile owner can promote wall entries".into(),
+        ));
+    }
+    let Some(owner_did) = row.did else {
+        return Err(AppError::BadRequest("Profile has no DID".into()));
+    };
+    let id = Uuid::parse_str(&wall_id)
+        .map_err(|_| AppError::BadRequest("Invalid wall entry id".into()))?;
+
+    let wall: Option<(Uuid, String, String, Option<Vec<String>>)> = sqlx::query_as(
+        "SELECT w.id, w.text, u.username, w.media_urls
+         FROM wall_posts w
+         JOIN users u ON w.author_id = u.id
+         WHERE w.id = $1 AND w.profile_id = $2",
+    )
+    .bind(id)
+    .bind(row.id)
+    .fetch_optional(&state.db)
+    .await?;
+    let Some((_wid, text, wall_author_handle, media_urls)) = wall else {
+        return Err(AppError::NotFound("Wall entry not found".into()));
+    };
+    if text.trim().is_empty() {
+        return Err(AppError::BadRequest("Wall entry has no content".into()));
+    }
+
+    // Already promoted → refuse (prevents duplicate feed posts).
+    let already: Option<String> = sqlx::query_scalar(
+        "SELECT promoted_uri FROM wall_posts WHERE id = $1 AND promoted_uri IS NOT NULL",
+    )
+    .bind(id)
+    .fetch_optional(&state.db)
+    .await?;
+    if let Some(uri) = already {
+        return Err(AppError::Conflict(format!("Wall entry already promoted ({uri})")));
+    }
+
+    use chrono::Utc;
+    let now = Utc::now();
+    let rkey = format!(
+        "{}{}",
+        now.timestamp_millis(),
+        (now.timestamp_subsec_nanos() % 1000) as u16
+    );
+    let uri = format!("at://{owner_did}/app.bsky.feed.post/{rkey}");
+    let cid = format!("bafy{}", &rkey[..12.min(rkey.len())]);
+
+    // The promoted post is a regular app.bsky.feed.post in the owner's feed,
+    // credited to the wall author via the bytescape embed envelope.
+    let embeds = serde_json::json!({
+        "bytescape": {
+            "promoted_from": {
+                "wall_id": id,
+                "author_handle": wall_author_handle
+            }
+        }
+    });
+
+    // Read-after-write: insert directly into the AppView index (the same
+    // fast-path the feed's create_post uses); the firehose consumer would
+    // only see real PDS commits, and wall promotions are app-DB records.
+    sqlx::query(
+        "INSERT INTO appview_posts (uri, cid, author_did, author_handle, text, created_at, embeds, indexed_at)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, NOW())
+         ON CONFLICT (uri) DO NOTHING",
+    )
+    .bind(&uri)
+    .bind(&cid)
+    .bind(&owner_did)
+    .bind(&row.username)
+    .bind(&text)
+    .bind(now)
+    .bind(&embeds)
+    .execute(&state.db)
+    .await?;
+
+    sqlx::query("UPDATE wall_posts SET promoted_uri = $1 WHERE id = $2")
+        .bind(&uri)
+        .bind(id)
+        .execute(&state.db)
+        .await?;
+
+    Ok(Json(serde_json::json!({
+        "promoted": true,
+        "uri": uri,
+        "post": {
+            "uri": uri,
+            "cid": cid,
+            "author_did": owner_did,
+            "author_handle": row.username,
+            "text": text,
+            "created_at": now.to_rfc3339(),
+            "embeds": embeds,
+            "media_urls": media_urls,
+        }
+    })))
 }

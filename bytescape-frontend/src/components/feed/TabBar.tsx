@@ -1,5 +1,6 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { NotificationBell } from "../NotificationBell";
 
 interface Tab {
   id: string;
@@ -26,11 +27,10 @@ const DEFAULT_TABS: Tab[] = [
 /**
  * TabBar — app chrome. Feed, Media and Search are pinned and navigate by
  * route; other tabs emit `onTabChange` for the host screen.
- * NotificationBell lives in the right section.
+ * NotificationBell lives in the right section (FR-25).
  */
 export function TabBar({ activeTab, onTabChange, userHandle: _userHandle }: Props) {
   const [tabs] = useState<Tab[]>(DEFAULT_TABS);
-  const [unreadCount, setUnreadCount] = useState(0);
   const navigate = useNavigate();
 
   const handleTabClick = (tab: Tab) => {
@@ -40,21 +40,6 @@ export function TabBar({ activeTab, onTabChange, userHandle: _userHandle }: Prop
       onTabChange(tab.id);
     }
   };
-
-  // Poll notifications every 30s (paused when tab hidden)
-  useEffect(() => {
-    let interval: ReturnType<typeof setInterval>;
-    const poll = () => {
-      if (document.hidden) return;
-      // TODO: fetch /api/notifications when wired
-      setUnreadCount(0);
-    };
-    poll();
-    interval = setInterval(poll, 30000);
-    const onVis = () => { if (!document.hidden) poll(); };
-    document.addEventListener("visibilitychange", onVis);
-    return () => { clearInterval(interval); document.removeEventListener("visibilitychange", onVis); };
-  }, []);
 
   return (
     <div className="tab-bar">
@@ -74,11 +59,8 @@ export function TabBar({ activeTab, onTabChange, userHandle: _userHandle }: Prop
       </div>
       <div className="tab-bar-right">
         <button className="tab-bar-add" onClick={() => document.dispatchEvent(new CustomEvent("bytescape:openComposer"))} aria-label="New post">+</button>
+        <NotificationBell />
         <button className="tab-bar-settings" onClick={() => navigate("/settings")} aria-label="Settings">⚙</button>
-        <button className="notification-bell" onClick={() => {}} aria-label="Notifications">
-          🔔
-          {unreadCount > 0 && <span className="notification-badge">{unreadCount > 9 ? "9+" : unreadCount}</span>}
-        </button>
         <button className="tab-bar-hamburger" onClick={() => document.dispatchEvent(new CustomEvent("bytescape:openSidebar"))} aria-label="Open sidebar">☰</button>
       </div>
     </div>

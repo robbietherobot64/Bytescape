@@ -219,6 +219,16 @@ pub async fn follow_one(
     .execute(&state.db)
     .await?;
 
+    crate::api::notifications::create_and_publish(
+        &state,
+        &req.did,
+        crate::api::notifications::NT_FOLLOW,
+        &did,
+        None,
+        None,
+    )
+    .await;
+
     Ok(Json(serde_json::json!({ "following": true, "did": req.did })))
 }
 

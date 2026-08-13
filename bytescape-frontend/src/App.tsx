@@ -13,6 +13,7 @@ import { MediaScreen } from "./screens/MediaScreen";
 import { SearchScreen } from "./screens/SearchScreen";
 import { SocialGraphScreen } from "./screens/SocialGraphScreen";
 import { SettingsScreen } from "./screens/SettingsScreen";
+import { NotificationsScreen } from "./screens/NotificationsScreen";
 import { fetchSettings } from "./lib/settings-api";
 import { themePreset } from "./components/profile/widgetRegistry";
 import { applyThemeClass, applyCustomCss, clearThemeClass, clearCustomCss } from "./lib/theme";
@@ -256,6 +257,14 @@ export function App() {
           element={
             <SessionBootstrap>
               {(user) => <SocialGraphScreen userHandle={user.username} />}
+            </SessionBootstrap>
+          }
+        />
+        <Route
+          path="/notifications"
+          element={
+            <SessionBootstrap>
+              {() => <NotificationsScreen />}
             </SessionBootstrap>
           }
         />

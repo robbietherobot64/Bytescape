@@ -98,6 +98,7 @@ async fn build_app(pool: db::DbPool) -> axum::Router {
         db: pool,
         handle_cache: Some(bytescape_server::appview::handle_resolver::new_cache()),
         import_hub: Arc::new(bytescape_server::api::import::ImportProgressHub::new()),
+        notif_tx: AppState::notification_channel(),
     };
     api::routes(axum::Router::new()).with_state(state)
 }

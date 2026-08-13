@@ -1,11 +1,12 @@
 /**
  * ProfileWall — the wall widget (FR-24, launch scope, spec 6.4).
  * v1 guestbook skin kept: "📖 Sign My Guestbook!", zebra entries.
- * App-DB storage, login-required posting, owner-delete, owner notification.
+ * App-DB storage, login-required posting, owner-delete, owner notification,
+ * owner promote-to-post (FR-24).
  */
 import { useCallback, useEffect, useState } from "react";
 import type { WallEntry } from "../../lib/profile-types";
-import { fetchWall, postWall, deleteWall } from "../../lib/profile-api";
+import { fetchWall, postWall, deleteWall, promoteWall } from "../../lib/profile-api";
 import { formatTime, displayHandle } from "../../lib/format";
 import { showToast } from "../shared/Toast";
 
@@ -19,6 +20,7 @@ export function ProfileWall({ username, isOwn }: Props) {
   const [loading, setLoading] = useState(true);
   const [text, setText] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [promoting, setPromoting] = useState<string | null>(null);
 
   const load = useCallback(() => {
     fetchWall(username)
@@ -55,6 +57,20 @@ export function ProfileWall({ username, isOwn }: Props) {
     }
   };
 
+  const promote = async (id: string) => {
+    if (promoting) return;
+    setPromoting(id);
+    try {
+      await promoteWall(username, id);
+      setEntries((prev) => prev.map((e) => (e.id === id ? { ...e, promoted: true } : e)));
+      showToast("Promoted to your feed");
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : "Failed to promote", "error");
+    } finally {
+      setPromoting(null);
+    }
+  };
+
   return (
     <div className="profile-wall">
       <div className="widget-header">
@@ -87,6 +103,20 @@ export function ProfileWall({ username, isOwn }: Props) {
                 <div className="wall-entry-head">
                   <span className="wall-author">{displayHandle(e.author_handle)}</span>
                   <span className="wall-time">{formatTime(e.created_at)}</span>
+                  {isOwn && !e.promoted && (
+                    <button
+                      className="wall-promote"
+                      onClick={() => promote(e.id)}
+                      disabled={promoting === e.id}
+                      aria-label="Promote to feed"
+                      title="Promote this entry to your feed as a post"
+                    >
+                      {promoting === e.id ? "Promoting…" : "Promote to feed"}
+                    </button>
+                  )}
+                  {isOwn && e.promoted && (
+                    <span className="wall-promoted" title="Promoted to your feed">Promoted ✓</span>
+                  )}
                   {e.deletable && (
                     <button className="wall-del" onClick={() => remove(e.id)} aria-label="Delete entry">✕</button>
                   )}

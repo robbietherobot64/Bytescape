@@ -171,7 +171,7 @@ export interface SearchResult {
 
 export interface Notification {
   id: string;
-  type: "like" | "repost" | "follow" | "reply" | "mention";
+  type: "like" | "repost" | "follow" | "reply" | "mention" | "profile_comment";
   actor_did: string;
   actor_handle: string;
   actor_display_name?: string;

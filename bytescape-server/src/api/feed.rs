@@ -1454,7 +1454,8 @@ async fn profile_for_author(
 }
 
 /// Insert a notification for the subject post's author when the actor is a
-/// different user (FR-25 / NotificationBell). Failure is non-fatal.
+/// different user (FR-25 / NotificationBell). Failure is non-fatal. Uses the
+/// shared mute-aware helper and broadcasts over SSE for real-time delivery.
 async fn notify_subject_author(state: &AppState, actor: &str, subject_uri: &str, ntype: &str) {
     let Ok(Some(author_did)) = sqlx::query_scalar::<_, String>(
         "SELECT author_did FROM appview_posts WHERE uri = $1",
@@ -1475,16 +1476,14 @@ async fn notify_subject_author(state: &AppState, actor: &str, subject_uri: &str,
             .await
             .ok()
             .flatten();
-    let _ = sqlx::query(
-        "INSERT INTO notifications (user_did, type, actor_did, subject_uri, subject_text)
-         VALUES ($1, $2, $3, $4, $5)",
+    crate::api::notifications::insert_notification(
+        state,
+        &author_did,
+        ntype,
+        actor,
+        Some(subject_uri),
+        subject_text.as_deref(),
     )
-    .bind(&author_did)
-    .bind(ntype)
-    .bind(actor)
-    .bind(subject_uri)
-    .bind(subject_text)
-    .execute(&state.db)
     .await;
 }
 
@@ -1652,6 +1651,24 @@ pub async fn create_post(
     .bind(&embeds)
     .execute(&state.db)
     .await?;
+
+    // ── Mention notifications (FR-25) ──────────────────────────────
+    // Each @mention in the post notifies the mentioned user (unless they are
+    // the author). The post uri is the subject so the bell links to the post.
+    for m in &req.mentions {
+        if m.did.is_empty() || m.did == author_did {
+            continue;
+        }
+        crate::api::notifications::insert_notification(
+            &state,
+            &m.did,
+            "mention",
+            &author_did,
+            Some(&uri),
+            Some(&text),
+        )
+        .await;
+    }
 
     // ── Cross-post to Bluesky (FR-14) — failure never blocks ───────
     let mut crosspost_results = Vec::new();

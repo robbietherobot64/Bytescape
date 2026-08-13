@@ -39,6 +39,7 @@ async fn main() {
         db: db_pool,
         handle_cache: Some(bytescape_server::appview::handle_resolver::new_cache()),
         import_hub: std::sync::Arc::new(bytescape_server::api::import::ImportProgressHub::new()),
+        notif_tx: AppState::notification_channel(),
     };
 
     // Static frontend (production build): serve dist/ from the same origin so

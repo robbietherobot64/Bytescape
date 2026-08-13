@@ -181,3 +181,20 @@ export async function deleteWall(handle: string, id: string): Promise<void> {
     throw new Error(body.message || "Failed to delete wall entry");
   }
 }
+
+/** POST /api/profile/{handle}/wall/{id}/promote — the profile owner promotes
+ *  a wall entry to a regular post in their own feed (FR-24). */
+export async function promoteWall(
+  handle: string,
+  id: string,
+): Promise<{ uri: string; post: unknown }> {
+  const resp = await fetch(
+    `${API_BASE}/api/profile/${encodeURIComponent(handle)}/wall/${encodeURIComponent(id)}/promote`,
+    { method: "POST", headers: authHeaders() },
+  );
+  if (!resp.ok) {
+    const body = await resp.json().catch(() => ({}));
+    throw new Error(body.message || "Failed to promote wall entry");
+  }
+  return resp.json();
+}

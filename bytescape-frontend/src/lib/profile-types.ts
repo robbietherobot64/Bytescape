@@ -120,6 +120,9 @@ export interface WallEntry {
   media_urls: string[] | null;
   created_at: string;
   deletable: boolean;
+  /** True when the profile owner has promoted this entry to their feed
+   *  (FR-24 promote-to-post). */
+  promoted: boolean;
 }
 
 /** Identity + customization fields editable by the owner (ProfileEditForm). */

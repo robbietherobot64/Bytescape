@@ -10,6 +10,7 @@ pub struct NotificationRow {
     pub r#type: String,
     pub actor_did: String,
     pub subject_uri: Option<String>,
+    pub subject_text: Option<String>,
     pub read: bool,
     pub created_at: chrono::DateTime<chrono::Utc>,
 }
@@ -34,17 +35,42 @@ impl NotificationRow {
         .await
     }
 
+    /// List a user's notifications, newest first, optionally narrowed to a
+    /// single notification type (FR-25: filter by type). Keyset-paginated on
+    /// `created_at` via the `cursor` timestamp.
     pub async fn list_for_user(
         pool: &PgPool,
         user_did: &str,
+        ntype: Option<&str>,
         limit: i64,
         cursor: Option<chrono::DateTime<chrono::Utc>>,
     ) -> Result<Vec<Self>, sqlx::Error> {
-        match cursor {
-            Some(c) => sqlx::query_as("SELECT * FROM notifications WHERE user_did = $1 AND created_at < $2 ORDER BY created_at DESC LIMIT $3")
-                .bind(user_did).bind(c).bind(limit).fetch_all(pool).await,
-            None => sqlx::query_as("SELECT * FROM notifications WHERE user_did = $1 ORDER BY created_at DESC LIMIT $2")
-                .bind(user_did).bind(limit).fetch_all(pool).await,
+        let limit = limit.clamp(1, 100);
+        match (ntype, cursor) {
+            (Some(t), Some(c)) => sqlx::query_as(
+                "SELECT * FROM notifications
+                 WHERE user_did = $1 AND type = $2 AND created_at < $3
+                 ORDER BY created_at DESC LIMIT $4",
+            )
+            .bind(user_did).bind(t).bind(c).bind(limit).fetch_all(pool).await,
+            (Some(t), None) => sqlx::query_as(
+                "SELECT * FROM notifications
+                 WHERE user_did = $1 AND type = $2
+                 ORDER BY created_at DESC LIMIT $3",
+            )
+            .bind(user_did).bind(t).bind(limit).fetch_all(pool).await,
+            (None, Some(c)) => sqlx::query_as(
+                "SELECT * FROM notifications
+                 WHERE user_did = $1 AND created_at < $2
+                 ORDER BY created_at DESC LIMIT $3",
+            )
+            .bind(user_did).bind(c).bind(limit).fetch_all(pool).await,
+            (None, None) => sqlx::query_as(
+                "SELECT * FROM notifications
+                 WHERE user_did = $1
+                 ORDER BY created_at DESC LIMIT $2",
+            )
+            .bind(user_did).bind(limit).fetch_all(pool).await,
         }
     }
 
@@ -64,6 +90,43 @@ impl NotificationRow {
         sqlx::query("UPDATE notifications SET read = TRUE WHERE user_did = $1 AND read = FALSE")
             .bind(user_did).execute(pool).await?;
         Ok(())
+    }
+
+    /// Insert a notification unless the recipient muted the actor (FR-26:
+    /// mutes suppress notifications). Returns the created row, or `None` when
+    /// suppressed or when `actor_did == user_did` (no self-notifications).
+    pub async fn insert(
+        pool: &PgPool,
+        user_did: &str,
+        notification_type: &str,
+        actor_did: &str,
+        subject_uri: Option<&str>,
+        subject_text: Option<&str>,
+    ) -> Result<Option<Self>, sqlx::Error> {
+        if user_did == actor_did {
+            return Ok(None);
+        }
+        let muted: bool =
+            sqlx::query_scalar("SELECT EXISTS(SELECT 1 FROM muted_accounts WHERE user_did = $1 AND muted_did = $2)")
+                .bind(user_did)
+                .bind(actor_did)
+                .fetch_one(pool)
+                .await?;
+        if muted {
+            return Ok(None);
+        }
+        let row = sqlx::query_as(
+            "INSERT INTO notifications (user_did, type, actor_did, subject_uri, subject_text)
+             VALUES ($1, $2, $3, $4, $5) RETURNING *",
+        )
+        .bind(user_did)
+        .bind(notification_type)
+        .bind(actor_did)
+        .bind(subject_uri)
+        .bind(subject_text)
+        .fetch_one(pool)
+        .await?;
+        Ok(Some(row))
     }
 }
 
