@@ -15,11 +15,15 @@
 //! post mixes image and video (`content_type = 'mixed'`); posts whose type is
 //! already known (`image`/`video`) skip the block read entirely.
 
-use axum::extract::{Query, State};
+use axum::extract::{Multipart, Query, State};
+use axum::http::HeaderMap;
 use axum::Json;
 use serde::{Deserialize, Serialize};
 
-use crate::error::AppResult;
+use crate::db::pds::PdsIpldBlockRow;
+use crate::error::{AppError, AppResult};
+use crate::pds::cid::Cid;
+use crate::pds::tid;
 use crate::AppState;
 
 #[derive(Debug, Deserialize)]
@@ -217,4 +221,114 @@ pub async fn get_media(
     };
 
     Ok(Json(MediaResponse { items, cursor }))
+}
+
+// ── Media upload (FR-13 attachments) ────────────────────────────────
+
+/// Maximum accepted upload size (bytes) — 15 MiB, generous for images.
+const MAX_UPLOAD_BYTES: usize = 15 * 1024 * 1024;
+
+#[derive(Debug, Serialize)]
+pub struct UploadResponse {
+    /// Blob CID — reference this in POST /api/feed/post `images[].cid`.
+    pub cid: String,
+    /// Serve path: `/api/blobs/{cid}`.
+    pub url: String,
+    pub mime_type: String,
+    pub size: usize,
+    pub alt: Option<String>,
+}
+
+/// POST /api/media/upload
+///
+/// Upload a media attachment for the composer (FR-13). Accepts a multipart
+/// `file` field (image/*) plus optional `alt`. Bytes are content-addressed
+/// into the IPLD block store and served via `/api/blobs/{cid}`; the returned
+/// CID is embedded into the post on creation.
+pub async fn upload_media(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    mut multipart: Multipart,
+) -> AppResult<Json<UploadResponse>> {
+    // Auth-gate: compose requires a session; resolve the owning DID for the
+    // block row. Anonymous uploads are rejected.
+    let user_id = crate::api::profile::viewer_id_from_headers(&state, &headers)
+        .ok_or_else(|| AppError::Auth("Login required".into()))?;
+    let did = sqlx::query_scalar::<_, Option<String>>("SELECT did FROM users WHERE id = $1")
+        .bind(user_id)
+        .fetch_optional(&state.db)
+        .await?
+        .flatten()
+        .unwrap_or_else(|| format!("did:web:user-{user_id}"));
+
+    let mut data: Option<Vec<u8>> = None;
+    let mut alt: Option<String> = None;
+
+    while let Some(field) = multipart
+        .next_field()
+        .await
+        .map_err(|e| AppError::BadRequest(format!("multipart read error: {e}")))?
+    {
+        match field.name().unwrap_or("") {
+            "file" => {
+                let bytes = field
+                    .bytes()
+                    .await
+                    .map_err(|e| AppError::BadRequest(format!("file read error: {e}")))?;
+                if bytes.is_empty() {
+                    return Err(AppError::BadRequest("uploaded file is empty".into()));
+                }
+                if bytes.len() > MAX_UPLOAD_BYTES {
+                    return Err(AppError::BadRequest(format!(
+                        "file exceeds the {} MiB upload limit",
+                        MAX_UPLOAD_BYTES / (1024 * 1024)
+                    )));
+                }
+                data = Some(bytes.to_vec());
+            }
+            "alt" => alt = field.text().await.ok(),
+            _ => {}
+        }
+    }
+
+    let bytes = data.ok_or_else(|| AppError::BadRequest("missing 'file' field".into()))?;
+
+    // Only image attachments are supported by the v1 composer (FR-13).
+    let mime = mime_from_bytes(&bytes);
+    if !mime.starts_with("image/") {
+        return Err(AppError::BadRequest(
+            "unsupported media type — attach an image (JPEG, PNG, GIF, WebP)".into(),
+        ));
+    }
+
+    let cid = Cid::new_dag_cbor_sha256(&bytes).to_string();
+    PdsIpldBlockRow::put(&state.db, &cid, &did, &bytes, &tid::generate_tid())
+        .await
+        .map_err(AppError::Database)?;
+
+    Ok(Json(UploadResponse {
+        url: format!("/api/blobs/{cid}"),
+        cid,
+        mime_type: mime.to_string(),
+        size: bytes.len(),
+        alt,
+    }))
+}
+
+/// Sniff a media content type from magic bytes. Shared with the feed post
+/// handler (cross-post media re-upload) and the blob route.
+pub(crate) fn mime_from_bytes(data: &[u8]) -> &'static str {
+    if data.starts_with(&[0xFF, 0xD8, 0xFF]) {
+        "image/jpeg"
+    } else if data.starts_with(b"\x89PNG\r\n\x1a\n") {
+        "image/png"
+    } else if data.starts_with(b"GIF8") {
+        "image/gif"
+    } else if data.len() >= 12 && &data[0..4] == b"RIFF" && &data[8..12] == b"WEBP" {
+        "image/webp"
+    } else if data.len() >= 12 && &data[4..8] == b"ftyp" {
+        "video/mp4"
+    } else {
+        "application/octet-stream"
+    }
 }

@@ -127,6 +127,20 @@ export function FeedLayout() {
     loadSeed().then(() => loadFull());
   }, [loadSeed, loadFull]);
 
+  // Read-after-write: a newly created post (ComposerModal) is prepended
+  // locally — no refetch, no scroll jump (feed spec §4.1).
+  useEffect(() => {
+    const handler = (e: Event) => {
+      const post = (e as CustomEvent).detail?.post as FeedPost | undefined;
+      if (!post) return;
+      if (seenUris.current.has(post.uri)) return;
+      seenUris.current.add(post.uri);
+      setPosts((prev) => [post, ...prev.filter((p) => p.uri !== post.uri)]);
+    };
+    document.addEventListener("bytescape:postCreated", handler);
+    return () => document.removeEventListener("bytescape:postCreated", handler);
+  }, []);
+
   // Debounced reload for filter changes (EXPERIENCE.md 200ms primitive).
   // Watches the filter state directly so the reload always reads fresh state
   // (a debounce triggered inside the click handler would capture a stale

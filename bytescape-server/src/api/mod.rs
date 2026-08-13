@@ -1,3 +1,4 @@
+pub mod accounts;
 pub mod auth;
 pub mod did_doc;
 pub mod feed;
@@ -124,6 +125,12 @@ pub fn routes(router: Router<AppState>) -> Router<AppState> {
         // Media gallery (FR-12): merged live + imported media, filterable by
         // source (FB/IG/Bluesky) and type (image/video)
         .route("/api/media", axum::routing::get(media::get_media))
+        // Media upload for composer attachments (FR-13): multipart image →
+        // IPLD blob, returns CID for POST /api/feed/post
+        .route("/api/media/upload", axum::routing::post(media::upload_media))
+        // Accounts (FR-27 / FR-14): identity + linked accounts for
+        // cross-post availability
+        .route("/api/accounts/me", axum::routing::get(accounts::get_my_account))
         // Cross-PDS cross-lexicon search (FR-29): posts, events, profiles,
         // archive, marketplace, group chat — grouped by lexicon type
         .route("/api/search", axum::routing::get(search::search))

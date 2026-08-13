@@ -1,5 +1,5 @@
-import { useState, useRef, useEffect } from "react";
-import type { FeedPost } from "../../lib/types";
+import { useState, useRef, useEffect, useMemo } from "react";
+import type { FeedPost, PostFacet } from "../../lib/types";
 import { toggleLike, deletePost } from "../../lib/feed-api";
 import { DeleteConfirmationPopup } from "../shared/DeleteConfirmationPopup";
 import { showToast } from "../shared/Toast";
@@ -25,6 +25,88 @@ function timeAgo(iso: string): string {
   if (hrs < 24) return `${hrs}h`;
   const days = Math.floor(hrs / 24);
   return `${days}d`;
+}
+
+/**
+ * Map a UTF-8 byte offset (facet index contract) back to a JS string index
+ * by binary-searching over UTF-8 prefix lengths.
+ */
+export function byteToCharIndex(text: string, byteOffset: number): number {
+  const enc = new TextEncoder();
+  let lo = 0;
+  let hi = text.length;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if (enc.encode(text.slice(0, mid)).length < byteOffset) lo = mid + 1;
+    else hi = mid;
+  }
+  return lo;
+}
+
+/** Post text with @mention ranges highlighted (FR-13 facets). */
+function PostText({ text, facets }: { text: string; facets?: PostFacet[] }) {
+  const parts = useMemo(() => {
+    if (!facets || facets.length === 0) return [{ text, mention: false }];
+    const ranges = facets
+      .filter((f) => f.index.byteEnd > f.index.byteStart)
+      .map((f) => ({
+        start: byteToCharIndex(text, f.index.byteStart),
+        end: byteToCharIndex(text, f.index.byteEnd),
+        handle: f.features.find((ft) => ft.$type.includes("mention"))?.handle,
+      }))
+      .filter((r) => r.start >= 0 && r.end > r.start && r.end <= text.length)
+      .sort((a, b) => a.start - b.start);
+    if (ranges.length === 0) return [{ text, mention: false }];
+    const out: Array<{ text: string; mention: boolean }> = [];
+    let cursor = 0;
+    for (const r of ranges) {
+      if (r.start > cursor) out.push({ text: text.slice(cursor, r.start), mention: false });
+      out.push({
+        text: text.slice(r.start, r.end),
+        mention: true,
+      });
+      cursor = r.end;
+    }
+    if (cursor < text.length) out.push({ text: text.slice(cursor), mention: false });
+    return out;
+  }, [text, facets]);
+
+  return (
+    <div className="post-text">
+      {parts.map((p, i) =>
+        p.mention ? (
+          <span key={i} className="post-mention">{p.text}</span>
+        ) : (
+          <span key={i}>{p.text}</span>
+        ),
+      )}
+    </div>
+  );
+}
+
+/** Mood prefix + location check-in + cross-post outcome (FR-13/FR-14). */
+function PostMeta({ post }: { post: FeedPost }) {
+  const meta = post.embeds?.bytescape;
+  if (!meta) return null;
+  return (
+    <>
+      {meta.mood && <div className="post-mood">{meta.mood}</div>}
+      {meta.check_in && (
+        <div className="post-checkin">
+          {meta.check_in.url ? (
+            <a href={meta.check_in.url} target="_blank" rel="noreferrer">📍 {meta.check_in.name}</a>
+          ) : (
+            <span>📍 {meta.check_in.name}</span>
+          )}
+        </div>
+      )}
+      {meta.crosspost && (
+        <div className={`post-crosspost${meta.crosspost.ok ? " ok" : " fail"}`}>
+          {meta.crosspost.ok ? "🦋 Cross-posted to Bluesky" : "🦋 Bluesky cross-post failed"}
+        </div>
+      )}
+    </>
+  );
 }
 
 /** Embed renderer for images with lightbox. */
@@ -190,8 +272,11 @@ export function PostCard({ post, onDelete }: Props) {
         </div>
       </div>
 
-      {/* Post text */}
-      {post.text && <div className="post-text">{post.text}</div>}
+      {/* Post text — mentions highlighted (FR-13 facets) */}
+      {post.text && <PostText text={post.text} facets={embeds?.bytescape?.facets} />}
+
+      {/* Mood / check-in / cross-post badge (FR-13, FR-14) */}
+      <PostMeta post={post} />
 
       {/* Embeds */}
       {embeds?.images && embeds.images.length > 0 && <PostImages images={embeds.images} />}

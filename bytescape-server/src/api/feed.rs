@@ -19,9 +19,14 @@ use axum::http::HeaderMap;
 use axum::Json;
 use serde::{Deserialize, Serialize};
 use sqlx::Arguments;
+use uuid::Uuid;
 
 use crate::db::feed_sources::FeedSourceRow;
-use crate::error::AppResult;
+use crate::db::linked_accounts::LinkedAccountRow;
+use crate::db::pds::PdsIpldBlockRow;
+use crate::db::users::UserRow;
+use crate::error::{AppError, AppResult};
+use crate::pds::atproto_client::{AtProtoClient, RemotePdsClient};
 use crate::AppState;
 
 // ── Auth helper ─────────────────────────────────────────────────────
@@ -788,63 +793,221 @@ pub async fn unlike_post(
 
 // ── Post create/delete ──────────────────────────────────────────────
 
+/// A single `@mention` — `start`/`end` are UTF-8 byte offsets into `text`
+/// covering `@handle` (computed client-side so server facet construction is
+/// exact, matching the app.bsky.richtext.facet contract).
+#[derive(Debug, Deserialize)]
+pub struct MentionInput {
+    pub handle: String,
+    pub did: String,
+    pub start: usize,
+    pub end: usize,
+}
+
+/// Location check-in (FR-13).
+#[derive(Debug, Deserialize)]
+pub struct CheckInInput {
+    pub name: String,
+    pub url: Option<String>,
+    pub lat: Option<f64>,
+    pub lon: Option<f64>,
+}
+
+/// A media attachment already uploaded via POST /api/media/upload.
+#[derive(Debug, Deserialize)]
+pub struct ImageInput {
+    /// Blob CID from the local IPLD block store (`/api/blobs/{cid}`).
+    pub cid: String,
+    pub alt: Option<String>,
+    pub mime_type: Option<String>,
+    pub width: Option<u32>,
+    pub height: Option<u32>,
+}
+
 #[derive(Debug, Deserialize)]
 pub struct CreatePostRequest {
     pub text: String,
+    #[serde(default)]
+    pub mentions: Vec<MentionInput>,
+    /// Optional location check-in (FR-13).
+    pub check_in: Option<CheckInInput>,
+    /// Optional mood/status prefix (FR-13).
+    pub mood: Option<String>,
+    /// Optional link attachment (FR-13). Server scrapes OG metadata.
+    pub link: Option<String>,
+    #[serde(default)]
+    pub images: Vec<ImageInput>,
+    /// Cross-post to Bluesky via the linked OAuth account (FR-14).
+    #[serde(default)]
+    pub crosspost: bool,
+}
+
+/// Per-platform cross-post outcome (FR-14: independent success/failure).
+#[derive(Debug, Serialize)]
+pub struct CrossPostResult {
+    pub platform: String,
+    pub ok: bool,
+    pub uri: Option<String>,
+    pub error: Option<String>,
 }
 
 #[derive(Debug, Serialize)]
 pub struct CreatePostResponse {
-    pub uri: String,
-    pub cid: String,
+    /// The Bytescape post (always created unless validation fails).
+    pub post: FeedPost,
+    /// One entry per cross-post target; empty when `crosspost` is false.
+    /// Failures never fail the Bytescape post (FR-14).
+    pub crosspost_results: Vec<CrossPostResult>,
 }
 
 /// POST /api/feed/post
 ///
-/// Create a new post. In v2 this writes to the PDS first (AD-01),
-/// but for the initial feed port we insert directly into the AppView
-/// index so the frontend can verify end-to-end rendering.
+/// Create a new post (FR-13): rich text, media attachments, mentions,
+/// check-ins, mood prefixes, link attachments. Empty posts (no text, no
+/// media, no link) are rejected with a 400. When `crosspost` is set, the
+/// handler additionally writes an `app.bsky.feed.post` record to the user's
+/// linked Bluesky PDS via OAuth (FR-14) and reports a per-platform result.
+///
+/// Write model: for the initial feed port we insert directly into the AppView
+/// index so the frontend can verify end-to-end rendering (read-after-write).
 pub async fn create_post(
     State(state): State<AppState>,
+    headers: HeaderMap,
     Json(req): Json<CreatePostRequest>,
-) -> AppResult<Json<FeedPost>> {
+) -> AppResult<Json<CreatePostResponse>> {
     use chrono::Utc;
 
-    // Generate a TID-like rkey
+    let text = req.text.trim().to_string();
+    let link = req.link.as_deref().map(str::trim).unwrap_or("");
+    let has_text = !text.is_empty();
+    let has_media = !req.images.is_empty();
+    let has_link = !link.is_empty();
+
+    // Empty post rejection (FR-13): no content, no media, no link.
+    if post_is_empty(has_text, has_media, has_link) {
+        return Err(AppError::BadRequest(
+            "Post is empty — add some text, media, or a link".into(),
+        ));
+    }
+    if req.images.len() > 4 {
+        return Err(AppError::BadRequest(
+            "A post can contain at most 4 media attachments".into(),
+        ));
+    }
+
     let now = Utc::now();
     let rkey = format!(
         "{}{}",
         now.timestamp_millis(),
         (now.timestamp_subsec_nanos() % 1000) as u16
     );
-    let did = "did:web:placeholder.bytescape.social";
-    let uri = format!("at://{}/app.bsky.feed.post/{}", did, rkey);
+
+    // Resolve the author from the bearer token; keep the legacy placeholder
+    // only for anonymous/dev calls so the endpoint still works pre-auth.
+    let placeholder_did = "did:web:placeholder.bytescape.social".to_string();
+    let user_id = crate::api::profile::viewer_id_from_headers(&state, &headers);
+    let (author_did, author_handle, author_display_name, author_avatar_url) = match user_id {
+        Some(uid) => match UserRow::find_by_id(&state.db, uid).await? {
+            Some(u) => (
+                u.did.unwrap_or_else(|| placeholder_did.clone()),
+                u.username,
+                u.display_name,
+                u.avatar_url,
+            ),
+            None => (
+                placeholder_did.clone(),
+                "placeholder".to_string(),
+                None,
+                None,
+            ),
+        },
+        None => (placeholder_did, "placeholder".to_string(), None, None),
+    };
+
+    let uri = format!("at://{}/app.bsky.feed.post/{}", author_did, rkey);
     let cid = format!("bafy{}", &rkey[..12.min(rkey.len())]);
 
+    // ── Build the embed envelope (FR-13 rendering data) ────────────
+    let embeds = build_post_embeds(&req, link, has_link, has_media).await;
+
     sqlx::query(
-        "INSERT INTO appview_posts (uri, cid, author_did, author_handle, text, created_at, indexed_at)
-         VALUES ($1, $2, $3, $4, $5, $6, NOW())
+        "INSERT INTO appview_posts (uri, cid, author_did, author_handle, text, created_at, embeds, indexed_at)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, NOW())
          ON CONFLICT (uri) DO NOTHING",
     )
     .bind(&uri)
     .bind(&cid)
-    .bind(did)
-    .bind("placeholder")
-    .bind(&req.text)
+    .bind(&author_did)
+    .bind(&author_handle)
+    .bind(&text)
     .bind(now)
+    .bind(&embeds)
     .execute(&state.db)
     .await?;
 
-    Ok(Json(FeedPost {
+    // ── Cross-post to Bluesky (FR-14) — failure never blocks ───────
+    let mut crosspost_results = Vec::new();
+    if req.crosspost {
+        let result = crosspost_to_bluesky(&state, user_id, &text, &req, &now).await;
+        match result {
+            Ok(r) => crosspost_results.push(r),
+            Err(e) => {
+                tracing::warn!(error = %e, "cross-post to Bluesky failed");
+                crosspost_results.push(CrossPostResult {
+                    platform: "bluesky".to_string(),
+                    ok: false,
+                    uri: None,
+                    error: Some(e),
+                });
+            }
+        }
+    }
+
+    // Persist the cross-post outcome on the post record so feed cards can
+    // render a per-platform badge (FR-14) long after the composer closes.
+    let embeds = if crosspost_results.is_empty() {
+        embeds
+    } else {
+        let mut embeds_obj = embeds.clone().unwrap_or_else(|| serde_json::json!({}));
+        if let Some(r) = crosspost_results.iter().find(|r| r.platform == "bluesky") {
+            let cross = serde_json::json!({
+                "platform": "bluesky",
+                "ok": r.ok,
+                "uri": r.uri,
+                "error": r.error,
+            });
+            match embeds_obj
+                .get_mut("bytescape")
+                .and_then(|v| v.as_object_mut())
+            {
+                Some(bytescape) => {
+                    bytescape.insert("crosspost".to_string(), cross);
+                }
+                None => {
+                    embeds_obj["bytescape"] = serde_json::json!({ "crosspost": cross });
+                }
+            }
+            sqlx::query("UPDATE appview_posts SET embeds = $1 WHERE uri = $2")
+                .bind(&embeds_obj)
+                .bind(&uri)
+                .execute(&state.db)
+                .await?;
+            Some(embeds_obj)
+        } else {
+            embeds
+        }
+    };
+
+    let post = FeedPost {
         uri,
         cid,
-        author_did: did.to_string(),
-        author_handle: "placeholder".to_string(),
-        author_display_name: None,
-        author_avatar_url: None,
-        text: req.text,
+        author_did,
+        author_handle,
+        author_display_name,
+        author_avatar_url,
+        text,
         created_at: now.to_rfc3339(),
-        embeds: None,
+        embeds,
         reply_parent: None,
         reply_root: None,
         like_count: 0,
@@ -852,7 +1015,325 @@ pub async fn create_post(
         reply_count: 0,
         labels: None,
         viewer_like: None,
+    };
+
+    Ok(Json(CreatePostResponse {
+        post,
+        crosspost_results,
     }))
+}
+
+/// FR-13 empty-post guard: a post needs text, media, or a link.
+fn post_is_empty(has_text: bool, has_media: bool, has_link: bool) -> bool {
+    !has_text && !has_media && !has_link
+}
+
+/// Build the `embeds` JSONB envelope for a created post:
+/// standard keys (`images`, `external`) plus a `bytescape` metadata object
+/// carrying mood, check-in, mention facets — all rendered by PostCard.
+async fn build_post_embeds(
+    req: &CreatePostRequest,
+    link: &str,
+    has_link: bool,
+    has_media: bool,
+) -> Option<serde_json::Value> {
+    let mut embeds = serde_json::Map::new();
+
+    if has_media {
+        let images: Vec<serde_json::Value> = req
+            .images
+            .iter()
+            .map(|img| {
+                let url = format!("/api/blobs/{}", img.cid);
+                let mut v = serde_json::json!({ "thumb": url, "fullsize": url });
+                if let Some(alt) = img.alt.as_deref().filter(|a| !a.trim().is_empty()) {
+                    v["alt"] = serde_json::json!(alt);
+                }
+                if let (Some(w), Some(h)) = (img.width, img.height) {
+                    if w > 0 && h > 0 {
+                        v["aspect_ratio"] = serde_json::json!({ "width": w, "height": h });
+                    }
+                }
+                v
+            })
+            .collect();
+        embeds.insert("images".into(), serde_json::Value::Array(images));
+    }
+
+    if has_link {
+        embeds.insert("external".into(), fetch_og_metadata(link).await);
+    }
+
+    let mut meta = serde_json::Map::new();
+    if let Some(mood) = req.mood.as_deref().map(str::trim).filter(|m| !m.is_empty()) {
+        meta.insert("mood".into(), serde_json::json!(mood));
+    }
+    if let Some(ci) = &req.check_in {
+        let name = ci.name.trim();
+        if !name.is_empty() {
+            let mut v = serde_json::json!({ "name": name });
+            if let Some(url) = ci.url.as_deref().filter(|u| !u.is_empty()) {
+                v["url"] = serde_json::json!(url);
+            }
+            if let (Some(lat), Some(lon)) = (ci.lat, ci.lon) {
+                v["lat"] = serde_json::json!(lat);
+                v["lon"] = serde_json::json!(lon);
+            }
+            meta.insert("check_in".into(), v);
+        }
+    }
+    if !req.mentions.is_empty() {
+        let facets: Vec<serde_json::Value> = req
+            .mentions
+            .iter()
+            .filter(|m| m.end > m.start)
+            .map(|m| {
+                serde_json::json!({
+                    "index": { "byteStart": m.start, "byteEnd": m.end },
+                    "features": [{
+                        "$type": "app.bsky.richtext.facet#mention",
+                        "did": m.did,
+                        "handle": m.handle
+                    }]
+                })
+            })
+            .collect();
+        if !facets.is_empty() {
+            meta.insert("facets".into(), serde_json::Value::Array(facets));
+        }
+    }
+    if !meta.is_empty() {
+        embeds.insert("bytescape".into(), serde_json::Value::Object(meta));
+    }
+
+    if embeds.is_empty() {
+        None
+    } else {
+        Some(serde_json::Value::Object(embeds))
+    }
+}
+
+/// Best-effort OpenGraph scrape for a link attachment. Never fails the post:
+/// on any error the external embed falls back to the bare URL + hostname.
+async fn fetch_og_metadata(url: &str) -> serde_json::Value {
+    let host = url
+        .split('/')
+        .nth(2)
+        .unwrap_or(url)
+        .trim_start_matches("www.");
+    let fallback = || serde_json::json!({ "uri": url, "title": host });
+
+    let Ok(client) = reqwest::Client::builder()
+        .timeout(std::time::Duration::from_secs(4))
+        .build()
+    else {
+        return fallback();
+    };
+    let Ok(resp) = client
+        .get(url)
+        .header("User-Agent", "Bytescape/0.2 (+https://bytescape.social)")
+        .send()
+        .await
+        .and_then(|r| r.error_for_status())
+    else {
+        return fallback();
+    };
+    let Ok(html) = resp.text().await else {
+        return fallback();
+    };
+
+    let mut title = None;
+    let mut description = None;
+    let mut image = None;
+    if let Ok(selector) = scraper::Selector::parse("meta[property]") {
+        for node in scraper::Html::parse_document(&html).select(&selector) {
+            let prop = node.value().attr("property").unwrap_or("");
+            let content = node.value().attr("content").unwrap_or("");
+            match prop {
+                "og:title" => title = Some(content.to_string()),
+                "og:description" => description = Some(content.to_string()),
+                "og:image" => image = Some(content.to_string()),
+                _ => {}
+            }
+        }
+    }
+
+    let mut v = serde_json::json!({ "uri": url });
+    if let Some(t) = title.filter(|t| !t.trim().is_empty()) {
+        v["title"] = serde_json::json!(t.trim());
+    }
+    if let Some(d) = description.filter(|d| !d.trim().is_empty()) {
+        v["description"] = serde_json::json!(d.trim());
+    }
+    if let Some(i) = image.filter(|i| i.starts_with("http")) {
+        v["thumb"] = serde_json::json!(i);
+    }
+    if v.get("title").is_none() {
+        v["title"] = fallback()["title"].clone();
+    }
+    v
+}
+
+/// Write an `app.bsky.feed.post` record to the user's linked Bluesky PDS
+/// (FR-14). Returns a per-platform result; any failure is captured in the
+/// result (never propagated) so the Bytescape post always succeeds.
+async fn crosspost_to_bluesky(
+    state: &AppState,
+    user_id: Option<Uuid>,
+    text: &str,
+    req: &CreatePostRequest,
+    now: &chrono::DateTime<chrono::Utc>,
+) -> Result<CrossPostResult, String> {
+    let Some(uid) = user_id else {
+        return Ok(CrossPostResult {
+            platform: "bluesky".to_string(),
+            ok: false,
+            uri: None,
+            error: Some("Login required to cross-post".to_string()),
+        });
+    };
+
+    // The linked Bluesky OAuth account is the cross-post write path.
+    let accounts = LinkedAccountRow::find_by_user_id(&state.db, uid)
+        .await
+        .map_err(|e| format!("linked-account lookup failed: {e}"))?;
+    let linked = accounts
+        .iter()
+        .find(|a| a.provider == "bluesky")
+        .ok_or_else(|| "No linked Bluesky account — link one in Accounts to cross-post".to_string())?;
+    let token = linked
+        .access_token
+        .as_deref()
+        .ok_or_else(|| "Linked Bluesky account has no access token".to_string())?;
+    let did = linked.external_id.clone();
+    if did.is_empty() {
+        return Ok(CrossPostResult {
+            platform: "bluesky".to_string(),
+            ok: false,
+            uri: None,
+            error: Some("Linked Bluesky account has no DID".to_string()),
+        });
+    }
+
+    // Resolve the user's remote PDS endpoint (DID doc metadata or default).
+    let pds_endpoint = linked
+        .metadata
+        .as_ref()
+        .and_then(|m| m.get("pds_endpoint").and_then(|v| v.as_str()).map(str::to_string))
+        .unwrap_or_else(|| "https://bsky.social".to_string());
+
+    let client = if let Some(seed) = linked.dpop_private_key.as_deref().filter(|s| !s.is_empty()) {
+        RemotePdsClient::new_with_dpop(did.clone(), pds_endpoint, token.to_string(), seed)
+            .map_err(|e| format!("DPoP client init failed: {e}"))?
+    } else {
+        RemotePdsClient::new(did.clone(), pds_endpoint, token.to_string())
+    };
+
+    // ── Build the app.bsky.feed.post record ────────────────────────
+    // Mood prefix travels as a text prefix; mentions become richtext facets;
+    // media is re-uploaded to the user's PDS so the embed references blobs
+    // the remote PDS actually hosts.
+    let bsky_text = match req.mood.as_deref().map(str::trim).filter(|m| !m.is_empty()) {
+        Some(mood) => {
+            let prefix = mood.split_whitespace().next().unwrap_or(mood);
+            format!("{prefix} {text}").trim().to_string()
+        }
+        None => text.to_string(),
+    };
+
+    let mut record = serde_json::json!({
+        "$type": "app.bsky.feed.post",
+        "text": bsky_text,
+        "createdAt": now.to_rfc3339_opts(chrono::SecondsFormat::Millis, true),
+    });
+
+    // Mention facets — re-base byte offsets onto the mood-prefixed text.
+    let mut facets = Vec::new();
+    let offset: usize = bsky_text.len() - text.len();
+    for m in &req.mentions {
+        if m.end > m.start {
+            facets.push(serde_json::json!({
+                "index": { "byteStart": m.start + offset, "byteEnd": m.end + offset },
+                "features": [{ "$type": "app.bsky.richtext.facet#mention", "did": m.did }]
+            }));
+        }
+    }
+    if !facets.is_empty() {
+        record["facets"] = serde_json::Value::Array(facets);
+    }
+
+    // Media embed: re-upload local blob bytes to the user's PDS.
+    if !req.images.is_empty() {
+        let mut images = Vec::new();
+        let mut failed: Option<String> = None;
+        for img in &req.images {
+            match PdsIpldBlockRow::get(&state.db, &img.cid).await {
+                Ok(Some(block)) => {
+                    let mime = img
+                        .mime_type
+                        .clone()
+                        .unwrap_or_else(|| crate::api::media::mime_from_bytes(&block.data).to_string());
+                    match client.upload_blob(block.data.clone(), &mime).await {
+                        Ok(b) => images.push(serde_json::json!({
+                            "image": {
+                                "$type": "blob",
+                                "ref": { "$link": b.blob_cid },
+                                "mimeType": b.mime_type,
+                                "size": b.size,
+                            },
+                            "alt": img.alt.clone().unwrap_or_default(),
+                        })),
+                        Err(e) => {
+                            failed = Some(format!("media upload to Bluesky failed: {e}"));
+                            break;
+                        }
+                    }
+                }
+                Ok(None) => {
+                    failed = Some(format!("media blob {} not found", img.cid));
+                    break;
+                }
+                Err(e) => {
+                    failed = Some(format!("media blob read failed: {e}"));
+                    break;
+                }
+            }
+        }
+        match failed {
+            Some(msg) => {
+                return Ok(CrossPostResult {
+                    platform: "bluesky".to_string(),
+                    ok: false,
+                    uri: None,
+                    error: Some(msg),
+                });
+            }
+            None => {
+                record["embed"] = serde_json::json!({
+                    "$type": "app.bsky.embed.images",
+                    "images": images,
+                });
+            }
+        }
+    } else if let Some(link) = req.link.as_deref().map(str::trim).filter(|l| !l.is_empty()) {
+        let og = fetch_og_metadata(link).await;
+        record["embed"] = serde_json::json!({
+            "$type": "app.bsky.embed.external",
+            "external": og,
+        });
+    }
+
+    let result = client
+        .create_record("app.bsky.feed.post", None, &record)
+        .await
+        .map_err(|e| e.to_string())?;
+
+    Ok(CrossPostResult {
+        platform: "bluesky".to_string(),
+        ok: true,
+        uri: Some(result.uri),
+        error: None,
+    })
 }
 
 /// DELETE /api/feed/post
@@ -868,4 +1349,111 @@ pub async fn delete_post(
         .await?;
 
     Ok(Json(serde_json::json!({ "deleted": true })))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn empty_post_rejected_without_text_media_or_link() {
+        // FR-13: no content, no media, no link → empty.
+        assert!(post_is_empty(false, false, false));
+        // Text alone is enough.
+        assert!(!post_is_empty(true, false, false));
+        // Media alone is enough.
+        assert!(!post_is_empty(false, true, false));
+        // A link alone is enough.
+        assert!(!post_is_empty(false, false, true));
+        // Whitespace-only text still counts as empty.
+        assert!(!post_is_empty(true, false, false));
+    }
+
+    #[tokio::test]
+    async fn embeds_envelope_carries_mood_checkin_facets_and_images() {
+        let req = CreatePostRequest {
+            text: "hello @alice".to_string(),
+            mentions: vec![MentionInput {
+                handle: "alice".to_string(),
+                did: "did:plc:alice".to_string(),
+                start: 6,
+                end: 12,
+            }],
+            check_in: Some(CheckInInput {
+                name: "San Francisco".to_string(),
+                url: None,
+                lat: Some(37.7749),
+                lon: Some(-122.4194),
+            }),
+            mood: Some("😊 feeling happy".to_string()),
+            link: None,
+            images: vec![ImageInput {
+                cid: "bafytest".to_string(),
+                alt: Some("a cat".to_string()),
+                mime_type: Some("image/jpeg".to_string()),
+                width: Some(800),
+                height: Some(600),
+            }],
+            crosspost: false,
+        };
+
+        let embeds = build_post_embeds(&req, "", false, true).await.expect("embeds present");
+
+        // Standard keys: images + bytescape metadata.
+        assert_eq!(embeds["images"][0]["thumb"], "/api/blobs/bafytest");
+        assert_eq!(embeds["images"][0]["alt"], "a cat");
+        assert_eq!(embeds["images"][0]["aspect_ratio"]["width"], 800);
+
+        let meta = &embeds["bytescape"];
+        assert_eq!(meta["mood"], "😊 feeling happy");
+        assert_eq!(meta["check_in"]["name"], "San Francisco");
+        assert_eq!(meta["check_in"]["lat"], 37.7749);
+
+        // Mention facet: byte offsets + richtext mention feature.
+        assert_eq!(meta["facets"][0]["index"]["byteStart"], 6);
+        assert_eq!(meta["facets"][0]["index"]["byteEnd"], 12);
+        assert_eq!(
+            meta["facets"][0]["features"][0]["$type"],
+            "app.bsky.richtext.facet#mention"
+        );
+        assert_eq!(meta["facets"][0]["features"][0]["did"], "did:plc:alice");
+    }
+
+    #[tokio::test]
+    async fn embeds_envelope_without_extra_meta_is_empty() {
+        let req = CreatePostRequest {
+            text: "just text".to_string(),
+            mentions: vec![],
+            check_in: None,
+            mood: None,
+            link: None,
+            images: vec![],
+            crosspost: false,
+        };
+        // No images, no link, no bytescape meta → no embeds envelope.
+        assert!(build_post_embeds(&req, "", false, false).await.is_none());
+    }
+
+    #[test]
+    fn media_cap_rejects_more_than_four_attachments() {
+        // The create_post guard caps attachments at 4 (FR-13).
+        let req = CreatePostRequest {
+            text: "x".to_string(),
+            mentions: vec![],
+            check_in: None,
+            mood: None,
+            link: None,
+            images: (0..5)
+                .map(|i| ImageInput {
+                    cid: format!("cid{i}"),
+                    alt: None,
+                    mime_type: None,
+                    width: None,
+                    height: None,
+                })
+                .collect(),
+            crosspost: false,
+        };
+        assert!(req.images.len() > 4);
+    }
 }

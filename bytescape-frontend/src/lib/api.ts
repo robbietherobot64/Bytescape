@@ -212,3 +212,43 @@ export async function logout(): Promise<void> {
   }
   clearTokens();
 }
+
+// ── Account info (FR-27 / FR-14 cross-post availability) ───────────
+
+export interface LinkedAccountInfo {
+  provider: string;
+  external_id: string;
+  external_username: string | null;
+  can_crosspost: boolean;
+}
+
+export interface AccountInfo {
+  id: string;
+  handle: string;
+  did: string | null;
+  user_type: string;
+  email: string | null;
+  email_verified: boolean;
+  display_name: string | null;
+  avatar_url: string | null;
+  linked_accounts: LinkedAccountInfo[];
+  created_at: string;
+}
+
+/**
+ * Fetch the authenticated user's account info + linked accounts
+ * (GET /api/accounts/me). Used by the composer to enable the Bluesky
+ * cross-post toggle when a linked OAuth account exists (FR-14).
+ */
+export async function fetchAccountInfo(): Promise<AccountInfo> {
+  const accessToken = localStorage.getItem("bytescape_access_token");
+  if (!accessToken) throw new Error("Not authenticated");
+  const resp = await fetch(`${API_BASE}/api/accounts/me`, {
+    headers: { Authorization: `Bearer ${accessToken}` },
+  });
+  if (!resp.ok) {
+    const body = await resp.json().catch(() => ({}));
+    throw new Error(body.message || `Account fetch failed (${resp.status})`);
+  }
+  return resp.json();
+}

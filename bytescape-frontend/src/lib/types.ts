@@ -39,6 +39,33 @@ export interface PostEmbeds {
     record: EmbedRecord;
     media?: { images?: EmbedImage[]; video?: EmbedVideo; external?: EmbedExternal };
   };
+  /** Bytescape composer metadata (FR-13): mood, check-in, mention facets */
+  bytescape?: {
+    mood?: string;
+    check_in?: { name: string; url?: string; lat?: number; lon?: number };
+    facets?: PostFacet[];
+    /** FR-14: cross-post outcome, persisted so cards can show a badge */
+    crosspost?: {
+      platform: string;
+      ok: boolean;
+      uri?: string | null;
+      error?: string | null;
+    };
+  };
+}
+
+/** app.bsky.richtext.facet — mention/entity ranges over post text. */
+export interface PostFacet {
+  index: { byteStart: number; byteEnd: number };
+  features: Array<{ $type: string; did?: string; handle?: string }>;
+}
+
+/** Per-platform cross-post outcome (FR-14). */
+export interface CrossPostResult {
+  platform: string;
+  ok: boolean;
+  uri?: string | null;
+  error?: string | null;
 }
 
 export interface EmbedImage {

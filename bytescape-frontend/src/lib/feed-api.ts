@@ -8,6 +8,7 @@ import type {
   ProfileSummary,
   SearchResult,
   SourceItem,
+  CrossPostResult,
 } from "./types";
 
 const API_BASE = ""; // proxied by vite in dev
@@ -85,16 +86,58 @@ export async function deletePost(postUri: string): Promise<void> {
   if (!resp.ok) throw new Error(`Delete failed (${resp.status})`);
 }
 
-/** Create a post via POST /api/feed/post. */
+/** Create a post via POST /api/feed/post (FR-13 rich composer + FR-14 cross-post). */
 export async function createPost(params: {
   text: string;
-}): Promise<FeedPost> {
+  /** @mentions with UTF-8 byte offsets into `text` (facet contract) */
+  mentions?: Array<{ handle: string; did: string; start: number; end: number }>;
+  /** Location check-in */
+  check_in?: { name: string; url?: string; lat?: number; lon?: number };
+  /** Mood/status prefix */
+  mood?: string;
+  /** Link attachment URL (server scrapes OG metadata) */
+  link?: string;
+  /** Media attachments (uploaded via uploadMedia) */
+  images?: Array<{ cid: string; alt?: string; mime_type?: string; width?: number; height?: number }>;
+  /** Cross-post to Bluesky (FR-14) */
+  crosspost?: boolean;
+}): Promise<CreatePostResponse> {
   const resp = await fetch(`${API_BASE}/api/feed/post`, {
     method: "POST",
     headers: { "Content-Type": "application/json", ...authHeaders() },
     body: JSON.stringify(params),
   });
-  if (!resp.ok) throw new Error(`Post creation failed (${resp.status})`);
+  if (!resp.ok) {
+    const body = await resp.json().catch(() => null);
+    throw new Error(
+      body?.message ?? `Post creation failed (${resp.status})`,
+    );
+  }
+  return resp.json();
+}
+
+export interface CreatePostResponse {
+  post: FeedPost;
+  crosspost_results: CrossPostResult[];
+}
+
+/** Upload a media attachment via POST /api/media/upload (FR-13). */
+export async function uploadMedia(
+  file: File,
+  alt?: string,
+): Promise<{ cid: string; url: string; mime_type: string; size: number; alt?: string | null }> {
+  const form = new FormData();
+  form.append("file", file, file.name);
+  if (alt) form.append("alt", alt);
+  const resp = await fetch(`${API_BASE}/api/media/upload`, {
+    method: "POST",
+    headers: authHeaders(),
+    body: form,
+  });
+  if (!resp.ok) {
+    const body = await resp.json().catch(() => null);
+    throw new Error(body?.message ?? `Media upload failed (${resp.status})`);
+  }
   return resp.json();
 }
 
