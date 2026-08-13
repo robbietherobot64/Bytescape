@@ -4,8 +4,16 @@
 use axum::extract::{Query, State};
 use axum::http::HeaderMap;
 use axum::Json;
+use axum::response::Redirect;
+use base64::Engine;
+use chrono::{Duration, Utc};
+use rand::RngCore;
 use serde::{Deserialize, Serialize};
+use sha2::{Digest, Sha256};
 
+use crate::bluesky::dpop::DpopKey;
+use crate::db::linked_accounts::LinkedAccountRow;
+use crate::db::oauth::OAuthSessionRow;
 use crate::db::users::{InviteCodeRow, RefreshTokenRow, UserRow};
 use crate::error::{AppError, AppResult};
 use crate::AppState;
@@ -25,16 +33,54 @@ pub struct AuthorizeResponse {
 
 /// GET /api/auth/bluesky/authorize
 ///
-/// Starts the Bluesky OAuth flow. Returns the authorization URL and state param.
+/// Starts the Bluesky OAuth flow (AT Protocol OAuth, public client):
+/// generates a PKCE verifier + DPoP P-256 key, persists them keyed by
+/// `state`, and returns the full authorize URL. The browser redirects to it;
+/// bsky.social fetches our client metadata from `client_id` and challenges
+/// the user.
 pub async fn bluesky_authorize(
     State(state): State<AppState>,
-    Query(_params): Query<AuthorizeParams>,
+    Query(params): Query<AuthorizeParams>,
 ) -> AppResult<Json<AuthorizeResponse>> {
     let state_param = uuid::Uuid::new_v4().to_string();
-    let auth_url = format!("{}?state={}", state.config.bluesky_authorize_url, state_param);
+
+    // PKCE verifier: 32 random bytes → base64url (43 chars, S256 challenge).
+    let mut verifier_bytes = [0u8; 32];
+    rand::rngs::OsRng.fill_bytes(&mut verifier_bytes);
+    let code_verifier = base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(verifier_bytes);
+    let code_challenge =
+        base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(Sha256::digest(code_verifier.as_bytes()));
+
+    // DPoP P-256 key seed (32 bytes, hex) — reused at the callback so the
+    // token exchange proof matches the client's JWK.
+    let mut dpop_seed = [0u8; 32];
+    rand::rngs::OsRng.fill_bytes(&mut dpop_seed);
+    let dpop_hex: String = dpop_seed.iter().map(|b| format!("{b:02x}")).collect();
+
+    OAuthSessionRow::create(
+        &state.db,
+        &state_param,
+        &code_verifier,
+        &dpop_hex,
+        params.redirect_after.as_deref(),
+        Utc::now() + Duration::minutes(10),
+    )
+    .await
+    .map_err(AppError::Database)?;
+
+    let e = urlencoding::encode;
+    let authorization_url = format!(
+        "{}?client_id={}&redirect_uri={}&response_type=code&scope={}&state={}&code_challenge={}&code_challenge_method=S256",
+        state.config.bluesky_authorize_url,
+        e(&state.config.bluesky_client_id),
+        e(&state.config.bluesky_redirect_uri),
+        e(&state.config.bluesky_scope),
+        state_param,
+        code_challenge,
+    );
 
     Ok(Json(AuthorizeResponse {
-        authorization_url: auth_url,
+        authorization_url,
         state: state_param,
     }))
 }
@@ -43,16 +89,189 @@ pub async fn bluesky_authorize(
 pub struct CallbackParams {
     pub code: Option<String>,
     pub state: Option<String>,
+    pub error: Option<String>,
+    pub error_description: Option<String>,
 }
 
 /// GET /api/auth/bluesky/callback
 ///
-/// Handles the OAuth callback from Bluesky. Exchanges the code for tokens.
+/// Handles the OAuth callback from Bluesky: consumes the PKCE session,
+/// exchanges the code at the token endpoint (DPoP-bound, public client),
+/// finds-or-creates the user by DID, links the Bluesky account, and
+/// redirects the browser to the SPA with app tokens in the URL fragment.
 pub async fn bluesky_callback(
-    State(_state): State<AppState>,
-    Query(_params): Query<CallbackParams>,
-) -> AppResult<Json<serde_json::Value>> {
-    Err(AppError::OAuth("OAuth callback not yet implemented".into()))
+    State(state): State<AppState>,
+    Query(params): Query<CallbackParams>,
+) -> AppResult<Redirect> {
+    let frontend = state.config.frontend_url.trim_end_matches('/').to_string();
+
+    // Authorization-server rejection (user denied, invalid request, …) →
+    // bounce to the SPA error screen with a retryable message.
+    if let Some(err) = &params.error {
+        let desc = params.error_description.clone().unwrap_or_default();
+        return Ok(Redirect::temporary(&format!(
+            "{frontend}/oauth/callback?error={err}&error_description={desc}"
+        )));
+    }
+
+    let code = params
+        .code
+        .clone()
+        .ok_or_else(|| AppError::OAuth("missing authorization code".into()))?;
+    let state_param = params
+        .state
+        .clone()
+        .ok_or_else(|| AppError::OAuth("missing state parameter".into()))?;
+
+    // Consume the stored session (PKCE verifier + DPoP key); replay-safe.
+    let session = OAuthSessionRow::consume(&state.db, &state_param)
+        .await
+        .map_err(AppError::Database)?
+        .ok_or_else(|| AppError::OAuth("OAuth session missing or expired — please sign in again".into()))?;
+
+    let dpop_key = DpopKey::from_seed_hex(&session.dpop_private_key)
+        .map_err(|e| AppError::OAuth(format!("DPoP key init failed: {e}")))?;
+    let token_url = state.config.bluesky_token_url.clone();
+    let http = reqwest::Client::new();
+
+    // Token exchange with a DPoP proof; retry once on a fresh DPoP-Nonce
+    // challenge (RFC 9449 §8 — bsky.social issues nonces on first contact).
+    let mut nonce: Option<String> = None;
+    let mut response = None;
+    for attempt in 0..2u8 {
+        let proof = dpop_key
+            .proof("POST", &token_url, nonce.as_deref(), None)
+            .map_err(|e| AppError::OAuth(format!("DPoP proof failed: {e}")))?;
+        let r = http
+            .post(&token_url)
+            .header("Content-Type", "application/x-www-form-urlencoded")
+            .header("DPoP", proof)
+            .form(&[
+                ("grant_type", "authorization_code"),
+                ("code", code.as_str()),
+                ("redirect_uri", state.config.bluesky_redirect_uri.as_str()),
+                ("client_id", state.config.bluesky_client_id.as_str()),
+                ("code_verifier", session.code_verifier.as_str()),
+            ])
+            .send()
+            .await
+            .map_err(|e| AppError::OAuth(format!("token request failed: {e}")))?;
+        if attempt == 0 && (r.status().as_u16() == 400 || r.status().as_u16() == 401) {
+            if let Some(n) = r.headers().get("dpop-nonce").and_then(|v| v.to_str().ok()) {
+                nonce = Some(n.to_string());
+                continue;
+            }
+        }
+        response = Some(r);
+        break;
+    }
+    let r = response.expect("token exchange loop always resolves");
+    if !r.status().is_success() {
+        let status = r.status();
+        let body = r.text().await.unwrap_or_default();
+        return Err(AppError::OAuth(format!(
+            "token exchange failed ({}): {}",
+            status,
+            body.chars().take(400).collect::<String>()
+        )));
+    }
+    let tokens: serde_json::Value = r
+        .json()
+        .await
+        .map_err(|e| AppError::OAuth(format!("token parse failed: {e}")))?;
+    let access_token = tokens["access_token"]
+        .as_str()
+        .ok_or_else(|| AppError::OAuth("no access_token in token response".into()))?;
+    let refresh_token = tokens["refresh_token"]
+        .as_str()
+        .ok_or_else(|| AppError::OAuth("no refresh_token in token response".into()))?;
+    let did = tokens["sub"]
+        .as_str()
+        .ok_or_else(|| AppError::OAuth("no sub (DID) in token response".into()))?;
+
+    // Handle + PDS endpoint from the DID document (fall back to the DID).
+    let (handle, pds_endpoint) = resolve_did(&state, did).await;
+    let username = unique_username(&state, handle.as_deref().unwrap_or(did)).await?;
+
+    let user = match UserRow::find_by_did(&state.db, did).await.map_err(AppError::Database)? {
+        Some(u) => u,
+        None => UserRow::create_oauth(&state.db, &username, did, "bluesky")
+            .await
+            .map_err(AppError::Database)?,
+    };
+
+    // Link the Bluesky account: token material powers chat/feed writes via
+    // RemotePdsClient (DPoP seed must match the bound access token).
+    let mut metadata = serde_json::json!({});
+    if let Some(pds) = &pds_endpoint {
+        metadata["pds_endpoint"] = serde_json::Value::String(pds.clone());
+    }
+    LinkedAccountRow::create(
+        &state.db,
+        user.id,
+        "bluesky",
+        did,
+        handle.as_deref(),
+        Some(access_token),
+        Some(refresh_token),
+        Some(&session.dpop_private_key),
+        Some(&metadata),
+    )
+    .await
+    .map_err(AppError::Database)?;
+
+    // Issue app tokens; hand them to the SPA via the URL fragment (never sent
+    // to the server again — OAuthCallback.tsx reads #access_token=...).
+    let auth = issue_tokens(&state, &user).await?;
+    Ok(Redirect::temporary(&format!(
+        "{frontend}/oauth/callback#access_token={}&refresh_token={}&user_type=bluesky",
+        auth.access_token, auth.refresh_token
+    )))
+}
+
+/// Resolve a DID's handle + PDS endpoint from the PLC directory.
+async fn resolve_did(state: &AppState, did: &str) -> (Option<String>, Option<String>) {
+    let http = reqwest::Client::new();
+    let url = format!(
+        "{}/{}",
+        state.config.bluesky_plc_directory.trim_end_matches('/'),
+        did
+    );
+    let Ok(resp) = http.get(&url).send().await else {
+        return (None, None);
+    };
+    if !resp.status().is_success() {
+        return (None, None);
+    }
+    let Ok(doc) = resp.json::<serde_json::Value>().await else {
+        return (None, None);
+    };
+    let handle = doc["alsoKnownAs"]
+        .as_array()
+        .and_then(|a| a.iter().find_map(|v| v.as_str()))
+        .and_then(|s| s.strip_prefix("at://"))
+        .map(str::to_string);
+    let pds = doc["service"]
+        .as_array()
+        .and_then(|a| a.iter().find(|s| s.get("id").and_then(|v| v.as_str()) == Some("#atproto_pds")))
+        .and_then(|s| s.get("serviceEndpoint").and_then(|v| v.as_str()))
+        .map(str::to_string);
+    (handle, pds)
+}
+
+/// Ensure a fresh username: if the handle is already taken (native account
+/// collision), suffix it with a short SHA-256 fragment of the DID.
+async fn unique_username(state: &AppState, handle: &str) -> AppResult<String> {
+    let base = handle.to_lowercase();
+    if UserRow::find_by_username(&state.db, &base)
+        .await
+        .map_err(AppError::Database)?
+        .is_none()
+    {
+        return Ok(base);
+    }
+    let suffix = base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(&Sha256::digest(handle.as_bytes())[..4]);
+    Ok(format!("{base}.{suffix}"))
 }
 
 // ── Native signup / login ───────────────────────────────────────────

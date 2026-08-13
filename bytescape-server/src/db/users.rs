@@ -82,6 +82,26 @@ impl UserRow {
         .await
     }
 
+    /// Create an OAuth (Bluesky-linked) user, active immediately — identity is
+    /// proven by DID ownership at the token exchange, no email step.
+    pub async fn create_oauth(
+        pool: &PgPool,
+        username: &str,
+        did: &str,
+        user_type: &str,
+    ) -> Result<Self, sqlx::Error> {
+        sqlx::query_as(
+            "INSERT INTO users (username, email, password_hash, user_type, status, did)
+             VALUES ($1, NULL, NULL, $2, 'active', $3)
+             RETURNING *",
+        )
+        .bind(username)
+        .bind(user_type)
+        .bind(did)
+        .fetch_one(pool)
+        .await
+    }
+
     pub async fn update_status(
         pool: &PgPool,
         id: Uuid,
