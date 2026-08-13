@@ -4,11 +4,13 @@
 //! - [`jwt`] — short-lived access-token creation/validation
 //! - [`email_verification`] — 6-digit codes + SMTP delivery
 //! - [`captcha`] — hCaptcha siteverify (bot-resistant registration, §9)
+//! - [`password_reset`] — secure token-based password reset for native accounts
 
 pub mod captcha;
 pub mod email_verification;
 pub mod jwt;
 pub mod password;
+pub mod password_reset;
 
 use base64::Engine as _;
 use rand::RngCore;

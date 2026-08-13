@@ -21,7 +21,13 @@ pub fn routes(router: Router<AppState>) -> Router<AppState> {
         .route("/api/auth/bluesky/callback", axum::routing::get(auth::bluesky_callback))
         // Session management
         .route("/api/auth/refresh", axum::routing::post(auth::refresh_session))
+        .route("/api/auth/logout", axum::routing::post(auth::logout))
         .route("/api/auth/me", axum::routing::get(auth::get_current_user))
+        // Password reset (native accounts)
+        .route("/api/auth/request-password-reset", axum::routing::post(auth::request_password_reset))
+        .route("/api/auth/reset-password", axum::routing::post(auth::reset_password))
+        // Account deletion
+        .route("/api/auth/account", axum::routing::delete(auth::delete_account))
         // OAuth client metadata (required for AT Protocol OAuth)
         .route("/oauth/client-metadata.json", axum::routing::get(auth::client_metadata))
         // AppView record query endpoints

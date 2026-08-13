@@ -131,6 +131,65 @@ impl UserRow {
             .await?;
         Ok(())
     }
+
+    /// Hard-delete a user row (used by account deletion after cascade cleanup).
+    ///
+    /// FK CASCADE handles: refresh_tokens, email_verifications, password_resets,
+    /// invite_codes (created_by → SET NULL), linked_accounts, pds_accounts.
+    /// DID-keyed rows must be deleted explicitly before calling this.
+    pub async fn hard_delete(pool: &PgPool, id: Uuid) -> Result<(), sqlx::Error> {
+        sqlx::query("DELETE FROM users WHERE id = $1")
+            .bind(id)
+            .execute(pool)
+            .await?;
+        Ok(())
+    }
+
+    /// Cascade-delete all data associated with a user's DID, then hard-delete
+    /// the user row itself. This is the authoritative account-deletion path.
+    ///
+    /// DID-keyed rows that lack a FK to `users` are deleted explicitly;
+    /// the rest are handled by FK CASCADE on `DELETE FROM users`.
+    pub async fn cascade_delete(pool: &PgPool, user_id: Uuid, did: &str) -> Result<(), sqlx::Error> {
+        // ── DID-keyed rows (no FK → users, must be deleted explicitly) ────
+
+        // AppView derived indexes
+        sqlx::query("DELETE FROM appview_likes WHERE actor_did = $1").bind(did).execute(pool).await?;
+        sqlx::query("DELETE FROM appview_follows WHERE actor_did = $1 OR subject_did = $1").bind(did).execute(pool).await?;
+        sqlx::query("DELETE FROM appview_posts WHERE author_did = $1").bind(did).execute(pool).await?;
+        sqlx::query("DELETE FROM appview_profiles WHERE did = $1").bind(did).execute(pool).await?;
+
+        // Custom lexicon indexes
+        sqlx::query("DELETE FROM archive_posts WHERE author_did = $1").bind(did).execute(pool).await?;
+        sqlx::query("DELETE FROM import_sessions WHERE user_did = $1").bind(did).execute(pool).await?;
+        sqlx::query("DELETE FROM event_rsvps WHERE actor_did = $1").bind(did).execute(pool).await?;
+        sqlx::query("DELETE FROM events WHERE author_did = $1").bind(did).execute(pool).await?;
+        sqlx::query("DELETE FROM exchange_listings WHERE author_did = $1").bind(did).execute(pool).await?;
+
+        // Chat (messages first due to conceptual FK chain: message → room → space)
+        sqlx::query("DELETE FROM room_messages WHERE author_did = $1").bind(did).execute(pool).await?;
+        sqlx::query("DELETE FROM rooms WHERE author_did = $1").bind(did).execute(pool).await?;
+        sqlx::query("DELETE FROM space_members WHERE member_did = $1").bind(did).execute(pool).await?;
+        sqlx::query("DELETE FROM spaces WHERE author_did = $1").bind(did).execute(pool).await?;
+
+        // Notifications and muted accounts (keyed by user_did TEXT)
+        sqlx::query("DELETE FROM notifications WHERE user_did = $1").bind(did).execute(pool).await?;
+        sqlx::query("DELETE FROM muted_accounts WHERE user_did = $1 OR muted_did = $1").bind(did).execute(pool).await?;
+
+        // PDS layer
+        sqlx::query("DELETE FROM pds_indexed_records WHERE did = $1").bind(did).execute(pool).await?;
+        sqlx::query("DELETE FROM pds_firehose_seq WHERE did = $1").bind(did).execute(pool).await?;
+        sqlx::query("DELETE FROM pds_ipld_blocks WHERE did = $1").bind(did).execute(pool).await?;
+        sqlx::query("DELETE FROM pds_repo_roots WHERE did = $1").bind(did).execute(pool).await?;
+
+        // ── Hard-delete user (FK CASCADE handles the rest) ───────────────
+        // refresh_tokens, email_verifications, password_resets,
+        // invite_codes (created_by → SET NULL), linked_accounts,
+        // pds_accounts, profile_comments, wall_posts
+        sqlx::query("DELETE FROM users WHERE id = $1").bind(user_id).execute(pool).await?;
+
+        Ok(())
+    }
 }
 
 /// Refresh token row. Maps to the `refresh_tokens` table.
@@ -299,5 +358,60 @@ impl InviteCodeRow {
         .await?;
 
         Ok(result.rows_affected() > 0)
+    }
+}
+
+/// Password reset token row. Maps to the `password_resets` table.
+#[derive(Debug, Clone, FromRow)]
+pub struct PasswordResetRow {
+    pub id: Uuid,
+    pub user_id: Uuid,
+    pub token_hash: String,
+    pub expires_at: chrono::DateTime<chrono::Utc>,
+    pub used: bool,
+    pub used_at: Option<chrono::DateTime<chrono::Utc>>,
+    pub created_at: chrono::DateTime<chrono::Utc>,
+}
+
+impl PasswordResetRow {
+    pub async fn create(
+        pool: &PgPool,
+        user_id: Uuid,
+        token_hash: &str,
+        expires_at: chrono::DateTime<chrono::Utc>,
+    ) -> Result<Self, sqlx::Error> {
+        sqlx::query_as(
+            "INSERT INTO password_resets (user_id, token_hash, expires_at)
+             VALUES ($1, $2, $3) RETURNING *",
+        )
+        .bind(user_id)
+        .bind(token_hash)
+        .bind(expires_at)
+        .fetch_one(pool)
+        .await
+    }
+
+    pub async fn find_by_hash(pool: &PgPool, token_hash: &str) -> Result<Option<Self>, sqlx::Error> {
+        sqlx::query_as("SELECT * FROM password_resets WHERE token_hash = $1")
+            .bind(token_hash)
+            .fetch_optional(pool)
+            .await
+    }
+
+    pub async fn mark_used(pool: &PgPool, id: Uuid) -> Result<(), sqlx::Error> {
+        sqlx::query("UPDATE password_resets SET used = TRUE, used_at = NOW() WHERE id = $1")
+            .bind(id)
+            .execute(pool)
+            .await?;
+        Ok(())
+    }
+
+    /// Delete all password reset tokens for a user (used during account deletion).
+    pub async fn delete_all_for_user(pool: &PgPool, user_id: Uuid) -> Result<(), sqlx::Error> {
+        sqlx::query("DELETE FROM password_resets WHERE user_id = $1")
+            .bind(user_id)
+            .execute(pool)
+            .await?;
+        Ok(())
     }
 }

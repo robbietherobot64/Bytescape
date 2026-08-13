@@ -3,6 +3,7 @@ import { BrowserRouter, Routes, Route, Navigate, useParams } from "react-router-
 import { Login } from "./pages/Login";
 import { Signup } from "./pages/Signup";
 import { OAuthCallback } from "./pages/OAuthCallback";
+import { ResetPassword } from "./pages/ResetPassword";
 import { getCurrentUser, refreshSession, storeTokens, clearTokens, type AuthUser } from "./lib/api";
 import { FeedScreen } from "./screens/FeedScreen";
 import { ProfileScreen } from "./screens/ProfileScreen";
@@ -82,6 +83,7 @@ export function App() {
       <Routes>
         <Route path="/login" element={<Login />} />
         <Route path="/signup" element={<Signup />} />
+        <Route path="/reset-password" element={<ResetPassword />} />
         <Route path="/oauth/callback" element={<OAuthCallback />} />
         <Route
           path="/@:handle"

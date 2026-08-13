@@ -135,3 +135,77 @@ export async function login(identifier: string, password: string): Promise<AuthR
   }
   return resp.json();
 }
+
+// ── Password reset ─────────────────────────────────────────────────
+
+export interface RequestPasswordResetResponse {
+  message: string;
+  dev_token: string | null;
+}
+
+/** Request a password reset link for a native account. */
+export async function requestPasswordReset(email: string): Promise<RequestPasswordResetResponse> {
+  const resp = await fetch(`${API_BASE}/api/auth/request-password-reset`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email }),
+  });
+  if (!resp.ok) {
+    const body = await resp.json().catch(() => ({}));
+    throw new Error(body.message || `Reset request failed (${resp.status})`);
+  }
+  return resp.json();
+}
+
+/** Complete a password reset with token + new password. */
+export async function resetPassword(token: string, newPassword: string): Promise<AuthResponse> {
+  const resp = await fetch(`${API_BASE}/api/auth/reset-password`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ token, new_password: newPassword }),
+  });
+  if (!resp.ok) {
+    const body = await resp.json().catch(() => ({}));
+    throw new Error(body.message || `Password reset failed (${resp.status})`);
+  }
+  return resp.json();
+}
+
+// ── Account deletion ───────────────────────────────────────────────
+
+/** Delete the authenticated user's account. Password required for native accounts. */
+export async function deleteAccount(password?: string): Promise<{ message: string }> {
+  const accessToken = localStorage.getItem("bytescape_access_token");
+  if (!accessToken) throw new Error("Not authenticated");
+
+  const resp = await fetch(`${API_BASE}/api/auth/account`, {
+    method: "DELETE",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${accessToken}`,
+    },
+    body: JSON.stringify({ password }),
+  });
+  if (!resp.ok) {
+    const body = await resp.json().catch(() => ({}));
+    throw new Error(body.message || `Account deletion failed (${resp.status})`);
+  }
+  return resp.json();
+}
+
+/** Logout: revoke the current refresh token and clear local storage. */
+export async function logout(): Promise<void> {
+  const refreshToken = localStorage.getItem("bytescape_refresh_token");
+  if (refreshToken) {
+    try {
+      await fetch(`${API_BASE}/api/auth/logout`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ refresh_token: refreshToken }),
+      });
+    } catch {
+      // Ignore logout errors — clear local state regardless.
+    }
+  }
+  clearTokens();
+}

@@ -105,6 +105,60 @@ pub async fn send_verification_email(
     Ok(())
 }
 
+/// Send a password reset email with a reset link.
+///
+/// No-op when `SMTP_HOST` is empty (dev mode — the caller returns the token
+/// inline instead).
+pub async fn send_password_reset_email(
+    config: &crate::config::AppConfig,
+    to: &str,
+    reset_url: &str,
+) -> Result<(), String> {
+    if config.smtp_host.is_empty() {
+        return Ok(());
+    }
+
+    use lettre::message::{header::ContentType, Mailbox};
+    use lettre::transport::smtp::authentication::Credentials;
+    use lettre::{AsyncSmtpTransport, AsyncTransport, Message, Tokio1Executor};
+
+    let from: Mailbox = config
+        .smtp_from_address
+        .parse()
+        .map_err(|e: lettre::address::AddressError| e.to_string())?;
+    let to_box: Mailbox = to.parse().map_err(|e: lettre::address::AddressError| e.to_string())?;
+
+    let body = format!(
+        "You requested a password reset for your Bytescape account.\n\n\
+         Click the link below to reset your password:\n{reset_url}\n\n\
+         This link expires in {RESET_TOKEN_TTL_HOURS} hour(s). \
+         If you didn't request this, you can safely ignore this email."
+    );
+
+    let email = Message::builder()
+        .from(from)
+        .to(to_box)
+        .subject("Reset your Bytescape password")
+        .header(ContentType::TEXT_PLAIN)
+        .body(body)
+        .map_err(|e| e.to_string())?;
+
+    let mailer = AsyncSmtpTransport::<Tokio1Executor>::starttls_relay(&config.smtp_host)
+        .map_err(|e| e.to_string())?
+        .port(config.smtp_port)
+        .credentials(Credentials::new(
+            config.smtp_username.clone(),
+            config.smtp_password.clone(),
+        ))
+        .build();
+
+    mailer.send(email).await.map_err(|e| e.to_string())?;
+    Ok(())
+}
+
+/// Re-export the reset token TTL for the email template.
+use crate::auth::password_reset::RESET_TOKEN_TTL_HOURS;
+
 #[cfg(test)]
 mod tests {
     use super::*;

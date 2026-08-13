@@ -194,6 +194,18 @@ export function Login() {
             >
               {loading ? "&gt; SIGNING IN..." : "&gt; sign in"}
             </button>
+            <a
+              href="/reset-password"
+              style={{
+                display: "block",
+                marginTop: "0.5rem",
+                color: "#33ff3366",
+                fontSize: "0.75rem",
+                textDecoration: "underline",
+              }}
+            >
+              forgot your password?
+            </a>
           </form>
         )}
 

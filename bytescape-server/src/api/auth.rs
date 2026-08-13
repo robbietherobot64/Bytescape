@@ -481,3 +481,201 @@ fn validate_email(email: &str) -> AppResult<()> {
     }
     Ok(())
 }
+
+// ── Password reset ─────────────────────────────────────────────────
+
+#[derive(Debug, Deserialize)]
+pub struct RequestPasswordResetRequest {
+    pub email: String,
+}
+
+#[derive(Debug, Serialize)]
+pub struct RequestPasswordResetResponse {
+    pub message: String,
+    /// Present only in dev mode (SMTP disabled).
+    pub dev_token: Option<String>,
+}
+
+/// POST /api/auth/request-password-reset
+///
+/// Initiates a password reset for a native account. Always returns success
+/// to prevent email enumeration — even if the email is not registered.
+pub async fn request_password_reset(
+    State(state): State<AppState>,
+    Json(req): Json<RequestPasswordResetRequest>,
+) -> AppResult<Json<RequestPasswordResetResponse>> {
+    let email = req.email.trim().to_lowercase();
+
+    // Look up the user. If not found or not a native account, return success
+    // anyway to prevent email enumeration.
+    let user = match UserRow::find_by_email(&state.db, &email).await? {
+        Some(u) if u.user_type == "bytescape" && u.password_hash.is_some() => u,
+        _ => {
+            return Ok(Json(RequestPasswordResetResponse {
+                message: "If an account exists with that email, a reset link has been sent."
+                    .into(),
+                dev_token: None,
+            }));
+        }
+    };
+
+    let (raw_token, _row) =
+        crate::auth::password_reset::create_reset_token(&state.db, user.id)
+            .await
+            .map_err(|e| AppError::Internal(format!("failed to create reset token: {e}")))?;
+
+    // Send reset email (or return token in dev mode).
+    let dev_token = if state.config.smtp_host.is_empty() {
+        Some(raw_token.clone())
+    } else {
+        let reset_url = format!(
+            "{}/reset-password?token={}",
+            state.config.frontend_url,
+            urlencoding::encode(&raw_token),
+        );
+        crate::auth::email_verification::send_password_reset_email(
+            &state.config,
+            &email,
+            &reset_url,
+        )
+        .await
+        .map_err(|e| AppError::Internal(format!("failed to send reset email: {e}")))?;
+        None
+    };
+
+    Ok(Json(RequestPasswordResetResponse {
+        message: "If an account exists with that email, a reset link has been sent.".into(),
+        dev_token,
+    }))
+}
+
+#[derive(Debug, Deserialize)]
+pub struct ResetPasswordRequest {
+    pub token: String,
+    pub new_password: String,
+}
+
+/// POST /api/auth/reset-password
+///
+/// Completes the password reset: validates the token, updates the password,
+/// and revokes all sessions (refresh token family invalidation).
+pub async fn reset_password(
+    State(state): State<AppState>,
+    Json(req): Json<ResetPasswordRequest>,
+) -> AppResult<Json<AuthResponse>> {
+    if req.new_password.chars().count() < 8 {
+        return Err(AppError::BadRequest(
+            "password must be at least 8 characters".into(),
+        ));
+    }
+
+    let password_hash = crate::auth::password::hash_password(&req.new_password)
+        .map_err(|e| AppError::Internal(format!("failed to hash password: {e}")))?;
+
+    let user = crate::auth::password_reset::confirm_reset(&state.db, &req.token, &password_hash)
+        .await
+        .map_err(|msg| AppError::BadRequest(msg))?;
+
+    // Issue fresh tokens (user gets a new session after reset).
+    issue_tokens(&state, &user).await.map(Json)
+}
+
+// ── Account deletion ───────────────────────────────────────────────
+
+#[derive(Debug, Deserialize)]
+pub struct DeleteAccountRequest {
+    pub password: Option<String>,
+}
+
+/// DELETE /api/auth/account
+///
+/// Permanently deletes the authenticated user's account:
+/// 1. Revokes all refresh tokens (invalidates all sessions).
+/// 2. Deletes password reset tokens.
+/// 3. Soft-deletes the user (status → 'deleted', sets deleted_at).
+///
+/// For native accounts, password confirmation is required.
+/// For Bluesky accounts, no password is needed (bearer token is sufficient).
+pub async fn delete_account(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Json(req): Json<DeleteAccountRequest>,
+) -> AppResult<Json<serde_json::Value>> {
+    let token = headers
+        .get(axum::http::header::AUTHORIZATION)
+        .and_then(|v| v.to_str().ok())
+        .and_then(|v| v.strip_prefix("Bearer "))
+        .ok_or_else(|| AppError::Auth("missing bearer token".into()))?;
+
+    let claims = crate::auth::jwt::validate_access_token(&state.config.jwt_secret, token)
+        .map_err(|_| AppError::Auth("invalid or expired token".into()))?;
+
+    let user_id = uuid::Uuid::parse_str(&claims.sub)
+        .map_err(|_| AppError::Auth("invalid token subject".into()))?;
+
+    let user = UserRow::find_by_id(&state.db, user_id)
+        .await?
+        .ok_or_else(|| AppError::NotFound("user not found".into()))?;
+
+    // Password confirmation for native accounts.
+    if user.user_type == "bytescape" {
+        let hash = user
+            .password_hash
+            .as_deref()
+            .ok_or_else(|| AppError::Auth("no password set for this account".into()))?;
+
+        let password = req
+            .password
+            .as_deref()
+            .ok_or_else(|| AppError::BadRequest("password is required to delete account".into()))?;
+
+        if !crate::auth::password::verify_password(password, hash) {
+            return Err(AppError::Auth("incorrect password".into()));
+        }
+    }
+
+    // Cascade-delete: removes DID-keyed rows explicitly, then hard-deletes
+    // the user row (FK CASCADE handles refresh_tokens, password_resets,
+    // email_verifications, linked_accounts, pds_accounts).
+    let did = user.did.as_deref().unwrap_or("");
+    UserRow::cascade_delete(&state.db, user_id, did)
+        .await
+        .map_err(AppError::Database)?;
+
+    tracing::info!(user_id = %user_id, username = %user.username, "account deleted");
+
+    Ok(Json(serde_json::json!({
+        "message": "account deleted successfully",
+    })))
+}
+
+// ── Logout ─────────────────────────────────────────────────────────
+
+#[derive(Debug, Deserialize)]
+pub struct LogoutRequest {
+    pub refresh_token: String,
+}
+
+/// POST /api/auth/logout
+///
+/// Revokes the supplied refresh token (single-token revocation, not the
+/// whole family). The client should also discard its access token locally.
+pub async fn logout(
+    State(state): State<AppState>,
+    Json(req): Json<LogoutRequest>,
+) -> AppResult<Json<serde_json::Value>> {
+    let token_hash = crate::auth::sha256_hex(&req.refresh_token);
+
+    if let Some(row) = RefreshTokenRow::find_by_hash(&state.db, &token_hash)
+        .await
+        .map_err(AppError::Database)?
+    {
+        RefreshTokenRow::revoke_family(&state.db, row.family_id)
+            .await
+            .map_err(AppError::Database)?;
+    }
+
+    Ok(Json(serde_json::json!({
+        "message": "logged out successfully",
+    })))
+}

@@ -107,4 +107,24 @@ mod tests {
         assert!(claims.exp > before);
         assert_eq!(claims.exp - claims.iat, ACCESS_TOKEN_TTL_SECS);
     }
+
+    #[test]
+    fn test_expired_token_rejected() {
+        let now = chrono::Utc::now().timestamp() as usize;
+        let claims = Claims {
+            sub: "user-1".into(),
+            username: "alice".into(),
+            user_type: "bytescape".into(),
+            did: None,
+            exp: now - 3600,
+            iat: now - 3600,
+        };
+        let token = jsonwebtoken::encode(
+            &jsonwebtoken::Header::default(),
+            &claims,
+            &jsonwebtoken::EncodingKey::from_secret("secret-A".as_bytes()),
+        )
+        .expect("sign");
+        assert!(validate_access_token("secret-A", &token).is_err());
+    }
 }
