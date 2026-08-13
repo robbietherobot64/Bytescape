@@ -1661,3 +1661,178 @@ body.theme-modern { --bg-primary: #0f1115; --bg-secondary: #161a22; --bg-tertiar
   .chat-bubble-row { max-width: 85%; }
 }
 
+/* ==========================================================================
+   Exchange / Marketplace (FR-21, BYTES-64) — com.bytescape.exchange.listing
+   Screen spec: wiki/design/screens/exchange.md
+   ========================================================================== */
+.exchange-screen { height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+.exchange-shell { flex: 1; overflow-y: auto; overflow-x: hidden; max-width: 1200px; width: 100%; margin: 0 auto; padding: 16px 20px 48px; scrollbar-width: thin; scrollbar-color: var(--border-dim) transparent; }
+
+.exchange-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.exchange-header h1 { font-family: var(--font-display); font-size: 28px; text-transform: uppercase; letter-spacing: 2px; color: var(--accent); }
+.exchange-sub { color: var(--text-secondary); margin-top: 4px; max-width: 680px; }
+.exchange-header-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+
+.exchange-own-toggle { display: inline-flex; border: 1px solid var(--border-dim); border-radius: var(--radius-md); overflow: hidden; }
+.exchange-own-btn { padding: 6px 12px; font-size: 12px; color: var(--text-muted); transition: all var(--transition); }
+.exchange-own-btn:hover { color: var(--text-on-bg); }
+.exchange-own-btn.active { background: var(--accent-selected); color: var(--accent); }
+
+.exchange-view-toggle { display: inline-flex; border: 1px solid var(--border-dim); border-radius: var(--radius-md); overflow: hidden; }
+.exchange-view-btn { padding: 6px 12px; font-size: 12px; color: var(--text-muted); transition: all var(--transition); }
+.exchange-view-btn:hover { color: var(--text-on-bg); }
+.exchange-view-btn.active { background: var(--accent-selected); color: var(--accent); }
+
+.exchange-filter-bar { display: flex; gap: 8px; align-items: center; margin: 16px 0 20px; flex-wrap: wrap; }
+.exchange-search { flex: 1; min-width: 220px; height: 36px; font-size: 13px; background: var(--bg-secondary); }
+.exchange-search::placeholder { color: var(--text-muted); }
+.exchange-sort { height: 36px; background: var(--bg-secondary); color: var(--text-on-bg); border: 1px solid var(--border-dim); border-radius: var(--radius-sm); padding: 0 8px; font-size: 12px; font-family: var(--font-body); }
+.exchange-sort:focus { border-color: var(--accent); outline: none; }
+.exchange-category-chips { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.exchange-cat-chip { padding: 5px 12px; border: 1px solid var(--border-dim); border-radius: var(--radius-pill); font-size: 11px; color: var(--text-secondary); transition: all var(--transition); }
+.exchange-cat-chip:hover { border-color: var(--accent); color: var(--text-on-bg); }
+.exchange-cat-chip.active { background: var(--accent-selected); border-color: var(--accent); color: var(--accent); }
+.exchange-clear-filters { padding: 6px 12px; border: 1px solid var(--border-dim); border-radius: var(--radius-pill); color: var(--text-muted); font-size: 11px; }
+.exchange-clear-filters:hover { border-color: var(--danger); color: var(--danger); }
+.exchange-own-note { font-size: 11px; color: var(--text-muted); margin: -12px 0 12px; }
+
+/* Card grid (spec §3.1: 3 columns, gap 16px) */
+.exchange-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
+.exchange-grid.exchange-grid-list { grid-template-columns: 1fr; gap: 8px; }
+
+.listing-card { background: var(--bg-card); border: 1px solid var(--border-dim); border-radius: var(--radius-md); overflow: hidden; cursor: pointer; text-align: left; display: flex; flex-direction: column; transition: border-color var(--transition), transform var(--transition); }
+.listing-card:hover { border-color: var(--accent); transform: translateY(-1px); }
+.exchange-grid-list .listing-card { flex-direction: row; }
+.exchange-grid-list .listing-card-image { width: 120px; height: 90px; flex-shrink: 0; }
+.listing-card-image { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; display: block; background: var(--bg-tertiary); }
+.listing-card-body { padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 0; }
+.listing-card-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.listing-card-price { font-family: var(--font-display); font-size: 18px; color: var(--accent); }
+.listing-card-title { font-family: var(--font-display); font-size: 16px; color: var(--text-on-bg); line-height: 1.15; }
+.listing-card-cat { align-self: flex-start; font-size: 10px; color: var(--text-muted); border: 1px solid var(--border-dim); border-radius: var(--radius-pill); padding: 1px 8px; text-transform: uppercase; letter-spacing: 1px; }
+.listing-card-meta { display: flex; gap: 6px; font-size: 11px; color: var(--text-muted); margin-top: auto; padding-top: 4px; }
+.listing-card-views { margin-left: auto; }
+
+.listing-status { font-size: 9px; letter-spacing: 1px; padding: 2px 8px; border-radius: var(--radius-pill); border: 1px solid var(--border-dim); color: var(--text-muted); }
+.listing-status-active { border-color: var(--accent); color: var(--accent); background: var(--accent-selected); }
+.listing-status-sold { border-color: #ffcc00; color: #ffcc00; background: rgba(255,204,0,0.1); }
+.listing-status-expired { border-color: var(--danger); color: var(--danger); background: rgba(255,51,51,0.1); }
+
+.listing-visual-fallback { display: flex; align-items: center; justify-content: center; }
+.listing-visual-fallback span { font-family: var(--font-display); font-size: 40px; color: rgba(0,255,65,0.85); }
+
+/* Empty / error */
+.exchange-empty { text-align: center; padding: 48px 16px; color: var(--text-secondary); }
+.exchange-empty p { font-family: var(--font-display); font-size: 20px; color: var(--text-on-bg); }
+.exchange-empty-sub { font-family: var(--font-body); font-size: 12px; color: var(--text-muted); margin: 8px 0 16px; }
+
+/* Detail modal (spec §3.4) */
+.listing-modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.75); z-index: 9000; display: flex; align-items: center; justify-content: center; padding: 24px; }
+.listing-modal { position: relative; width: 680px; max-width: 100%; max-height: 92vh; background: var(--bg-secondary); border: 1px solid var(--border-dim); border-radius: var(--radius-md); overflow-y: auto; box-shadow: var(--shadow-popup); }
+.listing-modal-close { position: absolute; top: 10px; right: 10px; width: 32px; height: 32px; background: rgba(0,0,0,0.7); border: 1px solid var(--border-dim); border-radius: 50%; color: var(--text-on-bg); font-size: 14px; z-index: 5; }
+.listing-modal-close:hover { border-color: var(--accent); color: var(--accent); }
+.listing-modal-gallery { position: relative; background: var(--bg-tertiary); }
+.listing-modal-image { width: 100%; max-height: 380px; object-fit: cover; display: block; }
+.listing-modal-gallery-nav { position: absolute; bottom: 10px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 12px; background: rgba(0,0,0,0.75); border: 1px solid var(--border-dim); border-radius: var(--radius-pill); padding: 4px 12px; font-size: 11px; color: var(--text-on-bg); }
+.listing-modal-gallery-nav button { width: 24px; height: 24px; border-radius: 50%; border: 1px solid var(--border-dim); color: var(--text-on-bg); font-size: 13px; }
+.listing-modal-gallery-nav button:hover { border-color: var(--accent); color: var(--accent); }
+.listing-modal-body { padding: 16px 18px 20px; }
+.listing-modal-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.listing-modal-title { font-family: var(--font-display); font-size: 24px; line-height: 1.1; color: var(--text-on-bg); }
+.listing-modal-price { font-family: var(--font-display); font-size: 22px; color: var(--accent); margin-top: 6px; }
+.listing-modal-desc { font-size: 13px; color: var(--text-on-bg); margin-top: 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.listing-modal-meta { font-size: 12px; color: var(--text-muted); margin-top: 14px; }
+.listing-modal-author { color: var(--accent); font-size: 12px; }
+.listing-modal-author:hover { text-decoration: underline; }
+
+.listing-owner-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 16px; border-top: 1px solid var(--border-dim); padding-top: 14px; }
+.listing-confirm-delete { display: inline-flex; gap: 8px; align-items: center; font-size: 12px; color: var(--danger); }
+.import-cta.danger { border-color: var(--danger); color: var(--danger); }
+.import-cta.danger:hover { background: rgba(255,51,51,0.1); }
+
+/* Create / edit form modal */
+.listing-form-modal { width: 600px; padding: 20px; }
+.listing-form-title { font-family: var(--font-display); font-size: 22px; text-transform: uppercase; letter-spacing: 2px; color: var(--accent); margin-bottom: 16px; }
+.listing-form-field { display: flex; flex-direction: column; gap: 4px; margin-bottom: 12px; }
+.listing-form-field > span { font-size: 11px; text-transform: uppercase; letter-spacing: 1px; color: var(--text-muted); }
+.listing-form-field input, .listing-form-field textarea, .listing-form-field select { background: var(--bg-primary); width: 100%; }
+.listing-form-field select { color: var(--text-on-bg); border: 1px solid var(--border-dim); border-radius: var(--radius-sm); padding: 6px 10px; font-family: var(--font-body); font-size: 12px; background: var(--bg-primary); }
+.listing-form-field textarea { resize: vertical; }
+.listing-form-images { display: flex; gap: 8px; flex-wrap: wrap; }
+.listing-form-image { position: relative; width: 88px; height: 88px; border-radius: var(--radius-sm); overflow: hidden; border: 1px solid var(--border-dim); }
+.listing-form-image img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.listing-form-image-remove { position: absolute; top: 2px; right: 2px; width: 20px; height: 20px; background: rgba(0,0,0,0.75); border: 1px solid var(--border-dim); border-radius: 50%; color: var(--text-on-bg); font-size: 10px; }
+.listing-form-image-remove:hover { border-color: var(--danger); color: var(--danger); }
+.listing-form-image-add { position: relative; width: 88px; height: 88px; border: 1px dashed var(--border-dim); border-radius: var(--radius-sm); display: flex; align-items: center; justify-content: center; font-size: 12px; color: var(--text-muted); cursor: pointer; }
+.listing-form-image-add:hover { border-color: var(--accent); color: var(--accent); }
+.listing-form-image-add input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.listing-form-error { font-size: 11px; color: var(--danger); margin: 4px 0 0; }
+.listing-form-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+
+.listing-skeleton-card { height: 240px; }
+.listing-skeleton-row { height: 90px; }
+
+/* Responsive (spec §3.2 / §3.3) */
+@media (max-width: 900px) {
+  .exchange-grid { grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
+}
+
+@media (max-width: 550px) {
+  .exchange-shell { padding: 14px 12px 24px; }
+  .exchange-header h1 { font-size: 22px; }
+  .exchange-filter-bar { flex-direction: column; align-items: stretch; }
+  .exchange-search, .exchange-sort { width: 100%; min-width: 0; }
+  .exchange-grid { grid-template-columns: 1fr; }
+  .listing-modal-backdrop { padding: 0; }
+  .listing-modal { max-height: 100vh; height: 100vh; width: 100%; border: none; border-radius: 0; }
+  .listing-modal-title { font-size: 20px; }
+}
+
+/* ==========================================================================
+   Games directory (FR-18, BYTES-64) — AT Protocol games, discovery portal
+   ========================================================================== */
+.games-screen { height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+.games-shell { flex: 1; overflow-y: auto; overflow-x: hidden; max-width: 1100px; width: 100%; margin: 0 auto; padding: 16px 20px 48px; scrollbar-width: thin; scrollbar-color: var(--border-dim) transparent; }
+
+.games-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.games-header h1 { font-family: var(--font-display); font-size: 28px; text-transform: uppercase; letter-spacing: 2px; color: var(--accent); }
+.games-sub { color: var(--text-secondary); margin-top: 4px; max-width: 680px; }
+.games-categories { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.game-cat-chip { padding: 5px 12px; border: 1px solid var(--border-dim); border-radius: var(--radius-pill); font-size: 11px; color: var(--text-secondary); transition: all var(--transition); }
+.game-cat-chip:hover { border-color: var(--accent); color: var(--text-on-bg); }
+.game-cat-chip.active { background: var(--accent-selected); border-color: var(--accent); color: var(--accent); }
+
+.games-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; margin-top: 20px; }
+
+.game-card { background: var(--bg-card); border: 1px solid var(--border-dim); border-radius: var(--radius-md); overflow: hidden; display: flex; flex-direction: column; text-decoration: none; transition: border-color var(--transition), transform var(--transition); }
+.game-card:hover { border-color: var(--accent); transform: translateY(-1px); text-decoration: none; }
+.game-card.featured { border-color: var(--accent-dim); }
+.game-card-logo { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; display: block; background: var(--bg-tertiary); }
+.game-card-fallback { display: flex; align-items: center; justify-content: center; }
+.game-card-fallback span { font-family: var(--font-display); font-size: 56px; color: rgba(0,255,65,0.85); }
+.game-card-body { padding: 12px 14px 14px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
+.game-card-title-row { display: flex; align-items: center; gap: 8px; }
+.game-card-title { font-family: var(--font-display); font-size: 18px; color: var(--text-on-bg); }
+.game-card-featured { font-size: 9px; letter-spacing: 1px; color: var(--accent); border: 1px solid var(--accent); border-radius: var(--radius-pill); padding: 1px 8px; background: var(--accent-selected); }
+.game-card-desc { font-size: 12px; color: var(--text-secondary); line-height: 1.5; }
+.game-card-meta { display: flex; align-items: center; justify-content: space-between; margin-top: auto; padding-top: 6px; }
+.game-card-cat { font-size: 10px; color: var(--text-muted); border: 1px solid var(--border-dim); border-radius: var(--radius-pill); padding: 1px 8px; text-transform: uppercase; letter-spacing: 1px; }
+.game-card-play { font-size: 12px; color: var(--accent); }
+.game-card:hover .game-card-play { text-decoration: underline; }
+
+.games-empty { text-align: center; padding: 48px 16px; color: var(--text-secondary); margin-top: 20px; }
+.games-empty p { font-family: var(--font-display); font-size: 20px; color: var(--text-on-bg); }
+.games-empty-sub { font-family: var(--font-body); font-size: 12px; color: var(--text-muted); margin: 8px 0 16px; }
+.game-skeleton-card { height: 220px; margin-top: 20px; }
+.games-footer-note { text-align: center; font-size: 11px; color: var(--text-muted); margin-top: 28px; }
+
+@media (max-width: 900px) {
+  .games-grid { grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
+}
+
+@media (max-width: 550px) {
+  .games-shell { padding: 14px 12px 24px; }
+  .games-header h1 { font-size: 22px; }
+  .games-grid { grid-template-columns: 1fr; }
+}
+

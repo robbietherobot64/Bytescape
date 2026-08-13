@@ -15,6 +15,8 @@ import { SocialGraphScreen } from "./screens/SocialGraphScreen";
 import { SettingsScreen } from "./screens/SettingsScreen";
 import { NotificationsScreen } from "./screens/NotificationsScreen";
 import { EventsScreen } from "./screens/EventsScreen";
+import { ExchangeScreen } from "./screens/ExchangeScreen";
+import { GamesScreen } from "./screens/GamesScreen";
 import { ChatScreen } from "./screens/ChatScreen";
 import { fetchSettings } from "./lib/settings-api";
 import { themePreset } from "./components/profile/widgetRegistry";
@@ -113,6 +115,7 @@ function PublicProfileRoute() {
 const NON_PROFILE_SEGMENTS = new Set([
   "login", "signup", "reset-password", "oauth", "settings",
   "import", "vault", "social-graph", "media", "search", "events", "chat",
+  "exchange", "games",
 ]);
 
 function isProfileRoute(pathname: string): boolean {
@@ -277,6 +280,22 @@ export function App() {
           element={
             <SessionBootstrap>
               {(user) => <EventsDeepLink userHandle={user.username} viewerDid={user.did} />}
+            </SessionBootstrap>
+          }
+        />
+        <Route
+          path="/exchange"
+          element={
+            <SessionBootstrap>
+              {(user) => <ExchangeScreen userHandle={user.username} viewerDid={user.did} />}
+            </SessionBootstrap>
+          }
+        />
+        <Route
+          path="/games"
+          element={
+            <SessionBootstrap>
+              {(user) => <GamesScreen userHandle={user.username} />}
             </SessionBootstrap>
           }
         />

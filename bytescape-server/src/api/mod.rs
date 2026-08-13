@@ -3,7 +3,9 @@ pub mod auth;
 pub mod chat;
 pub mod did_doc;
 pub mod events;
+pub mod exchange;
 pub mod feed;
+pub mod games;
 pub mod import;
 pub mod import_facebook;
 pub mod import_instagram;
@@ -181,6 +183,33 @@ pub fn routes(router: Router<AppState>) -> Router<AppState> {
         .route("/api/events/{uri}", axum::routing::get(events::get_event))
         .route("/api/events/{uri}/rsvp", axum::routing::post(events::set_rsvp))
         .route("/api/events/{uri}/rsvp", axum::routing::delete(events::clear_rsvp))
+        // Marketplace (FR-21 — BYTES-64): com.bytescape.exchange.listing
+        // records; browse (search/category/sort/status/author), detail with
+        // view counting, create, owner-only edit/status/delete, categories.
+        .route("/api/exchange/listings", axum::routing::get(exchange::list_listings))
+        .route("/api/exchange/listings", axum::routing::post(exchange::create_listing))
+        .route(
+            "/api/exchange/listings/{uri}",
+            axum::routing::get(exchange::get_listing),
+        )
+        .route(
+            "/api/exchange/listings/{uri}",
+            axum::routing::patch(exchange::update_listing),
+        )
+        .route(
+            "/api/exchange/listings/{uri}",
+            axum::routing::delete(exchange::delete_listing),
+        )
+        .route(
+            "/api/exchange/listings/{uri}/status",
+            axum::routing::post(exchange::set_listing_status),
+        )
+        .route("/api/exchange/categories", axum::routing::get(exchange::list_categories))
+        // Games directory (FR-18 — BYTES-64): discovery portal — AT Protocol
+        // games users can log into with their Bluesky identity. No hosting;
+        // entries link out to the game's own site.
+        .route("/api/games", axum::routing::get(games::list_games))
+        .route("/api/games/categories", axum::routing::get(games::list_game_categories))
         // Chat (FR-19 + FR-20 — BYTES-63): 1:1 DMs via chat.bsky.convo.*
         // (Bytescape as chat client, AD-01d Layer 1) + Roomy-style group
         // chat via space.bytescape.* lexicons (Space → Room → Message,

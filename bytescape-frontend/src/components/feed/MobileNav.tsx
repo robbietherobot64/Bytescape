@@ -28,6 +28,14 @@ export function MobileNav() {
           <span>📅</span>
           <span className="mn-label">Events</span>
         </button>
+        <button className="mobile-nav-item" onClick={() => navigate("/exchange")}>
+          <span>🏪</span>
+          <span className="mn-label">Exchange</span>
+        </button>
+        <button className="mobile-nav-item" onClick={() => navigate("/games")}>
+          <span>🎮</span>
+          <span className="mn-label">Games</span>
+        </button>
         <button className="mobile-nav-item" onClick={() => navigate("/chat")}>
           <span>💬</span>
           <span className="mn-label">Chat</span>

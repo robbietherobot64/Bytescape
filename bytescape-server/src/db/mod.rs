@@ -6,6 +6,7 @@ pub mod appview;
 pub mod archive;
 pub mod events;
 pub mod exchange;
+pub mod games;
 pub mod chat;
 pub mod notifications;
 pub mod feed_sources;
@@ -39,6 +40,7 @@ const MIGRATIONS: &[(&str, &str)] = &[
     ("018_search", include_str!("../../migrations/018_search.sql")),
     ("019_engagement", include_str!("../../migrations/019_engagement.sql")),
     ("020_notifications_wall", include_str!("../../migrations/020_notifications_wall.sql")),
+    ("021_games_directory", include_str!("../../migrations/021_games_directory.sql")),
 ];
 
 /// Create a connection pool and run all migrations.
