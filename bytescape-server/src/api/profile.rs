@@ -93,6 +93,9 @@ pub struct ProfilePost {
     pub text: String,
     pub created_at: String,
     pub embeds: Option<serde_json::Value>,
+    /// Media blob CIDs for imported posts (resolved via /api/blobs/{cid});
+    /// `None` for live posts (media lives inside `embeds`).
+    pub media_urls: Option<Vec<String>>,
     /// "live" (app.bsky.feed.post) or "imported" (com.bytescape.archive.post)
     pub source: String,
     /// Platform for imported posts: facebook | instagram | threads
@@ -177,6 +180,7 @@ struct FeedRow {
     pub text: String,
     pub created_at: chrono::DateTime<chrono::Utc>,
     pub embeds: Option<serde_json::Value>,
+    pub media_urls: Option<Vec<String>>,
     pub source: String,
     pub source_platform: Option<String>,
     pub like_count: i32,
@@ -625,38 +629,79 @@ pub async fn get_profile_feed(
 
     let limit = params.limit.clamp(1, 100);
 
-    // Cursor: ISO timestamp of the last post (keyset pagination).
+    // Cursor must join the WHERE clause (before ORDER BY): keyset pagination
+    // on created_at. We fetch `limit + 1` rows so `has_more` is honest (the
+    // v1 load-more bug: the old query applied LIMIT before counting, so
+    // `rows.len() > limit` was always false and the cursor never advanced).
+    // The explicit `::timestamptz` cast keeps the bound text parameter
+    // comparable with the timestamptz column (no implicit text→timestamptz
+    // operator cast for extended-protocol parameters).
     let cursor_filter = match &params.cursor {
-        Some(c) if !c.is_empty() => "AND COALESCE(created_at, 'epoch') < $2",
+        Some(c) if !c.is_empty() => "AND COALESCE(created_at, 'epoch') < $2::timestamptz",
         _ => "",
     };
 
+    // Unified chronological stream (FR-11): app.bsky.feed.post (live) UNION
+    // com.bytescape.archive.post (imported). Each row carries a computed
+    // `content_type` so the type filter applies to both sources uniformly;
+    // live posts classify from their embeds, imported posts from their stored
+    // content_type (migration 016) with a media-presence fallback.
     let mut sql = String::from(
-        "SELECT * FROM (
+        "SELECT uri, cid, author_did, author_handle, text, created_at, embeds,
+                media_urls, source, source_platform, like_count, repost_count, reply_count
+         FROM (
             SELECT p.uri, p.cid, p.author_did, p.author_handle, p.text, p.created_at,
-                   p.embeds, 'live' AS source, NULL::text AS source_platform,
+                   p.embeds, NULL::text[] AS media_urls, 'live' AS source,
+                   NULL::text AS source_platform,
+                   CASE WHEN p.embeds IS NOT NULL AND p.embeds ? 'images' THEN 'image'
+                        WHEN p.embeds IS NOT NULL AND p.embeds ? 'video' THEN 'video'
+                        ELSE 'text' END AS content_type,
                    p.like_count, p.repost_count, p.reply_count
             FROM appview_posts p
             WHERE p.author_did = $1
             UNION ALL
             SELECT ap.uri, ap.cid, ap.author_did, dh.handle, COALESCE(ap.content_text, ''),
-                   COALESCE(ap.original_ts, ap.created_at), '{}'::jsonb,
+                   COALESCE(ap.original_ts, ap.created_at), '{}'::jsonb, ap.media_urls,
                    'imported' AS source, ap.source_platform,
+                   COALESCE(ap.content_type,
+                            CASE WHEN ap.media_urls IS NOT NULL AND cardinality(ap.media_urls) > 0
+                                 THEN 'image' ELSE 'text' END),
                    0, 0, 0
             FROM archive_posts ap
             LEFT JOIN appview_did_handle dh ON ap.author_did = dh.did
             WHERE ap.author_did = $1
-        ) merged",
+         ) merged WHERE 1 = 1",
     );
 
+    // Source filter (FR-11): "bluesky" means live posts only; a platform name
+    // (facebook | instagram | threads) means imported posts from that archive.
     if let Some(src) = &params.source {
-        if !src.is_empty() {
-            sql.push_str(" WHERE source_platform = ");
-            sql.push_str(&format!("'{}'", src.replace('\'', "''")));
+        match src.as_str() {
+            "bluesky" => sql.push_str(" AND source = 'live'"),
+            s if !s.is_empty() => {
+                let esc = s.replace('\'', "''");
+                sql.push_str(&format!(" AND source_platform = '{esc}'"));
+            }
+            _ => {}
         }
     }
 
-    sql.push_str(&format!(" ORDER BY created_at DESC {cursor_filter} LIMIT {limit}"));
+    // Content-type filter (FR-11): image | video | event | text. "event"
+    // matches nothing in the post stream by design — events are
+    // community.lexicon.calendar.event records, never feed posts — but the
+    // filter is accepted so the UI's type dropdown always round-trips.
+    if let Some(ct) = &params.content_type {
+        match ct.as_str() {
+            "image" | "video" | "text" => {
+                let esc = ct.replace('\'', "''");
+                sql.push_str(&format!(" AND content_type = '{esc}'"));
+            }
+            "event" => sql.push_str(" AND content_type = 'event'"),
+            _ => {}
+        }
+    }
+
+    sql.push_str(&format!(" {cursor_filter} ORDER BY created_at DESC LIMIT {}", limit + 1));
 
     let rows: Vec<FeedRow> = match &params.cursor {
         Some(c) if !c.is_empty() => {
@@ -677,6 +722,7 @@ pub async fn get_profile_feed(
             text: r.text,
             created_at: r.created_at.to_rfc3339(),
             embeds: r.embeds,
+            media_urls: r.media_urls,
             source: r.source,
             source_platform: r.source_platform,
             like_count: r.like_count,

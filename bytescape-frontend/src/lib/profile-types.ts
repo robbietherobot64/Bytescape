@@ -77,6 +77,9 @@ export interface ProfilePost {
   text: string;
   created_at: string;
   embeds: unknown | null;
+  /** Media blob CIDs for imported posts (resolved via /api/blobs/{cid});
+   *  live post media lives inside `embeds`. */
+  media_urls: string[] | null;
   /** "live" (app.bsky.feed.post) or "imported" (com.bytescape.archive.post) */
   source: string;
   source_platform: string | null;

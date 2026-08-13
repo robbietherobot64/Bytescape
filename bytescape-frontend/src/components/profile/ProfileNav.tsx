@@ -17,8 +17,8 @@ interface Props {
   items?: NavItem[];
   activeItem: string;
   isOwn: boolean;
-  onSelect: (page: string) => void;
-  onAddPage: (label: string, kind: "blog" | "gallery" | "link") => void;
+  onSelect: (item: NavItem) => void;
+  onAddPage: (label: string, kind: "blog" | "gallery" | "link", url?: string) => void;
   onRemovePage: (id: string) => void;
 }
 
@@ -26,13 +26,16 @@ export function ProfileNav({ items, activeItem, isOwn, onSelect, onAddPage, onRe
   const [adding, setAdding] = useState(false);
   const [label, setLabel] = useState("");
   const [kind, setKind] = useState<"blog" | "gallery" | "link">("blog");
+  const [url, setUrl] = useState("");
 
   const all = [...DEFAULT_ITEMS, ...(items ?? [])];
 
   const create = () => {
     if (!label.trim()) return;
-    onAddPage(label.trim(), kind);
+    if (kind === "link" && !url.trim()) return;
+    onAddPage(label.trim(), kind, url.trim() || undefined);
     setLabel("");
+    setUrl("");
     setKind("blog");
     setAdding(false);
   };
@@ -43,12 +46,12 @@ export function ProfileNav({ items, activeItem, isOwn, onSelect, onAddPage, onRe
       <div className="profile-nav-items">
         {all.map((item) => (
           <div
-            className={`profile-nav-item${activeItem === item.id ? " active" : ""}`}
+            className={`profile-nav-item${activeItem === item.id || activeItem === item.pageKind ? " active" : ""}`}
             key={item.id}
           >
             <button
               className="profile-nav-btn"
-              onClick={() => onSelect(item.pageKind ?? "profile")}
+              onClick={() => onSelect(item)}
               aria-label={item.label}
             >
               <span className="nav-icon">{item.icon ?? "📄"}</span>
@@ -82,6 +85,14 @@ export function ProfileNav({ items, activeItem, isOwn, onSelect, onAddPage, onRe
                 <option value="gallery">Gallery</option>
                 <option value="link">Custom Link</option>
               </select>
+              {kind === "link" && (
+                <input
+                  value={url}
+                  onChange={(e) => setUrl(e.target.value)}
+                  placeholder="https://example.com"
+                  aria-label="Link URL"
+                />
+              )}
               <div className="nav-add-actions">
                 <button className="nav-add-btn" onClick={create} aria-label="Create page">Create</button>
                 <button className="nav-add-btn" onClick={() => setAdding(false)} aria-label="Cancel">Cancel</button>

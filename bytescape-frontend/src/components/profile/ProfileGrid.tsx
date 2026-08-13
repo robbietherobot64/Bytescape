@@ -37,7 +37,7 @@ export interface GridCallbacks {
   onEditProfile: () => void;
   onOpenComposer: () => void;
   onOpenImport: () => void;
-  onNavigate: (page: string) => void;
+  onNavigate: (target: string | ProfileNavItem) => void;
   onOpenProfile: (handle: string) => void;
   onInterestsChange: (interests: string[]) => void;
   onWidgetDataChange: (id: string, data: Record<string, unknown>) => void;
@@ -55,6 +55,8 @@ interface Props {
   followers: { did: string; handle: string; display_name: string | null; avatar_url: string | null }[];
   following: { did: string; handle: string; display_name: string | null; avatar_url: string | null }[];
   onLayoutChange: (layout: ProfileWidget[]) => void;
+  /** Currently active nav page id/kind (drives nav highlight). */
+  activeNav?: string;
   callbacks: GridCallbacks;
 }
 
@@ -86,6 +88,7 @@ function WidgetBody({
   editMode,
   followers,
   following,
+  activeNav,
   callbacks,
 }: {
   widget: ProfileWidget;
@@ -93,6 +96,7 @@ function WidgetBody({
   editMode: boolean;
   followers: Props["followers"];
   following: Props["following"];
+  activeNav?: string;
   callbacks: GridCallbacks;
 }) {
   const data = widget.data ?? {};
@@ -113,12 +117,12 @@ function WidgetBody({
       return (
         <ProfileNav
           items={(data.items as ProfileNavItem[]) ?? undefined}
-          activeItem=""
+          activeItem={activeNav ?? ""}
           isOwn={profile.is_own}
-          onSelect={(page) => callbacks.onNavigate(page)}
-          onAddPage={(label, kind) => {
+          onSelect={(item) => callbacks.onNavigate(item)}
+          onAddPage={(label, kind, url) => {
             const items = [...((data.items as ProfileNavItem[]) ?? [])];
-            items.push({ id: `page-${Date.now()}`, label, type: "custom", pageKind: kind });
+            items.push({ id: `page-${Date.now()}`, label, type: "custom", pageKind: kind, url });
             callbacks.onWidgetDataChange(widget.i, { ...data, items });
           }}
           onRemovePage={(id) => {
@@ -200,6 +204,7 @@ export function ProfileGrid({
   followers,
   following,
   onLayoutChange,
+  activeNav,
   callbacks,
 }: Props) {
   const { width, containerRef } = useContainerWidth();
@@ -298,6 +303,7 @@ export function ProfileGrid({
                     editMode={editMode}
                     followers={followers}
                     following={following}
+                    activeNav={activeNav}
                     callbacks={callbacks}
                   />
                 </div>

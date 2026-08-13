@@ -60,12 +60,13 @@ export async function updateMyProfile(input: ProfileEditInput): Promise<Profile>
 /** GET /api/profile/{handle}/feed — unified profile feed (FR-11). */
 export async function fetchProfileFeed(
   handle: string,
-  params: { cursor?: string; source?: string; content_type?: string } = {},
+  params: { cursor?: string; source?: string; content_type?: string; limit?: number } = {},
 ): Promise<ProfileFeedResponse> {
   const qs = new URLSearchParams();
   if (params.cursor) qs.set("cursor", params.cursor);
   if (params.source) qs.set("source", params.source);
   if (params.content_type) qs.set("content_type", params.content_type);
+  if (params.limit) qs.set("limit", String(params.limit));
   const q = qs.toString();
   const resp = await fetch(
     `${API_BASE}/api/profile/${encodeURIComponent(handle)}/feed${q ? `?${q}` : ""}`,

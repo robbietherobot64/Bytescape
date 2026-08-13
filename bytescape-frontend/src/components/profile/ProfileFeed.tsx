@@ -11,6 +11,7 @@ import { formatTime, avatarInitial, displayHandle } from "../../lib/format";
 
 const SOURCES = [
   { id: "all", label: "All" },
+  { id: "bluesky", label: "Bluesky" },
   { id: "facebook", label: "Facebook" },
   { id: "instagram", label: "Instagram" },
   { id: "threads", label: "Threads" },

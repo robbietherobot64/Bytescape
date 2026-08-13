@@ -112,7 +112,10 @@ const NON_PROFILE_SEGMENTS = new Set([
 
 function isProfileRoute(pathname: string): boolean {
   const seg = pathname.split("/").filter(Boolean);
-  return seg.length === 1 && !NON_PROFILE_SEGMENTS.has(seg[0]!);
+  if (seg.length === 0) return false;
+  // Any non-reserved first segment is a profile route, including sub-pages
+  // (`/@handle/blog`, `/@handle/gallery`, `/@handle/link/{id}`).
+  return !NON_PROFILE_SEGMENTS.has(seg[0]!);
 }
 
 interface AppearanceCache {
@@ -199,6 +202,13 @@ export function App() {
             a literal `@` before a param (`/@:handle` never matches); the
             segment still captures `@handle` and callers strip/normalize it. */}
         <Route path="/:handle" element={<PublicProfileRoute />} />
+        {/* Custom nav pages + follow sub-views (FR-9 / FR-11): addressable
+            URLs so they deep-link and route correctly. */}
+        <Route path="/:handle/followers" element={<PublicProfileRoute />} />
+        <Route path="/:handle/following" element={<PublicProfileRoute />} />
+        <Route path="/:handle/blog" element={<PublicProfileRoute />} />
+        <Route path="/:handle/gallery" element={<PublicProfileRoute />} />
+        <Route path="/:handle/link/:pageId" element={<PublicProfileRoute />} />
         <Route
           path="/"
           element={

@@ -6,13 +6,14 @@
  * (useState/useEffect, localStorage caching, custom DOM event bus) are kept.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useLocation, useNavigate, useParams } from "react-router-dom";
 import type {
   Profile,
   ProfileWidget,
   WidgetTheme,
   ProfileEditInput,
   FollowEntry,
+  NavItem,
 } from "../lib/profile-types";
 import {
   fetchProfile,
@@ -31,10 +32,33 @@ import { ProfileEditForm } from "../components/profile/ProfileEditForm";
 import { WidgetThemeEditor } from "../components/profile/WidgetThemeEditor";
 import { FollowListWidget } from "../components/profile/widgets";
 import { showToast } from "../components/shared/Toast";
+import { BlogPage, GalleryPage, LinkPage } from "../components/profile/CustomPages";
 
 type Status = "loading" | "error" | "ready";
 type Mode = "view" | "edit" | "preview";
 type Page = "profile" | "followers" | "following" | "blog" | "gallery" | "link";
+
+/** Resolve the active nav page from the route path. Custom pages are
+ *  addressable URLs (`/@handle/blog`, `/@handle/gallery`,
+ *  `/@handle/link/{pageId}`) so they deep-link and route correctly. */
+function pageFromLocation(pathname: string): { page: Page; linkId?: string } {
+  const segs = pathname.split("/").filter(Boolean);
+  if (segs.length < 2) return { page: "profile" };
+  switch (segs[1]) {
+    case "followers":
+      return { page: "followers" };
+    case "following":
+      return { page: "following" };
+    case "blog":
+      return { page: "blog" };
+    case "gallery":
+      return { page: "gallery" };
+    case "link":
+      return { page: "link", linkId: segs[2] };
+    default:
+      return { page: "profile" };
+  }
+}
 
 /**
  * ProfileScreen — the customizable profile home (FR-9). Renders for any
@@ -45,6 +69,8 @@ type Page = "profile" | "followers" | "following" | "blog" | "gallery" | "link";
 export function ProfileScreen() {
   const { handle = "" } = useParams<{ handle: string }>();
   const navigate = useNavigate();
+  const location = useLocation();
+  const { page: activePage, linkId: activeLinkId } = pageFromLocation(location.pathname);
 
   const [profile, setProfile] = useState<Profile | null>(null);
   const [status, setStatus] = useState<Status>("loading");
@@ -53,7 +79,6 @@ export function ProfileScreen() {
   const [layout, setLayout] = useState<ProfileWidget[]>([]);
   const [themes, setThemes] = useState<WidgetTheme[]>([]);
   const [dirty, setDirty] = useState(false);
-  const [activePage, setActivePage] = useState<Page>("profile");
   const [followers, setFollowers] = useState<FollowEntry[]>([]);
   const [following, setFollowing] = useState<FollowEntry[]>([]);
   const [editOpen, setEditOpen] = useState(false);
@@ -88,7 +113,6 @@ export function ProfileScreen() {
       savedRef.current = { layout: savedLayout, themes: savedThemes };
       setDirty(false);
       setMode("view");
-      setActivePage("profile");
       if (p.is_own) {
         void fetchFollowers(p.username).then(setFollowers).catch(() => {});
         void fetchFollowing(p.username).then(setFollowing).catch(() => {});
@@ -402,17 +426,37 @@ export function ProfileScreen() {
     );
   }
 
+  // Custom nav pages live in the nav widget's data (app DB, spec 4.2/6.6).
+  const navItems: NavItem[] = (() => {
+    const nav = layout.find((w) => w.type === "navigation");
+    const items = nav?.data?.items;
+    return Array.isArray(items) ? (items as NavItem[]) : [];
+  })();
+
+  const profileBase = `/@${profile.username}`;
+  const pageUrl = (page: string) => (page === "profile" ? profileBase : `${profileBase}/${page}`);
+  const navItemUrl = (item: NavItem) =>
+    item.pageKind === "link" ? `${profileBase}/link/${item.id}` : pageUrl(item.pageKind ?? "profile");
+
+  const handleNavigate = (target: string | NavItem) => {
+    if (typeof target === "string") {
+      if (target === "__follow__") {
+        void handleFollow();
+        return;
+      }
+      navigate(pageUrl(target));
+      return;
+    }
+    navigate(navItemUrl(target));
+  };
+
+  const activeNavKey = activePage === "link" ? (activeLinkId ?? "") : activePage;
+
   const gridCallbacks = {
     onEditProfile: () => setEditOpen(true),
     onOpenComposer: () => setComposerOpen(true),
     onOpenImport: () => setImportOpen(true),
-    onNavigate: (page: string) => {
-      if (page === "__follow__") {
-        void handleFollow();
-        return;
-      }
-      setActivePage(page as Page);
-    },
+    onNavigate: handleNavigate,
     onOpenProfile: (h: string) => navigate(`/@${h}`),
     onInterestsChange: (interests: string[]) => void handleInterestsChange(interests),
     onWidgetDataChange: handleWidgetDataChange,
@@ -424,6 +468,8 @@ export function ProfileScreen() {
       setSectionsOpen(true);
     },
   };
+
+  const linkItem = activePage === "link" ? navItems.find((it) => it.id === activeLinkId) : undefined;
 
   const renderPage = () => {
     if (activePage === "followers") {
@@ -442,13 +488,29 @@ export function ProfileScreen() {
         </div>
       );
     }
-    if (activePage === "blog" || activePage === "gallery" || activePage === "link") {
+    if (activePage === "blog") {
       return (
-        <div className="profile-fullpage">
-          <div className="widget-header"><span className="widget-title">📄 Custom page</span></div>
-          <div className="widget-empty">This page type ships in a follow-up (option-B re-draw).</div>
-        </div>
+        <BlogPage
+          username={profile.username}
+          isOwn={isOwn}
+          onOpenComposer={() => setComposerOpen(true)}
+          onOpenImport={() => setImportOpen(true)}
+        />
       );
+    }
+    if (activePage === "gallery") {
+      return <GalleryPage username={profile.username} />;
+    }
+    if (activePage === "link") {
+      if (!linkItem?.url) {
+        return (
+          <div className="profile-fullpage">
+            <div className="widget-header"><span className="widget-title">🔗 Custom link</span></div>
+            <div className="widget-empty">This link page no longer exists.</div>
+          </div>
+        );
+      }
+      return <LinkPage username={profile.username} label={linkItem.label} url={linkItem.url} />;
     }
     return null;
   };
@@ -481,36 +543,34 @@ export function ProfileScreen() {
         </div>
       )}
 
-      {isMobile ? (
-        <MobileProfileRender
-          profile={profile}
-          layout={layout}
-          themes={themes}
-          editMode={mode === "edit" || mode === "preview"}
-          followers={followers}
-          following={following}
-          onLayoutChange={handleLayoutChange}
-          onEditProfile={() => setEditOpen(true)}
-          onOpenComposer={() => setComposerOpen(true)}
-          onOpenImport={() => setImportOpen(true)}
-          onNavigate={(page) => {
-            if (page === "__follow__") void handleFollow();
-            else setActivePage(page as Page);
-          }}
-          onOpenProfile={(h) => navigate(`/@${h}`)}
-          onInterestsChange={(i) => void handleInterestsChange(i)}
-          onWidgetDataChange={handleWidgetDataChange}
-          onDeleteWidget={handleDeleteWidget}
-          onOpenThemeEditor={(w) => setThemeEditorFor(w)}
-          onOpenSections={() => {
-            const fields = profile.custom_profile_fields ?? [];
-            setSectionsDraft(fields.length > 0 ? fields : []);
-            setSectionsOpen(true);
-          }}
-        />
-      ) : (
-        <div className="profile-layout">
-          {renderPage() ?? (
+      {renderPage() ?? (
+        isMobile ? (
+          <MobileProfileRender
+            profile={profile}
+            layout={layout}
+            themes={themes}
+            editMode={mode === "edit" || mode === "preview"}
+            followers={followers}
+            following={following}
+            onLayoutChange={handleLayoutChange}
+            activeNav={activeNavKey}
+            onEditProfile={() => setEditOpen(true)}
+            onOpenComposer={() => setComposerOpen(true)}
+            onOpenImport={() => setImportOpen(true)}
+            onNavigate={handleNavigate}
+            onOpenProfile={(h) => navigate(`/@${h}`)}
+            onInterestsChange={(i) => void handleInterestsChange(i)}
+            onWidgetDataChange={handleWidgetDataChange}
+            onDeleteWidget={handleDeleteWidget}
+            onOpenThemeEditor={(w) => setThemeEditorFor(w)}
+            onOpenSections={() => {
+              const fields = profile.custom_profile_fields ?? [];
+              setSectionsDraft(fields.length > 0 ? fields : []);
+              setSectionsOpen(true);
+            }}
+          />
+        ) : (
+          <div className="profile-layout">
             <ProfileGrid
               profile={profile}
               layout={layout}
@@ -520,10 +580,11 @@ export function ProfileScreen() {
               followers={followers}
               following={following}
               onLayoutChange={handleLayoutChange}
+              activeNav={activeNavKey}
               callbacks={gridCallbacks}
             />
-          )}
-        </div>
+          </div>
+        )
       )}
 
       {/* Palette */}
