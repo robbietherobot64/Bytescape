@@ -32,6 +32,7 @@ const MIGRATIONS: &[(&str, &str)] = &[
     ("013_appview_custom_lexicons", include_str!("../../migrations/013_appview_custom_lexicons.sql")),
     ("014_import_dedupe", include_str!("../../migrations/014_import_dedupe.sql")),
     ("015_archive_contacts", include_str!("../../migrations/015_archive_contacts.sql")),
+    ("016_social_graph", include_str!("../../migrations/016_social_graph.sql")),
 ];
 
 /// Create a connection pool and run all migrations.

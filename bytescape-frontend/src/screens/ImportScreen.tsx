@@ -229,7 +229,10 @@ export function ImportScreen({ userHandle }: { userHandle?: string }) {
               {progress.error_count > 0 ? ` · ${progress.error_count} errors` : ""}
             </p>
             <div className="import-done-actions">
-              <button className="import-cta primary" onClick={() => navigate("/vault")}>
+              <button className="import-cta primary" onClick={() => navigate("/friends/discover")}>
+                Find Friends
+              </button>
+              <button className="import-cta" onClick={() => navigate("/vault")}>
                 View Vault
               </button>
               <button className="import-cta" onClick={() => navigate("/")}>

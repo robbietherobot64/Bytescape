@@ -463,10 +463,12 @@ pub async fn import_archive(
 
         // Upload media as blobs (dedupe within this import by content CID).
         let mut media_cids = Vec::new();
+        let mut media_types: Vec<&'static str> = Vec::new();
         for uri in &post.media_uris {
             match read_media(&archive, uri) {
                 Some(data) => {
                     let mime = mime_from_bytes(&data);
+                    media_types.push(mime);
                     media_count += 1;
                     match store_blob(db, &client, &did, data, mime).await {
                         Ok(cid) => {
@@ -488,6 +490,7 @@ pub async fn import_archive(
             }
         }
 
+        let content_type = classify_content_type(&media_types);
         let rkey = tid::generate_tid();
         let record = build_record(platform, &post.text, &media_cids, &original_dt, session_id, &post.original_url);
         batch.push(PendingPost {
@@ -497,6 +500,7 @@ pub async fn import_archive(
             original_ts: original_dt,
             text: post.text,
             media_cids,
+            content_type,
         });
 
         if batch.len() >= WRITE_BATCH {
@@ -551,6 +555,7 @@ struct PendingPost {
     original_ts: chrono::DateTime<chrono::Utc>,
     text: String,
     media_cids: Vec<String>,
+    content_type: String,
 }
 
 /// Write a batch of archive posts to the PDS and fast-path index them into
@@ -606,6 +611,7 @@ async fn write_batch(
                 original_url: None,
                 import_batch_id: Some(session_id.to_string()),
                 content_hash: Some(p.content_hash.clone()),
+                content_type: Some(p.content_type.clone()),
                 created_at: p.original_ts,
             },
         )
@@ -998,6 +1004,26 @@ fn mime_from_bytes(data: &[u8]) -> &'static str {
     }
 }
 
+/// Classify a post's vault content type from its media MIME types (FR-5).
+/// Values: 'text' (no media), 'image', 'video', or 'mixed' (image + video).
+fn classify_content_type(media_types: &[&'static str]) -> String {
+    let mut has_image = false;
+    let mut has_video = false;
+    for mime in media_types {
+        if mime.starts_with("image/") {
+            has_image = true;
+        } else if mime.starts_with("video/") {
+            has_video = true;
+        }
+    }
+    match (has_image, has_video) {
+        (true, true) => "mixed".to_string(),
+        (true, false) => "image".to_string(),
+        (false, true) => "video".to_string(),
+        (false, false) => "text".to_string(),
+    }
+}
+
 // ============================================================================
 // SSE progress endpoint
 // ============================================================================
@@ -1141,6 +1167,12 @@ pub async fn list_sessions(State(state): State<AppState>, headers: HeaderMap) ->
 #[derive(Debug, Deserialize)]
 pub struct VaultParams {
     pub platform: Option<String>,
+    /// Content type filter: 'text' | 'image' | 'video' | 'mixed'
+    pub content_type: Option<String>,
+    /// Date range (RFC3339, inclusive lower bound)
+    pub date_from: Option<String>,
+    /// Date range (RFC3339, inclusive upper bound)
+    pub date_to: Option<String>,
     pub cursor: Option<String>,
     pub limit: Option<i64>,
 }
@@ -1149,6 +1181,7 @@ pub struct VaultParams {
 pub struct VaultPost {
     pub uri: String,
     pub source_platform: String,
+    pub content_type: Option<String>,
     pub content_text: Option<String>,
     pub media: Vec<String>,
     pub original_ts: Option<String>,
@@ -1161,7 +1194,27 @@ pub struct VaultResponse {
     pub cursor: Option<String>,
 }
 
+/// Parse a vault date-filter bound. Accepts RFC3339 (`2020-01-15T00:00:00Z`)
+/// or a bare `YYYY-MM-DD` (the frontend's `<input type="date">` value).
+/// `end_of_day=true` maps a bare date to 23:59:59 UTC so single-day ranges
+/// are inclusive; `end_of_day=false` maps it to midnight UTC.
+fn parse_date_bound(value: &str, end_of_day: bool) -> Option<chrono::DateTime<chrono::Utc>> {
+    if let Ok(dt) = chrono::DateTime::parse_from_rfc3339(value) {
+        return Some(dt.with_timezone(&chrono::Utc));
+    }
+    let date = chrono::NaiveDate::parse_from_str(value, "%Y-%m-%d").ok()?;
+    let naive = if end_of_day {
+        date.and_hms_opt(23, 59, 59)?
+    } else {
+        date.and_hms_opt(0, 0, 0)?
+    };
+    Some(chrono::DateTime::from_naive_utc_and_offset(naive, chrono::Utc))
+}
+
 /// GET /api/vault — imported archive posts for the caller (FR-5 vault).
+///
+/// Filters: platform, content type, and date range (original post date).
+/// Cursor pagination is by original_ts (descending), matching the sort.
 pub async fn vault(
     State(state): State<AppState>,
     headers: HeaderMap,
@@ -1178,26 +1231,59 @@ pub async fn vault(
         .as_deref()
         .and_then(|c| chrono::DateTime::parse_from_rfc3339(c).ok())
         .map(|dt| dt.with_timezone(&chrono::Utc));
+    // Date filters accept RFC3339 or a bare `YYYY-MM-DD` (the frontend's
+    // `<input type="date">` value). A bare date_from is midnight UTC; a bare
+    // date_to is end-of-day (23:59:59) so a single-day range is inclusive.
+    let date_from = params
+        .date_from
+        .as_deref()
+        .and_then(|c| parse_date_bound(c, false))
+        .map(|dt| dt.with_timezone(&chrono::Utc));
+    let date_to = params
+        .date_to
+        .as_deref()
+        .and_then(|c| parse_date_bound(c, true))
+        .map(|dt| dt.with_timezone(&chrono::Utc));
+
+    // Content-type filter: firehose-indexed rows may lack content_type, so
+    // fall back to a media-presence heuristic for those rows.
+    let content_type = params.content_type.as_deref();
+    let type_filter = match content_type {
+        Some("text") => Some("AND (ap.content_type = 'text' OR (ap.content_type IS NULL AND ap.media_urls IS NULL))"),
+        Some("image") => Some("AND (ap.content_type = 'image' OR (ap.content_type IS NULL AND ap.media_urls IS NOT NULL))"),
+        Some("video") => Some("AND ap.content_type = 'video'"),
+        Some("mixed") => Some("AND ap.content_type = 'mixed'"),
+        _ => None,
+    };
 
     let rows: Vec<(
         String,
         String,
         Option<String>,
+        Option<String>,
         Option<Vec<String>>,
         Option<chrono::DateTime<chrono::Utc>>,
         Option<String>,
     )> = sqlx::query_as(
-        "SELECT uri, source_platform, content_text, media_urls, original_ts, original_url
-         FROM archive_posts
-         WHERE author_did = $1
-           AND ($2::text IS NULL OR source_platform = $2)
-           AND ($3::timestamptz IS NULL OR original_ts < $3)
-         ORDER BY original_ts DESC NULLS LAST, created_at DESC
-         LIMIT $4",
+        &format!(
+            "SELECT uri, source_platform, content_type, content_text, media_urls, original_ts, original_url
+             FROM archive_posts ap
+             WHERE author_did = $1
+               AND ($2::text IS NULL OR source_platform = $2)
+               AND ($3::timestamptz IS NULL OR original_ts < $3)
+               AND ($4::timestamptz IS NULL OR original_ts >= $4)
+               AND ($5::timestamptz IS NULL OR original_ts <= $5)
+               {type_clause}
+             ORDER BY original_ts DESC NULLS LAST, created_at DESC
+             LIMIT $6",
+            type_clause = type_filter.unwrap_or(""),
+        ),
     )
     .bind(&did)
     .bind(params.platform.as_deref())
     .bind(cursor_dt)
+    .bind(date_from)
+    .bind(date_to)
     .bind(limit + 1)
     .fetch_all(&state.db)
     .await
@@ -1207,7 +1293,7 @@ pub async fn vault(
     let rows = &rows[..rows.len().min(limit as usize)];
     let cursor = if has_more {
         rows.last()
-            .and_then(|r| r.4)
+            .and_then(|r| r.5)
             .map(|dt| dt.to_rfc3339_opts(chrono::SecondsFormat::Secs, true))
     } else {
         None
@@ -1215,9 +1301,10 @@ pub async fn vault(
 
     let posts = rows
         .iter()
-        .map(|(uri, platform, text, media, ts, url)| VaultPost {
+        .map(|(uri, platform, ctype, text, media, ts, url)| VaultPost {
             uri: uri.clone(),
             source_platform: platform.clone(),
+            content_type: ctype.clone(),
             content_text: text.clone(),
             media: media.clone().unwrap_or_default(),
             original_ts: ts.map(|t| t.to_rfc3339_opts(chrono::SecondsFormat::Secs, true)),

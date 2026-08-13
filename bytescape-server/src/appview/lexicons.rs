@@ -190,11 +190,26 @@ async fn index_archive_post(
         .get("contentHash")
         .and_then(Value::as_str)
         .map(|s| s.to_string());
+    // Firehose-indexed rows may lack an explicit content type; derive a
+    // heuristic from media presence so the vault type filter still works.
+    let content_type = value
+        .get("contentType")
+        .and_then(Value::as_str)
+        .map(|s| s.to_string())
+        .or_else(|| {
+            media_urls.as_ref().map(|m| {
+                if m.is_empty() {
+                    "text".to_string()
+                } else {
+                    "image".to_string()
+                }
+            })
+        });
 
     sqlx::query(
-        "INSERT INTO archive_posts (uri, cid, author_did, source_platform, content_text, content_html, media_urls, original_ts, original_url, import_batch_id, content_hash, created_at, indexed_at)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, NOW())
-         ON CONFLICT (uri) DO UPDATE SET cid = $2, content_text = $5, content_html = $6, media_urls = COALESCE($7, archive_posts.media_urls), content_hash = $11, indexed_at = NOW()",
+        "INSERT INTO archive_posts (uri, cid, author_did, source_platform, content_text, content_html, media_urls, original_ts, original_url, import_batch_id, content_hash, content_type, created_at, indexed_at)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, NOW())
+         ON CONFLICT (uri) DO UPDATE SET cid = $2, content_text = $5, content_html = $6, media_urls = COALESCE($7, archive_posts.media_urls), content_hash = $11, content_type = COALESCE($12, archive_posts.content_type), indexed_at = NOW()",
     )
     .bind(&uri)
     .bind(cid)
@@ -207,6 +222,7 @@ async fn index_archive_post(
     .bind(value.get("originalUrl").and_then(Value::as_str))
     .bind(value.get("importBatchId").and_then(Value::as_str))
     .bind(content_hash)
+    .bind(content_type)
     .bind(created)
     .execute(&mut *tx)
     .await?;

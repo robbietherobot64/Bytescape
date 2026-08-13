@@ -161,6 +161,7 @@ impl UserRow {
 
         // Custom lexicon indexes
         sqlx::query("DELETE FROM archive_posts WHERE author_did = $1").bind(did).execute(pool).await?;
+        sqlx::query("DELETE FROM archive_contacts WHERE author_did = $1").bind(did).execute(pool).await?;
         sqlx::query("DELETE FROM import_sessions WHERE user_did = $1").bind(did).execute(pool).await?;
         sqlx::query("DELETE FROM event_rsvps WHERE actor_did = $1").bind(did).execute(pool).await?;
         sqlx::query("DELETE FROM events WHERE author_did = $1").bind(did).execute(pool).await?;

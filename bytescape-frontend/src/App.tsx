@@ -9,6 +9,7 @@ import { FeedScreen } from "./screens/FeedScreen";
 import { ProfileScreen } from "./screens/ProfileScreen";
 import { ImportScreen } from "./screens/ImportScreen";
 import { VaultScreen } from "./screens/VaultScreen";
+import { SocialGraphScreen } from "./screens/SocialGraphScreen";
 import { OnboardingTour, isTourComplete } from "./components/onboarding/OnboardingTour";
 import "./styles.css";
 
@@ -118,6 +119,14 @@ export function App() {
           element={
             <SessionBootstrap>
               {(user) => <VaultScreen userHandle={user.username} />}
+            </SessionBootstrap>
+          }
+        />
+        <Route
+          path="/social-graph"
+          element={
+            <SessionBootstrap>
+              {(user) => <SocialGraphScreen userHandle={user.username} />}
             </SessionBootstrap>
           }
         />

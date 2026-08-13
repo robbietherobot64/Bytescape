@@ -98,11 +98,17 @@ export async function fetchImportSessions(): Promise<ImportSession[]> {
 /** GET /api/vault — imported archive posts for the caller. */
 export async function fetchVault(params: {
   platform?: string;
+  content_type?: string;
+  date_from?: string;
+  date_to?: string;
   cursor?: string;
   limit?: number;
 } = {}): Promise<VaultResponse> {
   const q = new URLSearchParams();
   if (params.platform) q.set("platform", params.platform);
+  if (params.content_type) q.set("content_type", params.content_type);
+  if (params.date_from) q.set("date_from", params.date_from);
+  if (params.date_to) q.set("date_to", params.date_to);
   if (params.cursor) q.set("cursor", params.cursor);
   if (params.limit) q.set("limit", String(params.limit ?? 50));
   const qs = q.toString();

@@ -6,6 +6,7 @@ pub mod import_facebook;
 pub mod import_instagram;
 pub mod import_threads;
 pub mod profile;
+pub mod social_graph;
 
 use axum::Router;
 use crate::AppState;
@@ -108,5 +109,9 @@ pub fn routes(router: Router<AppState>) -> Router<AppState> {
         // Vault (FR-5) + imported media blob serving
         .route("/api/vault", axum::routing::get(import::vault))
         .route("/api/blobs/{cid}", axum::routing::get(import::get_blob))
+        // Social graph reconstruction (FR-4): matched contacts + follow actions
+        .route("/api/social-graph/matches", axum::routing::get(social_graph::get_matches))
+        .route("/api/social-graph/follow", axum::routing::post(social_graph::follow_one))
+        .route("/api/social-graph/follow-all", axum::routing::post(social_graph::follow_all))
 
 }

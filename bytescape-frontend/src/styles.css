@@ -740,6 +740,94 @@ body.theme-xp { --bg-primary: #0a2a4a; --bg-secondary: #123a5e; --bg-tertiary: #
 .vault-lightbox p { color: var(--text-on-bg); margin-top: 12px; max-width: 640px; text-align: center; font-size: 12px; }
 .vault-lightbox-close { position: absolute; top: 16px; right: 16px; width: 36px; height: 36px; border: 1px solid var(--border-dim); border-radius: 50%; color: var(--text-on-bg); font-size: 16px; }
 
+/* ============================================================
+   Vault — Enhanced filters (FR-5)
+   ============================================================ */
+
+.vault-header-actions { display: flex; gap: 8px; flex-shrink: 0; }
+.vault-filter-bar { margin: 16px 0; display: flex; flex-direction: column; gap: 10px; }
+.vault-filter-group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.vault-filter-label { font-family: var(--font-display); font-size: 11px; text-transform: uppercase; letter-spacing: 1px; color: var(--text-muted); min-width: 48px; }
+.vault-date-range { display: flex; gap: 12px; margin-left: 56px; }
+.vault-date-label { font-size: 11px; color: var(--text-muted); display: flex; align-items: center; gap: 6px; }
+.vault-date-input { font-size: 11px; padding: 4px 8px; background: var(--bg-primary); color: var(--text-on-bg); border: 1px solid var(--border-dim); border-radius: var(--radius-sm); }
+.vault-active-filters { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding-top: 4px; }
+.vault-chip { display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; border-radius: var(--radius-pill); border: 1px solid var(--accent); background: var(--accent-selected); color: var(--accent); font-size: 11px; white-space: nowrap; }
+.vault-chip button { color: var(--accent); font-size: 12px; padding: 0 2px; }
+.vault-chip button:hover { color: var(--text-on-bg); }
+.vault-clear-all { color: var(--text-muted); font-size: 11px; cursor: pointer; margin-left: 4px; }
+.vault-clear-all:hover { color: var(--text-on-bg); }
+.vault-card-actions { display: flex; justify-content: flex-end; margin-top: 8px; }
+.vault-share-btn { font-size: 11px; color: var(--text-muted); padding: 4px 8px; border-radius: var(--radius-sm); transition: color var(--transition); }
+.vault-share-btn:hover { color: var(--accent); }
+
+/* ============================================================
+   Social Graph Reconstruction (FR-4)
+   ============================================================ */
+
+.social-graph-screen { height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+.sg-shell { flex: 1; overflow-y: auto; padding: 24px 16px 32px; max-width: 720px; margin: 0 auto; width: 100%; }
+
+.sg-header { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 16px; }
+.sg-header h1 { font-family: var(--font-display); font-size: 28px; text-transform: uppercase; letter-spacing: 2px; color: var(--accent); }
+.sg-sub { color: var(--text-secondary); margin-top: 4px; }
+.sg-header-actions { display: flex; gap: 8px; flex-shrink: 0; }
+
+.sg-confidence-bar { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+.sg-confidence-label { font-size: 11px; color: var(--text-muted); font-family: var(--font-display); text-transform: uppercase; letter-spacing: 1px; }
+.sg-confidence-btn { padding: 6px 12px; border: 1px solid var(--border-dim); border-radius: var(--radius-pill); font-size: 11px; color: var(--text-secondary); transition: all var(--transition); }
+.sg-confidence-btn:hover { border-color: var(--text-muted); color: var(--text-on-bg); }
+.sg-confidence-btn.active { border-color: var(--conf-color, var(--accent)); color: var(--conf-color, var(--accent)); background: var(--accent-selected); }
+
+.sg-stats { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; flex-wrap: wrap; }
+.sg-stats-count { font-size: 12px; color: var(--text-secondary); }
+.sg-stats-actions { display: flex; align-items: center; gap: 8px; }
+.sg-select-toggle { font-size: 11px; color: var(--text-muted); padding: 6px 10px; border: 1px solid var(--border-dim); border-radius: var(--radius-sm); transition: border-color var(--transition); }
+.sg-select-toggle:hover { border-color: var(--accent); color: var(--accent); }
+
+.sg-empty { text-align: center; padding: 48px 16px; }
+.sg-empty-icon { font-size: 48px; margin-bottom: 12px; }
+.sg-empty h2 { font-family: var(--font-display); font-size: 20px; color: var(--text-on-bg); margin-bottom: 8px; }
+.sg-empty-desc { color: var(--text-muted); font-size: 12px; max-width: 400px; margin: 0 auto 20px; }
+
+.sg-list { display: flex; flex-direction: column; }
+.sg-section-header { font-family: var(--font-display); font-size: 13px; text-transform: uppercase; letter-spacing: 1px; color: var(--text-muted); padding: 12px 0 6px; border-bottom: 1px solid var(--border-dim); margin-bottom: 4px; }
+
+.sg-card { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-bottom: 1px solid var(--border-dim); transition: background var(--transition); }
+.sg-card:hover { background: var(--accent-hover); }
+.sg-card.selected { background: var(--accent-selected); border-left: 2px solid var(--accent); }
+.sg-card-checkbox { width: 16px; height: 16px; accent-color: var(--accent); cursor: pointer; flex-shrink: 0; }
+.sg-card-avatar { width: 40px; height: 40px; border-radius: 50%; background: var(--bg-tertiary); flex-shrink: 0; overflow: hidden; }
+.sg-card-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.sg-card-avatar .avatar-fallback { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; font-family: var(--font-display); font-size: 18px; color: var(--accent); background: var(--accent-dim); }
+.sg-card-info { flex: 1; min-width: 0; }
+.sg-card-name-row { display: flex; align-items: center; gap: 6px; }
+.sg-card-handle { font-size: 13px; font-weight: bold; color: var(--text-on-bg); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sg-card-display { font-size: 12px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sg-card-badge { font-size: 14px; flex-shrink: 0; }
+.sg-card-confidence { font-size: 14px; flex-shrink: 0; }
+.sg-card-reason { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+.sg-card-platforms { display: flex; gap: 4px; margin-top: 4px; }
+.sg-card-platform { font-size: 10px; text-transform: uppercase; letter-spacing: 0.5px; padding: 1px 6px; border-radius: 8px; background: var(--bg-tertiary); color: var(--text-muted); }
+.sg-card-action { flex-shrink: 0; }
+.sg-card-follow-btn { padding: 6px 14px; border: 1px solid var(--accent); border-radius: var(--radius-pill); color: var(--accent); font-size: 12px; font-weight: bold; transition: background var(--transition); white-space: nowrap; }
+.sg-card-follow-btn:hover { background: var(--accent-selected); }
+.sg-card-follow-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.sg-card-following { font-size: 11px; color: var(--accent); white-space: nowrap; }
+
+@media (max-width: 550px) {
+  .sg-shell { padding: 16px 12px 32px; }
+  .sg-header { flex-direction: column; align-items: flex-start; }
+  .sg-header h1 { font-size: 22px; }
+  .sg-card { padding: 8px; }
+  .sg-card-display { display: none; }
+  .sg-confidence-bar { gap: 4px; }
+  .sg-confidence-btn { font-size: 10px; padding: 4px 8px; }
+  .vault-filter-group { flex-direction: column; align-items: flex-start; }
+  .vault-date-range { margin-left: 0; }
+  .vault-header-actions { flex-wrap: wrap; }
+}
+
 @media (max-width: 550px) {
   .import-shell, .vault-shell { padding: 16px 12px 24px; }
   .vault-grid { grid-template-columns: 1fr; }
