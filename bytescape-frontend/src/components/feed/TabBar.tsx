@@ -6,6 +6,8 @@ interface Tab {
   label: string;
   icon?: string;
   pinned?: boolean;
+  /** When set, clicking the tab navigates to this route. */
+  path?: string;
 }
 
 interface Props {
@@ -15,18 +17,29 @@ interface Props {
 }
 
 const DEFAULT_TABS: Tab[] = [
-  { id: "feed", label: "Feed", icon: "📰", pinned: true },
+  { id: "feed", label: "Feed", icon: "📰", pinned: true, path: "/" },
+  { id: "media", label: "Media", icon: "🎞", pinned: true, path: "/media" },
+  { id: "search", label: "Search", icon: "🔍", pinned: true, path: "/search" },
   { id: "profile", label: "@you", icon: "👤" },
 ];
 
 /**
- * TabBar — app chrome. Feed is pinned and unclosable.
+ * TabBar — app chrome. Feed, Media and Search are pinned and navigate by
+ * route; other tabs emit `onTabChange` for the host screen.
  * NotificationBell lives in the right section.
  */
 export function TabBar({ activeTab, onTabChange, userHandle: _userHandle }: Props) {
   const [tabs] = useState<Tab[]>(DEFAULT_TABS);
   const [unreadCount, setUnreadCount] = useState(0);
   const navigate = useNavigate();
+
+  const handleTabClick = (tab: Tab) => {
+    if (tab.path) {
+      navigate(tab.path);
+    } else {
+      onTabChange(tab.id);
+    }
+  };
 
   // Poll notifications every 30s (paused when tab hidden)
   useEffect(() => {
@@ -53,7 +66,7 @@ export function TabBar({ activeTab, onTabChange, userHandle: _userHandle }: Prop
           <button
             key={tab.id}
             className={`tab-item${activeTab === tab.id ? " active" : ""}${tab.pinned ? " pinned" : ""}`}
-            onClick={() => onTabChange(tab.id)}
+            onClick={() => handleTabClick(tab)}
           >
             {tab.icon} {tab.label}
           </button>

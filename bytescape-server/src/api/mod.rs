@@ -5,7 +5,9 @@ pub mod import;
 pub mod import_facebook;
 pub mod import_instagram;
 pub mod import_threads;
+pub mod media;
 pub mod profile;
+pub mod search;
 pub mod settings;
 pub mod social_graph;
 
@@ -119,5 +121,11 @@ pub fn routes(router: Router<AppState>) -> Router<AppState> {
         .route("/api/social-graph/matches", axum::routing::get(social_graph::get_matches))
         .route("/api/social-graph/follow", axum::routing::post(social_graph::follow_one))
         .route("/api/social-graph/follow-all", axum::routing::post(social_graph::follow_all))
+        // Media gallery (FR-12): merged live + imported media, filterable by
+        // source (FB/IG/Bluesky) and type (image/video)
+        .route("/api/media", axum::routing::get(media::get_media))
+        // Cross-PDS cross-lexicon search (FR-29): posts, events, profiles,
+        // archive, marketplace, group chat — grouped by lexicon type
+        .route("/api/search", axum::routing::get(search::search))
 
 }

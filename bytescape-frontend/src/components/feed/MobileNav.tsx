@@ -1,29 +1,32 @@
 /**
- * MobileNav — bottom nav for ≤900px. Feed · Profile · ＋ · Chat · More
+ * MobileNav — bottom nav for ≤900px. Feed · Media · ＋ · Search · Profile
  * Centered accent composer button dispatches bytescape:openComposer.
  */
+import { useNavigate } from "react-router-dom";
+
 export function MobileNav() {
+  const navigate = useNavigate();
   return (
     <nav className="mobile-nav" role="navigation" aria-label="Main navigation">
       <div className="mobile-nav-items">
-        <button className="mobile-nav-item active" onClick={() => {}}>
+        <button className="mobile-nav-item" onClick={() => navigate("/")}>
           <span>📰</span>
           <span className="mn-label">Feed</span>
         </button>
-        <button className="mobile-nav-item" onClick={() => document.dispatchEvent(new CustomEvent("bytescape:viewProfile"))}>
-          <span>👤</span>
-          <span className="mn-label">Profile</span>
+        <button className="mobile-nav-item" onClick={() => navigate("/media")}>
+          <span>📷</span>
+          <span className="mn-label">Media</span>
         </button>
         <button className="mobile-nav-item composer-btn" onClick={() => document.dispatchEvent(new CustomEvent("bytescape:openComposer"))} aria-label="Compose post">
           ＋
         </button>
-        <button className="mobile-nav-item" onClick={() => {}}>
-          <span>💬</span>
-          <span className="mn-label">Chat</span>
+        <button className="mobile-nav-item" onClick={() => navigate("/search")}>
+          <span>🔍</span>
+          <span className="mn-label">Search</span>
         </button>
-        <button className="mobile-nav-item" onClick={() => {}}>
-          <span>☰</span>
-          <span className="mn-label">More</span>
+        <button className="mobile-nav-item" onClick={() => document.dispatchEvent(new CustomEvent("bytescape:viewProfile"))}>
+          <span>👤</span>
+          <span className="mn-label">Profile</span>
         </button>
       </div>
     </nav>

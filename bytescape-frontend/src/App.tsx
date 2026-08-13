@@ -9,6 +9,8 @@ import { FeedScreen } from "./screens/FeedScreen";
 import { ProfileScreen } from "./screens/ProfileScreen";
 import { ImportScreen } from "./screens/ImportScreen";
 import { VaultScreen } from "./screens/VaultScreen";
+import { MediaScreen } from "./screens/MediaScreen";
+import { SearchScreen } from "./screens/SearchScreen";
 import { SocialGraphScreen } from "./screens/SocialGraphScreen";
 import { SettingsScreen } from "./screens/SettingsScreen";
 import { fetchSettings } from "./lib/settings-api";
@@ -107,7 +109,7 @@ function PublicProfileRoute() {
 /** Routes that are not the single-segment public profile route. */
 const NON_PROFILE_SEGMENTS = new Set([
   "login", "signup", "reset-password", "oauth", "settings",
-  "import", "vault", "social-graph",
+  "import", "vault", "social-graph", "media", "search",
 ]);
 
 function isProfileRoute(pathname: string): boolean {
@@ -230,6 +232,22 @@ export function App() {
           element={
             <SessionBootstrap>
               {(user) => <VaultScreen userHandle={user.username} />}
+            </SessionBootstrap>
+          }
+        />
+        <Route
+          path="/media"
+          element={
+            <SessionBootstrap>
+              {(user) => <MediaScreen userHandle={user.username} />}
+            </SessionBootstrap>
+          }
+        />
+        <Route
+          path="/search"
+          element={
+            <SessionBootstrap>
+              {(user) => <SearchScreen userHandle={user.username} />}
             </SessionBootstrap>
           }
         />
