@@ -1,0 +1,1072 @@
+//! Profile API endpoints for the v2 frontend.
+//!
+//! Serves the customizable profile screen (FR-9): identity, widget layout,
+//! per-widget themes, interests, profile feed (FR-11), follow actions (FR-10),
+//! the visitor counter (round-3 decision: page-load counter, owner included),
+//! and the wall (FR-24, launch scope — app-DB records).
+//!
+//! Widget/layout persistence is an app-DB concern for BOTH user classes
+//! (AD-01b): only identity fields follow the PDS/XRPC split, and that split is
+//! invisible here — the frontend just calls this API.
+
+use axum::extract::{Path, Query, State};
+use axum::Json;
+use serde::{Deserialize, Serialize};
+use uuid::Uuid;
+
+use crate::error::{AppError, AppResult};
+use crate::AppState;
+
+// ── Auth helper ─────────────────────────────────────────────────────
+//
+// The v2 auth endpoints are stubbed (BYTES-42 landed the OAuth flow, session
+// issuance is a follow-up). We still parse the Bearer token so viewer-relative
+// fields (is_own, is_following, follow actions) work the moment sessions land.
+// Anonymous viewing is always allowed (FR-9).
+
+/// Decode the viewer user id from an optional Bearer token.
+/// Returns `None` for anonymous requests or undecodable tokens.
+fn viewer_id_from_headers(
+    state: &AppState,
+    headers: &axum::http::HeaderMap,
+) -> Option<Uuid> {
+    let auth = headers.get(axum::http::header::AUTHORIZATION)?.to_str().ok()?;
+    let token = auth.strip_prefix("Bearer ")?;
+    let mut validation = jsonwebtoken::Validation::default();
+    validation.validate_exp = true;
+    let data = jsonwebtoken::decode::<serde_json::Value>(
+        token,
+        &jsonwebtoken::DecodingKey::from_secret(state.config.jwt_secret.as_bytes()),
+        &validation,
+    )
+    .ok()?;
+    let sub = data.claims.get("sub")?.as_str()?;
+    Uuid::parse_str(sub).ok()
+}
+
+// ── Response shapes ─────────────────────────────────────────────────
+
+#[derive(Debug, Serialize)]
+pub struct ProfileResponse {
+    pub id: String,
+    pub username: String,
+    pub display_name: Option<String>,
+    pub user_type: String,
+    pub did: Option<String>,
+    pub bio: Option<String>,
+    pub avatar_url: Option<String>,
+    pub header_url: Option<String>,
+    pub location: Option<String>,
+    pub website: Option<String>,
+    pub pronouns: Option<String>,
+    pub birthday: Option<String>,
+    pub interests: Vec<String>,
+    pub theme: Option<serde_json::Value>,
+    pub theme_app_wide: bool,
+    pub custom_css: Option<String>,
+    pub widget_layout: Option<serde_json::Value>,
+    pub widget_themes: Option<serde_json::Value>,
+    pub custom_profile_fields: Option<serde_json::Value>,
+    pub status: String,
+    pub visitor_count: i64,
+    pub stats: ProfileStats,
+    /// True when the viewer is the profile owner
+    pub is_own: bool,
+    /// True when the viewer follows this profile
+    pub is_following: bool,
+}
+
+#[derive(Debug, Serialize)]
+pub struct ProfileStats {
+    pub posts: i64,
+    pub followers: i64,
+    pub following: i64,
+}
+
+#[derive(Debug, Serialize)]
+pub struct ProfilePost {
+    pub uri: String,
+    pub cid: String,
+    pub author_did: String,
+    pub author_handle: String,
+    pub text: String,
+    pub created_at: String,
+    pub embeds: Option<serde_json::Value>,
+    /// "live" (app.bsky.feed.post) or "imported" (com.bytescape.archive.post)
+    pub source: String,
+    /// Platform for imported posts: facebook | instagram | threads
+    pub source_platform: Option<String>,
+    pub like_count: i32,
+    pub repost_count: i32,
+    pub reply_count: i32,
+}
+
+#[derive(Debug, Serialize)]
+pub struct ProfileFeedResponse {
+    pub posts: Vec<ProfilePost>,
+    pub cursor: Option<String>,
+}
+
+#[derive(Debug, Serialize)]
+pub struct FollowEntry {
+    pub did: String,
+    pub handle: String,
+    pub display_name: Option<String>,
+    pub avatar_url: Option<String>,
+}
+
+#[derive(Debug, Serialize)]
+pub struct CommentEntry {
+    pub id: String,
+    pub author_handle: String,
+    pub author_display_name: Option<String>,
+    pub author_avatar_url: Option<String>,
+    pub text: String,
+    pub media_urls: Option<Vec<String>>,
+    pub created_at: String,
+    /// True when the viewer is the profile owner (may delete)
+    pub deletable: bool,
+}
+
+#[derive(Debug, Serialize)]
+pub struct WallEntry {
+    pub id: String,
+    pub author_handle: String,
+    pub author_display_name: Option<String>,
+    pub author_avatar_url: Option<String>,
+    pub text: String,
+    pub media_urls: Option<Vec<String>>,
+    pub created_at: String,
+    pub deletable: bool,
+}
+
+// ── Row structs ─────────────────────────────────────────────────────
+
+#[derive(Debug, sqlx::FromRow)]
+struct ProfileRow {
+    pub id: Uuid,
+    pub username: String,
+    pub display_name: Option<String>,
+    pub user_type: String,
+    pub did: Option<String>,
+    pub bio: Option<String>,
+    pub avatar_url: Option<String>,
+    pub header_url: Option<String>,
+    pub location: Option<String>,
+    pub website: Option<String>,
+    pub pronouns: Option<String>,
+    pub birthday: Option<String>,
+    pub interests: Option<Vec<String>>,
+    pub theme: Option<serde_json::Value>,
+    pub theme_app_wide: bool,
+    pub custom_css: Option<String>,
+    pub widget_layout: Option<serde_json::Value>,
+    pub widget_themes: Option<serde_json::Value>,
+    pub custom_profile_fields: Option<serde_json::Value>,
+    pub status: String,
+    pub visitor_count: i64,
+}
+
+#[derive(Debug, sqlx::FromRow)]
+struct FeedRow {
+    pub uri: String,
+    pub cid: String,
+    pub author_did: String,
+    pub author_handle: Option<String>,
+    pub text: String,
+    pub created_at: chrono::DateTime<chrono::Utc>,
+    pub embeds: Option<serde_json::Value>,
+    pub source: String,
+    pub source_platform: Option<String>,
+    pub like_count: i32,
+    pub repost_count: i32,
+    pub reply_count: i32,
+}
+
+#[derive(Debug, sqlx::FromRow)]
+struct CommentRow {
+    pub id: Uuid,
+    pub author_handle: String,
+    pub author_display_name: Option<String>,
+    pub author_avatar_url: Option<String>,
+    pub text: String,
+    pub media_urls: Option<Vec<String>>,
+    pub created_at: chrono::DateTime<chrono::Utc>,
+}
+
+// ── Helpers ─────────────────────────────────────────────────────────
+
+/// Resolve a handle to a user row. Bytescape users match `users.username`;
+/// Bluesky-hosted users fall back to the AppView handle index.
+async fn find_profile_by_handle(
+    state: &AppState,
+    handle: &str,
+) -> AppResult<Option<ProfileRow>> {
+    let clean = handle.trim_start_matches('@').to_lowercase();
+    let row = sqlx::query_as::<_, ProfileRow>(
+        "SELECT id, username, display_name, user_type, did, bio, avatar_url, header_url,
+                location, website, pronouns, birthday, interests, theme, theme_app_wide,
+                custom_css, widget_layout, widget_themes, custom_profile_fields,
+                status, visitor_count
+         FROM users
+         WHERE LOWER(username) = $1",
+    )
+    .bind(&clean)
+    .fetch_optional(&state.db)
+    .await?;
+
+    if row.is_some() {
+        return Ok(row);
+    }
+
+    // Bluesky-hosted: resolve via the AppView handle index, then look up by DID.
+    let did: Option<String> = sqlx::query_scalar(
+        "SELECT did FROM appview_did_handle WHERE LOWER(handle) = $1",
+    )
+    .bind(&clean)
+    .fetch_optional(&state.db)
+    .await?;
+
+    let Some(did) = did else { return Ok(None) };
+
+    sqlx::query_as::<_, ProfileRow>(
+        "SELECT id, username, display_name, user_type, did, bio, avatar_url, header_url,
+                location, website, pronouns, birthday, interests, theme, theme_app_wide,
+                custom_css, widget_layout, widget_themes, custom_profile_fields,
+                status, visitor_count
+         FROM users
+         WHERE did = $1",
+    )
+    .bind(&did)
+    .fetch_optional(&state.db)
+    .await
+    .map_err(AppError::from)
+}
+
+async fn stats_for(state: &AppState, did: &str) -> AppResult<ProfileStats> {
+    let posts: i64 = sqlx::query_scalar(
+        "SELECT COUNT(*) FROM appview_posts WHERE author_did = $1",
+    )
+    .bind(did)
+    .fetch_one(&state.db)
+    .await?;
+
+    let followers: i64 = sqlx::query_scalar(
+        "SELECT COUNT(*) FROM appview_follows WHERE subject_did = $1",
+    )
+    .bind(did)
+    .fetch_one(&state.db)
+    .await?;
+
+    let following: i64 = sqlx::query_scalar(
+        "SELECT COUNT(*) FROM appview_follows WHERE actor_did = $1",
+    )
+    .bind(did)
+    .fetch_one(&state.db)
+    .await?;
+
+    Ok(ProfileStats { posts, followers, following })
+}
+
+fn profile_to_response(
+    row: ProfileRow,
+    stats: ProfileStats,
+    viewer_id: Option<Uuid>,
+    is_following: bool,
+) -> ProfileResponse {
+    let is_own = viewer_id == Some(row.id);
+    ProfileResponse {
+        id: row.id.to_string(),
+        username: row.username,
+        display_name: row.display_name,
+        user_type: row.user_type,
+        did: row.did,
+        bio: row.bio,
+        avatar_url: row.avatar_url,
+        header_url: row.header_url,
+        location: row.location,
+        website: row.website,
+        pronouns: row.pronouns,
+        birthday: row.birthday,
+        interests: row.interests.unwrap_or_default(),
+        theme: row.theme,
+        theme_app_wide: row.theme_app_wide,
+        custom_css: row.custom_css,
+        widget_layout: row.widget_layout,
+        widget_themes: row.widget_themes,
+        custom_profile_fields: row.custom_profile_fields,
+        status: row.status,
+        visitor_count: row.visitor_count,
+        stats,
+        is_own,
+        is_following,
+    }
+}
+
+// ── GET /api/profile/{handle} ────────────────────────────────────────
+//
+// Public profile (FR-9: unauthenticated viewing allowed). Every page load
+// increments the visitor counter — owner included (round-3 decision: it is a
+// "times this page has been loaded" number, not unique-visitor analytics).
+
+#[derive(Debug, Deserialize)]
+pub struct ProfileParams {
+    /// Set to "1" to skip the visitor-count increment (internal use)
+    pub no_count: Option<String>,
+}
+
+pub async fn get_profile(
+    State(state): State<AppState>,
+    Path(handle): Path<String>,
+    Query(params): Query<ProfileParams>,
+    headers: axum::http::HeaderMap,
+) -> AppResult<Json<ProfileResponse>> {
+    let viewer_id = viewer_id_from_headers(&state, &headers);
+    let Some(row) = find_profile_by_handle(&state, &handle).await? else {
+        return Err(AppError::NotFound(format!("Profile '{handle}' not found")));
+    };
+
+    if row.status == "deleted" {
+        return Err(AppError::NotFound(format!("Profile '{handle}' is gone")));
+    }
+
+    // Visitor counter: increment on every page load unless explicitly skipped.
+    if params.no_count.as_deref() != Some("1") {
+        sqlx::query("UPDATE users SET visitor_count = visitor_count + 1 WHERE id = $1")
+            .bind(row.id)
+            .execute(&state.db)
+            .await?;
+    }
+
+    let did = row.did.clone().unwrap_or_default();
+    let stats = stats_for(&state, &did).await?;
+
+    let is_following = match viewer_id {
+        Some(vid) => {
+            let viewer_did: String =
+                sqlx::query_scalar("SELECT COALESCE(did, '') FROM users WHERE id = $1")
+                    .bind(vid)
+                    .fetch_optional(&state.db)
+                    .await?
+                    .unwrap_or_default();
+            if !viewer_did.is_empty() && !did.is_empty() {
+                let n: i64 = sqlx::query_scalar(
+                    "SELECT COUNT(*) FROM appview_follows WHERE actor_did = $1 AND subject_did = $2",
+                )
+                .bind(&viewer_did)
+                .bind(&did)
+                .fetch_one(&state.db)
+                .await?;
+                n > 0
+            } else {
+                false
+            }
+        }
+        None => false,
+    };
+
+    Ok(Json(profile_to_response(row, stats, viewer_id, is_following)))
+}
+
+// ── GET /api/profile/me ─────────────────────────────────────────────
+
+pub async fn get_my_profile(
+    State(state): State<AppState>,
+    headers: axum::http::HeaderMap,
+) -> AppResult<Json<ProfileResponse>> {
+    let Some(viewer_id) = viewer_id_from_headers(&state, &headers) else {
+        return Err(AppError::Auth("Not authenticated".into()));
+    };
+
+    let row = sqlx::query_as::<_, ProfileRow>(
+        "SELECT id, username, display_name, user_type, did, bio, avatar_url, header_url,
+                location, website, pronouns, birthday, interests, theme, theme_app_wide,
+                custom_css, widget_layout, widget_themes, custom_profile_fields,
+                status, visitor_count
+         FROM users WHERE id = $1",
+    )
+    .bind(viewer_id)
+    .fetch_optional(&state.db)
+    .await?
+    .ok_or_else(|| AppError::NotFound("User not found".into()))?;
+
+    let did = row.did.clone().unwrap_or_default();
+    let stats = stats_for(&state, &did).await?;
+    Ok(Json(profile_to_response(row, stats, Some(viewer_id), false)))
+}
+
+// ── PUT /api/profile/me ─────────────────────────────────────────────
+//
+// The v1 save path, kept verbatim (decision 2026-08-09): identity fields +
+// widget_layout + widget_themes + theme + interests all write to the app DB.
+
+#[derive(Debug, Deserialize, Default)]
+pub struct UpdateProfileRequest {
+    pub display_name: Option<String>,
+    pub bio: Option<String>,
+    pub avatar_url: Option<String>,
+    pub header_url: Option<String>,
+    pub location: Option<String>,
+    pub website: Option<String>,
+    pub pronouns: Option<String>,
+    pub birthday: Option<String>,
+    pub relationship: Option<String>,
+    pub occupation: Option<String>,
+    pub interests: Option<Vec<String>>,
+    pub theme: Option<serde_json::Value>,
+    pub theme_app_wide: Option<bool>,
+    pub widget_layout: Option<serde_json::Value>,
+    pub widget_themes: Option<serde_json::Value>,
+    pub custom_profile_fields: Option<serde_json::Value>,
+}
+
+pub async fn update_my_profile(
+    State(state): State<AppState>,
+    headers: axum::http::HeaderMap,
+    Json(req): Json<UpdateProfileRequest>,
+) -> AppResult<Json<ProfileResponse>> {
+    let Some(viewer_id) = viewer_id_from_headers(&state, &headers) else {
+        return Err(AppError::Auth("Not authenticated".into()));
+    };
+
+    // relationship/occupation live in custom_profile_fields (app DB), merged
+    // with any existing custom sections.
+    let existing_fields: serde_json::Value = sqlx::query_scalar(
+        "SELECT COALESCE(custom_profile_fields, '{}'::jsonb) FROM users WHERE id = $1",
+    )
+    .bind(viewer_id)
+    .fetch_optional(&state.db)
+    .await?
+    .unwrap_or_else(|| serde_json::json!({}));
+
+    let mut fields = existing_fields
+        .as_object()
+        .cloned()
+        .unwrap_or_default();
+
+    if let Some(rel) = req.relationship {
+        fields.insert("relationship".to_string(), serde_json::json!(rel));
+    }
+    if let Some(occ) = req.occupation {
+        fields.insert("occupation".to_string(), serde_json::json!(occ));
+    }
+    if let Some(custom) = req.custom_profile_fields {
+        if let Some(obj) = custom.as_object() {
+            for (k, v) in obj {
+                fields.insert(k.clone(), v.clone());
+            }
+        }
+    }
+
+    let fields_json = serde_json::Value::Object(fields);
+
+    sqlx::query(
+        "UPDATE users SET
+            display_name = COALESCE($2, display_name),
+            bio = COALESCE($3, bio),
+            avatar_url = COALESCE($4, avatar_url),
+            header_url = COALESCE($5, header_url),
+            location = COALESCE($6, location),
+            website = COALESCE($7, website),
+            pronouns = COALESCE($8, pronouns),
+            birthday = COALESCE($9, birthday),
+            interests = COALESCE($10, interests),
+            theme = COALESCE($11, theme),
+            theme_app_wide = COALESCE($12, theme_app_wide),
+            widget_layout = COALESCE($13, widget_layout),
+            widget_themes = COALESCE($14, widget_themes),
+            custom_profile_fields = $15,
+            updated_at = NOW()
+         WHERE id = $1",
+    )
+    .bind(viewer_id)
+    .bind(&req.display_name)
+    .bind(&req.bio)
+    .bind(&req.avatar_url)
+    .bind(&req.header_url)
+    .bind(&req.location)
+    .bind(&req.website)
+    .bind(&req.pronouns)
+    .bind(&req.birthday)
+    .bind(&req.interests)
+    .bind(&req.theme)
+    .bind(&req.theme_app_wide)
+    .bind(&req.widget_layout)
+    .bind(&req.widget_themes)
+    .bind(&fields_json)
+    .execute(&state.db)
+    .await?;
+
+    let row = sqlx::query_as::<_, ProfileRow>(
+        "SELECT id, username, display_name, user_type, did, bio, avatar_url, header_url,
+                location, website, pronouns, birthday, interests, theme, theme_app_wide,
+                custom_css, widget_layout, widget_themes, custom_profile_fields,
+                status, visitor_count
+         FROM users WHERE id = $1",
+    )
+    .bind(viewer_id)
+    .fetch_one(&state.db)
+    .await?;
+
+    let did = row.did.clone().unwrap_or_default();
+    let stats = stats_for(&state, &did).await?;
+    Ok(Json(profile_to_response(row, stats, Some(viewer_id), false)))
+}
+
+// ── Profile feed ─────────────────────────────────────────────────────
+//
+// FR-11: unified chronological feed mixing app.bsky.feed.post (live) and
+// com.bytescape.archive.post (imported), filterable by source/type.
+
+#[derive(Debug, Deserialize)]
+pub struct FeedParams {
+    pub cursor: Option<String>,
+    #[serde(default = "default_feed_limit")]
+    pub limit: i64,
+    /// Platform filter: facebook | instagram | threads
+    pub source: Option<String>,
+    /// Type filter: image | video | event | text
+    pub content_type: Option<String>,
+}
+
+fn default_feed_limit() -> i64 {
+    20
+}
+
+pub async fn get_profile_feed(
+    State(state): State<AppState>,
+    Path(handle): Path<String>,
+    Query(params): Query<FeedParams>,
+) -> AppResult<Json<ProfileFeedResponse>> {
+    let Some(row) = find_profile_by_handle(&state, &handle).await? else {
+        return Err(AppError::NotFound(format!("Profile '{handle}' not found")));
+    };
+    let Some(did) = row.did else {
+        return Ok(Json(ProfileFeedResponse { posts: vec![], cursor: None }));
+    };
+
+    let limit = params.limit.clamp(1, 100);
+
+    // Cursor: ISO timestamp of the last post (keyset pagination).
+    let cursor_filter = match &params.cursor {
+        Some(c) if !c.is_empty() => "AND COALESCE(created_at, 'epoch') < $2",
+        _ => "",
+    };
+
+    let mut sql = String::from(
+        "SELECT * FROM (
+            SELECT p.uri, p.cid, p.author_did, p.author_handle, p.text, p.created_at,
+                   p.embeds, 'live' AS source, NULL::text AS source_platform,
+                   p.like_count, p.repost_count, p.reply_count
+            FROM appview_posts p
+            WHERE p.author_did = $1
+            UNION ALL
+            SELECT ap.uri, ap.cid, ap.author_did, dh.handle, COALESCE(ap.content_text, ''),
+                   COALESCE(ap.original_ts, ap.created_at), '{}'::jsonb,
+                   'imported' AS source, ap.source_platform,
+                   0, 0, 0
+            FROM archive_posts ap
+            LEFT JOIN appview_did_handle dh ON ap.author_did = dh.did
+            WHERE ap.author_did = $1
+        ) merged",
+    );
+
+    if let Some(src) = &params.source {
+        if !src.is_empty() {
+            sql.push_str(" WHERE source_platform = ");
+            sql.push_str(&format!("'{}'", src.replace('\'', "''")));
+        }
+    }
+
+    sql.push_str(&format!(" ORDER BY created_at DESC {cursor_filter} LIMIT {limit}"));
+
+    let rows: Vec<FeedRow> = match &params.cursor {
+        Some(c) if !c.is_empty() => {
+            sqlx::query_as(&sql).bind(&did).bind(c).fetch_all(&state.db).await?
+        }
+        _ => sqlx::query_as(&sql).bind(&did).fetch_all(&state.db).await?,
+    };
+
+    let has_more = rows.len() as i64 > limit;
+    let posts: Vec<ProfilePost> = rows
+        .into_iter()
+        .take(limit as usize)
+        .map(|r| ProfilePost {
+            uri: r.uri,
+            cid: r.cid,
+            author_did: r.author_did,
+            author_handle: r.author_handle.unwrap_or_default(),
+            text: r.text,
+            created_at: r.created_at.to_rfc3339(),
+            embeds: r.embeds,
+            source: r.source,
+            source_platform: r.source_platform,
+            like_count: r.like_count,
+            repost_count: r.repost_count,
+            reply_count: r.reply_count,
+        })
+        .collect();
+
+    let cursor = if has_more {
+        posts.last().map(|p| p.created_at.clone())
+    } else {
+        None
+    };
+
+    Ok(Json(ProfileFeedResponse { posts, cursor }))
+}
+
+// ── Follow / unfollow ───────────────────────────────────────────────
+
+pub async fn follow_profile(
+    State(state): State<AppState>,
+    Path(handle): Path<String>,
+    headers: axum::http::HeaderMap,
+) -> AppResult<Json<serde_json::Value>> {
+    let Some(viewer_id) = viewer_id_from_headers(&state, &headers) else {
+        return Err(AppError::Auth("Login required to follow".into()));
+    };
+    let Some(target) = find_profile_by_handle(&state, &handle).await? else {
+        return Err(AppError::NotFound(format!("Profile '{handle}' not found")));
+    };
+    let Some(target_did) = target.did else {
+        return Err(AppError::BadRequest("Profile has no DID".into()));
+    };
+    let viewer_did: String =
+        sqlx::query_scalar("SELECT COALESCE(did, '') FROM users WHERE id = $1")
+            .bind(viewer_id)
+            .fetch_optional(&state.db)
+            .await?
+            .unwrap_or_default();
+    if viewer_did.is_empty() {
+        return Err(AppError::Auth("Login required to follow".into()));
+    }
+
+    if viewer_did == target_did {
+        return Err(AppError::BadRequest("You cannot follow yourself".into()));
+    }
+
+    let uri = format!("at://{}/app.bsky.graph.follow/{}", viewer_did, uuid::Uuid::new_v4());
+    sqlx::query(
+        "INSERT INTO appview_follows (uri, cid, actor_did, subject_did, created_at, indexed_at)
+         VALUES ($1, $2, $3, $4, NOW(), NOW())
+         ON CONFLICT (actor_did, subject_did) DO NOTHING",
+    )
+    .bind(&uri)
+    .bind(&format!("bafy{}", uuid::Uuid::new_v4().simple()))
+    .bind(&viewer_did)
+    .bind(&target_did)
+    .execute(&state.db)
+    .await?;
+
+    Ok(Json(serde_json::json!({ "following": true })))
+}
+
+pub async fn unfollow_profile(
+    State(state): State<AppState>,
+    Path(handle): Path<String>,
+    headers: axum::http::HeaderMap,
+) -> AppResult<Json<serde_json::Value>> {
+    let Some(viewer_id) = viewer_id_from_headers(&state, &headers) else {
+        return Err(AppError::Auth("Login required to unfollow".into()));
+    };
+    let Some(target) = find_profile_by_handle(&state, &handle).await? else {
+        return Err(AppError::NotFound(format!("Profile '{handle}' not found")));
+    };
+    let Some(target_did) = target.did else {
+        return Err(AppError::BadRequest("Profile has no DID".into()));
+    };
+    let viewer_did: String =
+        sqlx::query_scalar("SELECT COALESCE(did, '') FROM users WHERE id = $1")
+            .bind(viewer_id)
+            .fetch_optional(&state.db)
+            .await?
+            .unwrap_or_default();
+    if viewer_did.is_empty() {
+        return Err(AppError::Auth("Login required to unfollow".into()));
+    }
+
+    sqlx::query(
+        "DELETE FROM appview_follows WHERE actor_did = $1 AND subject_did = $2",
+    )
+    .bind(&viewer_did)
+    .bind(&target_did)
+    .execute(&state.db)
+    .await?;
+
+    Ok(Json(serde_json::json!({ "following": false })))
+}
+
+// ── Followers / Following lists ─────────────────────────────────────
+
+pub async fn get_followers(
+    State(state): State<AppState>,
+    Path(handle): Path<String>,
+) -> AppResult<Json<Vec<FollowEntry>>> {
+    let Some(row) = find_profile_by_handle(&state, &handle).await? else {
+        return Err(AppError::NotFound(format!("Profile '{handle}' not found")));
+    };
+    let Some(did) = row.did else {
+        return Ok(Json(vec![]));
+    };
+
+    let rows: Vec<(String, String, Option<String>, Option<String>)> = sqlx::query_as(
+        "SELECT dh.did, dh.handle, pr.display_name, pr.avatar_url
+         FROM appview_follows f
+         JOIN appview_did_handle dh ON f.actor_did = dh.did
+         LEFT JOIN appview_profiles pr ON f.actor_did = pr.did
+         WHERE f.subject_did = $1
+         ORDER BY f.created_at DESC
+         LIMIT 200",
+    )
+    .bind(&did)
+    .fetch_all(&state.db)
+    .await?;
+
+    Ok(Json(
+        rows.into_iter()
+            .map(|(did, handle, display_name, avatar_url)| FollowEntry {
+                did,
+                handle,
+                display_name,
+                avatar_url,
+            })
+            .collect(),
+    ))
+}
+
+pub async fn get_following(
+    State(state): State<AppState>,
+    Path(handle): Path<String>,
+) -> AppResult<Json<Vec<FollowEntry>>> {
+    let Some(row) = find_profile_by_handle(&state, &handle).await? else {
+        return Err(AppError::NotFound(format!("Profile '{handle}' not found")));
+    };
+    let Some(did) = row.did else {
+        return Ok(Json(vec![]));
+    };
+
+    let rows: Vec<(String, String, Option<String>, Option<String>)> = sqlx::query_as(
+        "SELECT dh.did, dh.handle, pr.display_name, pr.avatar_url
+         FROM appview_follows f
+         JOIN appview_did_handle dh ON f.subject_did = dh.did
+         LEFT JOIN appview_profiles pr ON f.subject_did = pr.did
+         WHERE f.actor_did = $1
+         ORDER BY f.created_at DESC
+         LIMIT 200",
+    )
+    .bind(&did)
+    .fetch_all(&state.db)
+    .await?;
+
+    Ok(Json(
+        rows.into_iter()
+            .map(|(did, handle, display_name, avatar_url)| FollowEntry {
+                did,
+                handle,
+                display_name,
+                avatar_url,
+            })
+            .collect(),
+    ))
+}
+
+// ── Visitor-counter comments (6.8) ──────────────────────────────────
+
+pub async fn get_comments(
+    State(state): State<AppState>,
+    Path(handle): Path<String>,
+    headers: axum::http::HeaderMap,
+) -> AppResult<Json<Vec<CommentEntry>>> {
+    let Some(row) = find_profile_by_handle(&state, &handle).await? else {
+        return Err(AppError::NotFound(format!("Profile '{handle}' not found")));
+    };
+    let viewer_id = viewer_id_from_headers(&state, &headers);
+
+    let rows: Vec<CommentRow> = sqlx::query_as(
+        "SELECT c.id, u.username AS author_handle, u.display_name AS author_display_name,
+                u.avatar_url AS author_avatar_url, c.text, c.media_urls, c.created_at
+         FROM profile_comments c
+         JOIN users u ON c.author_id = u.id
+         WHERE c.profile_id = $1
+         ORDER BY c.created_at DESC
+         LIMIT 20",
+    )
+    .bind(row.id)
+    .fetch_all(&state.db)
+    .await?;
+
+    let is_owner = viewer_id == Some(row.id);
+    Ok(Json(
+        rows.into_iter()
+            .map(|r| CommentEntry {
+                id: r.id.to_string(),
+                author_handle: r.author_handle,
+                author_display_name: r.author_display_name,
+                author_avatar_url: r.author_avatar_url,
+                text: r.text,
+                media_urls: r.media_urls,
+                created_at: r.created_at.to_rfc3339(),
+                deletable: is_owner,
+            })
+            .collect(),
+    ))
+}
+
+#[derive(Debug, Deserialize)]
+pub struct CommentRequest {
+    pub text: String,
+    pub media_urls: Option<Vec<String>>,
+}
+
+pub async fn post_comment(
+    State(state): State<AppState>,
+    Path(handle): Path<String>,
+    headers: axum::http::HeaderMap,
+    Json(req): Json<CommentRequest>,
+) -> AppResult<Json<CommentEntry>> {
+    let Some(viewer_id) = viewer_id_from_headers(&state, &headers) else {
+        return Err(AppError::Auth("Login required to comment".into()));
+    };
+    let Some(row) = find_profile_by_handle(&state, &handle).await? else {
+        return Err(AppError::NotFound(format!("Profile '{handle}' not found")));
+    };
+    let text = req.text.trim();
+    if text.is_empty() {
+        return Err(AppError::BadRequest("Comment cannot be empty".into()));
+    }
+    if text.chars().count() > 1000 {
+        return Err(AppError::BadRequest("Comment too long (max 1000 chars)".into()));
+    }
+
+    let id: Uuid = sqlx::query_scalar(
+        "INSERT INTO profile_comments (profile_id, author_id, text, media_urls)
+         VALUES ($1, $2, $3, $4)
+         RETURNING id",
+    )
+    .bind(row.id)
+    .bind(viewer_id)
+    .bind(text)
+    .bind(&req.media_urls)
+    .fetch_one(&state.db)
+    .await?;
+
+    // Owner notification (FR-25): profile_comment type via the existing bell.
+    if row.id != viewer_id {
+        if let Some(owner_did) = &row.did {
+            let actor_did: String =
+                sqlx::query_scalar("SELECT COALESCE(did, '') FROM users WHERE id = $1")
+                    .bind(viewer_id)
+                    .fetch_optional(&state.db)
+                    .await?
+                    .unwrap_or_default();
+            if !actor_did.is_empty() {
+                let _ = sqlx::query(
+                    "INSERT INTO notifications (user_did, type, actor_did, subject_uri)
+                     VALUES ($1, 'profile_comment', $2, NULL)",
+                )
+                .bind(owner_did)
+                .bind(&actor_did)
+                .execute(&state.db)
+                .await;
+            }
+        }
+    }
+
+    let entry: CommentRow = sqlx::query_as(
+        "SELECT c.id, u.username AS author_handle, u.display_name AS author_display_name,
+                u.avatar_url AS author_avatar_url, c.text, c.media_urls, c.created_at
+         FROM profile_comments c
+         JOIN users u ON c.author_id = u.id
+         WHERE c.id = $1",
+    )
+    .bind(id)
+    .fetch_one(&state.db)
+    .await?;
+
+    Ok(Json(CommentEntry {
+        id: entry.id.to_string(),
+        author_handle: entry.author_handle,
+        author_display_name: entry.author_display_name,
+        author_avatar_url: entry.author_avatar_url,
+        text: entry.text,
+        media_urls: entry.media_urls,
+        created_at: entry.created_at.to_rfc3339(),
+        deletable: row.id == viewer_id,
+    }))
+}
+
+pub async fn delete_comment(
+    State(state): State<AppState>,
+    Path((handle, comment_id)): Path<(String, String)>,
+    headers: axum::http::HeaderMap,
+) -> AppResult<Json<serde_json::Value>> {
+    let Some(viewer_id) = viewer_id_from_headers(&state, &headers) else {
+        return Err(AppError::Auth("Login required".into()));
+    };
+    let Some(_row) = find_profile_by_handle(&state, &handle).await? else {
+        return Err(AppError::NotFound(format!("Profile '{handle}' not found")));
+    };
+    let id = Uuid::parse_str(&comment_id)
+        .map_err(|_| AppError::BadRequest("Invalid comment id".into()))?;
+
+    // Owner can delete any comment on their profile; authors can delete their own.
+    let deleted = sqlx::query(
+        "DELETE FROM profile_comments WHERE id = $1 AND (profile_id = $2 OR author_id = $2)",
+    )
+    .bind(id)
+    .bind(viewer_id)
+    .execute(&state.db)
+    .await?;
+
+    if deleted.rows_affected() == 0 {
+        return Err(AppError::NotFound("Comment not found".into()));
+    }
+    Ok(Json(serde_json::json!({ "deleted": true })))
+}
+
+// ── Wall (FR-24, launch scope) ──────────────────────────────────────
+
+pub async fn get_wall(
+    State(state): State<AppState>,
+    Path(handle): Path<String>,
+    headers: axum::http::HeaderMap,
+) -> AppResult<Json<Vec<WallEntry>>> {
+    let Some(row) = find_profile_by_handle(&state, &handle).await? else {
+        return Err(AppError::NotFound(format!("Profile '{handle}' not found")));
+    };
+    let viewer_id = viewer_id_from_headers(&state, &headers);
+
+    let rows: Vec<CommentRow> = sqlx::query_as(
+        "SELECT w.id, u.username AS author_handle, u.display_name AS author_display_name,
+                u.avatar_url AS author_avatar_url, w.text, w.media_urls, w.created_at
+         FROM wall_posts w
+         JOIN users u ON w.author_id = u.id
+         WHERE w.profile_id = $1
+         ORDER BY w.created_at DESC
+         LIMIT 50",
+    )
+    .bind(row.id)
+    .fetch_all(&state.db)
+    .await?;
+
+    let is_owner = viewer_id == Some(row.id);
+    Ok(Json(
+        rows.into_iter()
+            .map(|r| WallEntry {
+                id: r.id.to_string(),
+                author_handle: r.author_handle,
+                author_display_name: r.author_display_name,
+                author_avatar_url: r.author_avatar_url,
+                text: r.text,
+                media_urls: r.media_urls,
+                created_at: r.created_at.to_rfc3339(),
+                deletable: is_owner,
+            })
+            .collect(),
+    ))
+}
+
+pub async fn post_wall(
+    State(state): State<AppState>,
+    Path(handle): Path<String>,
+    headers: axum::http::HeaderMap,
+    Json(req): Json<CommentRequest>,
+) -> AppResult<Json<WallEntry>> {
+    let Some(viewer_id) = viewer_id_from_headers(&state, &headers) else {
+        return Err(AppError::Auth("Login required to sign the wall".into()));
+    };
+    let Some(row) = find_profile_by_handle(&state, &handle).await? else {
+        return Err(AppError::NotFound(format!("Profile '{handle}' not found")));
+    };
+    let text = req.text.trim();
+    if text.is_empty() {
+        return Err(AppError::BadRequest("Wall entry cannot be empty".into()));
+    }
+    if text.chars().count() > 1000 {
+        return Err(AppError::BadRequest("Wall entry too long (max 1000 chars)".into()));
+    }
+
+    let id: Uuid = sqlx::query_scalar(
+        "INSERT INTO wall_posts (profile_id, author_id, text, media_urls)
+         VALUES ($1, $2, $3, $4)
+         RETURNING id",
+    )
+    .bind(row.id)
+    .bind(viewer_id)
+    .bind(text)
+    .bind(&req.media_urls)
+    .fetch_one(&state.db)
+    .await?;
+
+    if row.id != viewer_id {
+        if let Some(owner_did) = &row.did {
+            let actor_did: String =
+                sqlx::query_scalar("SELECT COALESCE(did, '') FROM users WHERE id = $1")
+                    .bind(viewer_id)
+                    .fetch_optional(&state.db)
+                    .await?
+                    .unwrap_or_default();
+            if !actor_did.is_empty() {
+                let _ = sqlx::query(
+                    "INSERT INTO notifications (user_did, type, actor_did, subject_uri)
+                     VALUES ($1, 'profile_comment', $2, NULL)",
+                )
+                .bind(owner_did)
+                .bind(&actor_did)
+                .execute(&state.db)
+                .await;
+            }
+        }
+    }
+
+    let entry: CommentRow = sqlx::query_as(
+        "SELECT w.id, u.username AS author_handle, u.display_name AS author_display_name,
+                u.avatar_url AS author_avatar_url, w.text, w.media_urls, w.created_at
+         FROM wall_posts w
+         JOIN users u ON w.author_id = u.id
+         WHERE w.id = $1",
+    )
+    .bind(id)
+    .fetch_one(&state.db)
+    .await?;
+
+    Ok(Json(WallEntry {
+        id: entry.id.to_string(),
+        author_handle: entry.author_handle,
+        author_display_name: entry.author_display_name,
+        author_avatar_url: entry.author_avatar_url,
+        text: entry.text,
+        media_urls: entry.media_urls,
+        created_at: entry.created_at.to_rfc3339(),
+        deletable: row.id == viewer_id,
+    }))
+}
+
+pub async fn delete_wall(
+    State(state): State<AppState>,
+    Path((handle, wall_id)): Path<(String, String)>,
+    headers: axum::http::HeaderMap,
+) -> AppResult<Json<serde_json::Value>> {
+    let Some(viewer_id) = viewer_id_from_headers(&state, &headers) else {
+        return Err(AppError::Auth("Login required".into()));
+    };
+    let Some(_row) = find_profile_by_handle(&state, &handle).await? else {
+        return Err(AppError::NotFound(format!("Profile '{handle}' not found")));
+    };
+    let id = Uuid::parse_str(&wall_id)
+        .map_err(|_| AppError::BadRequest("Invalid wall entry id".into()))?;
+
+    let deleted = sqlx::query(
+        "DELETE FROM wall_posts WHERE id = $1 AND (profile_id = $2 OR author_id = $2)",
+    )
+    .bind(id)
+    .bind(viewer_id)
+    .execute(&state.db)
+    .await?;
+
+    if deleted.rows_affected() == 0 {
+        return Err(AppError::NotFound("Wall entry not found".into()));
+    }
+    Ok(Json(serde_json::json!({ "deleted": true })))
+}

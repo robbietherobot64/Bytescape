@@ -49,11 +49,21 @@ export function isHttpUrl(value: string | undefined): value is string {
   return typeof value === "string" && /^https?:\/\//i.test(value);
 }
 
+/** Minimal Intl.Segmenter shape (not in the ES2020 lib types). */
+interface SegmenterLike {
+  segment: (text: string) => Iterable<unknown>;
+}
+
+interface IntlWithSegmenter {
+  Segmenter?: new (locale?: string, opts?: { granularity: string }) => SegmenterLike;
+}
+
 /** Grapheme-cluster length (AT Proto posts count graphemes, not UTF-16 units). */
 export function graphemeLength(text: string): number {
   // Intl.Segmenter is available in all modern browsers/V8; fall back to code points.
-  if (typeof Intl.Segmenter === "function") {
-    const seg = new Intl.Segmenter(undefined, { granularity: "grapheme" });
+  const SegmenterCtor = (Intl as unknown as IntlWithSegmenter).Segmenter;
+  if (typeof SegmenterCtor === "function") {
+    const seg = new SegmenterCtor(undefined, { granularity: "grapheme" });
     let count = 0;
     for (const _ of seg.segment(text)) count += 1;
     return count;

@@ -1,6 +1,7 @@
 pub mod auth;
 pub mod did_doc;
 pub mod feed;
+pub mod profile;
 
 use axum::Router;
 use crate::AppState;
@@ -39,4 +40,19 @@ pub fn routes(router: Router<AppState>) -> Router<AppState> {
         .route("/api/feed/post", axum::routing::delete(feed::delete_post))
         .route("/api/feed/sources", axum::routing::post(feed::add_source))
         .route("/api/feed/sources", axum::routing::delete(feed::remove_source))
+        // Profile API endpoints (v2 frontend)
+        .route("/api/profile/me", axum::routing::get(profile::get_my_profile))
+        .route("/api/profile/me", axum::routing::put(profile::update_my_profile))
+        .route("/api/profile/{handle}", axum::routing::get(profile::get_profile))
+        .route("/api/profile/{handle}/feed", axum::routing::get(profile::get_profile_feed))
+        .route("/api/profile/{handle}/follow", axum::routing::post(profile::follow_profile))
+        .route("/api/profile/{handle}/follow", axum::routing::delete(profile::unfollow_profile))
+        .route("/api/profile/{handle}/followers", axum::routing::get(profile::get_followers))
+        .route("/api/profile/{handle}/following", axum::routing::get(profile::get_following))
+        .route("/api/profile/{handle}/comments", axum::routing::get(profile::get_comments))
+        .route("/api/profile/{handle}/comments", axum::routing::post(profile::post_comment))
+        .route("/api/profile/{handle}/comments/{comment_id}", axum::routing::delete(profile::delete_comment))
+        .route("/api/profile/{handle}/wall", axum::routing::get(profile::get_wall))
+        .route("/api/profile/{handle}/wall", axum::routing::post(profile::post_wall))
+        .route("/api/profile/{handle}/wall/{wall_id}", axum::routing::delete(profile::delete_wall))
 }

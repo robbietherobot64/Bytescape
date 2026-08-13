@@ -1,9 +1,11 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate, useParams } from "react-router-dom";
 import { Login } from "./pages/Login";
 import { OAuthCallback } from "./pages/OAuthCallback";
 import { getCurrentUser, refreshSession, storeTokens, clearTokens, type AuthUser } from "./lib/api";
 import { FeedScreen } from "./screens/FeedScreen";
+import { ProfileScreen } from "./screens/ProfileScreen";
+import { OnboardingTour, isTourComplete } from "./components/onboarding/OnboardingTour";
 import "./styles.css";
 
 /**
@@ -59,43 +61,17 @@ function SessionBootstrap({ children }: { children: (user: AuthUser) => ReactNod
 }
 
 /**
- * Placeholder app shell for authenticated users.
+ * OwnProfileGate — renders the profile screen; mounts the onboarding tour
+ * only on the owner's own profile (spec 5.5: "Owner with tour not complete").
  */
-function AppShell({ user }: { user: AuthUser }) {
+function OwnProfileGate({ user }: { user: AuthUser }) {
+  const { handle = "" } = useParams<{ handle: string }>();
+  const isOwn = handle.replace(/^@/, "").toLowerCase() === user.username.toLowerCase();
   return (
-    <div style={{
-      minHeight: "100vh", background: "#1a1a2e", color: "#33ff33",
-      fontFamily: "'Share Tech Mono', monospace", padding: "2rem",
-    }}>
-      <header style={{
-        display: "flex", justifyContent: "space-between", alignItems: "center",
-        marginBottom: "2rem", borderBottom: "1px solid #33ff3330", paddingBottom: "1rem",
-      }}>
-        <h1 style={{ fontFamily: "'VT323', monospace", fontSize: "1.5rem", letterSpacing: "0.1em" }}>
-          BYTESCAPE
-        </h1>
-        <div style={{ display: "flex", alignItems: "center", gap: "1rem" }}>
-          <span style={{ opacity: 0.7 }}>@{user.username}</span>
-          <button
-            onClick={() => { clearTokens(); window.location.href = "/login"; }}
-            style={{
-              background: "transparent", border: "1px solid #33ff3340", borderRadius: "4px",
-              color: "#33ff33aa", padding: "0.4rem 0.8rem", cursor: "pointer",
-              fontFamily: "'Share Tech Mono', monospace", fontSize: "0.8rem",
-            }}
-          >
-            sign out
-          </button>
-        </div>
-      </header>
-      <main>
-        <p style={{ opacity: 0.6 }}>
-          &gt; Welcome, {user.display_name || user.username}.
-          {user.did && <><br />&gt; DID: {user.did}</>}
-          <br />&gt; Feed coming soon.
-        </p>
-      </main>
-    </div>
+    <>
+      <ProfileScreen viewerHandle={user.username} />
+      {isOwn && !isTourComplete() && <OnboardingTour enabled onComplete={() => {}} />}
+    </>
   );
 }
 
@@ -109,7 +85,9 @@ export function App() {
           path="/@:handle"
           element={
             <SessionBootstrap>
-              {(user) => <AppShell user={user} />}
+              {(user) => (
+                <OwnProfileGate user={user} />
+              )}
             </SessionBootstrap>
           }
         />

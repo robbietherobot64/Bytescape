@@ -1,40 +1,39 @@
 import { useEffect, useRef } from "react";
 
 interface DeleteConfirmationPopupProps {
+  open: boolean;
   title: string;
-  name: string;
-  warning: string;
+  itemName: string;
   error?: string | null;
   onCancel: () => void;
   onConfirm: () => void;
 }
 
 /**
- * Shared delete confirmation (feed spec §4.2 / D4).
- *
- * Cancel gets default focus (Enter = Cancel), Escape cancels, Tab cycles the
- * two buttons, and the overlay click does nothing — the choice is explicit.
+ * Shared delete confirmation popup (feed spec §4.2 / D4).
+ * Renders nothing when closed; cancel gets default focus, Escape cancels,
+ * Tab cycles the two buttons. The overlay click does nothing — explicit choice.
  */
 export function DeleteConfirmationPopup({
+  open,
   title,
-  name,
-  warning,
+  itemName,
   error,
   onCancel,
   onConfirm,
 }: DeleteConfirmationPopupProps) {
   const cancelRef = useRef<HTMLButtonElement>(null);
-  const deleteRef = useRef<HTMLButtonElement>(null);
+  const confirmRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
+    if (!open) return;
     cancelRef.current?.focus();
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         e.stopPropagation();
         onCancel();
       } else if (e.key === "Tab") {
-        // Focus trap: cycle between the two buttons only.
-        const focusables = [cancelRef.current, deleteRef.current].filter(
+        const focusables = [cancelRef.current, confirmRef.current].filter(
           (el): el is HTMLButtonElement => el !== null,
         );
         if (focusables.length < 2) return;
@@ -51,20 +50,22 @@ export function DeleteConfirmationPopup({
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, [onCancel]);
+  }, [open, onCancel]);
+
+  if (!open) return null;
 
   return (
-    <div className="popup-overlay">
-      <div className="popup" role="dialog" aria-modal="true" aria-label={title}>
-        <h3 className="popup-title">{title}</h3>
-        <div className="popup-name">{name}</div>
-        <p className="popup-warning">{warning}</p>
-        {error && <p className="popup-error">{error}</p>}
-        <div className="popup-actions">
-          <button ref={cancelRef} className="popup-cancel" onClick={onCancel}>
+    <div className="delete-overlay">
+      <div className="delete-popup" role="dialog" aria-modal="true" aria-label={title}>
+        <h3>{title}</h3>
+        <div className="dp-item-name">{itemName}</div>
+        <p className="dp-warning">This action cannot be undone.</p>
+        {error && <p className="dp-warning" style={{ color: "var(--danger)" }}>{error}</p>}
+        <div className="dp-actions">
+          <button ref={cancelRef} className="dp-cancel" onClick={onCancel}>
             Cancel
           </button>
-          <button ref={deleteRef} className="popup-delete" onClick={onConfirm}>
+          <button ref={confirmRef} className="dp-confirm" onClick={onConfirm}>
             🔴 DELETE
           </button>
         </div>
