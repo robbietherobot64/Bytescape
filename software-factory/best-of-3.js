@@ -40,7 +40,7 @@ const WORKTREE_BASE = "/tmp/sf-sandbox";
 
 const TEAMS = [
     { letter: "A", model: "xiaomi/mimo-v2.5-pro",                provider: "xiaomi",      label: "MiMo V2.5 Pro" },
-    { letter: "B", model: "ollama-cloud/deepseek-v4-flash",     provider: "ollama-cloud", label: "DeepSeek V4 Flash (Ollama Cloud)" },
+    { letter: "B", model: "opencode-go/deepseek-v4-flash",     provider: "opencode-go", label: "DeepSeek V4 Flash (OpenCode)" },
     { letter: "C", model: "opencode-go/deepseek-v4-pro",        provider: "opencode-go", label: "DeepSeek V4 Pro (OpenCode)" },
 ];
 
@@ -573,7 +573,7 @@ if (mode === "--merge-all") {
 // keep. The report is stored for the human to approve or edit, then
 // --merge-fusion performs the selective merge.
 
-const ORCHESTRATOR_MODEL = "ollama-cloud/deepseek-v4-flash:0731";
+const ORCHESTRATOR_MODEL = "opencode-go/deepseek-v4-flash";
 
 function tail(s, n = 3000) {
     const t = String(s || "");

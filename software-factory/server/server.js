@@ -433,40 +433,7 @@ route("GET", "/api/runs", async () => {
     // race-safe across concurrent polls — only the first poll spawns.
     autoTriggerSynthesis();
 
-    // Stale-synthesis watchdog: a synthesis stuck in pending/running/failed
-    // whose runner process is DEAD (e.g. the server was restarted mid-review,
-    // which SIGTERMs the direct-child runner) gets reset and re-triggered. A
-    // 'failed' status with a dead runner is a crashed review, not a verdict —
-    // re-running it is the recovery. Rows younger than 60s and live runners
-    // are left alone; the in-memory respawned-map prevents double-spawns
-    // within a grace window.
-    try {
-        const stale = db.prepare("SELECT run_id, created_at FROM synthesis WHERE status IN ('pending','running','failed')").all();
-        const cutoff = Date.now() - 60000;
-        for (const s of stale) {
-            if (new Date(s.created_at || 0).getTime() > cutoff) continue;
-            if ((respawnedAt.get(s.run_id) || 0) > Date.now() - 60000) continue;
-            let alive = false;
-            try {
-                const pidFile = resolve(dirname(new URL(import.meta.url).pathname), "..", "logs", `synthesize-${s.run_id}.pid`);
-                const pid = Number(readFileSync(pidFile, "utf8"));
-                process.kill(pid, 0);
-                alive = true;
-            } catch {}
-            if (alive) continue;
-            const wr = new Database(DB_PATH);
-            wr.pragma("busy_timeout = 5000");
-            const now = new Date().toISOString();
-            wr.prepare(`UPDATE synthesis SET status = 'pending', created_at = ?, updated_at = ?, report_json = NULL WHERE run_id = ?`)
-                .run(now, now, s.run_id);
-            wr.close();
-            respawnedAt.set(s.run_id, Date.now());
-            console.log(`[api] stale synthesis for ${s.run_id} (runner dead) — re-triggering review`);
-            spawnSynthesis(s.run_id);
-        }
-    } catch (e) {
-        console.error(`[api] synthesis watchdog failed: ${e.message}`);
-    }
+    staleSynthesisWatchdog();
 
     // Auto-launch: fusion approved with auto_launch + merged → start the next
     // sprint from the backlog suggestion. Also driven by a 15s server timer.
@@ -1351,8 +1318,46 @@ function autoTriggerSynthesis() {
         console.error(`[api] synthesis auto-trigger failed: ${e.message}`);
     }
 }
+// Stale-synthesis watchdog: a synthesis stuck in pending/running/failed whose
+// runner process is DEAD (e.g. the server was restarted mid-review, which
+// SIGTERMs the direct-child runner, or the orchestrator model hit a hard
+// provider error) gets reset and re-triggered. A 'failed' status with a dead
+// runner is a crashed review, not a verdict — re-running it is the recovery.
+// Rows younger than 60s and live runners are left alone; the in-memory
+// respawned-map prevents double-spawns within a grace window.
+function staleSynthesisWatchdog() {
+    try {
+        const stale = db.prepare("SELECT run_id, created_at FROM synthesis WHERE status IN ('pending','running','failed')").all();
+        const cutoff = Date.now() - 60000;
+        for (const s of stale) {
+            if (new Date(s.created_at || 0).getTime() > cutoff) continue;
+            if ((respawnedAt.get(s.run_id) || 0) > Date.now() - 60000) continue;
+            let alive = false;
+            try {
+                const pidFile = resolve(dirname(new URL(import.meta.url).pathname), "..", "logs", `synthesize-${s.run_id}.pid`);
+                const pid = Number(readFileSync(pidFile, "utf8"));
+                process.kill(pid, 0);
+                alive = true;
+            } catch {}
+            if (alive) continue;
+            const wr = new Database(DB_PATH);
+            wr.pragma("busy_timeout = 5000");
+            const now = new Date().toISOString();
+            wr.prepare(`UPDATE synthesis SET status = 'pending', created_at = ?, updated_at = ?, report_json = NULL WHERE run_id = ?`)
+                .run(now, now, s.run_id);
+            wr.close();
+            respawnedAt.set(s.run_id, Date.now());
+            console.log(`[api] stale synthesis for ${s.run_id} (runner dead) — re-triggering review`);
+            spawnSynthesis(s.run_id);
+        }
+    } catch (e) {
+        console.error(`[api] synthesis watchdog failed: ${e.message}`);
+    }
+}
+
 setInterval(() => {
     autoTriggerSynthesis();
+    staleSynthesisWatchdog();
     autoLaunchPendingSprints().catch(e => console.error(`[api] auto-launch timer: ${e.message}`));
 }, 15000);
 
