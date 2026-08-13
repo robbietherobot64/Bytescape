@@ -29,6 +29,7 @@ const MIGRATIONS: &[(&str, &str)] = &[
     ("010_oauth_sessions", include_str!("../../migrations/010_oauth_sessions.sql")),
     ("011_profile", include_str!("../../migrations/011_profile.sql")),
     ("012_password_resets", include_str!("../../migrations/012_password_resets.sql")),
+    ("013_appview_custom_lexicons", include_str!("../../migrations/013_appview_custom_lexicons.sql")),
 ];
 
 /// Create a connection pool and run all migrations.

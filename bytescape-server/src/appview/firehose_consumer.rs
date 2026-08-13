@@ -13,6 +13,7 @@ use std::time::Duration;
 use sqlx::PgPool;
 use tokio::time::sleep;
 
+use crate::appview::lexicons;
 use crate::db::pds::{PdsConsumerOffsetRow, PdsFirehoseSeqRow, PdsIpldBlockRow};
 use crate::error::{AppError, AppResult};
 use crate::pds::car;
@@ -168,6 +169,54 @@ async fn process_op(
             // Decode DAG-CBOR block → JSON value
             let value_json = cbor_block_to_json(&block_data)?;
 
+            // BYTES-49: seed the DID → handle cache from identity/profile
+            // records, and maintain the denormalized custom-lexicon tables
+            // (vault/events/marketplace/groups).
+            match collection.as_str() {
+                "com.atproto.identity" => {
+                    let handle = value_json
+                        .get("handle")
+                        .and_then(|v| v.as_str())
+                        .map(|s| s.to_string());
+                    if let Some(handle) = handle {
+                        crate::appview::handle_resolver::upsert(
+                            &mut *tx, &event.did, &handle, None,
+                        )
+                        .await?;
+                    }
+                }
+                "app.bsky.actor.profile" => {
+                    // AT Protocol profile records carry NO `handle` field
+                    // (displayName/avatar only). Only upsert when a real
+                    // handle is present — falling back to the DID string
+                    // would clobber the correct handle (e.g. the one seeded
+                    // at signup) with a "did:web:..." value and break
+                    // handle ↔ DID resolution.
+                    if let Some(handle) = value_json
+                        .get("handle")
+                        .and_then(|v| v.as_str())
+                        .map(|s| s.to_string())
+                    {
+                        crate::appview::handle_resolver::upsert(
+                            &mut *tx, &event.did, &handle, None,
+                        )
+                        .await?;
+                    }
+                }
+                _ => {}
+            }
+            if lexicons::is_lexicon_collection(&collection) {
+                lexicons::index_record(
+                    &mut *tx,
+                    &event.did,
+                    &collection,
+                    &rkey,
+                    cid_str,
+                    &value_json,
+                )
+                .await?;
+            }
+
             // Upsert into pds_indexed_records
             sqlx::query(
                 "INSERT INTO pds_indexed_records (did, collection, rkey, cid, value_json, rev, indexed_at) \
@@ -195,6 +244,11 @@ async fn process_op(
             .execute(&mut *tx)
             .await
             .map_err(AppError::Database)?;
+
+            // BYTES-49: remove from denormalized lexicon tables too.
+            if lexicons::is_lexicon_collection(&collection) {
+                lexicons::delete_record(&mut *tx, &event.did, &collection, &rkey).await?;
+            }
         }
         other => {
             tracing::warn!(

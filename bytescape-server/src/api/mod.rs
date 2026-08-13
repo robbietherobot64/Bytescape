@@ -39,6 +39,32 @@ pub fn routes(router: Router<AppState>) -> Router<AppState> {
             "/xrpc/com.bytescape.appview.countRecords",
             axum::routing::get(crate::appview::record_query::count_records),
         )
+        // BYTES-49: Handle resolver endpoints (DID ↔ handle)
+        .route(
+            "/xrpc/com.bytescape.appview.resolveHandle",
+            axum::routing::get(crate::appview::handle_resolver::resolve_handle),
+        )
+        .route(
+            "/xrpc/com.bytescape.appview.resolveDid",
+            axum::routing::get(crate::appview::handle_resolver::resolve_did),
+        )
+        .route(
+            "/xrpc/com.bytescape.appview.resolveHandles",
+            axum::routing::get(crate::appview::handle_resolver::resolve_handles),
+        )
+        // BYTES-49: Custom lexicon collection query endpoints
+        .route(
+            "/xrpc/com.bytescape.appview.listLexiconRecords",
+            axum::routing::get(crate::appview::lexicon_index::list_lexicon_records),
+        )
+        .route(
+            "/xrpc/com.bytescape.appview.countLexiconRecords",
+            axum::routing::get(crate::appview::lexicon_index::count_lexicon_records),
+        )
+        .route(
+            "/xrpc/com.bytescape.appview.listCustomCollections",
+            axum::routing::get(crate::appview::lexicon_index::list_custom_collections),
+        )
         // Feed API endpoints (v2 frontend)
         .route("/api/feed", axum::routing::get(feed::get_feed))
         .route("/api/feed/friends", axum::routing::get(feed::get_friends))

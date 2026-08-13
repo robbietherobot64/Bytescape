@@ -15,6 +15,10 @@ CREATE TABLE IF NOT EXISTS appview_did_handle (
     updated_at     TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
+-- Handle lookups (resolveHandle, resolveHandles endpoints)
+CREATE UNIQUE INDEX IF NOT EXISTS idx_appview_did_handle_handle
+    ON appview_did_handle(handle);
+
 -- ============================================================================
 -- appview_profiles: Denormalized profile index.
 -- From app.bsky.actor.profile records where rkey = 'self'.

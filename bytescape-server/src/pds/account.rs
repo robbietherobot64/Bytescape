@@ -58,6 +58,12 @@ pub async fn create_pds_account(
     // Link DID back to the users table
     crate::db::users::UserRow::set_did(pool, user_id, &did).await?;
 
+    // BYTES-49: seed the AppView DID ↔ handle cache so resolution works
+    // immediately (the firehose consumer reconciles it on later commits).
+    // The PDS endpoint mirrors the did:web document service endpoint.
+    let pds_endpoint = format!("https://{}.{}", handle, domain);
+    let _ = crate::appview::handle_resolver::upsert(pool, &did, handle, Some(&pds_endpoint)).await;
+
     Ok(account)
 }
 

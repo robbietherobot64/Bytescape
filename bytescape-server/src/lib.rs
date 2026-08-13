@@ -15,4 +15,6 @@ pub mod pds;
 pub struct AppState {
     pub config: std::sync::Arc<config::AppConfig>,
     pub db: db::DbPool,
+    /// In-memory DID ↔ handle cache for fast resolution.
+    pub handle_cache: Option<std::sync::Arc<appview::handle_resolver::HandleCache>>,
 }

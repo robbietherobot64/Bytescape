@@ -60,7 +60,7 @@ async fn test_full_write_path_signed_commit() {
     let pool = test_pool().await;
     let storage = SqlxPostgresStorage::new(pool.clone());
 
-    let test_handle = format!("testwrite{}", chrono::Utc::now().timestamp_millis() % 1_000_000);
+    let test_handle = format!("testwrite{}p{}", chrono::Utc::now().timestamp_millis() % 1_000_000, std::process::id());
     let domain = "test.bytescape.local";
     let did = format!("did:web:{test_handle}.{domain}");
 
@@ -249,7 +249,7 @@ async fn test_apply_writes_batch() {
     let pool = test_pool().await;
     let storage = SqlxPostgresStorage::new(pool.clone());
 
-    let test_handle = format!("testbatch{}", chrono::Utc::now().timestamp_millis() % 1_000_000);
+    let test_handle = format!("testbatch{}p{}", chrono::Utc::now().timestamp_millis() % 1_000_000, std::process::id());
     let domain = "test.bytescape.local";
     let did = format!("did:web:{test_handle}.{domain}");
 
@@ -365,7 +365,7 @@ async fn test_delete_record() {
     let pool = test_pool().await;
     let storage = SqlxPostgresStorage::new(pool.clone());
 
-    let test_handle = format!("testdel{}", chrono::Utc::now().timestamp_millis() % 1_000_000);
+    let test_handle = format!("testdel{}p{}", chrono::Utc::now().timestamp_millis() % 1_000_000, std::process::id());
     let domain = "test.bytescape.local";
     let did = format!("did:web:{test_handle}.{domain}");
 
@@ -445,7 +445,7 @@ async fn test_repo_car_export_verifies() {
     let pool = test_pool().await;
     let storage = SqlxPostgresStorage::new(pool.clone());
 
-    let test_handle = format!("testcar{}", chrono::Utc::now().timestamp_millis() % 1_000_000);
+    let test_handle = format!("testcar{}p{}", chrono::Utc::now().timestamp_millis() % 1_000_000, std::process::id());
     let domain = "test.bytescape.local";
     let did = format!("did:web:{test_handle}.{domain}");
 

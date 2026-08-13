@@ -11,12 +11,15 @@ pub struct AppviewDidHandleRow {
 }
 
 impl AppviewDidHandleRow {
-    pub async fn upsert(
-        pool: &PgPool,
+    pub async fn upsert<'e, E>(
+        executor: E,
         did: &str,
         handle: &str,
         pds_endpoint: Option<&str>,
-    ) -> Result<(), sqlx::Error> {
+    ) -> Result<(), sqlx::Error>
+    where
+        E: sqlx::PgExecutor<'e>,
+    {
         sqlx::query(
             "INSERT INTO appview_did_handle (did, handle, pds_endpoint, updated_at)
              VALUES ($1, $2, $3, NOW())
@@ -25,7 +28,7 @@ impl AppviewDidHandleRow {
         .bind(did)
         .bind(handle)
         .bind(pds_endpoint)
-        .execute(pool)
+        .execute(executor)
         .await?;
         Ok(())
     }

@@ -37,6 +37,7 @@ async fn main() {
     let state = AppState {
         config: std::sync::Arc::new(config),
         db: db_pool,
+        handle_cache: Some(bytescape_server::appview::handle_resolver::new_cache()),
     };
 
     // Build router: health + API routes

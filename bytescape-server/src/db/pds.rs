@@ -222,6 +222,83 @@ impl PdsIndexedRecordRow {
         }
     }
 
+    /// List records matching a collection prefix for a DID.
+    ///
+    /// The prefix is matched with `collection LIKE prefix || '%'`, which uses
+    /// the existing `idx_pds_indexed_records_collection` index.
+    /// Returns records across all matching collections, ordered by rkey DESC.
+    pub async fn list_by_did_prefix(
+        pool: &PgPool,
+        did: &str,
+        prefix: &str,
+        limit: i64,
+        cursor: Option<&str>,
+    ) -> Result<Vec<Self>, sqlx::Error> {
+        match cursor {
+            Some(c) => sqlx::query_as(
+                "SELECT * FROM pds_indexed_records \
+                 WHERE did = $1 AND collection LIKE $2 AND rkey < $3 \
+                 ORDER BY rkey DESC LIMIT $4",
+            )
+            .bind(did)
+            .bind(format!("{prefix}%"))
+            .bind(c)
+            .bind(limit)
+            .fetch_all(pool)
+            .await,
+            None => sqlx::query_as(
+                "SELECT * FROM pds_indexed_records \
+                 WHERE did = $1 AND collection LIKE $2 \
+                 ORDER BY rkey DESC LIMIT $3",
+            )
+            .bind(did)
+            .bind(format!("{prefix}%"))
+            .bind(limit)
+            .fetch_all(pool)
+            .await,
+        }
+    }
+
+    /// Count records grouped by collection, filtered by prefix.
+    ///
+    /// Returns (collection, count) pairs for each matching collection.
+    pub async fn count_by_did_prefix(
+        pool: &PgPool,
+        did: &str,
+        prefix: &str,
+    ) -> Result<Vec<(String, i64)>, sqlx::Error> {
+        sqlx::query_as(
+            "SELECT collection, COUNT(*) as count \
+             FROM pds_indexed_records \
+             WHERE did = $1 AND collection LIKE $2 \
+             GROUP BY collection \
+             ORDER BY collection",
+        )
+        .bind(did)
+        .bind(format!("{prefix}%"))
+        .fetch_all(pool)
+        .await
+    }
+
+    /// List all distinct collections for a DID that match a prefix.
+    pub async fn collections_by_prefix(
+        pool: &PgPool,
+        did: &str,
+        prefix: &str,
+    ) -> Result<Vec<String>, sqlx::Error> {
+        let rows: Vec<(String,)> = sqlx::query_as(
+            "SELECT DISTINCT collection FROM pds_indexed_records \
+             WHERE did = $1 AND collection LIKE $2 \
+             ORDER BY collection",
+        )
+        .bind(did)
+        .bind(format!("{prefix}%"))
+        .fetch_all(pool)
+        .await?;
+
+        Ok(rows.into_iter().map(|r| r.0).collect())
+    }
+
     pub async fn delete<'e, E>(
         executor: E,
         did: &str,
