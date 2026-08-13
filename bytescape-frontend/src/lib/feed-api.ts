@@ -9,6 +9,8 @@ import type {
   SearchResult,
   SourceItem,
   CrossPostResult,
+  ReactionSummary,
+  PostComment,
 } from "./types";
 
 const API_BASE = ""; // proxied by vite in dev
@@ -59,12 +61,12 @@ export async function fetchFeed(params: {
   return resp.json();
 }
 
-/** Like a post via POST /api/feed/like. */
+/** Like a post via POST /api/feed/like (writes an app.bsky.feed.like record). */
 export async function toggleLike(
   postUri: string,
   postCid: string,
   currentlyLiked: boolean,
-): Promise<string | null> {
+): Promise<LikeResponse> {
   const endpoint = currentlyLiked ? "/api/feed/like/delete" : "/api/feed/like";
   const resp = await fetch(`${API_BASE}${endpoint}`, {
     method: currentlyLiked ? "DELETE" : "POST",
@@ -72,8 +74,88 @@ export async function toggleLike(
     body: JSON.stringify({ uri: postUri, cid: postCid }),
   });
   if (!resp.ok) throw new Error(`Like toggle failed (${resp.status})`);
-  const data = await resp.json();
-  return data.uri ?? null;
+  return resp.json();
+}
+
+export interface LikeResponse {
+  uri: string | null;
+  /** Reaction summary after the toggle (❤️ mirrors like_count). */
+  reactions: ReactionSummary;
+}
+
+/** Toggle a repost/boost via POST /api/feed/repost (app.bsky.feed.repost). */
+export async function toggleRepost(
+  postUri: string,
+  postCid: string,
+): Promise<RepostResponse> {
+  const resp = await fetch(`${API_BASE}/api/feed/repost`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...authHeaders() },
+    body: JSON.stringify({ uri: postUri, cid: postCid }),
+  });
+  if (!resp.ok) throw new Error(`Repost toggle failed (${resp.status})`);
+  return resp.json();
+}
+
+export interface RepostResponse {
+  reposted: boolean;
+  uri: string | null;
+  repost_count: number;
+}
+
+/** Toggle an emoji reaction via POST /api/feed/react (FR-15). */
+export async function toggleReaction(
+  postUri: string,
+  postCid: string,
+  emoji: string,
+): Promise<ReactResponse> {
+  const resp = await fetch(`${API_BASE}/api/feed/react`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...authHeaders() },
+    body: JSON.stringify({ uri: postUri, cid: postCid, emoji }),
+  });
+  if (!resp.ok) throw new Error(`Reaction toggle failed (${resp.status})`);
+  return resp.json();
+}
+
+export interface ReactResponse {
+  viewer_emoji: string | null;
+  reactions: ReactionSummary;
+}
+
+/** Fetch all comments on a post via GET /api/feed/comments (FR-15). */
+export async function fetchComments(postUri: string): Promise<PostComment[]> {
+  const sp = new URLSearchParams({ uri: postUri });
+  const resp = await fetch(`${API_BASE}/api/feed/comments?${sp}`, { headers: authHeaders() });
+  if (!resp.ok) throw new Error(`Comments fetch failed (${resp.status})`);
+  return resp.json();
+}
+
+/** Create a comment via POST /api/feed/comments (FR-15 threading). */
+export async function createComment(
+  postUri: string,
+  text: string,
+  parentId?: string | null,
+): Promise<PostComment> {
+  const resp = await fetch(`${API_BASE}/api/feed/comments`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...authHeaders() },
+    body: JSON.stringify({ uri: postUri, text, parent_id: parentId ?? null }),
+  });
+  if (!resp.ok) {
+    const body = await resp.json().catch(() => null);
+    throw new Error(body?.message ?? `Comment failed (${resp.status})`);
+  }
+  return resp.json();
+}
+
+/** Delete a comment via DELETE /api/feed/comment/{id}. */
+export async function deleteComment(commentId: string): Promise<void> {
+  const resp = await fetch(`${API_BASE}/api/feed/comment/${encodeURIComponent(commentId)}`, {
+    method: "DELETE",
+    headers: { "Content-Type": "application/json", ...authHeaders() },
+  });
+  if (!resp.ok) throw new Error(`Comment delete failed (${resp.status})`);
 }
 
 /** Delete a post via DELETE /api/feed/post. */
@@ -99,6 +181,8 @@ export async function createPost(params: {
   link?: string;
   /** Media attachments (uploaded via uploadMedia) */
   images?: Array<{ cid: string; alt?: string; mime_type?: string; width?: number; height?: number }>;
+  /** Quote post (FR-15): embed the referenced post via app.bsky.embed.record */
+  quote?: { uri: string; cid: string };
   /** Cross-post to Bluesky (FR-14) */
   crosspost?: boolean;
 }): Promise<CreatePostResponse> {

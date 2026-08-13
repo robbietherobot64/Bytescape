@@ -155,9 +155,23 @@ impl UserRow {
 
         // AppView derived indexes
         sqlx::query("DELETE FROM appview_likes WHERE actor_did = $1").bind(did).execute(pool).await?;
+        sqlx::query("DELETE FROM appview_reposts WHERE actor_did = $1").bind(did).execute(pool).await?;
         sqlx::query("DELETE FROM appview_follows WHERE actor_did = $1 OR subject_did = $1").bind(did).execute(pool).await?;
         sqlx::query("DELETE FROM appview_posts WHERE author_did = $1").bind(did).execute(pool).await?;
         sqlx::query("DELETE FROM appview_profiles WHERE did = $1").bind(did).execute(pool).await?;
+
+        // Engagement (FR-15): reactions/comments the user authored, plus any
+        // reactions/comments left on the user's posts.
+        sqlx::query("DELETE FROM post_reactions WHERE actor_did = $1").bind(did).execute(pool).await?;
+        sqlx::query("DELETE FROM post_reactions WHERE post_uri LIKE $1")
+            .bind(format!("at://{did}/%"))
+            .execute(pool)
+            .await?;
+        sqlx::query("DELETE FROM post_comments WHERE author_did = $1").bind(did).execute(pool).await?;
+        sqlx::query("DELETE FROM post_comments WHERE post_uri LIKE $1")
+            .bind(format!("at://{did}/%"))
+            .execute(pool)
+            .await?;
 
         // Custom lexicon indexes
         sqlx::query("DELETE FROM archive_posts WHERE author_did = $1").bind(did).execute(pool).await?;

@@ -255,7 +255,85 @@ input:focus, textarea:focus { border-color: var(--accent); }
 .post-action:hover { background: var(--accent-hover); color: var(--text-on-bg); }
 .post-action.liked { color: #ff6b6b; }
 .post-action.reposted { color: var(--accent); }
+.post-action.active { color: var(--accent); }
 .post-action .action-count { font-size: 11px; }
+
+/* ── Reactions (FR-15) ─────────────────────────────────────────── */
+.reaction-zone { position: relative; display: flex; align-items: center; }
+.post-action.reaction-main { color: var(--text-muted); }
+.post-action.reaction-main.reacted { color: var(--accent); }
+.post-action.reaction-main .reaction-main-emoji { font-size: 14px; line-height: 1; }
+.post-action.reaction-badge { padding: 6px 8px; }
+.post-action.reaction-badge:hover { color: var(--text-on-bg); }
+.reaction-picker { position: absolute; bottom: calc(100% + 8px); left: 0; background: var(--bg-secondary); border: 1px solid var(--border-dim); border-radius: var(--radius-md); box-shadow: var(--shadow-popup); z-index: 300; display: grid; grid-template-columns: repeat(5, 1fr); gap: 2px; padding: 8px; min-width: 250px; }
+.reaction-option { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 4px; border-radius: var(--radius-sm); transition: background var(--transition); }
+.reaction-option:hover { background: var(--accent-hover); }
+.reaction-option.active { background: var(--accent-selected); outline: 1px solid var(--accent); }
+.reaction-option-emoji { font-size: 20px; line-height: 1.2; }
+.reaction-option-count { font-size: 10px; color: var(--text-muted); }
+
+/* ── Comment thread (FR-15) ────────────────────────────────────── */
+.post-comments { margin-top: 10px; border-top: 1px solid var(--border-dim); padding-top: 10px; }
+.comments-loading { font-size: 11px; color: var(--text-muted); padding: 8px 0; }
+.comments-error { display: flex; align-items: center; gap: 10px; font-size: 11px; color: var(--danger); padding: 6px 0; }
+.comments-error button { color: var(--accent); font-size: 11px; }
+.comments-empty { font-size: 11px; color: var(--text-muted); padding: 8px 0; }
+.comments-thread { display: flex; flex-direction: column; gap: 8px; }
+.comment-item { display: flex; flex-direction: column; gap: 4px; }
+.comment-item.depth-1 { margin-left: 28px; }
+.comment-item.depth-2 { margin-left: 56px; }
+.comment-item.depth-3 { margin-left: 84px; }
+.comment-main { display: flex; gap: 8px; }
+.comment-avatar { width: 24px; height: 24px; border-radius: 50%; background: var(--bg-tertiary); flex-shrink: 0; overflow: hidden; }
+.comment-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.comment-avatar .avatar-fallback { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; font-family: var(--font-display); font-size: 12px; color: var(--accent); }
+.comment-body { flex: 1; min-width: 0; }
+.comment-header { display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; }
+.comment-author { font-size: 12px; font-weight: bold; color: var(--text-on-bg); }
+.comment-handle { font-size: 10px; color: var(--text-muted); }
+.comment-time { font-size: 10px; color: var(--text-muted); }
+.comment-spacer { flex: 1; }
+.comment-del { font-size: 11px; color: var(--text-muted); padding: 0 2px; transition: color var(--transition); }
+.comment-del:hover { color: var(--danger); }
+.comment-text { font-size: 12px; color: var(--text-secondary); line-height: 1.45; white-space: pre-wrap; word-break: break-word; }
+.comment-reply-btn { font-size: 10px; color: var(--text-muted); padding: 2px 0; transition: color var(--transition); }
+.comment-reply-btn:hover { color: var(--accent); }
+.comment-replies { display: flex; flex-direction: column; gap: 8px; margin-top: 6px; }
+.comment-inline-composer { display: flex; gap: 6px; margin-top: 4px; }
+.comment-inline-composer input { flex: 1; font-size: 11px; }
+.comment-inline-post { font-size: 11px; color: var(--accent); border: 1px solid var(--border-dim); border-radius: var(--radius-sm); padding: 4px 10px; transition: all var(--transition); }
+.comment-inline-post:hover:not(:disabled) { border-color: var(--accent); }
+.comment-inline-post:disabled { opacity: 0.4; cursor: default; }
+.comment-composer { display: flex; gap: 6px; margin-top: 10px; }
+.comment-composer input { flex: 1; font-size: 11px; }
+.comment-composer input::placeholder { color: var(--text-muted); }
+.comment-composer-post { font-size: 11px; color: var(--accent); border: 1px solid var(--border-dim); border-radius: var(--radius-sm); padding: 4px 12px; transition: all var(--transition); flex-shrink: 0; }
+.comment-composer-post:hover:not(:disabled) { border-color: var(--accent); background: var(--accent-selected); }
+.comment-composer-post:disabled { opacity: 0.4; cursor: default; }
+
+/* ── Share / quote dialog (FR-15) ──────────────────────────────── */
+.share-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.6); display: flex; align-items: center; justify-content: center; z-index: 8000; }
+.share-dialog { background: var(--bg-secondary); border: 1px solid var(--border-dim); border-radius: var(--radius-md); box-shadow: var(--shadow-popup); width: 90%; max-width: 480px; display: flex; flex-direction: column; }
+.share-header { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; border-bottom: 1px solid var(--border-dim); }
+.share-title { font-family: var(--font-display); font-size: 16px; color: var(--accent); text-transform: uppercase; letter-spacing: 1px; }
+.share-close { font-size: 14px; color: var(--text-muted); padding: 2px 6px; }
+.share-close:hover { color: var(--text-on-bg); }
+.quote-preview { margin: 12px 16px; border: 1px solid var(--border-dim); border-radius: var(--radius-md); padding: 10px; }
+.quote-preview-header { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; }
+.quote-preview-name { font-size: 12px; font-weight: bold; color: var(--text-on-bg); }
+.quote-preview-handle { font-size: 11px; color: var(--text-muted); }
+.quote-preview-text { font-size: 12px; color: var(--text-secondary); line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+.share-textarea { margin: 0 16px; min-height: 70px; resize: vertical; background: var(--bg-primary); color: var(--text-on-bg); border: 1px solid var(--border-dim); border-radius: var(--radius-sm); padding: 10px; font-family: var(--font-body); font-size: 13px; }
+.share-textarea:focus { border-color: var(--accent); }
+.share-footer { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; }
+.share-hint { font-size: 10px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; }
+.share-actions { display: flex; gap: 8px; }
+.share-cancel { font-size: 12px; color: var(--text-muted); border: 1px solid var(--border-dim); border-radius: var(--radius-sm); padding: 6px 14px; transition: all var(--transition); }
+.share-cancel:hover:not(:disabled) { color: var(--text-on-bg); border-color: var(--text-muted); }
+.share-cancel:disabled { opacity: 0.5; cursor: default; }
+.share-submit { font-size: 12px; color: var(--bg-primary); background: var(--accent); border-radius: var(--radius-sm); padding: 6px 16px; font-weight: bold; transition: opacity var(--transition); }
+.share-submit:hover:not(:disabled) { opacity: 0.85; }
+.share-submit:disabled { opacity: 0.5; cursor: default; }
 
 /* Post dropdown menu */
 .post-dropdown-menu { position: absolute; top: 100%; right: 0; background: var(--bg-secondary); border: 1px solid var(--border-dim); border-radius: var(--radius-md); box-shadow: var(--shadow-popup); z-index: 200; min-width: 160px; padding: 4px 0; }

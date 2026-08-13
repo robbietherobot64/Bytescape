@@ -20,6 +20,8 @@ interface Props {
   /** Category include state — drives the server-side filter (spec 6.1.5) */
   categoryEnabled: Record<SourceCategory, boolean>;
   onToggleCategory: (category: SourceCategory) => void;
+  /** Viewer's AT DID — powers own-post/own-comment affordances on cards. */
+  viewerDid?: string;
 }
 
 const CATEGORY_OPTIONS: { key: SourceCategory; label: string; icon: string }[] = [
@@ -54,7 +56,7 @@ export function FeedColumn({
   posts, loading, error, loadingMore, hasMore,
   activeFilters, onRemoveFilter, onClearFilters,
   sortMode, onSortChange, onLoadMore, onRetry, onPostDelete,
-  categoryEnabled, onToggleCategory,
+  categoryEnabled, onToggleCategory, viewerDid,
 }: Props) {
   const [mobileSourcesOpen, setMobileSourcesOpen] = useState(false);
   const sourcesRef = useRef<HTMLDivElement>(null);
@@ -172,7 +174,7 @@ export function FeedColumn({
         ) : (
           <>
             {posts.map((post) => (
-              <PostCard key={post.uri} post={post} onDelete={onPostDelete} />
+              <PostCard key={post.uri} post={post} onDelete={onPostDelete} viewerDid={viewerDid} />
             ))}
             {hasMore && (
               <div className="feed-load-more-container" ref={sentinelRef}>

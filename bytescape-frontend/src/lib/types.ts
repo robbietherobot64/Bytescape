@@ -18,6 +18,10 @@ export interface FeedPost {
   labels?: string[];
   /** Viewer's like URI if they've liked this post */
   viewer_like?: string;
+  /** Viewer's repost URI if they've reposted this post (FR-15) */
+  viewer_repost?: string;
+  /** Emoji reaction summary (FR-15): per-emoji counts + viewer's emoji */
+  reactions?: ReactionSummary;
   /** Repost attribution — who reposted this */
   reposted_by?: {
     did: string;
@@ -27,6 +31,28 @@ export interface FeedPost {
   };
   /** True if this is a repost record (app.bsky.feed.repost) */
   is_repost?: boolean;
+}
+
+/**
+ * Emoji reaction summary (FR-15). `counts` includes ❤️ (mirrors
+ * `like_count`); the other emojis are Bytescape-local reactions.
+ */
+export interface ReactionSummary {
+  counts: Record<string, number>;
+  viewer_emoji?: string | null;
+}
+
+/** One comment on a post (FR-15 threading). `parent_id` nests replies. */
+export interface PostComment {
+  id: string;
+  post_uri: string;
+  parent_id: string | null;
+  author_did: string;
+  author_handle?: string | null;
+  author_display_name?: string | null;
+  author_avatar_url?: string | null;
+  text: string;
+  created_at: string;
 }
 
 export interface PostEmbeds {

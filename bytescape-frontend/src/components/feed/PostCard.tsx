@@ -1,13 +1,24 @@
 import { useState, useRef, useEffect, useMemo } from "react";
-import type { FeedPost, PostFacet } from "../../lib/types";
-import { toggleLike, deletePost } from "../../lib/feed-api";
+import type { FeedPost, PostFacet, ReactionSummary } from "../../lib/types";
+import {
+  toggleRepost,
+  toggleReaction,
+  createPost,
+  deletePost,
+} from "../../lib/feed-api";
 import { DeleteConfirmationPopup } from "../shared/DeleteConfirmationPopup";
 import { showToast } from "../shared/Toast";
+import { PostComments } from "./PostComments";
 
 interface Props {
   post: FeedPost;
   onDelete?: (uri: string) => void;
+  /** Viewer's AT DID — enables own-post delete + own-comment affordances. */
+  viewerDid?: string;
 }
+
+/** FR-15 reaction picker set. ❤️ is the canonical like; the rest are local. */
+const REACTION_EMOJIS = ["❤️", "👍", "🔥", "😄", "😂", "😮", "😢", "😡", "👎"];
 
 /** Avatar fallback: strip @, take first char. */
 function avatarInitial(handle: string): string {
@@ -172,33 +183,144 @@ function QuoteEmbed({ record }: { record: { uri: string; post?: FeedPost } }) {
   );
 }
 
-export function PostCard({ post, onDelete }: Props) {
-  const [liked, setLiked] = useState(!!post.viewer_like);
-  const [likeCount, setLikeCount] = useState(post.like_count);
+/** Default reaction summary when a post carries none. */
+function defaultReactions(post: FeedPost): ReactionSummary {
+  const counts: Record<string, number> = {};
+  if (post.like_count > 0) counts["❤️"] = post.like_count;
+  return { counts, viewer_emoji: null };
+}
+
+export function PostCard({ post, onDelete, viewerDid }: Props) {
+  const [reactions, setReactions] = useState<ReactionSummary>(() => post.reactions ?? defaultReactions(post));
+  const [reposted, setReposted] = useState(!!post.viewer_repost);
+  const [repostCount, setRepostCount] = useState(post.repost_count);
+  const [commentCount, setCommentCount] = useState(post.reply_count);
   const [menuOpen, setMenuOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deleted, setDeleted] = useState(false);
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
+  const [commentsOpen, setCommentsOpen] = useState(false);
+  const [shareText, setShareText] = useState("");
+  const [sharing, setSharing] = useState(false);
+  const [shareDone, setShareDone] = useState(false);
+  const [repostBusy, setRepostBusy] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
+  const pickerRef = useRef<HTMLDivElement>(null);
 
-  // Close menu on outside click
+  const viewerEmoji = reactions.viewer_emoji ?? null;
+
+  // Close menus/pickers on outside click
   useEffect(() => {
-    if (!menuOpen) return;
+    if (!menuOpen && !pickerOpen) return;
     const handler = (e: MouseEvent) => {
-      if (menuRef.current && !menuRef.current.contains(e.target as Node)) setMenuOpen(false);
+      const t = e.target as Node;
+      if (menuRef.current && !menuRef.current.contains(t)) setMenuOpen(false);
+      if (pickerRef.current && !pickerRef.current.contains(t)) setPickerOpen(false);
     };
     document.addEventListener("mousedown", handler);
     return () => document.removeEventListener("mousedown", handler);
-  }, [menuOpen]);
+  }, [menuOpen, pickerOpen]);
 
   if (deleted) return null;
 
-  const handleLike = async () => {
+  const isOwn = !!viewerDid && post.author_did === viewerDid;
+
+  /** Optimistic repost toggle with rollback (FR-15, app.bsky.feed.repost). */
+  const handleRepost = async () => {
+    if (repostBusy) return;
+    const prevReposted = reposted;
+    const prevCount = repostCount;
+    setReposted(!prevReposted);
+    setRepostCount(Math.max(0, prevCount + (prevReposted ? -1 : 1)));
+    setRepostBusy(true);
     try {
-      const newUri = await toggleLike(post.uri, post.cid, liked);
-      setLiked(!!newUri);
-      setLikeCount((c) => liked ? Math.max(0, c - 1) : c + 1);
+      const resp = await toggleRepost(post.uri, post.cid);
+      setReposted(resp.reposted);
+      setRepostCount(resp.repost_count);
+      // Reposts change what the server computes (banners on others' feeds);
+      // a refetch is the honest local effect for this card's attribution.
+      document.dispatchEvent(new CustomEvent("bytescape:refreshFeed"));
     } catch {
-      showToast("Like failed", "error");
+      // Rollback on failure.
+      setReposted(prevReposted);
+      setRepostCount(prevCount);
+      showToast("Repost failed", "error");
+    } finally {
+      setRepostBusy(false);
+    }
+  };
+
+  /** Toggle an emoji reaction (FR-15): optimistic + rollback. */
+  const handleReact = async (emoji: string) => {
+    const prevReactions = reactions;
+    // Optimistic: apply toggle locally.
+    const next = { ...reactions, counts: { ...reactions.counts } };
+    if (viewerEmoji === emoji) {
+      // Toggle off.
+      delete next.counts[emoji];
+      next.viewer_emoji = null;
+    } else {
+      // Switch: remove the previous emoji, add the new one.
+      if (viewerEmoji && next.counts[viewerEmoji]) {
+        const prev = next.counts[viewerEmoji] - 1;
+        if (prev <= 0) delete next.counts[viewerEmoji];
+        else next.counts[viewerEmoji] = prev;
+      }
+      next.counts[emoji] = (next.counts[emoji] ?? 0) + 1;
+      next.viewer_emoji = emoji;
+    }
+    setReactions(next);
+    try {
+      const resp = await toggleReaction(post.uri, post.cid, emoji);
+      setReactions(resp.reactions);
+    } catch {
+      // Rollback on failure.
+      setReactions(prevReactions);
+      showToast("Reaction failed", "error");
+    }
+  };
+
+  /** Share dialog: empty comment → repost; comment → quote post (FR-15). */
+  const handleShare = async () => {
+    if (sharing) return;
+    const comment = shareText.trim();
+    setSharing(true);
+    if (!comment) {
+      // Empty comment → repost.
+      try {
+        await handleRepost();
+        setShareDone(true);
+        setTimeout(() => {
+          setShareOpen(false);
+          setShareDone(false);
+          setShareText("");
+        }, 1200);
+      } catch {
+        showToast("Repost failed", "error");
+      } finally {
+        setSharing(false);
+      }
+      return;
+    }
+    // Comment present → quote post: new post embedding the original.
+    try {
+      const created = await createPost({
+        text: comment,
+        quote: { uri: post.uri, cid: post.cid },
+      });
+      // Read-after-write: prepend the quote post locally (spec §4.1).
+      document.dispatchEvent(new CustomEvent("bytescape:postCreated", { detail: { post: created.post } }));
+      setShareDone(true);
+      setTimeout(() => {
+        setShareOpen(false);
+        setShareDone(false);
+        setShareText("");
+      }, 1200);
+    } catch (e) {
+      showToast(e instanceof Error ? e.message : "Quote failed", "error");
+    } finally {
+      setSharing(false);
     }
   };
 
@@ -215,7 +337,14 @@ export function PostCard({ post, onDelete }: Props) {
   };
 
   const embeds = post.embeds;
-  const isOwn = false; // TODO: compare with viewer DID when auth is wired
+
+  // Inline badges for emojis other than the viewer's, sorted by count desc.
+  const otherBadges = useMemo(() => {
+    const entries = Object.entries(reactions.counts)
+      .filter(([e]) => e !== viewerEmoji && (reactions.counts[e] ?? 0) > 0)
+      .sort((a, b) => b[1] - a[1]);
+    return entries.slice(0, 3);
+  }, [reactions.counts, viewerEmoji]);
 
   return (
     <div className="post-card">
@@ -285,26 +414,122 @@ export function PostCard({ post, onDelete }: Props) {
 
       {/* Actions */}
       <div className="post-actions">
-        <button className={`post-action${liked ? " liked" : ""}`} onClick={handleLike} aria-label="Like">
-          {liked ? "❤️" : "🤍"} <span className="action-count">{likeCount || ""}</span>
-        </button>
-        <button className="post-action" aria-label="Repost">
-          🔁 <span className="action-count">{post.repost_count || ""}</span>
-        </button>
-        <button className="post-action" aria-label="Reply">
-          💬 <span className="action-count">{post.reply_count || ""}</span>
+        <div className="reaction-zone" ref={pickerRef}>
+          <button
+            className={`post-action reaction-main${viewerEmoji ? " reacted" : ""}`}
+            onClick={() => setPickerOpen(!pickerOpen)}
+            aria-label="React"
+            aria-expanded={pickerOpen}
+            title={viewerEmoji ? `Your reaction: ${viewerEmoji}` : "React"}
+          >
+            <span className="reaction-main-emoji">{viewerEmoji ?? "❤️"}</span>
+            <span className="action-count">
+              {viewerEmoji
+                ? (reactions.counts[viewerEmoji] ?? 0) || ""
+                : (reactions.counts["❤️"] ?? 0) || ""}
+            </span>
+          </button>
+          {otherBadges.map(([emoji, count]) => (
+            <button
+              key={emoji}
+              className="post-action reaction-badge"
+              onClick={() => handleReact(emoji)}
+              title={`${emoji} ${count}`}
+              aria-label={`React with ${emoji}`}
+            >
+              <span>{emoji}</span>
+              <span className="action-count">{count}</span>
+            </button>
+          ))}
+          {pickerOpen && (
+            <div className="reaction-picker">
+              {REACTION_EMOJIS.map((emoji) => (
+                <button
+                  key={emoji}
+                  className={`reaction-option${viewerEmoji === emoji ? " active" : ""}`}
+                  onClick={() => {
+                    handleReact(emoji);
+                    setPickerOpen(false);
+                  }}
+                  title={`${emoji} — ${reactions.counts[emoji] ?? 0}`}
+                  aria-label={`${emoji} (${reactions.counts[emoji] ?? 0})`}
+                >
+                  <span className="reaction-option-emoji">{emoji}</span>
+                  <span className="reaction-option-count">{reactions.counts[emoji] ?? 0}</span>
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+        <button
+          className={`post-action${reposted ? " reposted" : ""}`}
+          onClick={handleRepost}
+          aria-label={reposted ? "Undo repost" : "Repost"}
+          title={reposted ? "Undo repost" : "Repost"}
+        >
+          🔁 <span className="action-count">{repostCount || ""}</span>
         </button>
         <button
-          className="post-action"
-          aria-label="Share"
-          onClick={() => {
-            navigator.clipboard.writeText(post.uri);
-            showToast("Link copied");
-          }}
+          className={`post-action${commentsOpen ? " active" : ""}`}
+          onClick={() => setCommentsOpen(!commentsOpen)}
+          aria-label="Comments"
+          aria-expanded={commentsOpen}
         >
+          💬 <span className="action-count">{commentCount || ""}</span>
+        </button>
+        <button className="post-action" aria-label="Share" onClick={() => setShareOpen(true)}>
           ↗
         </button>
       </div>
+
+      {/* Comment thread (FR-15) */}
+      {commentsOpen && (
+        <PostComments
+          postUri={post.uri}
+          viewerDid={viewerDid}
+          onCountChange={setCommentCount}
+        />
+      )}
+
+      {/* Share / quote dialog (FR-15) */}
+      {shareOpen && (
+        <div className="share-overlay" onClick={() => !sharing && setShareOpen(false)}>
+          <div className="share-dialog" onClick={(e) => e.stopPropagation()}>
+            <div className="share-header">
+              <span className="share-title">QUOTE POST</span>
+              <button className="share-close" onClick={() => setShareOpen(false)} aria-label="Close">✕</button>
+            </div>
+            <div className="quote-preview">
+              <div className="quote-preview-header">
+                <span className="quote-preview-name">{post.author_display_name ?? post.author_handle}</span>
+                <span className="quote-preview-handle">@{post.author_handle}</span>
+              </div>
+              <div className="quote-preview-text">{post.text || "(no text)"}</div>
+            </div>
+            <textarea
+              className="share-textarea"
+              value={shareText}
+              onChange={(e) => setShareText(e.target.value)}
+              placeholder="Add a comment… (leave empty to repost)"
+              maxLength={300}
+              autoFocus
+            />
+            <div className="share-footer">
+              <span className="share-hint">
+                {shareText.trim() ? "Comment → quote post" : "Empty → repost"}
+              </span>
+              <div className="share-actions">
+                <button className="share-cancel" onClick={() => setShareOpen(false)} disabled={sharing}>
+                  Cancel
+                </button>
+                <button className="share-submit" onClick={handleShare} disabled={sharing}>
+                  {sharing ? "Sharing…" : shareDone ? "Shared! ✓" : "Share"}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       <DeleteConfirmationPopup
         open={deleteOpen}

@@ -183,6 +183,63 @@ impl AppviewLikeRow {
 }
 
 #[derive(Debug, Clone, FromRow)]
+pub struct AppviewRepostRow {
+    pub uri: String,
+    pub cid: String,
+    pub actor_did: String,
+    pub subject_uri: String,
+    pub subject_cid: String,
+    pub created_at: chrono::DateTime<chrono::Utc>,
+    pub indexed_at: chrono::DateTime<chrono::Utc>,
+}
+
+impl AppviewRepostRow {
+    pub async fn upsert(
+        pool: &PgPool,
+        uri: &str,
+        cid: &str,
+        actor_did: &str,
+        subject_uri: &str,
+        subject_cid: &str,
+        created_at: chrono::DateTime<chrono::Utc>,
+    ) -> Result<(), sqlx::Error> {
+        sqlx::query(
+            "INSERT INTO appview_reposts (uri, cid, actor_did, subject_uri, subject_cid, created_at, indexed_at)
+             VALUES ($1, $2, $3, $4, $5, $6, NOW())
+             ON CONFLICT (actor_did, subject_uri) DO UPDATE SET cid = $2, subject_cid = $5, indexed_at = NOW()",
+        )
+        .bind(uri).bind(cid).bind(actor_did).bind(subject_uri).bind(subject_cid).bind(created_at)
+        .execute(pool)
+        .await?;
+        Ok(())
+    }
+
+    pub async fn delete(pool: &PgPool, actor_did: &str, subject_uri: &str) -> Result<(), sqlx::Error> {
+        sqlx::query("DELETE FROM appview_reposts WHERE actor_did = $1 AND subject_uri = $2")
+            .bind(actor_did).bind(subject_uri)
+            .execute(pool).await?;
+        Ok(())
+    }
+
+    pub async fn exists(pool: &PgPool, actor_did: &str, subject_uri: &str) -> Result<bool, sqlx::Error> {
+        let row: (bool,) = sqlx::query_as("SELECT EXISTS(SELECT 1 FROM appview_reposts WHERE actor_did = $1 AND subject_uri = $2)")
+            .bind(actor_did).bind(subject_uri).fetch_one(pool).await?;
+        Ok(row.0)
+    }
+
+    pub async fn find_by_actor_subject(
+        pool: &PgPool,
+        actor_did: &str,
+        subject_uri: &str,
+    ) -> Result<Option<Self>, sqlx::Error> {
+        sqlx::query_as("SELECT * FROM appview_reposts WHERE actor_did = $1 AND subject_uri = $2")
+            .bind(actor_did).bind(subject_uri)
+            .fetch_optional(pool)
+            .await
+    }
+}
+
+#[derive(Debug, Clone, FromRow)]
 pub struct AppviewFollowRow {
     pub uri: String,
     pub cid: String,

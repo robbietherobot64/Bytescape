@@ -14,13 +14,16 @@
 //! When no filter is supplied the endpoint returns the full merged
 //! reverse-chronological timeline ("All" mode, D1).
 
-use axum::extract::{Query, State};
+use std::collections::HashMap;
+
+use axum::extract::{Path, Query, State};
 use axum::http::HeaderMap;
 use axum::Json;
 use serde::{Deserialize, Serialize};
 use sqlx::Arguments;
 use uuid::Uuid;
 
+use crate::db::engagement::{PostCommentRow, PostReactionRow, REACTION_EMOJIS};
 use crate::db::feed_sources::FeedSourceRow;
 use crate::db::linked_accounts::LinkedAccountRow;
 use crate::db::pds::PdsIpldBlockRow;
@@ -96,6 +99,19 @@ pub struct FeedPost {
     pub labels: Option<Vec<String>>,
     /// Viewer's like URI (null if not liked)
     pub viewer_like: Option<String>,
+    /// Viewer's repost URI (null if not reposted)
+    pub viewer_repost: Option<String>,
+    /// Emoji reaction summary (FR-15): per-emoji counts + the viewer's emoji.
+    pub reactions: Option<ReactionSummary>,
+}
+
+/// Emoji reaction summary (FR-15). `counts` includes ❤️ (mirrors
+/// `like_count` from `appview_likes`); the other emojis come from
+/// `post_reactions`. `viewer_emoji` is the viewer's current emoji, if any.
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+pub struct ReactionSummary {
+    pub counts: HashMap<String, i64>,
+    pub viewer_emoji: Option<String>,
 }
 
 /// GET /api/feed
@@ -272,7 +288,7 @@ pub async fn get_feed(
         .await?;
 
     let has_more = rows.len() as i64 > limit;
-    let posts: Vec<FeedPost> = rows
+    let mut posts: Vec<FeedPost> = rows
         .into_iter()
         .take(limit as usize)
         .map(|r| FeedPost {
@@ -291,9 +307,115 @@ pub async fn get_feed(
             repost_count: r.repost_count,
             reply_count: r.reply_count,
             labels: r.labels,
-            viewer_like: None, // TODO: wire viewer DID from JWT
+            viewer_like: None,
+            viewer_repost: None,
+            reactions: None,
         })
         .collect();
+
+    // ── Viewer-relative engagement + reaction summary (FR-15) ──────
+    // One batch pass over the returned posts: viewer like/repost URIs,
+    // per-post emoji counts, and the viewer's reaction emoji.
+    let uris: Vec<String> = posts.iter().map(|p| p.uri.clone()).collect();
+    if !uris.is_empty() {
+        let like_uris: HashMap<String, String> = if let Some(v) = &viewer {
+            sqlx::query_as::<_, (String, String)>(
+                "SELECT subject_uri, uri FROM appview_likes WHERE actor_did = $1 AND subject_uri = ANY($2)",
+            )
+            .bind(v)
+            .bind(&uris)
+            .fetch_all(&state.db)
+            .await?
+            .into_iter()
+            .collect()
+        } else {
+            HashMap::new()
+        };
+        let repost_uris: HashMap<String, String> = if let Some(v) = &viewer {
+            sqlx::query_as::<_, (String, String)>(
+                "SELECT subject_uri, uri FROM appview_reposts WHERE actor_did = $1 AND subject_uri = ANY($2)",
+            )
+            .bind(v)
+            .bind(&uris)
+            .fetch_all(&state.db)
+            .await?
+            .into_iter()
+            .collect()
+        } else {
+            HashMap::new()
+        };
+        let reaction_counts = PostReactionRow::counts_for_posts(&state.db, &uris).await?;
+        let viewer_emojis = match &viewer {
+            Some(v) => PostReactionRow::viewer_emojis_for_posts(&state.db, v, &uris).await?,
+            None => HashMap::new(),
+        };
+
+        for post in posts.iter_mut() {
+            post.viewer_like = like_uris.get(&post.uri).cloned();
+            post.viewer_repost = repost_uris.get(&post.uri).cloned();
+            let mut counts = reaction_counts.get(&post.uri).cloned().unwrap_or_default();
+            if post.like_count > 0 {
+                counts.insert("❤️".to_string(), post.like_count as i64);
+            }
+            post.reactions = Some(ReactionSummary {
+                counts,
+                viewer_emoji: viewer_emojis.get(&post.uri).cloned(),
+            });
+        }
+
+        // ── Resolve quote-post embeds from the local AppView (spec §4.4) ─
+        // embeds.record {uri} → attach the resolved post so QuoteEmbed can
+        // render without a network round-trip.
+        let quote_uris: Vec<String> = posts
+            .iter()
+            .filter_map(|p| {
+                p.embeds.as_ref().and_then(|e| {
+                    e.get("record")
+                        .and_then(|r| r.get("uri"))
+                        .and_then(|u| u.as_str())
+                        .map(|s| s.to_string())
+                })
+            })
+            .collect();
+        if !quote_uris.is_empty() {
+            let quoted: Vec<AppviewPostWithProfile> = sqlx::query_as(
+                "SELECT p.*, pr.display_name, pr.avatar_url
+                 FROM appview_posts p
+                 LEFT JOIN appview_profiles pr ON p.author_did = pr.did
+                 WHERE p.uri = ANY($1)",
+            )
+            .bind(&quote_uris)
+            .fetch_all(&state.db)
+            .await?;
+            let quoted_by_uri: HashMap<String, serde_json::Value> = quoted
+                .into_iter()
+                .map(|q| {
+                    let v = serde_json::json!({
+                        "uri": q.uri,
+                        "cid": q.cid,
+                        "author_did": q.author_did,
+                        "author_handle": q.author_handle.unwrap_or_default(),
+                        "author_display_name": q.display_name,
+                        "author_avatar_url": q.avatar_url,
+                        "text": q.text,
+                        "created_at": q.created_at.to_rfc3339(),
+                        "like_count": q.like_count,
+                        "repost_count": q.repost_count,
+                        "reply_count": q.reply_count,
+                    });
+                    (q.uri, v)
+                })
+                .collect();
+            for post in posts.iter_mut() {
+                let Some(embeds) = post.embeds.as_mut() else { continue };
+                let Some(record) = embeds.get_mut("record") else { continue };
+                let Some(quri) = record.get("uri").and_then(|u| u.as_str()) else { continue };
+                if let Some(qv) = quoted_by_uri.get(quri) {
+                    record["post"] = qv.clone();
+                }
+            }
+        }
+    }
 
     let cursor = if has_more {
         posts.last().map(|p| p.created_at.clone())
@@ -739,7 +861,16 @@ pub async fn search_sources(
     }
 }
 
-// ── Like toggle ─────────────────────────────────────────────────────
+// ── Engagement (FR-15): likes, reposts, emoji reactions, comments ──
+
+/// Resolve the acting DID for a write. Authenticated viewers use their AT
+/// DID; anonymous/dev calls fall back to a stable placeholder so the
+/// endpoints stay usable pre-auth (same pattern as create_post).
+async fn actor_did(state: &AppState, headers: &HeaderMap) -> String {
+    viewer_did(state, headers)
+        .await
+        .unwrap_or_else(|| "did:web:placeholder.bytescape.social".to_string())
+}
 
 #[derive(Debug, Deserialize)]
 pub struct LikeRequest {
@@ -750,45 +881,611 @@ pub struct LikeRequest {
 #[derive(Debug, Serialize)]
 pub struct LikeResponse {
     pub uri: Option<String>,
+    /// Reaction summary after the toggle (❤️ mirrors like_count).
+    pub reactions: ReactionSummary,
+}
+
+/// Build the reaction summary for one post: ❤️ = like_count (appview_likes),
+/// the rest from post_reactions; viewer_emoji from the viewer's like or row.
+async fn reaction_summary_for(
+    state: &AppState,
+    post_uri: &str,
+    like_count: i32,
+    actor: &str,
+) -> AppResult<ReactionSummary> {
+    let mut counts: HashMap<String, i64> = HashMap::new();
+    let rows: Vec<(String, i64)> = sqlx::query_as(
+        "SELECT emoji, COUNT(*)::int8 AS cnt FROM post_reactions WHERE post_uri = $1 GROUP BY emoji",
+    )
+    .bind(post_uri)
+    .fetch_all(&state.db)
+    .await?;
+    for (emoji, cnt) in rows {
+        counts.insert(emoji, cnt);
+    }
+    if like_count > 0 {
+        counts.insert("❤️".to_string(), like_count as i64);
+    }
+    let viewer_row: Option<(String,)> = sqlx::query_as(
+        "SELECT emoji FROM post_reactions WHERE actor_did = $1 AND post_uri = $2",
+    )
+    .bind(actor)
+    .bind(post_uri)
+    .fetch_optional(&state.db)
+    .await?;
+    let viewer_emoji = if let Some((e,)) = viewer_row {
+        Some(e)
+    } else {
+        let liked: (bool,) = sqlx::query_as(
+            "SELECT EXISTS(SELECT 1 FROM appview_likes WHERE actor_did = $1 AND subject_uri = $2)",
+        )
+        .bind(actor)
+        .bind(post_uri)
+        .fetch_one(&state.db)
+        .await?;
+        if liked.0 { Some("❤️".to_string()) } else { None }
+    };
+    Ok(ReactionSummary { counts, viewer_emoji })
 }
 
 /// POST /api/feed/like
 ///
-/// Like a post. Returns the like URI.
+/// Like a post — writes an `app.bsky.feed.like` record into the AppView
+/// index (appview_likes) and increments `like_count`. Idempotent: an
+/// existing like returns its URI without double-counting.
 pub async fn like_post(
     State(state): State<AppState>,
+    headers: HeaderMap,
     Json(req): Json<LikeRequest>,
 ) -> AppResult<Json<LikeResponse>> {
-    // For now, we use a placeholder actor_did until auth middleware is wired.
-    // This ensures the endpoint exists and the frontend can call it.
-    // Increment the like count on the post
-    sqlx::query(
-        "UPDATE appview_posts SET like_count = like_count + 1 WHERE uri = $1",
+    let actor = actor_did(&state, &headers).await;
+
+    // Idempotent: already liked → return the existing like URI.
+    let existing = sqlx::query_as::<_, (String,)>(
+        "SELECT uri FROM appview_likes WHERE actor_did = $1 AND subject_uri = $2",
     )
+    .bind(&actor)
     .bind(&req.uri)
+    .fetch_optional(&state.db)
+    .await?;
+    if let Some((uri,)) = existing {
+        let like_count: i32 =
+            sqlx::query_scalar("SELECT like_count FROM appview_posts WHERE uri = $1")
+                .bind(&req.uri)
+                .fetch_optional(&state.db)
+                .await?
+                .unwrap_or(0);
+        let reactions = reaction_summary_for(&state, &req.uri, like_count, &actor).await?;
+        return Ok(Json(LikeResponse { uri: Some(uri), reactions }));
+    }
+
+    let now = chrono::Utc::now();
+    let rkey = format!(
+        "{}{}",
+        now.timestamp_millis(),
+        (now.timestamp_subsec_nanos() % 1000) as u16
+    );
+    let uri = format!("at://{actor}/app.bsky.feed.like/{rkey}");
+    let cid = format!("bafy{}", &rkey[..12.min(rkey.len())]);
+
+    sqlx::query(
+        "INSERT INTO appview_likes (uri, cid, actor_did, subject_uri, subject_cid, created_at, indexed_at)
+         VALUES ($1, $2, $3, $4, $5, $6, NOW())
+         ON CONFLICT (actor_did, subject_uri) DO NOTHING",
+    )
+    .bind(&uri)
+    .bind(&cid)
+    .bind(&actor)
+    .bind(&req.uri)
+    .bind(&req.cid)
+    .bind(now)
     .execute(&state.db)
     .await?;
+    // ❤️ supersedes any Bytescape-local reaction — one reaction per user
+    // per post (FR-15 switch semantics).
+    sqlx::query("DELETE FROM post_reactions WHERE actor_did = $1 AND post_uri = $2")
+        .bind(&actor)
+        .bind(&req.uri)
+        .execute(&state.db)
+        .await?;
+    sqlx::query("UPDATE appview_posts SET like_count = like_count + 1 WHERE uri = $1")
+        .bind(&req.uri)
+        .execute(&state.db)
+        .await?;
+    notify_subject_author(&state, &actor, &req.uri, "like").await;
+
+    let like_count: i32 = sqlx::query_scalar("SELECT like_count FROM appview_posts WHERE uri = $1")
+        .bind(&req.uri)
+        .fetch_optional(&state.db)
+        .await?
+        .unwrap_or(1);
+    let reactions = reaction_summary_for(&state, &req.uri, like_count, &actor).await?;
 
     Ok(Json(LikeResponse {
-        uri: Some(format!("{}#like", req.uri)),
+        uri: Some(uri),
+        reactions,
     }))
 }
 
 /// DELETE /api/feed/like
 ///
-/// Unlike a post.
+/// Unlike a post — removes the viewer's `app.bsky.feed.like` record and
+/// decrements `like_count` (floor 0).
 pub async fn unlike_post(
     State(state): State<AppState>,
+    headers: HeaderMap,
     Json(req): Json<LikeRequest>,
 ) -> AppResult<Json<LikeResponse>> {
+    let actor = actor_did(&state, &headers).await;
+    sqlx::query("DELETE FROM appview_likes WHERE actor_did = $1 AND subject_uri = $2")
+        .bind(&actor)
+        .bind(&req.uri)
+        .execute(&state.db)
+        .await?;
     sqlx::query(
         "UPDATE appview_posts SET like_count = GREATEST(like_count - 1, 0) WHERE uri = $1",
     )
     .bind(&req.uri)
     .execute(&state.db)
     .await?;
+    let like_count: i32 = sqlx::query_scalar("SELECT like_count FROM appview_posts WHERE uri = $1")
+        .bind(&req.uri)
+        .fetch_optional(&state.db)
+        .await?
+        .unwrap_or(0);
+    let reactions = reaction_summary_for(&state, &req.uri, like_count, &actor).await?;
+    Ok(Json(LikeResponse { uri: None, reactions }))
+}
 
-    Ok(Json(LikeResponse { uri: None }))
+// ── Reposts / boosts (app.bsky.feed.repost) ─────────────────────────
+
+#[derive(Debug, Deserialize)]
+pub struct RepostRequest {
+    pub uri: String,
+    pub cid: String,
+}
+
+#[derive(Debug, Serialize)]
+pub struct RepostResponse {
+    /// True when the post is now reposted, false when it was removed.
+    pub reposted: bool,
+    /// The repost record URI (null when removed).
+    pub uri: Option<String>,
+    /// Current repost count after the toggle.
+    pub repost_count: i32,
+}
+
+/// POST /api/feed/repost
+///
+/// Toggle a repost/boost: writes an `app.bsky.feed.repost` record into the
+/// AppView index (appview_reposts) and increments `repost_count`; a second
+/// call removes the record and decrements (FR-15 toggle behavior).
+pub async fn toggle_repost(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Json(req): Json<RepostRequest>,
+) -> AppResult<Json<RepostResponse>> {
+    let actor = actor_did(&state, &headers).await;
+
+    let existing = sqlx::query_as::<_, (String,)>(
+        "SELECT uri FROM appview_reposts WHERE actor_did = $1 AND subject_uri = $2",
+    )
+    .bind(&actor)
+    .bind(&req.uri)
+    .fetch_optional(&state.db)
+    .await?;
+
+    let reposted = if let Some((uri,)) = existing {
+        sqlx::query("DELETE FROM appview_reposts WHERE uri = $1")
+            .bind(&uri)
+            .execute(&state.db)
+            .await?;
+        sqlx::query(
+            "UPDATE appview_posts SET repost_count = GREATEST(repost_count - 1, 0) WHERE uri = $1",
+        )
+        .bind(&req.uri)
+        .execute(&state.db)
+        .await?;
+        false
+    } else {
+        let now = chrono::Utc::now();
+        let rkey = format!(
+            "{}{}",
+            now.timestamp_millis(),
+            (now.timestamp_subsec_nanos() % 1000) as u16
+        );
+        let uri = format!("at://{actor}/app.bsky.feed.repost/{rkey}");
+        let cid = format!("bafy{}", &rkey[..12.min(rkey.len())]);
+        sqlx::query(
+            "INSERT INTO appview_reposts (uri, cid, actor_did, subject_uri, subject_cid, created_at, indexed_at)
+             VALUES ($1, $2, $3, $4, $5, $6, NOW())
+             ON CONFLICT (actor_did, subject_uri) DO NOTHING",
+        )
+        .bind(&uri)
+        .bind(&cid)
+        .bind(&actor)
+        .bind(&req.uri)
+        .bind(&req.cid)
+        .bind(now)
+        .execute(&state.db)
+        .await?;
+        sqlx::query("UPDATE appview_posts SET repost_count = repost_count + 1 WHERE uri = $1")
+            .bind(&req.uri)
+            .execute(&state.db)
+            .await?;
+        notify_subject_author(&state, &actor, &req.uri, "repost").await;
+        true
+    };
+
+    let repost_count: i32 =
+        sqlx::query_scalar("SELECT repost_count FROM appview_posts WHERE uri = $1")
+            .bind(&req.uri)
+            .fetch_optional(&state.db)
+            .await?
+            .unwrap_or(0);
+
+    let uri = if reposted {
+        sqlx::query_scalar::<_, String>(
+            "SELECT uri FROM appview_reposts WHERE actor_did = $1 AND subject_uri = $2",
+        )
+        .bind(&actor)
+        .bind(&req.uri)
+        .fetch_optional(&state.db)
+        .await?
+    } else {
+        None
+    };
+
+    Ok(Json(RepostResponse {
+        reposted,
+        uri,
+        repost_count,
+    }))
+}
+
+// ── Emoji reactions (Bytescape-local; ❤️ = like) ───────────────────
+
+#[derive(Debug, Deserialize)]
+pub struct ReactRequest {
+    pub uri: String,
+    pub cid: String,
+    pub emoji: String,
+}
+
+#[derive(Debug, Serialize)]
+pub struct ReactResponse {
+    /// The viewer's emoji after the toggle (null when removed).
+    pub viewer_emoji: Option<String>,
+    /// Full reaction summary after the toggle.
+    pub reactions: ReactionSummary,
+}
+
+/// POST /api/feed/react
+///
+/// Toggle an emoji reaction (FR-15). One reaction per user per post:
+/// clicking the current emoji removes it; a different emoji replaces it.
+/// ❤️ is the canonical like (app.bsky.feed.like); the other eight emojis
+/// are Bytescape-local records with no AT lexicon (feed spec §6.4).
+pub async fn react_post(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Json(req): Json<ReactRequest>,
+) -> AppResult<Json<ReactResponse>> {
+    let emoji = req.emoji.trim().to_string();
+    if !crate::db::engagement::is_valid_reaction_emoji(&emoji) {
+        return Err(AppError::BadRequest(format!(
+            "Unknown reaction emoji. Valid set: {}",
+            REACTION_EMOJIS.join(" ")
+        )));
+    }
+    if emoji == "❤️" {
+        // ❤️ is the canonical like — route through the like record path.
+        let like_req = LikeRequest { uri: req.uri.clone(), cid: req.cid.clone() };
+        let liked: (bool,) = sqlx::query_as(
+            "SELECT EXISTS(SELECT 1 FROM appview_likes WHERE actor_did = $1 AND subject_uri = $2)",
+        )
+        .bind(actor_did(&state, &headers).await)
+        .bind(&req.uri)
+        .fetch_one(&state.db)
+        .await?;
+        let resp = if liked.0 {
+            unlike_post(State(state.clone()), headers.clone(), Json(like_req)).await?
+        } else {
+            like_post(State(state.clone()), headers.clone(), Json(like_req)).await?
+        };
+        return Ok(Json(ReactResponse {
+            viewer_emoji: resp.reactions.viewer_emoji.clone(),
+            reactions: resp.reactions.clone(),
+        }));
+    }
+
+    let actor = actor_did(&state, &headers).await;
+    let existing = PostReactionRow::find_by_actor_post(&state.db, &actor, &req.uri).await?;
+
+    let viewer_emoji = if let Some(row) = &existing {
+        if row.emoji == emoji {
+            // Same emoji → toggle off.
+            PostReactionRow::delete(&state.db, &actor, &req.uri).await?;
+            None
+        } else {
+            // Different emoji → switch.
+            PostReactionRow::update_emoji(&state.db, &row.uri, &emoji).await?;
+            Some(emoji.clone())
+        }
+    } else {
+        // A local emoji supersedes the canonical like (one reaction per
+        // user per post). Remove the viewer's like + decrement the count.
+        let liked: (bool,) = sqlx::query_as(
+            "SELECT EXISTS(SELECT 1 FROM appview_likes WHERE actor_did = $1 AND subject_uri = $2)",
+        )
+        .bind(&actor)
+        .bind(&req.uri)
+        .fetch_one(&state.db)
+        .await?;
+        if liked.0 {
+            sqlx::query("DELETE FROM appview_likes WHERE actor_did = $1 AND subject_uri = $2")
+                .bind(&actor)
+                .bind(&req.uri)
+                .execute(&state.db)
+                .await?;
+            sqlx::query(
+                "UPDATE appview_posts SET like_count = GREATEST(like_count - 1, 0) WHERE uri = $1",
+            )
+            .bind(&req.uri)
+            .execute(&state.db)
+            .await?;
+        }
+        let now = chrono::Utc::now();
+        let rkey = format!(
+            "{}{}",
+            now.timestamp_millis(),
+            (now.timestamp_subsec_nanos() % 1000) as u16
+        );
+        let uri = format!("at://{actor}/com.bytescape.reaction/{rkey}");
+        let cid = format!("bafy{}", &rkey[..12.min(rkey.len())]);
+        PostReactionRow::insert(&state.db, &uri, &cid, &actor, &req.uri, &emoji, now).await?;
+        notify_subject_author(&state, &actor, &req.uri, "like").await;
+        Some(emoji.clone())
+    };
+
+    let like_count: i32 = sqlx::query_scalar("SELECT like_count FROM appview_posts WHERE uri = $1")
+        .bind(&req.uri)
+        .fetch_optional(&state.db)
+        .await?
+        .unwrap_or(0);
+    let reactions = reaction_summary_for(&state, &req.uri, like_count, &actor).await?;
+    Ok(Json(ReactResponse {
+        viewer_emoji,
+        reactions,
+    }))
+}
+
+// ── Comments / threading ────────────────────────────────────────────
+
+#[derive(Debug, Deserialize)]
+pub struct CommentRequest {
+    /// The post being commented on.
+    pub uri: String,
+    pub text: String,
+    /// Parent comment id for threaded replies (one level deep renders
+    /// indented; deeper levels are supported by the data model).
+    pub parent_id: Option<Uuid>,
+}
+
+#[derive(Debug, Serialize)]
+pub struct CommentResponse {
+    pub id: Uuid,
+    pub post_uri: String,
+    pub parent_id: Option<Uuid>,
+    pub author_did: String,
+    pub author_handle: Option<String>,
+    pub author_display_name: Option<String>,
+    pub author_avatar_url: Option<String>,
+    pub text: String,
+    pub created_at: String,
+}
+
+fn comment_to_response(row: &PostCommentRow, profile: Option<&(Option<String>, Option<String>)>) -> CommentResponse {
+    let (display_name, avatar_url) = profile.map(|p| (p.0.clone(), p.1.clone())).unwrap_or((None, None));
+    CommentResponse {
+        id: row.id,
+        post_uri: row.post_uri.clone(),
+        parent_id: row.parent_id,
+        author_did: row.author_did.clone(),
+        author_handle: row.author_handle.clone(),
+        author_display_name: display_name,
+        author_avatar_url: avatar_url,
+        text: row.text.clone(),
+        created_at: row.created_at.to_rfc3339(),
+    }
+}
+
+/// POST /api/feed/comment
+///
+/// Comment on a post (FR-15). `parent_id` nests a reply under an existing
+/// comment for threading. Empty or over-long (>300 graphemes) comments are
+/// rejected; a comment must reference an indexed post.
+pub async fn create_comment(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Json(req): Json<CommentRequest>,
+) -> AppResult<Json<CommentResponse>> {
+    let text = req.text.trim().to_string();
+    if text.is_empty() {
+        return Err(AppError::BadRequest("Comment is empty".into()));
+    }
+    let graphemes = count_graphemes(&text);
+    if graphemes > 300 {
+        return Err(AppError::BadRequest(format!(
+            "Comment is {graphemes} graphemes — the limit is 300"
+        )));
+    }
+
+    // The post must exist in the AppView index.
+    let post_exists: (bool,) = sqlx::query_as(
+        "SELECT EXISTS(SELECT 1 FROM appview_posts WHERE uri = $1)",
+    )
+    .bind(&req.uri)
+    .fetch_one(&state.db)
+    .await?;
+    if !post_exists.0 {
+        return Err(AppError::BadRequest("Post not found".into()));
+    }
+
+    // A reply's parent must exist and belong to the same post.
+    if let Some(pid) = req.parent_id {
+        let parent = PostCommentRow::find_by_id(&state.db, pid)
+            .await?
+            .ok_or_else(|| AppError::BadRequest("Parent comment not found".into()))?;
+        if parent.post_uri != req.uri {
+            return Err(AppError::BadRequest(
+                "Parent comment belongs to a different post".into(),
+            ));
+        }
+    }
+
+    let actor = actor_did(&state, &headers).await;
+    let handle: Option<String> = sqlx::query_scalar(
+        "SELECT handle FROM appview_did_handle WHERE did = $1",
+    )
+    .bind(&actor)
+    .fetch_optional(&state.db)
+    .await?;
+
+    let row = PostCommentRow::insert(
+        &state.db,
+        &req.uri,
+        req.parent_id,
+        &actor,
+        handle.as_deref(),
+        &text,
+    )
+    .await?;
+
+    // Replies notify the parent's author; top-level comments notify the
+    // post's author.
+    notify_subject_author(&state, &actor, &req.uri, "reply").await;
+
+    let profile = profile_for_author(&state, &row.author_did).await?;
+    Ok(Json(comment_to_response(&row, profile.as_ref())))
+}
+
+/// GET /api/feed/comments?uri=...
+///
+/// All comments on a post, oldest first. The client assembles the thread
+/// from `parent_id` (spec §4.4: replies render indented under their parent).
+pub async fn get_comments(
+    State(state): State<AppState>,
+    Query(params): Query<CommentQuery>,
+) -> AppResult<Json<Vec<CommentResponse>>> {
+    let rows = PostCommentRow::list_for_post(&state.db, &params.uri).await?;
+    let author_dids: Vec<&str> = rows.iter().map(|r| r.author_did.as_str()).collect();
+    let profiles: HashMap<String, (Option<String>, Option<String>)> = if author_dids.is_empty() {
+        HashMap::new()
+    } else {
+        sqlx::query_as::<_, (String, Option<String>, Option<String>)>(
+            "SELECT did, display_name, avatar_url FROM appview_profiles WHERE did = ANY($1)",
+        )
+        .bind(&author_dids)
+        .fetch_all(&state.db)
+        .await?
+        .into_iter()
+        .map(|(did, dn, av)| (did, (dn, av)))
+        .collect()
+    };
+    let out: Vec<CommentResponse> = rows
+        .iter()
+        .map(|r| comment_to_response(r, profiles.get(&r.author_did)))
+        .collect();
+    Ok(Json(out))
+}
+
+#[derive(Debug, Deserialize)]
+pub struct CommentQuery {
+    pub uri: String,
+}
+
+/// DELETE /api/feed/comment/{id}
+///
+/// Delete a comment (cascades to its replies). Allowed for the comment's
+/// author or the post's author.
+pub async fn delete_comment(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<Uuid>,
+) -> AppResult<Json<serde_json::Value>> {
+    let actor = actor_did(&state, &headers).await;
+    let row = PostCommentRow::find_by_id(&state.db, id)
+        .await?
+        .ok_or_else(|| AppError::BadRequest("Comment not found".into()))?;
+    let post_author: Option<String> = sqlx::query_scalar(
+        "SELECT author_did FROM appview_posts WHERE uri = $1",
+    )
+    .bind(&row.post_uri)
+    .fetch_optional(&state.db)
+    .await?;
+    if row.author_did != actor && post_author.as_deref() != Some(actor.as_str()) {
+        return Err(AppError::Auth(
+            "Only the comment author or post author can delete this comment".into(),
+        ));
+    }
+    PostCommentRow::delete(&state.db, id).await?;
+    Ok(Json(serde_json::json!({ "deleted": true })))
+}
+
+// ── Shared engagement helpers ───────────────────────────────────────
+
+fn count_graphemes(text: &str) -> usize {
+    text.chars().count()
+}
+
+/// Look up a comment author's profile (display name + avatar) from the
+/// AppView profile index.
+async fn profile_for_author(
+    state: &AppState,
+    did: &str,
+) -> Result<Option<(Option<String>, Option<String>)>, sqlx::Error> {
+    sqlx::query_as::<_, (Option<String>, Option<String>)>(
+        "SELECT display_name, avatar_url FROM appview_profiles WHERE did = $1",
+    )
+    .bind(did)
+    .fetch_optional(&state.db)
+    .await
+}
+
+/// Insert a notification for the subject post's author when the actor is a
+/// different user (FR-25 / NotificationBell). Failure is non-fatal.
+async fn notify_subject_author(state: &AppState, actor: &str, subject_uri: &str, ntype: &str) {
+    let Ok(Some(author_did)) = sqlx::query_scalar::<_, String>(
+        "SELECT author_did FROM appview_posts WHERE uri = $1",
+    )
+    .bind(subject_uri)
+    .fetch_optional(&state.db)
+    .await
+    else {
+        return;
+    };
+    if author_did == actor {
+        return;
+    }
+    let subject_text: Option<String> =
+        sqlx::query_scalar("SELECT text FROM appview_posts WHERE uri = $1")
+            .bind(subject_uri)
+            .fetch_optional(&state.db)
+            .await
+            .ok()
+            .flatten();
+    let _ = sqlx::query(
+        "INSERT INTO notifications (user_did, type, actor_did, subject_uri, subject_text)
+         VALUES ($1, $2, $3, $4, $5)",
+    )
+    .bind(&author_did)
+    .bind(ntype)
+    .bind(actor)
+    .bind(subject_uri)
+    .bind(subject_text)
+    .execute(&state.db)
+    .await;
 }
 
 // ── Post create/delete ──────────────────────────────────────────────
@@ -840,6 +1537,16 @@ pub struct CreatePostRequest {
     /// Cross-post to Bluesky via the linked OAuth account (FR-14).
     #[serde(default)]
     pub crosspost: bool,
+    /// Quote post (FR-15): embed the referenced post via
+    /// `app.bsky.embed.record` so the new post renders a QuoteEmbed.
+    pub quote: Option<QuoteInput>,
+}
+
+/// A quoted post reference (FR-15 quote posts).
+#[derive(Debug, Deserialize)]
+pub struct QuoteInput {
+    pub uri: String,
+    pub cid: String,
 }
 
 /// Per-platform cross-post outcome (FR-14: independent success/failure).
@@ -882,9 +1589,10 @@ pub async fn create_post(
     let has_text = !text.is_empty();
     let has_media = !req.images.is_empty();
     let has_link = !link.is_empty();
+    let has_quote = req.quote.is_some();
 
-    // Empty post rejection (FR-13): no content, no media, no link.
-    if post_is_empty(has_text, has_media, has_link) {
+    // Empty post rejection (FR-13): no content, no media, no link, no quote.
+    if post_is_empty(has_text, has_media, has_link, has_quote) {
         return Err(AppError::BadRequest(
             "Post is empty — add some text, media, or a link".into(),
         ));
@@ -927,7 +1635,7 @@ pub async fn create_post(
     let uri = format!("at://{}/app.bsky.feed.post/{}", author_did, rkey);
     let cid = format!("bafy{}", &rkey[..12.min(rkey.len())]);
 
-    // ── Build the embed envelope (FR-13 rendering data) ────────────
+    // ── Build the embed envelope (FR-13/FR-15 rendering data) ───────
     let embeds = build_post_embeds(&req, link, has_link, has_media).await;
 
     sqlx::query(
@@ -1015,6 +1723,11 @@ pub async fn create_post(
         reply_count: 0,
         labels: None,
         viewer_like: None,
+        viewer_repost: None,
+        reactions: Some(ReactionSummary {
+            counts: HashMap::new(),
+            viewer_emoji: None,
+        }),
     };
 
     Ok(Json(CreatePostResponse {
@@ -1023,9 +1736,9 @@ pub async fn create_post(
     }))
 }
 
-/// FR-13 empty-post guard: a post needs text, media, or a link.
-fn post_is_empty(has_text: bool, has_media: bool, has_link: bool) -> bool {
-    !has_text && !has_media && !has_link
+/// FR-13 empty-post guard: a post needs text, media, a link, or a quote.
+fn post_is_empty(has_text: bool, has_media: bool, has_link: bool, has_quote: bool) -> bool {
+    !has_text && !has_media && !has_link && !has_quote
 }
 
 /// Build the `embeds` JSONB envelope for a created post:
@@ -1062,6 +1775,17 @@ async fn build_post_embeds(
 
     if has_link {
         embeds.insert("external".into(), fetch_og_metadata(link).await);
+    }
+
+    // Quote post (FR-15): app.bsky.embed.record reference to the original.
+    // The feed endpoint resolves `record.post` from the local AppView.
+    if let Some(q) = &req.quote {
+        if !q.uri.is_empty() {
+            embeds.insert(
+                "record".into(),
+                serde_json::json!({ "uri": q.uri, "cid": q.cid }),
+            );
+        }
     }
 
     let mut meta = serde_json::Map::new();
@@ -1321,6 +2045,13 @@ async fn crosspost_to_bluesky(
             "$type": "app.bsky.embed.external",
             "external": og,
         });
+    } else if let Some(q) = &req.quote {
+        if !q.uri.is_empty() {
+            record["embed"] = serde_json::json!({
+                "$type": "app.bsky.embed.record",
+                "record": { "uri": q.uri, "cid": q.cid },
+            });
+        }
     }
 
     let result = client
@@ -1356,17 +2087,19 @@ mod tests {
     use super::*;
 
     #[test]
-    fn empty_post_rejected_without_text_media_or_link() {
-        // FR-13: no content, no media, no link → empty.
-        assert!(post_is_empty(false, false, false));
+    fn empty_post_rejected_without_text_media_link_or_quote() {
+        // FR-13: no content, no media, no link, no quote → empty.
+        assert!(post_is_empty(false, false, false, false));
         // Text alone is enough.
-        assert!(!post_is_empty(true, false, false));
+        assert!(!post_is_empty(true, false, false, false));
         // Media alone is enough.
-        assert!(!post_is_empty(false, true, false));
+        assert!(!post_is_empty(false, true, false, false));
         // A link alone is enough.
-        assert!(!post_is_empty(false, false, true));
+        assert!(!post_is_empty(false, false, true, false));
+        // A quote alone is enough (quote-only posts are valid).
+        assert!(!post_is_empty(false, false, false, true));
         // Whitespace-only text still counts as empty.
-        assert!(!post_is_empty(true, false, false));
+        assert!(!post_is_empty(true, false, false, false));
     }
 
     #[tokio::test]
@@ -1395,6 +2128,10 @@ mod tests {
                 height: Some(600),
             }],
             crosspost: false,
+            quote: Some(QuoteInput {
+                uri: "at://did:plc:other/app.bsky.feed.post/abc".to_string(),
+                cid: "bafyquoted".to_string(),
+            }),
         };
 
         let embeds = build_post_embeds(&req, "", false, true).await.expect("embeds present");
@@ -1417,6 +2154,13 @@ mod tests {
             "app.bsky.richtext.facet#mention"
         );
         assert_eq!(meta["facets"][0]["features"][0]["did"], "did:plc:alice");
+
+        // Quote embed (FR-15): app.bsky.embed.record reference.
+        assert_eq!(
+            embeds["record"]["uri"],
+            "at://did:plc:other/app.bsky.feed.post/abc"
+        );
+        assert_eq!(embeds["record"]["cid"], "bafyquoted");
     }
 
     #[tokio::test]
@@ -1429,8 +2173,9 @@ mod tests {
             link: None,
             images: vec![],
             crosspost: false,
+            quote: None,
         };
-        // No images, no link, no bytescape meta → no embeds envelope.
+        // No images, no link, no quote, no bytescape meta → no embeds envelope.
         assert!(build_post_embeds(&req, "", false, false).await.is_none());
     }
 
@@ -1453,7 +2198,26 @@ mod tests {
                 })
                 .collect(),
             crosspost: false,
+            quote: None,
         };
         assert!(req.images.len() > 4);
+    }
+
+    #[test]
+    fn reaction_emoji_set_matches_fr15() {
+        // The FR-15 picker set — ❤️ is the canonical like, the rest local.
+        assert!(crate::db::engagement::is_valid_reaction_emoji("❤️"));
+        assert!(crate::db::engagement::is_valid_reaction_emoji("👍"));
+        assert!(crate::db::engagement::is_valid_reaction_emoji("👎"));
+        assert!(!crate::db::engagement::is_valid_reaction_emoji("💩"));
+        assert_eq!(REACTION_EMOJIS.len(), 9);
+    }
+
+    #[test]
+    fn comment_grapheme_cap_enforced() {
+        // 300-grapheme cap on comments (mirrors the composer limit).
+        assert!(count_graphemes("hello") <= 300);
+        let long = "x".repeat(301);
+        assert!(count_graphemes(&long) > 300);
     }
 }

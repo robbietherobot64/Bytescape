@@ -17,7 +17,7 @@ import { showToast } from "../shared/Toast";
  * contract), then the full merged timeline is prefetched in the background,
  * deduped and appended. Skeleton first paint while the seed is in flight.
  */
-export function FeedLayout() {
+export function FeedLayout({ viewerDid }: { viewerHandle?: string; viewerDid?: string }) {
   const [posts, setPosts] = useState<FeedPost[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -307,6 +307,7 @@ export function FeedLayout() {
           onPostDelete={handlePostDelete}
           categoryEnabled={categoryEnabled}
           onToggleCategory={handleToggleSource}
+          viewerDid={viewerDid}
         />
         <SocialPanel friends={friends} />
       </div>

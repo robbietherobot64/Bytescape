@@ -215,7 +215,7 @@ export function App() {
           path="/"
           element={
             <SessionBootstrap>
-              {(user) => <FeedScreen userHandle={user.username} />}
+              {(user) => <FeedScreen userHandle={user.username} viewerDid={user.did ?? undefined} />}
             </SessionBootstrap>
           }
         />
