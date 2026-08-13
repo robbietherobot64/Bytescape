@@ -1074,12 +1074,29 @@ async function computeNextSprint() {
         return false;
     };
 
+    // Stories already run by this factory are never candidates — finished
+    // work (or an auto-launch duplicate of it, e.g. BYTES-77 re-stating
+    // BYTES-43) must not be re-picked. Matched by Plane story id AND by
+    // normalized story name, since auto-launch creates fresh story rows whose
+    // briefs restate the original.
+    const ran = db.prepare("SELECT sprint_id, brief FROM runs").all();
+    const ranStoryIds = new Set(ran.filter(r => r.sprint_id).map(r => String(r.sprint_id)));
+    const normName = s => String(s || "")
+        .toLowerCase()
+        .replace(/^sprint brief\s*[-—–]\s*/, "")
+        .replace(/\s*\(bytes-\d+\)\s*\.?\s*$/, "")
+        .replace(/\s+/g, " ")
+        .trim();
+    const ranNames = new Set(ran.map(r => normName(r.brief)).filter(Boolean));
+
     const candidates = [];
     for (const i of items) {
         if (isEpic(i) || isContainer(i)) continue;
         const name = i.name || "";
         if (/^\[UI\]/.test(name)) continue;        // screen specs are not sprints
         if (/^Sprint \d/.test(name)) continue;      // v1-era sprint labels (stale)
+        if (ranStoryIds.has(String(i.id))) continue;               // already run
+        if (ranNames.has(normName(name))) continue;                // already run (dup story row)
         const st = stateOf(i);
         if (!st || IN_FLIGHT_STATE_NAMES.includes(st)) continue;
         if (blockedInFlight(i)) continue;           // story belongs to a sprint being worked

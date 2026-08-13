@@ -356,7 +356,8 @@ async fn issue_tokens(state: &AppState, user: &UserRow) -> AppResult<AuthRespons
 async fn issue_verification(state: &AppState, email: &str) -> AppResult<Option<String>> {
     let code = crate::auth::email_verification::create_verification(&state.db, email).await?;
 
-    if state.config.smtp_host.is_empty() {
+    if state.config.smtp_host.is_empty() || state.config.smtp_host == "console" || state.config.dev_email {
+        tracing::warn!(email, code, "dev-mode verification code (SMTP disabled)");
         Ok(Some(code))
     } else {
         crate::auth::email_verification::send_verification_email(&state.config, email, &code)
@@ -424,9 +425,8 @@ pub async fn get_current_user(
 ///
 /// Returns the OAuth client metadata (required for AT Protocol OAuth).
 pub async fn client_metadata(State(state): State<AppState>) -> Json<serde_json::Value> {
-    let domain = &state.config.domain;
     Json(serde_json::json!({
-        "client_id": format!("https://{domain}/oauth/client-metadata.json"),
+        "client_id": state.config.bluesky_client_id,
         "client_name": "Bytescape",
         "redirect_uris": [state.config.bluesky_redirect_uri],
         "grant_types": ["authorization_code", "refresh_token"],
@@ -525,7 +525,7 @@ pub async fn request_password_reset(
             .map_err(|e| AppError::Internal(format!("failed to create reset token: {e}")))?;
 
     // Send reset email (or return token in dev mode).
-    let dev_token = if state.config.smtp_host.is_empty() {
+    let dev_token = if state.config.smtp_host.is_empty() || state.config.smtp_host == "console" || state.config.dev_email {
         Some(raw_token.clone())
     } else {
         let reset_url = format!(

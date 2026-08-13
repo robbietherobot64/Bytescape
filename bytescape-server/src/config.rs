@@ -40,6 +40,8 @@ pub struct AppConfig {
 
     // Email (SMTP)
     pub smtp_host: String,
+    // Dev mode: log verification codes instead of sending email
+    pub dev_email: bool,
     pub smtp_port: u16,
     pub smtp_username: String,
     pub smtp_password: String,
@@ -125,6 +127,7 @@ impl AppConfig {
                 .expect("SMTP_PORT must be a number"),
             smtp_username: env_or("SMTP_USERNAME", ""),
             smtp_password: env_or("SMTP_PASSWORD", ""),
+            dev_email: matches!(env_or("DEV_EMAIL", "0").as_str(), "1" | "true" | "yes"),
             smtp_from_address: env_or("SMTP_FROM_ADDRESS", "noreply@bytescape.social"),
 
             // Captcha

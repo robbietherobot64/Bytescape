@@ -41,12 +41,20 @@ async fn main() {
         import_hub: std::sync::Arc::new(bytescape_server::api::import::ImportProgressHub::new()),
     };
 
+    // Static frontend (production build): serve dist/ from the same origin so
+    // OAuth client metadata, API and SPA all live at :8080. Client-side routes
+    // fall back to index.html; unknown /api paths 404 via ServeDir first.
+    let static_dir = std::env::var("STATIC_DIR").unwrap_or_else(|_| "bytescape-frontend/dist".to_string());
+    let spa = tower_http::services::ServeDir::new(&static_dir)
+        .fallback(tower_http::services::ServeFile::new(format!("{static_dir}/index.html")));
+
     // Build router: health + API routes
     let app = api::routes(
         axum::Router::new()
             .route("/api/health", get(health_check))
     )
-    .with_state(state);
+    .with_state(state)
+    .fallback_service(spa);
 
     // Bind and serve
     let addr = format!("0.0.0.0:{}", port);
