@@ -141,6 +141,33 @@ pub async fn insert_notification(
     }));
 }
 
+// ── Notification type constants (FR-25) ─────────────────────────────
+
+/// Follow notification type.
+pub const NT_FOLLOW: &str = "follow";
+/// Like notification type.
+pub const NT_LIKE: &str = "like";
+/// Repost notification type.
+pub const NT_REPOST: &str = "repost";
+/// Reply notification type.
+pub const NT_REPLY: &str = "reply";
+/// Mention notification type.
+pub const NT_MENTION: &str = "mention";
+/// Comment notification type.
+pub const NT_COMMENT: &str = "comment";
+
+/// Convenience alias used by social_graph and other modules.
+pub async fn create_and_publish(
+    state: &AppState,
+    user_did: &str,
+    ntype: &str,
+    actor_did: &str,
+    subject_uri: Option<&str>,
+    subject_text: Option<&str>,
+) {
+    insert_notification(state, user_did, ntype, actor_did, subject_uri, subject_text).await;
+}
+
 // ── GET /api/notifications ─────────────────────────────────────────
 //
 // Notification feed (FR-25), newest first. `type` narrows to one kind;

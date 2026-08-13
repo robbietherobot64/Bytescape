@@ -249,6 +249,17 @@ pub async fn get_feed(
         }
     }
 
+    // ── Mute filtering (FR-26): hide posts from muted accounts ─────
+    // One-directional: only the muter's feed is affected. Anonymous viewers
+    // (no DID) see the unfiltered merged timeline.
+    if let Some(viewer) = &viewer {
+        let n = args.len() + 1;
+        conds.push(format!(
+            "NOT EXISTS (SELECT 1 FROM muted_accounts WHERE user_did = ${n} AND muted_did = p.author_did)"
+        ));
+        args.push(BindVal::S(viewer.clone()));
+    }
+
     // ── Cursor pagination (ISO timestamp) ───────────────────────────
     if let Some(cursor) = params.cursor.as_deref().filter(|c| !c.is_empty()) {
         let n = args.len() + 1;

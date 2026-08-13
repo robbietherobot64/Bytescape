@@ -11,7 +11,7 @@ import {
   fetchUnreadCount,
   markNotificationRead,
   markAllNotificationsRead,
-} from "../lib/notification-api";
+} from "../lib/notifications-api";
 import { formatTime, displayHandle } from "../lib/format";
 import { showToast } from "../components/shared/Toast";
 

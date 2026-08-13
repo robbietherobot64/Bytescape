@@ -7,6 +7,7 @@ pub mod import_facebook;
 pub mod import_instagram;
 pub mod import_threads;
 pub mod media;
+pub mod mutes;
 pub mod notifications;
 pub mod profile;
 pub mod search;
@@ -133,6 +134,12 @@ pub fn routes(router: Router<AppState>) -> Router<AppState> {
             "/api/notifications/stream",
             axum::routing::get(notifications::stream),
         )
+        // Mutes (FR-26 — BYTES-61): one-directional mute list — add, remove,
+        // view. Enforcement: feed hides muted authors; notifications are
+        // suppressed at insert time (db helper).
+        .route("/api/mutes", axum::routing::get(mutes::list_mutes))
+        .route("/api/mutes", axum::routing::post(mutes::mute_account))
+        .route("/api/mutes/{did}", axum::routing::delete(mutes::unmute_account))
         // Archive import pipeline (FR-1): ZIP upload → SSE progress → vault
         .route(
             "/api/import/upload",

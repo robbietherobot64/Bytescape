@@ -169,15 +169,3 @@ export interface SearchResult {
   kind?: string;
 }
 
-export interface Notification {
-  id: string;
-  type: "like" | "repost" | "follow" | "reply" | "mention" | "profile_comment";
-  actor_did: string;
-  actor_handle: string;
-  actor_display_name?: string;
-  actor_avatar_url?: string;
-  subject_uri?: string;
-  subject_text?: string;
-  created_at: string;
-  read: boolean;
-}

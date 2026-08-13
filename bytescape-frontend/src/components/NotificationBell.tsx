@@ -11,7 +11,7 @@
  * Anonymous viewers (no session) render nothing — the bell is session-only.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { Notification } from "../lib/types";
+import type { NotificationItem, NotificationType } from "../lib/notification-types";
 import {
   fetchNotifications,
   fetchUnreadCount,
@@ -23,7 +23,7 @@ import {
 import { formatTime, displayHandle } from "../lib/format";
 
 /** Type filter chips (FR-25: filter by type). */
-const TYPE_FILTERS: Array<{ type: Notification["type"] | "all"; label: string; icon: string }> = [
+const TYPE_FILTERS: Array<{ type: NotificationType | "all"; label: string; icon: string }> = [
   { type: "all", label: "All", icon: "🔔" },
   { type: "like", label: "Likes", icon: "❤️" },
   { type: "repost", label: "Reposts", icon: "🔁" },
@@ -45,8 +45,8 @@ const TYPE_LABEL: Record<string, string> = {
 export function NotificationBell() {
   const [open, setOpen] = useState(false);
   const [unread, setUnread] = useState(0);
-  const [items, setItems] = useState<Notification[]>([]);
-  const [filter, setFilter] = useState<Notification["type"] | "all">("all");
+  const [items, setItems] = useState<NotificationItem[]>([]);
+  const [filter, setFilter] = useState<NotificationType | "all">("all");
   const [loading, setLoading] = useState(false);
   const [cursor, setCursor] = useState<string | null>(null);
   const bellRef = useRef<HTMLDivElement>(null);
@@ -127,7 +127,7 @@ export function NotificationBell() {
 
   if (!isLoggedIn()) return null;
 
-  const openItem = async (n: Notification) => {
+  const openItem = async (n: NotificationItem) => {
     if (!n.read) {
       markNotificationRead(n.id)
         .then(() => {
@@ -218,7 +218,7 @@ export function NotificationBell() {
                   </span>
                   <span className="notification-item-body">
                     <span className="notification-item-text">
-                      <strong>{displayHandle(n.actor_handle)}</strong> {TYPE_LABEL[n.type] ?? n.type}
+                      <strong>{displayHandle(n.actor_handle ?? "")}</strong> {TYPE_LABEL[n.type] ?? n.type}
                     </span>
                     {n.subject_text && (
                       <span className="notification-item-subject">“{n.subject_text}”</span>

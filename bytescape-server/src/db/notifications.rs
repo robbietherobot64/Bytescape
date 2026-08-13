@@ -46,31 +46,34 @@ impl NotificationRow {
         cursor: Option<chrono::DateTime<chrono::Utc>>,
     ) -> Result<Vec<Self>, sqlx::Error> {
         let limit = limit.clamp(1, 100);
+        // Fetch limit + 1 rows so callers can detect whether more pages exist
+        // (the API handler computes `has_more = rows.len() > limit`).
+        let fetch = limit + 1;
         match (ntype, cursor) {
             (Some(t), Some(c)) => sqlx::query_as(
                 "SELECT * FROM notifications
                  WHERE user_did = $1 AND type = $2 AND created_at < $3
                  ORDER BY created_at DESC LIMIT $4",
             )
-            .bind(user_did).bind(t).bind(c).bind(limit).fetch_all(pool).await,
+            .bind(user_did).bind(t).bind(c).bind(fetch).fetch_all(pool).await,
             (Some(t), None) => sqlx::query_as(
                 "SELECT * FROM notifications
                  WHERE user_did = $1 AND type = $2
                  ORDER BY created_at DESC LIMIT $3",
             )
-            .bind(user_did).bind(t).bind(limit).fetch_all(pool).await,
+            .bind(user_did).bind(t).bind(fetch).fetch_all(pool).await,
             (None, Some(c)) => sqlx::query_as(
                 "SELECT * FROM notifications
                  WHERE user_did = $1 AND created_at < $2
                  ORDER BY created_at DESC LIMIT $3",
             )
-            .bind(user_did).bind(c).bind(limit).fetch_all(pool).await,
+            .bind(user_did).bind(c).bind(fetch).fetch_all(pool).await,
             (None, None) => sqlx::query_as(
                 "SELECT * FROM notifications
                  WHERE user_did = $1
                  ORDER BY created_at DESC LIMIT $2",
             )
-            .bind(user_did).bind(limit).fetch_all(pool).await,
+            .bind(user_did).bind(fetch).fetch_all(pool).await,
         }
     }
 

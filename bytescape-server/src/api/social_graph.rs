@@ -219,10 +219,10 @@ pub async fn follow_one(
     .execute(&state.db)
     .await?;
 
-    crate::api::notifications::create_and_publish(
+    crate::api::notifications::insert_notification(
         &state,
         &req.did,
-        crate::api::notifications::NT_FOLLOW,
+        "follow",
         &did,
         None,
         None,

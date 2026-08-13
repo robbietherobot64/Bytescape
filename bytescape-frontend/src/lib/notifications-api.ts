@@ -3,7 +3,7 @@
  * Endpoints mounted in api/mod.rs: list (type-filterable), unread badge,
  * mark-read / mark-all-read, and the real-time SSE stream.
  */
-import type { Notification } from "./types";
+import type { NotificationItem, NotificationsResponse } from "./notification-types";
 
 const API_BASE = ""; // proxied by vite in dev
 
@@ -19,10 +19,10 @@ function isLoggedIn(): boolean {
 /** GET /api/notifications — notification feed, newest first. `type` narrows
  *  to one kind; `cursor` keyset-paginates (ISO timestamp). */
 export async function fetchNotifications(params: {
-  type?: Notification["type"];
+  type?: NotificationItem["type"];
   cursor?: string;
   limit?: number;
-} = {}): Promise<{ notifications: Notification[]; cursor: string | null }> {
+} = {}): Promise<NotificationsResponse> {
   const qs = new URLSearchParams();
   if (params.type) qs.set("type", params.type);
   if (params.cursor) qs.set("cursor", params.cursor);
@@ -35,7 +35,14 @@ export async function fetchNotifications(params: {
     const body = await resp.json().catch(() => ({}));
     throw new Error(body.message || `Failed to load notifications (${resp.status})`);
   }
-  return resp.json();
+  const body = await resp.json();
+  // The server returns `{ notifications, cursor }`; has_more is derived from
+  // the page size (server fetches limit + 1 rows, so a full page means more).
+  const limit = params.limit ?? 30;
+  return {
+    ...body,
+    has_more: Array.isArray(body.notifications) && body.notifications.length > limit,
+  };
 }
 
 /** GET /api/notifications/unread-count — badge count for the bell. */

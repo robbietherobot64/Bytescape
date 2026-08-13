@@ -3,10 +3,13 @@
  * Banner with overlapping avatar, display name, handle, bio, detail chips
  * (driven by custom_profile_fields), stats row, primary actions.
  * Follow button renders on all viewports (v1 desktop gap fixed).
+ * Mute/unmute button (FR-26 / BYTES-61) shown for non-own profiles.
  */
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { Profile } from "../../lib/profile-types";
 import { avatarInitial, displayHandle, formatCount } from "../../lib/format";
+import { checkMuted, muteAccount, unmuteAccount } from "../../lib/mutes-api";
+import { showToast } from "../shared/Toast";
 
 interface Props {
   profile: Profile;
@@ -35,7 +38,19 @@ export function ageFromBirthday(birthday: string): number | null {
 
 export function ProfileHeader({ profile, isOwn, isFollowing, editMode, onEditProfile, onFollow, onOpenSections }: Props) {
   const [followLoading, setFollowLoading] = useState(false);
+  const [isMuted, setIsMuted] = useState(false);
+  const [muteBusy, setMuteBusy] = useState(false);
   const fields = profile.custom_profile_fields ?? [];
+
+  // Check mute status when viewing another user's profile.
+  useEffect(() => {
+    if (isOwn || !profile.did) { setIsMuted(false); return; }
+    let cancelled = false;
+    checkMuted(profile.did)
+      .then((r) => { if (!cancelled) setIsMuted(r.muted); })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, [isOwn, profile.did]);
 
   const chips: { icon: string; text: string }[] = [];
   if (profile.location) chips.push({ icon: "📍", text: profile.location });
@@ -58,6 +73,26 @@ export function ProfileHeader({ profile, isOwn, isFollowing, editMode, onEditPro
       await onFollow();
     } finally {
       setFollowLoading(false);
+    }
+  };
+
+  const handleMuteToggle = async () => {
+    if (muteBusy || !profile.did) return;
+    setMuteBusy(true);
+    try {
+      if (isMuted) {
+        await unmuteAccount(profile.did);
+        setIsMuted(false);
+        showToast("Account unmuted");
+      } else {
+        await muteAccount(profile.did);
+        setIsMuted(true);
+        showToast("Account muted — their posts are hidden from your feed");
+      }
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : "Failed to update mute", "error");
+    } finally {
+      setMuteBusy(false);
     }
   };
 
@@ -113,14 +148,25 @@ export function ProfileHeader({ profile, isOwn, isFollowing, editMode, onEditPro
               )}
             </>
           ) : (
-            <button
-              className={`ph-follow-btn${isFollowing ? " following" : ""}`}
-              onClick={handleFollow}
-              disabled={followLoading}
-              aria-label={isFollowing ? "Unfollow" : "Follow"}
-            >
-              {followLoading ? "..." : isFollowing ? "Following" : "Follow"}
-            </button>
+            <div className="ph-other-actions">
+              <button
+                className={`ph-follow-btn${isFollowing ? " following" : ""}`}
+                onClick={handleFollow}
+                disabled={followLoading}
+                aria-label={isFollowing ? "Unfollow" : "Follow"}
+              >
+                {followLoading ? "..." : isFollowing ? "Following" : "Follow"}
+              </button>
+              <button
+                className={`ph-mute-btn${isMuted ? " muted" : ""}`}
+                onClick={handleMuteToggle}
+                disabled={muteBusy}
+                aria-label={isMuted ? "Unmute" : "Mute"}
+                title={isMuted ? "Unmute this account" : "Mute this account — hide their posts from your feed"}
+              >
+                {muteBusy ? "…" : isMuted ? "🔇 Muted" : "🔇"}
+              </button>
+            </div>
           )}
         </div>
       </div>

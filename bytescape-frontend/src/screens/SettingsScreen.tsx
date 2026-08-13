@@ -9,6 +9,7 @@ import { useCallback, useEffect, useState } from "react";
 import type { UserSettings, AppearanceInput } from "../lib/settings-api";
 import { fetchSettings, saveAppearance } from "../lib/settings-api";
 import { AppearanceSettings } from "../components/settings/AppearanceSettings";
+import { PrivacySafetySettings } from "../components/settings/PrivacySafetySettings";
 import { TabBar } from "../components/feed/TabBar";
 import { applyThemeClass, applyCustomCss, clearThemeClass, clearCustomCss } from "../lib/theme";
 import { themePreset } from "../components/profile/widgetRegistry";
@@ -31,8 +32,8 @@ function PlaceholderSection({ id }: { id: Section }) {
       <div className="sp-icon">{section.icon}</div>
       <div className="sp-title">{section.label}</div>
       <div className="sp-desc">
-        Ships in a follow-up story (FR-25 notifications, FR-26 mute lists).{" "}
-        Appearance above is live now.
+        Ships in a follow-up story. Appearance and Privacy &amp; Safety (FR-26
+        mute lists) are live.
       </div>
     </div>
   );
@@ -131,6 +132,8 @@ export function SettingsScreen() {
           <main className="settings-content">
             {active === "appearance" ? (
               <AppearanceSettings settings={settings} onSave={handleSaveAppearance} />
+            ) : active === "privacy" ? (
+              <PrivacySafetySettings />
             ) : (
               <PlaceholderSection id={active} />
             )}

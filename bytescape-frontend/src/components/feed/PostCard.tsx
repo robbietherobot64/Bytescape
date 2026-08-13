@@ -6,6 +6,7 @@ import {
   createPost,
   deletePost,
 } from "../../lib/feed-api";
+import { muteAccount } from "../../lib/mutes-api";
 import { DeleteConfirmationPopup } from "../shared/DeleteConfirmationPopup";
 import { showToast } from "../shared/Toast";
 import { PostComments } from "./PostComments";
@@ -205,6 +206,8 @@ export function PostCard({ post, onDelete, viewerDid }: Props) {
   const [sharing, setSharing] = useState(false);
   const [shareDone, setShareDone] = useState(false);
   const [repostBusy, setRepostBusy] = useState(false);
+  const [muteBusy, setMuteBusy] = useState(false);
+  const [muted, setMuted] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
   const pickerRef = useRef<HTMLDivElement>(null);
 
@@ -222,9 +225,29 @@ export function PostCard({ post, onDelete, viewerDid }: Props) {
     return () => document.removeEventListener("mousedown", handler);
   }, [menuOpen, pickerOpen]);
 
-  if (deleted) return null;
+  if (deleted || muted) return null;
 
   const isOwn = !!viewerDid && post.author_did === viewerDid;
+
+  /**
+   * Mute the author from the post card (FR-26 sibling entry point to the
+   * Settings mute list). The post disappears immediately; the settings list
+   * stays in sync via bytescape:muteListChanged.
+   */
+  const handleMute = async () => {
+    if (muteBusy || !viewerDid || post.author_did === viewerDid) return;
+    setMuteBusy(true);
+    try {
+      await muteAccount(post.author_did);
+      setMuted(true);
+      setMenuOpen(false);
+      showToast(`Muted @${post.author_handle} — their posts won't appear in your feed`);
+      document.dispatchEvent(new CustomEvent("bytescape:muteListChanged"));
+    } catch (err) {
+      setMuteBusy(false);
+      showToast(err instanceof Error ? err.message : "Failed to mute — try again", "error");
+    }
+  };
 
   /** Optimistic repost toggle with rollback (FR-15, app.bsky.feed.repost). */
   const handleRepost = async () => {
@@ -385,6 +408,15 @@ export function PostCard({ post, onDelete, viewerDid }: Props) {
               >
                 <span className="pdi-icon">🔗</span> Copy link
               </button>
+              {!isOwn && (
+                <button
+                  className="post-dropdown-item"
+                  onClick={handleMute}
+                  disabled={muteBusy}
+                >
+                  <span className="pdi-icon">🔇</span> {muteBusy ? "Muting…" : `Mute @${post.author_handle}`}
+                </button>
+              )}
               {isOwn && (
                 <button
                   className="post-dropdown-item danger"
