@@ -738,6 +738,7 @@ svg .area-fill { opacity: 0.12; }
         <button class="active" data-view="sprint">Sprint</button>
         <button data-view="analytics">Analytics</button>
         <button data-view="issues">Issues</button>
+        <button data-view="parity">Parity</button>
     </nav>
     <button onclick="openAddSprint()" style="padding:6px 14px;background:rgba(88,166,255,0.12);border:1px solid var(--accent);color:var(--accent);border-radius:var(--radius);cursor:pointer;font-size:13px;font-weight:600;white-space:nowrap">＋ Add Sprint</button>
     <div id="status-bar">
@@ -3324,6 +3325,48 @@ function attachTooltips() {
     });
 }
 
+// ── Parity view ──────────────────────────────────────────────────────────────
+// The v1→v2 checklist. The sprint loop auto-launches new sprints (YOLO mode)
+// until every feature is ported, then stops.
+async function loadParity() {
+    const main = document.getElementById('main');
+    try {
+        const p = await fetchJSON('/api/parity');
+        const pct = p.total ? Math.round(p.done / p.total * 100) : 0;
+        const rows = (p.items || []).map(f => `
+            <div style="display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--border)">
+                <span style="font-size:12px;flex:1">${escapeHtml(f.name)}</span>
+                ${f.done
+                    ? '<span style="color:var(--green);font-size:11px;font-family:var(--mono)">✅ ported</span>'
+                    : '<span style="color:var(--yellow);font-size:11px;font-family:var(--mono)">⬜ remaining</span>'}
+            </div>`).join('');
+        main.innerHTML = `
+            <div class="sprint-dashboard">
+                <div class="sprint-stats-row">
+                    <div class="sprint-stat">
+                        <div class="sprint-stat-label">Ported</div>
+                        <div class="sprint-stat-value" style="color:var(--green)">${p.done}/${p.total}</div>
+                    </div>
+                    <div class="sprint-stat">
+                        <div class="sprint-stat-label">Progress</div>
+                        <div class="sprint-stat-value">${pct}%</div>
+                    </div>
+                    <div class="sprint-stat">
+                        <div class="sprint-stat-label">Loop status</div>
+                        <div class="sprint-stat-value" style="color:${p.complete ? 'var(--green)' : 'var(--accent)'}">${p.complete ? '🎉 PARITY REACHED' : 'auto-launching'}</div>
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="card-title">v1 → v2 Parity Checklist</div>
+                    <div style="color:var(--text-dim);font-size:11px;margin-bottom:8px">YOLO mode auto-approves each sprint and auto-launches the next until every item here is ported, then the loop stops.</div>
+                    <div style="max-height:60vh;overflow-y:auto">${rows}</div>
+                </div>
+            </div>`;
+    } catch (e) {
+        main.innerHTML = `<div class="card"><div class="card-title">Parity unavailable</div><p style="color:var(--text-dim)">${escapeHtml(e.message)}</p></div>`;
+    }
+}
+
 // ── Navigation ──
 
 function switchView(view) {
@@ -3360,6 +3403,9 @@ function switchView(view) {
             break;
         case 'issues':
             loadIssues();
+            break;
+        case 'parity':
+            loadParity();
             break;
     }
 }

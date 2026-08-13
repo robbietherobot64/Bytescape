@@ -189,7 +189,10 @@ CREATE TABLE IF NOT EXISTS synthesis (
     updated_at      TEXT,
     merged_at       TEXT,
     merge_commit    TEXT,
-    base_commit     TEXT                             -- pre-merge HEAD: what the sprint diffed against
+    base_commit     TEXT,                             -- pre-merge HEAD: what the sprint diffed against
+    auto_launch         INTEGER NOT NULL DEFAULT 0,   -- after merge, auto-start the next sprint
+    next_sprint_json    TEXT,                         -- cached backlog suggestion (story_id, brief, …)
+    next_sprint_launched_at TEXT                     -- when auto-launch fired (dedupe)
 );
 
 -- ── Sandbox Previews (per-team + fused-merge live views) ─────────────────────
@@ -232,3 +235,8 @@ CREATE INDEX IF NOT EXISTS idx_messages_session ON messages(session_id);
 CREATE UNIQUE INDEX IF NOT EXISTS idx_messages_unique ON messages(session_id, seq);
 CREATE INDEX IF NOT EXISTS idx_runs_sprint ON runs(sprint_id);
 CREATE INDEX IF NOT EXISTS idx_runs_status ON runs(status);
+
+-- Factory settings (key-value). yolo = auto-approve fused merges and keep the
+-- sprint loop running until the parity checklist is reached.
+CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL DEFAULT '0');
+INSERT OR IGNORE INTO settings (key, value) VALUES ('yolo', '0');

@@ -64,6 +64,16 @@ try {
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
+// YOLO mode (settings.yolo = 1): after the synthesis report lands, the fused
+// merge is approved automatically and the loop continues to the next sprint —
+// no human review gate until the parity checklist is reached.
+function yoloEnabled() {
+    try {
+        const row = db.prepare("SELECT value FROM settings WHERE key = 'yolo'").get();
+        return !!row && (row.value === "1" || row.value === "true");
+    } catch { return false; }
+}
+
 function runGit(cmd, opts = {}) {
     return execSync(cmd, { cwd: REPO_ROOT, encoding: "utf8", timeout: 30000, ...opts }).trim();
 }
@@ -937,6 +947,23 @@ Do NOT print the JSON to stdout; the factory reads it from the file.`;
     console.log(`\n🧬 Synthesis complete — report stored, awaiting approval.`);
     console.log(`   winner: ${report.winner?.team || "?"} (${report.winner?.model || "?"})`);
     console.log(`   selections: ${(report.selections || []).length} files mapped`);
+
+    // YOLO mode: skip the human approval gate — spawn the fused merge with
+    // auto-launch so the loop continues straight into the next sprint.
+    if (yoloEnabled()) {
+        appendFileSync(logFile, `[runner] YOLO mode ON — auto-approving fused merge\n`);
+        console.log(`⚡ YOLO mode — auto-approving fused merge (loop continues to next sprint)`);
+        const child = spawn(process.execPath, [resolve(SCRIPT_DIR, "best-of-3.js"), "--merge-fusion", runId, "--auto-launch"], {
+            cwd: SCRIPT_DIR,
+            detached: true,
+            stdio: ["ignore", "pipe", "pipe"],
+            env: { ...process.env, PI_NO_PTY: "1", BROWSER: "echo", PI_NO_BROWSER: "1" },
+        });
+        child.stdout.on("data", d => appendFileSync(logFile, d));
+        child.stderr.on("data", d => appendFileSync(logFile, `[stderr] ${d}`));
+        child.on("exit", (code) => appendFileSync(logFile, `\n[auto-merge exit code: ${code}]\n`));
+        child.unref();
+    }
     process.exit(0);
 }
 
@@ -954,6 +981,7 @@ if (mode === "--merge-fusion") {
     }
     const selIdx = args.indexOf("--selections");
     const selFile = selIdx !== -1 ? args[selIdx + 1] : null;
+    const autoLaunch = args.includes("--auto-launch");
 
     const run = db.prepare("SELECT * FROM runs WHERE id = ?").get(runId);
     if (!run) { console.error(`Run not found: ${runId}`); process.exit(1); }
@@ -1099,9 +1127,9 @@ if (mode === "--merge-fusion") {
         timestamp(), runId
     );
     db.prepare(`
-        UPDATE synthesis SET status = 'merged', selections_json = ?, merged_at = ?, merge_commit = ?, base_commit = ?, updated_at = ?
+        UPDATE synthesis SET status = 'merged', selections_json = ?, merged_at = ?, merge_commit = ?, base_commit = ?, auto_launch = ?, updated_at = ?
         WHERE run_id = ?
-    `).run(JSON.stringify(selections), timestamp(), commit, baseCommit, timestamp(), runId);
+    `).run(JSON.stringify(selections), timestamp(), commit, baseCommit, autoLaunch ? 1 : 0, timestamp(), runId);
 
     if (run.sprint_id) await planeSync(run.sprint_id, "Review", "merge-fusion");
 

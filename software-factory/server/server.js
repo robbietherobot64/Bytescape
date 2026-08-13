@@ -1186,16 +1186,105 @@ async function launchSprintRun({ models, brief, plane_story, attachments = [], t
 // Kick off the queued next sprint for any fusion approved with auto_launch that
 // has since merged. Guarded by next_sprint_launched_at; runs on dashboard polls
 // AND a server-side timer so the factory stays autonomous without a dashboard.
+
+// ── Parity checklist ─────────────────────────────────────────────────────────
+// The v1 reference ("what we already have" in _ref/) mapped to v2 probe paths.
+// The sprint loop converges on this: YOLO mode keeps auto-launching sprints
+// until every feature is ported, then the loop stops. Presence = fs probe.
+const PARITY_FEATURES = [
+    // frontend screens
+    { name: "Feed screen", v1: "_ref/bytescape-frontend/src/screens/FeedScreen.tsx", v2: ["bytescape-frontend/src/screens/FeedScreen.tsx"] },
+    { name: "Profile screen", v1: "_ref/bytescape-frontend/src/screens/ProfileScreen.tsx", v2: ["bytescape-frontend/src/screens/ProfileScreen.tsx"] },
+    { name: "Login / OAuth flow", v1: "_ref/bytescape-frontend/src/screens/LoginFlow.tsx", v2: ["bytescape-frontend/src/pages/Login.tsx", "bytescape-frontend/src/pages/OAuthCallback.tsx"] },
+    { name: "Accounts screen", v1: "_ref/bytescape-frontend/src/screens/AccountsScreen.tsx", v2: ["bytescape-frontend/src/screens/AccountsScreen.tsx"] },
+    { name: "Following screen", v1: "_ref/bytescape-frontend/src/screens/FollowingScreen.tsx", v2: ["bytescape-frontend/src/screens/FollowingScreen.tsx"] },
+    { name: "Vault screen", v1: "_ref/bytescape-frontend/src/screens/VaultScreen.tsx", v2: ["bytescape-frontend/src/screens/VaultScreen.tsx"] },
+    { name: "Events screen", v1: "_ref/bytescape-frontend/src/screens/EventsScreen.tsx", v2: ["bytescape-frontend/src/screens/EventsScreen.tsx"] },
+    { name: "Exchange screen", v1: "_ref/bytescape-frontend/src/screens/ExchangeScreen.tsx", v2: ["bytescape-frontend/src/screens/ExchangeScreen.tsx"] },
+    { name: "Forums screen", v1: "_ref/bytescape-frontend/src/screens/ForumsScreen.tsx", v2: ["bytescape-frontend/src/screens/ForumsScreen.tsx"] },
+    { name: "Chat screen", v1: "_ref/bytescape-frontend/src/screens/ChatScreen.tsx", v2: ["bytescape-frontend/src/screens/ChatScreen.tsx"] },
+    // frontend components
+    { name: "Feed layout (FeedLayout/FeedColumn/PostCard)", v1: "_ref/bytescape-frontend/src/components/FeedLayout.tsx", v2: ["bytescape-frontend/src/components/feed/FeedLayout.tsx", "bytescape-frontend/src/components/feed/PostCard.tsx"] },
+    { name: "Mobile nav", v1: "_ref/bytescape-frontend/src/components/MobileNav.tsx", v2: ["bytescape-frontend/src/components/feed/MobileNav.tsx"] },
+    { name: "Onboarding tour", v1: "_ref/bytescape-frontend/src/components/OnboardingTour.tsx", v2: ["bytescape-frontend/src/components/onboarding/OnboardingTour.tsx"] },
+    { name: "Coach marks", v1: "_ref/bytescape-frontend/src/components/CoachMark.tsx", v2: ["bytescape-frontend/src/components/onboarding/CoachMark.tsx"] },
+    { name: "Profile widgets (VisitorCounter etc.)", v1: "_ref/bytescape-frontend/src/components/profile", v2: ["bytescape-frontend/src/components/profile/VisitorCounter.tsx", "bytescape-frontend/src/components/profile/widgetRegistry.ts"] },
+    // backend
+    { name: "did:web identity + DID hosting", v1: "_ref/bytescape-server/src", v2: ["bytescape-server/src/api/did_doc.rs"] },
+    { name: "Native account creation", v1: "_ref/bytescape-server/src", v2: ["bytescape-server/src/api/pds.rs"] },
+    { name: "PDS repo storage (MST)", v1: "_ref/bytescape-server/src", v2: ["bytescape-server/src/pds/mst.rs", "bytescape-server/src/pds/storage.rs"] },
+    { name: "AppView + firehose", v1: "_ref/bytescape-server/src", v2: ["bytescape-server/src/appview/firehose_consumer.rs"] },
+    { name: "Bluesky OAuth (DPoP + PKCE)", v1: "_ref/bytescape-server/src", v2: ["bytescape-server/src/bluesky/dpop.rs", "bytescape-server/src/oauth"] },
+    { name: "Feed API", v1: "_ref/bytescape-server/src", v2: ["bytescape-server/src/api/feed.rs"] },
+    { name: "Profile API", v1: "_ref/bytescape-server/src", v2: ["bytescape-server/src/api/profile.rs"] },
+];
+
+function parityStatus() {
+    const items = PARITY_FEATURES.map(f => ({
+        name: f.name,
+        ref: existsSync(join(REPO_ROOT, f.v1)),
+        done: f.v2.every(p => existsSync(join(REPO_ROOT, p))),
+    }));
+    const done = items.filter(i => i.done).length;
+    return { total: items.length, done, complete: done === items.length, items };
+}
+
+// GET /api/parity — the v1→v2 parity checklist (drives loop termination).
+route("GET", "/api/parity", (req, url, params) => {
+    return json(parityStatus());
+});
+
+// GET /api/settings — factory settings (yolo mode, …). PUT /api/settings toggles.
+route("GET", "/api/settings", () => {
+    const rows = db.prepare("SELECT key, value FROM settings ORDER BY key").all();
+    return json(Object.fromEntries(rows.map(r => [r.key, r.value])));
+});
+
+route("PUT", "/api/settings", async (req, url, params) => {
+    const body = await readBody(req);
+    const w = new Database(DB_PATH);
+    w.pragma("busy_timeout = 5000");
+    for (const [k, v] of Object.entries(body || {})) {
+        if (typeof k === "string" && k && (typeof v === "string" || typeof v === "number" || typeof v === "boolean")) {
+            w.prepare("INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value")
+                .run(k, String(v));
+        }
+    }
+    w.close();
+    return json({ ok: true });
+});
+
 async function autoLaunchPendingSprints() {
+    // Loop termination: once every v2 parity feature is present, stop
+    // auto-launching. The final sprint's merge still lands; no new sprint
+    // starts. Log once per server run.
+    const parity = parityStatus();
+    if (parity.complete) {
+        if (!globalThis.__sfParityLogged) {
+            console.log(`[api] PARITY REACHED — ${parity.done}/${parity.total} features ported; auto-launch loop stopping`);
+            globalThis.__sfParityLogged = true;
+        }
+        return;
+    }
     const pending = db.prepare(`
         SELECT run_id, next_sprint_json FROM synthesis
         WHERE status = 'merged' AND auto_launch = 1
-          AND next_sprint_json IS NOT NULL AND next_sprint_json != ''
           AND next_sprint_launched_at IS NULL
     `).all();
     for (const row of pending) {
         let sug = null;
         try { sug = JSON.parse(row.next_sprint_json); } catch {}
+        if (!sug || !sug.story_id) {
+            // YOLO merges (runner --merge-fusion --auto-launch) never cached a
+            // suggestion — compute one lazily from the Plane backlog.
+            try {
+                await ensureNextSprint(row.run_id);
+                const fresh = db.prepare("SELECT next_sprint_json FROM synthesis WHERE run_id = ?").get(row.run_id);
+                sug = fresh ? (() => { try { return JSON.parse(fresh.next_sprint_json); } catch { return null; } })() : null;
+            } catch (e) {
+                console.error(`[api] auto-launch: ensureNextSprint failed for ${row.run_id}: ${e.message}`);
+            }
+        }
         if (!sug || !sug.story_id) {
             console.log(`[api] auto-launch: ${row.run_id} has no usable suggestion — closing`);
             const w = new Database(DB_PATH);
