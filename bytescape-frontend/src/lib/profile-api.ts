@@ -19,9 +19,13 @@ function authHeaders(): Record<string, string> {
   return token ? { Authorization: `Bearer ${token}` } : {};
 }
 
-/** GET /api/profile/{handle} — public profile (FR-9). */
+/** GET /api/profile/{handle} — public profile (FR-9). Sends the bearer token
+ *  when a session exists so the server can set viewer-relative fields
+ *  (is_own, is_following); anonymous visitors simply send no auth. */
 export async function fetchProfile(handle: string): Promise<Profile> {
-  const resp = await fetch(`${API_BASE}/api/profile/${encodeURIComponent(handle)}`);
+  const resp = await fetch(`${API_BASE}/api/profile/${encodeURIComponent(handle)}`, {
+    headers: authHeaders(),
+  });
   if (!resp.ok) {
     const body = await resp.json().catch(() => ({}));
     throw new Error(body.message || `Failed to load profile (${resp.status})`);

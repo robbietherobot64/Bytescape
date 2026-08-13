@@ -13,11 +13,25 @@ import { SocialGraphScreen } from "./screens/SocialGraphScreen";
 import { OnboardingTour, isTourComplete } from "./components/onboarding/OnboardingTour";
 import "./styles.css";
 
+/** Boot screen shown while the session is being validated. */
+function BootScreen() {
+  return (
+    <div style={{
+      display: "flex", alignItems: "center", justifyContent: "center",
+      minHeight: "100vh", background: "#1a1a2e", color: "#33ff33",
+      fontFamily: "'Share Tech Mono', monospace",
+    }}>
+      &gt; booting bytescape kernel…
+    </div>
+  );
+}
+
 /**
- * Session bootstrap: validates stored token at app start.
- * Decides whether to show login or the app shell.
+ * useSessionUser — validates the stored token once at app start.
+ * Returns the authenticated user, or `null` when there is no session
+ * (anonymous public viewing, FR-9).
  */
-function SessionBootstrap({ children }: { children: (user: AuthUser) => ReactNode }) {
+function useSessionUser(): { user: AuthUser | null; loading: boolean } {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -49,32 +63,38 @@ function SessionBootstrap({ children }: { children: (user: AuthUser) => ReactNod
       });
   }, []);
 
-  if (loading) {
-    return (
-      <div style={{
-        display: "flex", alignItems: "center", justifyContent: "center",
-        minHeight: "100vh", background: "#1a1a2e", color: "#33ff33",
-        fontFamily: "'Share Tech Mono', monospace",
-      }}>
-        &gt; booting bytescape kernel…
-      </div>
-    );
-  }
+  return { user, loading };
+}
 
+/**
+ * SessionBootstrap — gates authenticated screens. Redirects to /login when
+ * there is no session.
+ */
+function SessionBootstrap({ children }: { children: (user: AuthUser) => ReactNode }) {
+  const { user, loading } = useSessionUser();
+
+  if (loading) return <BootScreen />;
   if (!user) return <Navigate to="/login" replace />;
   return <>{children(user)}</>;
 }
 
 /**
- * OwnProfileGate — renders the profile screen; mounts the onboarding tour
- * only on the owner's own profile (spec 5.5: "Owner with tour not complete").
+ * PublicProfileRoute — FR-9 unauthenticated viewing: `/@handle` renders for
+ * anyone, with or without a session. Signed-in viewers get their own-profile
+ * affordances (server derives `is_own` from the Bearer token); anonymous
+ * visitors get the read-only public profile. The onboarding tour mounts only
+ * for the authenticated owner whose tour is incomplete.
  */
-function OwnProfileGate({ user }: { user: AuthUser }) {
+function PublicProfileRoute() {
   const { handle = "" } = useParams<{ handle: string }>();
-  const isOwn = handle.replace(/^@/, "").toLowerCase() === user.username.toLowerCase();
+  const { user, loading } = useSessionUser();
+
+  if (loading) return <BootScreen />;
+
+  const isOwn = !!user && handle.replace(/^@/, "").toLowerCase() === user.username.toLowerCase();
   return (
     <>
-      <ProfileScreen viewerHandle={user.username} />
+      <ProfileScreen />
       {isOwn && !isTourComplete() && <OnboardingTour enabled onComplete={() => {}} />}
     </>
   );
@@ -88,16 +108,11 @@ export function App() {
         <Route path="/signup" element={<Signup />} />
         <Route path="/reset-password" element={<ResetPassword />} />
         <Route path="/oauth/callback" element={<OAuthCallback />} />
-        <Route
-          path="/@:handle"
-          element={
-            <SessionBootstrap>
-              {(user) => (
-                <OwnProfileGate user={user} />
-              )}
-            </SessionBootstrap>
-          }
-        />
+        {/* Public: profile pages render for unauthenticated visitors (FR-9).
+            Route uses `/:handle` because react-router v7.18's matcher rejects
+            a literal `@` before a param (`/@:handle` never matches); the
+            segment still captures `@handle` and callers strip/normalize it. */}
+        <Route path="/:handle" element={<PublicProfileRoute />} />
         <Route
           path="/"
           element={

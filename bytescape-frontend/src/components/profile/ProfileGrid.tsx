@@ -238,20 +238,6 @@ export function ProfileGrid({
       },
     });
 
-  const handleDragStop = useCallback(
-    (i: string, x: number, y: number) => {
-      onDragStop(i, x, y);
-    },
-    [onDragStop],
-  );
-
-  const handleResizeStop = useCallback(
-    (i: string, w: number, h: number) => {
-      onResizeStop(i, w, h);
-    },
-    [onResizeStop],
-  );
-
   const handleResize = useCallback(
     (i: string, w: number, h: number) => {
       onResize(i, w, h);
@@ -286,10 +272,10 @@ export function ProfileGrid({
               isBounded={false}
               onDragStart={onDragStart}
               onDrag={onDrag}
-              onDragStop={handleDragStop}
+              onDragStop={onDragStop}
               onResizeStart={onResizeStart}
               onResize={handleResize}
-              onResizeStop={handleResizeStop}
+              onResizeStop={onResizeStop}
               className={`profile-widget widget-${w.type}`}
               style={themeVars(theme)}
             >

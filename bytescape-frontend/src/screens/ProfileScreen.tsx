@@ -35,12 +35,13 @@ type Status = "loading" | "error" | "ready";
 type Mode = "view" | "edit" | "preview";
 type Page = "profile" | "followers" | "following" | "blog" | "gallery" | "link";
 
-interface Props {
-  /** Viewer's own handle (from session) — used to detect own profile. */
-  viewerHandle?: string;
-}
-
-export function ProfileScreen(_props: Props) {
+/**
+ * ProfileScreen — the customizable profile home (FR-9). Renders for any
+ * viewer: the server derives `is_own` / `is_following` from the optional
+ * Bearer token, so anonymous visitors get the read-only public profile and
+ * signed-in owners get edit affordances.
+ */
+export function ProfileScreen() {
   const { handle = "" } = useParams<{ handle: string }>();
   const navigate = useNavigate();
 
@@ -130,6 +131,12 @@ export function ProfileScreen(_props: Props) {
       if (wasFollowing) await unfollowProfile(profile.username);
       else await followProfile(profile.username);
     } catch (err) {
+      const msg = err instanceof Error ? err.message : "";
+      // FR-9: anonymous visitors may view profiles; following requires a session.
+      if (/login required/i.test(msg)) {
+        navigate("/login");
+        return;
+      }
       // Rollback
       setProfile((prev) =>
         prev

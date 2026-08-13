@@ -8,7 +8,7 @@
 
 use bytescape_server::auth::jwt::{validate_access_token, ACCESS_TOKEN_TTL_SECS};
 use bytescape_server::db;
-use bytescape_server::db::users::{PasswordResetRow, RefreshTokenRow, UserRow};
+use bytescape_server::db::users::{RefreshTokenRow, UserRow};
 
 /// Helper to connect to test DB and run migrations.
 async fn test_pool() -> db::DbPool {
@@ -80,6 +80,7 @@ async fn test_access_token_ttl_is_15_minutes() {
 #[ignore = "requires running Postgres"]
 async fn test_expired_token_rejected() {
     // Sign a token with exp in the past, then validate — must fail.
+    // (exp 1 hour ago: well beyond jsonwebtoken's default 60s leeway.)
     let secret = "test-secret-at-least-32-chars-long!!";
     let now = chrono::Utc::now().timestamp() as usize;
     let claims = bytescape_server::auth::jwt::Claims {
@@ -87,8 +88,8 @@ async fn test_expired_token_rejected() {
         username: "alice".into(),
         user_type: "bytescape".into(),
         did: None,
-        exp: now - 60, // expired 60s ago
-        iat: now - 60 - ACCESS_TOKEN_TTL_SECS,
+        exp: now - 3600, // expired an hour ago
+        iat: now - 3600 - ACCESS_TOKEN_TTL_SECS,
     };
     let token = jsonwebtoken::encode(
         &jsonwebtoken::Header::default(),
@@ -167,7 +168,7 @@ async fn test_refresh_rotation_revokes_family() {
 }
 
 // ==========================================================================
-// 3. Password reset: code flow revokes all sessions
+// 3. Password reset: token flow revokes all sessions, single-use
 // ==========================================================================
 
 #[tokio::test]
@@ -176,36 +177,31 @@ async fn test_password_reset_flow() {
     let pool = test_pool().await;
     let (user, _raw) = create_test_user(&pool, "reset").await;
 
-    // Issue a reset code (SMTP disabled in tests → code returned inline).
-    let code = bytescape_server::auth::password_reset::create_reset_code(&pool, user.id)
+    // Issue a reset token (SMTP disabled in tests → raw token returned inline).
+    let (raw_token, row) = bytescape_server::auth::password_reset::create_reset_token(&pool, user.id)
         .await
-        .expect("create code");
-    assert_eq!(code.len(), 6);
-    assert!(code.chars().all(|c| c.is_ascii_digit()));
+        .expect("create token");
+    assert!(!raw_token.is_empty());
+    assert!(!row.used);
 
-    // Wrong code increments attempts and fails.
-    let bad = bytescape_server::auth::password_reset::verify_reset_code(&pool, user.id, "000000")
+    // Wrong token rejected.
+    let bad = bytescape_server::auth::password_reset::validate_reset_token(&pool, "not-a-real-token")
+        .await;
+    assert!(bad.is_err(), "wrong token must be rejected");
+
+    // Correct token validates and resolves the user.
+    let ok = bytescape_server::auth::password_reset::validate_reset_token(&pool, &raw_token)
         .await
-        .expect("verify bad code");
-    assert!(bad.is_none(), "wrong code must be rejected");
+        .expect("validate token");
+    assert_eq!(ok.id, user.id);
 
-    // Correct code verifies and marks the row used.
-    let ok = bytescape_server::auth::password_reset::verify_reset_code(&pool, user.id, &code)
-        .await
-        .expect("verify code");
-    assert!(ok.is_some(), "correct code must verify");
-
-    // Reuse must fail (single-use).
-    let replay = bytescape_server::auth::password_reset::verify_reset_code(&pool, user.id, &code)
-        .await
-        .expect("verify replay");
-    assert!(replay.is_none(), "code must be single-use");
-
-    // Apply the new password; verify old password fails, new succeeds.
+    // Confirm with the new password; old password must fail, new succeeds,
+    // and every session is revoked.
     let new_hash = bytescape_server::auth::password::hash_password("brand-new-password-42")
         .expect("hash new");
-    UserRow::set_password_hash(&pool, user.id, &new_hash).await.expect("set hash");
-    let user = UserRow::find_by_id(&pool, user.id).await.expect("refetch").expect("user");
+    let user = bytescape_server::auth::password_reset::confirm_reset(&pool, &raw_token, &new_hash)
+        .await
+        .expect("confirm reset");
     assert!(
         !bytescape_server::auth::password::verify_password("correct-horse-battery-staple", user.password_hash.as_deref().unwrap()),
         "old password must fail after reset"
@@ -214,47 +210,51 @@ async fn test_password_reset_flow() {
         bytescape_server::auth::password::verify_password("brand-new-password-42", user.password_hash.as_deref().unwrap()),
         "new password must verify"
     );
+    assert_eq!(
+        count_active_tokens(&pool, user.id).await,
+        0,
+        "password reset must revoke all sessions"
+    );
 
-    // Reset revokes all sessions.
-    RefreshTokenRow::revoke_all_for_user(&pool, user.id).await.expect("revoke all");
-    assert_eq!(count_active_tokens(&pool, user.id).await, 0);
+    // Reuse must fail (single-use token).
+    let replay = bytescape_server::auth::password_reset::confirm_reset(&pool, &raw_token, &new_hash)
+        .await;
+    assert!(replay.is_err(), "reset token must be single-use");
 }
 
 #[tokio::test]
 #[ignore = "requires running Postgres"]
-async fn test_reset_code_attempt_budget() {
+async fn test_reset_token_expired_rejected() {
     let pool = test_pool().await;
-    let (user, _raw) = create_test_user(&pool, "budget").await;
+    let (user, _raw) = create_test_user(&pool, "expire").await;
 
-    let code = bytescape_server::auth::password_reset::create_reset_code(&pool, user.id)
+    let (raw_token, row) = bytescape_server::auth::password_reset::create_reset_token(&pool, user.id)
         .await
-        .expect("create code");
+        .expect("create token");
 
-    // Exhaust the 5-attempt budget with wrong codes.
-    for _ in 0..5 {
-        let r = bytescape_server::auth::password_reset::verify_reset_code(&pool, user.id, "999999")
+    // Expire the token (TTL is 1 hour).
+    sqlx::query("UPDATE password_resets SET expires_at = NOW() - INTERVAL '1 hour' WHERE id = $1")
+        .bind(row.id)
+        .execute(&pool)
+        .await
+        .expect("expire token");
+
+    assert!(
+        bytescape_server::auth::password_reset::validate_reset_token(&pool, &raw_token)
             .await
-            .expect("verify wrong");
-        assert!(r.is_none());
-    }
-
-    // Even the correct code must now be rejected.
-    let r = bytescape_server::auth::password_reset::verify_reset_code(&pool, user.id, &code)
-        .await
-        .expect("verify correct after budget");
-    assert!(r.is_none(), "code must be invalidated after 5 failed attempts");
-
-    let row: Option<PasswordResetRow> = sqlx::query_as("SELECT * FROM password_resets WHERE user_id = $1")
-        .bind(user.id)
-        .fetch_optional(&pool)
-        .await
-        .expect("fetch row");
-    let row = row.expect("row exists");
-    assert_eq!(row.attempts, 5);
+            .is_err(),
+        "expired token must be rejected"
+    );
+    assert!(
+        bytescape_server::auth::password_reset::confirm_reset(&pool, &raw_token, "x")
+            .await
+            .is_err(),
+        "expired token must not confirm a reset"
+    );
 }
 
 // ==========================================================================
-// 4. Account deletion: cascades user data + invalidates tokens
+// 4. Account deletion: cascade_delete purges user data + invalidates tokens
 // ==========================================================================
 
 #[tokio::test]
@@ -263,6 +263,7 @@ async fn test_account_deletion_cascades() {
     let pool = test_pool().await;
     let (user, _raw) = create_test_user(&pool, "del").await;
     let user_id = user.id;
+    let did = format!("did:web:{}.test.bytescape.local", user.username);
 
     // Give the user a linked account, a PDS account, a comment, and a wall post
     // (all FK-cascaded tables).
@@ -276,7 +277,7 @@ async fn test_account_deletion_cascades() {
         "INSERT INTO pds_accounts (did, handle, user_id, signing_key_private, signing_key_public) \
          VALUES ($1, $2, $3, $4, $5)",
     )
-    .bind(format!("did:web:{}.test.bytescape.local", user.username))
+    .bind(&did)
     .bind(&user.username)
     .bind(user_id)
     .bind(vec![0u8; 32])
@@ -295,7 +296,7 @@ async fn test_account_deletion_cascades() {
         .await
         .expect("insert wall post");
     sqlx::query("INSERT INTO notifications (user_did, type, actor_did) VALUES ($1, 'like', $1)")
-        .bind(format!("did:web:{}.test.bytescape.local", user.username))
+        .bind(&did)
         .execute(&pool)
         .await
         .expect("insert notification");
@@ -309,9 +310,9 @@ async fn test_account_deletion_cascades() {
     assert_eq!(comment_count.0, 1);
     assert_eq!(count_active_tokens(&pool, user_id).await, 1);
 
-    // Revoke all tokens + delete the user.
-    RefreshTokenRow::revoke_all_for_user(&pool, user_id).await.expect("revoke");
-    UserRow::delete_permanently(&pool, user_id).await.expect("delete user");
+    // Authoritative deletion path (same one the DELETE /api/auth/account
+    // handler uses): cascade DID-keyed rows, then hard-delete the user.
+    UserRow::cascade_delete(&pool, user_id, &did).await.expect("cascade delete user");
 
     // User gone.
     assert!(
@@ -319,41 +320,21 @@ async fn test_account_deletion_cascades() {
         "user row must be deleted"
     );
 
-    // Cascade assertions.
-    let token_count: (i64,) = sqlx::query_as("SELECT COUNT(*) FROM refresh_tokens WHERE user_id = $1")
-        .bind(user_id)
-        .fetch_one(&pool)
-        .await
-        .expect("count tokens");
-    assert_eq!(token_count.0, 0, "refresh tokens must cascade");
-
-    let linked: (i64,) = sqlx::query_as("SELECT COUNT(*) FROM linked_accounts WHERE user_id = $1")
-        .bind(user_id)
-        .fetch_one(&pool)
-        .await
-        .expect("count linked");
-    assert_eq!(linked.0, 0, "linked accounts must cascade");
-
-    let pds: (i64,) = sqlx::query_as("SELECT COUNT(*) FROM pds_accounts WHERE user_id = $1")
-        .bind(user_id)
-        .fetch_one(&pool)
-        .await
-        .expect("count pds");
-    assert_eq!(pds.0, 0, "pds_accounts must cascade");
-
-    let comments: (i64,) = sqlx::query_as("SELECT COUNT(*) FROM profile_comments WHERE author_id = $1")
-        .bind(user_id)
-        .fetch_one(&pool)
-        .await
-        .expect("count comments");
-    assert_eq!(comments.0, 0, "comments must cascade");
-
-    let wall: (i64,) = sqlx::query_as("SELECT COUNT(*) FROM wall_posts WHERE author_id = $1")
-        .bind(user_id)
-        .fetch_one(&pool)
-        .await
-        .expect("count wall");
-    assert_eq!(wall.0, 0, "wall posts must cascade");
+    // Cascade assertions (FK CASCADE on DELETE FROM users).
+    for (label, sql) in [
+        ("refresh_tokens", "SELECT COUNT(*) FROM refresh_tokens WHERE user_id = $1"),
+        ("linked_accounts", "SELECT COUNT(*) FROM linked_accounts WHERE user_id = $1"),
+        ("pds_accounts", "SELECT COUNT(*) FROM pds_accounts WHERE user_id = $1"),
+        ("profile_comments", "SELECT COUNT(*) FROM profile_comments WHERE author_id = $1"),
+        ("wall_posts", "SELECT COUNT(*) FROM wall_posts WHERE author_id = $1"),
+    ] {
+        let (n,): (i64,) = sqlx::query_as(sql)
+            .bind(user_id)
+            .fetch_one(&pool)
+            .await
+            .expect("count cascade");
+        assert_eq!(n, 0, "{label} must cascade");
+    }
 }
 
 #[tokio::test]
@@ -361,9 +342,10 @@ async fn test_account_deletion_cascades() {
 async fn test_delete_user_data_purges_did_rows() {
     let pool = test_pool().await;
     let (user, _raw) = create_test_user(&pool, "purge").await;
+    let user_id = user.id;
     let did = format!("did:web:{}.test.bytescape.local", user.username);
 
-    // Seed DID-keyed derived rows.
+    // Seed DID-keyed derived rows (no FK → users; deleted explicitly).
     sqlx::query("INSERT INTO appview_posts (uri, cid, author_did, text, created_at) \
                  VALUES ($1, 'cid1', $2, 'hello', NOW())")
         .bind(format!("at://{did}/app.bsky.feed.post/3test"))
@@ -371,13 +353,20 @@ async fn test_delete_user_data_purges_did_rows() {
         .execute(&pool)
         .await
         .expect("insert appview post");
-    sqlx::query("INSERT INTO appview_likes (uri, cid, actor_did, subject_uri, created_at) \
-                 VALUES ($1, 'cid2', $2, 'at://other/post', NOW())")
+    sqlx::query("INSERT INTO appview_likes (uri, cid, actor_did, subject_uri, subject_cid, created_at) \
+                 VALUES ($1, 'cid2', $2, 'at://other/post', 'cid-other', NOW())")
         .bind(format!("at://{did}/like/3test"))
         .bind(&did)
         .execute(&pool)
         .await
         .expect("insert like");
+    sqlx::query("INSERT INTO appview_follows (uri, cid, actor_did, subject_did, created_at, indexed_at) \
+                 VALUES ($1, 'cid3', $2, 'did:plc:someone', NOW(), NOW())")
+        .bind(format!("at://{did}/follow/3test"))
+        .bind(&did)
+        .execute(&pool)
+        .await
+        .expect("insert follow");
     sqlx::query("INSERT INTO muted_accounts (user_did, muted_did) VALUES ($1, $2)")
         .bind(&did)
         .bind("did:plc:someone")
@@ -385,7 +374,7 @@ async fn test_delete_user_data_purges_did_rows() {
         .await
         .expect("insert mute");
 
-    db::users::delete_user_data(&pool, &did).await.expect("purge did data");
+    UserRow::cascade_delete(&pool, user_id, &did).await.expect("purge did data");
 
     let posts: (i64,) = sqlx::query_as("SELECT COUNT(*) FROM appview_posts WHERE author_did = $1")
         .bind(&did)
@@ -400,6 +389,13 @@ async fn test_delete_user_data_purges_did_rows() {
         .await
         .expect("count likes");
     assert_eq!(likes.0, 0, "likes must be purged");
+
+    let follows: (i64,) = sqlx::query_as("SELECT COUNT(*) FROM appview_follows WHERE actor_did = $1 OR subject_did = $1")
+        .bind(&did)
+        .fetch_one(&pool)
+        .await
+        .expect("count follows");
+    assert_eq!(follows.0, 0, "follows must be purged");
 
     let mutes: (i64,) = sqlx::query_as("SELECT COUNT(*) FROM muted_accounts WHERE user_did = $1")
         .bind(&did)

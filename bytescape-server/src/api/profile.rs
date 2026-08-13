@@ -294,13 +294,52 @@ fn profile_to_response(
         custom_css: row.custom_css,
         widget_layout: row.widget_layout,
         widget_themes: row.widget_themes,
-        custom_profile_fields: row.custom_profile_fields,
+        custom_profile_fields: normalize_custom_fields(row.custom_profile_fields),
         status: row.status,
         visitor_count: row.visitor_count,
         stats,
         is_own,
         is_following,
     }
+}
+
+/// Normalize `custom_profile_fields` to the frontend contract: an array of
+/// `{ key, label, value, ... }` objects (spec 1.2 — v1 shape kept).
+///
+/// Legacy rows written by older handlers stored an object map
+/// (`{"relationship": "…", "occupation": "…"}`); those are converted so every
+/// consumer (ProfileHeader chips, AboutWidget, sections modal) can call
+/// `.find(f => f.key === …)` unconditionally. `null` stays `null` so the
+/// frontend's `?? []` default applies.
+fn normalize_custom_fields(raw: Option<serde_json::Value>) -> Option<serde_json::Value> {
+    match raw {
+        None | Some(serde_json::Value::Null) => None,
+        Some(serde_json::Value::Array(arr)) => Some(serde_json::Value::Array(arr)),
+        Some(serde_json::Value::Object(map)) => {
+            let arr: Vec<serde_json::Value> = map
+                .into_iter()
+                .map(|(k, v)| serde_json::json!({ "key": k, "label": k, "value": v }))
+                .collect();
+            Some(serde_json::Value::Array(arr))
+        }
+        Some(other) => Some(other),
+    }
+}
+
+/// Upsert one field object into a `custom_profile_fields` array by `key`.
+/// Matching entries keep their label/icon; the value is replaced.
+fn upsert_custom_field(
+    fields: &mut Vec<serde_json::Value>,
+    item: serde_json::Value,
+) {
+    let key = item.get("key").and_then(|k| k.as_str()).map(str::to_string);
+    if let Some(k) = &key {
+        if let Some(existing) = fields.iter_mut().find(|f| f.get("key") == Some(&serde_json::Value::String(k.clone()))) {
+            *existing = item;
+            return;
+        }
+    }
+    fields.push(item);
 }
 
 // ── GET /api/profile/{handle} ────────────────────────────────────────
@@ -430,35 +469,49 @@ pub async fn update_my_profile(
     };
 
     // relationship/occupation live in custom_profile_fields (app DB), merged
-    // with any existing custom sections.
+    // with any existing custom sections. Storage contract is an ARRAY of
+    // `{key,label,value,...}` objects (frontend contract, spec 1.2); legacy
+    // object-map values are converted on read.
     let existing_fields: serde_json::Value = sqlx::query_scalar(
-        "SELECT COALESCE(custom_profile_fields, '{}'::jsonb) FROM users WHERE id = $1",
+        "SELECT COALESCE(custom_profile_fields, '[]'::jsonb) FROM users WHERE id = $1",
     )
     .bind(viewer_id)
     .fetch_optional(&state.db)
     .await?
-    .unwrap_or_else(|| serde_json::json!({}));
+    .unwrap_or_else(|| serde_json::json!([]));
 
-    let mut fields = existing_fields
-        .as_object()
-        .cloned()
-        .unwrap_or_default();
+    let mut fields: Vec<serde_json::Value> = match existing_fields {
+        serde_json::Value::Array(arr) => arr,
+        serde_json::Value::Object(map) => map
+            .into_iter()
+            .map(|(k, v)| serde_json::json!({ "key": k, "label": k, "value": v }))
+            .collect(),
+        _ => vec![],
+    };
 
     if let Some(rel) = req.relationship {
-        fields.insert("relationship".to_string(), serde_json::json!(rel));
+        upsert_custom_field(&mut fields, serde_json::json!({
+            "key": "relationship", "label": "Relationship", "value": rel
+        }));
     }
     if let Some(occ) = req.occupation {
-        fields.insert("occupation".to_string(), serde_json::json!(occ));
+        upsert_custom_field(&mut fields, serde_json::json!({
+            "key": "occupation", "label": "Occupation", "value": occ
+        }));
     }
     if let Some(custom) = req.custom_profile_fields {
-        if let Some(obj) = custom.as_object() {
+        if let Some(arr) = custom.as_array() {
+            for item in arr {
+                upsert_custom_field(&mut fields, item.clone());
+            }
+        } else if let Some(obj) = custom.as_object() {
             for (k, v) in obj {
-                fields.insert(k.clone(), v.clone());
+                upsert_custom_field(&mut fields, serde_json::json!({ "key": k, "label": k, "value": v }));
             }
         }
     }
 
-    let fields_json = serde_json::Value::Object(fields);
+    let fields_json = serde_json::Value::Array(fields);
 
     sqlx::query(
         "UPDATE users SET
