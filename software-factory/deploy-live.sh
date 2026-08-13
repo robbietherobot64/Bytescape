@@ -33,7 +33,7 @@ if ! [ -x bytescape-server/target/debug/bytescape-server ] || find bytescape-ser
 fi
 
 # --- 3. restart :8090 with the saved env spec ---
-PID=$(ss -tlnp 2>/dev/null | grep ":$PORT " | grep -oP 'pid=\K[0-9]+' | head -1)
+PID=$(ss -tlnp 2>/dev/null | grep ":$PORT " | grep -oP 'pid=\K[0-9]+' | head -1 || true)
 if [ -n "${PID:-}" ]; then
   kill "$PID" 2>/dev/null || true
   # graceful: give it a moment, then force

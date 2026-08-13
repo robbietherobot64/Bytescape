@@ -1352,9 +1352,13 @@ function staleSynthesisWatchdog() {
             let alive = false;
             try {
                 const pidFile = resolve(dirname(new URL(import.meta.url).pathname), "..", "logs", `synthesize-${s.run_id}.pid`);
-                const pid = Number(readFileSync(pidFile, "utf8"));
-                process.kill(pid, 0);
-                alive = true;
+                const pid = Number(String(readFileSync(pidFile, "utf8")).trim());
+                // pid 0/empty/NaN would make process.kill(0, 0) succeed (process
+                // group 0 always exists) — treat those as not-alive.
+                if (Number.isInteger(pid) && pid > 0) {
+                    process.kill(pid, 0);
+                    alive = true;
+                }
             } catch {}
             if (alive) continue;
             const wr = new Database(DB_PATH);
