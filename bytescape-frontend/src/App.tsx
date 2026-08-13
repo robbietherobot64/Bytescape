@@ -15,6 +15,7 @@ import { SocialGraphScreen } from "./screens/SocialGraphScreen";
 import { SettingsScreen } from "./screens/SettingsScreen";
 import { NotificationsScreen } from "./screens/NotificationsScreen";
 import { EventsScreen } from "./screens/EventsScreen";
+import { ChatScreen } from "./screens/ChatScreen";
 import { fetchSettings } from "./lib/settings-api";
 import { themePreset } from "./components/profile/widgetRegistry";
 import { applyThemeClass, applyCustomCss, clearThemeClass, clearCustomCss } from "./lib/theme";
@@ -111,7 +112,7 @@ function PublicProfileRoute() {
 /** Routes that are not the single-segment public profile route. */
 const NON_PROFILE_SEGMENTS = new Set([
   "login", "signup", "reset-password", "oauth", "settings",
-  "import", "vault", "social-graph", "media", "search", "events",
+  "import", "vault", "social-graph", "media", "search", "events", "chat",
 ]);
 
 function isProfileRoute(pathname: string): boolean {
@@ -276,6 +277,14 @@ export function App() {
           element={
             <SessionBootstrap>
               {(user) => <EventsDeepLink userHandle={user.username} viewerDid={user.did} />}
+            </SessionBootstrap>
+          }
+        />
+        <Route
+          path="/chat"
+          element={
+            <SessionBootstrap>
+              {(user) => <ChatScreen userHandle={user.username} viewerDid={user.did} />}
             </SessionBootstrap>
           }
         />

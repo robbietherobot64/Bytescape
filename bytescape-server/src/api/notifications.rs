@@ -161,6 +161,9 @@ pub const NT_EVENT_RSVP: &str = "event_rsvp";
 /// Event comment notification type (FR-17 / OQ-7): the event author is
 /// notified when someone comments on their event.
 pub const NT_EVENT_COMMENT: &str = "event_comment";
+/// Group chat message notification type (FR-20 / BYTES-63): space members
+/// are notified when a new room message arrives (sender excluded).
+pub const NT_CHAT_MESSAGE: &str = "chat_message";
 
 /// Convenience alias used by social_graph and other modules.
 pub async fn create_and_publish(
@@ -203,6 +206,7 @@ pub async fn list_notifications(
         matches!(
             *t,
             "like" | "repost" | "follow" | "reply" | "mention" | "profile_comment"
+                | "event_rsvp" | "event_comment" | "chat_message"
         )
     });
 

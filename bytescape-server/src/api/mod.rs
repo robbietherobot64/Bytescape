@@ -1,5 +1,6 @@
 pub mod accounts;
 pub mod auth;
+pub mod chat;
 pub mod did_doc;
 pub mod events;
 pub mod feed;
@@ -180,5 +181,97 @@ pub fn routes(router: Router<AppState>) -> Router<AppState> {
         .route("/api/events/{uri}", axum::routing::get(events::get_event))
         .route("/api/events/{uri}/rsvp", axum::routing::post(events::set_rsvp))
         .route("/api/events/{uri}/rsvp", axum::routing::delete(events::clear_rsvp))
+        // Chat (FR-19 + FR-20 — BYTES-63): 1:1 DMs via chat.bsky.convo.*
+        // (Bytescape as chat client, AD-01d Layer 1) + Roomy-style group
+        // chat via space.bytescape.* lexicons (Space → Room → Message,
+        // AD-01d Layer 2) with reply_to threading.
+        .route("/api/chat/convos", axum::routing::get(chat::list_convos))
+        .route("/api/chat/convos", axum::routing::post(chat::create_convo))
+        .route(
+            "/api/chat/convos/{id}/messages",
+            axum::routing::get(chat::get_convo_messages),
+        )
+        .route(
+            "/api/chat/convos/{id}/messages",
+            axum::routing::post(chat::send_dm),
+        )
+        .route(
+            "/api/chat/convos/{id}/read",
+            axum::routing::post(chat::mark_convo_read),
+        )
+        .route(
+            "/api/chat/convos/{id}/mute",
+            axum::routing::post(chat::mute_convo),
+        )
+        .route(
+            "/api/chat/convos/{id}/unmute",
+            axum::routing::post(chat::unmute_convo),
+        )
+        .route(
+            "/api/chat/convos/{id}/leave",
+            axum::routing::post(chat::leave_convo),
+        )
+        // Group chat: spaces
+        .route("/api/chat/spaces", axum::routing::get(chat::list_spaces))
+        .route("/api/chat/spaces", axum::routing::post(chat::create_space))
+        .route("/api/chat/spaces/{uri}", axum::routing::get(chat::get_space))
+        .route(
+            "/api/chat/spaces/{uri}",
+            axum::routing::patch(chat::update_space),
+        )
+        .route(
+            "/api/chat/spaces/{uri}",
+            axum::routing::delete(chat::delete_space),
+        )
+        .route(
+            "/api/chat/spaces/{uri}/join",
+            axum::routing::post(chat::join_space),
+        )
+        .route(
+            "/api/chat/spaces/{uri}/members",
+            axum::routing::delete(chat::leave_space),
+        )
+        .route(
+            "/api/chat/spaces/{uri}/members",
+            axum::routing::get(chat::list_members),
+        )
+        .route(
+            "/api/chat/spaces/{uri}/members/{did}",
+            axum::routing::patch(chat::update_member_role),
+        )
+        // Group chat: rooms
+        .route(
+            "/api/chat/spaces/{uri}/rooms",
+            axum::routing::post(chat::create_room),
+        )
+        .route(
+            "/api/chat/spaces/{uri}/rooms",
+            axum::routing::get(chat::list_rooms),
+        )
+        .route(
+            "/api/chat/rooms/{uri}",
+            axum::routing::patch(chat::update_room),
+        )
+        .route(
+            "/api/chat/rooms/{uri}",
+            axum::routing::delete(chat::delete_room),
+        )
+        // Group chat: messages (threads via reply_to)
+        .route(
+            "/api/chat/rooms/{uri}/messages",
+            axum::routing::get(chat::list_messages),
+        )
+        .route(
+            "/api/chat/rooms/{uri}/messages",
+            axum::routing::post(chat::send_message),
+        )
+        .route(
+            "/api/chat/messages/{uri}",
+            axum::routing::patch(chat::update_message),
+        )
+        .route(
+            "/api/chat/messages/{uri}",
+            axum::routing::delete(chat::delete_message),
+        )
 
 }

@@ -328,6 +328,44 @@ impl RemotePdsClient {
         })
     }
 
+    /// Perform a generic XRPC call against the remote PDS (BYTES-63: DM proxy).
+    ///
+    /// `lex` is the method id (e.g. `chat.bsky.convo.listConvos`); `query` is
+    /// serialized onto the URL query string and `body` (when present) is POSTed
+    /// as JSON. A GET is issued when `body` is `None`, a POST otherwise. Used by
+    /// the DM layer to proxy `chat.bsky.convo.*` calls — those are chat-service
+    /// XRPC procedures, not repo records, so the record helpers above don't fit.
+    pub async fn xrpc(
+        &self,
+        lex: &str,
+        query: &[(&str, String)],
+        body: Option<&serde_json::Value>,
+    ) -> AppResult<serde_json::Value> {
+        let url = format!("{}/xrpc/{}", self.pds_endpoint, lex);
+        let resp = match body {
+            Some(b) => self
+                .send("POST", &url, |client| {
+                    client.post(url.as_str()).query(query).json(b)
+                })
+                .await?,
+            None => self
+                .send("GET", &url, |client| client.get(url.as_str()).query(query))
+                .await?,
+        };
+
+        if !resp.status().is_success() {
+            let status = resp.status();
+            let text = resp.text().await.unwrap_or_default();
+            return Err(AppError::Internal(format!(
+                "XRPC {lex} returned {status}: {text}"
+            )));
+        }
+
+        resp.json()
+            .await
+            .map_err(|e| AppError::Internal(format!("XRPC {lex} response parse error: {e}")))
+    }
+
     /// Send a request with the correct auth scheme, retrying once on
     /// `use_dpop_nonce` (RFC 9449 §8). The closure builds the request with
     /// everything except auth headers.

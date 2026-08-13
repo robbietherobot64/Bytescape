@@ -31,6 +31,11 @@ pub struct AppConfig {
     pub bluesky_plc_directory: String,
     pub bluesky_scope: String,
 
+    // Chat (AD-01d / BYTES-63): Bluesky's chat service base URL for the
+    // 1:1 DM client (`chat.bsky.convo.*` XRPC endpoints). Bytescape acts
+    // as a chat client; the AppView DB is not involved in DMs at all.
+    pub chat_service_url: String,
+
     // OAuth — Mastodon
     pub mastodon_redirect_uri: String,
 
@@ -109,6 +114,10 @@ impl AppConfig {
                 "BLUESKY_SCOPE",
                 "atproto transition:generic",
             ),
+
+            // Chat service (AD-01d): the same service serves both PDS user
+            // classes — it resolves DIDs regardless of hosting.
+            chat_service_url: env_or("CHAT_SERVICE_URL", "https://chat.bsky.social"),
 
             // OAuth — Mastodon
             mastodon_redirect_uri: env_or(

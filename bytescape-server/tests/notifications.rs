@@ -105,6 +105,7 @@ async fn build_app(pool: db::DbPool) -> axum::Router {
         bluesky_par_url: "https://bsky.social/oauth/par".to_string(),
         bluesky_plc_directory: "https://plc.directory".to_string(),
         bluesky_scope: "atproto transition:generic".to_string(),
+        chat_service_url: "https://chat.bsky.social".to_string(),
         mastodon_redirect_uri: "http://localhost:8080/api/auth/mastodon/callback".to_string(),
         google_client_id: String::new(),
         google_client_secret: String::new(),

@@ -20,6 +20,7 @@ interface Props {
 const DEFAULT_TABS: Tab[] = [
   { id: "feed", label: "Feed", icon: "📰", pinned: true, path: "/" },
   { id: "events", label: "Events", icon: "📅", pinned: true, path: "/events" },
+  { id: "chat", label: "Chat", icon: "💬", pinned: true, path: "/chat" },
   { id: "media", label: "Media", icon: "🎞", pinned: true, path: "/media" },
   { id: "search", label: "Search", icon: "🔍", pinned: true, path: "/search" },
   { id: "profile", label: "@you", icon: "👤" },

@@ -1,6 +1,14 @@
 /** Notification types (FR-25) for the Bytescape notification system. */
-
-export type NotificationType = "like" | "repost" | "follow" | "reply" | "mention" | "profile_comment";
+export type NotificationType =
+  | "like"
+  | "repost"
+  | "follow"
+  | "reply"
+  | "mention"
+  | "profile_comment"
+  | "event_rsvp"
+  | "event_comment"
+  | "chat_message";
 
 export interface NotificationItem {
   id: string;
@@ -33,6 +41,9 @@ export const NOTIFICATION_TYPE_META: Record<NotificationType, { icon: string; la
   reply: { icon: "💬", label: "replied to your post" },
   mention: { icon: "@", label: "mentioned you" },
   profile_comment: { icon: "📝", label: "commented on your profile" },
+  event_rsvp: { icon: "📅", label: "RSVP'd to your event" },
+  event_comment: { icon: "📅", label: "commented on your event" },
+  chat_message: { icon: "💬", label: "sent a group chat message" },
 };
 
 /** Filter label map including "all". */
@@ -44,4 +55,5 @@ export const NOTIFICATION_FILTERS: { id: NotificationType | "all"; icon: string;
   { id: "reply", icon: "💬", label: "Replies" },
   { id: "mention", icon: "@", label: "Mentions" },
   { id: "profile_comment", icon: "📝", label: "Comments" },
+  { id: "chat_message", icon: "💬", label: "Group chat" },
 ];

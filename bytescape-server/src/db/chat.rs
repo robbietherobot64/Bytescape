@@ -31,6 +31,63 @@ impl SpaceRow {
     pub async fn find_by_uri(pool: &PgPool, uri: &str) -> Result<Option<Self>, sqlx::Error> {
         sqlx::query_as("SELECT * FROM spaces WHERE uri = $1").bind(uri).fetch_optional(pool).await
     }
+
+    /// Spaces the given DID is a member of, newest first (BYTES-63: the
+    /// viewer's group list).
+    pub async fn list_by_member(pool: &PgPool, did: &str) -> Result<Vec<Self>, sqlx::Error> {
+        sqlx::query_as(
+            "SELECT s.* FROM spaces s
+             JOIN space_members m ON m.space_uri = s.uri
+             WHERE m.member_did = $1
+             ORDER BY s.created_at DESC",
+        )
+        .bind(did)
+        .fetch_all(pool)
+        .await
+    }
+
+    /// Browse all indexed spaces (public discovery), newest first, with
+    /// optional `before`-created_at cursor pagination.
+    pub async fn list_recent(
+        pool: &PgPool,
+        limit: i64,
+        cursor: Option<chrono::DateTime<chrono::Utc>>,
+    ) -> Result<Vec<Self>, sqlx::Error> {
+        match cursor {
+            Some(c) => sqlx::query_as(
+                "SELECT * FROM spaces WHERE created_at < $1 ORDER BY created_at DESC LIMIT $2",
+            )
+            .bind(c)
+            .bind(limit)
+            .fetch_all(pool)
+            .await,
+            None => sqlx::query_as(
+                "SELECT * FROM spaces ORDER BY created_at DESC LIMIT $1",
+            )
+            .bind(limit)
+            .fetch_all(pool)
+            .await,
+        }
+    }
+
+    /// Delete a space row (used by DELETE /api/chat/spaces/{uri} after the
+    /// PDS records are removed; membership/room/message rows cascade by
+    /// space_uri/room_uri FKs in the delete helper).
+    pub async fn delete_by_uri(pool: &PgPool, uri: &str) -> Result<(), sqlx::Error> {
+        sqlx::query("DELETE FROM spaces WHERE uri = $1").bind(uri).execute(pool).await?;
+        Ok(())
+    }
+
+    /// Update the denormalized member_count (join/leave fast-path). The PDS
+    /// space record keeps `memberCount` in sync on the write path.
+    pub async fn update_member_count(pool: &PgPool, uri: &str, count: i64) -> Result<(), sqlx::Error> {
+        sqlx::query("UPDATE spaces SET member_count = $2, indexed_at = NOW() WHERE uri = $1")
+            .bind(uri)
+            .bind(count as i32)
+            .execute(pool)
+            .await?;
+        Ok(())
+    }
 }
 
 pub struct NewSpace {
@@ -71,6 +128,50 @@ impl SpaceMemberRow {
         sqlx::query_as("SELECT * FROM space_members WHERE space_uri = $1 ORDER BY joined_at ASC")
             .bind(space_uri).fetch_all(pool).await
     }
+
+    /// Find one member's row in a space (for role checks, leave, promote).
+    pub async fn find_by_space_member(
+        pool: &PgPool,
+        space_uri: &str,
+        member_did: &str,
+    ) -> Result<Option<Self>, sqlx::Error> {
+        sqlx::query_as("SELECT * FROM space_members WHERE space_uri = $1 AND member_did = $2")
+            .bind(space_uri)
+            .bind(member_did)
+            .fetch_optional(pool)
+            .await
+    }
+
+    /// The member's role in the space (`owner` | `admin` | `member`).
+    pub async fn role_of(pool: &PgPool, space_uri: &str, member_did: &str) -> Result<Option<String>, sqlx::Error> {
+        sqlx::query_scalar("SELECT role FROM space_members WHERE space_uri = $1 AND member_did = $2")
+            .bind(space_uri)
+            .bind(member_did)
+            .fetch_optional(pool)
+            .await
+    }
+
+    pub async fn count_by_space(pool: &PgPool, space_uri: &str) -> Result<i64, sqlx::Error> {
+        sqlx::query_scalar("SELECT COUNT(*)::int8 FROM space_members WHERE space_uri = $1")
+            .bind(space_uri)
+            .fetch_one(pool)
+            .await
+    }
+
+    /// Delete a membership row (leave / remove). Also used by the space
+    /// delete cascade.
+    pub async fn delete_by_space_member(
+        pool: &PgPool,
+        space_uri: &str,
+        member_did: &str,
+    ) -> Result<(), sqlx::Error> {
+        sqlx::query("DELETE FROM space_members WHERE space_uri = $1 AND member_did = $2")
+            .bind(space_uri)
+            .bind(member_did)
+            .execute(pool)
+            .await?;
+        Ok(())
+    }
 }
 
 #[derive(Debug, Clone, FromRow)]
@@ -101,6 +202,17 @@ impl RoomRow {
     pub async fn list_by_space(pool: &PgPool, space_uri: &str) -> Result<Vec<Self>, sqlx::Error> {
         sqlx::query_as("SELECT * FROM rooms WHERE space_uri = $1 ORDER BY created_at ASC")
             .bind(space_uri).fetch_all(pool).await
+    }
+
+    pub async fn find_by_uri(pool: &PgPool, uri: &str) -> Result<Option<Self>, sqlx::Error> {
+        sqlx::query_as("SELECT * FROM rooms WHERE uri = $1").bind(uri).fetch_optional(pool).await
+    }
+
+    /// Delete a room row; its messages are removed by the cascade helper
+    /// (DELETE /api/chat/rooms/{uri}).
+    pub async fn delete_by_uri(pool: &PgPool, uri: &str) -> Result<(), sqlx::Error> {
+        sqlx::query("DELETE FROM rooms WHERE uri = $1").bind(uri).execute(pool).await?;
+        Ok(())
     }
 }
 
@@ -151,6 +263,22 @@ impl RoomMessageRow {
             None => sqlx::query_as("SELECT * FROM room_messages WHERE room_uri = $1 ORDER BY created_at DESC LIMIT $2")
                 .bind(room_uri).bind(limit).fetch_all(pool).await,
         }
+    }
+
+    pub async fn find_by_uri(pool: &PgPool, uri: &str) -> Result<Option<Self>, sqlx::Error> {
+        sqlx::query_as("SELECT * FROM room_messages WHERE uri = $1").bind(uri).fetch_optional(pool).await
+    }
+
+    /// Delete a message row (message delete / room + space delete cascade).
+    pub async fn delete_by_uri(pool: &PgPool, uri: &str) -> Result<(), sqlx::Error> {
+        sqlx::query("DELETE FROM room_messages WHERE uri = $1").bind(uri).execute(pool).await?;
+        Ok(())
+    }
+
+    /// Delete every message in a room (room delete cascade).
+    pub async fn delete_by_room(pool: &PgPool, room_uri: &str) -> Result<(), sqlx::Error> {
+        sqlx::query("DELETE FROM room_messages WHERE room_uri = $1").bind(room_uri).execute(pool).await?;
+        Ok(())
     }
 }
 
