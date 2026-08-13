@@ -1,14 +1,42 @@
-//! Feed API endpoints for the v2 frontend.
+//! Feed API endpoints for the v2 frontend (BYTES-56).
 //!
 //! Queries the AppView derived index (appview_posts, appview_follows,
 //! appview_profiles) — never touches the relay or public.api.bsky.app.
+//!
+//! Per-source control (FR-10): the feed can be narrowed by
+//!   - `source_categories`  — category-level includes (following/feeds/
+//!     hashtags/subscriptions), AND-composed with item filters;
+//!   - `sources`            — item-level additive multi-select, OR-composed
+//!     (`type:target` pairs, e.g. `following:did:plc:x,hashtags:cats`);
+//!   - `mutuals_only`       — seed phase: posts from mutual follows only
+//!     (the mutuals-first contract, SM-4).
+//!
+//! When no filter is supplied the endpoint returns the full merged
+//! reverse-chronological timeline ("All" mode, D1).
 
 use axum::extract::{Query, State};
+use axum::http::HeaderMap;
 use axum::Json;
 use serde::{Deserialize, Serialize};
+use sqlx::Arguments;
 
+use crate::db::feed_sources::FeedSourceRow;
 use crate::error::AppResult;
 use crate::AppState;
+
+// ── Auth helper ─────────────────────────────────────────────────────
+
+/// Resolve the authenticated viewer's AT DID from the Bearer token.
+/// Returns `None` for anonymous requests / accounts without a DID.
+async fn viewer_did(state: &AppState, headers: &HeaderMap) -> Option<String> {
+    let user_id = crate::api::profile::viewer_id_from_headers(state, headers)?;
+    sqlx::query_scalar("SELECT did FROM users WHERE id = $1")
+        .bind(user_id)
+        .fetch_optional(&state.db)
+        .await
+        .ok()
+        .flatten()
+}
 
 // ── Feed listing ────────────────────────────────────────────────────
 
@@ -24,10 +52,18 @@ pub struct FeedParams {
     pub mutuals_only: bool,
     /// Comma-separated source categories to include
     pub source_categories: Option<String>,
+    /// Comma-separated `type:target` item filters (additive multi-select)
+    pub sources: Option<String>,
 }
 
 fn default_feed_limit() -> i64 {
     30
+}
+
+/// Ordered bind values for the dynamically composed feed query. Placeholders
+/// are numbered as they are pushed; the limit is always bound last.
+enum BindVal {
+    S(String),
 }
 
 #[derive(Debug, Serialize)]
@@ -60,113 +96,175 @@ pub struct FeedPost {
 /// GET /api/feed
 ///
 /// Returns a reverse-chronological feed from the AppView.
-/// When `mutuals_only=true`, restricts to posts from mutual follows.
-/// Otherwise returns all indexed posts (the full merged timeline).
+/// `mutuals_only=true` restricts to posts from mutual follows (seed phase);
+/// `source_categories` / `sources` compose as additive filters.
 pub async fn get_feed(
     State(state): State<AppState>,
+    headers: HeaderMap,
     Query(params): Query<FeedParams>,
 ) -> AppResult<Json<FeedResponse>> {
     let limit = params.limit.clamp(1, 100);
     let sort = params.sort.as_deref().unwrap_or("new");
+    // Fixed whitelist — never interpolate user input into SQL.
     let order = if sort == "popular" {
         "(p.like_count + p.repost_count)"
     } else {
         "p.created_at"
     };
 
-    // Parse cursor (ISO timestamp for created_at, or count for popular)
-    let cursor_filter = match &params.cursor {
-        Some(c) if !c.is_empty() => {
-            if sort == "popular" {
-                // For popular sort, cursor is a combined score — not implemented yet
-                // Fall back to timestamp
-                Some(c.clone())
-            } else {
-                Some(c.clone())
+    let viewer = viewer_did(&state, &headers).await;
+
+    let mut conds: Vec<String> = Vec::new();
+    let mut args: Vec<BindVal> = Vec::new();
+
+    // ── Seed phase: mutuals only (viewer ↔ author both directions) ──
+    if params.mutuals_only {
+        if let Some(viewer) = &viewer {
+            let n = args.len() + 1;
+            conds.push(format!(
+                "p.author_did IN (
+                     SELECT f1.subject_did
+                     FROM appview_follows f1
+                     JOIN appview_follows f2 ON f1.subject_did = f2.actor_did
+                     WHERE f1.actor_did = ${n} AND f2.subject_did = ${n}
+                 )"
+            ));
+            args.push(BindVal::S(viewer.clone()));
+        }
+        // No viewer / zero mutuals → degrade to the full merged feed (spec 5.2).
+    }
+
+    // ── Category-level filters (server-side includes) ───────────────
+    if let Some(cats) = params.source_categories.as_deref().filter(|c| !c.is_empty()) {
+        let mut ors: Vec<String> = Vec::new();
+        for cat in cats.split(',') {
+            match cat.trim() {
+                "following" => {
+                    let n = args.len() + 1;
+                    ors.push(format!(
+                        "p.author_did IN (SELECT subject_did FROM appview_follows WHERE actor_did = ${n})"
+                    ));
+                    args.push(BindVal::S(viewer.clone().unwrap_or_default()));
+                }
+                "feeds" => {
+                    let n = args.len() + 1;
+                    ors.push(format!(
+                        "p.author_did IN (
+                             SELECT fs.target FROM feed_sources fs
+                             JOIN users u ON fs.user_id = u.id
+                             WHERE u.did = ${n} AND fs.source_type = 'feed'
+                         )"
+                    ));
+                    args.push(BindVal::S(viewer.clone().unwrap_or_default()));
+                }
+                "subscriptions" => {
+                    let n = args.len() + 1;
+                    ors.push(format!(
+                        "p.author_did IN (
+                             SELECT fs.target FROM feed_sources fs
+                             JOIN users u ON fs.user_id = u.id
+                             WHERE u.did = ${n} AND fs.source_type = 'subscription'
+                         )"
+                    ));
+                    args.push(BindVal::S(viewer.clone().unwrap_or_default()));
+                }
+                "hashtags" => {
+                    // Gather the user's subscribed hashtags and match text.
+                    let hashtags: Vec<String> = if let Some(viewer) = &viewer {
+                        sqlx::query_scalar(
+                            "SELECT fs.target FROM feed_sources fs
+                             JOIN users u ON fs.user_id = u.id
+                             WHERE u.did = $1 AND fs.source_type = 'hashtag'",
+                        )
+                        .bind(viewer)
+                        .fetch_all(&state.db)
+                        .await?
+                    } else {
+                        Vec::new()
+                    };
+                    if !hashtags.is_empty() {
+                        let sub_ors: Vec<String> = hashtags
+                            .iter()
+                            .map(|_| format!("p.text ILIKE ${}", args.len() + 1))
+                            .collect();
+                        ors.push(format!("({})", sub_ors.join(" OR ")));
+                        for h in hashtags {
+                            args.push(BindVal::S(format!("%#{}%", h.trim_start_matches('#'))));
+                        }
+                    }
+                }
+                _ => {}
             }
         }
-        _ => None,
+        if !ors.is_empty() {
+            conds.push(format!("({})", ors.join(" OR ")));
+        }
+    }
+
+    // ── Item-level additive multi-select (`type:target` pairs) ──────
+    if let Some(srcs) = params.sources.as_deref().filter(|s| !s.is_empty()) {
+        let mut ors: Vec<String> = Vec::new();
+        for pair in srcs.split(',') {
+            let Some((ty, target)) = pair.split_once(':') else { continue };
+            match ty {
+                "following" | "feeds" | "subscriptions" => {
+                    if target.is_empty() {
+                        continue;
+                    }
+                    let n = args.len() + 1;
+                    ors.push(format!("p.author_did = ${n}"));
+                    args.push(BindVal::S(target.to_string()));
+                }
+                "hashtags" => {
+                    let n = args.len() + 1;
+                    ors.push(format!("p.text ILIKE ${n}"));
+                    args.push(BindVal::S(format!("%#{}%", target.trim_start_matches('#'))));
+                }
+                _ => {}
+            }
+        }
+        if !ors.is_empty() {
+            conds.push(format!("({})", ors.join(" OR ")));
+        }
+    }
+
+    // ── Cursor pagination (ISO timestamp) ───────────────────────────
+    if let Some(cursor) = params.cursor.as_deref().filter(|c| !c.is_empty()) {
+        let n = args.len() + 1;
+        conds.push(format!("p.created_at < ${n}::timestamptz"));
+        args.push(BindVal::S(cursor.to_string()));
+    }
+
+    let limit_ph = args.len() + 1;
+    let where_clause = if conds.is_empty() {
+        String::new()
+    } else {
+        format!("WHERE {}", conds.join(" AND "))
     };
 
-    // Build the query based on whether we want mutuals-only
-    let rows = if params.mutuals_only {
-        // Phase 1 seed: posts from mutual follows only
-        // Mutual = viewer follows author AND author follows viewer
-        // For now, since we don't have a viewer DID from auth middleware,
-        // we just return recent posts (the frontend will pass mutuals_only=true
-        // and the actual mutual filtering will happen once auth is wired).
-        // This ensures the endpoint works and the frontend renders.
-        match cursor_filter {
-            Some(cursor) => {
-                sqlx::query_as::<_, AppviewPostWithProfile>(
-                    &format!(
-                        "SELECT p.*, pr.display_name, pr.avatar_url
-                         FROM appview_posts p
-                         LEFT JOIN appview_profiles pr ON p.author_did = pr.did
-                         WHERE p.created_at < $1
-                         ORDER BY {} DESC
-                         LIMIT $2",
-                        order
-                    ),
-                )
-                .bind(&cursor)
-                .bind(limit + 1)
-                .fetch_all(&state.db)
-                .await?
-            }
-            None => {
-                sqlx::query_as::<_, AppviewPostWithProfile>(
-                    &format!(
-                        "SELECT p.*, pr.display_name, pr.avatar_url
-                         FROM appview_posts p
-                         LEFT JOIN appview_profiles pr ON p.author_did = pr.did
-                         ORDER BY {} DESC
-                         LIMIT $1",
-                        order
-                    ),
-                )
-                .bind(limit + 1)
-                .fetch_all(&state.db)
-                .await?
-            }
-        }
-    } else {
-        // Full feed: all posts
-        match cursor_filter {
-            Some(cursor) => {
-                sqlx::query_as::<_, AppviewPostWithProfile>(
-                    &format!(
-                        "SELECT p.*, pr.display_name, pr.avatar_url
-                         FROM appview_posts p
-                         LEFT JOIN appview_profiles pr ON p.author_did = pr.did
-                         WHERE p.created_at < $1
-                         ORDER BY {} DESC
-                         LIMIT $2",
-                        order
-                    ),
-                )
-                .bind(&cursor)
-                .bind(limit + 1)
-                .fetch_all(&state.db)
-                .await?
-            }
-            None => {
-                sqlx::query_as::<_, AppviewPostWithProfile>(
-                    &format!(
-                        "SELECT p.*, pr.display_name, pr.avatar_url
-                         FROM appview_posts p
-                         LEFT JOIN appview_profiles pr ON p.author_did = pr.did
-                         ORDER BY {} DESC
-                         LIMIT $1",
-                        order
-                    ),
-                )
-                .bind(limit + 1)
-                .fetch_all(&state.db)
-                .await?
-            }
-        }
-    };
+    let sql = format!(
+        "SELECT p.*, pr.display_name, pr.avatar_url
+         FROM appview_posts p
+         LEFT JOIN appview_profiles pr ON p.author_did = pr.did
+         {where_clause}
+         ORDER BY {order} DESC
+         LIMIT ${limit_ph}"
+    );
+
+    let mut pq_args = sqlx::postgres::PgArguments::default();
+    for v in args {
+        let BindVal::S(s) = v;
+        pq_args
+            .add(s)
+            .expect("String encodes into PgArguments");
+    }
+    pq_args
+        .add(limit + 1)
+        .expect("i64 encodes into PgArguments");
+
+    let rows = sqlx::query_as_with::<_, AppviewPostWithProfile, _>(&sql, pq_args)
+        .fetch_all(&state.db)
+        .await?;
 
     let has_more = rows.len() as i64 > limit;
     let posts: Vec<FeedPost> = rows
@@ -225,6 +323,264 @@ struct AppviewPostWithProfile {
     pub avatar_url: Option<String>,
 }
 
+// ── Sources (per-source control, FR-10) ─────────────────────────────
+
+#[derive(Debug, Serialize)]
+pub struct SourceItem {
+    /// Canonical filter id: `{category}:{target}` (e.g. `following:did:plc:x`,
+    /// `hashtags:cats`). Round-trips through the `sources` feed param.
+    pub id: String,
+    pub label: String,
+    pub icon: Option<String>,
+    pub avatar_url: Option<String>,
+    pub platform: Option<String>,
+    pub mutual: bool,
+}
+
+#[derive(Debug, Serialize)]
+pub struct SourcesResponse {
+    pub following: Vec<SourceItem>,
+    pub feeds: Vec<SourceItem>,
+    pub hashtags: Vec<SourceItem>,
+    pub subscriptions: Vec<SourceItem>,
+}
+
+/// GET /api/feed/sources
+///
+/// Returns every feed source for the viewer, grouped by category.
+/// Following is derived from `appview_follows` (mutual marker included);
+/// the other three categories come from `feed_sources`.
+pub async fn get_sources(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+) -> AppResult<Json<SourcesResponse>> {
+    let Some(viewer) = viewer_did(&state, &headers).await else {
+        return Err(crate::error::AppError::Auth("Login required".into()));
+    };
+
+    // Following: follows joined with profiles, mutuals first.
+    let following_rows: Vec<(String, String, Option<String>, Option<String>, bool)> =
+        sqlx::query_as(
+            "SELECT dh.did, dh.handle, pr.display_name, pr.avatar_url,
+                    EXISTS(
+                        SELECT 1 FROM appview_follows f2
+                        WHERE f2.actor_did = dh.did AND f2.subject_did = $1
+                    ) AS is_mutual
+             FROM appview_follows f
+             JOIN appview_did_handle dh ON f.subject_did = dh.did
+             LEFT JOIN appview_profiles pr ON f.subject_did = pr.did
+             WHERE f.actor_did = $1
+             ORDER BY is_mutual DESC, dh.handle ASC",
+        )
+        .bind(&viewer)
+        .fetch_all(&state.db)
+        .await?;
+
+    let following: Vec<SourceItem> = following_rows
+        .into_iter()
+        .map(|(did, handle, display_name, avatar_url, mutual)| SourceItem {
+            id: format!("following:{did}"),
+            label: display_name
+                .filter(|d| !d.trim().is_empty())
+                .map(|d| format!("{d} (@{handle})"))
+                .unwrap_or_else(|| format!("@{handle}")),
+            icon: None,
+            avatar_url,
+            platform: Some("bytescape".to_string()),
+            mutual,
+        })
+        .collect();
+
+    // User's own sources from feed_sources.
+    let user_id = crate::api::profile::viewer_id_from_headers(&state, &headers)
+        .ok_or_else(|| crate::error::AppError::Auth("Login required".into()))?;
+    let rows = FeedSourceRow::list_by_user(&state.db, user_id).await?;
+
+    let mut feeds = Vec::new();
+    let mut hashtags = Vec::new();
+    let mut subscriptions = Vec::new();
+    for r in rows {
+        let (id, label, icon, platform) = match r.source_type.as_str() {
+            "feed" => (
+                format!("feeds:{}", r.target),
+                r.label,
+                Some("📡".to_string()),
+                Some("feed".to_string()),
+            ),
+            "hashtag" => (
+                format!("hashtags:{}", r.target),
+                format!("#{}", r.target.trim_start_matches('#')),
+                Some("#".to_string()),
+                Some("hashtag".to_string()),
+            ),
+            "subscription" => (
+                format!("subscriptions:{}", r.target),
+                r.label,
+                Some("🔔".to_string()),
+                Some("subscription".to_string()),
+            ),
+            _ => continue,
+        };
+        let item = SourceItem {
+            id,
+            label,
+            icon,
+            avatar_url: None,
+            platform,
+            mutual: false,
+        };
+        match r.source_type.as_str() {
+            "feed" => feeds.push(item),
+            "hashtag" => hashtags.push(item),
+            "subscription" => subscriptions.push(item),
+            _ => {}
+        }
+    }
+
+    Ok(Json(SourcesResponse {
+        following,
+        feeds,
+        hashtags,
+        subscriptions,
+    }))
+}
+
+#[derive(Debug, Deserialize)]
+pub struct SourceRequest {
+    #[serde(rename = "type")]
+    pub source_type: String,
+    pub target: String,
+    /// Optional display label (feeds/subscriptions); falls back to target.
+    pub label: Option<String>,
+}
+
+/// POST /api/feed/sources
+///
+/// Add a source: `follow` writes an `app.bsky.graph.follow` record into the
+/// AppView index (same path as the profile follow endpoint); the other types
+/// persist into `feed_sources`.
+pub async fn add_source(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Json(req): Json<SourceRequest>,
+) -> AppResult<Json<serde_json::Value>> {
+    let Some(viewer) = viewer_did(&state, &headers).await else {
+        return Err(crate::error::AppError::Auth("Login required".into()));
+    };
+    let user_id = crate::api::profile::viewer_id_from_headers(&state, &headers)
+        .ok_or_else(|| crate::error::AppError::Auth("Login required".into()))?;
+
+    match req.source_type.as_str() {
+        "follow" => {
+            if !req.target.starts_with("did:") {
+                return Err(crate::error::AppError::BadRequest(
+                    "Follow target must be a DID".into(),
+                ));
+            }
+            if req.target == viewer {
+                return Err(crate::error::AppError::BadRequest(
+                    "You cannot follow yourself".into(),
+                ));
+            }
+            let uri = format!(
+                "at://{}/app.bsky.graph.follow/{}",
+                viewer,
+                uuid::Uuid::new_v4()
+            );
+            // Ensure the DID ↔ handle cache knows the target so the sidebar
+            // resolves a label immediately after adding.
+            let handle: Option<String> = sqlx::query_scalar(
+                "SELECT handle FROM appview_profiles WHERE did = $1",
+            )
+            .bind(&req.target)
+            .fetch_optional(&state.db)
+            .await?;
+            if let Some(handle) = &handle {
+                let _ = sqlx::query(
+                    "INSERT INTO appview_did_handle (did, handle)
+                     VALUES ($1, $2)
+                     ON CONFLICT (did) DO UPDATE SET handle = $2",
+                )
+                .bind(&req.target)
+                .bind(handle)
+                .execute(&state.db)
+                .await;
+            }
+            sqlx::query(
+                "INSERT INTO appview_follows (uri, cid, actor_did, subject_did, created_at, indexed_at)
+                 VALUES ($1, $2, $3, $4, NOW(), NOW())
+                 ON CONFLICT (actor_did, subject_did) DO NOTHING",
+            )
+            .bind(&uri)
+            .bind(format!("bafy{}", uuid::Uuid::new_v4().simple()))
+            .bind(&viewer)
+            .bind(&req.target)
+            .execute(&state.db)
+            .await?;
+            Ok(Json(serde_json::json!({ "added": true })))
+        }
+        "feed" | "hashtag" | "subscription" => {
+            let target = req.target.trim().trim_start_matches('#').to_string();
+            if target.is_empty() {
+                return Err(crate::error::AppError::BadRequest(
+                    "Source target is empty".into(),
+                ));
+            }
+            let label = req
+                .label
+                .filter(|l| !l.trim().is_empty())
+                .unwrap_or_else(|| {
+                    if req.source_type == "hashtag" {
+                        format!("#{target}")
+                    } else {
+                        target.clone()
+                    }
+                });
+            FeedSourceRow::upsert(&state.db, user_id, &req.source_type, &target, &label).await?;
+            Ok(Json(serde_json::json!({ "added": true })))
+        }
+        _ => Err(crate::error::AppError::BadRequest(format!(
+            "Unknown source type: {}",
+            req.source_type
+        ))),
+    }
+}
+
+/// DELETE /api/feed/sources
+///
+/// Remove a source (follow → unfollow, otherwise remove the subscription).
+pub async fn remove_source(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Json(req): Json<SourceRequest>,
+) -> AppResult<Json<serde_json::Value>> {
+    let Some(viewer) = viewer_did(&state, &headers).await else {
+        return Err(crate::error::AppError::Auth("Login required".into()));
+    };
+    let user_id = crate::api::profile::viewer_id_from_headers(&state, &headers)
+        .ok_or_else(|| crate::error::AppError::Auth("Login required".into()))?;
+
+    match req.source_type.as_str() {
+        "follow" => {
+            sqlx::query("DELETE FROM appview_follows WHERE actor_did = $1 AND subject_did = $2")
+                .bind(&viewer)
+                .bind(&req.target)
+                .execute(&state.db)
+                .await?;
+            Ok(Json(serde_json::json!({ "removed": true })))
+        }
+        "feed" | "hashtag" | "subscription" => {
+            let target = req.target.trim().trim_start_matches('#').to_string();
+            FeedSourceRow::delete(&state.db, user_id, &req.source_type, &target).await?;
+            Ok(Json(serde_json::json!({ "removed": true })))
+        }
+        _ => Err(crate::error::AppError::BadRequest(format!(
+            "Unknown source type: {}",
+            req.source_type
+        ))),
+    }
+}
+
 // ── Friends (mutuals) list ──────────────────────────────────────────
 
 #[derive(Debug, Serialize)]
@@ -238,35 +594,40 @@ pub struct FriendEntry {
 
 /// GET /api/feed/friends
 ///
-/// Returns mutual follows (both directions exist in appview_follows)
-/// plus one-way follows, sorted mutuals first.
+/// Returns the viewer's follows (mutual first), each flagged with its mutual
+/// status from the bidirectional `appview_follows` join.
 pub async fn get_friends(
     State(state): State<AppState>,
+    headers: HeaderMap,
 ) -> AppResult<Json<Vec<FriendEntry>>> {
-    // Get all unique DIDs that appear in follows (as actor or subject)
-    // Combined with their profile info
-    let rows: Vec<(String, String, Option<String>, Option<String>)> = sqlx::query_as(
-        "SELECT DISTINCT ON (dh.did) dh.did, dh.handle, pr.display_name, pr.avatar_url
-         FROM appview_did_handle dh
-         LEFT JOIN appview_profiles pr ON dh.did = pr.did
-         WHERE dh.did IN (
-             SELECT DISTINCT subject_did FROM appview_follows
-             UNION
-             SELECT DISTINCT actor_did FROM appview_follows
-         )
-         ORDER BY dh.did"
+    let Some(viewer) = viewer_did(&state, &headers).await else {
+        return Ok(Json(Vec::new()));
+    };
+
+    let rows: Vec<(String, String, Option<String>, Option<String>, bool)> = sqlx::query_as(
+        "SELECT dh.did, dh.handle, pr.display_name, pr.avatar_url,
+                EXISTS(
+                    SELECT 1 FROM appview_follows f2
+                    WHERE f2.actor_did = dh.did AND f2.subject_did = $1
+                ) AS is_mutual
+         FROM appview_follows f
+         JOIN appview_did_handle dh ON f.subject_did = dh.did
+         LEFT JOIN appview_profiles pr ON f.subject_did = pr.did
+         WHERE f.actor_did = $1
+         ORDER BY is_mutual DESC, dh.handle ASC",
     )
+    .bind(&viewer)
     .fetch_all(&state.db)
     .await?;
 
     let friends: Vec<FriendEntry> = rows
         .into_iter()
-        .map(|(did, handle, display_name, avatar_url)| FriendEntry {
+        .map(|(did, handle, display_name, avatar_url, is_mutual)| FriendEntry {
             did,
             handle,
             display_name,
             avatar_url,
-            is_mutual: false, // TODO: compute mutual status once viewer DID is available
+            is_mutual,
         })
         .collect();
 
@@ -289,42 +650,88 @@ pub struct SearchResult {
     pub avatar_url: Option<String>,
     pub description: Option<String>,
     pub platform: Option<String>,
+    /// `people` | `hashtag` | `feed` — tells the client which source type to
+    /// add when the `+` button is pressed (mode chips are a UX affordance;
+    /// this is the ground truth).
+    pub kind: String,
 }
 
 /// GET /api/feed/search
 ///
-/// Search profiles by handle or display name.
+/// Mode-aware discovery (feed spec §6.2):
+///   people/communities → `appview_profiles` by handle/display name
+///   hashtags           → distinct hashtags extracted from the local index
+///   feeds              → profiles usable as author-keyed custom feeds
 pub async fn search_sources(
     State(state): State<AppState>,
     Query(params): Query<SearchParams>,
 ) -> AppResult<Json<Vec<SearchResult>>> {
-    let pattern = format!("%{}%", params.q);
+    let q = params.q.trim();
+    let mode = params.mode.as_deref().unwrap_or("all");
+    if q.is_empty() {
+        return Ok(Json(Vec::new()));
+    }
 
-    let rows: Vec<(String, String, Option<String>, Option<String>, Option<String>)> =
-        sqlx::query_as(
-            "SELECT did, handle, display_name, avatar_url, description
-             FROM appview_profiles
-             WHERE handle ILIKE $1 OR display_name ILIKE $1
-             ORDER BY handle
-             LIMIT 20",
-        )
-        .bind(&pattern)
-        .fetch_all(&state.db)
-        .await?;
-
-    let results: Vec<SearchResult> = rows
-        .into_iter()
-        .map(|(did, handle, display_name, avatar_url, description)| SearchResult {
-            did,
-            handle,
-            display_name,
-            avatar_url,
-            description,
-            platform: Some("bytescape".to_string()),
-        })
-        .collect();
-
-    Ok(Json(results))
+    match mode {
+        "hashtags" => {
+            let pattern = format!("%{}%", q.trim_start_matches('#'));
+            let rows: Vec<String> = sqlx::query_scalar(
+                "SELECT DISTINCT lower(m[1]) AS tag
+                 FROM appview_posts, LATERAL regexp_matches(text, '#([A-Za-z0-9_]+)', 'g') AS m
+                 WHERE lower(m[1]) ILIKE $1
+                 LIMIT 12",
+            )
+            .bind(&pattern)
+            .fetch_all(&state.db)
+            .await?;
+            let results: Vec<SearchResult> = rows
+                .into_iter()
+                .map(|tag| SearchResult {
+                    did: format!("hashtag:{tag}"),
+                    handle: format!("#{tag}"),
+                    display_name: Some(format!("#{tag}")),
+                    avatar_url: None,
+                    description: Some("Hashtag — matches posts tagged with this term".to_string()),
+                    platform: Some("bytescape".to_string()),
+                    kind: "hashtag".to_string(),
+                })
+                .collect();
+            Ok(Json(results))
+        }
+        _ => {
+            let pattern = format!("%{}%", q);
+            let rows: Vec<(String, String, Option<String>, Option<String>, Option<String>)> =
+                sqlx::query_as(
+                    "SELECT did, handle, display_name, avatar_url, description
+                     FROM appview_profiles
+                     WHERE handle ILIKE $1 OR display_name ILIKE $1
+                     ORDER BY handle
+                     LIMIT 20",
+                )
+                .bind(&pattern)
+                .fetch_all(&state.db)
+                .await?;
+            let kind = if mode == "feeds" { "feed" } else { "people" };
+            let platform = if mode == "feeds" {
+                "feed"
+            } else {
+                "bytescape"
+            };
+            let results: Vec<SearchResult> = rows
+                .into_iter()
+                .map(|(did, handle, display_name, avatar_url, description)| SearchResult {
+                    did,
+                    handle,
+                    display_name,
+                    avatar_url,
+                    description,
+                    platform: Some(platform.to_string()),
+                    kind: kind.to_string(),
+                })
+                .collect();
+            Ok(Json(results))
+        }
+    }
 }
 
 // ── Like toggle ─────────────────────────────────────────────────────
@@ -461,34 +868,4 @@ pub async fn delete_post(
         .await?;
 
     Ok(Json(serde_json::json!({ "deleted": true })))
-}
-
-// ── Sources management ──────────────────────────────────────────────
-
-#[derive(Debug, Deserialize)]
-pub struct SourceRequest {
-    #[serde(rename = "type")]
-    pub source_type: String,
-    pub target: String,
-}
-
-/// POST /api/feed/sources
-///
-/// Add a source (follow, feed subscription, hashtag).
-pub async fn add_source(
-    State(_state): State<AppState>,
-    Json(_req): Json<SourceRequest>,
-) -> AppResult<Json<serde_json::Value>> {
-    // TODO: implement source management once the subscription model is finalized (OQ-2)
-    Ok(Json(serde_json::json!({ "added": true })))
-}
-
-/// DELETE /api/feed/sources
-///
-/// Remove a source.
-pub async fn remove_source(
-    State(_state): State<AppState>,
-    Json(_req): Json<SourceRequest>,
-) -> AppResult<Json<serde_json::Value>> {
-    Ok(Json(serde_json::json!({ "removed": true })))
 }

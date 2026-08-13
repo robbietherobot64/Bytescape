@@ -27,7 +27,7 @@ function timeAgo(iso: string): string {
   return `${days}d`;
 }
 
-/** Embed renderer for images. */
+/** Embed renderer for images with lightbox. */
 function PostImages({ images }: { images: { thumb: string; alt?: string }[] }) {
   const [lightbox, setLightbox] = useState<string | null>(null);
   const count = Math.min(images.length, 4);
@@ -79,7 +79,9 @@ function QuoteEmbed({ record }: { record: { uri: string; post?: FeedPost } }) {
   return (
     <div className="post-quote-embed">
       <div className="quote-header">
-        <div className="quote-avatar" />
+        <div className="quote-avatar">
+          {p.author_avatar_url ? <img src={p.author_avatar_url} alt="" /> : null}
+        </div>
         <span className="quote-name">{p.author_display_name ?? p.author_handle}</span>
         <span className="quote-handle">@{p.author_handle}</span>
       </div>
@@ -113,7 +115,9 @@ export function PostCard({ post, onDelete }: Props) {
       const newUri = await toggleLike(post.uri, post.cid, liked);
       setLiked(!!newUri);
       setLikeCount((c) => liked ? Math.max(0, c - 1) : c + 1);
-    } catch { showToast("Like failed", "error"); }
+    } catch {
+      showToast("Like failed", "error");
+    }
   };
 
   const handleDelete = async () => {
@@ -122,7 +126,9 @@ export function PostCard({ post, onDelete }: Props) {
       setDeleted(true);
       onDelete?.(post.uri);
       showToast("Post deleted");
-    } catch { showToast("Delete failed", "error"); }
+    } catch {
+      showToast("Delete failed", "error");
+    }
     setDeleteOpen(false);
   };
 
@@ -154,15 +160,28 @@ export function PostCard({ post, onDelete }: Props) {
           </div>
           <span className="post-time">{timeAgo(post.created_at)}</span>
         </div>
-        <div ref={menuRef} style={{ position: "relative" }}>
+        <div className="post-menu-container" ref={menuRef}>
           <button className="post-menu-btn" onClick={() => setMenuOpen(!menuOpen)} aria-label="Post menu">⋯</button>
           {menuOpen && (
             <div className="post-dropdown-menu">
-              <button className="post-dropdown-item" onClick={() => { navigator.clipboard.writeText(post.uri); setMenuOpen(false); showToast("URI copied"); }}>
+              <button
+                className="post-dropdown-item"
+                onClick={() => {
+                  navigator.clipboard.writeText(post.uri);
+                  setMenuOpen(false);
+                  showToast("URI copied");
+                }}
+              >
                 <span className="pdi-icon">🔗</span> Copy link
               </button>
               {isOwn && (
-                <button className="post-dropdown-item danger" onClick={() => { setDeleteOpen(true); setMenuOpen(false); }}>
+                <button
+                  className="post-dropdown-item danger"
+                  onClick={() => {
+                    setDeleteOpen(true);
+                    setMenuOpen(false);
+                  }}
+                >
                   <span className="pdi-icon">🗑</span> Delete post
                 </button>
               )}
@@ -190,7 +209,14 @@ export function PostCard({ post, onDelete }: Props) {
         <button className="post-action" aria-label="Reply">
           💬 <span className="action-count">{post.reply_count || ""}</span>
         </button>
-        <button className="post-action" aria-label="Share" onClick={() => { navigator.clipboard.writeText(post.uri); showToast("Link copied"); }}>
+        <button
+          className="post-action"
+          aria-label="Share"
+          onClick={() => {
+            navigator.clipboard.writeText(post.uri);
+            showToast("Link copied");
+          }}
+        >
           ↗
         </button>
       </div>

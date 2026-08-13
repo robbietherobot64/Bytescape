@@ -112,6 +112,8 @@ export interface SearchResult {
   avatar_url?: string;
   description?: string;
   platform?: string;
+  /** `people` | `hashtag` | `feed` — decides the source type on add */
+  kind?: string;
 }
 
 export interface Notification {

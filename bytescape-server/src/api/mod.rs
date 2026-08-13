@@ -81,6 +81,7 @@ pub fn routes(router: Router<AppState>) -> Router<AppState> {
         .route("/api/feed/post", axum::routing::delete(feed::delete_post))
         .route("/api/feed/sources", axum::routing::post(feed::add_source))
         .route("/api/feed/sources", axum::routing::delete(feed::remove_source))
+        .route("/api/feed/sources", axum::routing::get(feed::get_sources))
         // Profile API endpoints (v2 frontend)
         .route("/api/profile/me", axum::routing::get(profile::get_my_profile))
         .route("/api/profile/me", axum::routing::put(profile::update_my_profile))

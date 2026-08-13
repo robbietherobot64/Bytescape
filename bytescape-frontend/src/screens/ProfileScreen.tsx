@@ -510,7 +510,19 @@ export function ProfileScreen() {
           </div>
         );
       }
-      return <LinkPage username={profile.username} label={linkItem.label} url={linkItem.url} />;
+      return (
+        <LinkPage
+          item={linkItem}
+          isOwn={isOwn}
+          editMode={mode === "edit"}
+          onUpdateUrl={(url) => {
+            if (!linkItem) return;
+            const next = navItems.map((it) => (it.id === linkItem.id ? { ...it, url } : it));
+            setLayout((prev) => prev.map((w) => (w.type === "navigation" ? { ...w, data: { ...w.data, items: next } } : w)));
+            setDirty(true);
+          }}
+        />
+      );
     }
     return null;
   };

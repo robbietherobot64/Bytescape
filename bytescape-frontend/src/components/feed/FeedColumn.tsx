@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import type { FeedPost, FeedFilter, SortMode } from "../../lib/types";
+import type { FeedPost, FeedFilter, SortMode, SourceCategory } from "../../lib/types";
 import { PostCard } from "./PostCard";
 import { FilterChipBar } from "./FilterChipBar";
 
@@ -17,14 +17,24 @@ interface Props {
   onLoadMore: () => void;
   onRetry: () => void;
   onPostDelete: (uri: string) => void;
+  /** Category include state — drives the server-side filter (spec 6.1.5) */
+  categoryEnabled: Record<SourceCategory, boolean>;
+  onToggleCategory: (category: SourceCategory) => void;
 }
 
-/** Skeleton shimmer cards for first paint. */
+const CATEGORY_OPTIONS: { key: SourceCategory; label: string; icon: string }[] = [
+  { key: "following", label: "Following", icon: "👤" },
+  { key: "feeds", label: "Feeds", icon: "📡" },
+  { key: "hashtags", label: "Hashtags", icon: "#" },
+  { key: "subscriptions", label: "Subscriptions", icon: "🔔" },
+];
+
+/** Skeleton shimmer cards for first paint (EXPERIENCE.md state pattern). */
 function SkeletonCards() {
   return (
     <>
       {[0, 1, 2].map((i) => (
-        <div key={i} className="skeleton-card">
+        <div key={i} className="skeleton-card" aria-hidden="true">
           <div className="skel-header">
             <div className="skel-avatar skeleton" />
             <div>
@@ -44,9 +54,28 @@ export function FeedColumn({
   posts, loading, error, loadingMore, hasMore,
   activeFilters, onRemoveFilter, onClearFilters,
   sortMode, onSortChange, onLoadMore, onRetry, onPostDelete,
+  categoryEnabled, onToggleCategory,
 }: Props) {
   const [mobileSourcesOpen, setMobileSourcesOpen] = useState(false);
+  const sourcesRef = useRef<HTMLDivElement>(null);
   const sentinelRef = useRef<HTMLDivElement>(null);
+
+  // Open the slide-out drawer (mobile/tablet). On desktop the sidebar is
+  // already visible, so dispatching unconditionally is harmless.
+  const openDrawer = () => {
+    document.dispatchEvent(new CustomEvent("bytescape:openSidebar"));
+  };
+
+  // Close the Sources dropdown on outside click
+  useEffect(() => {
+    const handler = (e: MouseEvent) => {
+      if (sourcesRef.current && !sourcesRef.current.contains(e.target as Node)) {
+        setMobileSourcesOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handler);
+    return () => document.removeEventListener("mousedown", handler);
+  }, []);
 
   // Infinite scroll sentinel
   useEffect(() => {
@@ -66,33 +95,54 @@ export function FeedColumn({
     return () => document.removeEventListener("bytescape:loadMore", handler);
   }, [onLoadMore]);
 
+  const allEnabled = CATEGORY_OPTIONS.every((c) => categoryEnabled[c.key]);
+
   return (
     <div className="feed-column">
-      {/* Toolbar */}
-      <div className="feed-toolbar" style={{ position: "relative" }}>
+      {/* Toolbar (sort-first on mobile, sc-mobile-sort) */}
+      <div className="feed-toolbar">
         <button
-          className="toolbar-sources-btn"
-          onClick={() => setMobileSourcesOpen(!mobileSourcesOpen)}
+          className="toolbar-drawer-btn"
+          onClick={openDrawer}
+          aria-label="Open sources panel"
+          title="Open sources"
         >
-          ☰ Sources ▾
+          ☰
         </button>
-        {mobileSourcesOpen && (
-          <div className="search-results" style={{ position: "absolute", top: "100%", left: 12, right: 12, zIndex: 200 }}>
-            {(["following", "feeds", "hashtags", "subscriptions"] as const).map((cat) => (
-              <div key={cat} className="search-result-item" onClick={() => { setMobileSourcesOpen(false); }}>
-                <span style={{ fontSize: 14 }}>{cat === "following" ? "👤" : cat === "feeds" ? "📡" : cat === "hashtags" ? "#" : "🔔"}</span>
-                <span style={{ textTransform: "capitalize" }}>{cat}</span>
+        <div className="toolbar-sources" ref={sourcesRef}>
+          <button
+            className="toolbar-sources-btn"
+            onClick={() => setMobileSourcesOpen(!mobileSourcesOpen)}
+            aria-expanded={mobileSourcesOpen}
+          >
+            Sources ▾
+          </button>
+          {mobileSourcesOpen && (
+            <div className="sources-dropdown">
+              <div className="sources-dropdown-title">
+                {allEnabled ? "All sources" : "Filtered sources"}
               </div>
-            ))}
-          </div>
-        )}
+              {CATEGORY_OPTIONS.map((cat) => (
+                <label key={cat.key} className="sources-dropdown-item">
+                  <input
+                    type="checkbox"
+                    checked={categoryEnabled[cat.key]}
+                    onChange={() => onToggleCategory(cat.key)}
+                  />
+                  <span>{cat.icon}</span>
+                  <span>{cat.label}</span>
+                </label>
+              ))}
+            </div>
+          )}
+        </div>
         <div className="toolbar-sort">
           <button className={`sort-btn${sortMode === "new" ? " active" : ""}`} onClick={() => onSortChange("new")}>New</button>
           <button className={`sort-btn${sortMode === "popular" ? " active" : ""}`} onClick={() => onSortChange("popular")}>Popular</button>
         </div>
       </div>
 
-      {/* Filter chips */}
+      {/* Filter chips (additive multi-select, per-chip removal) */}
       <FilterChipBar filters={activeFilters} onRemove={onRemoveFilter} onClearAll={onClearFilters} />
 
       {/* Post stream */}
@@ -102,7 +152,7 @@ export function FeedColumn({
         ) : error ? (
           <div className="feed-empty">
             <div className="fe-icon">⚠</div>
-            <div className="fe-title">Error loading feed</div>
+            <div className="fe-title">CONNECTION ERROR</div>
             <div className="fe-desc">{error}</div>
             <button className="fe-retry" onClick={onRetry}>{"> RETRY"}</button>
           </div>
@@ -110,7 +160,14 @@ export function FeedColumn({
           <div className="feed-empty">
             <div className="fe-icon">📭</div>
             <div className="fe-title">No posts yet</div>
-            <div className="fe-desc">Follow some people or add feeds to populate your timeline.</div>
+            <div className="fe-desc">
+              {activeFilters.length > 0 || !allEnabled
+                ? "NO CONTENT MATCHING FILTERS — Adjust your source filters to see posts."
+                : "Follow some people or add feeds to populate your timeline."}
+            </div>
+            {activeFilters.length > 0 && (
+              <button className="fe-retry" onClick={onClearFilters}>Clear all</button>
+            )}
           </div>
         ) : (
           <>
@@ -123,6 +180,9 @@ export function FeedColumn({
                   {loadingMore ? "Loading..." : "> LOAD MORE POSTS"}
                 </button>
               </div>
+            )}
+            {!hasMore && posts.length > 0 && (
+              <div className="feed-end">{"> END OF FEED — you've read it all"}</div>
             )}
           </>
         )}

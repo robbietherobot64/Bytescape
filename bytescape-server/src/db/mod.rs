@@ -8,6 +8,7 @@ pub mod events;
 pub mod exchange;
 pub mod chat;
 pub mod notifications;
+pub mod feed_sources;
 
 use sqlx::postgres::PgPoolOptions;
 use sqlx::PgPool;
@@ -33,6 +34,7 @@ const MIGRATIONS: &[(&str, &str)] = &[
     ("014_import_dedupe", include_str!("../../migrations/014_import_dedupe.sql")),
     ("015_archive_contacts", include_str!("../../migrations/015_archive_contacts.sql")),
     ("016_social_graph", include_str!("../../migrations/016_social_graph.sql")),
+    ("017_feed_sources", include_str!("../../migrations/017_feed_sources.sql")),
 ];
 
 /// Create a connection pool and run all migrations.

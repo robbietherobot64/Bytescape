@@ -17,18 +17,36 @@ interface Props {
 
 type SearchMode = "all" | "people" | "hashtags" | "feeds" | "communities";
 
+const SEARCH_MODES: { key: SearchMode; label: string }[] = [
+  { key: "all", label: "All" },
+  { key: "people", label: "People" },
+  { key: "hashtags", label: "Hashtags" },
+  { key: "feeds", label: "Feeds" },
+  { key: "communities", label: "Communities" },
+];
+
+/** Map a search result to the source type the `+` button should add. */
+function sourceTypeFor(result: SearchResult, mode: SearchMode): "follow" | "feed" | "hashtag" | "subscription" {
+  if (result.kind === "hashtag" || mode === "hashtags") return "hashtag";
+  if (result.kind === "feed" || mode === "feeds") return "feed";
+  if (mode === "communities") return "subscription";
+  return "follow";
+}
+
 /**
- * SourceSidebar — the control center (D2).
- * Global search with mode chips, per-category sections with filter + items.
+ * SourceSidebar — the control center (D2 / FR-10).
+ * Global search with mode chips (incl. smart `#` detection), per-category
+ * local filter inputs, category include checkboxes, chip/row items with
+ * selection, and delete-with-confirmation (D4).
  */
 export function SourceSidebar({ categories, activeFilters, selectedSources, onToggleItem, onToggleSource, onDelete, variant, onClose }: Props) {
   const [filterTexts, setFilterTexts] = useState<Record<string, string>>({});
   const [deleteTarget, setDeleteTarget] = useState<{ item: SourceItem; category: SourceCategory } | null>(null);
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
   const [searchQuery, setSearchQuery] = useState("");
+  const [searchMode, setSearchMode] = useState<SearchMode>("all");
   const [searchResults, setSearchResults] = useState<SearchResult[]>([]);
   const [searching, setSearching] = useState(false);
-  const [_searchMode, setSearchMode] = useState<SearchMode>("all");
   const [showResults, setShowResults] = useState(false);
   const searchRef = useRef<HTMLDivElement>(null);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -49,34 +67,53 @@ export function SourceSidebar({ categories, activeFilters, selectedSources, onTo
     return () => document.removeEventListener("mousedown", handler);
   }, []);
 
-  // Global search
-  const handleSearch = useCallback((q: string) => {
-    setSearchQuery(q);
-    // Smart # detection → hashtag mode
-    if (q.startsWith("#")) setSearchMode("hashtags");
-    if (debounceRef.current) clearTimeout(debounceRef.current);
-    if (!q.trim()) { setSearchResults([]); setShowResults(false); return; }
-    debounceRef.current = setTimeout(async () => {
-      setSearching(true);
-      try {
-        const results = await searchSources(q);
-        setSearchResults(results);
-        setShowResults(true);
-      } catch { /* silent */ }
-      setSearching(false);
-    }, 300);
+  // Global search (300ms debounce, mode-aware, smart # detection)
+  const runSearch = useCallback(async (q: string, mode: SearchMode) => {
+    setSearching(true);
+    try {
+      const results = await searchSources(q, mode);
+      setSearchResults(results);
+      setShowResults(true);
+    } catch {
+      setSearchResults([]);
+    }
+    setSearching(false);
   }, []);
 
+  const handleSearch = useCallback((q: string) => {
+    setSearchQuery(q);
+    if (debounceRef.current) clearTimeout(debounceRef.current);
+    if (!q.trim()) { setSearchResults([]); setShowResults(false); return; }
+    // Smart # detection → hashtag mode (v1 kept)
+    const mode = q.startsWith("#") ? "hashtags" : searchMode;
+    if (q.startsWith("#")) setSearchMode("hashtags");
+    debounceRef.current = setTimeout(() => runSearch(q, mode), 300);
+  }, [searchMode, runSearch]);
+
+  const changeMode = useCallback((mode: SearchMode) => {
+    setSearchMode(mode);
+    if (searchQuery.trim()) {
+      if (debounceRef.current) clearTimeout(debounceRef.current);
+      debounceRef.current = setTimeout(() => runSearch(searchQuery, mode), 300);
+    }
+  }, [searchQuery, runSearch]);
+
   const handleAddResult = async (r: SearchResult) => {
+    const type = sourceTypeFor(r, searchMode);
+    const target = r.kind === "hashtag" ? r.handle.replace(/^#/, "") : r.did;
     try {
-      await addSource({ type: "follow", target: r.did });
-      showToast(`Added @${r.handle} to your feed!`);
-    } catch { showToast("Failed to add source", "error"); }
+      await addSource({ type, target, label: r.display_name ?? r.handle });
+      showToast(`Added ${r.handle} to your feed!`);
+      // Membership changed server-side → full refresh (event-bus contract 6.8)
+      document.dispatchEvent(new CustomEvent("bytescape:refreshFeed"));
+    } catch {
+      showToast("Failed to add source", "error");
+    }
   };
 
   const toggleExpand = (key: string) => {
     if (variant === "drawer") {
-      // Accordion: close all others
+      // Accordion: close all others (DESIGN.md)
       setExpanded((prev) => {
         const next: Record<string, boolean> = {};
         Object.keys(prev).forEach((k) => { next[k] = k === key ? !prev[k] : false; });
@@ -87,10 +124,8 @@ export function SourceSidebar({ categories, activeFilters, selectedSources, onTo
     }
   };
 
-  const sidebarClass = variant === "panel" ? "source-sidebar" : "source-sidebar";
-
   return (
-    <div className={sidebarClass}>
+    <div className="source-sidebar">
       {variant === "drawer" && (
         <button className="drawer-close" onClick={onClose} aria-label="Close sidebar">✕</button>
       )}
@@ -106,20 +141,40 @@ export function SourceSidebar({ categories, activeFilters, selectedSources, onTo
             placeholder="> Search/add..."
             aria-label="Search sources"
           />
-          {searching && <div className="search-spinner" style={{ position: "absolute", right: 8, top: "50%", transform: "translateY(-50%)", width: 14, height: 14, border: "2px solid var(--border-dim)", borderTopColor: "var(--accent)", borderRadius: "50%", animation: "spin 0.6s linear infinite" }} />}
-          {showResults && searchResults.length > 0 && (
+          {searching && (
+            <div className="search-spinner" aria-hidden="true" />
+          )}
+          {showResults && (
             <div className="search-results">
-              {searchResults.map((r) => (
-                <div key={r.did} className="search-result-item" onClick={() => { handleAddResult(r); setShowResults(false); setSearchQuery(""); }}>
-                  <div className="sr-avatar" />
-                  <div className="sr-info">
-                    <div className="sr-label">{r.display_name ?? r.handle}</div>
+              {searchResults.length === 0 && searchQuery.trim() && !searching ? (
+                <div className="search-empty">No results found for '{searchQuery}'</div>
+              ) : (
+                searchResults.map((r) => (
+                  <div key={r.did} className="search-result-item" onClick={() => { handleAddResult(r); setShowResults(false); setSearchQuery(""); }}>
+                    <div className="sr-avatar">
+                      {r.avatar_url ? <img src={r.avatar_url} alt="" /> : <span className="avatar-fallback">{r.handle.replace(/^@/, "").charAt(0).toUpperCase()}</span>}
+                    </div>
+                    <div className="sr-info">
+                      <div className="sr-label">{r.display_name ?? r.handle}</div>
+                      <div className="sr-handle-line">{r.handle}</div>
+                    </div>
+                    <div className="sr-add">+</div>
                   </div>
-                  <div className="sr-add">+</div>
-                </div>
-              ))}
+                ))
+              )}
             </div>
           )}
+        </div>
+        <div className="search-mode-chips" role="group" aria-label="Search mode">
+          {SEARCH_MODES.map((m) => (
+            <button
+              key={m.key}
+              className={`search-mode-chip${searchMode === m.key ? " active" : ""}`}
+              onClick={() => changeMode(m.key)}
+            >
+              {m.label}
+            </button>
+          ))}
         </div>
       </div>
 
@@ -146,47 +201,66 @@ export function SourceSidebar({ categories, activeFilters, selectedSources, onTo
               <span className={`cat-chevron${isOpen ? " open" : ""}`}>▼</span>
             </div>
             <div className={`category-body${isOpen ? "" : " collapsed"}`} style={{ maxHeight: isOpen ? 600 : 0 }}>
-              {cat.key !== "following" && (
-                <div className="category-filter">
-                  <input
-                    value={filterText}
-                    onChange={(e) => setFilterTexts((prev) => ({ ...prev, [cat.key]: e.target.value }))}
-                    placeholder="> filter..."
-                    aria-label={`Filter ${cat.label}`}
-                  />
-                </div>
-              )}
+              <div className="category-filter">
+                <input
+                  value={filterText}
+                  onChange={(e) => setFilterTexts((prev) => ({ ...prev, [cat.key]: e.target.value }))}
+                  placeholder="> filter..."
+                  aria-label={`Filter ${cat.label}`}
+                />
+              </div>
               <div className={`category-items${cat.key === "following" ? " rows" : ""}`}>
-                {cat.key === "following"
-                  ? filtered.map((item) => (
-                      <div
-                        key={item.id}
-                        className={`source-row${selectedSources.has(item.id) ? " selected" : ""}`}
-                        onClick={() => onToggleItem(item, cat.key)}
-                      >
-                        <div className="sr-avatar" />
-                        <span className="sr-handle">{item.label}</span>
-                        {item.mutual && <span className="sr-mutual">⇄</span>}
-                        <button className="sr-delete" onClick={(e) => { e.stopPropagation(); setDeleteTarget({ item, category: cat.key }); }} aria-label={`Remove ${item.label}`}>✕</button>
+                {filtered.length === 0 ? (
+                  <div className="category-empty">Nothing here yet.</div>
+                ) : cat.key === "following" ? (
+                  filtered.map((item) => (
+                    <div
+                      key={item.id}
+                      className={`source-row${selectedSources.has(item.id) ? " selected" : ""}`}
+                      onClick={() => onToggleItem(item, cat.key)}
+                      role="button"
+                      tabIndex={0}
+                      onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onToggleItem(item, cat.key); } }}
+                    >
+                      <div className="sr-avatar">
+                        {item.avatar_url ? <img src={item.avatar_url} alt="" /> : <span className="avatar-fallback">{item.label.replace(/^@/, "").charAt(0).toUpperCase()}</span>}
                       </div>
-                    ))
-                  : filtered.map((item) => (
+                      <span className="sr-handle">{item.label}</span>
+                      {item.mutual && <span className="sr-mutual" title="Mutual">⇄</span>}
                       <button
-                        key={item.id}
-                        className={`source-chip${activeFilters.has(item.id) ? " selected" : ""}`}
-                        onClick={() => onToggleItem(item, cat.key)}
-                      >
-                        <span className="chip-label">{item.label}</span>
-                        <span className="chip-delete" onClick={(e) => { e.stopPropagation(); setDeleteTarget({ item, category: cat.key }); }}>✕</span>
-                      </button>
-                    ))}
+                        className="sr-delete"
+                        onClick={(e) => { e.stopPropagation(); setDeleteTarget({ item, category: cat.key }); }}
+                        aria-label={`Remove ${item.label}`}
+                      >✕</button>
+                    </div>
+                  ))
+                ) : (
+                  filtered.map((item) => (
+                    <button
+                      key={item.id}
+                      className={`source-chip${activeFilters.has(item.id) ? " selected" : ""}`}
+                      onClick={() => onToggleItem(item, cat.key)}
+                    >
+                      {item.icon && <span className="chip-icon">{item.icon}</span>}
+                      <span className="chip-label">{item.label}</span>
+                      <span
+                        className="chip-delete"
+                        role="button"
+                        tabIndex={0}
+                        onClick={(e) => { e.stopPropagation(); setDeleteTarget({ item, category: cat.key }); }}
+                        onKeyDown={(e) => { if (e.key === "Enter") { e.stopPropagation(); setDeleteTarget({ item, category: cat.key }); } }}
+                        aria-label={`Remove ${item.label}`}
+                      >✕</span>
+                    </button>
+                  ))
+                )}
               </div>
             </div>
           </div>
         );
       })}
 
-      {/* RSS Phase 2 placeholder */}
+      {/* RSS Phase 2 placeholder (FR-8) */}
       <div className="source-disabled">📰 RSS — Phase 2</div>
 
       <DeleteConfirmationPopup
@@ -195,10 +269,7 @@ export function SourceSidebar({ categories, activeFilters, selectedSources, onTo
         itemName={deleteTarget?.item.label ?? ""}
         onCancel={() => setDeleteTarget(null)}
         onConfirm={() => {
-          if (deleteTarget) {
-            onDelete(deleteTarget.item, deleteTarget.category);
-            showToast(`Removed ${deleteTarget.item.label}`);
-          }
+          if (deleteTarget) onDelete(deleteTarget.item, deleteTarget.category);
           setDeleteTarget(null);
         }}
       />

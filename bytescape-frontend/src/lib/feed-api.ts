@@ -7,6 +7,7 @@ import type {
   SortMode,
   ProfileSummary,
   SearchResult,
+  SourceItem,
 } from "./types";
 
 const API_BASE = ""; // proxied by vite in dev
@@ -39,6 +40,8 @@ export async function fetchFeed(params: {
   limit?: number;
   mutuals_only?: boolean;
   source_categories?: string[];
+  /** Item-level additive filters: `{category}:{target}` ids, e.g. `hashtags:cats` */
+  sources?: string[];
 }): Promise<FeedResponse> {
   const sp = new URLSearchParams();
   if (params.sort) sp.set("sort", params.sort);
@@ -47,6 +50,8 @@ export async function fetchFeed(params: {
   if (params.mutuals_only) sp.set("mutuals_only", "true");
   if (params.source_categories?.length)
     sp.set("source_categories", params.source_categories.join(","));
+  if (params.sources?.length)
+    sp.set("sources", params.sources.join(","));
 
   const resp = await fetch(`${API_BASE}/api/feed?${sp}`, { headers: authHeaders() });
   if (!resp.ok) throw new Error(`Feed fetch failed (${resp.status})`);
@@ -96,10 +101,26 @@ export async function createPost(params: {
 /** Search profiles via GET /api/feed/search. */
 export async function searchSources(
   query: string,
+  mode: string = "all",
 ): Promise<SearchResult[]> {
-  const sp = new URLSearchParams({ q: query });
+  const sp = new URLSearchParams({ q: query, mode });
   const resp = await fetch(`${API_BASE}/api/feed/search?${sp}`, { headers: authHeaders() });
   if (!resp.ok) throw new Error(`Search failed (${resp.status})`);
+  return resp.json();
+}
+
+/** The viewer's per-source control data, grouped by category (FR-10). */
+export interface SourcesResponse {
+  following: SourceItem[];
+  feeds: SourceItem[];
+  hashtags: SourceItem[];
+  subscriptions: SourceItem[];
+}
+
+/** Fetch the viewer's feed sources via GET /api/feed/sources. */
+export async function fetchSources(): Promise<SourcesResponse> {
+  const resp = await fetch(`${API_BASE}/api/feed/sources`, { headers: authHeaders() });
+  if (!resp.ok) throw new Error(`Sources fetch failed (${resp.status})`);
   return resp.json();
 }
 
@@ -107,6 +128,8 @@ export async function searchSources(
 export async function addSource(params: {
   type: "follow" | "feed" | "hashtag" | "subscription";
   target: string;
+  /** Display label for feeds/subscriptions; falls back to target server-side */
+  label?: string;
 }): Promise<void> {
   const resp = await fetch(`${API_BASE}/api/feed/sources`, {
     method: "POST",
