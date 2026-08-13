@@ -77,19 +77,20 @@ INSERT INTO events (uri, cid, author_did, title, description, start_time, end_ti
 SELECT 'at://' || did || '/' || collection || '/' || rkey,
        cid,
        did,
-       value_json->>'title',
+       COALESCE(value_json->>'name', value_json->>'title'),
        value_json->>'description',
-       COALESCE((value_json->>'startTime')::timestamptz, indexed_at),
-       (value_json->>'endTime')::timestamptz,
-       value_json->'location',
+       COALESCE((value_json->>'startsAt')::timestamptz, (value_json->>'startTime')::timestamptz, indexed_at),
+       COALESCE((value_json->>'endsAt')::timestamptz, (value_json->>'endTime')::timestamptz),
+       COALESCE(value_json->'locations'->0, value_json->'location'),
        value_json->>'image',
        COALESCE((value_json->>'createdAt')::timestamptz, indexed_at),
        indexed_at
 FROM pds_indexed_records
 WHERE collection = 'community.lexicon.calendar.event'
+  AND COALESCE(value_json->>'name', value_json->>'title') IS NOT NULL
 ON CONFLICT (uri) DO UPDATE SET
     cid = EXCLUDED.cid,
-    title = COALESCE(EXCLUDED.title, events.title),
+    title = EXCLUDED.title,
     description = COALESCE(EXCLUDED.description, events.description),
     start_time = EXCLUDED.start_time,
     end_time = EXCLUDED.end_time,
@@ -97,17 +98,41 @@ ON CONFLICT (uri) DO UPDATE SET
     image_url = COALESCE(EXCLUDED.image_url, events.image_url),
     indexed_at = EXCLUDED.indexed_at;
 
+-- An actor can write many rsvp records for the same event (each RSVP change
+-- is a new tid-keyed record). Deduplicate to the latest record per
+-- (actor, event) before the upsert, or the single INSERT trips Postgres'
+-- "ON CONFLICT DO UPDATE cannot affect row a second time".
 INSERT INTO event_rsvps (uri, cid, actor_did, event_uri, status, created_at, indexed_at)
 SELECT 'at://' || did || '/' || collection || '/' || rkey,
        cid,
        did,
-       value_json->'event'->>'uri',
-       COALESCE(value_json->>'status', 'going'),
+       event_uri,
+       CASE status
+           WHEN 'interested' THEN 'interested'
+           WHEN 'notgoing' THEN 'notgoing'
+           WHEN 'not_going' THEN 'notgoing'
+           WHEN 'notGoing' THEN 'notgoing'
+           ELSE 'going'
+       END,
        COALESCE((value_json->>'createdAt')::timestamptz, indexed_at),
        indexed_at
-FROM pds_indexed_records
-WHERE collection = 'community.lexicon.calendar.rsvp'
-  AND value_json->'event'->>'uri' IS NOT NULL
+FROM (
+    SELECT DISTINCT ON (did, COALESCE(value_json->'subject'->>'uri', value_json->'event'->>'uri'))
+           did,
+           collection,
+           rkey,
+           cid,
+           COALESCE(value_json->'subject'->>'uri', value_json->'event'->>'uri') AS event_uri,
+           value_json->>'status' AS status,
+           value_json,
+           indexed_at
+    FROM pds_indexed_records
+    WHERE collection = 'community.lexicon.calendar.rsvp'
+      AND COALESCE(value_json->'subject'->>'uri', value_json->'event'->>'uri') IS NOT NULL
+    ORDER BY did,
+             COALESCE(value_json->'subject'->>'uri', value_json->'event'->>'uri'),
+             indexed_at DESC
+) sub
 ON CONFLICT (actor_did, event_uri) DO UPDATE SET
     status = EXCLUDED.status,
     cid = EXCLUDED.cid,

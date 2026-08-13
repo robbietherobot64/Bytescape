@@ -92,4 +92,31 @@ impl EventRsvpRow {
         sqlx::query_as("SELECT * FROM event_rsvps WHERE event_uri = $1 ORDER BY created_at DESC")
             .bind(event_uri).fetch_all(pool).await
     }
+
+    /// The viewer's RSVP row for one event (None when not RSVP'd).
+    pub async fn find_by_actor_event(
+        pool: &PgPool,
+        actor_did: &str,
+        event_uri: &str,
+    ) -> Result<Option<Self>, sqlx::Error> {
+        sqlx::query_as("SELECT * FROM event_rsvps WHERE actor_did = $1 AND event_uri = $2")
+            .bind(actor_did)
+            .bind(event_uri)
+            .fetch_optional(pool)
+            .await
+    }
+
+    /// Remove the viewer's RSVP for an event (clear RSVP).
+    pub async fn delete_by_actor_event(
+        pool: &PgPool,
+        actor_did: &str,
+        event_uri: &str,
+    ) -> Result<(), sqlx::Error> {
+        sqlx::query("DELETE FROM event_rsvps WHERE actor_did = $1 AND event_uri = $2")
+            .bind(actor_did)
+            .bind(event_uri)
+            .execute(pool)
+            .await?;
+        Ok(())
+    }
 }

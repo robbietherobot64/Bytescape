@@ -24,6 +24,10 @@ export function MobileNav() {
           <span>🔍</span>
           <span className="mn-label">Search</span>
         </button>
+        <button className="mobile-nav-item" onClick={() => navigate("/events")}>
+          <span>📅</span>
+          <span className="mn-label">Events</span>
+        </button>
         <button className="mobile-nav-item" onClick={() => document.dispatchEvent(new CustomEvent("bytescape:viewProfile"))}>
           <span>👤</span>
           <span className="mn-label">Profile</span>

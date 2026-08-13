@@ -155,6 +155,12 @@ pub const NT_REPLY: &str = "reply";
 pub const NT_MENTION: &str = "mention";
 /// Comment notification type.
 pub const NT_COMMENT: &str = "comment";
+/// Event RSVP notification type (FR-17 / OQ-7): the event author is
+/// notified when someone RSVPs to their event.
+pub const NT_EVENT_RSVP: &str = "event_rsvp";
+/// Event comment notification type (FR-17 / OQ-7): the event author is
+/// notified when someone comments on their event.
+pub const NT_EVENT_COMMENT: &str = "event_comment";
 
 /// Convenience alias used by social_graph and other modules.
 pub async fn create_and_publish(

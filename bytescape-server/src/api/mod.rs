@@ -1,6 +1,7 @@
 pub mod accounts;
 pub mod auth;
 pub mod did_doc;
+pub mod events;
 pub mod feed;
 pub mod import;
 pub mod import_facebook;
@@ -170,5 +171,14 @@ pub fn routes(router: Router<AppState>) -> Router<AppState> {
         // Cross-PDS cross-lexicon search (FR-29): posts, events, profiles,
         // archive, marketplace, group chat — grouped by lexicon type
         .route("/api/search", axum::routing::get(search::search))
+        // Events (FR-17 — BYTES-62): community.lexicon.calendar.event +
+        // community.lexicon.calendar.rsvp records; browse (sort/search/
+        // location), create, RSVP going|interested|not_going, clear RSVP.
+        // Comments + reactions on events reuse /api/feed/* subject checks.
+        .route("/api/events", axum::routing::get(events::list_events))
+        .route("/api/events", axum::routing::post(events::create_event))
+        .route("/api/events/{uri}", axum::routing::get(events::get_event))
+        .route("/api/events/{uri}/rsvp", axum::routing::post(events::set_rsvp))
+        .route("/api/events/{uri}/rsvp", axum::routing::delete(events::clear_rsvp))
 
 }

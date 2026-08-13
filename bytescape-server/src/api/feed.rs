@@ -896,6 +896,26 @@ pub struct LikeResponse {
     pub reactions: ReactionSummary,
 }
 
+/// Like count for a subject: `appview_posts.like_count` when the subject is
+/// a feed post; otherwise (FR-17 events — the engagement tables are
+/// subject-agnostic but `appview_posts` only covers feed posts) the count of
+/// `appview_likes` rows for the subject URI.
+async fn like_count_for(state: &AppState, uri: &str) -> Result<i32, sqlx::Error> {
+    let in_posts: Option<i32> =
+        sqlx::query_scalar("SELECT like_count FROM appview_posts WHERE uri = $1")
+            .bind(uri)
+            .fetch_optional(&state.db)
+            .await?;
+    if let Some(c) = in_posts {
+        return Ok(c);
+    }
+    let (n,): (i64,) = sqlx::query_as("SELECT COUNT(*) FROM appview_likes WHERE subject_uri = $1")
+        .bind(uri)
+        .fetch_one(&state.db)
+        .await?;
+    Ok(n as i32)
+}
+
 /// Build the reaction summary for one post: ❤️ = like_count (appview_likes),
 /// the rest from post_reactions; viewer_emoji from the viewer's like or row.
 async fn reaction_summary_for(
@@ -960,12 +980,7 @@ pub async fn like_post(
     .fetch_optional(&state.db)
     .await?;
     if let Some((uri,)) = existing {
-        let like_count: i32 =
-            sqlx::query_scalar("SELECT like_count FROM appview_posts WHERE uri = $1")
-                .bind(&req.uri)
-                .fetch_optional(&state.db)
-                .await?
-                .unwrap_or(0);
+        let like_count: i32 = like_count_for(&state, &req.uri).await?;
         let reactions = reaction_summary_for(&state, &req.uri, like_count, &actor).await?;
         return Ok(Json(LikeResponse { uri: Some(uri), reactions }));
     }
@@ -1005,11 +1020,7 @@ pub async fn like_post(
         .await?;
     notify_subject_author(&state, &actor, &req.uri, "like").await;
 
-    let like_count: i32 = sqlx::query_scalar("SELECT like_count FROM appview_posts WHERE uri = $1")
-        .bind(&req.uri)
-        .fetch_optional(&state.db)
-        .await?
-        .unwrap_or(1);
+    let like_count: i32 = like_count_for(&state, &req.uri).await?.max(1);
     let reactions = reaction_summary_for(&state, &req.uri, like_count, &actor).await?;
 
     Ok(Json(LikeResponse {
@@ -1039,11 +1050,7 @@ pub async fn unlike_post(
     .bind(&req.uri)
     .execute(&state.db)
     .await?;
-    let like_count: i32 = sqlx::query_scalar("SELECT like_count FROM appview_posts WHERE uri = $1")
-        .bind(&req.uri)
-        .fetch_optional(&state.db)
-        .await?
-        .unwrap_or(0);
+    let like_count: i32 = like_count_for(&state, &req.uri).await?;
     let reactions = reaction_summary_for(&state, &req.uri, like_count, &actor).await?;
     Ok(Json(LikeResponse { uri: None, reactions }))
 }
@@ -1259,11 +1266,7 @@ pub async fn react_post(
         Some(emoji.clone())
     };
 
-    let like_count: i32 = sqlx::query_scalar("SELECT like_count FROM appview_posts WHERE uri = $1")
-        .bind(&req.uri)
-        .fetch_optional(&state.db)
-        .await?
-        .unwrap_or(0);
+    let like_count: i32 = like_count_for(&state, &req.uri).await?;
     let reactions = reaction_summary_for(&state, &req.uri, like_count, &actor).await?;
     Ok(Json(ReactResponse {
         viewer_emoji,
@@ -1332,9 +1335,14 @@ pub async fn create_comment(
         )));
     }
 
-    // The post must exist in the AppView index.
+    // The subject must exist in the AppView index — either a feed post or an
+    // indexed event (FR-17: event comments are post replies to the event URI).
     let post_exists: (bool,) = sqlx::query_as(
-        "SELECT EXISTS(SELECT 1 FROM appview_posts WHERE uri = $1)",
+        "SELECT EXISTS(
+            SELECT 1 FROM appview_posts WHERE uri = $1
+            UNION ALL
+            SELECT 1 FROM events WHERE uri = $1
+        )",
     )
     .bind(&req.uri)
     .fetch_one(&state.db)
@@ -1430,7 +1438,9 @@ pub async fn delete_comment(
         .await?
         .ok_or_else(|| AppError::BadRequest("Comment not found".into()))?;
     let post_author: Option<String> = sqlx::query_scalar(
-        "SELECT author_did FROM appview_posts WHERE uri = $1",
+        "SELECT author_did FROM appview_posts WHERE uri = $1
+         UNION ALL
+         SELECT author_did FROM events WHERE uri = $1",
     )
     .bind(&row.post_uri)
     .fetch_optional(&state.db)
@@ -1467,6 +1477,10 @@ async fn profile_for_author(
 /// Insert a notification for the subject post's author when the actor is a
 /// different user (FR-25 / NotificationBell). Failure is non-fatal. Uses the
 /// shared mute-aware helper and broadcasts over SSE for real-time delivery.
+///
+/// Event subjects (FR-17): the subject is a `community.lexicon.calendar.event`
+/// when it is not an `appview_posts` row — the event author is notified with
+/// the `event_comment` type (replies) or the given type (likes/reactions).
 async fn notify_subject_author(state: &AppState, actor: &str, subject_uri: &str, ntype: &str) {
     let Ok(Some(author_did)) = sqlx::query_scalar::<_, String>(
         "SELECT author_did FROM appview_posts WHERE uri = $1",
@@ -1475,6 +1489,40 @@ async fn notify_subject_author(state: &AppState, actor: &str, subject_uri: &str,
     .fetch_optional(&state.db)
     .await
     else {
+        // Not a feed post — try the events index (FR-17).
+        let Ok(Some(event_author)) = sqlx::query_scalar::<_, String>(
+            "SELECT author_did FROM events WHERE uri = $1",
+        )
+        .bind(subject_uri)
+        .fetch_optional(&state.db)
+        .await
+        else {
+            return;
+        };
+        if event_author == actor {
+            return;
+        }
+        let subject_text: Option<String> =
+            sqlx::query_scalar("SELECT title FROM events WHERE uri = $1")
+                .bind(subject_uri)
+                .fetch_optional(&state.db)
+                .await
+                .ok()
+                .flatten();
+        let event_type = if ntype == "reply" {
+            crate::api::notifications::NT_EVENT_COMMENT
+        } else {
+            ntype
+        };
+        crate::api::notifications::insert_notification(
+            state,
+            &event_author,
+            event_type,
+            actor,
+            Some(subject_uri),
+            subject_text.as_deref(),
+        )
+        .await;
         return;
     };
     if author_did == actor {

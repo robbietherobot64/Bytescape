@@ -535,7 +535,7 @@ pub async fn import_archive(
 /// Build a `LocalPdsClient` for a native account, or `None` for accounts
 /// without a local PDS (e.g. Bluesky-hosted) — those fall back to direct
 /// index writes so the vault still works.
-async fn build_local_client(db: &DbPool, did: &str) -> Option<LocalPdsClient> {
+pub(crate) async fn build_local_client(db: &DbPool, did: &str) -> Option<LocalPdsClient> {
     use crate::db::pds::PdsAccountRow;
     let account = PdsAccountRow::find_by_did(db, did).await.ok().flatten()?;
     Some(LocalPdsClient::new(

@@ -14,6 +14,7 @@ import { SearchScreen } from "./screens/SearchScreen";
 import { SocialGraphScreen } from "./screens/SocialGraphScreen";
 import { SettingsScreen } from "./screens/SettingsScreen";
 import { NotificationsScreen } from "./screens/NotificationsScreen";
+import { EventsScreen } from "./screens/EventsScreen";
 import { fetchSettings } from "./lib/settings-api";
 import { themePreset } from "./components/profile/widgetRegistry";
 import { applyThemeClass, applyCustomCss, clearThemeClass, clearCustomCss } from "./lib/theme";
@@ -110,7 +111,7 @@ function PublicProfileRoute() {
 /** Routes that are not the single-segment public profile route. */
 const NON_PROFILE_SEGMENTS = new Set([
   "login", "signup", "reset-password", "oauth", "settings",
-  "import", "vault", "social-graph", "media", "search",
+  "import", "vault", "social-graph", "media", "search", "events",
 ]);
 
 function isProfileRoute(pathname: string): boolean {
@@ -191,6 +192,23 @@ function ThemeRoot() {
   return null;
 }
 
+/**
+ * EventsDeepLink — `/events/{encodedAtUri}` (spec §3.4 mobile fullscreen
+ * detail / §6.1 share links). Decodes the URI from the wildcard segment and
+ * opens the detail modal on mount.
+ */
+function EventsDeepLink({ userHandle, viewerDid }: { userHandle: string; viewerDid?: string | null }) {
+  const params = useParams<{ "*": string }>();
+  const raw = params["*"] ?? "";
+  let uri: string | undefined;
+  try {
+    uri = decodeURIComponent(raw);
+  } catch {
+    uri = raw; // already decoded by the router
+  }
+  return <EventsScreen userHandle={userHandle} viewerDid={viewerDid} initialUri={uri} />;
+}
+
 export function App() {
   return (
     <BrowserRouter>
@@ -241,6 +259,23 @@ export function App() {
           element={
             <SessionBootstrap>
               {(user) => <MediaScreen userHandle={user.username} />}
+            </SessionBootstrap>
+          }
+        />
+        <Route
+          path="/events"
+          element={
+            <SessionBootstrap>
+              {(user) => <EventsScreen userHandle={user.username} viewerDid={user.did} />}
+            </SessionBootstrap>
+          }
+        />
+        {/* Deep link: /events/{encodedAtUri} (share button / spec §3.4) */}
+        <Route
+          path="/events/*"
+          element={
+            <SessionBootstrap>
+              {(user) => <EventsDeepLink userHandle={user.username} viewerDid={user.did} />}
             </SessionBootstrap>
           }
         />

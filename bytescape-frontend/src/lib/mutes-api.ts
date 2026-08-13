@@ -52,6 +52,13 @@ export async function fetchMutes(): Promise<MuteListResponse> {
   return res.json();
 }
 
+/** Whether one specific account is muted (used by profile headers). */
+export async function checkMuted(did: string): Promise<{ muted: boolean; account: MutedAccount | null }> {
+  const { muted } = await fetchMutes();
+  const account = muted.find((m) => m.did === did) ?? null;
+  return { muted: account !== null, account };
+}
+
 /** POST /api/mutes — mute an account (idempotent). */
 export async function muteAccount(did: string): Promise<MuteResponse> {
   const res = await fetch(`${API_BASE}/api/mutes`, {

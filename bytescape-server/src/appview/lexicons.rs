@@ -231,6 +231,9 @@ async fn index_archive_post(
 
 // ── Events: community.lexicon.calendar.event → events ─────────────────────
 
+/// The atmo.rsvp / Smoke Signal event record uses `name`, `startsAt`, `endsAt`
+/// and a `locations` array; older records used `title`/`startTime`/`endTime`/
+/// a single `location` object. We accept both, preferring the canonical shape.
 async fn index_event(
     tx: &mut PgConnection,
     did: &str,
@@ -241,33 +244,31 @@ async fn index_event(
 ) -> AppResult<()> {
     let uri = format!("at://{did}/{collection}/{rkey}");
     let now = chrono::Utc::now();
-    let start_time = value
-        .get("startTime")
+
+    let title = value
+        .get("name")
         .and_then(Value::as_str)
-        .and_then(|s| chrono::DateTime::parse_from_rfc3339(s).ok())
-        .map(|dt| dt.with_timezone(&chrono::Utc))
-        .unwrap_or(now);
-    let end_time = value
-        .get("endTime")
-        .and_then(Value::as_str)
-        .and_then(|s| chrono::DateTime::parse_from_rfc3339(s).ok())
-        .map(|dt| dt.with_timezone(&chrono::Utc));
-    let location = value.get("location").cloned();
-    let image_url = value
-        .get("image")
-        .and_then(Value::as_str)
-        .map(|s| s.to_string());
+        .or_else(|| value.get("title").and_then(Value::as_str));
+    let Some(title) = title else {
+        tracing::warn!(did, path = format!("{collection}/{rkey}"), "event record missing name/title, skipping");
+        return Ok(());
+    };
+    let description = value.get("description").and_then(Value::as_str);
+    let start_time = parse_time(value, &["startsAt", "startTime"]).unwrap_or(now);
+    let end_time = parse_time(value, &["endsAt", "endTime"]);
+    let location = extract_location(value);
+    let image_url = extract_image_url(value);
 
     sqlx::query(
         "INSERT INTO events (uri, cid, author_did, title, description, start_time, end_time, location, image_url, created_at, indexed_at)
          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, NOW())
-         ON CONFLICT (uri) DO UPDATE SET cid = $2, title = COALESCE($4, events.title), description = COALESCE($5, events.description), start_time = $6, end_time = $7, location = COALESCE($8, events.location), image_url = COALESCE($9, events.image_url), indexed_at = NOW()",
+         ON CONFLICT (uri) DO UPDATE SET cid = $2, title = $4, description = COALESCE($5, events.description), start_time = $6, end_time = $7, location = COALESCE($8, events.location), image_url = COALESCE($9, events.image_url), indexed_at = NOW()",
     )
     .bind(&uri)
     .bind(cid)
     .bind(did)
-    .bind(value.get("title").and_then(Value::as_str))
-    .bind(value.get("description").and_then(Value::as_str))
+    .bind(title)
+    .bind(description)
     .bind(start_time)
     .bind(end_time)
     .bind(location)
@@ -276,6 +277,91 @@ async fn index_event(
     .execute(&mut *tx)
     .await?;
     Ok(())
+}
+
+/// Parse the first present timestamp field among `candidates`.
+fn parse_time(value: &Value, candidates: &[&str]) -> Option<chrono::DateTime<chrono::Utc>> {
+    for key in candidates {
+        if let Some(dt) = value
+            .get(key)
+            .and_then(Value::as_str)
+            .and_then(|s| chrono::DateTime::parse_from_rfc3339(s).ok())
+        {
+            return Some(dt.with_timezone(&chrono::Utc));
+        }
+    }
+    None
+}
+
+/// Extract a `{ name, address, lat, lng }` location object from either the
+/// canonical `locations[]` array or the older single `location` object.
+fn extract_location(value: &Value) -> Option<Value> {
+    if let Some(arr) = value.get("locations").and_then(Value::as_array) {
+        for entry in arr {
+            if let Some(loc) = location_object(entry) {
+                return Some(loc);
+            }
+        }
+    }
+    value.get("location").and_then(location_object)
+}
+
+/// Map a single location entry (address/geo/fsq/hthree/uri union) to the
+/// internal `{ name, address, lat, lng }` JSONB shape. Returns `None` when
+/// nothing useful can be extracted.
+fn location_object(value: &Value) -> Option<Value> {
+    let obj = value.as_object()?;
+    let name = obj.get("name").and_then(Value::as_str);
+    let address = obj.get("address").and_then(Value::as_str);
+    let (lat, lng) = match obj.get("geo").and_then(Value::as_object) {
+        Some(geo) => (
+            geo.get("lat").or_else(|| geo.get("latitude")).and_then(Value::as_f64),
+            geo.get("lng")
+                .or_else(|| geo.get("lon"))
+                .or_else(|| geo.get("longitude"))
+                .and_then(Value::as_f64),
+        ),
+        None => (
+            obj.get("lat").and_then(Value::as_f64),
+            obj.get("lng").or_else(|| obj.get("lon")).and_then(Value::as_f64),
+        ),
+    };
+
+    if name.is_none() && address.is_none() && lat.is_none() {
+        return None;
+    }
+    let mut out = serde_json::Map::new();
+    if let Some(v) = name {
+        out.insert("name".into(), Value::String(v.to_string()));
+    }
+    if let Some(v) = address {
+        out.insert("address".into(), Value::String(v.to_string()));
+    }
+    if let Some(v) = lat {
+        out.insert("lat".into(), Value::from(v));
+    }
+    if let Some(v) = lng {
+        out.insert("lng".into(), Value::from(v));
+    }
+    Some(Value::Object(out))
+}
+
+/// Extract an image URL: the Bytescape extension field `image`, or a `uris[]`
+/// entry that looks like an http(s) URL.
+fn extract_image_url(value: &Value) -> Option<String> {
+    if let Some(s) = value.get("image").and_then(Value::as_str) {
+        return Some(s.to_string());
+    }
+    if let Some(arr) = value.get("uris").and_then(Value::as_array) {
+        for entry in arr {
+            if let Some(uri) = entry.get("uri").and_then(Value::as_str) {
+                if uri.starts_with("http://") || uri.starts_with("https://") {
+                    return Some(uri.to_string());
+                }
+            }
+        }
+    }
+    None
 }
 
 // ── RSVPs: community.lexicon.calendar.rsvp → event_rsvps ──────────────────
@@ -288,17 +374,19 @@ async fn index_event_rsvp(
     cid: &str,
     value: &Value,
 ) -> AppResult<()> {
-    let event_uri = value.get("event").and_then(|e| e.get("uri")).and_then(Value::as_str);
+    // The lexicon uses `subject` (a com.atproto.repo.strongRef); accept the
+    // older `event` wrapper shape too.
+    let event_uri = value
+        .get("subject")
+        .and_then(|s| s.get("uri"))
+        .and_then(Value::as_str)
+        .or_else(|| value.get("event").and_then(|e| e.get("uri")).and_then(Value::as_str));
     let Some(event_uri) = event_uri else {
-        tracing::warn!(did, path = format!("{collection}/{rkey}"), "rsvp record missing event.uri, skipping");
+        tracing::warn!(did, path = format!("{collection}/{rkey}"), "rsvp record missing subject.uri, skipping");
         return Ok(());
     };
     let uri = format!("at://{did}/{collection}/{rkey}");
-    let status = value
-        .get("status")
-        .and_then(Value::as_str)
-        .unwrap_or("going")
-        .to_string();
+    let status = normalize_rsvp_status(value.get("status").and_then(Value::as_str).unwrap_or("going"));
 
     sqlx::query(
         "INSERT INTO event_rsvps (uri, cid, actor_did, event_uri, status, created_at, indexed_at)
@@ -314,6 +402,16 @@ async fn index_event_rsvp(
     .execute(&mut *tx)
     .await?;
     Ok(())
+}
+
+/// The community.lexicon.calendar.rsvp lexicon uses `going | interested | notgoing`.
+/// Normalize common aliases (`not_going`, `notGoing`) to the canonical values.
+fn normalize_rsvp_status(raw: &str) -> String {
+    match raw {
+        "interested" => "interested".to_string(),
+        "notgoing" | "not_going" | "notGoing" | "not-going" => "notgoing".to_string(),
+        _ => "going".to_string(),
+    }
 }
 
 // ── Marketplace: com.bytescape.exchange.listing → exchange_listings ───────
