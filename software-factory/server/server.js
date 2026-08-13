@@ -1084,7 +1084,7 @@ async function computeNextSprint() {
     const normName = s => String(s || "")
         .toLowerCase()
         .replace(/^sprint brief\s*[-—–]\s*/, "")
-        .replace(/\s*\(bytes-\d+\)\s*\.?\s*$/, "")
+        .replace(/\s*\(bytes-\d+\)[\s\S]*$/, "")
         .replace(/\s+/g, " ")
         .trim();
     const ranNames = new Set(ran.map(r => normName(r.brief)).filter(Boolean));
