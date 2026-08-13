@@ -3,6 +3,7 @@
 
 pub mod api;
 pub mod appview;
+pub mod auth;
 pub mod bluesky;
 pub mod config;
 pub mod db;

@@ -73,3 +73,65 @@ export function clearTokens(): void {
   localStorage.removeItem("bytescape_refresh_token");
   localStorage.removeItem("bytescape_user_type");
 }
+
+// ── Native signup / login (FR-30) ──────────────────────────────────
+
+export interface RegisterResponse {
+  user_id: string;
+  username: string;
+  email: string;
+  status: string;
+  verification_required: boolean;
+  /** Present only in dev (SMTP disabled): the code to submit. */
+  dev_code: string | null;
+}
+
+export interface RegisterInput {
+  username: string;
+  email: string;
+  password: string;
+  invite_code?: string;
+  captcha_token?: string;
+}
+
+/** Create a native account (invite-gated, pending until email verified). */
+export async function register(input: RegisterInput): Promise<RegisterResponse> {
+  const resp = await fetch(`${API_BASE}/api/auth/register`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(input),
+  });
+  if (!resp.ok) {
+    const body = await resp.json().catch(() => ({}));
+    throw new Error(body.message || `Signup failed (${resp.status})`);
+  }
+  return resp.json();
+}
+
+/** Verify a 6-digit email code; on success returns a session (auto-login). */
+export async function verifyEmail(email: string, code: string): Promise<AuthResponse> {
+  const resp = await fetch(`${API_BASE}/api/auth/verify-email`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email, code }),
+  });
+  if (!resp.ok) {
+    const body = await resp.json().catch(() => ({}));
+    throw new Error(body.message || `Verification failed (${resp.status})`);
+  }
+  return resp.json();
+}
+
+/** Password login for native accounts (identifier = handle or email). */
+export async function login(identifier: string, password: string): Promise<AuthResponse> {
+  const resp = await fetch(`${API_BASE}/api/auth/login`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ identifier, password }),
+  });
+  if (!resp.ok) {
+    const body = await resp.json().catch(() => ({}));
+    throw new Error(body.message || `Login failed (${resp.status})`);
+  }
+  return resp.json();
+}

@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { BrowserRouter, Routes, Route, Navigate, useParams } from "react-router-dom";
 import { Login } from "./pages/Login";
+import { Signup } from "./pages/Signup";
 import { OAuthCallback } from "./pages/OAuthCallback";
 import { getCurrentUser, refreshSession, storeTokens, clearTokens, type AuthUser } from "./lib/api";
 import { FeedScreen } from "./screens/FeedScreen";
@@ -80,6 +81,7 @@ export function App() {
     <BrowserRouter>
       <Routes>
         <Route path="/login" element={<Login />} />
+        <Route path="/signup" element={<Signup />} />
         <Route path="/oauth/callback" element={<OAuthCallback />} />
         <Route
           path="/@:handle"

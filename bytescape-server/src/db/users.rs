@@ -115,6 +115,22 @@ impl UserRow {
             .await?;
         Ok(())
     }
+
+    pub async fn find_by_username_or_email(pool: &PgPool, identifier: &str) -> Result<Option<Self>, sqlx::Error> {
+        sqlx::query_as("SELECT * FROM users WHERE username = $1 OR email = $1")
+            .bind(identifier)
+            .fetch_optional(pool)
+            .await
+    }
+
+    pub async fn set_password_hash(pool: &PgPool, id: Uuid, password_hash: &str) -> Result<(), sqlx::Error> {
+        sqlx::query("UPDATE users SET password_hash = $1, updated_at = NOW() WHERE id = $2")
+            .bind(password_hash)
+            .bind(id)
+            .execute(pool)
+            .await?;
+        Ok(())
+    }
 }
 
 /// Refresh token row. Maps to the `refresh_tokens` table.

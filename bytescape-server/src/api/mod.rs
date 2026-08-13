@@ -11,8 +11,11 @@ pub fn routes(router: Router<AppState>) -> Router<AppState> {
     router
         // AT Protocol DID document resolution
         .route("/{handle}/.well-known/did.json", axum::routing::get(did_doc::get_did_document))
-        // Account creation for native Bytescape users
-        .route("/api/accounts", axum::routing::post(did_doc::create_account))
+        // Native signup + login (email/password, invite code, email verification)
+        .route("/api/auth/register", axum::routing::post(auth::register))
+        .route("/api/auth/verify-email", axum::routing::post(auth::verify_email))
+        .route("/api/auth/resend-verification", axum::routing::post(auth::resend_verification))
+        .route("/api/auth/login", axum::routing::post(auth::login))
         // Bluesky OAuth sign-in (DPoP + PKCE)
         .route("/api/auth/bluesky/authorize", axum::routing::get(auth::bluesky_authorize))
         .route("/api/auth/bluesky/callback", axum::routing::get(auth::bluesky_callback))

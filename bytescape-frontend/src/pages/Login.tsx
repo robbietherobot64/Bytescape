@@ -1,17 +1,21 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { startBlueskyAuth } from "../lib/api";
+import { startBlueskyAuth, login, storeTokens } from "../lib/api";
 
 /**
  * Landing / Login page — dual-path entry (FR-27).
  *
  * "Sign in with Bluesky" → OAuth flow (DPoP + PKCE).
- * "Create a Bytescape account" → placeholder (native signup is FR-30, separate story).
+ * "Create a Bytescape account" → /signup (native, invite-gated).
+ * Returning native users sign in with email/password via the collapsible form.
  */
 export function Login() {
   const navigate = useNavigate();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [showPasswordLogin, setShowPasswordLogin] = useState(false);
+  const [identifier, setIdentifier] = useState("");
+  const [password, setPassword] = useState("");
 
   const handleBlueskySignIn = async () => {
     setLoading(true);
@@ -25,6 +29,33 @@ export function Login() {
       setError(err instanceof Error ? err.message : "Failed to start sign-in");
       setLoading(false);
     }
+  };
+
+  const handlePasswordLogin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setLoading(true);
+    setError(null);
+    try {
+      const resp = await login(identifier, password);
+      storeTokens(resp.access_token, resp.refresh_token, resp.user.user_type);
+      navigate(`/@${resp.user.username}`, { replace: true });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Sign-in failed");
+      setLoading(false);
+    }
+  };
+
+  const fieldStyle: React.CSSProperties = {
+    width: "100%",
+    padding: "0.7rem 0.9rem",
+    marginBottom: "0.75rem",
+    background: "#12122a",
+    border: "1px solid #33ff3355",
+    borderRadius: "4px",
+    color: "#33ff33",
+    fontFamily: "'Share Tech Mono', monospace",
+    fontSize: "1rem",
+    boxSizing: "border-box",
   };
 
   return (
@@ -88,7 +119,7 @@ export function Login() {
           {loading ? "&gt; CONNECTING..." : "🦋  Sign in with Bluesky"}
         </button>
 
-        {/* Native signup button (placeholder) */}
+        {/* Native signup button */}
         <button
           onClick={() => navigate("/signup")}
           style={{
@@ -109,6 +140,62 @@ export function Login() {
           <br />
           <span style={{ fontSize: "0.75rem", opacity: 0.6 }}>(invite required)</span>
         </button>
+
+        {/* Returning native users: collapsible email/password login */}
+        <button
+          onClick={() => setShowPasswordLogin((v) => !v)}
+          style={{
+            background: "transparent",
+            border: "none",
+            color: "#33ff3388",
+            fontFamily: "'Share Tech Mono', monospace",
+            fontSize: "0.8rem",
+            cursor: "pointer",
+            marginBottom: "0.75rem",
+          }}
+        >
+          {showPasswordLogin ? "▾ hide sign-in" : "already have an account? sign in ▸"}
+        </button>
+
+        {showPasswordLogin && (
+          <form onSubmit={handlePasswordLogin} style={{ marginBottom: "1.5rem" }}>
+            <input
+              value={identifier}
+              onChange={(e) => setIdentifier(e.target.value)}
+              placeholder="handle or email"
+              autoCapitalize="off"
+              autoCorrect="off"
+              spellCheck={false}
+              required
+              style={fieldStyle}
+            />
+            <input
+              type="password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder="password"
+              required
+              style={fieldStyle}
+            />
+            <button
+              type="submit"
+              disabled={loading}
+              style={{
+                width: "100%",
+                padding: "0.7rem 1.5rem",
+                background: "#33ff3318",
+                border: "1px solid #33ff3360",
+                borderRadius: "4px",
+                color: "#33ff33",
+                fontFamily: "'Share Tech Mono', monospace",
+                fontSize: "0.95rem",
+                cursor: "pointer",
+              }}
+            >
+              {loading ? "&gt; SIGNING IN..." : "&gt; sign in"}
+            </button>
+          </form>
+        )}
 
         <div style={{ fontSize: "0.8rem", opacity: 0.4, lineHeight: 1.8 }}>
           <div>
