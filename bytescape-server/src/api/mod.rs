@@ -6,6 +6,7 @@ pub mod import_facebook;
 pub mod import_instagram;
 pub mod import_threads;
 pub mod profile;
+pub mod settings;
 pub mod social_graph;
 
 use axum::Router;
@@ -83,6 +84,10 @@ pub fn routes(router: Router<AppState>) -> Router<AppState> {
         // Profile API endpoints (v2 frontend)
         .route("/api/profile/me", axum::routing::get(profile::get_my_profile))
         .route("/api/profile/me", axum::routing::put(profile::update_my_profile))
+        // Settings API (BYTES-54): app-wide appearance prefs — theme,
+        // app-wide toggle, sanitized custom CSS. App DB only (AD-01b).
+        .route("/api/settings", axum::routing::get(settings::get_settings))
+        .route("/api/settings/appearance", axum::routing::patch(settings::update_appearance))
         .route("/api/profile/{handle}", axum::routing::get(profile::get_profile))
         .route("/api/profile/{handle}/feed", axum::routing::get(profile::get_profile_feed))
         .route("/api/profile/{handle}/follow", axum::routing::post(profile::follow_profile))

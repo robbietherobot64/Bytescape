@@ -26,7 +26,8 @@ use crate::AppState;
 
 /// Decode the viewer user id from an optional Bearer token.
 /// Returns `None` for anonymous requests or undecodable tokens.
-fn viewer_id_from_headers(
+/// `pub(crate)` — shared with `api::settings` (BYTES-54).
+pub(crate) fn viewer_id_from_headers(
     state: &AppState,
     headers: &axum::http::HeaderMap,
 ) -> Option<Uuid> {
@@ -454,6 +455,10 @@ pub struct UpdateProfileRequest {
     pub interests: Option<Vec<String>>,
     pub theme: Option<serde_json::Value>,
     pub theme_app_wide: Option<bool>,
+    /// `None` = field absent (keep existing); `Some(None)` = explicit null
+    /// (clear); `Some(Some(s))` = new value (write-boundary sanitized).
+    #[serde(default, deserialize_with = "crate::api::settings::deserialize_custom_css")]
+    pub custom_css: Option<Option<String>>,
     pub widget_layout: Option<serde_json::Value>,
     pub widget_themes: Option<serde_json::Value>,
     pub custom_profile_fields: Option<serde_json::Value>,
@@ -466,6 +471,23 @@ pub async fn update_my_profile(
 ) -> AppResult<Json<ProfileResponse>> {
     let Some(viewer_id) = viewer_id_from_headers(&state, &headers) else {
         return Err(AppError::Auth("Not authenticated".into()));
+    };
+
+    // custom_css write-boundary hygiene (BYTES-54); the authoritative
+    // allowlist sanitizer runs client-side at injection time. Absent → keep,
+    // null/empty → clear (CASE below), string → sanitized value.
+    let (css_set, css_value) = match req.custom_css {
+        None => (false, None),
+        Some(None) => (true, None),
+        Some(Some(raw)) => {
+            let cleaned = crate::api::settings::sanitize_custom_css(&raw)?;
+            let value = if cleaned.trim().is_empty() {
+                None
+            } else {
+                Some(cleaned)
+            };
+            (true, value)
+        }
     };
 
     // relationship/occupation live in custom_profile_fields (app DB), merged
@@ -526,6 +548,7 @@ pub async fn update_my_profile(
             interests = COALESCE($10, interests),
             theme = COALESCE($11, theme),
             theme_app_wide = COALESCE($12, theme_app_wide),
+            custom_css = CASE WHEN $16 THEN $17 ELSE custom_css END,
             widget_layout = COALESCE($13, widget_layout),
             widget_themes = COALESCE($14, widget_themes),
             custom_profile_fields = $15,
@@ -547,6 +570,8 @@ pub async fn update_my_profile(
     .bind(&req.widget_layout)
     .bind(&req.widget_themes)
     .bind(&fields_json)
+    .bind(css_set)
+    .bind(&css_value)
     .execute(&state.db)
     .await?;
 

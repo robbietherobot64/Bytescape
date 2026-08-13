@@ -134,6 +134,7 @@ export interface ProfileEditInput {
   interests?: string[];
   theme?: Record<string, unknown> | null;
   theme_app_wide?: boolean;
+  custom_css?: string | null;
   widget_layout?: ProfileWidget[];
   widget_themes?: WidgetTheme[];
   custom_profile_fields?: CustomProfileField[];

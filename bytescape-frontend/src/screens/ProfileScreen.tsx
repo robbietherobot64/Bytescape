@@ -23,7 +23,8 @@ import {
   fetchFollowers,
   fetchFollowing,
 } from "../lib/profile-api";
-import { defaultLayout, defaultThemes, WIDGET_REGISTRY, widgetDef } from "../components/profile/widgetRegistry";
+import { defaultLayout, defaultThemes, WIDGET_REGISTRY, widgetDef, themePreset } from "../components/profile/widgetRegistry";
+import { applyThemeClass, applyCustomCss, clearThemeClass, clearCustomCss, setEditChrome } from "../lib/theme";
 import { ProfileGrid } from "../components/profile/ProfileGrid";
 import { MobileProfileRender } from "../components/profile/MobileProfileRender";
 import { ProfileEditForm } from "../components/profile/ProfileEditForm";
@@ -109,6 +110,42 @@ export function ProfileScreen() {
     document.addEventListener("bytescape:profileUpdated", handler);
     return () => document.removeEventListener("bytescape:profileUpdated", handler);
   }, [load]);
+
+  // ── Theme + custom CSS (BYTES-54, R-10) ───────────────────────────
+  // Visiting any profile renders that profile owner's theme + custom CSS
+  // (visitor's own theme never overrides). The app-wide scope is handled by
+  // ThemeRoot in App.tsx for non-profile routes; on unmount we clear so the
+  // next screen re-applies its own appearance without a stale theme.
+  useEffect(() => {
+    if (!profile) return;
+    const name =
+      profile.theme && typeof profile.theme.name === "string" ? profile.theme.name : null;
+    const preset = themePreset(name);
+    applyThemeClass(preset?.id ?? null);
+    applyCustomCss(profile.custom_css);
+    return () => {
+      clearThemeClass();
+      clearCustomCss();
+    };
+  }, [profile]);
+
+  // ── Edit-chrome guard (custom CSS is scoped under body:not(.bs-edit-mode)) ─
+  // True while editing or any editor modal is open, so custom CSS can never
+  // style the toolbar, theme editor, palette, or edit modals. Preview mode is
+  // NOT edit chrome — it renders the final result with custom CSS applied.
+  const chromeOpen =
+    mode === "edit" ||
+    editOpen ||
+    themeEditorFor !== null ||
+    sectionsOpen ||
+    paletteOpen ||
+    confirmDelete !== null ||
+    composerOpen ||
+    importOpen;
+  useEffect(() => {
+    setEditChrome(chromeOpen);
+    return () => setEditChrome(false);
+  }, [chromeOpen]);
 
   // ── Follow (optimistic with rollback, spec 6.1) ────────────────────
   const handleFollow = useCallback(async () => {

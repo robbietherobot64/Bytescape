@@ -86,6 +86,7 @@ async fn build_app(pool: db::DbPool) -> axum::Router {
         smtp_port: 587,
         smtp_username: String::new(),
         smtp_password: String::new(),
+        dev_email: true,
         smtp_from_address: "noreply@bytescape.social".to_string(),
         hcaptcha_secret: String::new(),
         hcaptcha_site_key: String::new(),

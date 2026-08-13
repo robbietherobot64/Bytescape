@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 
 interface Tab {
   id: string;
@@ -25,6 +26,7 @@ const DEFAULT_TABS: Tab[] = [
 export function TabBar({ activeTab, onTabChange, userHandle: _userHandle }: Props) {
   const [tabs] = useState<Tab[]>(DEFAULT_TABS);
   const [unreadCount, setUnreadCount] = useState(0);
+  const navigate = useNavigate();
 
   // Poll notifications every 30s (paused when tab hidden)
   useEffect(() => {
@@ -59,6 +61,7 @@ export function TabBar({ activeTab, onTabChange, userHandle: _userHandle }: Prop
       </div>
       <div className="tab-bar-right">
         <button className="tab-bar-add" onClick={() => document.dispatchEvent(new CustomEvent("bytescape:openComposer"))} aria-label="New post">+</button>
+        <button className="tab-bar-settings" onClick={() => navigate("/settings")} aria-label="Settings">⚙</button>
         <button className="notification-bell" onClick={() => {}} aria-label="Notifications">
           🔔
           {unreadCount > 0 && <span className="notification-badge">{unreadCount > 9 ? "9+" : unreadCount}</span>}

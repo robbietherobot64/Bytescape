@@ -72,6 +72,9 @@ export function clearTokens(): void {
   localStorage.removeItem("bytescape_access_token");
   localStorage.removeItem("bytescape_refresh_token");
   localStorage.removeItem("bytescape_user_type");
+  // Drop the cached app-wide appearance so pre-auth screens (login) always
+  // render the default Bytescape theme (BYTES-54).
+  localStorage.removeItem("bytescape_appearance_cache");
 }
 
 // ── Native signup / login (FR-30) ──────────────────────────────────

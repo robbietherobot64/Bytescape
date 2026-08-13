@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { BrowserRouter, Routes, Route, Navigate, useParams } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate, useParams, useLocation } from "react-router-dom";
 import { Login } from "./pages/Login";
 import { Signup } from "./pages/Signup";
 import { OAuthCallback } from "./pages/OAuthCallback";
@@ -10,6 +10,10 @@ import { ProfileScreen } from "./screens/ProfileScreen";
 import { ImportScreen } from "./screens/ImportScreen";
 import { VaultScreen } from "./screens/VaultScreen";
 import { SocialGraphScreen } from "./screens/SocialGraphScreen";
+import { SettingsScreen } from "./screens/SettingsScreen";
+import { fetchSettings } from "./lib/settings-api";
+import { themePreset } from "./components/profile/widgetRegistry";
+import { applyThemeClass, applyCustomCss, clearThemeClass, clearCustomCss } from "./lib/theme";
 import { OnboardingTour, isTourComplete } from "./components/onboarding/OnboardingTour";
 import "./styles.css";
 
@@ -100,9 +104,91 @@ function PublicProfileRoute() {
   );
 }
 
+/** Routes that are not the single-segment public profile route. */
+const NON_PROFILE_SEGMENTS = new Set([
+  "login", "signup", "reset-password", "oauth", "settings",
+  "import", "vault", "social-graph",
+]);
+
+function isProfileRoute(pathname: string): boolean {
+  const seg = pathname.split("/").filter(Boolean);
+  return seg.length === 1 && !NON_PROFILE_SEGMENTS.has(seg[0]!);
+}
+
+interface AppearanceCache {
+  themeId: string | null;
+  themeAppWide: boolean;
+  customCss: string | null;
+}
+
+const APPEARANCE_CACHE_KEY = "bytescape_appearance_cache";
+
+function loadAppearanceCache(): AppearanceCache | null {
+  try {
+    const raw = localStorage.getItem(APPEARANCE_CACHE_KEY);
+    return raw ? (JSON.parse(raw) as AppearanceCache) : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * ThemeRoot — applies the signed-in user's app-wide appearance (BYTES-54,
+ * R-10: theme applies app-wide by default, `users.theme_app_wide` opt-out).
+ * Profile routes are skipped: ProfileScreen renders the profile OWNER's theme
+ * and custom CSS (visitor's own theme never overrides someone else's profile).
+ * Reads from a localStorage cache first (no flash on navigation), refreshes
+ * from GET /api/settings, and re-syncs on `bytescape:profileUpdated`.
+ */
+function ThemeRoot() {
+  const location = useLocation();
+  const profileRoute = isProfileRoute(location.pathname);
+  const [appearance, setAppearance] = useState<AppearanceCache | null>(loadAppearanceCache);
+
+  useEffect(() => {
+    if (profileRoute) return;
+    if (appearance?.themeAppWide) {
+      applyThemeClass(appearance.themeId);
+      applyCustomCss(appearance.customCss);
+    } else {
+      clearThemeClass();
+      clearCustomCss();
+    }
+  }, [profileRoute, appearance]);
+
+  useEffect(() => {
+    if (!localStorage.getItem("bytescape_access_token")) return;
+    let cancelled = false;
+    const sync = () => {
+      fetchSettings()
+        .then((s) => {
+          if (cancelled) return;
+          const name = s.theme && typeof s.theme.name === "string" ? s.theme.name : null;
+          const next: AppearanceCache = {
+            themeId: themePreset(name)?.id ?? null,
+            themeAppWide: s.theme_app_wide,
+            customCss: s.custom_css ?? null,
+          };
+          localStorage.setItem(APPEARANCE_CACHE_KEY, JSON.stringify(next));
+          setAppearance(next);
+        })
+        .catch(() => {});
+    };
+    sync();
+    document.addEventListener("bytescape:profileUpdated", sync);
+    return () => {
+      cancelled = true;
+      document.removeEventListener("bytescape:profileUpdated", sync);
+    };
+  }, []);
+
+  return null;
+}
+
 export function App() {
   return (
     <BrowserRouter>
+      <ThemeRoot />
       <Routes>
         <Route path="/login" element={<Login />} />
         <Route path="/signup" element={<Signup />} />
@@ -142,6 +228,14 @@ export function App() {
           element={
             <SessionBootstrap>
               {(user) => <SocialGraphScreen userHandle={user.username} />}
+            </SessionBootstrap>
+          }
+        />
+        <Route
+          path="/settings"
+          element={
+            <SessionBootstrap>
+              {() => <SettingsScreen />}
             </SessionBootstrap>
           }
         />

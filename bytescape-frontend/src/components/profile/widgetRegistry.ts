@@ -70,12 +70,16 @@ export function defaultThemes(): WidgetTheme[] {
   ];
 }
 
-/** Theme presets (spec 4.5 / R-10): Terminal, GeoCities 1999, Windows XP Aero. */
+/** Theme presets (spec 4.5 / R-10): Terminal, GeoCities 1999, Windows XP Aero,
+ *  Modern/Clean (BYTES-54 adds the fourth preset). `vars` mirrors the
+ *  `body.theme-*` blocks in styles.css and drives the settings live preview;
+ *  `css` is the widget-level surface palette. */
 export interface ThemePreset {
   id: string;
   name: string;
   swatch: string;
   css: Record<string, string>;
+  vars: Record<string, string>;
 }
 
 export const THEME_PRESETS: ThemePreset[] = [
@@ -91,6 +95,21 @@ export const THEME_PRESETS: ThemePreset[] = [
       "--theme-muted": "#8b949e",
       "--theme-border": "#00ff41",
     },
+    vars: {
+      "--bg-primary": "#0a0a0a",
+      "--bg-secondary": "#111111",
+      "--bg-tertiary": "#1a1a1a",
+      "--bg-card": "#0e0e0e",
+      "--accent": "#00ff41",
+      "--accent-hover": "rgba(0,255,65,0.05)",
+      "--accent-selected": "rgba(0,255,65,0.12)",
+      "--text-primary": "#00ff41",
+      "--text-secondary": "#8b949e",
+      "--text-muted": "#555555",
+      "--text-on-bg": "#c9d1d9",
+      "--border-color": "#00ff41",
+      "--border-dim": "#1e1e1e",
+    },
   },
   {
     id: "1999",
@@ -104,6 +123,21 @@ export const THEME_PRESETS: ThemePreset[] = [
       "--theme-muted": "#c0c0ff",
       "--theme-border": "#ffff00",
     },
+    vars: {
+      "--bg-primary": "#000080",
+      "--bg-secondary": "#1a1a6e",
+      "--bg-tertiary": "#2a2a8e",
+      "--bg-card": "#101060",
+      "--accent": "#ffff00",
+      "--accent-hover": "rgba(255,255,0,0.08)",
+      "--accent-selected": "rgba(255,255,0,0.15)",
+      "--text-primary": "#ffff00",
+      "--text-secondary": "#c0c0ff",
+      "--text-muted": "#9090d0",
+      "--text-on-bg": "#ffffff",
+      "--border-color": "#ffff00",
+      "--border-dim": "#4040a0",
+    },
   },
   {
     id: "xp",
@@ -116,6 +150,49 @@ export const THEME_PRESETS: ThemePreset[] = [
       "--theme-text": "#e8f4ff",
       "--theme-muted": "#9db8cc",
       "--theme-border": "#4fc3ff",
+    },
+    vars: {
+      "--bg-primary": "#0a2a4a",
+      "--bg-secondary": "#123a5e",
+      "--bg-tertiary": "#1a4a72",
+      "--bg-card": "#0e3050",
+      "--accent": "#4fc3ff",
+      "--accent-hover": "rgba(79,195,255,0.08)",
+      "--accent-selected": "rgba(79,195,255,0.15)",
+      "--text-primary": "#4fc3ff",
+      "--text-secondary": "#9db8cc",
+      "--text-muted": "#6a8aa0",
+      "--text-on-bg": "#e8f4ff",
+      "--border-color": "#4fc3ff",
+      "--border-dim": "#1e4a6e",
+    },
+  },
+  {
+    id: "modern",
+    name: "Modern/Clean",
+    swatch: "#3b82f6",
+    css: {
+      "--theme-bg": "#0f1115",
+      "--theme-surface": "#161a22",
+      "--theme-accent": "#3b82f6",
+      "--theme-text": "#e5e7eb",
+      "--theme-muted": "#9ca3af",
+      "--theme-border": "#3b82f6",
+    },
+    vars: {
+      "--bg-primary": "#0f1115",
+      "--bg-secondary": "#161a22",
+      "--bg-tertiary": "#1f2530",
+      "--bg-card": "#131720",
+      "--accent": "#3b82f6",
+      "--accent-hover": "rgba(59,130,246,0.08)",
+      "--accent-selected": "rgba(59,130,246,0.15)",
+      "--text-primary": "#e5e7eb",
+      "--text-secondary": "#9ca3af",
+      "--text-muted": "#6b7280",
+      "--text-on-bg": "#e5e7eb",
+      "--border-color": "#3b82f6",
+      "--border-dim": "#232a35",
     },
   },
 ];
