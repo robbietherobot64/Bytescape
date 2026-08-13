@@ -133,6 +133,12 @@ export interface SourceItem {
   avatar_url?: string;
   platform?: string;
   mutual?: boolean;
+  /** Underlying DID for `following:` items (BYTES-67 Following screen). */
+  did?: string;
+  /** Handle for `following:` items. */
+  handle?: string;
+  /** Raw subscription target for `feeds:`/`hashtags:`/`subscriptions:` items. */
+  target?: string;
 }
 
 export interface SourceCategoryData {

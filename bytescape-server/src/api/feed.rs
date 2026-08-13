@@ -473,6 +473,13 @@ pub struct SourceItem {
     pub avatar_url: Option<String>,
     pub platform: Option<String>,
     pub mutual: bool,
+    /// The underlying AT Protocol DID (`following:` items only). Lets the
+    /// Following screen unfollow via `removeSource` without re-parsing ids.
+    pub did: Option<String>,
+    /// Handle of the followed account (`following:` items only).
+    pub handle: Option<String>,
+    /// Raw subscription target (`feeds:`/`hashtags:`/`subscriptions:` items).
+    pub target: Option<String>,
 }
 
 #[derive(Debug, Serialize)]
@@ -497,16 +504,18 @@ pub async fn get_sources(
     };
 
     // Following: follows joined with profiles, mutuals first.
-    let following_rows: Vec<(String, String, Option<String>, Option<String>, bool)> =
+    let following_rows: Vec<(String, String, Option<String>, Option<String>, bool, Option<String>)> =
         sqlx::query_as(
             "SELECT dh.did, dh.handle, pr.display_name, pr.avatar_url,
                     EXISTS(
                         SELECT 1 FROM appview_follows f2
                         WHERE f2.actor_did = dh.did AND f2.subject_did = $1
-                    ) AS is_mutual
+                    ) AS is_mutual,
+                    u.user_type
              FROM appview_follows f
              JOIN appview_did_handle dh ON f.subject_did = dh.did
              LEFT JOIN appview_profiles pr ON f.subject_did = pr.did
+             LEFT JOIN users u ON u.did = f.subject_did AND u.status != 'deleted'
              WHERE f.actor_did = $1
              ORDER BY is_mutual DESC, dh.handle ASC",
         )
@@ -516,7 +525,7 @@ pub async fn get_sources(
 
     let following: Vec<SourceItem> = following_rows
         .into_iter()
-        .map(|(did, handle, display_name, avatar_url, mutual)| SourceItem {
+        .map(|(did, handle, display_name, avatar_url, mutual, user_type)| SourceItem {
             id: format!("following:{did}"),
             label: display_name
                 .filter(|d| !d.trim().is_empty())
@@ -524,8 +533,17 @@ pub async fn get_sources(
                 .unwrap_or_else(|| format!("@{handle}")),
             icon: None,
             avatar_url,
-            platform: Some("bytescape".to_string()),
+            // Badge: `📦` bytescape-hosted vs `🦋` bluesky-hosted (AD-01b).
+            // Accounts with no Bytescape user row are Bluesky identities.
+            platform: Some(if user_type.as_deref() == Some("bytescape") {
+                "bytescape".to_string()
+            } else {
+                "bluesky".to_string()
+            }),
             mutual,
+            did: Some(did),
+            handle: Some(handle),
+            target: None,
         })
         .collect();
 
@@ -566,6 +584,9 @@ pub async fn get_sources(
             avatar_url: None,
             platform,
             mutual: false,
+            did: None,
+            handle: None,
+            target: Some(r.target.clone()),
         };
         match r.source_type.as_str() {
             "feed" => feeds.push(item),

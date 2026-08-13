@@ -23,8 +23,11 @@ const DEFAULT_TABS: Tab[] = [
   { id: "exchange", label: "Exchange", icon: "🏪", pinned: true, path: "/exchange" },
   { id: "games", label: "Games", icon: "🎮", pinned: true, path: "/games" },
   { id: "chat", label: "Chat", icon: "💬", pinned: true, path: "/chat" },
+  { id: "forums", label: "Forums", icon: "🗂", pinned: true, path: "/forums" },
+  { id: "following", label: "Following", icon: "👥", pinned: true, path: "/following" },
   { id: "media", label: "Media", icon: "🎞", pinned: true, path: "/media" },
   { id: "search", label: "Search", icon: "🔍", pinned: true, path: "/search" },
+  { id: "accounts", label: "Accounts", icon: "🗝", pinned: true, path: "/accounts" },
   { id: "profile", label: "@you", icon: "👤" },
 ];
 

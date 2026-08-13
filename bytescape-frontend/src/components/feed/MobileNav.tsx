@@ -40,6 +40,18 @@ export function MobileNav() {
           <span>💬</span>
           <span className="mn-label">Chat</span>
         </button>
+        <button className="mobile-nav-item" onClick={() => navigate("/forums")}>
+          <span>🗂</span>
+          <span className="mn-label">Forums</span>
+        </button>
+        <button className="mobile-nav-item" onClick={() => navigate("/following")}>
+          <span>👥</span>
+          <span className="mn-label">Following</span>
+        </button>
+        <button className="mobile-nav-item" onClick={() => navigate("/accounts")}>
+          <span>🗝</span>
+          <span className="mn-label">Accounts</span>
+        </button>
         <button className="mobile-nav-item" onClick={() => document.dispatchEvent(new CustomEvent("bytescape:viewProfile"))}>
           <span>👤</span>
           <span className="mn-label">Profile</span>

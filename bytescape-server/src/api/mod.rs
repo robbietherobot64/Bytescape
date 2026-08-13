@@ -169,9 +169,17 @@ pub fn routes(router: Router<AppState>) -> Router<AppState> {
         // IPLD blob, returns CID for POST /api/feed/post
         .route("/api/media/upload", axum::routing::post(media::upload_media))
         // Accounts (FR-27 / FR-14): identity + linked accounts for
-        // cross-post availability
+        // cross-post availability, plus security + data actions.
         .route("/api/accounts/me", axum::routing::get(accounts::get_my_account))
-        // Cross-PDS cross-lexicon search (FR-29): posts, events, profiles,
+        .route(
+            "/api/accounts/password",
+            axum::routing::patch(accounts::change_password),
+        )
+        .route(
+            "/api/accounts/link/bluesky",
+            axum::routing::delete(accounts::unlink_bluesky),
+        )
+        .route("/api/accounts/export", axum::routing::get(accounts::export_data))
         // archive, marketplace, group chat — grouped by lexicon type
         .route("/api/search", axum::routing::get(search::search))
         // Events (FR-17 — BYTES-62): community.lexicon.calendar.event +

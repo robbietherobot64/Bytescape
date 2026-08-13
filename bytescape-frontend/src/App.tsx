@@ -18,6 +18,9 @@ import { EventsScreen } from "./screens/EventsScreen";
 import { ExchangeScreen } from "./screens/ExchangeScreen";
 import { GamesScreen } from "./screens/GamesScreen";
 import { ChatScreen } from "./screens/ChatScreen";
+import { FollowingScreen } from "./screens/FollowingScreen";
+import { ForumsScreen } from "./screens/ForumsScreen";
+import { AccountsScreen } from "./screens/AccountsScreen";
 import { fetchSettings } from "./lib/settings-api";
 import { themePreset } from "./components/profile/widgetRegistry";
 import { applyThemeClass, applyCustomCss, clearThemeClass, clearCustomCss } from "./lib/theme";
@@ -115,7 +118,7 @@ function PublicProfileRoute() {
 const NON_PROFILE_SEGMENTS = new Set([
   "login", "signup", "reset-password", "oauth", "settings",
   "import", "vault", "social-graph", "media", "search", "events", "chat",
-  "exchange", "games",
+  "exchange", "games", "following", "forums", "groups", "accounts",
 ]);
 
 function isProfileRoute(pathname: string): boolean {
@@ -304,6 +307,39 @@ export function App() {
           element={
             <SessionBootstrap>
               {(user) => <ChatScreen userHandle={user.username} viewerDid={user.did} />}
+            </SessionBootstrap>
+          }
+        />
+        <Route
+          path="/following"
+          element={
+            <SessionBootstrap>
+              {(user) => <FollowingScreen userHandle={user.username} />}
+            </SessionBootstrap>
+          }
+        />
+        {/* Groups/Forums (FR-20): `/forums` canonical, `/groups` alias. */}
+        <Route
+          path="/forums"
+          element={
+            <SessionBootstrap>
+              {(user) => <ForumsScreen userHandle={user.username} viewerDid={user.did} />}
+            </SessionBootstrap>
+          }
+        />
+        <Route
+          path="/groups"
+          element={
+            <SessionBootstrap>
+              {(user) => <ForumsScreen userHandle={user.username} viewerDid={user.did} />}
+            </SessionBootstrap>
+          }
+        />
+        <Route
+          path="/accounts"
+          element={
+            <SessionBootstrap>
+              {(user) => <AccountsScreen userHandle={user.username} />}
             </SessionBootstrap>
           }
         />

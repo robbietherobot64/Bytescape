@@ -222,6 +222,14 @@ export interface LinkedAccountInfo {
   can_crosspost: boolean;
 }
 
+export interface InviteCodeInfo {
+  code: string;
+  max_uses: number;
+  use_count: number;
+  remaining: number;
+  is_active: boolean;
+}
+
 export interface AccountInfo {
   id: string;
   handle: string;
@@ -233,6 +241,9 @@ export interface AccountInfo {
   avatar_url: string | null;
   linked_accounts: LinkedAccountInfo[];
   created_at: string;
+  pds_endpoint: string | null;
+  invite_code: InviteCodeInfo | null;
+  signing_key_fingerprint: string | null;
 }
 
 /**
@@ -249,6 +260,70 @@ export async function fetchAccountInfo(): Promise<AccountInfo> {
   if (!resp.ok) {
     const body = await resp.json().catch(() => ({}));
     throw new Error(body.message || `Account fetch failed (${resp.status})`);
+  }
+  return resp.json();
+}
+
+// ── Account management (Accounts screen, FR-27 / FR-14 / FR-30) ─────
+
+/** Change the account password (Bytescape-hosted accounts only). */
+export async function changePassword(currentPassword: string, newPassword: string): Promise<{ message: string }> {
+  const accessToken = localStorage.getItem("bytescape_access_token");
+  if (!accessToken) throw new Error("Not authenticated");
+  const resp = await fetch(`${API_BASE}/api/accounts/password`, {
+    method: "PATCH",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${accessToken}`,
+    },
+    body: JSON.stringify({ current_password: currentPassword, new_password: newPassword }),
+  });
+  if (!resp.ok) {
+    const body = await resp.json().catch(() => ({}));
+    throw new Error(body.message || `Password change failed (${resp.status})`);
+  }
+  return resp.json();
+}
+
+/** Unlink the Bluesky account used for cross-posting (FR-14). */
+export async function unlinkBluesky(): Promise<{ unlinked: boolean }> {
+  const accessToken = localStorage.getItem("bytescape_access_token");
+  if (!accessToken) throw new Error("Not authenticated");
+  const resp = await fetch(`${API_BASE}/api/accounts/link/bluesky`, {
+    method: "DELETE",
+    headers: { Authorization: `Bearer ${accessToken}` },
+  });
+  if (!resp.ok) {
+    const body = await resp.json().catch(() => ({}));
+    throw new Error(body.message || `Unlink failed (${resp.status})`);
+  }
+  return resp.json();
+}
+
+/** Resend the email verification code (Bytescape-hosted accounts). */
+export async function resendVerification(email: string): Promise<{ message: string }> {
+  const resp = await fetch(`${API_BASE}/api/auth/resend-verification`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email }),
+  });
+  if (!resp.ok) {
+    const body = await resp.json().catch(() => ({}));
+    throw new Error(body.message || `Resend failed (${resp.status})`);
+  }
+  return resp.json();
+}
+
+/** Fetch the GDPR data export as a JSON object (GET /api/accounts/export). */
+export async function exportAccountData(): Promise<unknown> {
+  const accessToken = localStorage.getItem("bytescape_access_token");
+  if (!accessToken) throw new Error("Not authenticated");
+  const resp = await fetch(`${API_BASE}/api/accounts/export`, {
+    headers: { Authorization: `Bearer ${accessToken}` },
+  });
+  if (!resp.ok) {
+    const body = await resp.json().catch(() => ({}));
+    throw new Error(body.message || `Export failed (${resp.status})`);
   }
   return resp.json();
 }
