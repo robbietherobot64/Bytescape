@@ -40,11 +40,9 @@ interface Props {
   viewerHandle?: string;
 }
 
-export function ProfileScreen({ viewerHandle }: Props) {
+export function ProfileScreen(_props: Props) {
   const { handle = "" } = useParams<{ handle: string }>();
   const navigate = useNavigate();
-  // Viewer's own handle — used to detect own profile when the route has no handle.
-  const ownHandle = viewerHandle ?? "";
 
   const [profile, setProfile] = useState<Profile | null>(null);
   const [status, setStatus] = useState<Status>("loading");

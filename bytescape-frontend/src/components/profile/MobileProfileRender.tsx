@@ -220,6 +220,7 @@ export function MobileProfileRender({
     if (target < 0 || target >= layout.length) return;
     const next = [...layout];
     const [item] = next.splice(index, 1);
+    if (!item) return;
     next.splice(target, 0, item);
     onLayoutChange(next);
   };

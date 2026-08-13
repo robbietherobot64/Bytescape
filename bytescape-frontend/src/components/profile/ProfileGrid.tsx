@@ -252,6 +252,13 @@ export function ProfileGrid({
     [onResizeStop],
   );
 
+  const handleResize = useCallback(
+    (i: string, w: number, h: number) => {
+      onResize(i, w, h);
+    },
+    [onResize],
+  );
+
   return (
     <div className={`profile-grid${editMode ? " editing" : ""}${preview ? " preview" : ""}`}>
       <div className="profile-grid-inner" ref={containerRef}>
@@ -281,7 +288,7 @@ export function ProfileGrid({
               onDrag={onDrag}
               onDragStop={handleDragStop}
               onResizeStart={onResizeStart}
-              onResize={onResize}
+              onResize={handleResize}
               onResizeStop={handleResizeStop}
               className={`profile-widget widget-${w.type}`}
               style={themeVars(theme)}
