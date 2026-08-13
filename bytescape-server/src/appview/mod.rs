@@ -10,4 +10,5 @@
 pub mod firehose_consumer;
 pub mod handle_resolver;
 pub mod lexicons;
+pub mod lexicon_index;
 pub mod record_query;

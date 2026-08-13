@@ -15,6 +15,7 @@ pub struct ArchivePostRow {
     pub original_ts: Option<chrono::DateTime<chrono::Utc>>,
     pub original_url: Option<String>,
     pub import_batch_id: Option<String>,
+    pub content_hash: Option<String>,
     pub created_at: chrono::DateTime<chrono::Utc>,
     pub indexed_at: chrono::DateTime<chrono::Utc>,
 }
@@ -22,16 +23,34 @@ pub struct ArchivePostRow {
 impl ArchivePostRow {
     pub async fn upsert(pool: &PgPool, row: &NewArchivePost) -> Result<(), sqlx::Error> {
         sqlx::query(
-            "INSERT INTO archive_posts (uri, cid, author_did, source_platform, content_text, content_html, media_urls, original_ts, original_url, import_batch_id, created_at, indexed_at)
-             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, NOW())
-             ON CONFLICT (uri) DO UPDATE SET cid = $2, content_text = $5, content_html = $6, media_urls = $7, indexed_at = NOW()",
+            "INSERT INTO archive_posts (uri, cid, author_did, source_platform, content_text, content_html, media_urls, original_ts, original_url, import_batch_id, content_hash, created_at, indexed_at)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, NOW())
+             ON CONFLICT (uri) DO UPDATE SET cid = $2, content_text = $5, content_html = $6, media_urls = $7, content_hash = COALESCE($11, archive_posts.content_hash), indexed_at = NOW()",
         )
         .bind(&row.uri).bind(&row.cid).bind(&row.author_did).bind(&row.source_platform)
         .bind(&row.content_text).bind(&row.content_html).bind(&row.media_urls)
         .bind(row.original_ts).bind(&row.original_url).bind(&row.import_batch_id)
+        .bind(&row.content_hash)
         .bind(row.created_at)
         .execute(pool).await?;
         Ok(())
+    }
+
+    /// True when a post with this content hash already exists for the author.
+    /// Drives duplicate skipping (FR-1: "duplicates skipped").
+    pub async fn exists_by_hash(
+        pool: &PgPool,
+        did: &str,
+        content_hash: &str,
+    ) -> Result<bool, sqlx::Error> {
+        let row: (bool,) = sqlx::query_as(
+            "SELECT EXISTS(SELECT 1 FROM archive_posts WHERE author_did = $1 AND content_hash = $2)",
+        )
+        .bind(did)
+        .bind(content_hash)
+        .fetch_one(pool)
+        .await?;
+        Ok(row.0)
     }
 
     pub async fn list_by_author(
@@ -60,6 +79,7 @@ pub struct NewArchivePost {
     pub original_ts: Option<chrono::DateTime<chrono::Utc>>,
     pub original_url: Option<String>,
     pub import_batch_id: Option<String>,
+    pub content_hash: Option<String>,
     pub created_at: chrono::DateTime<chrono::Utc>,
 }
 
@@ -71,6 +91,9 @@ pub struct ImportSessionRow {
     pub status: String,
     pub total_posts: i32,
     pub imported_posts: i32,
+    pub skipped_posts: i32,
+    pub media_count: i32,
+    pub error_count: i32,
     pub error_message: Option<String>,
     pub started_at: chrono::DateTime<chrono::Utc>,
     pub completed_at: Option<chrono::DateTime<chrono::Utc>>,
@@ -83,9 +106,44 @@ impl ImportSessionRow {
             .bind(user_did).bind(source).fetch_one(pool).await
     }
 
+    pub async fn find(pool: &PgPool, id: Uuid) -> Result<Option<Self>, sqlx::Error> {
+        sqlx::query_as("SELECT * FROM import_sessions WHERE id = $1")
+            .bind(id)
+            .fetch_optional(pool)
+            .await
+    }
+
+    pub async fn list_by_did(pool: &PgPool, did: &str, limit: i64) -> Result<Vec<Self>, sqlx::Error> {
+        sqlx::query_as(
+            "SELECT * FROM import_sessions WHERE user_did = $1 ORDER BY started_at DESC LIMIT $2",
+        )
+        .bind(did)
+        .bind(limit)
+        .fetch_all(pool)
+        .await
+    }
+
     pub async fn update_progress(pool: &PgPool, id: Uuid, imported: i32, total: i32) -> Result<(), sqlx::Error> {
         sqlx::query("UPDATE import_sessions SET imported_posts = $2, total_posts = $3 WHERE id = $1")
             .bind(id).bind(imported).bind(total).execute(pool).await?;
+        Ok(())
+    }
+
+    /// Update every progress counter in one write (imported, total, skipped, media, errors).
+    pub async fn update_stats(
+        pool: &PgPool,
+        id: Uuid,
+        imported: i32,
+        total: i32,
+        skipped: i32,
+        media: i32,
+        errors: i32,
+    ) -> Result<(), sqlx::Error> {
+        sqlx::query(
+            "UPDATE import_sessions SET imported_posts = $2, total_posts = $3, skipped_posts = $4, media_count = $5, error_count = $6 WHERE id = $1",
+        )
+        .bind(id).bind(imported).bind(total).bind(skipped).bind(media).bind(errors)
+        .execute(pool).await?;
         Ok(())
     }
 
@@ -99,5 +157,43 @@ impl ImportSessionRow {
         sqlx::query("UPDATE import_sessions SET status = 'failed', error_message = $2, completed_at = NOW() WHERE id = $1")
             .bind(id).bind(error).execute(pool).await?;
         Ok(())
+    }
+}
+
+/// A single per-item import error (surfaced in the SSE error list and persisted
+/// for partial-import recovery).
+#[derive(Debug, Clone, FromRow)]
+pub struct ImportErrorRow {
+    pub id: Uuid,
+    pub session_id: Uuid,
+    pub item_key: String,
+    pub message: String,
+    pub created_at: chrono::DateTime<chrono::Utc>,
+}
+
+impl ImportErrorRow {
+    pub async fn create(
+        pool: &PgPool,
+        session_id: Uuid,
+        item_key: &str,
+        message: &str,
+    ) -> Result<Self, sqlx::Error> {
+        sqlx::query_as(
+            "INSERT INTO import_errors (session_id, item_key, message) VALUES ($1, $2, $3) RETURNING *",
+        )
+        .bind(session_id)
+        .bind(item_key)
+        .bind(message)
+        .fetch_one(pool)
+        .await
+    }
+
+    pub async fn list_by_session(pool: &PgPool, session_id: Uuid) -> Result<Vec<Self>, sqlx::Error> {
+        sqlx::query_as(
+            "SELECT * FROM import_errors WHERE session_id = $1 ORDER BY created_at ASC LIMIT 500",
+        )
+        .bind(session_id)
+        .fetch_all(pool)
+        .await
     }
 }

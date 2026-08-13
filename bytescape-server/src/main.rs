@@ -38,6 +38,7 @@ async fn main() {
         config: std::sync::Arc::new(config),
         db: db_pool,
         handle_cache: Some(bytescape_server::appview::handle_resolver::new_cache()),
+        import_hub: std::sync::Arc::new(bytescape_server::api::import::ImportProgressHub::new()),
     };
 
     // Build router: health + API routes

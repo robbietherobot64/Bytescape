@@ -30,6 +30,7 @@ const MIGRATIONS: &[(&str, &str)] = &[
     ("011_profile", include_str!("../../migrations/011_profile.sql")),
     ("012_password_resets", include_str!("../../migrations/012_password_resets.sql")),
     ("013_appview_custom_lexicons", include_str!("../../migrations/013_appview_custom_lexicons.sql")),
+    ("014_import_dedupe", include_str!("../../migrations/014_import_dedupe.sql")),
 ];
 
 /// Create a connection pool and run all migrations.
@@ -49,12 +50,23 @@ pub async fn connect(database_url: &str) -> Result<DbPool, sqlx::Error> {
 
 /// Run all migrations in order. Each migration is executed as a single SQL batch.
 /// Migrations use `IF NOT EXISTS` so they're safe to re-run.
+///
+/// The whole batch runs in one transaction guarded by a Postgres advisory
+/// lock. Concurrent callers (e.g. parallel test threads each opening a pool,
+/// or multiple app instances) otherwise deadlock on DDL like
+/// `ALTER TABLE ... ADD COLUMN IF NOT EXISTS`.
 async fn run_migrations(pool: &DbPool) -> Result<(), sqlx::Error> {
+    let mut tx = pool.begin().await?;
+    // 0x6279746573636170 = "bytescap" — a fixed, project-scoped lock key.
+    sqlx::raw_sql("SELECT pg_advisory_xact_lock(0x6279746573636170)")
+        .execute(&mut *tx)
+        .await?;
     for (name, sql) in MIGRATIONS {
         tracing::info!(migration = name, "running migration");
-        sqlx::raw_sql(sql).execute(pool).await?;
+        sqlx::raw_sql(sql).execute(&mut *tx).await?;
         tracing::info!(migration = name, "migration complete");
     }
+    tx.commit().await?;
     Ok(())
 }
 
@@ -95,7 +107,7 @@ mod tests {
             "events", "event_rsvps",
             "exchange_listings",
             "spaces", "space_members", "rooms", "room_messages",
-            "notifications", "muted_accounts",
+            "notifications", "muted_accounts", "import_errors",
         ];
 
         for table in expected_tables {

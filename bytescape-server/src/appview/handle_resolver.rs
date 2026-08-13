@@ -31,6 +31,40 @@ use crate::AppState;
 /// Timeout for directory fallback lookups.
 const DIRECTORY_TIMEOUT: Duration = Duration::from_secs(5);
 
+/// In-memory DID ↔ handle cache. Backs the `AppState.handle_cache` fast path
+/// for hot lookups; the source of truth remains `appview_did_handle`.
+pub struct HandleCache {
+    inner: std::sync::Mutex<std::collections::HashMap<String, String>>,
+}
+
+impl HandleCache {
+    pub fn new() -> Self {
+        Self {
+            inner: std::sync::Mutex::new(std::collections::HashMap::new()),
+        }
+    }
+
+    pub fn get(&self, key: &str) -> Option<String> {
+        self.inner
+            .lock()
+            .expect("handle cache poisoned")
+            .get(key)
+            .cloned()
+    }
+
+    pub fn insert(&self, key: String, value: String) {
+        self.inner
+            .lock()
+            .expect("handle cache poisoned")
+            .insert(key, value);
+    }
+}
+
+/// Build the shared handle cache used by `AppState`.
+pub fn new_cache() -> std::sync::Arc<HandleCache> {
+    std::sync::Arc::new(HandleCache::new())
+}
+
 /// Upsert a (did, handle) mapping into the cache. `pds_endpoint` may be
 /// absent; existing cache rows keep their endpoint then (COALESCE in SQL).
 pub async fn upsert<'e, E>(
@@ -151,6 +185,49 @@ pub async fn resolve_handle_xrpc(
 ) -> AppResult<Json<ResolveHandleResponse>> {
     let handle = resolve_handle(&state.db, &params.did).await?;
     Ok(Json(ResolveHandleResponse { handle }))
+}
+
+/// Query parameters for resolveHandles (batch DID → handle).
+#[derive(Debug, Deserialize)]
+pub struct ResolveHandlesParams {
+    /// Comma-separated DIDs.
+    pub dids: String,
+}
+
+/// One entry in a batch resolution response.
+#[derive(Debug, Serialize)]
+pub struct HandleEntry {
+    pub did: String,
+    pub handle: Option<String>,
+}
+
+/// Response for resolveHandles.
+#[derive(Debug, Serialize)]
+pub struct ResolveHandlesResponse {
+    pub handles: Vec<HandleEntry>,
+}
+
+/// GET /xrpc/com.bytescape.appview.resolveHandles
+///
+/// Batch-resolves a comma-separated list of DIDs to handles. Unresolvable DIDs
+/// yield a null handle rather than failing the whole batch.
+pub async fn resolve_handles(
+    State(state): State<AppState>,
+    Query(params): Query<ResolveHandlesParams>,
+) -> AppResult<Json<ResolveHandlesResponse>> {
+    let dids: Vec<String> = params
+        .dids
+        .split(',')
+        .map(|s| s.trim().to_string())
+        .filter(|s| !s.is_empty())
+        .collect();
+
+    let mut handles = Vec::with_capacity(dids.len());
+    for did in dids {
+        let handle = resolve_handle(&state.db, &did).await.ok();
+        handles.push(HandleEntry { did, handle });
+    }
+    Ok(Json(ResolveHandlesResponse { handles }))
 }
 
 // ── Directory fallbacks ────────────────────────────────────────────────────

@@ -7,6 +7,8 @@ import { ResetPassword } from "./pages/ResetPassword";
 import { getCurrentUser, refreshSession, storeTokens, clearTokens, type AuthUser } from "./lib/api";
 import { FeedScreen } from "./screens/FeedScreen";
 import { ProfileScreen } from "./screens/ProfileScreen";
+import { ImportScreen } from "./screens/ImportScreen";
+import { VaultScreen } from "./screens/VaultScreen";
 import { OnboardingTour, isTourComplete } from "./components/onboarding/OnboardingTour";
 import "./styles.css";
 
@@ -100,6 +102,22 @@ export function App() {
           element={
             <SessionBootstrap>
               {(user) => <FeedScreen userHandle={user.username} />}
+            </SessionBootstrap>
+          }
+        />
+        <Route
+          path="/import"
+          element={
+            <SessionBootstrap>
+              {(user) => <ImportScreen userHandle={user.username} />}
+            </SessionBootstrap>
+          }
+        />
+        <Route
+          path="/vault"
+          element={
+            <SessionBootstrap>
+              {(user) => <VaultScreen userHandle={user.username} />}
             </SessionBootstrap>
           }
         />

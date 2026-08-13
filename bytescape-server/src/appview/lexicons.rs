@@ -186,11 +186,15 @@ async fn index_archive_post(
         .to_string();
     let media_urls = string_array(value, &["media", "mediaUrls"]);
     let created = created_at(value).unwrap_or_else(chrono::Utc::now);
+    let content_hash = value
+        .get("contentHash")
+        .and_then(Value::as_str)
+        .map(|s| s.to_string());
 
     sqlx::query(
-        "INSERT INTO archive_posts (uri, cid, author_did, source_platform, content_text, content_html, media_urls, original_ts, original_url, import_batch_id, created_at, indexed_at)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, NOW())
-         ON CONFLICT (uri) DO UPDATE SET cid = $2, content_text = $5, content_html = $6, media_urls = COALESCE($7, archive_posts.media_urls), indexed_at = NOW()",
+        "INSERT INTO archive_posts (uri, cid, author_did, source_platform, content_text, content_html, media_urls, original_ts, original_url, import_batch_id, content_hash, created_at, indexed_at)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, NOW())
+         ON CONFLICT (uri) DO UPDATE SET cid = $2, content_text = $5, content_html = $6, media_urls = COALESCE($7, archive_posts.media_urls), content_hash = $11, indexed_at = NOW()",
     )
     .bind(&uri)
     .bind(cid)
@@ -202,6 +206,7 @@ async fn index_archive_post(
     .bind(original_ts(value))
     .bind(value.get("originalUrl").and_then(Value::as_str))
     .bind(value.get("importBatchId").and_then(Value::as_str))
+    .bind(content_hash)
     .bind(created)
     .execute(&mut *tx)
     .await?;

@@ -17,4 +17,6 @@ pub struct AppState {
     pub db: db::DbPool,
     /// In-memory DID ↔ handle cache for fast resolution.
     pub handle_cache: Option<std::sync::Arc<appview::handle_resolver::HandleCache>>,
+    /// In-memory SSE progress hub for archive imports (FR-1).
+    pub import_hub: std::sync::Arc<api::import::ImportProgressHub>,
 }

@@ -1,6 +1,8 @@
 pub mod auth;
 pub mod did_doc;
 pub mod feed;
+pub mod import;
+pub mod import_facebook;
 pub mod profile;
 
 use axum::Router;
@@ -42,11 +44,11 @@ pub fn routes(router: Router<AppState>) -> Router<AppState> {
         // BYTES-49: Handle resolver endpoints (DID ↔ handle)
         .route(
             "/xrpc/com.bytescape.appview.resolveHandle",
-            axum::routing::get(crate::appview::handle_resolver::resolve_handle),
+            axum::routing::get(crate::appview::handle_resolver::resolve_handle_xrpc),
         )
         .route(
             "/xrpc/com.bytescape.appview.resolveDid",
-            axum::routing::get(crate::appview::handle_resolver::resolve_did),
+            axum::routing::get(crate::appview::handle_resolver::resolve_did_xrpc),
         )
         .route(
             "/xrpc/com.bytescape.appview.resolveHandles",
@@ -90,4 +92,19 @@ pub fn routes(router: Router<AppState>) -> Router<AppState> {
         .route("/api/profile/{handle}/wall", axum::routing::get(profile::get_wall))
         .route("/api/profile/{handle}/wall", axum::routing::post(profile::post_wall))
         .route("/api/profile/{handle}/wall/{wall_id}", axum::routing::delete(profile::delete_wall))
+        // Archive import pipeline (FR-1): ZIP upload → SSE progress → vault
+        .route(
+            "/api/import/upload",
+            axum::routing::post(import::upload)
+                .layer(axum::extract::DefaultBodyLimit::disable()),
+        )
+        .route(
+            "/api/import/progress/{session_id}",
+            axum::routing::get(import::import_progress),
+        )
+        .route("/api/import/sessions", axum::routing::get(import::list_sessions))
+        // Vault (FR-5) + imported media blob serving
+        .route("/api/vault", axum::routing::get(import::vault))
+        .route("/api/blobs/{cid}", axum::routing::get(import::get_blob))
+
 }
