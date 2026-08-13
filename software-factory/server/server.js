@@ -1372,10 +1372,38 @@ function staleSynthesisWatchdog() {
     }
 }
 
+// Live-site auto-redeploy: when git HEAD advanced past the last deployed
+// commit and the factory is idle (no sessions/synthesis in flight), rebuild
+// and restart the :8090 test backend so test.bytescape.social tracks merged
+// sprints. Idle-gated to avoid competing with team runs for CPU/RAM.
+let lastLiveDeployAt = 0;
+function maybeRedeployLive() {
+    try {
+        const sfDir = resolve(dirname(new URL(import.meta.url).pathname), "..");
+        const repoRoot = resolve(sfDir, "..");
+        const marker = resolve(sfDir, "logs", ".live-deployed-commit");
+        const head = execFileSync("git", ["rev-parse", "HEAD"], { cwd: repoRoot, encoding: "utf8" }).trim();
+        let deployed = "";
+        try { deployed = readFileSync(marker, "utf8").trim(); } catch {}
+        if (deployed === head) return;
+        if (Date.now() - lastLiveDeployAt < 120000) return; // throttle
+        const busy = db.prepare("SELECT COUNT(*) c FROM sessions WHERE status IN ('running','pending','interrupted')").get().c
+            + db.prepare("SELECT COUNT(*) c FROM synthesis WHERE status IN ('running','pending')").get().c;
+        if (busy > 0) return;
+        lastLiveDeployAt = Date.now();
+        console.log(`[api] live redeploy: HEAD ${head.slice(0, 8)} != deployed ${(deployed || "none").slice(0, 8)} — deploying`);
+        const child = spawn("bash", [resolve(sfDir, "deploy-live.sh")], { cwd: repoRoot, detached: true, stdio: "ignore" });
+        child.unref();
+    } catch (e) {
+        console.error(`[api] live redeploy check failed: ${e.message}`);
+    }
+}
+
 setInterval(() => {
     autoTriggerSynthesis();
     staleSynthesisWatchdog();
     autoLaunchPendingSprints().catch(e => console.error(`[api] auto-launch timer: ${e.message}`));
+    maybeRedeployLive();
 }, 15000);
 
 // POST /api/runs/:id/merge-fusion — approve the synthesis report and spawn the
