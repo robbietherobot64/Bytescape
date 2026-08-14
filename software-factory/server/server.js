@@ -531,10 +531,8 @@ route("POST", "/api/issues/([^/]+)/status", async (req, url, params) => {
 route("GET", "/api/models", () => {
     return json([
         { id: "xiaomi/mimo-v2.5-pro", label: "MiMo V2.5 Pro", provider: "xiaomi" },
-        { id: "ollama-cloud/deepseek-v4-pro", label: "DeepSeek V4 Pro (Ollama Cloud)", provider: "ollama-cloud" },
-        { id: "opencode-go/deepseek-v4-pro", label: "DeepSeek V4 Pro (OpenCode)", provider: "opencode-go" },
-        { id: "opencode-go/deepseek-v4-flash", label: "DeepSeek V4 Flash 0731", provider: "opencode-go" },
-        { id: "ollama-cloud/deepseek-v4-flash", label: "DeepSeek V4 Flash (Ollama Cloud)", provider: "ollama-cloud" },
+        { id: "deepseek/deepseek-v4-pro", label: "DeepSeek V4 Pro", provider: "deepseek" },
+        { id: "deepseek/deepseek-v4-flash", label: "DeepSeek V4 Flash", provider: "deepseek" },
         { id: "opencode-go/glm-5.2", label: "GLM 5.2", provider: "opencode-go" },
         { id: "ollama-cloud/glm-5.2", label: "GLM 5.2 (Ollama Cloud)", provider: "ollama-cloud" },
         { id: "ollama-cloud/kimi-k2.6", label: "Kimi K2.6", provider: "ollama-cloud" },
@@ -828,7 +826,7 @@ route("POST", "/api/runs/([^/]+)/draw-redo", async (req, url, params) => {
     if (sessions.length === 0) return json({ error: `run ${id} has no sessions` }, 409);
 
     // Reconstruct the model lineup: provider/model (full ids the runner expects)
-    const models = sessions.map(s => ({ id: `${s.provider || "opencode-go"}/${s.model}` }));
+    const models = sessions.map(s => ({ id: `${s.provider || "deepseek"}/${s.model}` }));
     if (models.length > 26) return json({ error: "too many teams" }, 400);
 
     // Finalize the old run as a draw (no merge)
@@ -1020,7 +1018,7 @@ function defaultTeamModels() {
             if (ids.length) return ids.map(id => ({ id }));
         }
     } catch {}
-    return [{ id: "xiaomi/mimo-v2.5-pro" }, { id: "ollama-cloud/deepseek-v4-flash" }, { id: "opencode-go/deepseek-v4-flash" }];
+    return [{ id: "xiaomi/mimo-v2.5-pro" }, { id: "deepseek/deepseek-v4-flash" }, { id: "deepseek/deepseek-v4-pro" }];
 }
 
 function stripHtml(html) {

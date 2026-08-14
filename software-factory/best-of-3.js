@@ -39,9 +39,9 @@ const WORKTREE_BASE = "/tmp/sf-sandbox";
 // ── Teams config ──────────────────────────────────────────────────────────────
 
 const TEAMS = [
-    { letter: "A", model: "xiaomi/mimo-v2.5-pro",                provider: "xiaomi",      label: "MiMo V2.5 Pro" },
-    { letter: "B", model: "opencode-go/deepseek-v4-flash",     provider: "opencode-go", label: "DeepSeek V4 Flash (OpenCode)" },
-    { letter: "C", model: "opencode-go/deepseek-v4-pro",        provider: "opencode-go", label: "DeepSeek V4 Pro (OpenCode)" },
+    { letter: "A", model: "xiaomi/mimo-v2.5-pro",              provider: "xiaomi",   label: "MiMo V2.5 Pro" },
+    { letter: "B", model: "deepseek/deepseek-v4-flash",       provider: "deepseek", label: "DeepSeek V4 Flash" },
+    { letter: "C", model: "deepseek/deepseek-v4-pro",         provider: "deepseek", label: "DeepSeek V4 Pro" },
 ];
 
 // ── Arg parsing ───────────────────────────────────────────────────────────────
@@ -573,7 +573,7 @@ if (mode === "--merge-all") {
 // keep. The report is stored for the human to approve or edit, then
 // --merge-fusion performs the selective merge.
 
-const ORCHESTRATOR_MODEL = "opencode-go/deepseek-v4-flash";
+const ORCHESTRATOR_MODEL = "deepseek/deepseek-v4-pro";
 
 function tail(s, n = 3000) {
     const t = String(s || "");
@@ -1416,7 +1416,7 @@ Keep it under 200 lines. Write the file and STOP. Do not edit any other files.`;
 
     const fuseProc = spawn("omp", [
         "--cwd", `${WORKTREE_BASE}/${runId}`,
-        "--model", "ollama-cloud/deepseek-v4-flash:0731",
+        "--model", "deepseek/deepseek-v4-flash",
         "--mode", "json",
         "--no-prewalk",
         "-p", fusionPrompt,
@@ -1783,7 +1783,7 @@ if (mode === "--sprint-config") {
     const teams = modelSpecs.map((m, i) => {
         const [provider, modelName] = String(m.id).split("/");
         const label = m.label || modelName || m.id;
-        return { letter: LETTERS[i], model: m.id, provider: provider || "opencode-go", label };
+        return { letter: LETTERS[i], model: m.id, provider: provider || "deepseek", label };
     });
 
     const runId = `run-${timestamp().slice(0, 10).replace(/-/g, "")}-${randomUUID().slice(0, 6)}`;
