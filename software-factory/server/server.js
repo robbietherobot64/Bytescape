@@ -2415,9 +2415,29 @@ route("GET", "/api/analytics/phase-duration", () => {
 // rows — a repeat tab switch must not re-block the event loop.
 const analyticsCache = new Map(); // path -> { at, data }
 const ANALYTICS_TTL_MS = 30_000;
+const analyticsRefreshing = new Set(); // paths with a background refresh pending
+// Stale-while-revalidate: a fresh hit returns immediately; a stale hit
+// returns the old value and schedules a background recompute (so the event
+// loop never blocks on the request path); a miss computes inline (only the
+// very first request per process — boot warm-up covers that too).
 function analyticsCached(path, fn) {
     const hit = analyticsCache.get(path);
     if (hit && Date.now() - hit.at < ANALYTICS_TTL_MS) return hit.data;
+    if (hit) {
+        if (!analyticsRefreshing.has(path)) {
+            analyticsRefreshing.add(path);
+            setTimeout(() => {
+                try {
+                    analyticsCache.set(path, { at: Date.now(), data: fn() });
+                } catch (e) {
+                    console.error(`[api] analytics background refresh failed for ${path}:`, e);
+                } finally {
+                    analyticsRefreshing.delete(path);
+                }
+            }, 20);
+        }
+        return hit.data;
+    }
     const data = fn();
     analyticsCache.set(path, { at: Date.now(), data });
     return data;
@@ -2618,18 +2638,21 @@ route("GET", "/api/analytics/tool-sequences", () => {
     // vs the old N+1 loop (one query per session + O(n²) array scan).
     // Cached 30s: scans ~1M rows; repeat tab switches must not re-scan.
     const sequences = analyticsCached("tool-sequences", () => {
-        // Most recent 200 sessions (by started_at) — bounded scan via the
-        // (session_id, id, tool_name) covering index; per-session range scans
-        // arrive already in id order, so no global sort or 1M-row materialization.
+        // Bounded scan: the LAST 250k tool calls (by rowid). Reading only
+        // session_id/id/tool_name means SQLite never touches the large
+        // args_json/result_json blob overflow pages; the subquery's PK
+        // backward scan stops at the LIMIT, and the outer sort is a temp
+        // B-tree over ~250k rows. Bounds the JS bigram pass forever,
+        // regardless of trace.db growth. (A session-window bound is a no-op
+        // while total sessions < the window.)
         const counts = new Map();
         let prevSession = null;
         let prevTool = null;
         for (const r of db.prepare(`
-            SELECT session_id, tool_name FROM tool_calls
-            WHERE session_id IN (
-                SELECT id FROM sessions ORDER BY started_at DESC LIMIT 200
-            )
-            ORDER BY session_id, id
+            SELECT session_id, tool_name FROM (
+                SELECT session_id, id, tool_name FROM tool_calls
+                ORDER BY id DESC LIMIT 250000
+            ) ORDER BY session_id, id
         `).all()) {
             if (r.session_id === prevSession && prevTool !== null) {
                 const pair = `${prevTool} → ${r.tool_name}`;
@@ -2810,6 +2833,31 @@ const server = createServer(async (req, res) => {
 server.listen(PORT, "127.0.0.1", () => {
     console.log(`[api] server running at http://localhost:${PORT}`);
     console.log(`[api] dashboard: ${existsSync(join(DASHBOARD_DIR, "index.html")) ? "built" : "not built"}`);
+    // Boot warm-up: precompute the two heavy analytics views so the first
+    // dashboard visit is a cache hit (and the event-loop block happens at
+    // boot, before any user click).
+    setTimeout(() => {
+        try {
+            analyticsCached("tool-usage", () => db.prepare(`SELECT tool_name, COUNT(*) as call_count, AVG(duration_ms) as avg_duration_ms, SUM(duration_ms) as total_duration_ms FROM tool_calls GROUP BY tool_name ORDER BY call_count DESC`).all());
+            analyticsCached("tool-sequences", () => {
+                const counts = new Map();
+                let prevSession = null;
+                let prevTool = null;
+                for (const r of db.prepare(`SELECT session_id, tool_name FROM (SELECT session_id, id, tool_name FROM tool_calls ORDER BY id DESC LIMIT 250000) ORDER BY session_id, id`).all()) {
+                    if (r.session_id === prevSession && prevTool !== null) {
+                        const pair = `${prevTool} → ${r.tool_name}`;
+                        counts.set(pair, (counts.get(pair) || 0) + 1);
+                    }
+                    prevSession = r.session_id;
+                    prevTool = r.tool_name;
+                }
+                return [...counts.entries()].map(([pair, count]) => ({ pair, count })).sort((a, b) => b.count - a.count);
+            });
+            console.log("[api] analytics cache warmed at boot");
+        } catch (e) {
+            console.error("[api] boot analytics warm-up failed:", e);
+        }
+    }, 500);
 });
 
 process.on("SIGINT", () => {
