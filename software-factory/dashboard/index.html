@@ -979,8 +979,35 @@ async function loadSprint() {
             </div>`;
         } else {
             // Render each run group
-            for (const [runId, sessions] of Object.entries(runGroups)) {
-                const meta = runMeta[runId];
+            // Phase 1 — fetch per-run heavy details in parallel (bounded concurrency).
+            // Previously a serial chain (compare → synthesis → previews per run, one
+            // run after another) made the sprint screen take ~11s with ~40 runs.
+            // (compare was dropped: fetched but never rendered anywhere.)
+            const runEntries = Object.entries(runGroups);
+            const runDetails = new Array(runEntries.length);
+            let nextRunIdx = 0;
+            const RUN_FETCH_CONCURRENCY = 4;
+            async function fetchRunDetails() {
+                while (nextRunIdx < runEntries.length) {
+                    const idx = nextRunIdx++;
+                    const [runId, sessions] = runEntries[idx];
+                    const meta = runMeta[runId];
+                    let synth = null;
+                    let previews = [];
+                    if (meta && meta.id) {
+                        [synth, previews] = await Promise.all([
+                            fetchJSON(`/api/runs/${meta.id}/synthesis`).catch(() => null),
+                            fetchJSON(`/api/runs/${meta.id}/previews`).catch(() => []),
+                        ]);
+                    }
+                    runDetails[idx] = { runId, sessions, meta, synth, previews };
+                }
+            }
+            await Promise.all(Array.from({ length: Math.min(RUN_FETCH_CONCURRENCY, runEntries.length) }, () => fetchRunDetails()));
+
+            // Phase 2 — render (no network awaits)
+            for (let idx = 0; idx < runEntries.length; idx++) {
+                const { runId, sessions, meta, synth, previews } = runDetails[idx];
                 const runName = meta ? (meta.sprint_name || meta.id) : runId;
                 const runStatus = meta ? meta.status : 'unknown';
                 const runStarted = meta ? meta.started_at : null;
@@ -990,27 +1017,11 @@ async function loadSprint() {
                 const anyRunning = sessions.some(s => s.status === 'running');
                 const allComplete = sessions.every(s => s.status === 'completed');
 
-                // Check if we need to show compare data
-                let compareData = null;
-                if (meta && meta.id) {
-                    try { compareData = await fetchJSON(`/api/runs/${meta.id}/compare`); } catch {}
-                }
-
-                // Synthesis review state (orchestrator report + fusion plan)
-                let synth = null;
-                if (meta && meta.id) {
-                    try { synth = await fetchJSON(`/api/runs/${meta.id}/synthesis`); } catch {}
-                }
                 let synthSection = '';
                 if (synth && (synth.status !== 'pending' || allComplete)) {
                     synthSection = buildSynthSection(runId, synth, allComplete);
                 }
 
-                // Sandbox live previews (per-team + fused-merge live views)
-                let previews = [];
-                if (meta && meta.id) {
-                    try { previews = (await fetchJSON(`/api/runs/${meta.id}/previews`)) || []; } catch {}
-                }
                 window._sfSessionsByRun = window._sfSessionsByRun || {};
                 window._sfSessionsByRun[runId] = sessions;
                 const previewSection = buildPreviewSection(runId, previews, sessions);
