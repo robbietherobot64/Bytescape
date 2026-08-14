@@ -12,7 +12,14 @@ SF=/home/korendian/Bytescape/software-factory
 LOG="$SF/logs"
 
 # alive? nothing to do
-if ss -tln 2>/dev/null | grep -q ':4600 '; then exit 0; fi
+if ss -tln 2>/dev/null | grep -q ':4600 '; then
+    # sf-server up — make sure the Cloudflare tunnel is also alive
+    if ! pgrep -f "cloudflared tunnel --config /home/korendian/.cloudflared/config.yml" >/dev/null 2>&1; then
+        echo "[watchdog] $(date -u +%H:%M:%S) restarting cloudflared (cf-tunnel)" >> "$LOG/sf-watchdog.log"
+        setsid /home/korendian/.local/bin/cloudflared tunnel --config /home/korendian/.cloudflared/config.yml run bytescape-test >> "$LOG/cf-tunnel.out" 2>&1 < /dev/null &
+    fi
+    exit 0
+fi
 
 # orphaned factory children still working? wait for them
 if pgrep -f "software-factory/.*(runner|synthesis|best-of-3|merge)" >/dev/null 2>&1; then

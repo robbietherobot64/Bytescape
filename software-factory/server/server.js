@@ -2411,8 +2411,19 @@ route("GET", "/api/analytics/phase-duration", () => {
 });
 
 // GET /api/analytics/tool-usage
+// Cached 30s: data changes slowly, and these aggregations scan ~1M tool_call
+// rows — a repeat tab switch must not re-block the event loop.
+const analyticsCache = new Map(); // path -> { at, data }
+const ANALYTICS_TTL_MS = 30_000;
+function analyticsCached(path, fn) {
+    const hit = analyticsCache.get(path);
+    if (hit && Date.now() - hit.at < ANALYTICS_TTL_MS) return hit.data;
+    const data = fn();
+    analyticsCache.set(path, { at: Date.now(), data });
+    return data;
+}
 route("GET", "/api/analytics/tool-usage", () => {
-    const rows = db.prepare(`
+    const rows = analyticsCached("tool-usage", () => db.prepare(`
         SELECT
             tool_name,
             COUNT(*) as call_count,
@@ -2421,7 +2432,7 @@ route("GET", "/api/analytics/tool-usage", () => {
         FROM tool_calls
         GROUP BY tool_name
         ORDER BY call_count DESC
-    `).all();
+    `).all());
     return json(rows);
 });
 
@@ -2602,30 +2613,35 @@ route("GET", "/api/analytics/model-over-time", () => {
 
 // GET /api/analytics/tool-sequences — common tool call sequences per session
 route("GET", "/api/analytics/tool-sequences", () => {
-    const limit = 100;
-    // Get sessions with their ordered tool calls
-    const sessions = db.prepare(`
-        SELECT DISTINCT session_id FROM tool_calls LIMIT ?
-    `).all(limit);
-
-    const sequences = [];
-    for (const { session_id } of sessions) {
-        const tools = db.prepare(`
-            SELECT tool_name FROM tool_calls
-            WHERE session_id = ? ORDER BY id
-        `).all(session_id).map(t => t.tool_name);
-
-        // Create bigrams (pairs of consecutive tools)
-        for (let i = 0; i < tools.length - 1; i++) {
-            const pair = `${tools[i]} → ${tools[i+1]}`;
-            const existing = sequences.find(s => s.pair === pair);
-            if (existing) existing.count++;
-            else sequences.push({ pair, count: 1 });
+    // Single ordered pass over all tool calls (covering index
+    // idx_tool_calls_sid_id_name), bigrams counted with a Map — O(n) total,
+    // vs the old N+1 loop (one query per session + O(n²) array scan).
+    // Cached 30s: scans ~1M rows; repeat tab switches must not re-scan.
+    const sequences = analyticsCached("tool-sequences", () => {
+        // Most recent 200 sessions (by started_at) — bounded scan via the
+        // (session_id, id, tool_name) covering index; per-session range scans
+        // arrive already in id order, so no global sort or 1M-row materialization.
+        const counts = new Map();
+        let prevSession = null;
+        let prevTool = null;
+        for (const r of db.prepare(`
+            SELECT session_id, tool_name FROM tool_calls
+            WHERE session_id IN (
+                SELECT id FROM sessions ORDER BY started_at DESC LIMIT 200
+            )
+            ORDER BY session_id, id
+        `).all()) {
+            if (r.session_id === prevSession && prevTool !== null) {
+                const pair = `${prevTool} → ${r.tool_name}`;
+                counts.set(pair, (counts.get(pair) || 0) + 1);
+            }
+            prevSession = r.session_id;
+            prevTool = r.tool_name;
         }
-    }
-
-    // Sort by frequency
-    sequences.sort((a, b) => b.count - a.count);
+        return [...counts.entries()]
+            .map(([pair, count]) => ({ pair, count }))
+            .sort((a, b) => b.count - a.count);
+    });
     return json(sequences.slice(0, 50));
 });
 

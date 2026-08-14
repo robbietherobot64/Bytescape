@@ -231,6 +231,12 @@ CREATE INDEX IF NOT EXISTS idx_tasks_status ON tasks(status);
 CREATE INDEX IF NOT EXISTS idx_tool_calls_session ON tool_calls(session_id);
 CREATE INDEX IF NOT EXISTS idx_tool_calls_task ON tool_calls(task_id);
 CREATE INDEX IF NOT EXISTS idx_tool_calls_tool ON tool_calls(tool_name);
+-- Covering indexes for the analytics aggregations (tool-usage GROUP BY +
+-- COUNT DISTINCT, and tool-sequences ordered per-session scan). Without these
+-- the queries scan the wide rows (args_json/result_json blobs) — ~2.6s each
+-- at ~1M rows; with them the aggregations are index-only (~0.3s, cached 1ms).
+CREATE INDEX IF NOT EXISTS idx_tool_calls_name_dur_sid ON tool_calls(tool_name, duration_ms, session_id);
+CREATE INDEX IF NOT EXISTS idx_tool_calls_sid_id_name ON tool_calls(session_id, id, tool_name);
 CREATE INDEX IF NOT EXISTS idx_messages_session ON messages(session_id);
 CREATE UNIQUE INDEX IF NOT EXISTS idx_messages_unique ON messages(session_id, seq);
 CREATE INDEX IF NOT EXISTS idx_runs_sprint ON runs(sprint_id);
