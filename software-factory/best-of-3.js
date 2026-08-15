@@ -38,11 +38,22 @@ const WORKTREE_BASE = "/tmp/sf-sandbox";
 
 // ── Teams config ──────────────────────────────────────────────────────────────
 
-const TEAMS = [
+let TEAMS = [
     { letter: "A", model: "xiaomi/mimo-v2.5-pro",              provider: "xiaomi",   label: "MiMo V2.5 Pro" },
-    { letter: "B", model: "deepseek/deepseek-v4-flash",       provider: "deepseek", label: "DeepSeek V4 Flash" },
-    { letter: "C", model: "deepseek/deepseek-v4-pro",         provider: "deepseek", label: "DeepSeek V4 Pro" },
+    { letter: "B", model: "nvidia/z-ai/glm-5.2",               provider: "nvidia",   label: "GLM 5.2 (Nvidia)" },
+    { letter: "C", model: "zai/glm-5.2",                       provider: "zai",      label: "GLM 5.2 (Z.ai)" },
 ];
+
+// Split a "provider/model" team model string into separate --provider/--model
+// flags. OMP resolves a single --model "nvidia/z-ai/glm-5.2" ambiguously when
+// the same model id also exists under another provider (e.g. openrouter's
+// z-ai/glm-5.2), which hangs resolution. Passing the provider explicitly
+// disambiguates. Bare model ids (no "/") pass through unchanged.
+function modelArgs(teamModel) {
+    const i = teamModel.indexOf("/");
+    if (i === -1) return ["--model", teamModel];
+    return ["--provider", teamModel.slice(0, i), "--model", teamModel.slice(i + 1)];
+}
 
 // ── Arg parsing ───────────────────────────────────────────────────────────────
 
@@ -60,6 +71,30 @@ try {
     db.exec(readFileSync(resolve(SCRIPT_DIR, "db", "schema.sql"), "utf8"));
 } catch (e) {
     console.error("[runner] schema apply warning:", e.message);
+}
+
+// Team config override — the dashboard's Providers screen persists Team A/B/C
+// model assignment here (settings.teams_json). If present, it replaces the
+// hardcoded TEAMS above so the runner uses whatever the UI last saved.
+try {
+    const row = db.prepare("SELECT value FROM settings WHERE key = 'teams_json'").get();
+    if (row && row.value) {
+        const saved = JSON.parse(row.value);
+        if (Array.isArray(saved) && saved.length) {
+            const valid = saved.filter(t => t && t.letter && t.model);
+            if (valid.length) {
+                TEAMS = valid.map(t => ({
+                    letter: String(t.letter).slice(0, 1).toUpperCase(),
+                    model: String(t.model),
+                    provider: String(t.provider || t.model.split("/")[0] || ""),
+                    label: String(t.label || t.model.split("/").pop() || t.model),
+                }));
+                console.log(`[runner] teams override from settings (${TEAMS.map(t => `${t.letter}=${t.model}`).join(", ")})`);
+            }
+        }
+    }
+} catch (e) {
+    console.error("[runner] teams override warning:", e.message);
 }
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
@@ -617,7 +652,7 @@ if (mode === "--merge-all") {
 // keep. The report is stored for the human to approve or edit, then
 // --merge-fusion performs the selective merge.
 
-const ORCHESTRATOR_MODEL = "deepseek/deepseek-v4-pro";
+const ORCHESTRATOR_MODEL = "nvidia/z-ai/glm-5.2";
 
 function tail(s, n = 3000) {
     const t = String(s || "");
@@ -874,7 +909,7 @@ Do NOT print the JSON to stdout; the factory reads it from the file.`;
 
     const synthProc = spawn("omp", [
         "--cwd", runDir,
-        "--model", ORCHESTRATOR_MODEL,
+        ...modelArgs(ORCHESTRATOR_MODEL),
         "--no-prewalk",
         "-p", prompt,
     ], {
@@ -1241,7 +1276,7 @@ Do not edit any source files. Do not run tests.`;
 
         const proc = spawn("omp", [
             "--cwd", runDir,
-            "--model", team.model,
+            ...modelArgs(team.model),
             "--mode", "json",
             "--no-prewalk",
             "-p", prompt,
@@ -1362,7 +1397,7 @@ Do not run tests. Just write the proposal markdown file.`;
 
         const proc = spawn("omp", [
             "--cwd", runDir,
-            "--model", team.model,
+            ...modelArgs(team.model),
             "--mode", "json",
             "--no-prewalk",
             "-p", prompt,
@@ -1460,7 +1495,7 @@ Keep it under 200 lines. Write the file and STOP. Do not edit any other files.`;
 
     const fuseProc = spawn("omp", [
         "--cwd", `${WORKTREE_BASE}/${runId}`,
-        "--model", "deepseek/deepseek-v4-flash",
+        ...modelArgs(ORCHESTRATOR_MODEL),
         "--mode", "json",
         "--no-prewalk",
         "-p", fusionPrompt,
@@ -1569,7 +1604,7 @@ Your job: apply the user's NEW feedback below to the CURRENT state of the code.`
 
         const proc = spawn("omp", [
             "--cwd", wtPath,
-            "--model", team.model,
+            ...modelArgs(team.model),
             "--mode", "json",
             "--no-prewalk",
             "-p", prompt,
@@ -1825,9 +1860,11 @@ if (mode === "--sprint-config") {
     // Build team objects with dynamic letters A..Z
     const LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
     const teams = modelSpecs.map((m, i) => {
-        const [provider, modelName] = String(m.id).split("/");
+        const parts = String(m.id).split("/");
+        const provider = parts[0] || "deepseek";
+        const modelName = parts.slice(1).join("/") || m.id;
         const label = m.label || modelName || m.id;
-        return { letter: LETTERS[i], model: m.id, provider: provider || "deepseek", label };
+        return { letter: LETTERS[i], model: m.id, provider, label };
     });
 
     const runId = `run-${timestamp().slice(0, 10).replace(/-/g, "")}-${randomUUID().slice(0, 6)}`;
@@ -1913,7 +1950,7 @@ if (mode === "--sprint-config") {
 
         const proc = spawn("omp", [
             "--cwd", wtPath,
-            "--model", team.model,
+            ...modelArgs(team.model),
             "--mode", "json",
             "--no-prewalk",
             "-p", prompt,
@@ -2056,7 +2093,7 @@ for (const team of TEAMS) {
 
     const proc = spawn("omp", [
         "--cwd", wtPath,
-        "--model", team.model,
+        ...modelArgs(team.model),
         "--mode", "json",
         "--no-prewalk",
         "-p", prompt,

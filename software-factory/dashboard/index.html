@@ -738,6 +738,8 @@ svg .area-fill { opacity: 0.12; }
         <button class="active" data-view="sprint">Sprint</button>
         <button data-view="analytics">Analytics</button>
         <button data-view="issues">Issues</button>
+        <button data-view="providers">Providers</button>
+        <button data-view="team">Team</button>
     </nav>
     <button onclick="openAddSprint()" style="padding:6px 14px;background:rgba(88,166,255,0.12);border:1px solid var(--accent);color:var(--accent);border-radius:var(--radius);cursor:pointer;font-size:13px;font-weight:600;white-space:nowrap">＋ Add Sprint</button>
     <div id="status-bar">
@@ -764,10 +766,14 @@ async function fetchJSON(path) {
 }
 
 async function postJSON(path, body) {
+    return reqJSON('POST', path, body);
+}
+
+async function reqJSON(method, path, body) {
     const r = await fetch(API + path, {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify(body),
+        method,
+        headers: body !== undefined ? { 'content-type': 'application/json' } : undefined,
+        body: body !== undefined ? JSON.stringify(body) : undefined,
     });
     const data = await r.json().catch(() => ({}));
     if (!r.ok) {
@@ -3335,6 +3341,223 @@ function attachTooltips() {
     });
 }
 
+// ── Providers view (keys + team assignment) ──────────────────────────────────
+// Talks to /api/providers (models.yml write-through) and /api/teams
+// (factory Team A/B/C model assignment).
+
+let teamsConfig = [];
+
+async function loadProviders() {
+    const main = document.getElementById('main');
+    main.innerHTML = '<div class="card"><div class="card-title">Loading providers…</div></div>';
+    try {
+        const [providers, teams] = await Promise.all([
+            fetchJSON('/api/providers'),
+            fetchJSON('/api/teams'),
+        ]);
+        teamsConfig = teams;
+        window.__providersCache = providers;
+        renderProviders(providers);
+    } catch (e) {
+        main.innerHTML = `<div class="card"><div class="card-title">Could not load providers</div>
+            <div style="color:var(--red);margin-top:6px">${escapeHtml(e.message)}</div></div>`;
+    }
+}
+
+function providerOptions(providers) {
+    // Flatten to a list of (provider, model) combos for the team picker,
+    // plus a bare "provider" option when a provider has no models listed.
+    const combos = [];
+    for (const [name, p] of Object.entries(providers)) {
+        if (p.models && p.models.length) {
+            for (const mid of p.models) combos.push({ value: `${name}/${mid}`, label: `${name} / ${mid}` });
+        } else {
+            combos.push({ value: name, label: `${name} (no models)` });
+        }
+    }
+    return combos;
+}
+
+function renderProviders(providers) {
+    const combos = providerOptions(providers);
+
+    const providerRows = Object.entries(providers).map(([name, p]) => `
+        <div class="card" style="margin-bottom:8px" data-provider="${escapeHtml(name)}">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap">
+                <div style="flex:1;min-width:260px">
+                    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+                        <div class="card-title">${escapeHtml(name)}</div>
+                        ${p.hasKey ? '<span class="badge badge-completed">key set</span>' : '<span class="badge badge-interrupted">no key</span>'}
+                    </div>
+                    <div class="card-meta" style="margin-top:4px">base: ${escapeHtml(p.baseUrl || '—')}</div>
+                    <div class="card-meta">models: ${(p.models || []).map(escapeHtml).join(', ') || '—'}</div>
+                    <div class="card-meta" style="margin-top:4px">
+                        ${p.hasKey ? `key: <code style="font-family:var(--mono);background:var(--bg);padding:1px 5px;border-radius:3px">${escapeHtml(p.apiKeyMasked)}</code>` : 'key: <em style="color:var(--text-dim)">none</em>'}
+                    </div>
+                </div>
+                <div style="display:flex;flex-direction:column;gap:6px;align-items:flex-end">
+                    <button onclick="openProviderEditor('${escapeHtml(name)}')" style="padding:5px 12px;background:var(--bg);border:1px solid var(--accent);color:var(--accent);border-radius:4px;cursor:pointer;font-size:12px">Edit</button>
+                    <button onclick="deleteProvider('${escapeHtml(name)}')" style="padding:5px 12px;background:var(--bg);border:1px solid var(--red);color:var(--red);border-radius:4px;cursor:pointer;font-size:12px">Delete</button>
+                </div>
+            </div>
+        </div>`).join('') || '<div class="card"><div class="card-meta">No providers configured yet.</div></div>';
+
+    main.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:8px">
+            <div>
+                <div class="card-title" style="font-size:16px">Providers</div>
+                <div class="card-meta">Keys live in <code>~/.omp/agent/models.yml</code> — saved keys take effect on the next sprint. Keys are masked below.</div>
+            </div>
+            <button onclick="openProviderEditor('')" style="padding:7px 14px;background:rgba(88,166,255,0.12);border:1px solid var(--accent);color:var(--accent);border-radius:var(--radius);cursor:pointer;font-size:13px;font-weight:600">＋ Add Provider</button>
+        </div>
+
+        <div style="margin-top:16px;margin-bottom:8px">
+            <div class="card-title">Provider key store</div>
+        </div>
+        ${providerRows}
+    `;
+}
+
+function openProviderEditor(name) {
+    const providers = window.__providersCache || {};
+    const p = providers[name] || { name: '', baseUrl: '', api: 'openai-completions', apiKeyMasked: '', hasKey: false, models: [] };
+    const modelsStr = (p.models || []).join('\n');
+    const title = name ? `Edit provider — ${name}` : 'Add provider';
+    const overlay = document.createElement('div');
+    overlay.className = 'pv-overlay';
+    overlay.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.6);display:flex;align-items:center;justify-content:center;z-index:200';
+    overlay.innerHTML = `
+        <div style="background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius);padding:20px;width:520px;max-width:94vw;max-height:90vh;overflow:auto">
+            <div class="card-title" style="font-size:16px;margin-bottom:14px">${escapeHtml(title)}</div>
+            <label style="display:block;font-size:12px;color:var(--text-dim);margin-bottom:4px">Provider name <span style="color:var(--red)">*</span> (a-z, 0-9, _ -)</label>
+            <input id="pv-name" value="${escapeHtml(name)}" ${name ? 'disabled' : ''} placeholder="e.g. nvidia" style="width:100%;box-sizing:border-box;background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:4px;padding:7px 9px;font-size:13px;margin-bottom:12px">
+            <label style="display:block;font-size:12px;color:var(--text-dim);margin-bottom:4px">Base URL (OpenAI-compatible)</label>
+            <input id="pv-base" value="${escapeHtml(p.baseUrl || '')}" placeholder="https://integrate.api.nvidia.com/v1" style="width:100%;box-sizing:border-box;background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:4px;padding:7px 9px;font-size:13px;margin-bottom:12px">
+            <label style="display:block;font-size:12px;color:var(--text-dim);margin-bottom:4px">API key ${p.hasKey ? '(currently set — leave blank to keep, type to replace)' : ''}</label>
+            <input id="pv-key" type="password" placeholder="${p.hasKey ? '•••••••• (unchanged)' : 'paste key here'}" style="width:100%;box-sizing:border-box;background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:4px;padding:7px 9px;font-size:13px;margin-bottom:6px">
+            ${p.hasKey ? `<label style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--text-dim);margin-bottom:12px;cursor:pointer"><input type="checkbox" id="pv-clearkey"> Remove existing key</label>` : ''}
+            <label style="display:block;font-size:12px;color:var(--text-dim);margin-bottom:4px">Model ids (one per line)</label>
+            <textarea id="pv-models" rows="3" placeholder="z-ai/glm-5.2&#10;mimo-v2.5-pro" style="width:100%;box-sizing:border-box;background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:4px;padding:7px 9px;font-size:13px;font-family:var(--mono);margin-bottom:16px">${escapeHtml(modelsStr)}</textarea>
+            <div style="display:flex;justify-content:flex-end;gap:8px">
+                <button onclick="this.closest('.pv-overlay').remove()" style="padding:7px 14px;background:var(--bg);border:1px solid var(--border);color:var(--text);border-radius:4px;cursor:pointer;font-size:13px">Cancel</button>
+                <button onclick="saveProvider(this)" style="padding:7px 16px;background:rgba(88,166,255,0.15);border:1px solid var(--accent);color:var(--accent);border-radius:4px;cursor:pointer;font-size:13px;font-weight:600">Save Provider</button>
+            </div>
+        </div>
+    `;
+    document.body.appendChild(overlay);
+}
+
+async function saveProvider(btn) {
+    const overlay = btn.closest('.pv-overlay');
+    const nameInput = overlay.querySelector('#pv-name');
+    const name = (nameInput.value || '').trim();
+    const baseUrl = (overlay.querySelector('#pv-base').value || '').trim();
+    const apiKey = overlay.querySelector('#pv-key').value;
+    const clearKey = overlay.querySelector('#pv-clearkey')?.checked || false;
+    const models = (overlay.querySelector('#pv-models').value || '').split('\n').map(s => s.trim()).filter(Boolean);
+    const body = { name, baseUrl, models };
+    if (clearKey) body.clearKey = true;
+    else if (apiKey) body.apiKey = apiKey;
+    try {
+        await reqJSON('PUT', '/api/providers', body);
+        overlay.remove();
+        loadProviders();
+    } catch (e) {
+        alert(`Save failed: ${e.message}`);
+    }
+}
+
+async function deleteProvider(name) {
+    if (!confirm(`Delete provider "${name}" from models.yml?`)) return;
+    try {
+        await reqJSON('DELETE', `/api/providers/${encodeURIComponent(name)}`);
+        loadProviders();
+    } catch (e) {
+        alert(`Delete failed: ${e.message}`);
+    }
+}
+
+// ── Team tab — Default Roster ────────────────────────────────────────────────
+// The factory's Team A/B/C model assignment, on its own tab. Saved via
+// saveTeams() (PUT /api/teams → settings.teams_json, read by the runner).
+
+async function loadTeams() {
+    const main = document.getElementById('main');
+    main.innerHTML = '<div class="card"><div class="card-title">Loading roster…</div></div>';
+    try {
+        const [providers, teams] = await Promise.all([
+            fetchJSON('/api/providers'),
+            fetchJSON('/api/teams'),
+        ]);
+        teamsConfig = teams;
+        renderTeamsView(providers);
+    } catch (e) {
+        main.innerHTML = `<div class="card"><div class="card-title">Could not load roster</div>
+            <div style="color:var(--red);margin-top:6px">${escapeHtml(e.message)}</div></div>`;
+    }
+}
+
+function renderTeamsView(providers) {
+    const combos = providerOptions(providers);
+    const comboOpts = combos.map(c => `<option value="${escapeHtml(c.value)}">${escapeHtml(c.label)}</option>`).join('');
+    const roster = (teamsConfig && teamsConfig.length ? teamsConfig : ['A', 'B', 'C'].map(l => ({ letter: l })))
+        .map(t => {
+            const sel = (t.provider ? t.provider + '/' : '') + (t.model || '');
+            const cur = combos.find(c => c.value === sel);
+            return `<div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 0;border-bottom:1px solid var(--border)">
+                <div style="font-weight:600;min-width:70px">${escapeHtml(t.letter)}${t.label && t.label !== t.letter ? ' · <span class="card-meta">' + escapeHtml(t.label) + '</span>' : ''}</div>
+                <select id="team-model-${escapeHtml(t.letter)}" style="flex:1;min-width:220px;background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:4px;padding:6px 8px;font-size:13px">
+                    <option value="">— unassigned —</option>
+                    ${comboOpts}
+                </select>
+                ${cur ? '' : `<span style="color:var(--yellow);font-size:11px">current: ${escapeHtml(sel || 'none')}</span>`}
+            </div>`;
+        }).join('');
+    const empty = combos.length === 0 ? '<div class="card-meta" style="margin-top:8px">No providers configured — add models on the Providers tab first.</div>' : '';
+
+    main.innerHTML = `
+        <div class="card">
+            <div class="card-header">
+                <div class="card-title" style="font-size:16px">Default Roster</div>
+                <button onclick="saveTeams()" style="padding:6px 14px;background:rgba(63,185,80,0.12);border:1px solid var(--green);color:var(--green);border-radius:4px;cursor:pointer;font-size:12px;font-weight:600">Save Roster</button>
+            </div>
+            <div class="card-meta" style="margin-bottom:10px">Pick which provider/model each factory agent runs on. Click Save to persist — the runner picks this up on the next sprint. Available models come from the Providers tab.</div>
+            ${roster}
+            ${empty}
+        </div>
+    `;
+
+    // Preselect current team models in the pickers.
+    for (const t of teamsConfig) {
+        const sel = document.getElementById('team-model-' + t.letter);
+        if (!sel) continue;
+        const cur = (t.provider ? t.provider + '/' : '') + (t.model || '');
+        sel.value = cur;
+    }
+}
+
+async function saveTeams() {
+    const teams = (teamsConfig && teamsConfig.length ? teamsConfig : ['A', 'B', 'C'].map(l => ({ letter: l })))
+        .map(t => {
+            const sel = document.getElementById('team-model-' + t.letter);
+            if (!sel) return t;
+            const v = sel.value;
+            if (!v) return { ...t, model: '', provider: '' };
+            const i = v.indexOf('/');
+            const provider = i === -1 ? v : v.slice(0, i);
+            const model = i === -1 ? '' : v.slice(i + 1);
+            return { ...t, provider, model, label: model };
+        })
+        .filter(t => t.model);
+    try {
+        await reqJSON('PUT', '/api/teams', teams);
+        teamsConfig = teams;
+        loadProviders();
+    } catch (e) {
+        alert(`Save teams failed: ${e.message}`);
+    }
+}
+
 // ── Navigation ──
 
 function switchView(view) {
@@ -3371,6 +3594,12 @@ function switchView(view) {
             break;
         case 'issues':
             loadIssues();
+            break;
+        case 'providers':
+            loadProviders();
+            break;
+        case 'team':
+            loadTeams();
             break;
     }
 }
@@ -3415,16 +3644,14 @@ init();
         <div style="font-size:13px;font-weight:600;margin-bottom:6px">Models <span style="font-weight:400;color:var(--text-dim);font-size:11px">(quantity = parallel teams; first 3 default to 1)</span></div>
         <div id="sprint-models" style="display:flex;flex-direction:column;gap:6px;margin-bottom:14px"></div>
 
-        <div style="font-size:13px;font-weight:600;margin-bottom:6px">Load brief from Plane story <span style="font-weight:400;color:var(--text-dim);font-size:11px">(the board is the brief — no copy/paste; editable after loading)</span></div>
+        <div style="font-size:13px;font-weight:600;margin-bottom:6px">Plane story <span style="font-weight:400;color:var(--text-dim);font-size:11px">(pick one — its description becomes the brief; the identifier syncs launch → In Progress, merge → Review)</span></div>
         <select id="sprint-plane-story-select" onchange="onPlaneStorySelected()" style="width:100%;background:var(--bg);border:1px solid var(--border);border-radius:6px;color:var(--text);padding:8px;font-family:var(--sans);font-size:13px;box-sizing:border-box;margin-bottom:14px">
             <option value="">— pick a Plane story —</option>
         </select>
+        <input id="sprint-plane-story" type="hidden"/>
 
-        <div style="font-size:13px;font-weight:600;margin-bottom:6px">Brief (new description)</div>
+        <div style="font-size:13px;font-weight:600;margin-bottom:6px">Brief <span style="font-weight:400;color:var(--text-dim);font-size:11px">(loaded from the story above, or type a new one)</span></div>
         <textarea id="sprint-brief" rows="3" placeholder="Describe what the sprint should accomplish..." oninput="updateSprintPreview()" style="width:100%;background:var(--bg);border:1px solid var(--border);border-radius:6px;color:var(--text);padding:8px;font-family:var(--sans);font-size:13px;resize:vertical;box-sizing:border-box;margin-bottom:14px"></textarea>
-
-        <div style="font-size:13px;font-weight:600;margin-bottom:6px">Plane story <span style="font-weight:400;color:var(--text-dim);font-size:11px">(optional — e.g. BYTES-45, "45", or the story UUID; board syncs launch → In Progress, merge → Review)</span></div>
-        <input id="sprint-plane-story" placeholder="BYTES-45" oninput="updateSprintPreview()" style="width:100%;background:var(--bg);border:1px solid var(--border);border-radius:6px;color:var(--text);padding:8px;font-family:var(--mono);font-size:12px;box-sizing:border-box;margin-bottom:14px"/>
 
         <div style="font-size:13px;font-weight:600;margin-bottom:6px">Include issues <span style="font-weight:400;color:var(--text-dim);font-size:11px">(open issues, appended to the brief)</span></div>
         <div id="sprint-issues" style="display:flex;flex-direction:column;gap:6px;margin-bottom:14px"></div>

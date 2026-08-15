@@ -29,8 +29,9 @@
  */
 
 import Database from "better-sqlite3";
-import { existsSync, statSync, readFileSync, readdirSync, mkdirSync, writeFileSync, appendFileSync } from "node:fs";
+import { existsSync, statSync, readFileSync, readdirSync, mkdirSync, writeFileSync, appendFileSync, copyFileSync } from "node:fs";
 import { join, resolve, dirname, sep, basename } from "node:path";
+import { homedir } from "node:os";
 import { createServer } from "node:http";
 import { createServer as netListen, connect as netConnect } from "node:net";
 import { execFileSync, spawn } from "node:child_process";
@@ -41,6 +42,11 @@ import { planeFetch, loadConfig } from "../plane-sync.js";
 const PORT = Number(process.env.PORT || 4600);
 const DASHBOARD_DIR = resolve(dirname(new URL(import.meta.url).pathname), "..", "dashboard");
 const DEFAULT_DB = resolve(dirname(new URL(import.meta.url).pathname), "..", "db", "trace.db");
+// Provider key store — the live OMP config the factory resolves --provider
+// through. GET reads it masked; PUT/DELETE write-through (backup before first
+// write). Fallback to the factory's checked-in placeholder if missing.
+const MODELS_YML = resolve(homedir(), ".omp", "agent", "models.yml");
+const MODELS_YML_BAK = MODELS_YML + ".bak";
 
 // run_id → last respawn timestamp, for the stale-synthesis watchdog dedupe.
 const respawnedAt = new Map();
@@ -178,6 +184,118 @@ function htmlToText(html) {
         .replace(/&#39;/g, "'")
         .replace(/\n{3,}/g, "\n\n")
         .trim();
+}
+
+// ── Provider config (models.yml) ─────────────────────────────────────────────
+// The dashboard's Providers screen manages ~/.omp/agent/models.yml — OMP's live
+// provider registry. Read is masked; write-through preserves the leading comment
+// block and only touches the `providers:` section. Backed up before first write.
+
+function maskKey(key) {
+    if (!key) return "";
+    if (key.length <= 8) return key.slice(0, 2) + "…";
+    return key.slice(0, 4) + "…" + key.slice(-4);
+}
+
+// Parse models.yml into { header: string (leading # comment lines + blank lines
+// before `providers:`), providers: { name: { baseUrl, api, apiKey, models: [id] } } }.
+// Tolerant of the existing file's exact format; falls back to the checked-in
+// placeholder if the live file is missing.
+function readModelsYml() {
+    let text;
+    try {
+        text = readFileSync(MODELS_YML, "utf8");
+    } catch {
+        try {
+            text = readFileSync(resolve(dirname(new URL(import.meta.url).pathname), "..", "models-placeholder.yml"), "utf8");
+        } catch { text = "providers: {}\n"; }
+    }
+    const lines = text.split("\n");
+    const providers = {};
+    let header = [];
+    let i = 0;
+    // Collect header: comment lines and blank lines before the first non-# content.
+    while (i < lines.length) {
+        const ln = lines[i];
+        if (ln.trim() === "" || ln.trim().startsWith("#")) { header.push(ln); i++; continue; }
+        break;
+    }
+    // Skip any other top-level keys until we hit `providers:`.
+    while (i < lines.length && !/^providers:/.test(lines[i])) { i++; }
+    i++; // consume "providers:"
+    let current = null;
+    let provIndent = -1; // indent level of provider-name lines (e.g. 2 for "  xiaomi:")
+    const trailing = []; // comment lines after the last provider (preserved on write)
+    let sawProvider = false;
+    for (; i < lines.length; i++) {
+        const ln = lines[i];
+        const trimmed = ln.trim();
+        if (trimmed === "" || trimmed.startsWith("#")) { if (!sawProvider) continue; trailing.push(ln); continue; }
+        const indent = ln.match(/^\s*/)[0].length;
+        // provider name: "  name:" — indented but followed by deeper indented keys.
+        if (/^[A-Za-z0-9_-]+:\s*$/.test(trimmed) && indent > 0 && provIndent === -1) {
+            provIndent = indent;
+            current = trimmed.slice(0, -1);
+            providers[current] = { baseUrl: "", api: "openai-completions", apiKey: "", models: [] };
+            sawProvider = true;
+            continue;
+        }
+        // Handle the rare column-0 "providers:" children? Not here — providers are always indented.
+        if (!current) continue;
+        if (indent <= provIndent && /^[A-Za-z0-9_-]+:\s*$/.test(trimmed)) {
+            // A new sibling provider at the same indent as the current one.
+            current = trimmed.slice(0, -1);
+            providers[current] = { baseUrl: "", api: "openai-completions", apiKey: "", models: [] };
+            sawProvider = true;
+            continue;
+        }
+        if (indent <= provIndent) continue; // dedent or unrelated
+        const idm = ln.match(/^(\s*)-\s*id:\s*(.+)$/);
+        if (idm) { providers[current].models.push(idm[2].trim()); continue; }
+        const m = ln.match(/^(\s+)([A-Za-z0-9_./-]+):(?:\s*(.*))?$/);
+        if (!m) continue;
+        const key = m[2], val = (m[3] || "").trim();
+        if (key === "baseUrl") providers[current].baseUrl = val;
+        else if (key === "api") providers[current].api = val || "openai-completions";
+        else if (key === "apiKey") providers[current].apiKey = val;
+        else if (key === "models") { /* - id: lines handled above */ }
+    }
+    // Collapse the trailing-comment list to skip blank lines already handled and
+    // keep only the comment block between the last provider and EOF.
+    return { header, providers, trailing };
+}
+
+// Serialize { header, providers } back to models.yml text. Emits the header
+// block verbatim, then a `providers:` section with each provider's
+// baseUrl/api/apiKey/models. Deterministic ordering by insertion order.
+function writeModelsYml({ header, providers, trailing = [] }) {
+    // First write: back up the original once so a bad rewrite is recoverable.
+    if (!existsSync(MODELS_YML_BAK) && existsSync(MODELS_YML)) {
+        try { copyFileSync(MODELS_YML, MODELS_YML_BAK); } catch {}
+    }
+    const out = [];
+    for (const l of header) out.push(l);
+    if (out.length && out[out.length - 1].trim() !== "") out.push("");
+    out.push("providers:");
+    for (const [name, p] of Object.entries(providers)) {
+        out.push(`  ${name}:`);
+        if (p.baseUrl) out.push(`    baseUrl: ${p.baseUrl}`);
+        if (p.api) out.push(`    api: ${p.api}`);
+        out.push(`    apiKey: ${p.apiKey}`);
+        if (p.models && p.models.length) {
+            out.push("    models:");
+            for (const mid of p.models) out.push(`      - id: ${mid}`);
+        }
+    }
+    // Preserve interspersed/trailing comment blocks (e.g. the OpenCode Go key
+    // rotation docs) so a write-through never destroys documentation.
+    if (trailing.length) {
+        out.push("");
+        for (const l of trailing) out.push(l);
+    }
+    out.push("");
+    writeFileSync(MODELS_YML, out.join("\n"));
+    return out.join("\n");
 }
 
 // ── Query helpers ─────────────────────────────────────────────────────────────
@@ -527,19 +645,31 @@ route("POST", "/api/issues/([^/]+)/status", async (req, url, params) => {
         : notFound(`no issue ${id}`);
 });
 
-// GET /api/models — catalog of models the Add Sprint screen can choose from
+// GET /api/models — catalog of models the Add Sprint screen can choose from.
+// Derived live from ~/.omp/agent/models.yml (the provider registry) so dead
+// models (deprecated providers, out-of-compute routes) never appear — the
+// catalog always reflects what OMP can actually dial.
 route("GET", "/api/models", () => {
-    return json([
-        { id: "xiaomi/mimo-v2.5-pro", label: "MiMo V2.5 Pro", provider: "xiaomi" },
-        { id: "deepseek/deepseek-v4-pro", label: "DeepSeek V4 Pro", provider: "deepseek" },
-        { id: "deepseek/deepseek-v4-flash", label: "DeepSeek V4 Flash", provider: "deepseek" },
-        { id: "opencode-go/glm-5.2", label: "GLM 5.2", provider: "opencode-go" },
-        { id: "ollama-cloud/glm-5.2", label: "GLM 5.2 (Ollama Cloud)", provider: "ollama-cloud" },
-        { id: "ollama-cloud/kimi-k2.6", label: "Kimi K2.6", provider: "ollama-cloud" },
-        { id: "ollama-cloud/kimi-k3", label: "Kimi K3", provider: "ollama-cloud" },
-        { id: "ollama-cloud/gemma4:31b", label: "Gemma 4 31B", provider: "ollama-cloud" },
-    ]);
+    const { providers } = readModelsYml();
+    const out = [];
+    for (const [name, p] of Object.entries(providers)) {
+        const label = p.baseUrl ? shortProviderLabel(name) : name;
+        if (p.models && p.models.length) {
+            for (const mid of p.models) {
+                out.push({ id: `${name}/${mid}`, label: `${label} · ${mid}`, provider: name, model: mid });
+            }
+        } else {
+            out.push({ id: name, label: `${label} (no models)`, provider: name, model: "" });
+        }
+    }
+    return json(out);
 });
+
+// Short, human-friendly provider label from baseURL for catalog listing.
+function shortProviderLabel(name) {
+    const map = { xiaomi: "MiMo", nvidia: "GLM (Nvidia)", zai: "GLM (Z.ai)", openrouter: "OpenRouter" };
+    return map[name] || name;
+}
 
 // GET /api/plane/stories — stories from the Plane board, one-click brief loading.
 // Each story carries its plain-text description (the brief) + identifier, so the
@@ -1234,6 +1364,96 @@ route("PUT", "/api/settings", async (req, url, params) => {
     }
     w.close();
     return json({ ok: true });
+});
+
+// ── Providers + Team model configuration ─────────────────────────────────────
+// GET /api/providers — masked key store read from ~/.omp/agent/models.yml.
+route("GET", "/api/providers", () => {
+    const { providers } = readModelsYml();
+    const out = {};
+    for (const [name, p] of Object.entries(providers)) {
+        out[name] = {
+            name,
+            baseUrl: p.baseUrl,
+            api: p.api || "openai-completions",
+            apiKeyMasked: maskKey(p.apiKey),
+            hasKey: !!p.apiKey,
+            models: p.models || [],
+        };
+    }
+    return json(out);
+});
+
+// PUT /api/providers — upsert a provider (write-through to models.yml).
+// Body: { name, baseUrl?, api?, apiKey?, models?: string[], clearKey?: bool }.
+// apiKey omitted → keep existing; apiKey:"" or clearKey → remove (masked).
+route("PUT", "/api/providers", async (req, url, params) => {
+    const body = await readBody(req);
+    const name = String(body?.name || "").trim();
+    if (!name || !/^[A-Za-z0-9_-]{1,64}$/.test(name)) {
+        return json({ error: "provider name must be 1-64 chars of [A-Za-z0-9_-]" }, 400);
+    }
+    const { header, providers, trailing } = readModelsYml();
+    const existing = providers[name] || { baseUrl: "", api: "openai-completions", apiKey: "", models: [] };
+    const next = { ...existing };
+    if (typeof body.baseUrl === "string") next.baseUrl = body.baseUrl.trim();
+    if (typeof body.api === "string") next.api = body.api.trim() || "openai-completions";
+    next.models = Array.isArray(body.models)
+        ? body.models.map(String).map(s => s.trim()).filter(Boolean)
+        : (existing.models || []);
+    if (body.clearKey === true) next.apiKey = "";
+    else if (typeof body.apiKey === "string" && body.apiKey.trim() !== "") next.apiKey = body.apiKey.trim();
+    providers[name] = next;
+    try {
+        writeModelsYml({ header, providers, trailing });
+    } catch (e) {
+        return json({ error: `could not write ${MODELS_YML}: ${e.message}` }, 500);
+    }
+    return json({ ok: true, provider: { name, baseUrl: next.baseUrl, api: next.api, apiKeyMasked: maskKey(next.apiKey), hasKey: !!next.apiKey, models: next.models } });
+});
+
+// DELETE /api/providers/:name — remove a provider from models.yml.
+route("DELETE", "/api/providers/([^/]+)", (req, url, params) => {
+    const name = decodeURIComponent(params[1]);
+    const { header, providers, trailing } = readModelsYml();
+    if (!(name in providers)) return json({ error: `no provider "${name}"` }, 404);
+    delete providers[name];
+    try { writeModelsYml({ header, providers, trailing }); }
+    catch (e) { return json({ error: `could not write ${MODELS_YML}: ${e.message}` }, 500); }
+    return json({ ok: true, removed: name });
+});
+
+// GET /api/teams — the factory's Team A/B/C model assignment. Stored in the
+// settings table (teams_json); falls back to the standard 3-team default.
+route("GET", "/api/teams", () => {
+    const row = db.prepare("SELECT value FROM settings WHERE key = 'teams_json'").get();
+    if (row && row.value) {
+        try { return json(JSON.parse(row.value)); } catch {}
+    }
+    return json([
+        { letter: "A", model: "xiaomi/mimo-v2.5-pro", provider: "xiaomi", label: "MiMo V2.5 Pro" },
+        { letter: "B", model: "nvidia/z-ai/glm-5.2", provider: "nvidia", label: "GLM 5.2 (Nvidia)" },
+        { letter: "C", model: "zai/glm-5.2", provider: "zai", label: "GLM 5.2 (Z.ai)" },
+    ]);
+});
+
+// PUT /api/teams — persist Team A/B/C model assignment (settings.teams_json).
+route("PUT", "/api/teams", async (req, url, params) => {
+    const body = await readBody(req);
+    if (!Array.isArray(body)) return json({ error: "body must be an array of team objects" }, 400);
+    const cleaned = body.map(t => ({
+        letter: String(t.letter || "").slice(0, 1).toUpperCase(),
+        model: String(t.model || "").trim(),
+        provider: String(t.provider || "").trim(),
+        label: String(t.label || (t.model || "").split("/").pop() || "").trim(),
+    })).filter(t => t.letter && t.model);
+    if (!cleaned.length) return json({ error: "at least one team with letter+model required" }, 400);
+    const w = new Database(DB_PATH);
+    w.pragma("busy_timeout = 5000");
+    w.prepare("INSERT INTO settings (key, value) VALUES ('teams_json', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value")
+        .run(JSON.stringify(cleaned));
+    w.close();
+    return json({ ok: true, teams: cleaned });
 });
 
 async function autoLaunchPendingSprints() {
