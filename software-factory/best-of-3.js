@@ -19,7 +19,7 @@
 
 import Database from "better-sqlite3";
 import { execSync, execFile, spawn } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync, appendFileSync, copyFileSync, readdirSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync, appendFileSync, copyFileSync, readdirSync, cpSync } from "node:fs";
 import { join, resolve, dirname } from "node:path";
 import { randomUUID } from "node:crypto";
 import { request as httpRequest, createServer } from "node:http";
@@ -155,6 +155,37 @@ DO NOT:
 - Create functions that reference undefined functions
 
 You are judged ONLY on completing the task well. Start editing NOW. Do not plan. Edit.`;
+}
+
+// Stage the v1 frontend into a worktree as the build base.
+//
+// The v1 product (`_ref/bytescape-frontend/`) is gitignored, so `git worktree
+// add` never materializes it — teams would otherwise edit the empty v2
+// scaffold at `bytescape-frontend/`. For app/frontend-targeting sprints we
+// replace that scaffold with the real v1 tree so "build on v1" actually works.
+// Safe to skip: empty dir replace, nothing in the v2 scaffold is lost.
+const V1_FRONTEND = resolve(REPO_ROOT, "_ref", "bytescape-frontend");
+function stageV1Frontend(wtPath, brief) {
+    if (!/bytescape-frontend/.test(String(brief || ""))) return null; // only app sprints
+    if (!existsSync(V1_FRONTEND)) {
+        console.warn("   [v1] _ref/bytescape-frontend not found — skipping v1 stage");
+        return null;
+    }
+    const target = join(wtPath, "bytescape-frontend");
+    if (existsSync(target)) {
+        try { rmSync(target, { recursive: true, force: true }); }
+        catch (e) { console.warn(`   [v1] could not clear ${target}: ${e.message}`); }
+    }
+    try {
+        cpSync(V1_FRONTEND, target, { recursive: true });
+        // Notify the team which build base they're on.
+        writeFileSync(join(target, ".V1_BASE_STAGED"), `v1 frontend staged from _ref/bytescape-frontend — ${new Date().toISOString()}\n`);
+        console.log(`   [v1] staged v1 frontend → ${target}`);
+        return target;
+    } catch (e) {
+        console.error(`   [v1] stage failed: ${e.message}`);
+        return null;
+    }
 }
 
 // Resolve a team for a run by letter. Looks up the session that ran in that
@@ -1853,7 +1884,16 @@ if (mode === "--sprint-config") {
             attachNote = `\n\nAttached files (read them if relevant to the task — they are in the attachments/ folder of your worktree):\n${attachments.map(a => `- attachments/${a.name}`).join("\n")}`;
         }
 
-        const prompt = buildTeamPrompt({ team, teamsCount: teams.length, brief, attachNote, commitLabel: "sprint" });
+        // Stage the v1 frontend as the build base (frontend-targeting sprints only).
+        // This is what makes "build on the existing v1 base" actually true in this
+        // worktree — without it the teams would edit the empty v2 scaffold.
+        let v1Note = "";
+        const v1Target = stageV1Frontend(wtPath, brief);
+        if (v1Target) {
+            v1Note = `\n\n🧱 BUILD BASE: the v1 frontend has been staged at \`${v1Target}\` (this is your PRIMARY edit target for this task). The \`src/screens/ProfileScreen.tsx\` and \`src/components/profile/**\` from v1 are here — extend the EXISTING v1 profile shell, do not rebuild from an empty scaffold. Do not edit \`_ref/\`.`;
+        }
+
+        const prompt = buildTeamPrompt({ team, teamsCount: teams.length, brief, attachNote: attachNote + v1Note, commitLabel: "sprint" });
 
         console.log(`   model: ${team.model}`);
         console.log(`   launching OMP...`);
