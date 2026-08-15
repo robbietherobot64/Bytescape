@@ -1,172 +1,184 @@
-/**
- * ProfileEditForm — identity edit modal (spec 4.5, REWORK from v1).
- * Full identity field set (display name, bio, avatar/header, location,
- * website, pronouns, relationship, birthday, occupation) + theme swatch
- * selector (Terminal / GeoCities 1999 / Windows XP Aero) with the
- * "Apply theme across the app" checkbox (round-3 decision, users.theme_app_wide).
- */
-import { useState } from "react";
-import type { Profile, ProfileEditInput } from "../../lib/profile-types";
-import { THEME_PRESETS } from "./widgetRegistry";
+import type { UpdateProfileRequest } from '../../utils/api';
 
 interface Props {
-  profile: Profile;
-  onSave: (input: ProfileEditInput) => Promise<void>;
-  onClose: () => void;
+  form: UpdateProfileRequest;
+  onChange: (form: UpdateProfileRequest) => void;
+  onSave: () => void;
+  onCancel: () => void;
+  saving: boolean;
 }
 
-const RELATIONSHIP_OPTIONS = [
-  "Single",
-  "In a relationship",
-  "Married",
-  "It's complicated",
-  "Open relationship",
-  "Prefer not to say",
+const THEMES = [
+  { id: 'terminal', label: 'Terminal', color: '#00ff41' },
+  { id: '1999', label: '1999 GeoCities', color: '#ff00ff' },
+  { id: 'xp', label: 'Windows XP Aero', color: '#0078d7' },
 ];
 
-export function ProfileEditForm({ profile, onSave, onClose }: Props) {
-  const fields = profile.custom_profile_fields ?? [];
-  const occupation = fields.find((f) => f.key === "occupation")?.value ?? "";
-  const relationship = fields.find((f) => f.key === "relationship")?.value ?? "";
+const RELATIONSHIP_OPTIONS = [
+  'Single',
+  'Married',
+  'Dating',
+  'Engaged',
+  "It's Complicated",
+  'Prefer not to say',
+];
 
-  const [displayName, setDisplayName] = useState(profile.display_name ?? "");
-  const [bio, setBio] = useState(profile.bio ?? "");
-  const [avatarUrl, setAvatarUrl] = useState(profile.avatar_url ?? "");
-  const [headerUrl, setHeaderUrl] = useState(profile.header_url ?? "");
-  const [location, setLocation] = useState(profile.location ?? "");
-  const [website, setWebsite] = useState(profile.website ?? "");
-  const [pronouns, setPronouns] = useState(profile.pronouns ?? "");
-  const [birthday, setBirthday] = useState(profile.birthday ?? "");
-  const [occupationState, setOccupationState] = useState(occupation);
-  const [relationshipState, setRelationshipState] = useState(relationship);
-  const [themeId, setThemeId] = useState<string>(
-    (profile.theme?.name as string) ?? "terminal",
-  );
-  const [themeAppWide, setThemeAppWide] = useState(profile.theme_app_wide);
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+export default function ProfileEditForm({ form, onChange, onSave, onCancel, saving }: Props) {
+  const interests = form.interests ?? [];
 
-  const handleSubmit = async () => {
-    setSaving(true);
-    setError(null);
-    const preset = THEME_PRESETS.find((t) => t.id === themeId);
-    const input: ProfileEditInput = {
-      display_name: displayName.trim() || null,
-      bio: bio.trim() || null,
-      avatar_url: avatarUrl.trim() || null,
-      header_url: headerUrl.trim() || null,
-      location: location.trim() || null,
-      website: website.trim() || null,
-      pronouns: pronouns.trim() || null,
-      birthday: birthday.trim() || null,
-      relationship: relationshipState || null,
-      occupation: occupationState || null,
-      theme: preset ? { name: preset.id, ...preset.css } : null,
-      theme_app_wide: themeAppWide,
-    };
-    try {
-      await onSave(input);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to save");
-      setSaving(false);
-    }
+  const addInterest = (value: string) => {
+    const trimmed = value.trim();
+    if (!trimmed) return;
+    if (interests.includes(trimmed)) return;
+    onChange({ ...form, interests: [...interests, trimmed] });
+  };
+
+  const removeInterest = (idx: number) => {
+    onChange({ ...form, interests: interests.filter((_, i) => i !== idx) });
   };
 
   return (
-    <div className="edit-form-overlay" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-      <div className="edit-form" role="dialog" aria-label="Edit profile">
-        <div className="ef-header">
-          <span className="ef-title">✏️ Edit Profile</span>
-          <button className="ef-close" onClick={onClose} aria-label="Close">✕</button>
+    <div className="profile-edit-form">
+      <h2 className="profile-edit-title">Edit Profile</h2>
+
+      <div className="profile-edit-field">
+        <label className="profile-edit-label">Display Name</label>
+        <input
+          className="profile-edit-input"
+          value={form.display_name || ''}
+          onChange={e => onChange({ ...form, display_name: e.target.value })}
+          placeholder="Your name"
+        />
+      </div>
+
+      <div className="profile-edit-field">
+        <label className="profile-edit-label">Bio</label>
+        <textarea
+          className="profile-edit-textarea"
+          value={form.bio || ''}
+          onChange={e => onChange({ ...form, bio: e.target.value })}
+          placeholder="Tell us about yourself"
+          rows={4}
+        />
+      </div>
+
+      <div className="profile-edit-field">
+        <label className="profile-edit-label">Location</label>
+        <input
+          className="profile-edit-input"
+          value={form.location ?? ''}
+          onChange={e => onChange({ ...form, location: e.target.value || null })}
+          placeholder="City, Country"
+        />
+      </div>
+
+      <div className="profile-edit-field">
+        <label className="profile-edit-label">Website</label>
+        <input
+          className="profile-edit-input"
+          value={form.website ?? ''}
+          onChange={e => onChange({ ...form, website: e.target.value || null })}
+          placeholder="https://example.com"
+        />
+      </div>
+
+      <div className="profile-edit-field">
+        <label className="profile-edit-label">Pronouns</label>
+        <input
+          className="profile-edit-input"
+          value={form.pronouns ?? ''}
+          onChange={e => onChange({ ...form, pronouns: e.target.value || null })}
+          placeholder="they/them"
+        />
+      </div>
+
+      <div className="profile-edit-field">
+        <label className="profile-edit-label">Relationship Status</label>
+        <select
+          className="profile-edit-input"
+          value={form.relationship_status ?? ''}
+          onChange={e => onChange({ ...form, relationship_status: e.target.value || null })}
+        >
+          <option value="">-- Select --</option>
+          {RELATIONSHIP_OPTIONS.map(opt => (
+            <option key={opt} value={opt}>{opt}</option>
+          ))}
+        </select>
+      </div>
+
+      <div className="profile-edit-field">
+        <label className="profile-edit-label">Birthday</label>
+        <input
+          className="profile-edit-input"
+          type="date"
+          value={form.birthday ?? ''}
+          onChange={e => onChange({ ...form, birthday: e.target.value || null })}
+        />
+      </div>
+
+      <div className="profile-edit-field">
+        <label className="profile-edit-label">Occupation</label>
+        <input
+          className="profile-edit-input"
+          value={form.occupation ?? ''}
+          onChange={e => onChange({ ...form, occupation: e.target.value || null })}
+          placeholder="What do you do?"
+        />
+      </div>
+
+      <div className="profile-edit-field">
+        <label className="profile-edit-label">Interests</label>
+        <div className="profile-interests-tags">
+          {interests.map((interest, idx) => (
+            <span key={idx} className="profile-interest-tag">
+              {interest}
+              <button type="button" className="profile-interest-remove" onClick={() => removeInterest(idx)}>×</button>
+            </span>
+          ))}
         </div>
+        <input
+          className="profile-edit-input"
+          placeholder="Type and press Enter to add"
+          onKeyDown={e => {
+            if (e.key === 'Enter') {
+              e.preventDefault();
+              addInterest((e.target as HTMLInputElement).value);
+              (e.target as HTMLInputElement).value = '';
+            }
+          }}
+        />
+      </div>
 
-        <div className="ef-body">
-          <div className="ef-field">
-            <label htmlFor="ef-name">Display name</label>
-            <input id="ef-name" value={displayName} onChange={(e) => setDisplayName(e.target.value)} />
-          </div>
-          <div className="ef-field">
-            <label htmlFor="ef-bio">Bio</label>
-            <textarea id="ef-bio" value={bio} onChange={(e) => setBio(e.target.value)} rows={3} />
-          </div>
-          <div className="ef-field">
-            <label htmlFor="ef-avatar">Avatar URL</label>
-            <input id="ef-avatar" value={avatarUrl} onChange={(e) => setAvatarUrl(e.target.value)} placeholder="https://…" />
-          </div>
-          <div className="ef-field">
-            <label htmlFor="ef-header">Header URL</label>
-            <input id="ef-header" value={headerUrl} onChange={(e) => setHeaderUrl(e.target.value)} placeholder="https://…" />
-          </div>
-          <div className="ef-row">
-            <div className="ef-field">
-              <label htmlFor="ef-location">Location</label>
-              <input id="ef-location" value={location} onChange={(e) => setLocation(e.target.value)} />
-            </div>
-            <div className="ef-field">
-              <label htmlFor="ef-website">Website</label>
-              <input id="ef-website" value={website} onChange={(e) => setWebsite(e.target.value)} placeholder="https://…" />
-            </div>
-          </div>
-          <div className="ef-row">
-            <div className="ef-field">
-              <label htmlFor="ef-pronouns">Pronouns</label>
-              <input id="ef-pronouns" value={pronouns} onChange={(e) => setPronouns(e.target.value)} />
-            </div>
-            <div className="ef-field">
-              <label htmlFor="ef-birthday">Birthday</label>
-              <input id="ef-birthday" value={birthday} onChange={(e) => setBirthday(e.target.value)} placeholder="YYYY-MM-DD" />
-            </div>
-          </div>
-          <div className="ef-row">
-            <div className="ef-field">
-              <label htmlFor="ef-occupation">Occupation</label>
-              <input id="ef-occupation" value={occupationState} onChange={(e) => setOccupationState(e.target.value)} />
-            </div>
-            <div className="ef-field">
-              <label htmlFor="ef-relationship">Relationship</label>
-              <select id="ef-relationship" value={relationshipState} onChange={(e) => setRelationshipState(e.target.value)}>
-                <option value="">—</option>
-                {RELATIONSHIP_OPTIONS.map((o) => (
-                  <option key={o} value={o}>{o}</option>
-                ))}
-              </select>
-            </div>
-          </div>
-
-          <div className="ef-field">
-            <label>Theme</label>
-            <div className="ef-themes">
-              {THEME_PRESETS.map((t) => (
-                <button
-                  key={t.id}
-                  className={`ef-theme${themeId === t.id ? " selected" : ""}`}
-                  onClick={() => setThemeId(t.id)}
-                  aria-pressed={themeId === t.id}
-                >
-                  <span className="ef-theme-swatch" style={{ background: t.swatch }} />
-                  <span className="ef-theme-name">{t.name}</span>
-                </button>
-              ))}
-            </div>
-            <label className="ef-checkbox">
+      <div className="profile-edit-field">
+        <label className="profile-edit-label">Theme</label>
+        <div className="profile-theme-selector">
+          {THEMES.map(t => (
+            <label
+              key={t.id}
+              className={`profile-theme-swatch ${form.theme === t.id ? 'selected' : ''}`}
+              style={{ borderColor: t.color }}
+            >
               <input
-                type="checkbox"
-                checked={themeAppWide}
-                onChange={(e) => setThemeAppWide(e.target.checked)}
+                type="radio"
+                name="theme"
+                value={t.id}
+                checked={form.theme === t.id}
+                onChange={() => onChange({ ...form, theme: t.id })}
               />
-              Apply theme across the app
+              <span className="profile-theme-swatch-color" style={{ backgroundColor: t.color }} />
+              <span className="profile-theme-swatch-label">{t.label}</span>
             </label>
-          </div>
-
-          {error && <div className="ef-error">⚠ {error}</div>}
+          ))}
         </div>
+      </div>
 
-        <div className="ef-actions">
-          <button className="ef-cancel" onClick={onClose}>Cancel</button>
-          <button className="ef-save" onClick={handleSubmit} disabled={saving}>
-            {saving ? "Saving..." : "Save"}
-          </button>
-        </div>
+      <div className="profile-edit-actions">
+        <button className="profile-edit-btn-save" onClick={onSave} disabled={saving}>
+          {saving ? 'Saving...' : 'Save Profile'}
+        </button>
+        <button className="profile-edit-btn-cancel" onClick={onCancel} disabled={saving}>
+          Cancel
+        </button>
       </div>
     </div>
   );

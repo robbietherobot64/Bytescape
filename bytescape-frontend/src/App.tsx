@@ -1,382 +1,351 @@
-import { useEffect, useState, type ReactNode } from "react";
-import { BrowserRouter, Routes, Route, Navigate, useParams, useLocation } from "react-router-dom";
-import { Login } from "./pages/Login";
-import { Signup } from "./pages/Signup";
-import { OAuthCallback } from "./pages/OAuthCallback";
-import { ResetPassword } from "./pages/ResetPassword";
-import { getCurrentUser, refreshSession, storeTokens, clearTokens, type AuthUser } from "./lib/api";
-import { FeedScreen } from "./screens/FeedScreen";
-import { ProfileScreen } from "./screens/ProfileScreen";
-import { ImportScreen } from "./screens/ImportScreen";
-import { VaultScreen } from "./screens/VaultScreen";
-import { MediaScreen } from "./screens/MediaScreen";
-import { SearchScreen } from "./screens/SearchScreen";
-import { SocialGraphScreen } from "./screens/SocialGraphScreen";
-import { SettingsScreen } from "./screens/SettingsScreen";
-import { NotificationsScreen } from "./screens/NotificationsScreen";
-import { EventsScreen } from "./screens/EventsScreen";
-import { ExchangeScreen } from "./screens/ExchangeScreen";
-import { GamesScreen } from "./screens/GamesScreen";
-import { ChatScreen } from "./screens/ChatScreen";
-import { FollowingScreen } from "./screens/FollowingScreen";
-import { ForumsScreen } from "./screens/ForumsScreen";
-import { AccountsScreen } from "./screens/AccountsScreen";
-import { fetchSettings } from "./lib/settings-api";
-import { themePreset } from "./components/profile/widgetRegistry";
-import { applyThemeClass, applyCustomCss, clearThemeClass, clearCustomCss } from "./lib/theme";
-import { OnboardingTour, isTourComplete } from "./components/onboarding/OnboardingTour";
-import "./styles.css";
+import React, { useEffect, useState, Suspense } from 'react';
+import LoginFlow from './screens/LoginFlow';
+import FeedScreen from './screens/FeedScreen';
+import { refreshAccessToken } from './utils/api';
+import TabBar, { TabName } from './components/TabBar';
+import MobileNav from './components/MobileNav';
 
-/** Boot screen shown while the session is being validated. */
-function BootScreen() {
+const EventsLayout = React.lazy(() => import('./components/EventsLayout'));
+const AccountsScreen = React.lazy(() => import('./screens/AccountsScreen'));
+const ProfileScreen = React.lazy(() => import('./screens/ProfileScreen'));
+const ChatScreen = React.lazy(() => import('./screens/ChatScreen'));
+const VaultScreen = React.lazy(() => import('./screens/VaultScreen'));
+const ForumsScreen = React.lazy(() => import('./screens/ForumsScreen'));
+const ExchangeScreen = React.lazy(() => import('./screens/ExchangeScreen'));
+const FollowingScreen = React.lazy(() => import('./screens/FollowingScreen'));
+
+function LoadingSpinner() {
   return (
-    <div style={{
-      display: "flex", alignItems: "center", justifyContent: "center",
-      minHeight: "100vh", background: "#1a1a2e", color: "#33ff33",
-      fontFamily: "'Share Tech Mono', monospace",
-    }}>
-      &gt; booting bytescape kernel…
+    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 40 }}>
+      <div style={{ color: 'var(--text-muted)', fontSize: 14 }}>Loading...</div>
     </div>
   );
 }
 
-/**
- * useSessionUser — validates the stored token once at app start.
- * Returns the authenticated user, or `null` when there is no session
- * (anonymous public viewing, FR-9).
- */
-function useSessionUser(): { user: AuthUser | null; loading: boolean } {
-  const [user, setUser] = useState<AuthUser | null>(null);
-  const [loading, setLoading] = useState(true);
+type AppPhase = 'login' | 'app' | 'checking';
 
-  useEffect(() => {
-    const accessToken = localStorage.getItem("bytescape_access_token");
-    const refreshToken = localStorage.getItem("bytescape_refresh_token");
-
-    if (!accessToken) {
-      setLoading(false);
-      return;
-    }
-
-    getCurrentUser(accessToken)
-      .then((u) => { setUser(u); setLoading(false); })
-      .catch(() => {
-        // Access token expired — try refresh
-        if (refreshToken) {
-          refreshSession(refreshToken)
-            .then((resp) => {
-              storeTokens(resp.access_token, resp.refresh_token);
-              setUser(resp.user);
-            })
-            .catch(() => clearTokens())
-            .finally(() => setLoading(false));
-        } else {
-          clearTokens();
-          setLoading(false);
-        }
-      });
-  }, []);
-
-  return { user, loading };
+class ErrorBoundary extends React.Component<{ children: React.ReactNode }, { error: Error | null }> {
+  constructor(props: any) { super(props); this.state = { error: null }; }
+  static getDerivedStateFromError(error: Error) { return { error }; }
+  render() {
+    if (this.state.error) return (
+      <div style={{ padding: 20, color: '#ff3333', background: '#111', height: '100%', fontFamily: 'monospace' }}>
+        <h2>Component Crash</h2>
+        <pre>{this.state.error.stack || this.state.error.message}</pre>
+      </div>
+    );
+    return this.props.children;
+  }
 }
 
-/**
- * SessionBootstrap — gates authenticated screens. Redirects to /login when
- * there is no session.
- */
-function SessionBootstrap({ children }: { children: (user: AuthUser) => ReactNode }) {
-  const { user, loading } = useSessionUser();
+const LOCALHOST_MODE = import.meta.env.VITE_LOCALHOST_MODE === 'true';
 
-  if (loading) return <BootScreen />;
-  if (!user) return <Navigate to="/login" replace />;
-  return <>{children(user)}</>;
+function getInitialPhase(): AppPhase {
+  const token = localStorage.getItem('bytescape_token');
+  if (token) return 'app';
+  const refresh = localStorage.getItem('bytescape_refresh_token');
+  if (refresh) return 'checking';
+  return 'login';
 }
 
-/**
- * PublicProfileRoute — FR-9 unauthenticated viewing: `/@handle` renders for
- * anyone, with or without a session. Signed-in viewers get their own-profile
- * affordances (server derives `is_own` from the Bearer token); anonymous
- * visitors get the read-only public profile. The onboarding tour mounts only
- * for the authenticated owner whose tour is incomplete.
- */
-function PublicProfileRoute() {
-  const { handle = "" } = useParams<{ handle: string }>();
-  const { user, loading } = useSessionUser();
-
-  if (loading) return <BootScreen />;
-
-  const isOwn = !!user && handle.replace(/^@/, "").toLowerCase() === user.username.toLowerCase();
-  return (
-    <>
-      <ProfileScreen />
-      {isOwn && !isTourComplete() && <OnboardingTour enabled onComplete={() => {}} />}
-    </>
-  );
-}
-
-/** Routes that are not the single-segment public profile route. */
-const NON_PROFILE_SEGMENTS = new Set([
-  "login", "signup", "reset-password", "oauth", "settings",
-  "import", "vault", "social-graph", "media", "search", "events", "chat",
-  "exchange", "games", "following", "forums", "groups", "accounts",
-]);
-
-function isProfileRoute(pathname: string): boolean {
-  const seg = pathname.split("/").filter(Boolean);
-  if (seg.length === 0) return false;
-  // Any non-reserved first segment is a profile route, including sub-pages
-  // (`/@handle/blog`, `/@handle/gallery`, `/@handle/link/{id}`).
-  return !NON_PROFILE_SEGMENTS.has(seg[0]!);
-}
-
-interface AppearanceCache {
-  themeId: string | null;
-  themeAppWide: boolean;
-  customCss: string | null;
-}
-
-const APPEARANCE_CACHE_KEY = "bytescape_appearance_cache";
-
-function loadAppearanceCache(): AppearanceCache | null {
+/** Extract the profile handle from a `/@handle` public-profile URL (FR-9).
+ *  Returns null for every other path. */
+function profileHandleFromPath(pathname: string): string | null {
+  const m = pathname.match(/^\/@([^/]+)\/?$/);
+  if (!m) return null;
   try {
-    const raw = localStorage.getItem(APPEARANCE_CACHE_KEY);
-    return raw ? (JSON.parse(raw) as AppearanceCache) : null;
+    const handle = decodeURIComponent(m[1]).replace(/^@+/, '').trim();
+    return handle || null;
   } catch {
     return null;
   }
 }
 
-/**
- * ThemeRoot — applies the signed-in user's app-wide appearance (BYTES-54,
- * R-10: theme applies app-wide by default, `users.theme_app_wide` opt-out).
- * Profile routes are skipped: ProfileScreen renders the profile OWNER's theme
- * and custom CSS (visitor's own theme never overrides someone else's profile).
- * Reads from a localStorage cache first (no flash on navigation), refreshes
- * from GET /api/settings, and re-syncs on `bytescape:profileUpdated`.
- */
-function ThemeRoot() {
-  const location = useLocation();
-  const profileRoute = isProfileRoute(location.pathname);
-  const [appearance, setAppearance] = useState<AppearanceCache | null>(loadAppearanceCache);
+export default function App() {
+  const [phase, setPhase] = React.useState<AppPhase>(getInitialPhase);
+  // Deep link to a profile (FR-9): `/@handle` opens the Profile tab with
+  // that handle when the visitor is authenticated.
+  const [routeProfile] = React.useState<string | null>(() => profileHandleFromPath(window.location.pathname));
+  const [openTabs, setOpenTabs] = React.useState<TabName[]>(routeProfile ? ['Feed', 'Profile'] : ['Feed']);
+  const [activeTab, setActiveTab] = React.useState<TabName>(routeProfile ? 'Profile' : 'Feed');
+  const [notification, setNotification] = useState<string | null>(null);
+  const [viewedProfile, setViewedProfile] = useState<string | null>(routeProfile);
+  const [mobileMoreOpen, setMobileMoreOpen] = useState(false);
 
+  // On mount: if no token but refresh token exists, try to auto-refresh
   useEffect(() => {
-    if (profileRoute) return;
-    if (appearance?.themeAppWide) {
-      applyThemeClass(appearance.themeId);
-      applyCustomCss(appearance.customCss);
-    } else {
-      clearThemeClass();
-      clearCustomCss();
+    if (phase === 'checking') {
+      refreshAccessToken().then((newToken) => {
+        if (newToken) {
+          setPhase('app');
+        } else {
+          setPhase('login');
+        }
+      });
     }
-  }, [profileRoute, appearance]);
-
-  useEffect(() => {
-    if (!localStorage.getItem("bytescape_access_token")) return;
-    let cancelled = false;
-    const sync = () => {
-      fetchSettings()
-        .then((s) => {
-          if (cancelled) return;
-          const name = s.theme && typeof s.theme.name === "string" ? s.theme.name : null;
-          const next: AppearanceCache = {
-            themeId: themePreset(name)?.id ?? null,
-            themeAppWide: s.theme_app_wide,
-            customCss: s.custom_css ?? null,
-          };
-          localStorage.setItem(APPEARANCE_CACHE_KEY, JSON.stringify(next));
-          setAppearance(next);
-        })
-        .catch(() => {});
-    };
-    sync();
-    document.addEventListener("bytescape:profileUpdated", sync);
-    return () => {
-      cancelled = true;
-      document.removeEventListener("bytescape:profileUpdated", sync);
-    };
   }, []);
 
-  return null;
-}
+  // Return to a profile after login (spec 5.4 / 6.1: anonymous follow and
+  // visitor comments route to login, then land back on the profile).
+  useEffect(() => {
+    if (phase !== 'app') return;
+    const redirect = localStorage.getItem('bytescape_redirect_after_login');
+    if (!redirect) return;
+    localStorage.removeItem('bytescape_redirect_after_login');
+    const handle = profileHandleFromPath(redirect);
+    if (handle) {
+      setViewedProfile(handle);
+      setOpenTabs(prev => prev.includes('Profile') ? prev : [...prev, 'Profile']);
+      setActiveTab('Profile');
+    }
+  }, [phase]);
 
-/**
- * EventsDeepLink — `/events/{encodedAtUri}` (spec §3.4 mobile fullscreen
- * detail / §6.1 share links). Decodes the URI from the wildcard segment and
- * opens the detail modal on mount.
- */
-function EventsDeepLink({ userHandle, viewerDid }: { userHandle: string; viewerDid?: string | null }) {
-  const params = useParams<{ "*": string }>();
-  const raw = params["*"] ?? "";
-  let uri: string | undefined;
-  try {
-    uri = decodeURIComponent(raw);
-  } catch {
-    uri = raw; // already decoded by the router
+  // On mount: check for redirect flags set by Welcome/first-session screen
+  useEffect(() => {
+    if (phase === 'app') {
+      const redirectTab = localStorage.getItem('bytescape_redirect_tab');
+      if (redirectTab) {
+        localStorage.removeItem('bytescape_redirect_tab');
+        if (!openTabs.includes(redirectTab as TabName)) {
+          setOpenTabs(prev => [...prev, redirectTab as TabName]);
+        }
+        setActiveTab(redirectTab as TabName);
+      } else {
+        // New user onboarding: route to Profile tab so the tour starts there
+        const onboarding = localStorage.getItem('onboarding_complete');
+        if (onboarding === 'false') {
+          // Don't set onboarding_complete to 'true' here — let the tour handle that
+          if (!openTabs.includes('Profile')) {
+            setOpenTabs(prev => [...prev, 'Profile']);
+          }
+          setActiveTab('Profile');
+        }
+      }
+    }
+  }, [phase]);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const provider = params.get('provider');
+    const success = params.get('success');
+    const error = params.get('error');
+    if (provider && success === 'true') {
+      window.history.replaceState({}, '', '/app');
+      const pName = provider.charAt(0).toUpperCase() + provider.slice(1);
+      setNotification(`${pName} account linked successfully!`);
+      if (!openTabs.includes('Accounts')) {
+        setOpenTabs(prev => [...prev, 'Accounts']);
+      }
+      setActiveTab('Accounts');
+      setTimeout(() => setNotification(null), 5000);
+    } else if (provider && success === 'false' && error) {
+      window.history.replaceState({}, '', '/app');
+      const pName = provider.charAt(0).toUpperCase() + provider.slice(1);
+      setNotification(`${pName} linking failed: ${error}`);
+      if (!openTabs.includes('Accounts')) {
+        setOpenTabs(prev => [...prev, 'Accounts']);
+      }
+      setActiveTab('Accounts');
+      setTimeout(() => setNotification(null), 8000);
+    }
+  }, []);
+
+  useEffect(() => {
+    const handler = () => {
+      const provider = localStorage.getItem('last_linked_provider') || 'Account';
+      setNotification(`${provider} linked successfully!`);
+      setTimeout(() => setNotification(null), 5000);
+    };
+    window.addEventListener('bytescape:accountLinked', handler);
+    return () => window.removeEventListener('bytescape:accountLinked', handler);
+  }, []);
+
+  useEffect(() => {
+    const handler = () => setViewedProfile(null);
+    window.addEventListener('bytescape:viewOwnProfile', handler);
+    return () => window.removeEventListener('bytescape:viewOwnProfile', handler);
+  }, []);
+
+  // Handle tour navigation to feed
+  useEffect(() => {
+    const handler = () => {
+      if (!openTabs.includes('Feed')) {
+        setOpenTabs(prev => [...prev, 'Feed']);
+      }
+      setActiveTab('Feed');
+    };
+    window.addEventListener('bytescape:navigateToFeed', handler);
+    return () => window.removeEventListener('bytescape:navigateToFeed', handler);
+  }, [openTabs]);
+
+  const openTab = React.useCallback((tab: TabName) => {
+    setOpenTabs(prev => prev.includes(tab) ? prev : [...prev, tab]);
+    setActiveTab(tab);
+    if (tab === 'Profile') setViewedProfile(null);
+  }, []);
+
+  const closeTab = React.useCallback((tab: TabName) => {
+    setOpenTabs(prev => {
+      const next = prev.filter(t => t !== tab);
+      if (next.length === 0) next.push('Feed');
+      if (activeTab === tab) setActiveTab(next[next.length - 1]);
+      return next;
+    });
+  }, [activeTab]);
+
+  const selectTab = React.useCallback((tab: TabName) => {
+    setActiveTab(tab);
+    if (!openTabs.includes(tab)) {
+      setOpenTabs(prev => [...prev, tab]);
+    }
+  }, [openTabs]);
+
+  const expandChat = React.useCallback(() => {
+    openTab('Chat');
+  }, [openTab]);
+
+  const handleInterests = React.useCallback(() => {
+    if (!openTabs.includes('Feed')) openTab('Feed');
+    setActiveTab('Feed');
+    window.dispatchEvent(new Event('bytescape:openInterests'));
+  }, [openTabs, openTab]);
+
+  const handleLogout = React.useCallback(async () => {
+    const { disposeMatrixClient } = await import('./utils/matrix');
+    disposeMatrixClient();
+    localStorage.clear();
+    window.location.reload();
+  }, []);
+
+  useEffect(() => {
+    const handler = (e: Event) => {
+      const { handle, source } = (e as CustomEvent).detail;
+      const cleanHandle = (handle || '').replace(/^@+/, '').trim();
+      if (!cleanHandle) return;
+      const parts = cleanHandle.split('@').filter(Boolean);
+      if (parts.length >= 2) {
+        const username = parts[0];
+        const domain = parts[parts.length - 1];
+        window.open(`https://${domain}/@${username}`, '_blank');
+      } else {
+        setViewedProfile(cleanHandle);
+        setOpenTabs(prev => prev.includes('Profile') ? prev : [...prev, 'Profile']);
+        setActiveTab('Profile');
+      }
+    };
+    window.addEventListener('bytescape:viewProfile', handler);
+    return () => window.removeEventListener('bytescape:viewProfile', handler);
+  }, []);
+
+  // FR-9 public viewing: an unauthenticated visitor at `/@handle` sees the
+  // profile, feed, and interests without an account — no login gate, no tabs.
+  if (routeProfile && !localStorage.getItem('bytescape_token')) {
+    return (
+      <ErrorBoundary>
+        <Suspense fallback={<LoadingSpinner />}>
+          <ProfileScreen username={routeProfile} publicView />
+        </Suspense>
+      </ErrorBoundary>
+    );
   }
-  return <EventsScreen userHandle={userHandle} viewerDid={viewerDid} initialUri={uri} />;
-}
 
-export function App() {
+  if (phase === 'login') {
+    return (
+      <ErrorBoundary>
+        <LoginFlow onComplete={() => setPhase('app')} />
+      </ErrorBoundary>
+    );
+  }
+
+  if (phase === 'checking') {
+    return (
+      <div className="fullscreen" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', flexDirection: 'column' }}>
+        <div className="terminal-title" style={{ marginBottom: 16 }}>RESTORING SESSION</div>
+        <div style={{ color: 'var(--text-muted)', fontSize: 14 }}>Checking credentials...</div>
+      </div>
+    );
+  }
+
   return (
-    <BrowserRouter>
-      <ThemeRoot />
-      <Routes>
-        <Route path="/login" element={<Login />} />
-        <Route path="/signup" element={<Signup />} />
-        <Route path="/reset-password" element={<ResetPassword />} />
-        <Route path="/oauth/callback" element={<OAuthCallback />} />
-        {/* Public: profile pages render for unauthenticated visitors (FR-9).
-            Route uses `/:handle` because react-router v7.18's matcher rejects
-            a literal `@` before a param (`/@:handle` never matches); the
-            segment still captures `@handle` and callers strip/normalize it. */}
-        <Route path="/:handle" element={<PublicProfileRoute />} />
-        {/* Custom nav pages + follow sub-views (FR-9 / FR-11): addressable
-            URLs so they deep-link and route correctly. */}
-        <Route path="/:handle/followers" element={<PublicProfileRoute />} />
-        <Route path="/:handle/following" element={<PublicProfileRoute />} />
-        <Route path="/:handle/blog" element={<PublicProfileRoute />} />
-        <Route path="/:handle/gallery" element={<PublicProfileRoute />} />
-        <Route path="/:handle/link/:pageId" element={<PublicProfileRoute />} />
-        <Route
-          path="/"
-          element={
-            <SessionBootstrap>
-              {(user) => <FeedScreen userHandle={user.username} viewerDid={user.did ?? undefined} />}
-            </SessionBootstrap>
-          }
-        />
-        <Route
-          path="/import"
-          element={
-            <SessionBootstrap>
-              {(user) => <ImportScreen userHandle={user.username} />}
-            </SessionBootstrap>
-          }
-        />
-        <Route
-          path="/vault"
-          element={
-            <SessionBootstrap>
-              {(user) => <VaultScreen userHandle={user.username} />}
-            </SessionBootstrap>
-          }
-        />
-        <Route
-          path="/media"
-          element={
-            <SessionBootstrap>
-              {(user) => <MediaScreen userHandle={user.username} />}
-            </SessionBootstrap>
-          }
-        />
-        <Route
-          path="/events"
-          element={
-            <SessionBootstrap>
-              {(user) => <EventsScreen userHandle={user.username} viewerDid={user.did} />}
-            </SessionBootstrap>
-          }
-        />
-        {/* Deep link: /events/{encodedAtUri} (share button / spec §3.4) */}
-        <Route
-          path="/events/*"
-          element={
-            <SessionBootstrap>
-              {(user) => <EventsDeepLink userHandle={user.username} viewerDid={user.did} />}
-            </SessionBootstrap>
-          }
-        />
-        <Route
-          path="/exchange"
-          element={
-            <SessionBootstrap>
-              {(user) => <ExchangeScreen userHandle={user.username} viewerDid={user.did} />}
-            </SessionBootstrap>
-          }
-        />
-        <Route
-          path="/games"
-          element={
-            <SessionBootstrap>
-              {(user) => <GamesScreen userHandle={user.username} />}
-            </SessionBootstrap>
-          }
-        />
-        <Route
-          path="/chat"
-          element={
-            <SessionBootstrap>
-              {(user) => <ChatScreen userHandle={user.username} viewerDid={user.did} />}
-            </SessionBootstrap>
-          }
-        />
-        <Route
-          path="/following"
-          element={
-            <SessionBootstrap>
-              {(user) => <FollowingScreen userHandle={user.username} />}
-            </SessionBootstrap>
-          }
-        />
-        {/* Groups/Forums (FR-20): `/forums` canonical, `/groups` alias. */}
-        <Route
-          path="/forums"
-          element={
-            <SessionBootstrap>
-              {(user) => <ForumsScreen userHandle={user.username} viewerDid={user.did} />}
-            </SessionBootstrap>
-          }
-        />
-        <Route
-          path="/groups"
-          element={
-            <SessionBootstrap>
-              {(user) => <ForumsScreen userHandle={user.username} viewerDid={user.did} />}
-            </SessionBootstrap>
-          }
-        />
-        <Route
-          path="/accounts"
-          element={
-            <SessionBootstrap>
-              {(user) => <AccountsScreen userHandle={user.username} />}
-            </SessionBootstrap>
-          }
-        />
-        <Route
-          path="/search"
-          element={
-            <SessionBootstrap>
-              {(user) => <SearchScreen userHandle={user.username} />}
-            </SessionBootstrap>
-          }
-        />
-        <Route
-          path="/social-graph"
-          element={
-            <SessionBootstrap>
-              {(user) => <SocialGraphScreen userHandle={user.username} />}
-            </SessionBootstrap>
-          }
-        />
-        <Route
-          path="/notifications"
-          element={
-            <SessionBootstrap>
-              {() => <NotificationsScreen />}
-            </SessionBootstrap>
-          }
-        />
-        <Route
-          path="/settings"
-          element={
-            <SessionBootstrap>
-              {() => <SettingsScreen />}
-            </SessionBootstrap>
-          }
-        />
-        <Route path="*" element={<Navigate to="/" replace />} />
-      </Routes>
-    </BrowserRouter>
+    <div className="app">
+      {notification && (
+        <div className="notification" style={{
+          position: 'fixed', top: 60, left: '50%', transform: 'translateX(-50%)',
+          background: '#2d5a2d', color: '#fff', padding: '8px 16px', borderRadius: 8,
+          zIndex: 1000, fontSize: 14,
+        }}>
+          {notification}
+        </div>
+      )}
+      <TabBar
+        openTabs={openTabs}
+        activeTab={activeTab}
+        onSelectTab={selectTab}
+        onCloseTab={closeTab}
+        onOpenTab={openTab}
+        onLogout={handleLogout}
+        onInterests={handleInterests}
+        viewedProfile={viewedProfile}
+      />
+      <div className="tab-content">
+        <Suspense fallback={<LoadingSpinner />}>
+          {activeTab === 'Feed' && <FeedScreen onExpandChat={expandChat} />}
+          {activeTab === 'Accounts' && <AccountsScreen />}
+          {activeTab === 'Profile' && (
+            viewedProfile
+              ? <ProfileScreen username={viewedProfile} onViewProfile={setViewedProfile} />
+              : <ProfileScreen onViewProfile={setViewedProfile} />
+          )}
+          {activeTab === 'Forums' && <ForumsScreen />}
+          {activeTab === 'Exchange' && <ExchangeScreen />}
+          {activeTab === 'Events' && <EventsLayout />}
+          {activeTab === 'Chat' && <ChatScreen onClose={() => closeTab('Chat')} />}
+          {activeTab === 'Vault' && <VaultScreen />}
+          {activeTab === 'Following' && <FollowingScreen />}
+        </Suspense>
+      </div>
+      {/* Mobile bottom nav */}
+      <MobileNav
+        activeTab={activeTab}
+        onSelectTab={(t) => { if (!openTabs.includes(t)) openTab(t); selectTab(t); }}
+        onOpenMore={() => setMobileMoreOpen(true)}
+      />
+      {/* Mobile more sheet — slides in from right */}
+      {mobileMoreOpen && (
+        <>
+          <div className="mobile-more-overlay" onClick={() => setMobileMoreOpen(false)} />
+          <div className="mobile-more-sheet">
+            <div className="mobile-more-header">
+              <span>More</span>
+              <button onClick={() => setMobileMoreOpen(false)}>✕</button>
+            </div>
+            <button className="mobile-more-item" onClick={() => { if (!openTabs.includes('Forums')) openTab('Forums'); selectTab('Forums'); setMobileMoreOpen(false); }}>
+              💬 Forums
+            </button>
+            <button className="mobile-more-item" onClick={() => { if (!openTabs.includes('Exchange')) openTab('Exchange'); selectTab('Exchange'); setMobileMoreOpen(false); }}>
+              🔁 Exchange
+            </button>
+            <button className="mobile-more-item" onClick={() => { if (!openTabs.includes('Events')) openTab('Events'); selectTab('Events'); setMobileMoreOpen(false); }}>
+              📅 Events
+            </button>
+            <button className="mobile-more-item" onClick={() => { if (!openTabs.includes('Vault')) openTab('Vault'); selectTab('Vault'); setMobileMoreOpen(false); }}>
+              🖼️ Vault
+            </button>
+            <button className="mobile-more-item" onClick={() => { if (!openTabs.includes('Following')) openTab('Following'); selectTab('Following'); setMobileMoreOpen(false); }}>
+              👥 Following
+            </button>
+            <button className="mobile-more-item" onClick={() => { if (!openTabs.includes('Accounts')) openTab('Accounts'); selectTab('Accounts'); setMobileMoreOpen(false); }}>
+              🔗 Accounts
+            </button>
+            <button className="mobile-more-item" onClick={() => { handleInterests?.(); setMobileMoreOpen(false); }}>
+              ⭐ Interests
+            </button>
+            <button className="mobile-more-item logout" onClick={() => { handleLogout?.(); setMobileMoreOpen(false); }}>
+              🚪 Logout
+            </button>
+          </div>
+        </>
+      )}
+    </div>
   );
 }

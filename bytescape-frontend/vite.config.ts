@@ -3,16 +3,24 @@ import react from "@vitejs/plugin-react";
 
 export default defineConfig({
   plugins: [react()],
-  appType: "spa",
+  build: {
+    modulePreload: false,
+    chunkSizeWarningLimit: 900,
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          vendor: ['react', 'react-dom'],
+          'matrix-wasm': ['matrix-js-sdk'],
+        },
+      },
+    },
+  },
   server: {
     port: 1420,
     strictPort: true,
     proxy: {
-      "/api": "http://localhost:8080",
-      "/xrpc": "http://localhost:8080",
-      "/oauth": "http://localhost:8080",
-      "/.well-known": "http://localhost:8080",
       "/uploads": "http://localhost:8080",
+      "/api": "http://localhost:8080",
     },
   },
 });

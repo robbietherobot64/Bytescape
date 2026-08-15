@@ -1,132 +1,114 @@
-/**
- * WidgetThemeEditor — per-widget bg/border/radius/text/font/padding/shadow
- * editor (spec 4.5, v1 KEEP verdict). Live preview of the target widget while
- * editing; "apply to all widgets" action; preset swatches per active theme.
- */
-import { useState } from "react";
-import type { WidgetTheme } from "../../lib/profile-types";
-import { FONT_OPTIONS, THEME_PRESETS } from "./widgetRegistry";
+import { useState } from 'react';
+import type { WidgetTheme, Widget } from '../../utils/api';
 
 interface Props {
-  theme: WidgetTheme;
+  widget: Widget;
+  theme: WidgetTheme | undefined;
+  themes: WidgetTheme[];
   onSave: (theme: WidgetTheme) => void;
-  onApplyToAll: (theme: WidgetTheme) => void;
   onClose: () => void;
 }
 
-export function WidgetThemeEditor({ theme, onSave, onApplyToAll, onClose }: Props) {
-  const [draft, setDraft] = useState<WidgetTheme>({ ...theme });
+const FONT_OPTIONS = [
+  { value: '', label: 'System (inherit)' },
+  { value: 'var(--font-mono)', label: 'Monospace' },
+  { value: 'var(--font-retro)', label: 'Retro' },
+  { value: "'Comic Sans MS', 'Chalkboard SE', sans-serif", label: 'Comic Sans' },
+  { value: "'Segoe UI', Tahoma, sans-serif", label: 'Segoe UI' },
+];
 
-  const set = <K extends keyof WidgetTheme>(key: K, value: WidgetTheme[K]) => {
-    setDraft((prev) => ({ ...prev, [key]: value }));
-  };
+export default function WidgetThemeEditor({ widget, theme, themes, onSave, onClose }: Props) {
+  const [name, setName] = useState(theme?.name || 'Custom');
+  const [background, setBackground] = useState(theme?.background || '');
+  const [borderColor, setBorderColor] = useState(theme?.border_color || '');
+  const [borderRadius, setBorderRadius] = useState(theme?.border_radius || '4px');
+  const [textColor, setTextColor] = useState(theme?.text_color || '');
+  const [fontFamily, setFontFamily] = useState(theme?.font_family || '');
+  const [padding, setPadding] = useState(theme?.padding || '16px');
+  const [shadow, setShadow] = useState(theme?.shadow || '');
 
-  const previewStyle: Record<string, string> = {
-    background: draft.background,
-    borderColor: draft.border_color,
-    borderRadius: `${draft.border_radius}px`,
-    color: draft.text_color,
-    fontFamily: draft.font_family,
-    padding: `${draft.padding}px`,
-    boxShadow: draft.shadow,
+  const radiusVal = parseInt(borderRadius) || 4;
+  const paddingVal = parseInt(padding) || 16;
+
+  const handleSave = () => {
+    const newTheme: WidgetTheme = {
+      id: theme?.id || `theme_${Date.now()}`,
+      name,
+      background: background || undefined,
+      border_color: borderColor || undefined,
+      border_radius: borderRadius || undefined,
+      text_color: textColor || undefined,
+      font_family: fontFamily || undefined,
+      padding: padding || undefined,
+      shadow: shadow || undefined,
+    };
+    onSave(newTheme);
   };
 
   return (
-    <div className="theme-editor-overlay" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-      <div className="theme-editor" role="dialog" aria-label="Widget theme editor">
-        <div className="te-header">
-          <span className="te-title">🎨 Widget Theme</span>
-          <button className="te-close" onClick={onClose} aria-label="Close">✕</button>
-        </div>
+    <div className="modal-overlay" onClick={onClose}>
+      <div className="modal-box" onClick={e => e.stopPropagation()} style={{ maxWidth: '550px' }}>
+        <h2>🎨 Theme Editor</h2>
+        <p style={{ marginBottom: '16px' }}>Customize the look of this widget</p>
 
-        <div className="te-preview" style={previewStyle}>
-          <span className="te-preview-text">Live preview</span>
-        </div>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+          <div className="profile-edit-field">
+            <label className="profile-edit-label">Theme Name</label>
+            <input className="profile-edit-input" value={name} onChange={e => setName(e.target.value)} placeholder="Theme name" />
+          </div>
 
-        <div className="te-field">
-          <label htmlFor="te-name">Theme name</label>
-          <input id="te-name" value={draft.name} onChange={(e) => set("name", e.target.value)} />
-        </div>
+          <div className="profile-edit-field">
+            <label className="profile-edit-label">Background Color</label>
+            <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+              <input type="color" value={background || '#111111'} onChange={e => setBackground(e.target.value)} style={{ width: '48px', height: '36px', border: '1px solid var(--border-dim)', background: 'none', cursor: 'pointer' }} />
+              <input className="profile-edit-input" style={{ flex: 1 }} value={background} onChange={e => setBackground(e.target.value)} placeholder="#111 or rgba(...)" />
+            </div>
+          </div>
 
-        <div className="te-field">
-          <label htmlFor="te-bg">Background</label>
-          <div className="te-color-row">
-            <input id="te-bg" type="color" value={draft.background} onChange={(e) => set("background", e.target.value)} />
-            <input value={draft.background} onChange={(e) => set("background", e.target.value)} aria-label="Background hex" />
+          <div className="profile-edit-field">
+            <label className="profile-edit-label">Border Color</label>
+            <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+              <input type="color" value={borderColor || '#00ff41'} onChange={e => setBorderColor(e.target.value)} style={{ width: '48px', height: '36px', border: '1px solid var(--border-dim)', background: 'none', cursor: 'pointer' }} />
+              <input className="profile-edit-input" style={{ flex: 1 }} value={borderColor} onChange={e => setBorderColor(e.target.value)} placeholder="#00ff41 or rgba(...)" />
+            </div>
+          </div>
+
+          <div className="profile-edit-field">
+            <label className="profile-edit-label">Border Radius: {radiusVal}px</label>
+            <input type="range" min="0" max="24" value={radiusVal} onChange={e => setBorderRadius(e.target.value + 'px')} style={{ width: '100%', accentColor: 'var(--accent)' }} />
+          </div>
+
+          <div className="profile-edit-field">
+            <label className="profile-edit-label">Text Color</label>
+            <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+              <input type="color" value={textColor || '#00ff41'} onChange={e => setTextColor(e.target.value)} style={{ width: '48px', height: '36px', border: '1px solid var(--border-dim)', background: 'none', cursor: 'pointer' }} />
+              <input className="profile-edit-input" style={{ flex: 1 }} value={textColor} onChange={e => setTextColor(e.target.value)} placeholder="#00ff41 or rgba(...)" />
+            </div>
+          </div>
+
+          <div className="profile-edit-field">
+            <label className="profile-edit-label">Font Family</label>
+            <select className="profile-edit-input" value={fontFamily} onChange={e => setFontFamily(e.target.value)} style={{ cursor: 'pointer' }}>
+              {FONT_OPTIONS.map(f => (
+                <option key={f.value} value={f.value}>{f.label}</option>
+              ))}
+            </select>
+          </div>
+
+          <div className="profile-edit-field">
+            <label className="profile-edit-label">Padding: {paddingVal}px</label>
+            <input type="range" min="0" max="40" value={paddingVal} onChange={e => setPadding(e.target.value + 'px')} style={{ width: '100%', accentColor: 'var(--accent)' }} />
+          </div>
+
+          <div className="profile-edit-field">
+            <label className="profile-edit-label">Shadow</label>
+            <input className="profile-edit-input" value={shadow} onChange={e => setShadow(e.target.value)} placeholder="e.g. 0 4px 12px rgba(0,0,0,0.5)" />
           </div>
         </div>
 
-        <div className="te-field">
-          <label htmlFor="te-border">Border color</label>
-          <div className="te-color-row">
-            <input id="te-border" type="color" value={draft.border_color} onChange={(e) => set("border_color", e.target.value)} />
-            <input value={draft.border_color} onChange={(e) => set("border_color", e.target.value)} aria-label="Border hex" />
-          </div>
-        </div>
-
-        <div className="te-field">
-          <label htmlFor="te-radius">Border radius: {draft.border_radius}px</label>
-          <input id="te-radius" type="range" min={0} max={24} value={draft.border_radius} onChange={(e) => set("border_radius", Number(e.target.value))} />
-        </div>
-
-        <div className="te-field">
-          <label htmlFor="te-text">Text color</label>
-          <div className="te-color-row">
-            <input id="te-text" type="color" value={draft.text_color} onChange={(e) => set("text_color", e.target.value)} />
-            <input value={draft.text_color} onChange={(e) => set("text_color", e.target.value)} aria-label="Text hex" />
-          </div>
-        </div>
-
-        <div className="te-field">
-          <label htmlFor="te-font">Font family</label>
-          <select id="te-font" value={draft.font_family} onChange={(e) => set("font_family", e.target.value)}>
-            {FONT_OPTIONS.map((f) => (
-              <option key={f} value={f}>{f}</option>
-            ))}
-          </select>
-        </div>
-
-        <div className="te-field">
-          <label htmlFor="te-padding">Padding: {draft.padding}px</label>
-          <input id="te-padding" type="range" min={0} max={40} value={draft.padding} onChange={(e) => set("padding", Number(e.target.value))} />
-        </div>
-
-        <div className="te-field">
-          <label htmlFor="te-shadow">Shadow</label>
-          <select id="te-shadow" value={draft.shadow} onChange={(e) => set("shadow", e.target.value)}>
-            <option value="none">None</option>
-            <option value="0 4px 12px rgba(0,0,0,0.4)">Soft</option>
-            <option value="0 8px 24px rgba(0,0,0,0.6)">Deep</option>
-          </select>
-        </div>
-
-        <div className="te-presets">
-          <span className="te-presets-label">Presets:</span>
-          {THEME_PRESETS.map((p) => (
-            <button
-              key={p.id}
-              className="te-preset"
-              style={{ background: p.swatch }}
-              title={p.name}
-              onClick={() => {
-                setDraft((prev) => ({
-                  ...prev,
-                  background: p.css["--theme-surface"] ?? prev.background,
-                  border_color: p.css["--theme-border"] ?? prev.border_color,
-                  text_color: p.css["--theme-text"] ?? prev.text_color,
-                }));
-              }}
-              aria-label={`Apply ${p.name} preset`}
-            />
-          ))}
-        </div>
-
-        <div className="te-actions">
-          <button className="te-apply-all" onClick={() => onApplyToAll(draft)}>Apply to all widgets</button>
-          <div className="te-right">
-            <button className="te-cancel" onClick={onClose}>Cancel</button>
-            <button className="te-save" onClick={() => onSave(draft)}>Save</button>
-          </div>
+        <div className="modal-actions">
+          <button className="btn" onClick={onClose}>Cancel</button>
+          <button className="btn" onClick={handleSave}>💾 Save Theme</button>
         </div>
       </div>
     </div>

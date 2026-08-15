@@ -1,780 +1,656 @@
-/**
- * ProfileScreen — the customizable profile home (spec 4.1, REWORK).
- * Resolves the profile by handle, holds profile state, chooses view vs edit
- * mode, lays out columns, switches nav pages. One responsive tree instead of
- * the v1 three near-identical branches (R-1); the retained stack patterns
- * (useState/useEffect, localStorage caching, custom DOM event bus) are kept.
- */
-import { useCallback, useEffect, useRef, useState } from "react";
-import { useLocation, useNavigate, useParams } from "react-router-dom";
-import type {
-  Profile,
-  ProfileWidget,
-  WidgetTheme,
-  ProfileEditInput,
-  FollowEntry,
-  NavItem,
-} from "../lib/profile-types";
+import { useState, useEffect, useCallback } from 'react';
 import {
-  fetchProfile,
-  fetchMyProfile,
-  updateMyProfile,
-  followProfile,
-  unfollowProfile,
-  fetchFollowers,
-  fetchFollowing,
-} from "../lib/profile-api";
-import { defaultLayout, defaultThemes, WIDGET_REGISTRY, widgetDef, themePreset } from "../components/profile/widgetRegistry";
-import { applyThemeClass, applyCustomCss, clearThemeClass, clearCustomCss, setEditChrome } from "../lib/theme";
-import { ProfileGrid } from "../components/profile/ProfileGrid";
-import { MobileProfileRender } from "../components/profile/MobileProfileRender";
-import { ProfileEditForm } from "../components/profile/ProfileEditForm";
-import { WidgetThemeEditor } from "../components/profile/WidgetThemeEditor";
-import { FollowListWidget } from "../components/profile/widgets";
-import { showToast } from "../components/shared/Toast";
-import { BlogPage, GalleryPage, LinkPage } from "../components/profile/CustomPages";
+  profileApi,
+  type ProfileData,
+  type UpdateProfileRequest,
+  type Widget,
+  type WidgetTheme,
+} from '../utils/api';
+import { type NavItem } from '../components/profile/ProfileNav';
+import ProfileGrid from '../components/profile/ProfileGrid';
+import ProfileToolbar from '../components/profile/ProfileToolbar';
+import WidgetThemeEditor from '../components/profile/WidgetThemeEditor';
+import type { WidgetType } from '../components/profile/widgetTypes';
+import OnboardingTour from '../components/OnboardingTour';
 
-type Status = "loading" | "error" | "ready";
-type Mode = "view" | "edit" | "preview";
-type Page = "profile" | "followers" | "following" | "blog" | "gallery" | "link";
-
-/** Resolve the active nav page from the route path. Custom pages are
- *  addressable URLs (`/@handle/blog`, `/@handle/gallery`,
- *  `/@handle/link/{pageId}`) so they deep-link and route correctly. */
-function pageFromLocation(pathname: string): { page: Page; linkId?: string } {
-  const segs = pathname.split("/").filter(Boolean);
-  if (segs.length < 2) return { page: "profile" };
-  switch (segs[1]) {
-    case "followers":
-      return { page: "followers" };
-    case "following":
-      return { page: "following" };
-    case "blog":
-      return { page: "blog" };
-    case "gallery":
-      return { page: "gallery" };
-    case "link":
-      return { page: "link", linkId: segs[2] };
-    default:
-      return { page: "profile" };
-  }
+interface Props {
+  username?: string;
+  onViewProfile?: (username: string) => void;
+  /** Standalone public render for unauthenticated visitors (FR-9): no
+   *  back-to-own-profile affordance, follow/comment route to login. */
+  publicView?: boolean;
 }
 
-/**
- * ProfileScreen — the customizable profile home (FR-9). Renders for any
- * viewer: the server derives `is_own` / `is_following` from the optional
- * Bearer token, so anonymous visitors get the read-only public profile and
- * signed-in owners get edit affordances.
- */
-export function ProfileScreen() {
-  const { handle = "" } = useParams<{ handle: string }>();
-  const navigate = useNavigate();
-  const location = useLocation();
-  const { page: activePage, linkId: activeLinkId } = pageFromLocation(location.pathname);
+const DEFAULT_LAYOUT: Widget[] = [
+  { id: 'nav', widget_type: 'navigation', x: 0, y: 0, w: 5, h: 60, data: {}, theme_id: 'default' },
+  { id: 'header', widget_type: 'profile_header', x: 5, y: 0, w: 10, h: 15, data: {}, theme_id: 'default' },
+  { id: 'feed', widget_type: 'posts', x: 5, y: 15, w: 10, h: 50, data: {}, theme_id: 'default' },
+  { id: 'interests', widget_type: 'interests', x: 15, y: 0, w: 5, h: 40, data: {}, theme_id: 'default' },
+  { id: 'visitor_counter', widget_type: 'visitor_counter', x: 15, y: 40, w: 5, h: 20, data: {}, theme_id: 'default' },
+];
 
-  const [profile, setProfile] = useState<Profile | null>(null);
-  const [status, setStatus] = useState<Status>("loading");
+const DEFAULT_NAV_ITEMS: NavItem[] = [
+  { id: 'profile', label: 'Profile', type: 'default', icon: '👤' },
+  { id: 'followers', label: 'Followers', type: 'default', icon: '👥' },
+  { id: 'following', label: 'Following', type: 'default', icon: '👤' },
+];
+
+const DEFAULT_WIDGET_THEME: WidgetTheme = {
+  id: 'default',
+  name: 'Default',
+  background: 'var(--surface)',
+  border_color: 'var(--border-color)',
+  border_radius: '6px',
+  text_color: 'var(--text-primary)',
+  padding: '16px',
+};
+
+function BackButton() {
+  return (
+    <button
+      className="profile-back-btn"
+      onClick={() => window.dispatchEvent(new CustomEvent('bytescape:viewOwnProfile'))}
+      style={{
+        background: 'none',
+        border: 'none',
+        color: 'var(--accent)',
+        cursor: 'pointer',
+        fontFamily: 'var(--font-mono)',
+        fontSize: 13,
+        padding: '12px 0',
+      }}
+    >
+      ← Back to my profile
+    </button>
+  );
+}
+
+function FollowButton({ profile, followLoading, handleFollow, isOwn, editMode }: {
+  profile: ProfileData;
+  followLoading: boolean;
+  handleFollow: () => void;
+  isOwn: boolean;
+  editMode: boolean;
+}) {
+  if (isOwn || editMode) return null;
+  return (
+    <button
+      className="btn"
+      onClick={handleFollow}
+      disabled={followLoading}
+      style={{
+        width: '100%',
+        marginBottom: 12,
+        background: profile.is_following ? 'transparent' : 'var(--accent)',
+        color: profile.is_following ? 'var(--text-muted)' : '#000',
+        border: profile.is_following ? '1px solid var(--border-color)' : 'none',
+        fontWeight: 600,
+        fontSize: 13,
+        padding: '10px',
+      }}
+    >
+      {followLoading ? '...' : profile.is_following ? 'Following' : 'Follow'}
+    </button>
+  );
+}
+
+function useBreakpoint() {
+  const [bp, setBp] = useState<'desktop' | 'tablet' | 'mobile'>(() => {
+    const w = window.innerWidth;
+    if (w > 1200) return 'desktop';
+    if (w > 900) return 'tablet';
+    return 'mobile';
+  });
+  useEffect(() => {
+    const onResize = () => {
+      const w = window.innerWidth;
+      if (w > 1200) setBp('desktop');
+      else if (w > 900) setBp('tablet');
+      else setBp('mobile');
+    };
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
+  return bp;
+}
+
+export default function ProfileScreen({ username, onViewProfile, publicView = false }: Props) {
+  const [profile, setProfile] = useState<ProfileData | null>(null);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [mode, setMode] = useState<Mode>("view");
-  const [layout, setLayout] = useState<ProfileWidget[]>([]);
+  const [activeNav, setActiveNav] = useState('profile');
+  const [navItems, setNavItems] = useState<NavItem[]>(DEFAULT_NAV_ITEMS);
+  const bp = useBreakpoint();
+
+  // Widget editor state
+  const [editMode, setEditMode] = useState(false);
+  const [previewMode, setPreviewMode] = useState(false);
+  const [layout, setLayout] = useState<Widget[]>(DEFAULT_LAYOUT);
   const [themes, setThemes] = useState<WidgetTheme[]>([]);
-  const [dirty, setDirty] = useState(false);
-  const [followers, setFollowers] = useState<FollowEntry[]>([]);
-  const [following, setFollowing] = useState<FollowEntry[]>([]);
-  const [editOpen, setEditOpen] = useState(false);
-  const [themeEditorFor, setThemeEditorFor] = useState<ProfileWidget | null>(null);
-  const [sectionsOpen, setSectionsOpen] = useState(false);
-  const [sectionsDraft, setSectionsDraft] = useState<{ key: string; label: string; value: string; icon?: string }[]>([]);
-  const [paletteOpen, setPaletteOpen] = useState(false);
-  const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
-  const [composerOpen, setComposerOpen] = useState(false);
-  const [importOpen, setImportOpen] = useState(false);
-  const [importText, setImportText] = useState("");
-  const [importing, setImporting] = useState(false);
-  const [followBusy, setFollowBusy] = useState(false);
-  const savedRef = useRef<{ layout: ProfileWidget[]; themes: WidgetTheme[] } | null>(null);
+  const [editForm, setEditForm] = useState<Record<string, unknown>>({});
+  const [saving, setSaving] = useState(false);
+  const [savedLayout, setSavedLayout] = useState<Widget[]>([]);
+  const [savedThemes, setSavedThemes] = useState<WidgetTheme[]>([]);
+  const [themeEditorWidgetId, setThemeEditorWidgetId] = useState<string | null>(null);
 
-  const isOwn = profile?.is_own ?? false;
-  const isMobile = useMediaQuery("(max-width: 900px)");
+  // Simple profile form state (for avatar/name/bio editing)
+  const [showInfoForm, setShowInfoForm] = useState(false);
+  const [infoForm, setInfoForm] = useState<UpdateProfileRequest>({});
+  const [editSaving, setEditSaving] = useState(false);
 
-  // ── Load ────────────────────────────────────────────────────────────
-  const load = useCallback(async () => {
-    setStatus("loading");
+  const [followLoading, setFollowLoading] = useState(false);
+  const [hamburgerOpen, setHamburgerOpen] = useState(false);
+
+  const loadProfile = useCallback(async () => {
+    setLoading(true);
     setError(null);
     try {
-      const p = handle
-        ? await fetchProfile(handle)
-        : await fetchMyProfile();
-      setProfile(p);
-      const savedLayout = p.widget_layout && p.widget_layout.length > 0 ? p.widget_layout : defaultLayout();
-      const savedThemes = p.widget_themes && p.widget_themes.length > 0 ? p.widget_themes : defaultThemes();
+      const data = username ? await profileApi.get(username) : await profileApi.me();
+      setProfile(data);
+      // Empty `widget_layout` (new user / never customized) renders the
+      // DEFAULT_LAYOUT — no "empty grid" state is ever shown (spec 5.3).
+      const savedLayout = data.widget_layout?.length ? data.widget_layout : DEFAULT_LAYOUT;
       setLayout(savedLayout);
-      setThemes(savedThemes);
-      savedRef.current = { layout: savedLayout, themes: savedThemes };
-      setDirty(false);
-      setMode("view");
-      if (p.is_own) {
-        void fetchFollowers(p.username).then(setFollowers).catch(() => {});
-        void fetchFollowing(p.username).then(setFollowing).catch(() => {});
+      setSavedLayout(savedLayout);
+      setThemes(data.widget_themes || []);
+      setSavedThemes(data.widget_themes || []);
+      // Restore custom nav from localStorage
+      const stored = localStorage.getItem('bytescape_nav_items');
+      if (stored && !username) {
+        try {
+          const parsed = JSON.parse(stored);
+          if (Array.isArray(parsed)) setNavItems(parsed);
+        } catch {}
       }
-      setStatus("ready");
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to load profile");
-      setStatus("error");
-    }
-  }, [handle]);
-
-  useEffect(() => {
-    void load();
-  }, [load]);
-
-  // Retained event bus: profile updated elsewhere → reload.
-  useEffect(() => {
-    const handler = () => void load();
-    document.addEventListener("bytescape:profileUpdated", handler);
-    return () => document.removeEventListener("bytescape:profileUpdated", handler);
-  }, [load]);
-
-  // ── Theme + custom CSS (BYTES-54, R-10) ───────────────────────────
-  // Visiting any profile renders that profile owner's theme + custom CSS
-  // (visitor's own theme never overrides). The app-wide scope is handled by
-  // ThemeRoot in App.tsx for non-profile routes; on unmount we clear so the
-  // next screen re-applies its own appearance without a stale theme.
-  useEffect(() => {
-    if (!profile) return;
-    const name =
-      profile.theme && typeof profile.theme.name === "string" ? profile.theme.name : null;
-    const preset = themePreset(name);
-    applyThemeClass(preset?.id ?? null);
-    applyCustomCss(profile.custom_css);
-    return () => {
-      clearThemeClass();
-      clearCustomCss();
-    };
-  }, [profile]);
-
-  // ── Edit-chrome guard (custom CSS is scoped under body:not(.bs-edit-mode)) ─
-  // True while editing or any editor modal is open, so custom CSS can never
-  // style the toolbar, theme editor, palette, or edit modals. Preview mode is
-  // NOT edit chrome — it renders the final result with custom CSS applied.
-  const chromeOpen =
-    mode === "edit" ||
-    editOpen ||
-    themeEditorFor !== null ||
-    sectionsOpen ||
-    paletteOpen ||
-    confirmDelete !== null ||
-    composerOpen ||
-    importOpen;
-  useEffect(() => {
-    setEditChrome(chromeOpen);
-    return () => setEditChrome(false);
-  }, [chromeOpen]);
-
-  // ── Follow (optimistic with rollback, spec 6.1) ────────────────────
-  const handleFollow = useCallback(async () => {
-    if (!profile || followBusy) return;
-    const wasFollowing = profile.is_following;
-    setFollowBusy(true);
-    setProfile((prev) =>
-      prev
-        ? {
-            ...prev,
-            is_following: !wasFollowing,
-            stats: {
-              ...prev.stats,
-              followers: prev.stats.followers + (wasFollowing ? -1 : 1),
-            },
-          }
-        : prev,
-    );
-    try {
-      if (wasFollowing) await unfollowProfile(profile.username);
-      else await followProfile(profile.username);
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : "";
-      // FR-9: anonymous visitors may view profiles; following requires a session.
-      if (/login required/i.test(msg)) {
-        navigate("/login");
-        return;
-      }
-      // Rollback
-      setProfile((prev) =>
-        prev
-          ? {
-              ...prev,
-              is_following: wasFollowing,
-              stats: {
-                ...prev.stats,
-                followers: prev.stats.followers + (wasFollowing ? 1 : -1),
-              },
-            }
-          : prev,
-      );
-      showToast(err instanceof Error ? err.message : "Follow failed", "error");
+    } catch (e: any) {
+      setError(e.message || 'Failed to load profile');
     } finally {
-      setFollowBusy(false);
+      setLoading(false);
     }
-  }, [profile, followBusy]);
+  }, [username]);
 
-  // ── Save (spec 6.3 step 8: PUT /api/profile/me, v1 path) ───────────
-  const save = useCallback(async () => {
+  useEffect(() => {
+    loadProfile();
+    setEditMode(false);
+    setPreviewMode(false);
+    setShowInfoForm(false);
+    setActiveNav('profile');
+  }, [username]);
+
+  const handleAddPage = (name: string, type: string) => {
+    const newItem: NavItem = {
+      id: `custom_${Date.now()}`,
+      label: name,
+      type: 'custom',
+      icon: type === 'Blog' ? '📝' : type === 'Gallery' ? '🖼️' : '🔗',
+    };
+    const updated = [...navItems, newItem];
+    setNavItems(updated);
+    localStorage.setItem('bytescape_nav_items', JSON.stringify(updated));
+  };
+
+  const handleRemovePage = (id: string) => {
+    const updated = navItems.filter(i => i.id !== id);
+    setNavItems(updated);
+    localStorage.setItem('bytescape_nav_items', JSON.stringify(updated));
+    if (activeNav === id) setActiveNav('profile');
+  };
+
+  const handleFollow = async () => {
     if (!profile) return;
+    // Unauthenticated visitors (FR-9): follow requires an account — route to
+    // login and return to this profile after (spec 5.4 / 6.1).
+    if (!localStorage.getItem('bytescape_token')) {
+      localStorage.setItem('bytescape_redirect_after_login', window.location.pathname);
+      window.location.href = '/app?login=1';
+      return;
+    }
+    setFollowLoading(true);
     try {
-      const updated = await updateMyProfile({
+      if (profile.is_following) {
+        await profileApi.unfollow(profile.username);
+        setProfile(prev => prev ? { ...prev, is_following: false, followers_count: prev.followers_count - 1 } : null);
+      } else {
+        await profileApi.follow(profile.username);
+        setProfile(prev => prev ? { ...prev, is_following: true, followers_count: prev.followers_count + 1 } : null);
+      }
+    } catch (e: any) {
+      setError(e.message || 'Action failed');
+    } finally {
+      setFollowLoading(false);
+    }
+  };
+
+  // ── Widget grid editing ──
+  const handleEditProfile = () => {
+    if (!profile) return;
+    setEditMode(true);
+    setPreviewMode(false);
+    const currentLayout = profile.widget_layout?.length ? profile.widget_layout : DEFAULT_LAYOUT;
+    const currentThemes = profile.widget_themes || [];
+    setLayout([...currentLayout]);
+    setThemes([...currentThemes]);
+    setSavedLayout([...currentLayout]);
+    setSavedThemes([...currentThemes]);
+    setThemeEditorWidgetId(null);
+  };
+
+  const handleSaveProfile = async () => {
+    setSaving(true);
+    try {
+      const updated = await profileApi.update({
         widget_layout: layout,
         widget_themes: themes,
       });
       setProfile(updated);
-      savedRef.current = { layout, themes };
-      setDirty(false);
-      setMode("view");
-      showToast("Profile saved");
-      document.dispatchEvent(new CustomEvent("bytescape:profileUpdated"));
-    } catch (err) {
-      showToast(err instanceof Error ? err.message : "Save failed", "error");
-    }
-  }, [profile, layout, themes]);
-
-  const reset = useCallback(() => {
-    if (savedRef.current) {
-      setLayout(savedRef.current.layout);
-      setThemes(savedRef.current.themes);
-    }
-    setDirty(false);
-    setMode("view");
-  }, []);
-
-  const cancelEdit = useCallback(() => {
-    if (dirty) {
-      const ok = window.confirm("Discard unsaved changes?");
-      if (!ok) return;
-    }
-    reset();
-  }, [dirty, reset]);
-
-  // ── Identity save (ProfileEditForm) ────────────────────────────────
-  const handleIdentitySave = useCallback(
-    async (input: ProfileEditInput) => {
-      if (!profile) return;
-      const updated = await updateMyProfile(input);
-      setProfile(updated);
-      setEditOpen(false);
-      showToast("Profile updated");
-      document.dispatchEvent(new CustomEvent("bytescape:profileUpdated"));
-      document.dispatchEvent(new CustomEvent("bytescape:interestsUpdated"));
-    },
-    [profile],
-  );
-
-  // ── Interests (spec 6.7) ────────────────────────────────────────────
-  const handleInterestsChange = useCallback(
-    async (interests: string[]) => {
-      if (!profile) return;
-      try {
-        const updated = await updateMyProfile({ interests });
-        setProfile(updated);
-        document.dispatchEvent(new CustomEvent("bytescape:interestsUpdated"));
-      } catch (err) {
-        showToast(err instanceof Error ? err.message : "Failed to save interests", "error");
-      }
-    },
-    [profile],
-  );
-
-  // ── Widget ops (edit mode) ─────────────────────────────────────────
-  const handleLayoutChange = useCallback((next: ProfileWidget[]) => {
-    setLayout(next);
-    setDirty(true);
-  }, []);
-
-  const handleWidgetDataChange = useCallback((id: string, data: Record<string, unknown>) => {
-    setLayout((prev) => prev.map((w) => (w.i === id ? { ...w, data } : w)));
-    setDirty(true);
-  }, []);
-
-  const handleDeleteWidget = useCallback(
-    (id: string) => {
-      const w = layout.find((x) => x.i === id);
-      const def = w ? widgetDef(w.type) : undefined;
-      if (def?.confirmDelete) {
-        setConfirmDelete(id);
-        return;
-      }
-      setLayout((prev) => prev.filter((x) => x.i !== id));
-      setDirty(true);
-    },
-    [layout],
-  );
-
-  const handleAddWidget = useCallback(
-    (type: string) => {
-      const def = widgetDef(type);
-      if (!def) return;
-      const maxY = layout.reduce((m, w) => Math.max(m, w.y + w.h), 0);
-      const id = `${type}-${Date.now()}`;
-      setLayout((prev) => [
-        ...prev,
-        { i: id, x: 0, y: maxY, w: def.defaultSize.w, h: def.defaultSize.h, type },
-      ]);
-      setDirty(true);
-      setPaletteOpen(false);
-    },
-    [layout],
-  );
-
-  const handleThemeSave = useCallback(
-    (theme: WidgetTheme) => {
-      if (!themeEditorFor) return;
-      const existing = themes.find((t) => t.id === theme.id);
-      const nextThemes = existing
-        ? themes.map((t) => (t.id === theme.id ? theme : t))
-        : [...themes, theme];
-      setThemes(nextThemes);
-      setLayout((prev) =>
-        prev.map((w) => (w.i === themeEditorFor.i ? { ...w, theme_id: theme.id } : w)),
-      );
-      setDirty(true);
-      setThemeEditorFor(null);
-    },
-    [themes, themeEditorFor],
-  );
-
-  const handleApplyThemeToAll = useCallback(
-    (theme: WidgetTheme) => {
-      const existing = themes.find((t) => t.id === theme.id);
-      const nextThemes = existing
-        ? themes.map((t) => (t.id === theme.id ? theme : t))
-        : [...themes, theme];
-      setThemes(nextThemes);
-      setLayout((prev) => prev.map((w) => ({ ...w, theme_id: theme.id })));
-      setDirty(true);
-      setThemeEditorFor(null);
-    },
-    [themes],
-  );
-
-  const handleSectionsSave = useCallback(() => {
-    if (!profile) return;
-    const custom = sectionsDraft.filter((f) => !f.key.startsWith("builtin_"));
-    const builtin = sectionsDraft.filter((f) => f.key.startsWith("builtin_"));
-    const merged = [...builtin, ...custom];
-    void updateMyProfile({ custom_profile_fields: merged })
-      .then((updated) => {
-        setProfile(updated);
-        setSectionsOpen(false);
-        showToast("Sections updated");
-      })
-      .catch((err) => showToast(err instanceof Error ? err.message : "Failed to save sections", "error"));
-  }, [profile, sectionsDraft]);
-
-  // ── Import (tour step 2 target) ────────────────────────────────────
-  const handleImport = useCallback(async () => {
-    if (!importText.trim() || importing) return;
-    setImporting(true);
-    try {
-      // v2 import pipeline is a follow-up story; this seeds the archive index
-      // so the tour's import step has a real end-to-end effect.
-      const resp = await fetch("/api/feed/post", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text: importText.trim() }),
-      });
-      if (!resp.ok) throw new Error("Import failed");
-      setImportOpen(false);
-      setImportText("");
-      showToast("Archive imported — posts added to your feed");
-      document.dispatchEvent(new CustomEvent("bytescape:refreshFeed"));
-    } catch (err) {
-      showToast(err instanceof Error ? err.message : "Import failed", "error");
+      setSavedLayout([...layout]);
+      setSavedThemes([...themes]);
+      setEditMode(false);
+      setPreviewMode(false);
+      window.dispatchEvent(new Event('bytescape:refreshFeed'));
+      window.dispatchEvent(new Event('bytescape:profileUpdated'));
+    } catch (e: any) {
+      setError(e.message || 'Save failed');
     } finally {
-      setImporting(false);
+      setSaving(false);
     }
-  }, [importText, importing]);
+  };
 
-  // ── Render ─────────────────────────────────────────────────────────
-  if (status === "loading") {
-    return (
-      <div className="profile-screen">
-        <div className="profile-skeleton">
-          <div className="skeleton profile-skel-banner" />
-          <div className="profile-skel-row">
-            <div className="skeleton profile-skel-avatar" />
-            <div className="profile-skel-lines">
-              <div className="skeleton profile-skel-name" />
-              <div className="skeleton profile-skel-handle" />
-            </div>
-          </div>
-          <div className="skeleton profile-skel-card" />
-          <div className="skeleton profile-skel-card" />
-          <div className="skeleton profile-skel-card" />
-        </div>
-      </div>
-    );
-  }
+  const handleCancelEdit = () => {
+    setLayout([...savedLayout]);
+    setThemes([...savedThemes]);
+    setEditMode(false);
+    setPreviewMode(false);
+    setThemeEditorWidgetId(null);
+  };
 
-  if (status === "error" || !profile) {
-    return (
-      <div className="profile-screen">
-        <div className="feed-empty">
-          <div className="fe-icon">👻</div>
-          <div className="fe-title">Profile not found</div>
-          <div className="fe-desc">{error ?? "Check the handle and try again."}</div>
-          <button className="fe-retry" onClick={() => void load()}>Retry</button>
-        </div>
-      </div>
-    );
-  }
+  const handleAddWidget = (type: WidgetType) => {
+    const newWidget: Widget = {
+      id: `widget_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+      widget_type: type,
+      x: 0,
+      y: Infinity, // place at bottom
+      w: 10,
+      h: 6,
+      data: {},
+      theme_id: 'default',
+    };
+    setLayout(prev => [...prev, newWidget]);
+  };
 
-  // Custom nav pages live in the nav widget's data (app DB, spec 4.2/6.6).
-  const navItems: NavItem[] = (() => {
-    const nav = layout.find((w) => w.type === "navigation");
-    const items = nav?.data?.items;
-    return Array.isArray(items) ? (items as NavItem[]) : [];
-  })();
+  const handleDeleteWidget = (widgetId: string) => {
+    setLayout(prev => prev.filter(w => w.id !== widgetId));
+  };
 
-  const profileBase = `/@${profile.username}`;
-  const pageUrl = (page: string) => (page === "profile" ? profileBase : `${profileBase}/${page}`);
-  const navItemUrl = (item: NavItem) =>
-    item.pageKind === "link" ? `${profileBase}/link/${item.id}` : pageUrl(item.pageKind ?? "profile");
+  const handleResetLayout = () => {
+    setLayout([...savedLayout]);
+    setThemes([...savedThemes]);
+  };
 
-  const handleNavigate = (target: string | NavItem) => {
-    if (typeof target === "string") {
-      if (target === "__follow__") {
-        void handleFollow();
-        return;
+  const handlePreview = () => {
+    setPreviewMode(prev => !prev);
+  };
+
+  const handleWidgetDataChange = (widgetId: string, data: Record<string, unknown>) => {
+    setLayout(prev => prev.map(w => w.id === widgetId ? { ...w, data: { ...w.data, ...data } } : w));
+  };
+
+  const handleLayoutChange = (newLayout: Widget[]) => {
+    setLayout(newLayout);
+  };
+
+  // ── Simple info editing (avatar/name/bio) ──
+  const handleOpenInfoForm = () => {
+    if (!profile) return;
+    setShowInfoForm(true);
+    setInfoForm({
+      display_name: profile.display_name,
+      bio: profile.bio,
+      avatar_url: profile.avatar_url || undefined,
+      header_url: profile.header_url || undefined,
+      location: profile.location,
+      website: profile.website,
+      pronouns: profile.pronouns,
+      relationship_status: profile.relationship_status,
+      birthday: profile.birthday,
+      occupation: profile.occupation,
+      interests: profile.interests,
+      custom_profile_fields: profile.custom_profile_fields,
+    });
+  };
+
+  const handleSaveInfo = async () => {
+    setEditSaving(true);
+    try {
+      const updated = await profileApi.update(infoForm);
+      setProfile(updated);
+      setShowInfoForm(false);
+      setInfoForm({});
+      if (updated.interests) {
+        localStorage.setItem('bytescape_interests', JSON.stringify(updated.interests));
       }
-      navigate(pageUrl(target));
-      return;
+      window.dispatchEvent(new Event('bytescape:refreshFeed'));
+      window.dispatchEvent(new Event('bytescape:profileUpdated'));
+    } catch (e: any) {
+      setError(e.message || 'Save failed');
+    } finally {
+      setEditSaving(false);
     }
-    navigate(navItemUrl(target));
   };
 
-  const activeNavKey = activePage === "link" ? (activeLinkId ?? "") : activePage;
-
-  const gridCallbacks = {
-    onEditProfile: () => setEditOpen(true),
-    onOpenComposer: () => setComposerOpen(true),
-    onOpenImport: () => setImportOpen(true),
-    onNavigate: handleNavigate,
-    onOpenProfile: (h: string) => navigate(`/@${h}`),
-    onInterestsChange: (interests: string[]) => void handleInterestsChange(interests),
-    onWidgetDataChange: handleWidgetDataChange,
-    onDeleteWidget: handleDeleteWidget,
-    onOpenThemeEditor: (w: ProfileWidget) => setThemeEditorFor(w),
-    onOpenSections: () => {
-      const fields = profile.custom_profile_fields ?? [];
-      setSectionsDraft(fields.length > 0 ? fields : []);
-      setSectionsOpen(true);
-    },
+  const handleCancelInfo = () => {
+    setShowInfoForm(false);
+    setInfoForm({});
   };
 
-  const linkItem = activePage === "link" ? navItems.find((it) => it.id === activeLinkId) : undefined;
+  const handleTourComplete = () => {};
 
-  const renderPage = () => {
-    if (activePage === "followers") {
-      return (
-        <div className="profile-fullpage">
-          <div className="widget-header"><span className="widget-title">👥 Followers</span></div>
-          <FollowListWidget entries={followers} emptyText="No followers yet" onNavigate={(h) => navigate(`/@${h}`)} />
-        </div>
-      );
-    }
-    if (activePage === "following") {
-      return (
-        <div className="profile-fullpage">
-          <div className="widget-header"><span className="widget-title">👤 Following</span></div>
-          <FollowListWidget entries={following} emptyText="Not following anyone yet" onNavigate={(h) => navigate(`/@${h}`)} />
-        </div>
-      );
-    }
-    if (activePage === "blog") {
-      return (
-        <BlogPage
-          username={profile.username}
-          isOwn={isOwn}
-          onOpenComposer={() => setComposerOpen(true)}
-          onOpenImport={() => setImportOpen(true)}
-        />
-      );
-    }
-    if (activePage === "gallery") {
-      return <GalleryPage username={profile.username} />;
-    }
-    if (activePage === "link") {
-      if (!linkItem?.url) {
-        return (
-          <div className="profile-fullpage">
-            <div className="widget-header"><span className="widget-title">🔗 Custom link</span></div>
-            <div className="widget-empty">This link page no longer exists.</div>
-          </div>
-        );
-      }
-      return (
-        <LinkPage
-          item={linkItem}
-          isOwn={isOwn}
-          editMode={mode === "edit"}
-          onUpdateUrl={(url) => {
-            if (!linkItem) return;
-            const next = navItems.map((it) => (it.id === linkItem.id ? { ...it, url } : it));
-            setLayout((prev) => prev.map((w) => (w.type === "navigation" ? { ...w, data: { ...w.data, items: next } } : w)));
-            setDirty(true);
-          }}
-        />
-      );
-    }
-    return null;
-  };
+  // Listen for tour events
+  useEffect(() => {
+    const handleEditProfileEvent = () => handleEditProfile();
+    window.addEventListener('bytescape:editProfile', handleEditProfileEvent);
+    return () => window.removeEventListener('bytescape:editProfile', handleEditProfileEvent);
+  }, [profile]);
 
-  return (
-    <div className="profile-screen">
-      {/* Toolbar (own profile only, spec 4.5) */}
-      {isOwn && (
-        <div className={`profile-toolbar${mode !== "view" ? " editing" : ""}`}>
-          {mode === "view" ? (
-            <button className="pt-edit" onClick={() => setMode("edit")} data-tour="edit-profile" aria-label="Edit profile">
-              ✏️ Edit Profile
-            </button>
-          ) : (
-            <>
-              <button className="pt-preview" onClick={() => setMode(mode === "preview" ? "edit" : "preview")} aria-label="Toggle preview">
-                👁 {mode === "preview" ? "Edit" : "Preview"}
-              </button>
-              <button className="pt-add" onClick={() => setPaletteOpen(true)} aria-label="Add widget">
-                + Add Widget
-              </button>
-              <button className="pt-reset" onClick={reset} aria-label="Reset layout">🔄 Reset</button>
-              <span className="pt-spacer" />
-              <button className="pt-save" onClick={() => void save()} disabled={!dirty} aria-label="Save layout">
-                💾 Save
-              </button>
-              <button className="pt-cancel" onClick={cancelEdit} aria-label="Cancel editing">Cancel</button>
-            </>
-          )}
-        </div>
-      )}
+  if (loading) return <div className="profile-screen"><div className="profile-loading">Loading...</div></div>;
+  if (error) return <div className="profile-screen"><div className="profile-error">{error}</div></div>;
+  if (!profile) return <div className="profile-screen"><div className="profile-error">Profile not found</div></div>;
 
-      {renderPage() ?? (
-        isMobile ? (
-          <MobileProfileRender
-            profile={profile}
-            layout={layout}
-            themes={themes}
-            editMode={mode === "edit" || mode === "preview"}
-            followers={followers}
-            following={following}
-            onLayoutChange={handleLayoutChange}
-            activeNav={activeNavKey}
-            onEditProfile={() => setEditOpen(true)}
-            onOpenComposer={() => setComposerOpen(true)}
-            onOpenImport={() => setImportOpen(true)}
-            onNavigate={handleNavigate}
-            onOpenProfile={(h) => navigate(`/@${h}`)}
-            onInterestsChange={(i) => void handleInterestsChange(i)}
-            onWidgetDataChange={handleWidgetDataChange}
-            onDeleteWidget={handleDeleteWidget}
-            onOpenThemeEditor={(w) => setThemeEditorFor(w)}
-            onOpenSections={() => {
-              const fields = profile.custom_profile_fields ?? [];
-              setSectionsDraft(fields.length > 0 ? fields : []);
-              setSectionsOpen(true);
-            }}
+  const isOwn = profile.is_own_profile;
+  const isMobile = bp === 'mobile';
+  const isTablet = bp === 'tablet';
+
+  // Main content area — edit mode vs view mode
+  const renderCenter = () => {
+    if (editMode) {
+      return (
+        <>
+          <ProfileToolbar
+            isOwn={isOwn}
+            editMode={editMode}
+            previewMode={previewMode}
+            saving={saving}
+            onEdit={() => {}}
+            onPreview={handlePreview}
+            onSave={handleSaveProfile}
+            onCancel={handleCancelEdit}
+            onAddWidget={handleAddWidget}
+            onResetLayout={handleResetLayout}
           />
-        ) : (
-          <div className="profile-layout">
-            <ProfileGrid
-              profile={profile}
-              layout={layout}
-              themes={themes}
-              editMode={mode === "edit" || mode === "preview"}
-              preview={mode === "preview"}
-              followers={followers}
-              following={following}
-              onLayoutChange={handleLayoutChange}
-              activeNav={activeNavKey}
-              callbacks={gridCallbacks}
-            />
-          </div>
-        )
-      )}
+          <ProfileGrid
+            widgets={layout}
+            themes={themes}
+            profile={profile}
+            editing={!previewMode}
+            onViewProfile={onViewProfile}
+            onDeleteWidget={handleDeleteWidget}
+            onOpenThemeEditor={(widgetId) => setThemeEditorWidgetId(widgetId)}
+            onWidgetDataChange={handleWidgetDataChange}
+            editForm={editForm}
+            onEditFormChange={setEditForm}
+            onLayoutChange={handleLayoutChange}
+            navItems={navItems}
+            activeNav={activeNav}
+            onNavSelect={setActiveNav}
+            onAddPage={handleAddPage}
+            onRemovePage={handleRemovePage}
+          />
+          {themeEditorWidgetId && (() => {
+            const widget = layout.find(w => w.id === themeEditorWidgetId);
+            if (!widget) return null;
+            const widgetTheme = themes.find(t => t.id === widget.theme_id);
+            return (
+              <WidgetThemeEditor
+                widget={widget}
+                theme={widgetTheme || DEFAULT_WIDGET_THEME}
+                themes={themes}
+                onSave={(newTheme) => {
+                  setThemes(prev => {
+                    const idx = prev.findIndex(t => t.id === newTheme.id);
+                    if (idx >= 0) {
+                      const updated = [...prev];
+                      updated[idx] = newTheme;
+                      return updated;
+                    }
+                    return [...prev, newTheme];
+                  });
+                  setLayout(prev => prev.map(w =>
+                    w.id === widget.id ? { ...w, theme_id: newTheme.id } : w
+                  ));
+                  setThemeEditorWidgetId(null);
+                }}
+                onClose={() => setThemeEditorWidgetId(null)}
+              />
+            );
+          })()}
+        </>
+      );
+    }
 
-      {/* Palette */}
-      {paletteOpen && (
-        <div className="palette-overlay" onClick={(e) => { if (e.target === e.currentTarget) setPaletteOpen(false); }}>
-          <div className="palette" role="dialog" aria-label="Add widget">
-            <div className="palette-header">
-              <span className="palette-title">+ Add Widget</span>
-              <button className="palette-close" onClick={() => setPaletteOpen(false)} aria-label="Close">✕</button>
-            </div>
-            <div className="palette-grid">
-              {WIDGET_REGISTRY.map((def) => (
-                <button className="palette-item" key={def.id} onClick={() => handleAddWidget(def.id)}>
-                  <span className="palette-icon">{def.icon}</span>
-                  <span className="palette-label">{def.label}</span>
+    // View mode — show widget grid with toolbar
+    return (
+      <>
+        <ProfileToolbar
+          isOwn={isOwn}
+          editMode={false}
+          previewMode={false}
+          saving={saving}
+          onEdit={handleEditProfile}
+          onPreview={handlePreview}
+          onSave={handleSaveProfile}
+          onCancel={handleCancelEdit}
+          onAddWidget={handleAddWidget}
+          onResetLayout={handleResetLayout}
+        />
+        <ProfileGrid
+          widgets={layout}
+          themes={themes}
+          profile={profile}
+          editing={false}
+          onViewProfile={onViewProfile}
+          onDeleteWidget={handleDeleteWidget}
+          onOpenThemeEditor={(widgetId) => setThemeEditorWidgetId(widgetId)}
+          onWidgetDataChange={handleWidgetDataChange}
+          editForm={editForm}
+          onEditFormChange={setEditForm}
+          onLayoutChange={handleLayoutChange}
+          navItems={navItems}
+          activeNav={activeNav}
+          onNavSelect={setActiveNav}
+          onAddPage={handleAddPage}
+          onRemovePage={handleRemovePage}
+        />
+      </>
+    );
+  };
+
+  // Mobile layout — hamburger nav + widget grid
+  if (isMobile) {
+    return (
+      <div className="profile-screen profile-screen-widgets" style={{ padding: '0 12px 24px' }}>
+        {isOwn && !username && <OnboardingTour onComplete={handleTourComplete} />}
+        {username && !publicView && <BackButton />}
+
+        {/* Hamburger nav */}
+        <div style={{ position: 'relative', marginBottom: 12 }}>
+          <button
+            onClick={() => setHamburgerOpen(prev => !prev)}
+            style={{
+              background: 'var(--surface)',
+              border: '1px solid var(--border-color)',
+              borderRadius: 4,
+              color: 'var(--text-secondary)',
+              padding: '8px 12px',
+              width: '100%',
+              cursor: 'pointer',
+              fontFamily: 'var(--font-mono)',
+              fontSize: 13,
+              textAlign: 'left',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+            }}
+          >
+            <span>☰ Navigation</span>
+            <span style={{ fontSize: 10 }}>{hamburgerOpen ? '▲' : '▼'}</span>
+          </button>
+          {hamburgerOpen && (
+            <div style={{
+              position: 'absolute',
+              top: '100%',
+              left: 0,
+              right: 0,
+              zIndex: 40,
+              background: 'var(--bg-secondary, #1a1a2e)',
+              border: '1px solid var(--border-color)',
+              borderRadius: 4,
+              marginTop: 4,
+              boxShadow: '0 4px 12px rgba(0,0,0,0.3)',
+            }}>
+              {navItems.map(item => (
+                <button
+                  key={item.id}
+                  onClick={() => { setActiveNav(item.id); setHamburgerOpen(false); }}
+                  style={{
+                    display: 'block',
+                    width: '100%',
+                    padding: '10px 14px',
+                    background: activeNav === item.id ? 'rgba(0, 255, 65, 0.06)' : 'none',
+                    border: 'none',
+                    borderBottom: '1px solid var(--border-color)',
+                    color: activeNav === item.id ? 'var(--accent)' : 'var(--text-secondary)',
+                    textAlign: 'left',
+                    cursor: 'pointer',
+                    fontFamily: 'var(--font-retro)',
+                    fontSize: 15,
+                  }}
+                >
+                  {item.icon && <span style={{ marginRight: 6 }}>{item.icon}</span>}
+                  {item.label}
                 </button>
               ))}
             </div>
-          </div>
+          )}
         </div>
-      )}
 
-      {/* Delete confirm */}
-      {confirmDelete && (
-        <div className="delete-overlay">
-          <div className="delete-popup">
-            <h3>Delete widget?</h3>
-            <div className="dp-item-name">{widgetDef(layout.find((w) => w.i === confirmDelete)?.type ?? "")?.label ?? "Widget"}</div>
-            <div className="dp-warning">This removes its content from your profile.</div>
-            <div className="dp-actions">
-              <button className="dp-cancel" onClick={() => setConfirmDelete(null)}>Cancel</button>
-              <button
-                className="dp-confirm"
-                onClick={() => {
-                  setLayout((prev) => prev.filter((w) => w.i !== confirmDelete));
-                  setDirty(true);
-                  setConfirmDelete(null);
-                }}
-              >
-                Delete
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+        {/* Follow button for other profiles */}
+        <FollowButton profile={profile} followLoading={followLoading} handleFollow={handleFollow} isOwn={isOwn} editMode={editMode} />
 
-      {/* Modals */}
-      {editOpen && <ProfileEditForm profile={profile} onSave={handleIdentitySave} onClose={() => setEditOpen(false)} />}
-      {themeEditorFor && (
-        <WidgetThemeEditor
-          theme={themes.find((t) => t.id === themeEditorFor.theme_id) ?? defaultThemes()[0]!}
-          onSave={handleThemeSave}
-          onApplyToAll={handleApplyThemeToAll}
-          onClose={() => setThemeEditorFor(null)}
-        />
-      )}
-      {sectionsOpen && (
-        <div className="sections-overlay" onClick={(e) => { if (e.target === e.currentTarget) setSectionsOpen(false); }}>
-          <div className="sections-modal" role="dialog" aria-label="Configure header sections">
-            <div className="sections-header">
-              <span className="sections-title">📝 Header Sections</span>
-              <button className="sections-close" onClick={() => setSectionsOpen(false)} aria-label="Close">✕</button>
-            </div>
-            <div className="sections-body">
-              {sectionsDraft.map((f, idx) => (
-                <div className="section-row" key={`${f.key}-${idx}`}>
-                  <input
-                    value={f.label}
-                    onChange={(e) => setSectionsDraft((prev) => prev.map((x, i) => (i === idx ? { ...x, label: e.target.value } : x)))}
-                    aria-label="Section label"
-                  />
-                  <input
-                    value={f.value}
-                    onChange={(e) => setSectionsDraft((prev) => prev.map((x, i) => (i === idx ? { ...x, value: e.target.value } : x)))}
-                    aria-label="Section value"
-                  />
-                  <button
-                    className="section-del"
-                    onClick={() => setSectionsDraft((prev) => prev.filter((_, i) => i !== idx))}
-                    aria-label="Remove section"
-                  >
-                    ✕
-                  </button>
-                </div>
-              ))}
-              <button
-                className="section-add"
-                onClick={() => setSectionsDraft((prev) => [...prev, { key: `custom-${Date.now()}`, label: "", value: "" }])}
-              >
-                + Add custom section
-              </button>
-            </div>
-            <div className="sections-actions">
-              <button className="sections-cancel" onClick={() => setSectionsOpen(false)}>Cancel</button>
-              <button className="sections-save" onClick={handleSectionsSave}>Save</button>
-            </div>
-          </div>
-        </div>
-      )}
+        {/* Widget grid — same grid as desktop, responsive cols handle stacking */}
+        {renderCenter()}
+      </div>
+    );
+  }
 
-      {/* Composer (tour step 2 target action) */}
-      {composerOpen && (
-        <div className="composer-overlay" onClick={(e) => { if (e.target === e.currentTarget) setComposerOpen(false); }}>
-          <div className="composer-modal">
-            <div className="composer-header">
-              <span className="ch-title">✏️ New Post</span>
-              <button className="ch-close" onClick={() => setComposerOpen(false)} aria-label="Close">✕</button>
-            </div>
-            <div className="composer-body">
-              <textarea
-                className="composer-textarea"
-                placeholder="What's happening?"
-                value={importText}
-                onChange={(e) => setImportText(e.target.value)}
-                aria-label="Post text"
-                autoFocus
-              />
-            </div>
-            <div className="composer-footer">
-              <span className="composer-char-count">{importText.length}/300</span>
-              <button
-                className="composer-submit"
-                onClick={() => void handleImport()}
-                disabled={importing || !importText.trim()}
-              >
-                {importing ? "Posting..." : "Post"}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+  // Tablet layout — horizontal nav + widget grid
+  if (isTablet) {
+    return (
+      <div className="profile-screen profile-screen-widgets" style={{ padding: '0 16px 24px' }}>
+        {isOwn && !username && <OnboardingTour onComplete={handleTourComplete} />}
+        {username && !publicView && <BackButton />}
 
-      {/* Import modal (tour step 2 target) */}
-      {importOpen && (
-        <div className="composer-overlay" onClick={(e) => { if (e.target === e.currentTarget) setImportOpen(false); }}>
-          <div className="composer-modal">
-            <div className="composer-header">
-              <span className="ch-title">📦 Import Archive</span>
-              <button className="ch-close" onClick={() => setImportOpen(false)} aria-label="Close">✕</button>
-            </div>
-            <div className="composer-body">
-              <p className="import-hint">
-                Paste a post to import into your profile feed. Full GDPR archive upload ships in the import story.
-              </p>
-              <textarea
-                className="composer-textarea"
-                placeholder="Paste an old post…"
-                value={importText}
-                onChange={(e) => setImportText(e.target.value)}
-                aria-label="Import text"
-                autoFocus
-              />
-            </div>
-            <div className="composer-footer">
-              <button
-                className="composer-submit"
-                onClick={() => void handleImport()}
-                disabled={importing || !importText.trim()}
-              >
-                {importing ? "Importing..." : "Import"}
-              </button>
-            </div>
-          </div>
+        {/* Top nav bar for tablet */}
+        <div style={{
+          display: 'flex',
+          gap: 4,
+          marginBottom: 16,
+          overflowX: 'auto',
+          paddingBottom: 4,
+        }}>
+          {navItems.map(item => (
+            <button
+              key={item.id}
+              onClick={() => setActiveNav(item.id)}
+              style={{
+                padding: '6px 12px',
+                background: activeNav === item.id ? 'rgba(0, 255, 65, 0.08)' : 'var(--surface)',
+                border: `1px solid ${activeNav === item.id ? 'var(--accent)' : 'var(--border-color)'}`,
+                borderRadius: 4,
+                color: activeNav === item.id ? 'var(--accent)' : 'var(--text-muted)',
+                cursor: 'pointer',
+                fontFamily: 'var(--font-retro)',
+                fontSize: 14,
+                whiteSpace: 'nowrap',
+              }}
+            >
+              {item.icon && <span style={{ marginRight: 4 }}>{item.icon}</span>}
+              {item.label}
+            </button>
+          ))}
         </div>
-      )}
+
+        {/* Follow button */}
+        <FollowButton profile={profile} followLoading={followLoading} handleFollow={handleFollow} isOwn={isOwn} editMode={editMode} />
+
+        {/* Widget grid — same grid as desktop, responsive cols handle layout */}
+        {renderCenter()}
+      </div>
+    );
+  }
+
+  // Desktop — just widget grid, no sidebar
+  return (
+    <div className="profile-screen profile-screen-widgets">
+      {isOwn && !username && <OnboardingTour onComplete={handleTourComplete} />}
+      {username && !publicView && <BackButton />}
+      <ProfileToolbar
+        isOwn={isOwn}
+        editMode={editMode}
+        previewMode={previewMode}
+        saving={saving}
+        onEdit={editMode ? () => {} : handleEditProfile}
+        onPreview={handlePreview}
+        onSave={handleSaveProfile}
+        onCancel={handleCancelEdit}
+        onAddWidget={handleAddWidget}
+        onResetLayout={handleResetLayout}
+      />
+      <ProfileGrid
+        widgets={layout}
+        themes={themes}
+        profile={profile}
+        editing={editMode ? !previewMode : false}
+        onViewProfile={onViewProfile}
+        onDeleteWidget={handleDeleteWidget}
+        onOpenThemeEditor={(widgetId) => setThemeEditorWidgetId(widgetId)}
+        onWidgetDataChange={handleWidgetDataChange}
+        editForm={editForm}
+        onEditFormChange={setEditForm}
+        onLayoutChange={handleLayoutChange}
+        navItems={navItems}
+        activeNav={activeNav}
+        onNavSelect={setActiveNav}
+        onAddPage={handleAddPage}
+        onRemovePage={handleRemovePage}
+      />
+      {themeEditorWidgetId && (() => {
+        const widget = layout.find(w => w.id === themeEditorWidgetId);
+        if (!widget) return null;
+        const widgetTheme = themes.find(t => t.id === widget.theme_id);
+        return (
+          <WidgetThemeEditor
+            widget={widget}
+            theme={widgetTheme || DEFAULT_WIDGET_THEME}
+            themes={themes}
+            onSave={(newTheme) => {
+              setThemes(prev => {
+                const idx = prev.findIndex(t => t.id === newTheme.id);
+                if (idx >= 0) {
+                  const updated = [...prev];
+                  updated[idx] = newTheme;
+                  return updated;
+                }
+                return [...prev, newTheme];
+              });
+              setLayout(prev => prev.map(w =>
+                w.id === widget.id ? { ...w, theme_id: newTheme.id } : w
+              ));
+              setThemeEditorWidgetId(null);
+            }}
+            onClose={() => setThemeEditorWidgetId(null)}
+          />
+        );
+      })()}
     </div>
   );
-}
-
-/** Match a media query (used for the 900px mobile breakpoint). */
-function useMediaQuery(query: string): boolean {
-  const [matches, setMatches] = useState(() => window.matchMedia(query).matches);
-  useEffect(() => {
-    const mql = window.matchMedia(query);
-    const handler = (e: MediaQueryListEvent) => setMatches(e.matches);
-    mql.addEventListener("change", handler);
-    setMatches(mql.matches);
-    return () => mql.removeEventListener("change", handler);
-  }, [query]);
-  return matches;
 }

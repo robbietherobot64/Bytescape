@@ -1,190 +1,142 @@
-/**
- * ProfileHeader — the default header widget body (spec 4.3).
- * Banner with overlapping avatar, display name, handle, bio, detail chips
- * (driven by custom_profile_fields), stats row, primary actions.
- * Follow button renders on all viewports (v1 desktop gap fixed).
- * Mute/unmute button (FR-26 / BYTES-61) shown for non-own profiles.
- */
-import { useEffect, useState } from "react";
-import type { Profile } from "../../lib/profile-types";
-import { avatarInitial, displayHandle, formatCount } from "../../lib/format";
-import { checkMuted, muteAccount, unmuteAccount } from "../../lib/mutes-api";
-import { showToast } from "../shared/Toast";
+import { useRef, type ChangeEvent } from 'react';
+import type { ProfileData, UpdateProfileRequest } from '../../utils/api';
 
 interface Props {
-  profile: Profile;
-  isOwn: boolean;
-  isFollowing: boolean;
-  editMode: boolean;
-  onEditProfile: () => void;
-  onFollow: () => void;
-  onOpenSections: () => void;
+  profile: ProfileData;
+  editing: boolean;
+  editForm: UpdateProfileRequest;
+  onEditFormChange: (form: UpdateProfileRequest) => void;
 }
 
-/** Age from a birthday string (YYYY-MM-DD or MM-DD). */
-export function ageFromBirthday(birthday: string): number | null {
-  const m = birthday.match(/^(\d{4})-(\d{2})-(\d{2})$/);
-  if (!m) return null;
-  const year = Number(m[1]);
-  const month = Number(m[2]);
-  const day = Number(m[3]);
-  if (year < 1900 || year > new Date().getFullYear()) return null;
+function ageFromBirthday(birthday: string | null | undefined): number | null {
+  if (!birthday) return null;
+  const birth = new Date(birthday);
+  if (isNaN(birth.getTime())) return null;
   const now = new Date();
-  let age = now.getFullYear() - year;
-  const before = now.getMonth() + 1 < month || (now.getMonth() + 1 === month && now.getDate() < day);
-  if (before) age -= 1;
+  let age = now.getFullYear() - birth.getFullYear();
+  const m = now.getMonth() - birth.getMonth();
+  if (m < 0 || (m === 0 && now.getDate() < birth.getDate())) age--;
   return age;
 }
 
-export function ProfileHeader({ profile, isOwn, isFollowing, editMode, onEditProfile, onFollow, onOpenSections }: Props) {
-  const [followLoading, setFollowLoading] = useState(false);
-  const [isMuted, setIsMuted] = useState(false);
-  const [muteBusy, setMuteBusy] = useState(false);
-  const fields = profile.custom_profile_fields ?? [];
+export default function ProfileHeader({ profile, editing, editForm, onEditFormChange }: Props) {
+  const avatarInputRef = useRef<HTMLInputElement>(null);
+  const headerInputRef = useRef<HTMLInputElement>(null);
 
-  // Check mute status when viewing another user's profile.
-  useEffect(() => {
-    if (isOwn || !profile.did) { setIsMuted(false); return; }
-    let cancelled = false;
-    checkMuted(profile.did)
-      .then((r) => { if (!cancelled) setIsMuted(r.muted); })
-      .catch(() => {});
-    return () => { cancelled = true; };
-  }, [isOwn, profile.did]);
+  const displayName = editing ? (editForm.display_name || '') : profile.display_name;
+  const bio = editing ? (editForm.bio || '') : profile.bio;
+  const avatarUrl = editing ? (editForm.avatar_url || profile.avatar_url) : profile.avatar_url;
+  const headerUrl = editing ? (editForm.header_url || profile.header_url) : profile.header_url;
 
-  const chips: { icon: string; text: string }[] = [];
-  if (profile.location) chips.push({ icon: "📍", text: profile.location });
-  if (profile.birthday) {
-    const age = ageFromBirthday(profile.birthday);
-    chips.push({ icon: "🎂", text: age !== null ? `${profile.birthday} (${age})` : profile.birthday });
-  }
-  const occupation = fields.find((f) => f.key === "occupation");
-  if (occupation?.value) chips.push({ icon: "💼", text: occupation.value });
-  const relationship = fields.find((f) => f.key === "relationship");
-  if (relationship?.value) chips.push({ icon: "❤️", text: relationship.value });
-  if (profile.pronouns) chips.push({ icon: "🏷️", text: profile.pronouns });
-  if (profile.website) chips.push({ icon: "🔗", text: profile.website });
-  if (profile.interests.length > 0) chips.push({ icon: "⭐", text: profile.interests.slice(0, 3).join(", ") });
-
-  const handleFollow = async () => {
-    if (followLoading) return;
-    setFollowLoading(true);
+  const handleAvatarUpload = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
     try {
-      await onFollow();
-    } finally {
-      setFollowLoading(false);
-    }
+      const { profileApi } = await import('../../utils/api');
+      const data = await profileApi.uploadAvatar(file);
+      onEditFormChange({ ...editForm, avatar_url: data.avatar_url });
+    } catch {}
   };
 
-  const handleMuteToggle = async () => {
-    if (muteBusy || !profile.did) return;
-    setMuteBusy(true);
+  const handleHeaderUpload = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
     try {
-      if (isMuted) {
-        await unmuteAccount(profile.did);
-        setIsMuted(false);
-        showToast("Account unmuted");
-      } else {
-        await muteAccount(profile.did);
-        setIsMuted(true);
-        showToast("Account muted — their posts are hidden from your feed");
-      }
-    } catch (err) {
-      showToast(err instanceof Error ? err.message : "Failed to update mute", "error");
-    } finally {
-      setMuteBusy(false);
-    }
+      const { profileApi } = await import('../../utils/api');
+      const data = await profileApi.uploadHeader(file);
+      onEditFormChange({ ...editForm, header_url: data.header_url });
+    } catch {}
   };
+
+  const age = ageFromBirthday(profile.birthday);
 
   return (
     <div className="profile-header">
-      {profile.header_url ? (
-        <div className="ph-banner">
-          <img src={profile.header_url} alt="Profile banner" />
-        </div>
-      ) : (
-        <div className="ph-banner ph-banner-empty" />
-      )}
-
-      <div className="ph-identity">
-        <div className="ph-avatar-wrap">
-          {profile.avatar_url ? (
-            <img className="ph-avatar" src={profile.avatar_url} alt={profile.display_name ?? profile.username} />
-          ) : (
-            <div className="ph-avatar ph-avatar-fallback">
-              {avatarInitial(profile.username, profile.display_name ?? undefined)}
-            </div>
-          )}
-        </div>
-
-        <div className="ph-info">
-          <div className="ph-name-row">
-            <span className="ph-name">{profile.display_name || profile.username}</span>
-            <span className={`ph-badge badge-${profile.user_type}`} title={profile.user_type === "bluesky" ? "Bluesky-hosted account" : "Bytescape-hosted account"}>
-              {profile.user_type === "bluesky" ? "🦋 bluesky" : "📦 bytescape"}
-            </span>
+      <div
+        className="profile-banner"
+        style={headerUrl ? { backgroundImage: `url(${headerUrl})` } : undefined}
+      >
+        {profile.is_own_profile && editing && (
+          <div className="profile-banner-edit" onClick={() => headerInputRef.current?.click()}>
+            Change header
           </div>
-          <div className="ph-handle">{displayHandle(profile.username)}</div>
-          {profile.bio && <div className="ph-bio">{profile.bio}</div>}
-          {chips.length > 0 && (
-            <div className="ph-chips">
-              {chips.map((c, i) => (
-                <span className="ph-chip" key={i}>{c.icon} {c.text}</span>
-              ))}
-            </div>
-          )}
-        </div>
+        )}
 
-        <div className="ph-actions">
-          {isOwn ? (
-            <>
-              <button className="ph-edit-btn" onClick={onEditProfile} data-tour="edit-profile" aria-label="Edit profile">
-                ✏️ Edit
-              </button>
-              {editMode && (
-                <button className="ph-sections-btn" onClick={onOpenSections} aria-label="Configure header sections">
-                  📝 Sections
-                </button>
+        <div className="profile-banner-content">
+          <div className="profile-header-main">
+            <div
+              className="profile-avatar"
+              onClick={() => { if (profile.is_own_profile && editing) avatarInputRef.current?.click(); }}
+              style={{ cursor: profile.is_own_profile && editing ? 'pointer' : 'default' }}
+            >
+              {avatarUrl ? (
+                <img src={avatarUrl} alt="" className="profile-avatar-img" />
+              ) : (
+                <span className="profile-avatar-fallback">{profile.username[0]?.toUpperCase() || '?'}</span>
               )}
-            </>
-          ) : (
-            <div className="ph-other-actions">
-              <button
-                className={`ph-follow-btn${isFollowing ? " following" : ""}`}
-                onClick={handleFollow}
-                disabled={followLoading}
-                aria-label={isFollowing ? "Unfollow" : "Follow"}
-              >
-                {followLoading ? "..." : isFollowing ? "Following" : "Follow"}
-              </button>
-              <button
-                className={`ph-mute-btn${isMuted ? " muted" : ""}`}
-                onClick={handleMuteToggle}
-                disabled={muteBusy}
-                aria-label={isMuted ? "Unmute" : "Mute"}
-                title={isMuted ? "Unmute this account" : "Mute this account — hide their posts from your feed"}
-              >
-                {muteBusy ? "…" : isMuted ? "🔇 Muted" : "🔇"}
-              </button>
+              {profile.is_own_profile && editing && <div className="profile-avatar-edit-overlay">Edit</div>}
             </div>
-          )}
-        </div>
-      </div>
+            <input ref={avatarInputRef} type="file" accept="image/*" style={{ display: 'none' }} onChange={handleAvatarUpload} />
 
-      <div className="ph-stats">
-        <div className="ph-stat">
-          <span className="ph-stat-num">{formatCount(profile.stats.posts)}</span>
-          <span className="ph-stat-label">posts</span>
-        </div>
-        <div className="ph-stat">
-          <span className="ph-stat-num">{formatCount(profile.stats.followers)}</span>
-          <span className="ph-stat-label">followers</span>
-        </div>
-        <div className="ph-stat">
-          <span className="ph-stat-num">{formatCount(profile.stats.following)}</span>
-          <span className="ph-stat-label">following</span>
+            <div className="profile-header-info">
+              {editing ? (
+                <input
+                  className="profile-edit-input profile-name-input"
+                  value={editForm.display_name || ''}
+                  onChange={e => onEditFormChange({ ...editForm, display_name: e.target.value })}
+                  placeholder="Display name"
+                />
+              ) : (
+                <h1 className="profile-display-name">{displayName}</h1>
+              )}
+              <div className="profile-handle">@{profile.username}</div>
+
+              {editing ? (
+                <textarea
+                  className="profile-edit-textarea profile-bio-input"
+                  value={editForm.bio || ''}
+                  onChange={e => onEditFormChange({ ...editForm, bio: e.target.value })}
+                  placeholder="Bio"
+                  rows={3}
+                />
+              ) : (
+                <div className="profile-bio">{bio}</div>
+              )}
+
+              <div className="profile-details">
+                {profile.location && !editing && (
+                  <span className="profile-chip">📍 {profile.location}</span>
+                )}
+                {age !== null && !editing && (
+                  <span className="profile-chip">🎂 {age} years old</span>
+                )}
+                {profile.occupation && !editing && (
+                  <span className="profile-chip">💼 {profile.occupation}</span>
+                )}
+                {profile.relationship_status && !editing && (
+                  <span className="profile-chip">❤️ {profile.relationship_status}</span>
+                )}
+                {profile.pronouns && !editing && (
+                  <span className="profile-chip">🏷️ {profile.pronouns}</span>
+                )}
+                {profile.website && !editing && (
+                  <a className="profile-chip profile-chip-link" href={profile.website} target="_blank" rel="noopener noreferrer">🔗 {profile.website.replace(/^https?:\/\//, '')}</a>
+                )}
+                {profile.interests.length > 0 && !editing && (
+                  <span className="profile-chip">⭐ {profile.interests.join(', ')}</span>
+                )}
+              </div>
+            </div>
+          </div>
+
+          <div className="profile-stats">
+            <span className="profile-stat"><strong>{profile.posts_count}</strong> posts</span>
+            <span className="profile-stat"><strong>{profile.followers_count}</strong> followers</span>
+            <span className="profile-stat"><strong>{profile.following_count}</strong> following</span>
+          </div>
         </div>
       </div>
+      <input ref={headerInputRef} type="file" accept="image/*" style={{ display: 'none' }} onChange={handleHeaderUpload} />
     </div>
   );
 }

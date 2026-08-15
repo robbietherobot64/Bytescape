@@ -1,208 +1,270 @@
-/**
- * ProfileFeed — the posts widget body (spec 4.3, FR-11).
- * Unified profile feed mixing app.bsky.feed.post (live) and
- * com.bytescape.archive.post (imported), chronological, filterable by
- * source/type. Cursor pagination (v1 load-more bug fixed).
- */
-import { useCallback, useEffect, useRef, useState } from "react";
-import type { ProfilePost } from "../../lib/profile-types";
-import { fetchProfileFeed } from "../../lib/profile-api";
-import { formatTime, avatarInitial, displayHandle } from "../../lib/format";
+import { useState, useEffect, useRef, useCallback } from 'react';
+import { createPortal } from 'react-dom';
+import { profileApi, type FeedPost, type FeedResponse } from '../../utils/api';
+import ComposerModal from '../ComposerModal';
+import ImportStep from '../ImportStep';
 
-const SOURCES = [
-  { id: "all", label: "All" },
-  { id: "bluesky", label: "Bluesky" },
-  { id: "facebook", label: "Facebook" },
-  { id: "instagram", label: "Instagram" },
-  { id: "threads", label: "Threads" },
-];
-
-const TYPES = [
-  { id: "all", label: "All types" },
-  { id: "image", label: "Image" },
-  { id: "video", label: "Video" },
-  { id: "event", label: "Event" },
-  { id: "text", label: "Text" },
-];
-
-interface Props {
+interface ProfileFeedProps {
   username: string;
-  isOwn: boolean;
-  onOpenComposer: () => void;
-  onOpenImport: () => void;
+  isOwnProfile: boolean;
 }
 
-export function ProfileFeed({ username, isOwn, onOpenComposer, onOpenImport }: Props) {
-  const [posts, setPosts] = useState<ProfilePost[]>([]);
+export default function ProfileFeed({ username, isOwnProfile }: ProfileFeedProps) {
+  const [posts, setPosts] = useState<FeedPost[]>([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [loadingMore, setLoadingMore] = useState(false);
   const [hasMore, setHasMore] = useState(false);
-  const [cursor, setCursor] = useState<string | null>(null);
-  const [source, setSource] = useState("all");
-  const [type, setType] = useState("all");
-  const [menuOpen, setMenuOpen] = useState(false);
-  const seenUris = useRef<Set<string>>(new Set());
+  const [cursor, setCursor] = useState<string | undefined>();
+  const [dropdownOpen, setDropdownOpen] = useState(false);
+  const [showComposer, setShowComposer] = useState(false);
+  const [showImport, setShowImport] = useState(false);
+  const dropdownRef = useRef<HTMLDivElement>(null);
 
-  const load = useCallback(
-    async (reset: boolean) => {
-      if (reset) {
-        setLoading(true);
-        setError(null);
-        seenUris.current = new Set();
-      }
-      try {
-        const resp = await fetchProfileFeed(username, {
-          cursor: reset ? undefined : cursor ?? undefined,
-          source: source === "all" ? undefined : source,
-          content_type: type === "all" ? undefined : type,
-        });
-        const fresh = resp.posts.filter((p) => !seenUris.current.has(p.uri));
-        fresh.forEach((p) => seenUris.current.add(p.uri));
-        setPosts((prev) => (reset ? fresh : [...prev, ...fresh]));
-        setCursor(resp.cursor);
-        setHasMore(Boolean(resp.cursor));
-      } catch (err) {
-        setError(err instanceof Error ? err.message : "Failed to load posts");
-      } finally {
-        setLoading(false);
-        setLoadingMore(false);
-      }
-    },
-    [username, cursor, source, type],
-  );
+  const loadPosts = useCallback(async () => {
+    setLoading(true);
+    try {
+      const data: FeedResponse = await profileApi.feed(username, 20, 0);
+      setPosts(data.items);
+      setHasMore(data.has_more);
+      setCursor(data.cursor);
+    } catch {
+      // silent
+    } finally {
+      setLoading(false);
+    }
+  }, [username]);
 
   useEffect(() => {
-    void load(true);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [username, source, type]);
+    loadPosts();
+  }, [loadPosts]);
 
-  // Refresh on the retained event bus (stack decision 2026-08-09).
+  // Close dropdown on outside click or Escape (but not during a tour)
   useEffect(() => {
-    const handler = () => void load(true);
-    document.addEventListener("bytescape:refreshFeed", handler);
-    return () => document.removeEventListener("bytescape:refreshFeed", handler);
-  }, [load]);
+    if (!dropdownOpen) return;
+    const isTourActive = localStorage.getItem('onboarding_complete') !== 'true';
+    const handleClick = (e: MouseEvent) => {
+      if (isTourActive) return; // don't dismiss during tour
+      if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
+        setDropdownOpen(false);
+      }
+    };
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !isTourActive) setDropdownOpen(false);
+    };
+    document.addEventListener('mousedown', handleClick);
+    document.addEventListener('keydown', handleKey);
+    return () => {
+      document.removeEventListener('mousedown', handleClick);
+      document.removeEventListener('keydown', handleKey);
+    };
+  }, [dropdownOpen]);
 
-  const loadMore = () => {
-    if (loadingMore || !hasMore) return;
-    setLoadingMore(true);
-    void load(false);
-  };
+  // Listen for tour-driven dropdown open
+  useEffect(() => {
+    const handler = (e: Event) => {
+      const detail = (e as CustomEvent).detail;
+      if (detail?.action === 'openDropdown') setDropdownOpen(true);
+      if (detail?.action === 'openImport') { setDropdownOpen(false); setShowImport(true); }
+    };
+    window.addEventListener('bytescape:tourAction', handler);
+    return () => window.removeEventListener('bytescape:tourAction', handler);
+  }, []);
+
+  // Listen for closeAllModals event (from tour advance)
+  useEffect(() => {
+    const handler = () => {
+      setDropdownOpen(false);
+      setShowImport(false);
+      setShowComposer(false);
+    };
+    window.addEventListener('bytescape:closeAllModals', handler);
+    return () => window.removeEventListener('bytescape:closeAllModals', handler);
+  }, []);
 
   return (
-    <div className="profile-feed">
-      <div className="pf-toolbar">
-        <span className="pf-title">📰 Posts</span>
-        {isOwn && (
-          <div className="pf-add-wrap">
-            <button
-              className="pf-add-btn"
-              onClick={() => setMenuOpen((v) => !v)}
-              data-tour="import-button"
-              aria-label="Post or import"
+    <div
+      style={{
+        background: 'var(--surface)',
+        border: '1px solid var(--border-color)',
+        borderRadius: 6,
+        padding: 16,
+        position: 'relative',
+      }}
+    >
+      {/* [+] button — own profile only */}
+      {isOwnProfile && (
+        <div ref={dropdownRef} style={{ position: 'absolute', top: 12, right: 12 }}>
+          <button
+            data-tour="import-button"
+            onClick={() => setDropdownOpen(prev => !prev)}
+            style={{
+              width: 32,
+              height: 32,
+              borderRadius: 4,
+              background: dropdownOpen ? 'var(--accent)' : 'var(--surface-secondary)',
+              border: '1px solid var(--border-color)',
+              color: dropdownOpen ? '#000' : 'var(--accent)',
+              fontSize: 18,
+              cursor: 'pointer',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              fontFamily: 'var(--font-retro)',
+              fontWeight: 700,
+              transition: 'all 0.15s',
+            }}
+          >
+            +
+          </button>
+
+          {/* Dropdown */}
+          {dropdownOpen && (
+            <div
+              style={{
+                position: 'absolute',
+                top: 38,
+                right: 0,
+                background: 'var(--bg-secondary, #1a1a2e)',
+                border: '1px solid var(--border-color)',
+                borderRadius: 6,
+                minWidth: 160,
+                zIndex: 50,
+                boxShadow: '0 4px 16px rgba(0,0,0,0.4)',
+                overflow: 'hidden',
+              }}
             >
-              +
-            </button>
-            {menuOpen && (
-              <div className="pf-add-menu">
-                <button
-                  className="pf-add-item"
-                  data-tour="post-option"
-                  onClick={() => { setMenuOpen(false); onOpenComposer(); }}
-                >
-                  ✏️ Post
-                </button>
-                <button
-                  className="pf-add-item"
-                  data-tour="import-option"
-                  onClick={() => { setMenuOpen(false); onOpenImport(); }}
-                >
-                  📦 Import
-                </button>
+              <button
+                data-tour="post-option"
+                onClick={() => { setDropdownOpen(false); setShowComposer(true); }}
+                style={{
+                  display: 'block',
+                  width: '100%',
+                  padding: '10px 14px',
+                  background: 'none',
+                  border: 'none',
+                  color: 'var(--text-secondary)',
+                  textAlign: 'left',
+                  cursor: 'pointer',
+                  fontFamily: 'var(--font-mono)',
+                  fontSize: 13,
+                }}
+                onMouseEnter={e => (e.currentTarget.style.background = 'rgba(255,255,255,0.05)')}
+                onMouseLeave={e => (e.currentTarget.style.background = 'none')}
+              >
+                ✏️ Post
+              </button>
+              <button
+                data-tour="import-option"
+                onClick={() => { setDropdownOpen(false); setShowImport(true); }}
+                style={{
+                  display: 'block',
+                  width: '100%',
+                  padding: '10px 14px',
+                  background: 'none',
+                  border: 'none',
+                  borderTop: '1px solid var(--border-color)',
+                  color: 'var(--text-secondary)',
+                  textAlign: 'left',
+                  cursor: 'pointer',
+                  fontFamily: 'var(--font-mono)',
+                  fontSize: 13,
+                }}
+                onMouseEnter={e => (e.currentTarget.style.background = 'rgba(255,255,255,0.05)')}
+                onMouseLeave={e => (e.currentTarget.style.background = 'none')}
+              >
+                📦 Import
+              </button>
+            </div>
+          )}
+        </div>
+      )}
+
+      <div style={{ fontFamily: 'var(--font-retro)', fontSize: 15, color: 'var(--text-primary)', marginBottom: 12 }}>
+        Posts
+      </div>
+
+      {/* Feed */}
+      {loading && posts.length === 0 ? (
+        <div style={{ color: 'var(--text-muted)', fontSize: 13, padding: '20px 0', textAlign: 'center' }}>
+          Loading...
+        </div>
+      ) : posts.length === 0 ? (
+        <div style={{ color: 'var(--text-muted)', fontSize: 13, padding: '20px 0', textAlign: 'center', lineHeight: 1.6 }}>
+          No posts yet. Click <span style={{ color: 'var(--accent)' }}>[+]</span> to make your first post.
+        </div>
+      ) : (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+          {posts.map(post => (
+            <div
+              key={post.id}
+              style={{
+                padding: '12px 14px',
+                background: 'var(--surface-secondary)',
+                borderRadius: 4,
+                border: '1px solid var(--border-color)',
+              }}
+            >
+              <div style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: 'var(--text-muted)', marginBottom: 6 }}>
+                {post.author?.display_name || post.author?.handle || 'Unknown'}
+                <span style={{ marginLeft: 6, opacity: 0.6 }}>
+                  {new Date(post.created_at).toLocaleDateString()}
+                </span>
               </div>
-            )}
-          </div>
-        )}
-      </div>
-
-      <div className="pf-filters">
-        <select value={source} onChange={(e) => setSource(e.target.value)} aria-label="Filter by source">
-          {SOURCES.map((s) => (
-            <option key={s.id} value={s.id}>{s.label}</option>
-          ))}
-        </select>
-        <select value={type} onChange={(e) => setType(e.target.value)} aria-label="Filter by type">
-          {TYPES.map((t) => (
-            <option key={t.id} value={t.id}>{t.label}</option>
-          ))}
-        </select>
-      </div>
-
-      <div className="pf-stream">
-        {loading && posts.length === 0 && (
-          <div className="pf-skeletons">
-            {[0, 1, 2].map((i) => (
-              <div className="skeleton-card" key={i}>
-                <div className="skel-header">
-                  <div className="skeleton skel-avatar" />
-                  <div>
-                    <div className="skeleton skel-name" />
-                    <div className="skeleton skel-handle" />
-                  </div>
+              <div style={{ color: 'var(--text-secondary)', fontSize: 14, lineHeight: 1.5, whiteSpace: 'pre-wrap' }}>
+                {post.content}
+              </div>
+              {post.media && post.media.length > 0 && (
+                <div style={{ display: 'flex', gap: 8, marginTop: 8, flexWrap: 'wrap' }}>
+                  {post.media.slice(0, 4).map((m, i) => (
+                    <img
+                      key={i}
+                      src={m.thumbnail_url || m.url}
+                      alt={m.alt_text || ''}
+                      style={{ width: 80, height: 80, objectFit: 'cover', borderRadius: 4 }}
+                    />
+                  ))}
                 </div>
-                <div className="skeleton skel-text" />
-                <div className="skeleton skel-text-short" />
-              </div>
-            ))}
-          </div>
-        )}
-
-        {error && posts.length === 0 && (
-          <div className="feed-empty">
-            <div className="fe-icon">⚠️</div>
-            <div className="fe-title">Couldn't load posts</div>
-            <div className="fe-desc">{error}</div>
-            <button className="fe-retry" onClick={() => void load(true)}>Retry</button>
-          </div>
-        )}
-
-        {!loading && !error && posts.length === 0 && (
-          <div className="feed-empty">
-            <div className="fe-icon">📭</div>
-            <div className="fe-title">
-              {isOwn ? "No posts yet. Click + to make your first post." : "No posts yet."}
+              )}
             </div>
-          </div>
-        )}
+          ))}
+        </div>
+      )}
 
-        {posts.map((p) => (
-          <div className="pf-post" key={p.uri}>
-            <div className="pf-post-header">
-              <div className="pf-post-avatar">
-                <span className="avatar-fallback">{avatarInitial(p.author_handle)}</span>
-              </div>
-              <div className="pf-post-author">
-                <span className="pf-post-name">{p.author_handle}</span>
-                <span className="pf-post-handle">{displayHandle(p.author_handle)}</span>
-              </div>
-              <span className="pf-post-time">{formatTime(p.created_at)}</span>
-            </div>
-            {p.source === "imported" && (
-              <span className="pf-source-badge">📦 imported · {p.source_platform ?? "archive"}</span>
-            )}
-            <div className="pf-post-text">{p.text}</div>
-          </div>
-        ))}
+      {hasMore && !loading && (
+        <button
+          onClick={() => loadPosts()}
+          style={{
+            display: 'block',
+            width: '100%',
+            marginTop: 12,
+            padding: '8px',
+            background: 'none',
+            border: '1px solid var(--border-color)',
+            borderRadius: 4,
+            color: 'var(--text-muted)',
+            cursor: 'pointer',
+            fontFamily: 'var(--font-mono)',
+            fontSize: 12,
+          }}
+        >
+          Load more
+        </button>
+      )}
 
-        {hasMore && (
-          <div className="feed-load-more-container">
-            <button className="feed-load-more" onClick={loadMore} disabled={loadingMore}>
-              {loadingMore ? "Loading..." : "Load more"}
-            </button>
-          </div>
-        )}
-      </div>
+      {/* Modals — portaled to body so position:fixed works despite grid transforms */}
+      {showComposer && createPortal(
+        <ComposerModal
+          onClose={() => setShowComposer(false)}
+          onPost={() => { setShowComposer(false); loadPosts(); }}
+        />,
+        document.body
+      )}
+      {showImport && createPortal(
+        <ImportStep
+          onComplete={() => { setShowImport(false); loadPosts(); }}
+          onSkip={() => setShowImport(false)}
+        />,
+        document.body
+      )}
     </div>
   );
 }

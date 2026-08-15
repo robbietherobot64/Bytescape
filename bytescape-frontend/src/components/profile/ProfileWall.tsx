@@ -1,132 +1,88 @@
-/**
- * ProfileWall — the wall widget (FR-24, launch scope, spec 6.4).
- * v1 guestbook skin kept: "📖 Sign My Guestbook!", zebra entries.
- * App-DB storage, login-required posting, owner-delete, owner notification,
- * owner promote-to-post (FR-24).
- */
-import { useCallback, useEffect, useState } from "react";
-import type { WallEntry } from "../../lib/profile-types";
-import { fetchWall, postWall, deleteWall, promoteWall } from "../../lib/profile-api";
-import { formatTime, displayHandle } from "../../lib/format";
-import { showToast } from "../shared/Toast";
+import { useState } from 'react';
+import type { WallPost } from '../../utils/api';
 
 interface Props {
-  username: string;
-  isOwn: boolean;
+  posts: WallPost[];
+  hasMore: boolean;
+  loading: boolean;
+  onLoadMore: () => void;
+  onPost: (content: string) => void;
+  canPost: boolean;
 }
 
-export function ProfileWall({ username, isOwn }: Props) {
-  const [entries, setEntries] = useState<WallEntry[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [text, setText] = useState("");
-  const [submitting, setSubmitting] = useState(false);
-  const [promoting, setPromoting] = useState<string | null>(null);
+function formatTime(iso: string): string {
+  const d = new Date(iso);
+  return d.toLocaleDateString() + ' ' + d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+}
 
-  const load = useCallback(() => {
-    fetchWall(username)
-      .then(setEntries)
-      .catch(() => {})
-      .finally(() => setLoading(false));
-  }, [username]);
+export default function ProfileWall({ posts = [], hasMore, loading, onLoadMore, onPost, canPost }: Props) {
+  const [text, setText] = useState('');
+  const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    load();
-  }, [load]);
-
-  const submit = async () => {
-    if (!text.trim() || submitting) return;
-    setSubmitting(true);
+  const handleSubmit = () => {
+    if (!text.trim()) return;
+    setError(null);
     try {
-      const entry = await postWall(username, text.trim());
-      setEntries((prev) => [entry, ...prev]);
-      setText("");
-      showToast("Wall entry posted");
-    } catch (err) {
-      showToast(err instanceof Error ? err.message : "Failed to post", "error");
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
-  const remove = async (id: string) => {
-    try {
-      await deleteWall(username, id);
-      setEntries((prev) => prev.filter((e) => e.id !== id));
-    } catch (err) {
-      showToast(err instanceof Error ? err.message : "Failed to delete", "error");
-    }
-  };
-
-  const promote = async (id: string) => {
-    if (promoting) return;
-    setPromoting(id);
-    try {
-      await promoteWall(username, id);
-      setEntries((prev) => prev.map((e) => (e.id === id ? { ...e, promoted: true } : e)));
-      showToast("Promoted to your feed");
-    } catch (err) {
-      showToast(err instanceof Error ? err.message : "Failed to promote", "error");
-    } finally {
-      setPromoting(null);
+      onPost(text.trim());
+      setText('');
+    } catch (e: any) {
+      setError(e.message || 'Failed to post');
     }
   };
 
   return (
     <div className="profile-wall">
-      <div className="widget-header">
-        <span className="widget-title">📖 Sign My Guestbook!</span>
+      <div className="profile-wall-header">
+        <span className="profile-wall-title">📖 Sign My Guestbook!</span>
+        <span className="profile-wall-counter">001,247 visitors</span>
       </div>
-      <div className="widget-body">
-        {!isOwn && (
-          <div className="wall-form">
-            <textarea
-              value={text}
-              onChange={(e) => setText(e.target.value)}
-              placeholder="Leave a note for the owner…"
-              rows={2}
-              aria-label="Wall entry"
-            />
-            <button className="wall-submit" onClick={submit} disabled={submitting || !text.trim()}>
-              {submitting ? "Posting..." : "Submit Entry"}
-            </button>
-          </div>
-        )}
 
-        {loading ? (
-          <div className="widget-empty">Loading guestbook…</div>
-        ) : entries.length === 0 ? (
-          <div className="widget-empty">The guestbook is empty. Be the first to sign!</div>
-        ) : (
-          <div className="wall-entries">
-            {entries.map((e, i) => (
-              <div className={`wall-entry${i % 2 === 1 ? " zebra" : ""}`} key={e.id}>
-                <div className="wall-entry-head">
-                  <span className="wall-author">{displayHandle(e.author_handle)}</span>
-                  <span className="wall-time">{formatTime(e.created_at)}</span>
-                  {isOwn && !e.promoted && (
-                    <button
-                      className="wall-promote"
-                      onClick={() => promote(e.id)}
-                      disabled={promoting === e.id}
-                      aria-label="Promote to feed"
-                      title="Promote this entry to your feed as a post"
-                    >
-                      {promoting === e.id ? "Promoting…" : "Promote to feed"}
-                    </button>
-                  )}
-                  {isOwn && e.promoted && (
-                    <span className="wall-promoted" title="Promoted to your feed">Promoted ✓</span>
-                  )}
-                  {e.deletable && (
-                    <button className="wall-del" onClick={() => remove(e.id)} aria-label="Delete entry">✕</button>
-                  )}
-                </div>
-                <div className="wall-text">{e.text}</div>
-              </div>
-            ))}
-          </div>
+      {canPost && (
+        <div className="profile-wall-input-area">
+          <textarea
+            className="profile-wall-input"
+            placeholder="Write something nice..."
+            value={text}
+            onChange={e => setText(e.target.value)}
+            rows={3}
+          />
+          {error && <div className="profile-wall-error">{error}</div>}
+          <button className="profile-wall-submit" onClick={handleSubmit}>Submit Entry</button>
+        </div>
+      )}
+
+      <div className="profile-wall-entries">
+        {posts.length === 0 && (
+          <div className="profile-wall-empty">No entries yet. Be the first to sign!</div>
         )}
+        {posts && posts.map((post, idx) => (
+          <div
+            key={post.id}
+            className={`profile-wall-entry ${idx % 2 === 0 ? 'even' : 'odd'}`}
+          >
+            <div className="profile-wall-entry-header">
+              {post.author.avatar ? (
+                <img src={post.author.avatar} alt="" className="profile-wall-avatar" />
+              ) : (
+                <div className="profile-wall-avatar-fallback">{post.author.handle[0]?.toUpperCase() || '?'}</div>
+              )}
+              <div className="profile-wall-entry-meta">
+                <span className="profile-wall-author">{post.author.display_name || post.author.handle}</span>
+                <span className="profile-wall-date">{formatTime(post.created_at)}</span>
+              </div>
+            </div>
+            <div className="profile-wall-content">{post.content}</div>
+          </div>
+        ))}
       </div>
+
+      {hasMore && (
+        <div className="profile-wall-load-more">
+          <button className="profile-wall-submit" onClick={onLoadMore} disabled={loading}>
+            {loading ? 'Loading...' : 'Load more'}
+          </button>
+        </div>
+      )}
     </div>
   );
 }
