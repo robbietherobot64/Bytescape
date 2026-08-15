@@ -166,7 +166,14 @@ You are judged ONLY on completing the task well. Start editing NOW. Do not plan.
 // Safe to skip: empty dir replace, nothing in the v2 scaffold is lost.
 const V1_FRONTEND = resolve(REPO_ROOT, "_ref", "bytescape-frontend");
 function stageV1Frontend(wtPath, brief) {
-    if (!/bytescape-frontend/.test(String(brief || ""))) return null; // only app sprints
+    // Frontend/product sprints need the v1 base staged (Profile, Feed, and any
+    // brief naming the frontend or "v1"). Skip only dashboard/factory/council
+    // sprints, whose briefs target the software-factory tooling instead.
+    const b = String(brief || "");
+    const isDashboard = /dashboard|factory|sprint view|analytics|synthesis|tooling|council/i.test(b);
+    const isProductFrontend = /profile|feed|bytescape-frontend|frontend|v1|widget|grid|theme|wall|comment/i.test(b);
+    if (isDashboard) return null;                       // tooling sprints: no v1 stage
+    if (!isProductFrontend) return null;                // nothing recognizable as frontend work
     if (!existsSync(V1_FRONTEND)) {
         console.warn("   [v1] _ref/bytescape-frontend not found — skipping v1 stage");
         return null;
