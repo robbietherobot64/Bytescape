@@ -7,12 +7,12 @@ const API = window.location.hostname === 'localhost' ? 'http://localhost:8080' :
 
 interface CommentItem {
   id: string;
-  author_handle: string | null;
-  author_avatar_url: string | null;
-  author_display_name: string | null;
-  text: string;
-  parent_id: string | null;
+  author_handle: string;
+  author_avatar: string | null;
+  content: string;
   created_at: string;
+  parent_id: string | null;
+  likes_count: number;
 }
 
 function normalizeSource(source: string): string {
@@ -282,27 +282,23 @@ export default function PostCard({ post, currentUserHandle }: { post: FeedPost; 
     finally { setReacting(false); }
   };
 
-  /**
-   * Fetch comments for this post. Uses ?uri= param to match backend
-   * CommentQuery contract (checklist 3.5/3.6 — comments persist).
-   * On error, preserves existing comments instead of wiping them.
-   */
   const fetchComments = async () => {
     if (loadingComments) return;
     setLoadingComments(true);
     try {
       const token = localStorage.getItem('bytescape_token');
-      // Backend CommentQuery requires `uri` — the post's unique identifier
-      // in the feed API is post.id (which IS the at:// URI or equivalent).
-      const res = await fetch(`${API}/api/feed/comments?uri=${encodeURIComponent(post.id)}`, {
+      const source = post.source.startsWith('lemmy') ? 'lemmy' : post.source.startsWith('bluesky') ? 'bluesky' : post.source.startsWith('mastodon') ? 'mastodon' : post.source;
+      const postId = post.source.startsWith('lemmy') ? post.id.replace('lemmy:', '') : post.id;
+      const res = await fetch(`${API}/api/feed/comments?post_id=${encodeURIComponent(postId)}&source=${source}`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       if (res.ok) {
         setComments(await res.json());
+      } else {
+        setComments([]);
       }
-      // On non-OK, preserve existing comments (don't wipe)
     } catch {
-      // On network error, preserve existing comments
+      setComments([]);
     } finally {
       setLoadingComments(false);
     }
@@ -358,27 +354,17 @@ export default function PostCard({ post, currentUserHandle }: { post: FeedPost; 
     } finally { setDeleting(false); }
   };
 
-  /**
-   * Post a reply/comment. Sends {uri, text} to match backend CommentRequest.
-   * On success, re-fetches comments to show the persisted reply. On error,
-   * shows the error instead of silently swallowing it (checklist 3.5/3.6).
-   */
   const handleReply = async () => {
     if (replySubmitting || !replyContent.trim()) return;
     setReplySubmitting(true);
     try {
-      // Backend CommentQuery/CommentRequest requires `uri` — the post's
-      // unique identifier. In the feed API this is post.id (which IS the URI).
-      await feedApi.reply(post.id, replyContent.trim());
+      const source = isLemmy ? 'lemmy' : post.source;
+      const postId = isLemmy ? post.id.replace('lemmy:', '') : post.id;
+      await feedApi.reply(postId, source, replyContent.trim());
       setReplyContent('');
-      // Re-fetch to get the persisted comment with server-assigned id
       await fetchComments();
-    } catch (e: unknown) {
-      const msg = e instanceof Error ? e.message : 'Failed to post reply';
-      alert(msg);
-    } finally {
-      setReplySubmitting(false);
-    }
+    } catch { /* silent */ }
+    finally { setReplySubmitting(false); }
   };
 
   const handleMute = async () => {
@@ -799,10 +785,11 @@ export default function PostCard({ post, currentUserHandle }: { post: FeedPost; 
             comments.map(c => (
               <div key={c.id} className="comment-item">
                 <div className="comment-header">
-                  <strong>{c.author_display_name || c.author_handle || 'Anonymous'}</strong>
+                  <strong>{c.author_handle}</strong>
                   <span className="comment-time">{formatTime(c.created_at)}</span>
+                  <span className="comment-likes">♡ {c.likes_count}</span>
                 </div>
-                <div className="comment-body">{c.text}</div>
+                <div className="comment-body">{c.content}</div>
               </div>
             ))
           ) : (

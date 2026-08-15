@@ -324,10 +324,6 @@ export interface UpdateProfileRequest {
   location?: string | null;
   website?: string | null;
   pronouns?: string | null;
-  /** Backend field name — maps to custom_profile_fields storage. */
-  relationship?: string | null;
-  /** Frontend alias for relationship (used by edit forms). Mapped to
-   *  `relationship` at the save boundary. */
   relationship_status?: string | null;
   birthday?: string | null;
   occupation?: string | null;
@@ -341,19 +337,6 @@ export interface WallPost {
   id: string;
   author: AuthorInfo;
   content: string;
-  created_at: string;
-}
-
-/** Backend response shape for POST /api/feed/comments and GET /api/feed/comments. */
-export interface CommentResponse {
-  id: string;
-  post_uri: string;
-  parent_id: string | null;
-  author_did: string;
-  author_handle: string | null;
-  author_display_name: string | null;
-  author_avatar_url: string | null;
-  text: string;
   created_at: string;
 }
 
@@ -517,10 +500,10 @@ export const feedApi = {
       return [hashtagResult, ...feedResults];
     });
   },
-  reply: (uri: string, text: string, parentId?: string) =>
-    api<CommentResponse>('/api/feed/comments', {
+  reply: (postId: string, source: string, content: string, parentReplyId?: string) =>
+    api<any>('/api/feed/comments', {
       method: 'POST',
-      body: JSON.stringify({ uri, text, parent_id: parentId }),
+      body: JSON.stringify({ post_id: postId, source, content, parent_reply_id: parentReplyId }),
     }),
 };
 
@@ -791,19 +774,7 @@ function normalizeProfile(raw: unknown): ProfileData {
   // Round-tripped JSONB the frontend itself persisted — cast is structural only.
   const widgetLayout = (Array.isArray(root.widget_layout) ? root.widget_layout : []) as unknown as Widget[];
   const widgetThemes = (Array.isArray(root.widget_themes) ? root.widget_themes : []) as unknown as WidgetTheme[];
-  // Normalize custom_profile_fields: backend may store {key,label,value}
-  // (from upsert_custom_field) or {field_key,label,content,visible}.
-  // Always produce the frontend contract at the API boundary.
-  const rawCustomFields = Array.isArray(root.custom_profile_fields) ? root.custom_profile_fields : [];
-  const customProfileFields = rawCustomFields.map((f: unknown) => {
-    if (!isRecord(f)) return { field_key: '', label: '', content: '', visible: false };
-    return {
-      field_key: asStr(f.field_key ?? f.key),
-      label: asStr(f.label),
-      content: asStr(f.content ?? f.value),
-      visible: f.visible !== false,
-    };
-  });
+  const customProfileFields = (Array.isArray(root.custom_profile_fields) ? root.custom_profile_fields : []) as unknown as NonNullable<ProfileData['custom_profile_fields']>;
 
   return {
     id: asStr(root.id),
@@ -824,15 +795,9 @@ function normalizeProfile(raw: unknown): ProfileData {
     location: asStrOrNull(root.location),
     website: asStrOrNull(root.website),
     pronouns: asStrOrNull(root.pronouns),
-    relationship_status: asStrOrNull(root.relationship_status) || (() => {
-      const rel = customProfileFields.find(f => f.field_key === 'relationship');
-      return rel ? asStrOrNull(rel.content) : null;
-    })(),
+    relationship_status: asStrOrNull(root.relationship_status),
     birthday: asStrOrNull(root.birthday),
-    occupation: asStrOrNull(root.occupation) || (() => {
-      const occ = customProfileFields.find(f => f.field_key === 'occupation');
-      return occ ? asStrOrNull(occ.content) : null;
-    })(),
+    occupation: asStrOrNull(root.occupation),
     interests: asStrArray(root.interests),
     custom_profile_fields: customProfileFields,
     widget_layout: widgetLayout,

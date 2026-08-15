@@ -133,28 +133,19 @@ export default function ProfileScreen({ username, onViewProfile, publicView = fa
   const [savedThemes, setSavedThemes] = useState<WidgetTheme[]>([]);
   const [themeEditorWidgetId, setThemeEditorWidgetId] = useState<string | null>(null);
 
+  // Simple profile form state (for avatar/name/bio editing)
+  const [showInfoForm, setShowInfoForm] = useState(false);
+  const [infoForm, setInfoForm] = useState<UpdateProfileRequest>({});
+  const [editSaving, setEditSaving] = useState(false);
+
   const [followLoading, setFollowLoading] = useState(false);
   const [hamburgerOpen, setHamburgerOpen] = useState(false);
 
-  /**
-   * Load profile from backend. For own profile (no username), uses the public
-   * endpoint to trigger visitor-counter increment (checklist 2.6) and restores
-   * custom nav items from backend custom_profile_fields (checklist 2.8/2.9).
-   */
   const loadProfile = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
-      // For own profile, use public endpoint to increment visitor counter.
-      // For others, use their handle. Fallback to /me if handle unavailable.
-      let data: ProfileData;
-      if (username) {
-        data = await profileApi.get(username);
-      } else {
-        const { currentUserHandle } = await import('../utils/api');
-        const myHandle = currentUserHandle();
-        data = myHandle ? await profileApi.get(myHandle) : await profileApi.me();
-      }
+      const data = username ? await profileApi.get(username) : await profileApi.me();
       setProfile(data);
       // Empty `widget_layout` (new user / never customized) renders the
       // DEFAULT_LAYOUT — no "empty grid" state is ever shown (spec 5.3).
@@ -163,25 +154,7 @@ export default function ProfileScreen({ username, onViewProfile, publicView = fa
       setSavedLayout(savedLayout);
       setThemes(data.widget_themes || []);
       setSavedThemes(data.widget_themes || []);
-      // Restore custom nav items from backend custom_profile_fields (persists
-      // across logout). Falls back to localStorage for backward compat.
-      if (!username && data.custom_profile_fields) {
-        const navField = data.custom_profile_fields.find(
-          (f) => f.field_key === '__nav_items'
-        );
-        if (navField && navField.content) {
-          try {
-            const parsed = JSON.parse(navField.content);
-            if (Array.isArray(parsed) && parsed.length > 0) {
-              setNavItems(parsed);
-              // Sync to localStorage for fast subsequent reads
-              localStorage.setItem('bytescape_nav_items', JSON.stringify(parsed));
-              return;
-            }
-          } catch {}
-        }
-      }
-      // Fallback: localStorage
+      // Restore custom nav from localStorage
       const stored = localStorage.getItem('bytescape_nav_items');
       if (stored && !username) {
         try {
@@ -189,18 +162,8 @@ export default function ProfileScreen({ username, onViewProfile, publicView = fa
           if (Array.isArray(parsed)) setNavItems(parsed);
         } catch {}
       }
-      // Sync onboarding completion from backend
-      if (!username && data.custom_profile_fields) {
-        const tourField = data.custom_profile_fields.find(
-          (f) => f.field_key === '__onboarding_complete'
-        );
-        if (tourField && tourField.content === 'true') {
-          localStorage.setItem('onboarding_complete', 'true');
-        }
-      }
-    } catch (e: unknown) {
-      const msg = e instanceof Error ? e.message : 'Failed to load profile';
-      setError(msg);
+    } catch (e: any) {
+      setError(e.message || 'Failed to load profile');
     } finally {
       setLoading(false);
     }
@@ -210,13 +173,10 @@ export default function ProfileScreen({ username, onViewProfile, publicView = fa
     loadProfile();
     setEditMode(false);
     setPreviewMode(false);
+    setShowInfoForm(false);
     setActiveNav('profile');
   }, [username]);
 
-  /**
-   * Add a custom page to the nav. Persists to backend custom_profile_fields
-   * (checklist 2.8/2.9) so it survives logout + re-login.
-   */
   const handleAddPage = (name: string, type: string) => {
     const newItem: NavItem = {
       id: `custom_${Date.now()}`,
@@ -227,23 +187,13 @@ export default function ProfileScreen({ username, onViewProfile, publicView = fa
     const updated = [...navItems, newItem];
     setNavItems(updated);
     localStorage.setItem('bytescape_nav_items', JSON.stringify(updated));
-    // Persist to backend (fire-and-forget; profileApi.update merges custom_profile_fields)
-    profileApi.update({
-      custom_profile_fields: [{ field_key: '__nav_items', content: JSON.stringify(updated), visible: false }],
-    }).catch(() => {});
   };
 
-  /**
-   * Remove a custom page from the nav. Persists removal to backend.
-   */
   const handleRemovePage = (id: string) => {
     const updated = navItems.filter(i => i.id !== id);
     setNavItems(updated);
     localStorage.setItem('bytescape_nav_items', JSON.stringify(updated));
     if (activeNav === id) setActiveNav('profile');
-    profileApi.update({
-      custom_profile_fields: [{ field_key: '__nav_items', content: JSON.stringify(updated), visible: false }],
-    }).catch(() => {});
   };
 
   const handleFollow = async () => {
@@ -264,18 +214,14 @@ export default function ProfileScreen({ username, onViewProfile, publicView = fa
         await profileApi.follow(profile.username);
         setProfile(prev => prev ? { ...prev, is_following: true, followers_count: prev.followers_count + 1 } : null);
       }
-    } catch (e: unknown) {
-      const msg = e instanceof Error ? e.message : 'Action failed';
-      setError(msg);
+    } catch (e: any) {
+      setError(e.message || 'Action failed');
     } finally {
       setFollowLoading(false);
     }
   };
 
-  /**
-   * Enter edit mode. Initializes editForm from the current profile data so
-   * widgets show existing values and the save path captures all fields.
-   */
+  // ── Widget grid editing ──
   const handleEditProfile = () => {
     if (!profile) return;
     setEditMode(true);
@@ -287,101 +233,24 @@ export default function ProfileScreen({ username, onViewProfile, publicView = fa
     setSavedLayout([...currentLayout]);
     setSavedThemes([...currentThemes]);
     setThemeEditorWidgetId(null);
-    // Seed editForm from current profile so widgets show existing values.
-    // Normalize custom_profile_fields: backend may store {key,label,value}
-    // objects (from upsert_custom_field); frontend expects {field_key,…}.
-    const rawFields = profile.custom_profile_fields || [];
-    const normalizedFields = rawFields.map((f: Record<string, unknown>) => ({
-      field_key: (f.field_key ?? f.key ?? '') as string,
-      label: (f.label ?? '') as string,
-      content: (f.content ?? f.value ?? '') as string,
-      visible: f.visible !== false,
-    }));
-    setEditForm({
-      display_name: profile.display_name,
-      bio: profile.bio,
-      avatar_url: profile.avatar_url || '',
-      header_url: profile.header_url || '',
-      location: profile.location || '',
-      website: profile.website || '',
-      pronouns: profile.pronouns || '',
-      relationship_status: profile.relationship_status || '',
-      birthday: profile.birthday || '',
-      occupation: profile.occupation || '',
-      interests: profile.interests || [],
-      custom_profile_fields: normalizedFields,
-    });
   };
 
-  /**
-   * Save profile — persists ALL profile fields from editForm (widget layout,
-   * themes, profile info, custom nav items) to the backend in a single PUT.
-   * This ensures every edit survives logout + re-login (checklist 2.8/2.9).
-   * Maps editForm.relationship_status → relationship for backend compatibility.
-   */
   const handleSaveProfile = async () => {
     setSaving(true);
     try {
-      // Build custom_profile_fields: merge widget-edited fields with nav
-      // items and onboarding state. Guard: entries may use field_key or key.
-      const rawExisting = (editForm.custom_profile_fields as Array<Record<string, unknown>> | undefined) || [];
-      // Normalize to a consistent shape with safe key access
-      const existingCustom = rawExisting.map(f => ({
-        field_key: (f.field_key ?? f.key ?? '') as string,
-        label: (f.label ?? '') as string,
-        content: (f.content ?? f.value ?? '') as string,
-        visible: f.visible !== false,
-      }));
-      const metaFields: Array<{ field_key: string; content?: string; visible: boolean }> = [
-        { field_key: '__nav_items', content: JSON.stringify(navItems), visible: false },
-      ];
-      if (localStorage.getItem('onboarding_complete') === 'true') {
-        metaFields.push({ field_key: '__onboarding_complete', content: 'true', visible: false });
-      }
-      // Merge: user-edited custom fields first, then our meta entries
-      const allCustomFields = [
-        ...existingCustom.filter(f => f.field_key.startsWith('__')),
-        ...metaFields,
-        ...existingCustom.filter(f => !f.field_key.startsWith('__')),
-      ];
-      // Deduplicate by field_key (meta entries win)
-      const seen = new Set<string>();
-      const mergedCustom = allCustomFields.filter(f => {
-        if (seen.has(f.field_key)) return false;
-        seen.add(f.field_key);
-        return true;
-      });
-
-      // Map relationship_status → relationship for backend field name
-      const relStatus = editForm.relationship_status as string | undefined;
-      const updatePayload: UpdateProfileRequest = {
-        display_name: editForm.display_name as string | undefined,
-        bio: editForm.bio as string | undefined,
-        avatar_url: editForm.avatar_url as string | undefined,
-        header_url: editForm.header_url as string | undefined,
-        location: (editForm.location as string) || null,
-        website: (editForm.website as string) || null,
-        pronouns: (editForm.pronouns as string) || null,
-        birthday: (editForm.birthday as string) || null,
-        occupation: (editForm.occupation as string) || null,
-        interests: editForm.interests as string[] | undefined,
-        ...(relStatus !== undefined ? { relationship: relStatus || null } : {}),
-        custom_profile_fields: mergedCustom,
+      const updated = await profileApi.update({
         widget_layout: layout,
         widget_themes: themes,
-      };
-      const updated = await profileApi.update(updatePayload);
+      });
       setProfile(updated);
       setSavedLayout([...layout]);
       setSavedThemes([...themes]);
       setEditMode(false);
       setPreviewMode(false);
-      setEditForm({});
       window.dispatchEvent(new Event('bytescape:refreshFeed'));
       window.dispatchEvent(new Event('bytescape:profileUpdated'));
-    } catch (e: unknown) {
-      const msg = e instanceof Error ? e.message : 'Save failed';
-      setError(msg);
+    } catch (e: any) {
+      setError(e.message || 'Save failed');
     } finally {
       setSaving(false);
     }
@@ -393,7 +262,6 @@ export default function ProfileScreen({ username, onViewProfile, publicView = fa
     setEditMode(false);
     setPreviewMode(false);
     setThemeEditorWidgetId(null);
-    setEditForm({});
   };
 
   const handleAddWidget = (type: WidgetType) => {
@@ -429,6 +297,50 @@ export default function ProfileScreen({ username, onViewProfile, publicView = fa
 
   const handleLayoutChange = (newLayout: Widget[]) => {
     setLayout(newLayout);
+  };
+
+  // ── Simple info editing (avatar/name/bio) ──
+  const handleOpenInfoForm = () => {
+    if (!profile) return;
+    setShowInfoForm(true);
+    setInfoForm({
+      display_name: profile.display_name,
+      bio: profile.bio,
+      avatar_url: profile.avatar_url || undefined,
+      header_url: profile.header_url || undefined,
+      location: profile.location,
+      website: profile.website,
+      pronouns: profile.pronouns,
+      relationship_status: profile.relationship_status,
+      birthday: profile.birthday,
+      occupation: profile.occupation,
+      interests: profile.interests,
+      custom_profile_fields: profile.custom_profile_fields,
+    });
+  };
+
+  const handleSaveInfo = async () => {
+    setEditSaving(true);
+    try {
+      const updated = await profileApi.update(infoForm);
+      setProfile(updated);
+      setShowInfoForm(false);
+      setInfoForm({});
+      if (updated.interests) {
+        localStorage.setItem('bytescape_interests', JSON.stringify(updated.interests));
+      }
+      window.dispatchEvent(new Event('bytescape:refreshFeed'));
+      window.dispatchEvent(new Event('bytescape:profileUpdated'));
+    } catch (e: any) {
+      setError(e.message || 'Save failed');
+    } finally {
+      setEditSaving(false);
+    }
+  };
+
+  const handleCancelInfo = () => {
+    setShowInfoForm(false);
+    setInfoForm({});
   };
 
   const handleTourComplete = () => {};
@@ -556,7 +468,7 @@ export default function ProfileScreen({ username, onViewProfile, publicView = fa
   if (isMobile) {
     return (
       <div className="profile-screen profile-screen-widgets" style={{ padding: '0 12px 24px' }}>
-        {!loading && isOwn && !username && <OnboardingTour onComplete={handleTourComplete} />}
+        {isOwn && !username && <OnboardingTour onComplete={handleTourComplete} />}
         {username && !publicView && <BackButton />}
 
         {/* Hamburger nav */}
@@ -634,7 +546,7 @@ export default function ProfileScreen({ username, onViewProfile, publicView = fa
   if (isTablet) {
     return (
       <div className="profile-screen profile-screen-widgets" style={{ padding: '0 16px 24px' }}>
-        {!loading && isOwn && !username && <OnboardingTour onComplete={handleTourComplete} />}
+        {isOwn && !username && <OnboardingTour onComplete={handleTourComplete} />}
         {username && !publicView && <BackButton />}
 
         {/* Top nav bar for tablet */}
@@ -679,7 +591,7 @@ export default function ProfileScreen({ username, onViewProfile, publicView = fa
   // Desktop — just widget grid, no sidebar
   return (
     <div className="profile-screen profile-screen-widgets">
-      {!loading && isOwn && !username && <OnboardingTour onComplete={handleTourComplete} />}
+      {isOwn && !username && <OnboardingTour onComplete={handleTourComplete} />}
       {username && !publicView && <BackButton />}
       <ProfileToolbar
         isOwn={isOwn}
