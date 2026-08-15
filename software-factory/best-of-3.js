@@ -116,10 +116,10 @@ function sprintOrientation() {
 function buildTeamPrompt({ team, teamsCount = TEAMS.length, brief, attachNote = "", extraContext = "", commitLabel = "sprint", orientation = "auto" }) {
     let orientationText = "";
     if (orientation === "auto") {
-        // App sprints (brief targets bytescape-server/-frontend) get the repo
-        // orientation; dashboard-dogfooding sprints skip it (their guardrails
-        // differ — they MAY edit software-factory/).
-        if (/bytescape-server|bytescape-frontend/.test(String(brief))) orientationText = sprintOrientation();
+        // Product/frontend sprints get the repo orientation; dashboard-dogfooding
+        // sprints skip it (their guardrails differ — they MAY edit software-factory/).
+        // Same classification as the v1-staging trigger so both stay in step.
+        if (isProductFrontendSprint(brief)) orientationText = sprintOrientation();
     } else if (orientation) {
         orientationText = orientation;
     }
@@ -157,6 +157,16 @@ DO NOT:
 You are judged ONLY on completing the task well. Start editing NOW. Do not plan. Edit.`;
 }
 
+// Is this a product/frontend sprint (Profile/Feed/v1) rather than the factory's
+// own dogfooding (dashboard/council/tooling)? Shared by the v1-staging trigger
+// and the orientation-injection trigger so they never drift apart.
+function isProductFrontendSprint(brief) {
+    const b = String(brief || "");
+    const isDashboard = /dashboard|factory|sprint view|analytics|synthesis|tooling|council/i.test(b);
+    const isProductFrontend = /profile|feed|bytescape-frontend|frontend|v1|widget|grid|theme|wall|comment/i.test(b);
+    return !isDashboard && isProductFrontend;
+}
+
 // Stage the v1 frontend into a worktree as the build base.
 //
 // The v1 product (`_ref/bytescape-frontend/`) is gitignored, so `git worktree
@@ -169,11 +179,7 @@ function stageV1Frontend(wtPath, brief) {
     // Frontend/product sprints need the v1 base staged (Profile, Feed, and any
     // brief naming the frontend or "v1"). Skip only dashboard/factory/council
     // sprints, whose briefs target the software-factory tooling instead.
-    const b = String(brief || "");
-    const isDashboard = /dashboard|factory|sprint view|analytics|synthesis|tooling|council/i.test(b);
-    const isProductFrontend = /profile|feed|bytescape-frontend|frontend|v1|widget|grid|theme|wall|comment/i.test(b);
-    if (isDashboard) return null;                       // tooling sprints: no v1 stage
-    if (!isProductFrontend) return null;                // nothing recognizable as frontend work
+    if (!isProductFrontendSprint(brief)) return null;   // not a product/frontend sprint
     if (!existsSync(V1_FRONTEND)) {
         console.warn("   [v1] _ref/bytescape-frontend not found — skipping v1 stage");
         return null;
