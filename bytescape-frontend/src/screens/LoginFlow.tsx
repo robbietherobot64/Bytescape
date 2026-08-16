@@ -41,7 +41,11 @@ export default function LoginFlow({ onComplete }: Props) {
       if (accessToken && refreshToken) {
         import('../utils/api').then(({ setTokens }) => {
           setTokens(accessToken, refreshToken);
-          localStorage.setItem('onboarding_complete', 'false');
+          // (fix 2.5) Only seed the tour flag for first-time users — a
+          // hard 'false' here replayed the tutorial on every login.
+          if (localStorage.getItem('onboarding_complete') === null) {
+            localStorage.setItem('onboarding_complete', 'false');
+          }
           setPhase('boot');
         });
       } else {

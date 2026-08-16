@@ -218,7 +218,9 @@ export function renderWidget(
     case 'interests':
       return <WidgetInterests profile={profile} isOwnProfile={profile.is_own_profile} />;
     case 'posts':
-      return <WidgetPosts username={profile.username} />;
+      // (fix 3.1) Feed widget needs to know if it's the owner's profile to
+      // show the [+] Post/Import menu.
+      return <WidgetPosts username={profile.username} isOwnProfile={profile.is_own_profile} />;
     case 'visitor_counter':
       return <WidgetVisitorCounter profile={profile} />;
     default:

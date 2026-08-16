@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import Hls from 'hls.js';
-import type { FeedPost } from '../utils/api';
+import type { FeedPost, PostComment } from '../utils/api';
 import { feedApi, muteApi } from '../utils/api';
 
 const API = window.location.hostname === 'localhost' ? 'http://localhost:8080' : '';
@@ -15,10 +15,25 @@ interface CommentItem {
   likes_count: number;
 }
 
+// (fix 3.5/3.6) Backend CommentResponse ({author_handle, text,
+// author_avatar_url}) → the local CommentItem shape the UI renders
+// ({author_handle, content, author_avatar}).
+function normalizeComment(c: PostComment): CommentItem {
+  return {
+    id: c.id,
+    author_handle: c.author_handle ?? 'unknown',
+    author_avatar: c.author_avatar_url ?? null,
+    content: c.text,
+    created_at: c.created_at,
+    parent_id: c.parent_id,
+    likes_count: 0,
+  };
+}
+
+
 function normalizeSource(source: string): string {
   return source.split('|')[0] || source;
 }
-
 function FollowButton({ post }: { post: FeedPost }) {
   const [status, setStatus] = useState<'none' | 'pending' | 'following'>(
     post.follow_pending ? 'pending' : post.is_following ? 'following' : 'none'
@@ -282,21 +297,16 @@ export default function PostCard({ post, currentUserHandle }: { post: FeedPost; 
     finally { setReacting(false); }
   };
 
+  // (fix 3.5/3.6) Comments are keyed by the post's AT URI — the backend
+  // contract is GET /api/feed/comments?uri=… returning {id, author_handle,
+  // text, created_at}. The old ?post_id=&source= query returned nothing, so
+  // replies looked lost after reload.
   const fetchComments = async () => {
     if (loadingComments) return;
     setLoadingComments(true);
     try {
-      const token = localStorage.getItem('bytescape_token');
-      const source = post.source.startsWith('lemmy') ? 'lemmy' : post.source.startsWith('bluesky') ? 'bluesky' : post.source.startsWith('mastodon') ? 'mastodon' : post.source;
-      const postId = post.source.startsWith('lemmy') ? post.id.replace('lemmy:', '') : post.id;
-      const res = await fetch(`${API}/api/feed/comments?post_id=${encodeURIComponent(postId)}&source=${source}`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      if (res.ok) {
-        setComments(await res.json());
-      } else {
-        setComments([]);
-      }
+      const list = await feedApi.comments(post.uri || post.id);
+      setComments(list.map(normalizeComment));
     } catch {
       setComments([]);
     } finally {
@@ -354,13 +364,13 @@ export default function PostCard({ post, currentUserHandle }: { post: FeedPost; 
     } finally { setDeleting(false); }
   };
 
+  // (fix 3.5/3.6) Reply via the DPoP-backed POST /api/feed/comments
+  // ({uri, text}) and re-fetch the thread so the new comment renders.
   const handleReply = async () => {
     if (replySubmitting || !replyContent.trim()) return;
     setReplySubmitting(true);
     try {
-      const source = isLemmy ? 'lemmy' : post.source;
-      const postId = isLemmy ? post.id.replace('lemmy:', '') : post.id;
-      await feedApi.reply(postId, source, replyContent.trim());
+      await feedApi.reply(post.uri || post.id, replyContent.trim());
       setReplyContent('');
       await fetchComments();
     } catch { /* silent */ }
@@ -778,7 +788,7 @@ export default function PostCard({ post, currentUserHandle }: { post: FeedPost; 
 
       {expanded && (
         <div className="post-comments" onClick={e => e.stopPropagation()}>
-          <h4 className="comments-title">Comments ({post.replies_count})</h4>
+          <h4 className="comments-title">Comments ({comments ? comments.length : post.replies_count})</h4>
           {loadingComments ? (
             <p className="comments-loading">Loading...</p>
           ) : comments && comments.length > 0 ? (

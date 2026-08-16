@@ -213,7 +213,17 @@ export default function App() {
   const handleLogout = React.useCallback(async () => {
     const { disposeMatrixClient } = await import('./utils/matrix');
     disposeMatrixClient();
+    // (fix 2.5) localStorage.clear() used to wipe the tutorial-completion
+    // flag, so the tour replayed after every logout → login. Carry the
+    // onboarding keys across the wipe; the tour itself marks completion.
+    const onboardingKeys = ['onboarding_complete', 'onboarding_step'];
+    const kept: Array<[string, string]> = [];
+    for (const k of onboardingKeys) {
+      const v = localStorage.getItem(k);
+      if (v !== null) kept.push([k, v]);
+    }
     localStorage.clear();
+    for (const [k, v] of kept) localStorage.setItem(k, v);
     window.location.reload();
   }, []);
 

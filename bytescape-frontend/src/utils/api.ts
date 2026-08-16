@@ -127,6 +127,9 @@ export interface EmbedInfo {
 
 export interface FeedPost {
   id: string;
+  /// AT Protocol record URI (fix 3.5/3.6) — the comment API keys on this,
+  /// not the display id.
+  uri?: string;
   source: string;
   author: AuthorInfo;
   content: string;
@@ -162,6 +165,19 @@ export interface FeedResponse {
   items: FeedPost[];
   cursor?: string;
   has_more: boolean;
+}
+
+/// (fix 3.5/3.6) Shape returned by GET/POST /api/feed/comments — the DPoP
+/// reply path. Field names follow the backend contract (`text`, `uri`).
+export interface PostComment {
+  id: string;
+  post_uri: string;
+  parent_id: string | null;
+  author_handle: string | null;
+  author_display_name?: string | null;
+  author_avatar_url?: string | null;
+  text: string;
+  created_at: string;
 }
 
 export interface Subscription {
@@ -500,11 +516,25 @@ export const feedApi = {
       return [hashtagResult, ...feedResults];
     });
   },
-  reply: (postId: string, source: string, content: string, parentReplyId?: string) =>
-    api<any>('/api/feed/comments', {
+  // (fix 3.5/3.6) Backend contract is POST /api/feed/comments with
+  // {uri, text, parent_id} — the old {post_id, source, content,
+  // parent_reply_id} body was silently dropped by serde, so replies never
+  // persisted.
+  reply: (postUri: string, content: string, parentId?: string) =>
+    api<PostComment>('/api/feed/comments', {
       method: 'POST',
-      body: JSON.stringify({ post_id: postId, source, content, parent_reply_id: parentReplyId }),
+      body: JSON.stringify({ uri: postUri, text: content, parent_id: parentId ?? null }),
     }),
+  // (fix 3.5/3.6) Comments are keyed by post URI: GET /api/feed/comments?uri=
+  comments: (postUri: string) =>
+    api<PostComment[]>(`/api/feed/comments?uri=${encodeURIComponent(postUri)}`),
+  // (fix 3.1/3.2) Post creation hits POST /api/feed/post ({text, images:[{cid,
+  // alt}], crosspost}) — /api/posts/create never existed.
+  createPost: (text: string, images: Array<{ cid: string; alt?: string }> = [], crosspost = false) =>
+    api<{ post: FeedPost; crosspost_results: Array<{ platform: string; ok: boolean; error?: string | null }> }>(
+      '/api/feed/post',
+      { method: 'POST', body: JSON.stringify({ text, images, crosspost }) },
+    ),
 };
 
 // ── OAuth API ──
@@ -774,7 +804,26 @@ function normalizeProfile(raw: unknown): ProfileData {
   // Round-tripped JSONB the frontend itself persisted — cast is structural only.
   const widgetLayout = (Array.isArray(root.widget_layout) ? root.widget_layout : []) as unknown as Widget[];
   const widgetThemes = (Array.isArray(root.widget_themes) ? root.widget_themes : []) as unknown as WidgetTheme[];
-  const customProfileFields = (Array.isArray(root.custom_profile_fields) ? root.custom_profile_fields : []) as unknown as NonNullable<ProfileData['custom_profile_fields']>;
+
+  // (fix 2.8/2.9) `custom_profile_fields` persists in two shapes: the v1
+  // frontend shape ({field_key, label, content, visible}) and the backend's
+  // own upserts ({key, label, value} — used for occupation/relationship,
+  // which have no DB columns). Unify to the frontend shape so the header
+  // widget round-trips instead of rendering `{key,…}` entries it can't read.
+  const customProfileFields: NonNullable<ProfileData['custom_profile_fields']> = [];
+  for (const item of Array.isArray(root.custom_profile_fields) ? root.custom_profile_fields : []) {
+    if (!isRecord(item)) continue;
+    const fieldKey = asStr(item.field_key ?? item.key);
+    if (!fieldKey) continue;
+    customProfileFields.push({
+      field_key: fieldKey,
+      label: asStr(item.label, fieldKey) || undefined,
+      content: item.content !== undefined ? asStr(item.content) : asStr(item.value) || undefined,
+      visible: item.visible !== false,
+    });
+  }
+  const customFieldValue = (key: string): string | null =>
+    customProfileFields.find(f => f.field_key === key)?.content ?? null;
 
   return {
     id: asStr(root.id),
@@ -795,9 +844,12 @@ function normalizeProfile(raw: unknown): ProfileData {
     location: asStrOrNull(root.location),
     website: asStrOrNull(root.website),
     pronouns: asStrOrNull(root.pronouns),
-    relationship_status: asStrOrNull(root.relationship_status),
+    // (fix 2.8/2.9) The backend never returns these as top-level fields —
+    // they live in custom_profile_fields under the backend's own keys, so
+    // derive them there or they read back null after every reload.
+    relationship_status: asStrOrNull(root.relationship_status) ?? customFieldValue('relationship'),
     birthday: asStrOrNull(root.birthday),
-    occupation: asStrOrNull(root.occupation),
+    occupation: asStrOrNull(root.occupation) ?? customFieldValue('occupation'),
     interests: asStrArray(root.interests),
     custom_profile_fields: customProfileFields,
     widget_layout: widgetLayout,
@@ -805,17 +857,108 @@ function normalizeProfile(raw: unknown): ProfileData {
   };
 }
 
+/// (fix 3.2/2.4) Map one backend `ProfilePost` (uri/text/author_handle/…)
+/// onto the v1 `FeedPost` shape every feed consumer renders.
+function normalizeProfilePost(raw: unknown): FeedPost {
+  const p = isRecord(raw) ? raw : {};
+  const uri = asStr(p.uri ?? p.id);
+  const mediaUrls = asStrArray(p.media_urls);
+  const embedRaw = Array.isArray(p.embeds) ? p.embeds : [];
+  const embeds: EmbedInfo[] = embedRaw
+    .filter(isRecord)
+    .map(e => ({
+      kind: asStr(e.kind, 'unknown'),
+      url: asStr(e.url),
+      title: asStr(e.title) || undefined,
+      description: asStr(e.description) || undefined,
+      thumbnail: asStr(e.thumbnail) || undefined,
+    }));
+  return {
+    id: uri,
+    uri,
+    cid: asStr(p.cid) || undefined,
+    source: asStr(p.source, 'live'),
+    author: {
+      handle: asStr(p.author_handle, 'unknown'),
+      display_name: asStr(p.author_display_name) || asStr(p.author_handle) || undefined,
+    },
+    content: asStr(p.text),
+    content_type: 'text',
+    // Imported-post media arrives as blob CIDs — resolve to the blob route.
+    media: mediaUrls.map(cid => ({ url: `/api/blobs/${cid}`, thumbnail_url: `/api/blobs/${cid}` })),
+    embeds,
+    likes_count: asNum(p.like_count),
+    shares_count: asNum(p.repost_count),
+    replies_count: asNum(p.reply_count),
+    created_at: asStr(p.created_at),
+  };
+}
+
+/// (fix 3.2/2.4) Backend feed shape `{posts, cursor}` → v1 `FeedResponse`
+/// `{items, cursor, has_more}`.
+function normalizeProfileFeed(raw: unknown): FeedResponse {
+  const root = isRecord(raw) ? raw : {};
+  const posts = Array.isArray(root.posts) ? root.posts : [];
+  const cursor = asStr(root.cursor) || undefined;
+  return {
+    items: posts.map(normalizeProfilePost),
+    cursor,
+    has_more: Boolean(cursor),
+  };
+}
+
 export const profileApi = {
   me: () => api<ProfileData>('/api/profile/me').then(normalizeProfile),
   get: (username: string) => api<ProfileData>(`/api/profile/${encodeURIComponent(username)}`).then(normalizeProfile),
-  update: (req: UpdateProfileRequest) =>
-    api<ProfileData>('/api/profile/me', { method: 'PUT', body: JSON.stringify(req) }).then(normalizeProfile),
-  feed: (username: string, limit = 20, offset = 0, filters?: { source?: string; dateFrom?: string; dateTo?: string }) => {
-    let url = `/api/profile/${encodeURIComponent(username)}/feed?limit=${limit}&offset=${offset}`;
-    if (filters?.source) url += `&source=${encodeURIComponent(filters.source)}`;
-    if (filters?.dateFrom) url += `&date_from=${encodeURIComponent(filters.dateFrom)}`;
-    if (filters?.dateTo) url += `&date_to=${encodeURIComponent(filters.dateTo)}`;
-    return api<FeedResponse>(url);
+  // (fix 2.8/2.9) Map v1 field names onto the backend PUT contract at the
+  // API boundary so every edited field actually persists: the backend wants
+  // `relationship` (not `relationship_status`) and dedupes custom fields by
+  // `key` — without the mirrored `key` every save appended a duplicate entry
+  // instead of replacing it.
+  update: (req: UpdateProfileRequest) => {
+    const body: Record<string, unknown> = { ...req };
+    if ('relationship_status' in body) {
+      body.relationship = body.relationship_status;
+      delete body.relationship_status;
+    }
+    if (Array.isArray(body.custom_profile_fields)) {
+      const list = body.custom_profile_fields as Array<Record<string, unknown>>;
+      const managed = ['relationship', 'relationship_status', 'occupation'];
+      const keyed = new Map<string, Record<string, unknown>>();
+      for (const f of list) {
+        // v1 widgets write {field_key, content}; the backend's own upserts
+        // write {key, value}. Normalize each entry to the canonical
+        // {key, field_key, label, value, content, visible} so its dedup
+        // matches regardless of which side last wrote it.
+        const key = String(f.field_key ?? f.key ?? '');
+        if (!key || managed.includes(key)) continue;
+        const label = f.label ?? key;
+        const value = f.content ?? f.value ?? '';
+        keyed.set(key, {
+          key,
+          field_key: key,
+          label,
+          value,
+          content: value,
+          visible: f.visible !== false,
+        });
+      }
+      body.custom_profile_fields = Array.from(keyed.values());
+    }
+    return api<ProfileData>('/api/profile/me', { method: 'PUT', body: JSON.stringify(body) }).then(normalizeProfile);
+  },
+  // (fix 3.2/2.4) The backend returns {posts: ProfilePost[], cursor} in its
+  // own shape (uri/text/author_handle/…) and paginates by cursor — the old
+  // code read `items`/`has_more`/`offset` that don't exist, so the profile
+  // feed rendered nothing and "Load more" re-fetched page one.
+  feed: (username: string, limit = 20, cursor?: string, filters?: { source?: string; dateFrom?: string; dateTo?: string }) => {
+    const params = new URLSearchParams({ limit: String(limit) });
+    if (cursor) params.set('cursor', cursor);
+    if (filters?.source) params.set('source', filters.source);
+    if (filters?.dateFrom) params.set('date_from', filters.dateFrom);
+    if (filters?.dateTo) params.set('date_to', filters.dateTo);
+    return api<unknown>(`/api/profile/${encodeURIComponent(username)}/feed?${params.toString()}`)
+      .then(normalizeProfileFeed);
   },
   follow: (username: string) =>
     api<{ status: string }>(`/api/profile/${encodeURIComponent(username)}/follow`, { method: 'POST' }),

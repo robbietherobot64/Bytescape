@@ -154,16 +154,45 @@ export default function ProfileScreen({ username, onViewProfile, publicView = fa
       setSavedLayout(savedLayout);
       setThemes(data.widget_themes || []);
       setSavedThemes(data.widget_themes || []);
-      // Restore custom nav from localStorage
-      const stored = localStorage.getItem('bytescape_nav_items');
-      if (stored && !username) {
-        try {
-          const parsed = JSON.parse(stored);
-          if (Array.isArray(parsed)) setNavItems(parsed);
-        } catch {}
+
+      // (fix 2.8/2.9) Custom pages persist server-side inside the
+      // navigation widget's data (logout wipes localStorage, so the old
+      // localStorage-only copy never survived). Fall back to the legacy
+      // localStorage copy when the widget has none yet.
+      const navWidget = savedLayout.find(w => w.widget_type === 'navigation');
+      const widgetNav = Array.isArray(navWidget?.data?.nav_items)
+        ? (navWidget.data.nav_items as NavItem[])
+        : null;
+      if (widgetNav && widgetNav.length) {
+        setNavItems(widgetNav);
+      } else {
+        const stored = localStorage.getItem('bytescape_nav_items');
+        if (stored && !username) {
+          try {
+            const parsed = JSON.parse(stored);
+            if (Array.isArray(parsed)) setNavItems(parsed);
+          } catch {}
+        }
       }
-    } catch (e: any) {
-      setError(e.message || 'Failed to load profile');
+
+      // (fix 2.6) GET /api/profile/me never bumps the hit counter — only
+      // the public GET /api/profile/{handle} does (owner included). Fire
+      // the counting GET in the background and merge the fresh count so
+      // reloading the own profile increments 👁 Visitors.
+      if (!username && data.is_own_profile) {
+        profileApi
+          .get(data.username)
+          .then(fresh =>
+            setProfile(prev =>
+              prev && prev.username === fresh.username
+                ? { ...prev, visitor_count: fresh.visitor_count }
+                : prev
+            )
+          )
+          .catch(() => {});
+      }
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Failed to load profile');
     } finally {
       setLoading(false);
     }
@@ -233,24 +262,68 @@ export default function ProfileScreen({ username, onViewProfile, publicView = fa
     setSavedLayout([...currentLayout]);
     setSavedThemes([...currentThemes]);
     setThemeEditorWidgetId(null);
+    // (fix 2.8/2.9) Seed editForm with the persisted values so the header
+    // widget edits start from what's on the server; without this the first
+    // edit-mode save shipped an empty form and wiped name/bio/custom pages.
+    setEditForm({
+      display_name: profile.display_name,
+      bio: profile.bio,
+      avatar_url: profile.avatar_url ?? undefined,
+      header_url: profile.header_url ?? undefined,
+      location: profile.location,
+      website: profile.website,
+      pronouns: profile.pronouns,
+      relationship_status: profile.relationship_status,
+      birthday: profile.birthday,
+      occupation: profile.occupation,
+      interests: profile.interests,
+      custom_profile_fields: profile.custom_profile_fields ?? [],
+    });
   };
 
   const handleSaveProfile = async () => {
+    if (!profile) return;
     setSaving(true);
     try {
+      // (fix 2.8/2.9) Save the WHOLE profile, not just the layout: editForm
+      // carries the identity edits made in the header widget (display name,
+      // bio, avatar, hometown, custom pages…). Untouched keys re-send their
+      // persisted values so nothing is dropped from the round-trip.
+      const profileFields = [
+        'display_name', 'bio', 'avatar_url', 'header_url', 'location', 'website',
+        'pronouns', 'relationship_status', 'birthday', 'occupation', 'interests',
+        'custom_profile_fields',
+      ];
+      const payload: UpdateProfileRequest = {};
+      const form = editForm as Record<string, unknown>;
+      const current = profile as unknown as Record<string, unknown>;
+      for (const key of profileFields) {
+        (payload as Record<string, unknown>)[key] = form[key] !== undefined ? form[key] : current[key];
+      }
+
+      // (fix 2.8/2.9) Custom pages ride inside the navigation widget's
+      // data, so they persist server-side and survive logout.
+      const layoutWithNav = layout.map(w =>
+        w.widget_type === 'navigation'
+          ? { ...w, data: { ...w.data, nav_items: navItems } }
+          : w
+      );
+
       const updated = await profileApi.update({
-        widget_layout: layout,
+        ...payload,
+        widget_layout: layoutWithNav,
         widget_themes: themes,
       });
       setProfile(updated);
-      setSavedLayout([...layout]);
+      setSavedLayout([...layoutWithNav]);
       setSavedThemes([...themes]);
       setEditMode(false);
       setPreviewMode(false);
+      setEditForm({});
       window.dispatchEvent(new Event('bytescape:refreshFeed'));
       window.dispatchEvent(new Event('bytescape:profileUpdated'));
-    } catch (e: any) {
-      setError(e.message || 'Save failed');
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Save failed');
     } finally {
       setSaving(false);
     }
@@ -331,8 +404,8 @@ export default function ProfileScreen({ username, onViewProfile, publicView = fa
       }
       window.dispatchEvent(new Event('bytescape:refreshFeed'));
       window.dispatchEvent(new Event('bytescape:profileUpdated'));
-    } catch (e: any) {
-      setError(e.message || 'Save failed');
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Save failed');
     } finally {
       setEditSaving(false);
     }
@@ -345,6 +418,17 @@ export default function ProfileScreen({ username, onViewProfile, publicView = fa
 
   const handleTourComplete = () => {};
 
+  // (fix 3.4) A post published from the profile feed widget bumps the
+  // posts stat without a full profile reload (which would reset edit state).
+  useEffect(() => {
+    const handler = () => {
+      setProfile(prev =>
+        prev && prev.is_own_profile ? { ...prev, posts_count: prev.posts_count + 1 } : prev
+      );
+    };
+    window.addEventListener('bytescape:postCreated', handler);
+    return () => window.removeEventListener('bytescape:postCreated', handler);
+  }, []);
   // Listen for tour events
   useEffect(() => {
     const handleEditProfileEvent = () => handleEditProfile();
