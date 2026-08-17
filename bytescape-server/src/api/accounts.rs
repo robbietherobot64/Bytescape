@@ -93,7 +93,7 @@ pub async fn list_accounts(
 
     let linked = LinkedAccountRow::find_by_user_id(&state.db, user_id)
         .await
-        .unwrap_or_default();
+        .map_err(AppError::Database)?;
 
     let mut items = Vec::with_capacity(linked.len());
     for a in linked {
@@ -106,7 +106,7 @@ pub async fn list_accounts(
             .bind(&a.external_id)
             .fetch_one(&state.db)
             .await
-            .unwrap_or(0);
+            .map_err(AppError::Database)?;
 
             let followers: i64 = sqlx::query_scalar(
                 "SELECT COUNT(*) FROM appview_follows WHERE subject_did = $1",
@@ -114,7 +114,7 @@ pub async fn list_accounts(
             .bind(&a.external_id)
             .fetch_one(&state.db)
             .await
-            .unwrap_or(0);
+            .map_err(AppError::Database)?;
 
             let posts: i64 = sqlx::query_scalar(
                 "SELECT COUNT(*) FROM appview_posts WHERE author_did = $1",
@@ -122,7 +122,7 @@ pub async fn list_accounts(
             .bind(&a.external_id)
             .fetch_one(&state.db)
             .await
-            .unwrap_or(0);
+            .map_err(AppError::Database)?;
 
             (following, followers, posts)
         } else {

@@ -414,6 +414,10 @@ export default function ProfileScreen({ username, onViewProfile }: Props) {
     }
 
     // View mode — show widget grid with toolbar and tab bar
+    // When the tab is not 'posts', keep the profile grid visible (header,
+    // stats, navigation) but filter out the posts widget and show a
+    // placeholder instead.
+    const gridWidgets = profileTab === 'posts' ? layout : layout.filter(w => w.widget_type !== 'posts');
     return (
       <>
         <ProfileToolbar
@@ -429,26 +433,25 @@ export default function ProfileScreen({ username, onViewProfile }: Props) {
           onResetLayout={handleResetLayout}
         />
         <ProfileTabs activeTab={profileTab} onChange={setProfileTab} />
-        {profileTab === 'posts' ? (
-          <ProfileGrid
-            widgets={layout}
-            themes={themes}
-            profile={profile}
-            editing={false}
-            onViewProfile={onViewProfile}
-            onDeleteWidget={handleDeleteWidget}
-            onOpenThemeEditor={(widgetId) => setThemeEditorWidgetId(widgetId)}
-            onWidgetDataChange={handleWidgetDataChange}
-            editForm={editForm}
-            onEditFormChange={setEditForm}
-            onLayoutChange={handleLayoutChange}
-            navItems={navItems}
-            activeNav={activeNav}
-            onNavSelect={setActiveNav}
-            onAddPage={handleAddPage}
-            onRemovePage={handleRemovePage}
-          />
-        ) : (
+        <ProfileGrid
+          widgets={gridWidgets}
+          themes={themes}
+          profile={profile}
+          editing={false}
+          onViewProfile={onViewProfile}
+          onDeleteWidget={handleDeleteWidget}
+          onOpenThemeEditor={(widgetId) => setThemeEditorWidgetId(widgetId)}
+          onWidgetDataChange={handleWidgetDataChange}
+          editForm={editForm}
+          onEditFormChange={setEditForm}
+          onLayoutChange={handleLayoutChange}
+          navItems={navItems}
+          activeNav={activeNav}
+          onNavSelect={setActiveNav}
+          onAddPage={handleAddPage}
+          onRemovePage={handleRemovePage}
+        />
+        {profileTab !== 'posts' && (
           <div style={{ padding: '40px 20px', textAlign: 'center', color: 'var(--text-muted)', fontFamily: 'var(--font-retro)' }}>
             {profileTab === 'replies' ? 'No replies yet.' : 'No likes yet.'}
           </div>
@@ -599,26 +602,24 @@ export default function ProfileScreen({ username, onViewProfile }: Props) {
         onResetLayout={handleResetLayout}
       />
       {!editMode && <ProfileTabs activeTab={profileTab} onChange={setProfileTab} />}
-      {(editMode || profileTab === 'posts') && (
-        <ProfileGrid
-          widgets={layout}
-          themes={themes}
-          profile={profile}
-          editing={editMode ? !previewMode : false}
-          onViewProfile={onViewProfile}
-          onDeleteWidget={handleDeleteWidget}
-          onOpenThemeEditor={(widgetId) => setThemeEditorWidgetId(widgetId)}
-          onWidgetDataChange={handleWidgetDataChange}
-          editForm={editForm}
-          onEditFormChange={setEditForm}
-          onLayoutChange={handleLayoutChange}
-          navItems={navItems}
-          activeNav={activeNav}
-          onNavSelect={setActiveNav}
-          onAddPage={handleAddPage}
-          onRemovePage={handleRemovePage}
-        />
-      )}
+      <ProfileGrid
+        widgets={(!editMode && profileTab !== 'posts') ? layout.filter(w => w.widget_type !== 'posts') : layout}
+        themes={themes}
+        profile={profile}
+        editing={editMode ? !previewMode : false}
+        onViewProfile={onViewProfile}
+        onDeleteWidget={handleDeleteWidget}
+        onOpenThemeEditor={(widgetId) => setThemeEditorWidgetId(widgetId)}
+        onWidgetDataChange={handleWidgetDataChange}
+        editForm={editForm}
+        onEditFormChange={setEditForm}
+        onLayoutChange={handleLayoutChange}
+        navItems={navItems}
+        activeNav={activeNav}
+        onNavSelect={setActiveNav}
+        onAddPage={handleAddPage}
+        onRemovePage={handleRemovePage}
+      />
       {!editMode && profileTab !== 'posts' && (
         <div style={{ padding: '40px 20px', textAlign: 'center', color: 'var(--text-muted)', fontFamily: 'var(--font-retro)' }}>
           {profileTab === 'replies' ? 'No replies yet.' : 'No likes yet.'}

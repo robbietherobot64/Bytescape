@@ -350,11 +350,17 @@ pub async fn list_conversations(
 ) -> Json<Vec<Conversation>> {
     let auth = match bluesky_chat_auth(&state, &headers).await {
         Ok(a) => a,
-        Err(_) => return Json(vec![]),
+        Err(e) => {
+            tracing::warn!("chat conversations: auth failed: {e}");
+            return Json(vec![]);
+        }
     };
     let raw = match chat_client(&state).list_convos(&auth, 50, None).await {
         Ok(v) => v,
-        Err(_) => return Json(vec![]),
+        Err(e) => {
+            tracing::warn!("chat conversations: list_convos failed: {e}");
+            return Json(vec![]);
+        }
     };
     Json(map_convos(&raw))
 }

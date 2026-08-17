@@ -141,9 +141,13 @@ pub async fn toggle_subscription(
     if row.user_id != user_id {
         return Err(AppError::NotFound("Subscription not found".into()));
     }
-    // `req.enabled` records the client's intent; all subscriptions are
-    // currently implicitly enabled, so the persisted row is unchanged.
-    let _ = req.enabled;
+    // Disabling subscriptions is not currently supported; reject the
+    // request rather than silently ignoring the flag.
+    if !req.enabled {
+        return Err(AppError::BadRequest(
+            "Disabling subscriptions is not supported".into(),
+        ));
+    }
     Ok(Json(to_subscription(&row)))
 }
 

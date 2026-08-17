@@ -10,7 +10,6 @@ interface ComposerModalProps {
 
 export default function ComposerModal({ onClose, onPost }: ComposerModalProps) {
   const [content, setContent] = useState('');
-  const [visibility, setVisibility] = useState<'public' | 'followers' | 'friends'>('public');
   const [selectedPlatforms, setSelectedPlatforms] = useState<string[]>(['bluesky']);
   const [mediaFiles, setMediaFiles] = useState<File[]>([]);
   const [charCount, setCharCount] = useState(0);
@@ -144,18 +143,7 @@ export default function ComposerModal({ onClose, onPost }: ComposerModalProps) {
           </div>
         </div>
 
-        <div className="composer-visibility">
-          <label>Visibility:</label>
-          <select
-            value={visibility}
-            onChange={e => setVisibility(e.target.value as any)}
-            disabled={submitting}
-          >
-            <option value="public">Public</option>
-            <option value="followers">Followers only</option>
-            <option value="friends">Friends (mutual follows)</option>
-          </select>
-        </div>
+
 
         <div className="composer-actions">
           <input
