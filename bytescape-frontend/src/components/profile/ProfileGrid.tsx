@@ -131,13 +131,6 @@ export default function ProfileGrid({
                   </button>
                 )}
                 <button
-                  className="widget-control-btn"
-                  onClick={() => onOpenThemeEditor?.(widget.id)}
-                  title="Theme settings"
-                >
-                  ⚙
-                </button>
-                <button
                   className="widget-control-btn widget-control-delete"
                   onClick={() => onDeleteWidget?.(widget.id)}
                   title="Delete widget"

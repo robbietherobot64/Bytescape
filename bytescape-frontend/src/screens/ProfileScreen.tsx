@@ -390,6 +390,7 @@ export default function ProfileScreen({ username, onViewProfile }: Props) {
             onCancel={handleCancelEdit}
             onAddWidget={handleAddWidget}
             onResetLayout={handleResetLayout}
+            onEditTheme={() => { if (layout.length > 0) setThemeEditorWidgetId(layout[0].id); }}
           />
           <ProfileGrid
             widgets={layout}
@@ -455,6 +456,7 @@ export default function ProfileScreen({ username, onViewProfile }: Props) {
           onCancel={handleCancelEdit}
           onAddWidget={handleAddWidget}
           onResetLayout={handleResetLayout}
+          onEditTheme={() => { if (layout.length > 0) setThemeEditorWidgetId(layout[0].id); }}
         />
         <ProfileGrid
           widgets={layout}
@@ -618,6 +620,7 @@ export default function ProfileScreen({ username, onViewProfile }: Props) {
         onCancel={handleCancelEdit}
         onAddWidget={handleAddWidget}
         onResetLayout={handleResetLayout}
+        onEditTheme={() => { if (layout.length > 0) setThemeEditorWidgetId(layout[0].id); }}
       />
       <ProfileGrid
         widgets={layout}

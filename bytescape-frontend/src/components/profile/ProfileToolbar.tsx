@@ -12,6 +12,7 @@ interface Props {
   onCancel: () => void;
   onAddWidget: (type: WidgetType) => void;
   onResetLayout: () => void;
+  onEditTheme: () => void;
 }
 
 const WIDGET_PALETTE: { type: WidgetType; label: string }[] = [
@@ -37,6 +38,7 @@ export default function ProfileToolbar({
   onCancel,
   onAddWidget,
   onResetLayout,
+  onEditTheme,
 }: Props) {
   const [showPalette, setShowPalette] = useState(false);
 
@@ -81,6 +83,9 @@ export default function ProfileToolbar({
             </div>
           )}
         </div>
+        <button className="btn profile-toolbar-btn" onClick={onEditTheme} disabled={previewMode}>
+          🎨 Edit Theme
+        </button>
         <button className="btn profile-toolbar-btn" onClick={onResetLayout} disabled={saving || previewMode}>
           🔄 Reset
         </button>
