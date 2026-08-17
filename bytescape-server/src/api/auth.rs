@@ -27,7 +27,7 @@ pub struct AuthorizeParams {
 
 #[derive(Debug, Serialize)]
 pub struct AuthorizeResponse {
-    pub authorization_url: String,
+    pub url: String,
     pub state: String,
 }
 
@@ -68,21 +68,65 @@ pub async fn bluesky_authorize(
     .await
     .map_err(AppError::Database)?;
 
+    // bsky.social requires PAR (RFC 9126): POST the authorization params to
+    // the PAR endpoint and redirect with the returned request_uri. A plain
+    // authorize URL is rejected with 400 (verified against bsky.social).
+    let http = reqwest::Client::new();
+    let par_resp = http
+        .post(&state.config.bluesky_par_url)
+        .form(&[
+            ("client_id", state.config.bluesky_client_id.as_str()),
+            ("redirect_uri", state.config.bluesky_redirect_uri.as_str()),
+            ("response_type", "code"),
+            ("scope", state.config.bluesky_scope.as_str()),
+            ("state", state_param.as_str()),
+            ("code_challenge", code_challenge.as_str()),
+            ("code_challenge_method", "S256"),
+        ])
+        .send()
+        .await
+        .map_err(|e| AppError::OAuth(format!("PAR request failed: {e}")))?;
+    let par_status = par_resp.status();
+    let par_body: serde_json::Value = par_resp
+        .json()
+        .await
+        .map_err(|e| AppError::OAuth(format!("PAR response unreadable: {e}")))?;
+    if !par_status.is_success() {
+        return Err(AppError::OAuth(format!(
+            "PAR failed ({par_status}): {}",
+            serde_json::to_string(&par_body).unwrap_or_default()
+        )));
+    }
+    let request_uri = par_body["request_uri"]
+        .as_str()
+        .ok_or_else(|| AppError::OAuth("PAR response missing request_uri".into()))?
+        .to_string();
+
     let e = urlencoding::encode;
     let authorization_url = format!(
-        "{}?client_id={}&redirect_uri={}&response_type=code&scope={}&state={}&code_challenge={}&code_challenge_method=S256",
+        "{}?client_id={}&request_uri={}",
         state.config.bluesky_authorize_url,
         e(&state.config.bluesky_client_id),
-        e(&state.config.bluesky_redirect_uri),
-        e(&state.config.bluesky_scope),
-        state_param,
-        code_challenge,
+        e(&request_uri),
     );
 
     Ok(Json(AuthorizeResponse {
-        authorization_url,
+        url: authorization_url,
         state: state_param,
     }))
+}
+
+/// POST /api/auth/oauth-signup/bluesky — signup-flow entry (route alias).
+///
+/// The login landing (BlueskyLanding) starts OAuth signup with a POST here.
+/// The flow is identical to the linking authorize above: same PKCE/DPoP
+/// session, and the callback find-or-creates the user by DID and hands the
+/// SPA its tokens in the URL fragment.
+pub async fn bluesky_signup_authorize(
+    State(state): State<AppState>,
+    Query(params): Query<AuthorizeParams>,
+) -> AppResult<Json<AuthorizeResponse>> {
+    bluesky_authorize(State(state), Query(params)).await
 }
 
 #[derive(Debug, Deserialize)]
@@ -220,12 +264,16 @@ pub async fn bluesky_callback(
     .await
     .map_err(AppError::Database)?;
 
-    // Issue app tokens; hand them to the SPA via the URL fragment (never sent
-    // to the server again — OAuthCallback.tsx reads #access_token=...).
+    // Issue app tokens and hand them to the SPA the way LoginFlow.tsx parses
+    // them: query params on the root path (`?oauth_complete=true&access_token=…`),
+    // matching the v1 contract this frontend was built against. The token
+    // values are URL-encoded (JWTs contain dots/dashes — safe raw, but encode
+    // for parity with v1).
     let auth = issue_tokens(&state, &user).await?;
+    let enc = urlencoding::encode;
     Ok(Redirect::temporary(&format!(
-        "{frontend}/oauth/callback#access_token={}&refresh_token={}&user_type=bluesky",
-        auth.access_token, auth.refresh_token
+        "{frontend}/?oauth_complete=true&access_token={}&refresh_token={}&username={}",
+        enc(&auth.access_token), enc(&auth.refresh_token), enc(&user.username)
     )))
 }
 

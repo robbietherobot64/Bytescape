@@ -34,6 +34,10 @@ pub fn routes(router: Router<AppState>) -> Router<AppState> {
         // Bluesky OAuth sign-in (DPoP + PKCE)
         .route("/api/auth/bluesky/authorize", axum::routing::get(auth::bluesky_authorize))
         .route("/api/auth/bluesky/callback", axum::routing::get(auth::bluesky_callback))
+        // Bluesky OAuth signup-flow entry (POST alias from the login landing)
+        .route("/api/auth/oauth-signup/bluesky", axum::routing::post(auth::bluesky_signup_authorize))
+        // Bluesky OAuth signup-flow callback (GET alias)
+        .route("/api/auth/oauth-signup/bluesky/callback", axum::routing::get(auth::bluesky_callback))
         // Session management
         .route("/api/auth/refresh", axum::routing::post(auth::refresh_session))
         .route("/api/auth/logout", axum::routing::post(auth::logout))
