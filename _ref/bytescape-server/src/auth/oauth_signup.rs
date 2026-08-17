@@ -1,0 +1,124 @@
+use chrono::Utc;
+use jsonwebtoken::{decode, encode, DecodingKey, EncodingKey, Header, Validation};
+use serde::{Deserialize, Serialize};
+use sqlx::PgPool;
+use uuid::Uuid;
+
+use crate::error::AppError;
+
+/// Payload stored in a short-lived temp token for OAuth-only signup.
+/// This is NOT a login token — it holds provisional OAuth provider info
+/// until the user picks a username to complete account creation.
+#[derive(Debug, Serialize, Deserialize)]
+pub struct TempTokenClaims {
+    /// Random token ID for revocation
+    pub jti: String,
+    /// OAuth provider name ("bluesky" | "mastodon")
+    pub provider: String,
+    /// External user ID from the provider
+    pub external_id: String,
+    /// Access token from the provider
+    pub access_token: String,
+    /// Refresh token from the provider (optional)
+    pub refresh_token: Option<String>,
+    /// Instance URL (for Mastodon)
+    pub instance: Option<String>,
+    /// Metadata JSON
+    pub metadata: serde_json::Value,
+    pub iat: i64,
+    pub exp: i64,
+}
+
+/// Create a short-lived JWT (5 min) holding OAuth provider info for signup completion.
+pub fn create_temp_token(
+    secret: &str,
+    provider: &str,
+    external_id: &str,
+    access_token: &str,
+    refresh_token: Option<String>,
+    instance: Option<String>,
+    metadata: serde_json::Value,
+) -> Result<String, AppError> {
+    let now = Utc::now().timestamp();
+    let claims = TempTokenClaims {
+        jti: Uuid::new_v4().to_string(),
+        provider: provider.to_string(),
+        external_id: external_id.to_string(),
+        access_token: access_token.to_string(),
+        refresh_token,
+        instance,
+        metadata,
+        iat: now,
+        exp: now + 300, // 5 minutes
+    };
+
+    encode(
+        &Header::default(),
+        &claims,
+        &EncodingKey::from_secret(secret.as_bytes()),
+    )
+    .map_err(|e| AppError::Internal(format!("Temp token creation failed: {}", e)))
+}
+
+/// Validate and decode a temp token.
+pub fn validate_temp_token(token: &str, secret: &str) -> Result<TempTokenClaims, AppError> {
+    decode::<TempTokenClaims>(
+        token,
+        &DecodingKey::from_secret(secret.as_bytes()),
+        &Validation::default(),
+    )
+    .map(|d| d.claims)
+    .map_err(|e| AppError::BadRequest(format!("Invalid or expired temp token: {}", e)))
+}
+
+/// Consume a temp token and create the user account with linked provider.
+/// Returns the created user and linked account.
+pub async fn consume_temp_token(
+    pool: &PgPool,
+    token: &str,
+    username: &str,
+    public_key: &str,
+    secret: &str,
+) -> Result<(crate::db::users::UserRow, crate::db::accounts::LinkedAccountRow), AppError> {
+    let claims = validate_temp_token(token, secret)?;
+
+    // Validate username
+    if username.len() < 2 || username.len() > 32 {
+        return Err(AppError::BadRequest("Username must be 2-32 characters".into()));
+    }
+    if !username.chars().all(|c| c.is_alphanumeric() || c == '_' || c == '-') {
+        return Err(AppError::BadRequest("Username may only contain letters, numbers, hyphens, underscores".into()));
+    }
+
+    // Check username availability
+    if crate::db::users::UserRow::find_by_username(pool, username).await?.is_some() {
+        return Err(AppError::Conflict("Username already taken".into()));
+    }
+
+    // Create user with a random password (not usable for login — OAuth-only account)
+    let random_password = Uuid::new_v4().to_string();
+    let password_hash = crate::auth::hash_password(&random_password)?;
+
+    let user = crate::db::users::UserRow::create_active(pool, username, "", &password_hash, public_key).await?;
+
+    // Link the OAuth provider
+    let display_name = claims.metadata.get("display_name")
+        .and_then(|v| v.as_str())
+        .unwrap_or(username);
+
+    let linked = crate::db::accounts::LinkedAccountRow::create(
+        pool,
+        user.id,
+        &claims.provider,
+        &claims.external_id,
+        display_name,
+        &claims.access_token,
+        claims.refresh_token.as_deref(),
+        None,
+        Some(&claims.access_token),
+        &claims.metadata,
+    )
+    .await?;
+
+    Ok((user, linked))
+}

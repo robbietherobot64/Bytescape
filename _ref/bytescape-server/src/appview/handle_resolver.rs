@@ -1,0 +1,127 @@
+//! Background worker that resolves Bluesky handles for posts with NULL `author_handle`.
+//!
+//! Queries `appview_posts` for distinct `author_did` values missing a handle,
+//! batch-resolves them via the public Bluesky `getProfiles` XRPC endpoint (25 at
+//! a time), then backfills both `appview_did_handle` and `appview_posts`.
+
+use sqlx::PgPool;
+
+/// Spawn the handle-resolution background worker. Returns immediately.
+pub fn start_handle_resolver(db: PgPool) {
+    tokio::spawn(async move {
+        tracing::info!("[HandleResolver] background worker started");
+        loop {
+            // 1. Fetch up to 25 distinct DIDs whose posts still lack a handle.
+            let dids: Vec<String> = sqlx::query_scalar(
+                "SELECT DISTINCT author_did FROM appview_posts \
+                 WHERE author_handle IS NULL AND author_did IS NOT NULL \
+                 LIMIT 25",
+            )
+            .fetch_all(&db)
+            .await
+            .unwrap_or_default();
+
+            if dids.is_empty() {
+                // Nothing left to resolve — check again in 30 s.
+                tokio::time::sleep(std::time::Duration::from_secs(30)).await;
+                continue;
+            }
+
+            tracing::debug!(
+                "[HandleResolver] resolving {} DIDs: {:?}",
+                dids.len(),
+                &dids[..std::cmp::min(5, dids.len())]
+            );
+
+            // 2. Build the repeated `actors=` query string for getProfiles.
+            let actors_query = dids
+                .iter()
+                .map(|d| format!("actors={}", d))
+                .collect::<Vec<_>>()
+                .join("&");
+            let url = format!(
+                "https://public.api.bsky.app/xrpc/app.bsky.actor.getProfiles?{}",
+                actors_query
+            );
+
+            // 3. Call the API (tolerant of failures).
+            match reqwest::Client::new()
+                .get(&url)
+                .timeout(std::time::Duration::from_secs(10))
+                .send()
+                .await
+            {
+                Ok(resp) if resp.status().is_success() => {
+                    match resp.json::<serde_json::Value>().await {
+                        Ok(json) => {
+                            if let Some(profiles) =
+                                json.get("profiles").and_then(|p| p.as_array())
+                            {
+                                let mut resolved = 0u32;
+                                for profile in profiles {
+                                    let handle = profile
+                                        .get("handle")
+                                        .and_then(|h| h.as_str());
+                                    let did = profile
+                                        .get("did")
+                                        .and_then(|d| d.as_str());
+                                    let (Some(handle), Some(did)) = (handle, did) else {
+                                        continue;
+                                    };
+
+                                    // Cache in did_handle table.
+                                    let _ = sqlx::query(
+                                        "INSERT INTO appview_did_handle (did, handle) \
+                                         VALUES ($1, $2) \
+                                         ON CONFLICT (did) DO UPDATE SET handle = EXCLUDED.handle",
+                                    )
+                                    .bind(did)
+                                    .bind(handle)
+                                    .execute(&db)
+                                    .await;
+
+                                    // Backfill posts table.
+                                    let _ = sqlx::query(
+                                        "UPDATE appview_posts \
+                                         SET author_handle = $1 \
+                                         WHERE author_did = $2 AND author_handle IS NULL",
+                                    )
+                                    .bind(handle)
+                                    .bind(did)
+                                    .execute(&db)
+                                    .await;
+
+                                    resolved += 1;
+                                }
+                                tracing::info!(
+                                    "[HandleResolver] resolved {}/{} profiles in this batch",
+                                    resolved,
+                                    dids.len()
+                                );
+                            } else {
+                                tracing::warn!(
+                                    "[HandleResolver] response missing `profiles` array"
+                                );
+                            }
+                        }
+                        Err(e) => {
+                            tracing::warn!("[HandleResolver] failed to parse JSON: {}", e);
+                        }
+                    }
+                }
+                Ok(resp) => {
+                    tracing::warn!(
+                        "[HandleResolver] getProfiles returned HTTP {}",
+                        resp.status()
+                    );
+                }
+                Err(e) => {
+                    tracing::warn!("[HandleResolver] request failed: {}", e);
+                }
+            }
+
+            // 4. Throttle: 5 s between batches.
+            tokio::time::sleep(std::time::Duration::from_secs(5)).await;
+        }
+    });
+}

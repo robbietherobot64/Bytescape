@@ -1,0 +1,266 @@
+//! Uniform filtering pipeline for all feed posts.
+//!
+//! Applied uniformly to ALL posts regardless of source or sort mode.
+
+use std::collections::HashSet;
+
+use axum::http::HeaderMap;
+use uuid::Uuid;
+
+use super::FeedPost;
+use crate::auth;
+
+/// NSFW label values (from self-labels in appview_posts.labels JSON array).
+const NSFW_LABELS: &[&str] = &[
+    "nsfw",
+    "porn",
+    "sexual",
+    "nudity",
+    "graphic-media",
+    "adult",
+];
+
+/// NSFW hashtag patterns (checked against post text).
+pub const NSFW_TAGS: &[&str] = &[
+    "#nsfw", "#porn", "#adultcontent", "#sexual", "#nude", "#lewd", "#18plus", "#xxx",
+    "#boobs", "#nipples", "#pussy", "#dick", "#anal", "#cum", "#gayporn", "#furrynsfw",
+    "#rule34", "#onlyfans",
+    "#gay", "#sex", "#erotica", "#mature", "#explicit", "#horny", "#fetish", "#kink",
+    "#nsfwcontent", "#adult", "#xxxcontent", "#hardcore", "#nsfwart", "#bdsm",
+    "#sexy", "#nsfwpost", "#nsfwpic", "#afterdark", "#pornhub",
+    "#naked", "#nudist",
+];
+
+pub struct FeedFilters {
+    pub muted_dids: HashSet<String>,
+    pub muted_handles: HashSet<String>,
+}
+
+impl FeedFilters {
+    /// Build filters from the authenticated user's mute list.
+    pub async fn from_user(
+        db: &sqlx::PgPool,
+        headers: &HeaderMap,
+        secret: &str,
+    ) -> Result<Self, crate::error::AppError> {
+        let mut muted_dids = HashSet::new();
+        let mut muted_handles = HashSet::new();
+
+        if let Ok(user_id) = extract_user_id(headers, secret) {
+            // Load muted DIDs
+            let dids: Vec<String> =
+                sqlx::query_scalar("SELECT muted_did FROM muted_accounts WHERE user_id = $1 AND muted_did IS NOT NULL")
+                    .bind(user_id)
+                    .fetch_all(db)
+                    .await
+                    .unwrap_or_default();
+            muted_dids.extend(dids);
+
+            // Load muted handles
+            let handles: Vec<String> =
+                sqlx::query_scalar("SELECT muted_handle FROM muted_accounts WHERE user_id = $1 AND muted_handle IS NOT NULL")
+                    .bind(user_id)
+                    .fetch_all(db)
+                    .await
+                    .unwrap_or_default();
+            muted_handles.extend(handles.into_iter().map(|h| h.to_lowercase()));
+        }
+
+        Ok(FeedFilters {
+            muted_dids,
+            muted_handles,
+        })
+    }
+
+    /// Check if a post should be NSFW-filtered (labels + text hashtags).
+    pub fn is_nsfw(text: &Option<String>, labels: &Option<serde_json::Value>) -> bool {
+        // Check labels JSON array: ["nsfw", "porn", ...]
+        if let Some(lbl) = labels {
+            if let Some(arr) = lbl.as_array() {
+                if arr
+                    .iter()
+                    .filter_map(|v| v.as_str())
+                    .any(|l| NSFW_LABELS.contains(&l))
+                {
+                    return true;
+                }
+            }
+        }
+        // Check text for NSFW hashtags (case-insensitive substring match)
+        if let Some(t) = text {
+            let lower = t.to_lowercase();
+            if NSFW_TAGS.iter().any(|tag| lower.contains(tag)) {
+                return true;
+            }
+        }
+        false
+    }
+
+    /// Apply ALL filters uniformly to a post.
+    /// Returns false if the post should be filtered out.
+    pub fn should_keep(&self, post: &FeedPost) -> bool {
+        // 1. NULL handles — skip, don't show @unknown
+        let handle_clean = post.author.handle.trim_start_matches('@').to_lowercase();
+        if handle_clean.is_empty() || handle_clean == "unknown" {
+            return false;
+        }
+
+        // 2. Muted accounts (by DID)
+        if let Some(ref ext_id) = post.author_external_id {
+            if self.muted_dids.contains(ext_id) {
+                return false;
+            }
+        }
+
+        // 3. Muted accounts (by handle)
+        if self.muted_handles.contains(&handle_clean) {
+            return false;
+        }
+        // Also check raw muted_dids against handle (the old code stored handles in muted_dids)
+        if self
+            .muted_dids
+            .iter()
+            .any(|m| m.to_lowercase() == handle_clean)
+        {
+            return false;
+        }
+
+        // 4. Suspended/deleted accounts (did:web with no valid handle)
+        if let Some(ref ext_id) = post.author_external_id {
+            if ext_id.starts_with("did:web:") && (handle_clean.is_empty() || handle_clean == "unknown")
+            {
+                return false;
+            }
+        }
+
+        // 5. Future-dated posts
+        if !post.created_at.is_empty() {
+            if let Ok(dt) = chrono::DateTime::parse_from_rfc3339(&post.created_at) {
+                if dt.with_timezone(&chrono::Utc) > chrono::Utc::now() {
+                    return false;
+                }
+            }
+        }
+
+        true
+    }
+}
+
+/// Extract user ID from Authorization header.
+fn extract_user_id(headers: &HeaderMap, secret: &str) -> Result<Uuid, crate::error::AppError> {
+    let auth_header = headers
+        .get("Authorization")
+        .and_then(|v| v.to_str().ok())
+        .and_then(|v| v.strip_prefix("Bearer "))
+        .ok_or_else(|| {
+            crate::error::AppError::Auth("Missing or invalid Authorization header".into())
+        })?;
+
+    let claims = auth::validate_token(auth_header, secret)?;
+    Uuid::parse_str(&claims.sub)
+        .map_err(|_| crate::error::AppError::Auth("Invalid user ID in token".into()))
+}
+
+/// Get the user's interest tags for popular feed filtering.
+/// Returns lowercased hashtags and search terms.
+pub async fn get_interest_tags(
+    db: &sqlx::PgPool,
+    headers: &HeaderMap,
+    secret: &str,
+) -> Vec<String> {
+    let mut tags = Vec::new();
+    if let Ok(user_id) = extract_user_id(headers, secret) {
+        if let Ok(Some(user)) = crate::db::users::UserRow::find_by_id(db, user_id).await {
+            let interest_ids: Vec<String> = user
+                .interests
+                .iter()
+                .map(|s| s.trim().to_string())
+                .filter(|s| !s.is_empty())
+                .collect();
+            if !interest_ids.is_empty() {
+                let sources =
+                    crate::api::interest_sources::get_all_sources_for_interests(&interest_ids);
+                for (_, source) in &sources {
+                    for hashtag in &source.mastodon_hashtags {
+                        let tag = hashtag.trim_start_matches('#').to_lowercase();
+                        if !tags.contains(&tag) {
+                            tags.push(tag);
+                        }
+                    }
+                    if let Some(ref search_term) = source.bluesky_search {
+                        for word in search_term.split_whitespace() {
+                            let w = word.to_lowercase();
+                            if !tags.contains(&w) {
+                                tags.push(w);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    tags
+}
+
+/// Filter posts by interest tags with word-boundary-safe matching.
+/// Falls back to unfiltered if fewer than 10 posts match (popular content
+/// often doesn't use hashtags, so strict filtering would leave the feed empty).
+pub fn filter_by_interests(posts: Vec<FeedPost>, interest_tags: &[String]) -> Vec<FeedPost> {
+    if interest_tags.is_empty() {
+        return posts;
+    }
+    let filtered: Vec<FeedPost> = posts
+        .iter()
+        .filter(|p| {
+            let content_lower = p.content.to_lowercase();
+            interest_tags.iter().any(|tag| {
+                let tag_lower = tag.to_lowercase();
+                // Word-boundary matching: split on non-alphanumeric chars so
+                // #ska matches #ska but not #skandal, ska, or skandal
+                content_lower
+                    .split(|c: char| !c.is_alphanumeric())
+                    .any(|word| word == tag_lower)
+            })
+        })
+        .cloned()
+        .collect();
+
+    // Fall back to ALL posts (unfiltered) only when zero posts match
+    if filtered.is_empty() {
+        tracing::info!(
+            "[FEED] interest filter returned 0 posts, using ALL posts as fallback"
+        );
+        posts
+    } else {
+        filtered
+    }
+}
+
+/// Deduplicate posts by URI, then by (author + normalized content).
+pub fn deduplicate(posts: Vec<FeedPost>) -> Vec<FeedPost> {
+    let mut seen_ids: HashSet<String> = HashSet::new();
+    let mut seen_content: HashSet<(String, String)> = HashSet::new();
+
+    posts
+        .into_iter()
+        .filter(|p| {
+            // Deduplicate by URI
+            if !seen_ids.insert(p.id.clone()) {
+                return false;
+            }
+            // Deduplicate by (author_external_id + normalized content)
+            let author_key = p
+                .author_external_id
+                .clone()
+                .unwrap_or_else(|| p.author.handle.clone());
+            let text_key = p.content.to_lowercase();
+            let normalized = text_key
+                .split_whitespace()
+                .filter(|w| !w.starts_with("http"))
+                .collect::<Vec<_>>()
+                .join(" ");
+            let key = (author_key, normalized);
+            seen_content.insert(key)
+        })
+        .collect()
+}
