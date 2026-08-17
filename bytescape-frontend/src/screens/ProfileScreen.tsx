@@ -10,7 +10,7 @@ import { type NavItem } from '../components/profile/ProfileNav';
 import ProfileGrid from '../components/profile/ProfileGrid';
 import ProfileToolbar from '../components/profile/ProfileToolbar';
 import WidgetThemeEditor from '../components/profile/WidgetThemeEditor';
-import type { WidgetType } from '../components/profile/widgetTypes';
+import { WIDGET_DEFAULT_SIZE, type WidgetType } from '../components/profile/widgetTypes';
 import OnboardingTour from '../components/OnboardingTour';
 
 interface Props {
@@ -264,13 +264,14 @@ export default function ProfileScreen({ username, onViewProfile }: Props) {
   };
 
   const handleAddWidget = (type: WidgetType) => {
+    const size = WIDGET_DEFAULT_SIZE[type] || { w: 10, h: 6 };
     const newWidget: Widget = {
       id: `widget_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
       widget_type: type,
       x: 0,
       y: Infinity, // place at bottom
-      w: 10,
-      h: 6,
+      w: size.w,
+      h: size.h,
       data: {},
       theme_id: 'default',
     };
