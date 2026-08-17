@@ -8,5 +8,4 @@ export type WidgetType =
   | 'custom_links'
   | 'status'
   | 'interests'
-  | 'posts'
-  | 'visitor_counter';
+  | 'posts';

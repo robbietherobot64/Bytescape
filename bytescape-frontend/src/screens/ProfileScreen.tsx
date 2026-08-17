@@ -16,17 +16,13 @@ import OnboardingTour from '../components/OnboardingTour';
 interface Props {
   username?: string;
   onViewProfile?: (username: string) => void;
-  /** Standalone public render for unauthenticated visitors (FR-9): no
-   *  back-to-own-profile affordance, follow/comment route to login. */
-  publicView?: boolean;
 }
 
 const DEFAULT_LAYOUT: Widget[] = [
   { id: 'nav', widget_type: 'navigation', x: 0, y: 0, w: 5, h: 60, data: {}, theme_id: 'default' },
   { id: 'header', widget_type: 'profile_header', x: 5, y: 0, w: 10, h: 15, data: {}, theme_id: 'default' },
   { id: 'feed', widget_type: 'posts', x: 5, y: 15, w: 10, h: 50, data: {}, theme_id: 'default' },
-  { id: 'interests', widget_type: 'interests', x: 15, y: 0, w: 5, h: 40, data: {}, theme_id: 'default' },
-  { id: 'visitor_counter', widget_type: 'visitor_counter', x: 15, y: 40, w: 5, h: 20, data: {}, theme_id: 'default' },
+  { id: 'interests', widget_type: 'interests', x: 15, y: 0, w: 5, h: 60, data: {}, theme_id: 'default' },
 ];
 
 const DEFAULT_NAV_ITEMS: NavItem[] = [
@@ -114,7 +110,7 @@ function useBreakpoint() {
   return bp;
 }
 
-export default function ProfileScreen({ username, onViewProfile, publicView = false }: Props) {
+export default function ProfileScreen({ username, onViewProfile }: Props) {
   const [profile, setProfile] = useState<ProfileData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -147,52 +143,16 @@ export default function ProfileScreen({ username, onViewProfile, publicView = fa
     try {
       const data = username ? await profileApi.get(username) : await profileApi.me();
       setProfile(data);
-      // Empty `widget_layout` (new user / never customized) renders the
-      // DEFAULT_LAYOUT — no "empty grid" state is ever shown (spec 5.3).
-      const savedLayout = data.widget_layout?.length ? data.widget_layout : DEFAULT_LAYOUT;
-      setLayout(savedLayout);
-      setSavedLayout(savedLayout);
-      setThemes(data.widget_themes || []);
-      setSavedThemes(data.widget_themes || []);
-
-      // (fix 2.8/2.9) Custom pages persist server-side inside the
-      // navigation widget's data (logout wipes localStorage, so the old
-      // localStorage-only copy never survived). Fall back to the legacy
-      // localStorage copy when the widget has none yet.
-      const navWidget = savedLayout.find(w => w.widget_type === 'navigation');
-      const widgetNav = Array.isArray(navWidget?.data?.nav_items)
-        ? (navWidget.data.nav_items as NavItem[])
-        : null;
-      if (widgetNav && widgetNav.length) {
-        setNavItems(widgetNav);
-      } else {
-        const stored = localStorage.getItem('bytescape_nav_items');
-        if (stored && !username) {
-          try {
-            const parsed = JSON.parse(stored);
-            if (Array.isArray(parsed)) setNavItems(parsed);
-          } catch {}
-        }
+      // Restore custom nav from localStorage
+      const stored = localStorage.getItem('bytescape_nav_items');
+      if (stored && !username) {
+        try {
+          const parsed = JSON.parse(stored);
+          if (Array.isArray(parsed)) setNavItems(parsed);
+        } catch {}
       }
-
-      // (fix 2.6) GET /api/profile/me never bumps the hit counter — only
-      // the public GET /api/profile/{handle} does (owner included). Fire
-      // the counting GET in the background and merge the fresh count so
-      // reloading the own profile increments 👁 Visitors.
-      if (!username && data.is_own_profile) {
-        profileApi
-          .get(data.username)
-          .then(fresh =>
-            setProfile(prev =>
-              prev && prev.username === fresh.username
-                ? { ...prev, visitor_count: fresh.visitor_count }
-                : prev
-            )
-          )
-          .catch(() => {});
-      }
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Failed to load profile');
+    } catch (e: any) {
+      setError(e.message || 'Failed to load profile');
     } finally {
       setLoading(false);
     }
@@ -227,13 +187,6 @@ export default function ProfileScreen({ username, onViewProfile, publicView = fa
 
   const handleFollow = async () => {
     if (!profile) return;
-    // Unauthenticated visitors (FR-9): follow requires an account — route to
-    // login and return to this profile after (spec 5.4 / 6.1).
-    if (!localStorage.getItem('bytescape_token')) {
-      localStorage.setItem('bytescape_redirect_after_login', window.location.pathname);
-      window.location.href = '/app?login=1';
-      return;
-    }
     setFollowLoading(true);
     try {
       if (profile.is_following) {
@@ -262,68 +215,24 @@ export default function ProfileScreen({ username, onViewProfile, publicView = fa
     setSavedLayout([...currentLayout]);
     setSavedThemes([...currentThemes]);
     setThemeEditorWidgetId(null);
-    // (fix 2.8/2.9) Seed editForm with the persisted values so the header
-    // widget edits start from what's on the server; without this the first
-    // edit-mode save shipped an empty form and wiped name/bio/custom pages.
-    setEditForm({
-      display_name: profile.display_name,
-      bio: profile.bio,
-      avatar_url: profile.avatar_url ?? undefined,
-      header_url: profile.header_url ?? undefined,
-      location: profile.location,
-      website: profile.website,
-      pronouns: profile.pronouns,
-      relationship_status: profile.relationship_status,
-      birthday: profile.birthday,
-      occupation: profile.occupation,
-      interests: profile.interests,
-      custom_profile_fields: profile.custom_profile_fields ?? [],
-    });
   };
 
   const handleSaveProfile = async () => {
-    if (!profile) return;
     setSaving(true);
     try {
-      // (fix 2.8/2.9) Save the WHOLE profile, not just the layout: editForm
-      // carries the identity edits made in the header widget (display name,
-      // bio, avatar, hometown, custom pages…). Untouched keys re-send their
-      // persisted values so nothing is dropped from the round-trip.
-      const profileFields = [
-        'display_name', 'bio', 'avatar_url', 'header_url', 'location', 'website',
-        'pronouns', 'relationship_status', 'birthday', 'occupation', 'interests',
-        'custom_profile_fields',
-      ];
-      const payload: UpdateProfileRequest = {};
-      const form = editForm as Record<string, unknown>;
-      const current = profile as unknown as Record<string, unknown>;
-      for (const key of profileFields) {
-        (payload as Record<string, unknown>)[key] = form[key] !== undefined ? form[key] : current[key];
-      }
-
-      // (fix 2.8/2.9) Custom pages ride inside the navigation widget's
-      // data, so they persist server-side and survive logout.
-      const layoutWithNav = layout.map(w =>
-        w.widget_type === 'navigation'
-          ? { ...w, data: { ...w.data, nav_items: navItems } }
-          : w
-      );
-
       const updated = await profileApi.update({
-        ...payload,
-        widget_layout: layoutWithNav,
+        widget_layout: layout,
         widget_themes: themes,
       });
       setProfile(updated);
-      setSavedLayout([...layoutWithNav]);
+      setSavedLayout([...layout]);
       setSavedThemes([...themes]);
       setEditMode(false);
       setPreviewMode(false);
-      setEditForm({});
       window.dispatchEvent(new Event('bytescape:refreshFeed'));
       window.dispatchEvent(new Event('bytescape:profileUpdated'));
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Save failed');
+    } catch (e: any) {
+      setError(e.message || 'Save failed');
     } finally {
       setSaving(false);
     }
@@ -404,8 +313,8 @@ export default function ProfileScreen({ username, onViewProfile, publicView = fa
       }
       window.dispatchEvent(new Event('bytescape:refreshFeed'));
       window.dispatchEvent(new Event('bytescape:profileUpdated'));
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Save failed');
+    } catch (e: any) {
+      setError(e.message || 'Save failed');
     } finally {
       setEditSaving(false);
     }
@@ -418,17 +327,6 @@ export default function ProfileScreen({ username, onViewProfile, publicView = fa
 
   const handleTourComplete = () => {};
 
-  // (fix 3.4) A post published from the profile feed widget bumps the
-  // posts stat without a full profile reload (which would reset edit state).
-  useEffect(() => {
-    const handler = () => {
-      setProfile(prev =>
-        prev && prev.is_own_profile ? { ...prev, posts_count: prev.posts_count + 1 } : prev
-      );
-    };
-    window.addEventListener('bytescape:postCreated', handler);
-    return () => window.removeEventListener('bytescape:postCreated', handler);
-  }, []);
   // Listen for tour events
   useEffect(() => {
     const handleEditProfileEvent = () => handleEditProfile();
@@ -553,7 +451,7 @@ export default function ProfileScreen({ username, onViewProfile, publicView = fa
     return (
       <div className="profile-screen profile-screen-widgets" style={{ padding: '0 12px 24px' }}>
         {isOwn && !username && <OnboardingTour onComplete={handleTourComplete} />}
-        {username && !publicView && <BackButton />}
+        {username && <BackButton />}
 
         {/* Hamburger nav */}
         <div style={{ position: 'relative', marginBottom: 12 }}>
@@ -631,7 +529,7 @@ export default function ProfileScreen({ username, onViewProfile, publicView = fa
     return (
       <div className="profile-screen profile-screen-widgets" style={{ padding: '0 16px 24px' }}>
         {isOwn && !username && <OnboardingTour onComplete={handleTourComplete} />}
-        {username && !publicView && <BackButton />}
+        {username && <BackButton />}
 
         {/* Top nav bar for tablet */}
         <div style={{
@@ -676,7 +574,7 @@ export default function ProfileScreen({ username, onViewProfile, publicView = fa
   return (
     <div className="profile-screen profile-screen-widgets">
       {isOwn && !username && <OnboardingTour onComplete={handleTourComplete} />}
-      {username && !publicView && <BackButton />}
+      {username && <BackButton />}
       <ProfileToolbar
         isOwn={isOwn}
         editMode={editMode}

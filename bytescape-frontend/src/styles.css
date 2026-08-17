@@ -1427,6 +1427,12 @@ body {
   background: linear-gradient(transparent, var(--bg-secondary));
   pointer-events: none;
 }
+.post-body-truncated {
+  display: -webkit-box;
+  -webkit-line-clamp: 6;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
 .post-media {
   padding: 0 14px 10px;
 }
@@ -3502,6 +3508,30 @@ button.action-btn {
 .action-btn-disabled {
   opacity: 0.5;
   cursor: not-allowed !important;
+}
+/* ═══ Focus-visible styles for keyboard accessibility ═══ */
+.action-btn:focus-visible,
+button.action-btn:focus-visible,
+.carousel-arrow:focus-visible,
+.lightbox-close:focus-visible,
+.lightbox-nav button:focus-visible,
+.post-follow-btn:focus-visible,
+.comment-composer button:focus-visible,
+.reaction-popover-btn:focus-visible,
+.reaction-badge:focus-visible {
+  outline: 2px solid var(--accent, #00ff41);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+.post-card:focus-visible {
+  outline: 2px solid var(--accent, #00ff41);
+  outline-offset: -2px;
+}
+/* Focus-visible for inline-styled buttons and links in post card menus */
+.post-card button:focus-visible,
+.post-card a:focus-visible {
+  outline: 2px solid var(--accent, #00ff41);
+  outline-offset: 2px;
 }
 .action-count {
   font-size: 13px;
@@ -6094,104 +6124,4 @@ button.action-btn {
 @keyframes fadeInUp {
   from { opacity: 0; transform: translateX(-50%) translateY(10px); }
   to { opacity: 1; transform: translateX(-50%) translateY(0); }
-}
-
-/* ═══ Public profile deep link (/@{handle}) ═══ */
-.public-profile-shell {
-  min-height: 100vh;
-  display: flex;
-  flex-direction: column;
-}
-.public-profile-topbar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 10px 16px;
-  border-bottom: 1px solid var(--border-color);
-  background: var(--bg-secondary);
-  position: sticky;
-  top: 0;
-  z-index: 50;
-}
-.public-profile-brand {
-  font-family: var(--font-retro);
-  font-size: 18px;
-  color: var(--accent);
-  letter-spacing: 0.5px;
-}
-.public-profile-signin {
-  font-family: var(--font-mono);
-  font-size: 13px;
-  color: var(--accent);
-  text-decoration: none;
-  border: 1px solid var(--accent);
-  border-radius: 4px;
-  padding: 6px 12px;
-}
-.public-profile-signin:hover {
-  background: rgba(0, 255, 65, 0.08);
-}
-
-/* ═══ Visitor counter widget (old-school hit counter) ═══ */
-.visitor-counter-widget {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 10px;
-}
-.visitor-counter-title {
-  font-family: var(--font-retro);
-  font-size: 14px;
-  color: var(--text-secondary);
-}
-.visitor-counter-odometer {
-  display: flex;
-  gap: 4px;
-}
-.visitor-counter-digit {
-  font-family: var(--font-mono);
-  font-size: 24px;
-  line-height: 1;
-  color: var(--widget-text, var(--text-primary));
-  border: 1px solid var(--border-color);
-  border-radius: 4px;
-  min-width: 22px;
-  text-align: center;
-  padding: 6px 2px;
-  background: var(--widget-bg, var(--bg-secondary));
-}
-.visitor-counter-caption {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  color: var(--text-muted);
-}
-
-/* ═══ Modals render as full-screen sheets below 900px (AC §4) ═══ */
-@media (max-width: 900px) {
-  .modal-overlay {
-    align-items: flex-end;
-  }
-  .modal-box {
-    max-width: 100%;
-    width: 100%;
-    max-height: 92vh;
-    overflow-y: auto;
-    border-radius: 16px 16px 0 0;
-    border-left: none;
-    border-right: none;
-    border-bottom: none;
-    padding: 20px 16px;
-  }
-  .composer-modal-overlay {
-    align-items: flex-end;
-  }
-  .composer-modal {
-    max-width: 100%;
-    width: 100%;
-    max-height: 92vh;
-    border-radius: 16px 16px 0 0;
-    border-left: none;
-    border-right: none;
-    border-bottom: none;
-  }
 }

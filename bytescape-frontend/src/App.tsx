@@ -48,28 +48,12 @@ function getInitialPhase(): AppPhase {
   return 'login';
 }
 
-/** Extract the profile handle from a `/@handle` public-profile URL (FR-9).
- *  Returns null for every other path. */
-function profileHandleFromPath(pathname: string): string | null {
-  const m = pathname.match(/^\/@([^/]+)\/?$/);
-  if (!m) return null;
-  try {
-    const handle = decodeURIComponent(m[1]).replace(/^@+/, '').trim();
-    return handle || null;
-  } catch {
-    return null;
-  }
-}
-
 export default function App() {
   const [phase, setPhase] = React.useState<AppPhase>(getInitialPhase);
-  // Deep link to a profile (FR-9): `/@handle` opens the Profile tab with
-  // that handle when the visitor is authenticated.
-  const [routeProfile] = React.useState<string | null>(() => profileHandleFromPath(window.location.pathname));
-  const [openTabs, setOpenTabs] = React.useState<TabName[]>(routeProfile ? ['Feed', 'Profile'] : ['Feed']);
-  const [activeTab, setActiveTab] = React.useState<TabName>(routeProfile ? 'Profile' : 'Feed');
+  const [openTabs, setOpenTabs] = React.useState<TabName[]>(['Feed']);
+  const [activeTab, setActiveTab] = React.useState<TabName>('Feed');
   const [notification, setNotification] = useState<string | null>(null);
-  const [viewedProfile, setViewedProfile] = useState<string | null>(routeProfile);
+  const [viewedProfile, setViewedProfile] = useState<string | null>(null);
   const [mobileMoreOpen, setMobileMoreOpen] = useState(false);
 
   // On mount: if no token but refresh token exists, try to auto-refresh
@@ -84,21 +68,6 @@ export default function App() {
       });
     }
   }, []);
-
-  // Return to a profile after login (spec 5.4 / 6.1: anonymous follow and
-  // visitor comments route to login, then land back on the profile).
-  useEffect(() => {
-    if (phase !== 'app') return;
-    const redirect = localStorage.getItem('bytescape_redirect_after_login');
-    if (!redirect) return;
-    localStorage.removeItem('bytescape_redirect_after_login');
-    const handle = profileHandleFromPath(redirect);
-    if (handle) {
-      setViewedProfile(handle);
-      setOpenTabs(prev => prev.includes('Profile') ? prev : [...prev, 'Profile']);
-      setActiveTab('Profile');
-    }
-  }, [phase]);
 
   // On mount: check for redirect flags set by Welcome/first-session screen
   useEffect(() => {
@@ -213,17 +182,7 @@ export default function App() {
   const handleLogout = React.useCallback(async () => {
     const { disposeMatrixClient } = await import('./utils/matrix');
     disposeMatrixClient();
-    // (fix 2.5) localStorage.clear() used to wipe the tutorial-completion
-    // flag, so the tour replayed after every logout → login. Carry the
-    // onboarding keys across the wipe; the tour itself marks completion.
-    const onboardingKeys = ['onboarding_complete', 'onboarding_step'];
-    const kept: Array<[string, string]> = [];
-    for (const k of onboardingKeys) {
-      const v = localStorage.getItem(k);
-      if (v !== null) kept.push([k, v]);
-    }
     localStorage.clear();
-    for (const [k, v] of kept) localStorage.setItem(k, v);
     window.location.reload();
   }, []);
 
@@ -246,18 +205,6 @@ export default function App() {
     window.addEventListener('bytescape:viewProfile', handler);
     return () => window.removeEventListener('bytescape:viewProfile', handler);
   }, []);
-
-  // FR-9 public viewing: an unauthenticated visitor at `/@handle` sees the
-  // profile, feed, and interests without an account — no login gate, no tabs.
-  if (routeProfile && !localStorage.getItem('bytescape_token')) {
-    return (
-      <ErrorBoundary>
-        <Suspense fallback={<LoadingSpinner />}>
-          <ProfileScreen username={routeProfile} publicView />
-        </Suspense>
-      </ErrorBoundary>
-    );
-  }
 
   if (phase === 'login') {
     return (
