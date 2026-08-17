@@ -12,7 +12,6 @@ import WidgetCustomLinks from './widgets/WidgetCustomLinks';
 import WidgetStatus from './widgets/WidgetStatus';
 import WidgetInterests from './widgets/WidgetInterests';
 import WidgetPosts from './widgets/WidgetPosts';
-import WidgetVisitorCounter from './widgets/WidgetVisitorCounter';
 import type { NavItem } from './ProfileNav';
 
 const GridLayout = WidthProvider(Responsive);
@@ -58,23 +57,14 @@ export default function ProfileGrid({
   onAddPage,
   onRemovePage,
 }: Props) {
-  const mkLayout = (widgets: Widget[], cols: number) => {
-    if (cols !== 1) {
-      return widgets.map(w => ({ i: w.id, x: w.x, y: w.y, w: w.w, h: w.h }));
-    }
-    // Single column: stack widgets in array order (independent of desktop y).
-    let y = 0;
-    return widgets.map(w => {
-      const item = { i: w.id, x: 0, y, w: 1, h: w.h };
-      y += w.h;
-      return item;
-    });
-  };
+  const mkLayout = (widgets: Widget[], cols: number) =>
+    widgets.map(w => cols === 1 ? { i: w.id, x: 0, y: w.y, w: 1, h: w.h } : { i: w.id, x: w.x, y: w.y, w: w.w, h: w.h });
   const layouts = {
     lg: mkLayout(widgets, 20),
     md: mkLayout(widgets, 20),
-    sm: mkLayout(widgets, 1),
-    xs: mkLayout(widgets, 1),
+    sm: widgets.map(w => ({ i: w.id, x: 0, y: w.y, w: 1, h: w.h })),
+    xs: widgets.map(w => ({ i: w.id, x: 0, y: w.y, w: 1, h: w.h })),
+    xxs: widgets.map(w => ({ i: w.id, x: 0, y: w.y, w: 1, h: w.h })),
   };
 
   const handleLayoutChange = useCallback(
@@ -96,8 +86,8 @@ export default function ProfileGrid({
     <GridLayout
       className="profile-grid"
       layouts={layouts}
-      breakpoints={{ lg: 1200, md: 900, sm: 480, xs: 0 }}
-      cols={{ lg: 20, md: 20, sm: 1, xs: 1 }}
+      breakpoints={{ lg: 1200, md: 996, sm: 768, xs: 480, xxs: 0 }}
+      cols={{ lg: 20, md: 20, sm: 1, xs: 1, xxs: 1 }}
       rowHeight={10}
       compactType={null}
       preventCollision={true}
@@ -218,11 +208,7 @@ export function renderWidget(
     case 'interests':
       return <WidgetInterests profile={profile} isOwnProfile={profile.is_own_profile} />;
     case 'posts':
-      // (fix 3.1) Feed widget needs to know if it's the owner's profile to
-      // show the [+] Post/Import menu.
-      return <WidgetPosts username={profile.username} isOwnProfile={profile.is_own_profile} />;
-    case 'visitor_counter':
-      return <WidgetVisitorCounter profile={profile} />;
+      return <WidgetPosts username={profile.username} />;
     default:
       return <div style={{ color: 'var(--text-muted)' }}>Unknown widget: {widget.widget_type}</div>;
   }

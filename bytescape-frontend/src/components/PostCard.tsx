@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import Hls from 'hls.js';
-import type { FeedPost, PostComment } from '../utils/api';
+import type { FeedPost } from '../utils/api';
 import { feedApi, muteApi } from '../utils/api';
 
 const API = window.location.hostname === 'localhost' ? 'http://localhost:8080' : '';
@@ -15,25 +15,10 @@ interface CommentItem {
   likes_count: number;
 }
 
-// (fix 3.5/3.6) Backend CommentResponse ({author_handle, text,
-// author_avatar_url}) → the local CommentItem shape the UI renders
-// ({author_handle, content, author_avatar}).
-function normalizeComment(c: PostComment): CommentItem {
-  return {
-    id: c.id,
-    author_handle: c.author_handle ?? 'unknown',
-    author_avatar: c.author_avatar_url ?? null,
-    content: c.text,
-    created_at: c.created_at,
-    parent_id: c.parent_id,
-    likes_count: 0,
-  };
-}
-
-
 function normalizeSource(source: string): string {
   return source.split('|')[0] || source;
 }
+
 function FollowButton({ post }: { post: FeedPost }) {
   const [status, setStatus] = useState<'none' | 'pending' | 'following'>(
     post.follow_pending ? 'pending' : post.is_following ? 'following' : 'none'
@@ -171,13 +156,13 @@ export default function PostCard({ post, currentUserHandle }: { post: FeedPost; 
       ownHandle.startsWith(postHandle + '@')
     );
   })();
-  const hasYouTube = post.embeds.some(e => e.kind === 'youtube' || isYouTubeUrl(e.url))
-    || isYouTubeUrl(post.content);
-  const hasSoundCloud = post.embeds.some(e => e.kind === 'soundcloud' || isSoundCloudUrl(e.url))
-    || isSoundCloudUrl(post.content);
-  const hasBandcamp = post.embeds.some(e => e.kind === 'bandcamp' || isBandcampUrl(e.url))
-    || isBandcampUrl(post.content);
-  const hasLinkEmbeds = post.embeds.some(e => !['youtube', 'soundcloud', 'bandcamp', 'quote'].includes(e.kind));
+  const hasYouTube = (post.embeds || []).some(e => e.kind === 'youtube' || isYouTubeUrl(e.url))
+    || isYouTubeUrl(post.content || '');
+  const hasSoundCloud = (post.embeds || []).some(e => e.kind === 'soundcloud' || isSoundCloudUrl(e.url))
+    || isSoundCloudUrl(post.content || '');
+  const hasBandcamp = (post.embeds || []).some(e => e.kind === 'bandcamp' || isBandcampUrl(e.url))
+    || isBandcampUrl(post.content || '');
+  const hasLinkEmbeds = (post.embeds || []).some(e => !['youtube', 'soundcloud', 'bandcamp', 'quote'].includes(e.kind));
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
   const [expanded, setExpanded] = useState(false);
   const [comments, setComments] = useState<CommentItem[] | null>(null);
@@ -297,16 +282,21 @@ export default function PostCard({ post, currentUserHandle }: { post: FeedPost; 
     finally { setReacting(false); }
   };
 
-  // (fix 3.5/3.6) Comments are keyed by the post's AT URI — the backend
-  // contract is GET /api/feed/comments?uri=… returning {id, author_handle,
-  // text, created_at}. The old ?post_id=&source= query returned nothing, so
-  // replies looked lost after reload.
   const fetchComments = async () => {
     if (loadingComments) return;
     setLoadingComments(true);
     try {
-      const list = await feedApi.comments(post.uri || post.id);
-      setComments(list.map(normalizeComment));
+      const token = localStorage.getItem('bytescape_token');
+      const source = post.source.startsWith('lemmy') ? 'lemmy' : post.source.startsWith('bluesky') ? 'bluesky' : post.source.startsWith('mastodon') ? 'mastodon' : post.source;
+      const postId = post.source.startsWith('lemmy') ? post.id.replace('lemmy:', '') : post.id;
+      const res = await fetch(`${API}/api/feed/comments?post_id=${encodeURIComponent(postId)}&source=${source}`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (res.ok) {
+        setComments(await res.json());
+      } else {
+        setComments([]);
+      }
     } catch {
       setComments([]);
     } finally {
@@ -364,13 +354,13 @@ export default function PostCard({ post, currentUserHandle }: { post: FeedPost; 
     } finally { setDeleting(false); }
   };
 
-  // (fix 3.5/3.6) Reply via the DPoP-backed POST /api/feed/comments
-  // ({uri, text}) and re-fetch the thread so the new comment renders.
   const handleReply = async () => {
     if (replySubmitting || !replyContent.trim()) return;
     setReplySubmitting(true);
     try {
-      await feedApi.reply(post.uri || post.id, replyContent.trim());
+      const source = isLemmy ? 'lemmy' : post.source;
+      const postId = isLemmy ? post.id.replace('lemmy:', '') : post.id;
+      await feedApi.reply(postId, source, replyContent.trim());
       setReplyContent('');
       await fetchComments();
     } catch { /* silent */ }
@@ -441,9 +431,9 @@ export default function PostCard({ post, currentUserHandle }: { post: FeedPost; 
         <div className="post-header">
           <div className="post-avatar">
             {post.author.avatar ? (
-              <img src={post.author.avatar} alt="" className="post-avatar-img" />
+              <img src={post.author.avatar} alt={`${post.author.display_name || post.author.handle || 'Author'} avatar`} className="post-avatar-img" />
             ) : (
-              <span className="post-avatar-fallback">{post.author.handle[1]?.toUpperCase() || '?'}</span>
+              <span className="post-avatar-fallback">{(post.author.handle || '?')[1]?.toUpperCase() || '?'}</span>
             )}
           </div>
           <div className="post-author-info post-author-clickable"
@@ -459,9 +449,9 @@ export default function PostCard({ post, currentUserHandle }: { post: FeedPost; 
                }}
                style={{ cursor: 'pointer' }}>
             <span className="post-author-name">
-              {post.display_name || post.author.display_name || post.author.handle}
+              {post.display_name || post.author.display_name || post.author.handle || 'Unknown'}
             </span>
-            <span className="post-author-handle">{post.author.handle}</span>
+            <span className="post-author-handle">{post.author.handle || ''}</span>
             <span className="post-source-badge">{post.source}</span>
             {post.cross_posts && post.cross_posts.length > 0 && post.cross_posts.map((cp, i) => (
               <a key={i}
@@ -491,6 +481,8 @@ export default function PostCard({ post, currentUserHandle }: { post: FeedPost; 
               <div ref={menuRef} style={{ position: 'relative' }} onClick={e => e.stopPropagation()}>
                 <button
                   onClick={() => setMenuOpen(!menuOpen)}
+                  aria-label="More options"
+                  aria-expanded={menuOpen}
                   style={{
                     background: 'none', border: 'none', cursor: 'pointer',
                     color: 'var(--text-secondary, #999)', fontSize: 18, padding: '2px 6px',
@@ -542,22 +534,22 @@ export default function PostCard({ post, currentUserHandle }: { post: FeedPost; 
         </div>
       )}
 
-      <div className={`post-body ${isLong ? 'post-body-long' : ''}`}>
-        <LinkifiedText text={bodyContent} />
+      <div className={`post-body ${isLong ? 'post-body-long' : ''} ${!expanded ? 'post-body-truncated' : ''}`}>
+        <LinkifiedText text={bodyContent || ''} />
         {post.is_reshare && post.original_post && (
           <div className="repost-embed">
             <div className="repost-embed-header">
               <span className="repost-icon">🔁</span>
               <span className="repost-author">@{post.original_post.author?.handle || 'unknown'}</span>
             </div>
-            <div className="repost-embed-content">{post.original_post.content}</div>
+            <div className="repost-embed-content">{post.original_post.content || ''}</div>
             {post.original_post.media && post.original_post.media.length > 0 && (
               <div className="repost-embed-media">
                 {post.original_post.media.slice(0, 4).map((m, i) => (
                   m.mime_type?.startsWith('video') ? (
                     <video key={i} src={m.url} style={{ width: 80, height: 80, objectFit: 'cover', borderRadius: 6 }} muted />
                   ) : (
-                    <img key={i} src={m.url} style={{ width: 80, height: 80, objectFit: 'cover', borderRadius: 6 }} loading="lazy" />
+                    <img key={i} src={m.url} alt={m.alt_text || `Repost image ${i + 1}`} style={{ width: 80, height: 80, objectFit: 'cover', borderRadius: 6 }} loading="lazy" />
                   )
                 ))}
               </div>
@@ -568,18 +560,20 @@ export default function PostCard({ post, currentUserHandle }: { post: FeedPost; 
 
       {/* ═══ MEDIA + EMBEDS — single unified rendering pipeline ═══ */}
       {(() => {
-        const videoItems = post.media.filter(m => m.mime_type?.startsWith('video'));
-        const imageItems = post.media.filter(m => !m.mime_type?.startsWith('video'));
+        const media = post.media || [];
+        const embeds = post.embeds || [];
+        const videoItems = media.filter(m => m.mime_type?.startsWith('video'));
+        const imageItems = media.filter(m => !m.mime_type?.startsWith('video'));
 
         // Collect all known URLs to avoid duplicates
         const knownUrls = new Set<string>();
-        post.media.forEach(m => knownUrls.add(m.url));
-        post.embeds.forEach(e => knownUrls.add(e.url));
+        media.forEach(m => knownUrls.add(m.url));
+        embeds.forEach(e => knownUrls.add(e.url));
 
         // Extract URLs from content ONLY if the post has no media and no embeds
         // (Bluesky/Mastodon posts already have proper embeds — don't double-render)
-        const shouldExtractContentUrls = post.media.length === 0 && post.embeds.length === 0;
-        const contentUrls = shouldExtractContentUrls ? extractUrls(post.content) : [];
+        const shouldExtractContentUrls = media.length === 0 && embeds.length === 0;
+        const contentUrls = shouldExtractContentUrls ? extractUrls(post.content || '') : [];
         const contentImageUrls = contentUrls.filter(u => /\.(gif|png|jpg|jpeg|webp)(\?|$)/i.test(u));
         const contentYouTubeUrls = contentUrls.filter(u => isYouTubeUrl(u));
         const contentLinkUrls = contentUrls.filter(u =>
@@ -587,11 +581,11 @@ export default function PostCard({ post, currentUserHandle }: { post: FeedPost; 
         );
 
         // YouTube embeds from embeds[]
-        const ytEmbeds = post.embeds.filter(e => e.kind === 'youtube' || isYouTubeUrl(e.url));
+        const ytEmbeds = embeds.filter(e => e.kind === 'youtube' || isYouTubeUrl(e.url));
         // Link embeds from embeds[] (exclude youtube, soundcloud, bandcamp, quote)
-        const linkEmbeds = post.embeds.filter(e => !['youtube', 'soundcloud', 'bandcamp', 'quote'].includes(e.kind));
+        const linkEmbeds = embeds.filter(e => !['youtube', 'soundcloud', 'bandcamp', 'quote'].includes(e.kind));
         // Quote embeds
-        const quoteEmbeds = post.embeds.filter(e => e.kind === 'quote');
+        const quoteEmbeds = embeds.filter(e => e.kind === 'quote');
 
         return (
           <>
@@ -624,15 +618,16 @@ export default function PostCard({ post, currentUserHandle }: { post: FeedPost; 
           ))}
 
           {/* 4. SoundCloud */}
-          {hasSoundCloud && post.embeds.filter(e => e.kind === 'soundcloud' || isSoundCloudUrl(e.url)).map((e, i) => (
+          {hasSoundCloud && embeds.filter(e => e.kind === 'soundcloud' || isSoundCloudUrl(e.url)).map((e, i) => (
             <div key={`sc-${i}`} className="post-embed">
               <iframe src={`https://w.soundcloud.com/player/?url=${encodeURIComponent(e.url)}&color=%2300ff41&auto_play=false`}
+                      title="SoundCloud player"
                       className="soundcloud-embed" allow="autoplay" loading="lazy" />
             </div>
           ))}
 
           {/* 5. Bandcamp */}
-          {hasBandcamp && post.embeds.filter(e => e.kind === 'bandcamp' || isBandcampUrl(e.url)).map((e, i) => (
+          {hasBandcamp && embeds.filter(e => e.kind === 'bandcamp' || isBandcampUrl(e.url)).map((e, i) => (
             <div key={`bc-${i}`} className="post-embed">
               <BandcampEmbed url={e.url} />
             </div>
@@ -646,7 +641,7 @@ export default function PostCard({ post, currentUserHandle }: { post: FeedPost; 
           {/* 7. Image URLs from content (only if no media/embeds) */}
           {contentImageUrls.map((url, i) => (
             <div key={`ct-img-${i}`} className="post-media" style={{ padding: '0 14px 10px' }}>
-              <img src={url} alt="" className="post-media-img" loading="lazy" style={{ width: '100%', height: 'auto', borderRadius: '8px' }} />
+              <img src={url} alt={`Image ${i + 1}`} className="post-media-img" loading="lazy" style={{ width: '100%', height: 'auto', borderRadius: '8px' }} />
             </div>
           ))}
 
@@ -666,7 +661,7 @@ export default function PostCard({ post, currentUserHandle }: { post: FeedPost; 
         );
       })()}
 
-      {lightboxIndex !== null && post.media.filter(m => !m.mime_type?.startsWith('video'))[lightboxIndex] && (
+      {lightboxIndex !== null && (post.media || []).filter(m => !m.mime_type?.startsWith('video'))[lightboxIndex] && (
         <CarouselLightbox
           post={post}
           startIndex={lightboxIndex}
@@ -681,6 +676,8 @@ export default function PostCard({ post, currentUserHandle }: { post: FeedPost; 
             onClick={() => setPickerOpen(!pickerOpen)}
             disabled={reacting}
             title="React"
+            aria-label={selectedEmoji ? `React, current: ${selectedEmoji}` : 'React'}
+            aria-expanded={pickerOpen}
           >
             {selectedEmoji || '❤️'}
             {selectedEmoji && localCounts[selectedEmoji] ? (
@@ -724,16 +721,17 @@ export default function PostCard({ post, currentUserHandle }: { post: FeedPost; 
             </div>
           )}
         </div>
-        <button className="action-btn" onClick={e => { e.stopPropagation(); setShareOpen(true); }} title="Share / Reshare">
+        <button className="action-btn" onClick={e => { e.stopPropagation(); setShareOpen(true); }} title="Share / Reshare" aria-label={`Share, ${post.shares_count} shares`}>
           ↗ <span className="action-count">{post.shares_count}</span>
         </button>
-        <span className="action-btn" style={{ cursor: 'pointer' }} title="Click post to view comments">↩ <span className="action-count">{post.replies_count}</span></span>
+        <button className="action-btn" style={{ cursor: 'pointer' }} title="Click post to view comments" aria-label={`Reply, ${post.replies_count} replies`} onClick={e => { e.stopPropagation(); handleExpand(); }}>↩ <span className="action-count">{post.replies_count}</span></button>
         {isOwnPost && (
           <button
             className="action-btn"
             onClick={handleDelete}
             disabled={deleting}
             title="Delete post"
+            aria-label="Delete post"
             style={{ color: 'var(--danger)', marginLeft: 'auto' }}
           >
             🗑
@@ -759,7 +757,7 @@ export default function PostCard({ post, currentUserHandle }: { post: FeedPost; 
                 />
                 <div style={{ border: '1px solid var(--border-color)', borderRadius: 8, padding: 12, background: 'var(--bg-secondary)', marginBottom: 16, opacity: 0.9 }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
-                    {post.author?.avatar && <img src={post.author.avatar} alt="" style={{ width: 28, height: 28, borderRadius: '50%' }} />}
+                    {post.author?.avatar && <img src={post.author.avatar} alt={`${post.author?.display_name || post.author?.handle || 'Author'} avatar`} style={{ width: 28, height: 28, borderRadius: '50%' }} />}
                     <strong style={{ fontSize: 13 }}>{post.author?.display_name || post.display_name}</strong>
                     <span style={{ color: 'var(--text-muted)', fontSize: 12 }}>@{post.author?.handle}</span>
                   </div>
@@ -768,7 +766,7 @@ export default function PostCard({ post, currentUserHandle }: { post: FeedPost; 
                     <div style={{ display: 'flex', gap: 6, marginTop: 8, flexWrap: 'wrap' }}>
                       {post.media.slice(0, 4).map((m, i) => (
                         <div key={i} style={{ width: 80, height: 80, borderRadius: 6, overflow: 'hidden', background: '#000', flexShrink: 0 }}>
-                          {m.mime_type?.startsWith('video') ? <video src={m.url} style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : <img src={m.url} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />}
+                          {m.mime_type?.startsWith('video') ? <video src={m.url} style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : <img src={m.url} alt={m.alt_text || 'Post image'} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />}
                         </div>
                       ))}
                     </div>
@@ -788,7 +786,7 @@ export default function PostCard({ post, currentUserHandle }: { post: FeedPost; 
 
       {expanded && (
         <div className="post-comments" onClick={e => e.stopPropagation()}>
-          <h4 className="comments-title">Comments ({comments ? comments.length : post.replies_count})</h4>
+          <h4 className="comments-title">Comments ({post.replies_count})</h4>
           {loadingComments ? (
             <p className="comments-loading">Loading...</p>
           ) : comments && comments.length > 0 ? (
@@ -866,13 +864,13 @@ function CarouselLightbox({ post, startIndex, onClose }: { post: FeedPost; start
     <div className="lightbox" onClick={onClose}
          onTouchStart={handleTouchStart}
          onTouchEnd={handleTouchEnd}>
-      <button className="lightbox-close" onClick={onClose}>×</button>
-      <img src={m.url} alt={m.alt_text || ''} className="lightbox-img" draggable={false} />
+      <button className="lightbox-close" onClick={onClose} aria-label="Close lightbox">×</button>
+      <img src={m.url} alt={m.alt_text || `Image ${index + 1}`} className="lightbox-img" draggable={false} />
       {post.media.length > 1 && (
         <div className="lightbox-nav" onClick={e => e.stopPropagation()}>
-          <button onClick={goPrev} disabled={index === 0}>‹</button>
+          <button onClick={goPrev} disabled={index === 0} aria-label="Previous image">‹</button>
           <span>{index + 1} / {post.media.length}</span>
-          <button onClick={goNext} disabled={index === post.media.length - 1}>›</button>
+          <button onClick={goNext} disabled={index === post.media.length - 1} aria-label="Next image">›</button>
         </div>
       )}
     </div>
@@ -886,6 +884,7 @@ function YouTubeEmbed({ url }: { url: string }) {
   return (
     <div className="youtube-wrapper">
       <iframe src={`https://www.youtube-nocookie.com/embed/${id}?rel=0`} className="youtube-embed"
+        title="YouTube video"
         allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
         allowFullScreen loading="lazy" />
     </div>
@@ -898,6 +897,7 @@ function BandcampEmbed({ url }: { url: string }) {
   if (!isTrack && !isAlbum) return <a href={url} target="_blank" rel="noopener noreferrer">{url}</a>;
   return (
     <iframe src={`https://bandcamp.com/EmbeddedPlayer/${isTrack ? 'track' : 'album'}/size=large/bgcol=0a0a0a/linkcol=00ff41/tracklist=false/artwork=small/transparent=true/`}
+      title="Bandcamp player"
       className="bandcamp-embed" seamless loading="lazy" />
   );
 }
@@ -933,6 +933,7 @@ function extractUrls(text: string): string[] {
 
 // ── LinkifiedText — renders text with clickable URLs and preserved newlines ──
 function LinkifiedText({ text }: { text: string }) {
+  if (!text) return null;
   const urlRe = /(https?:\/\/(?:www\.)?[-a-zA-Z0-9@:%._\+~#=]{1,256}\.[a-zA-Z0-9()]{1,6}\b(?:[-a-zA-Z0-9()@:%_\+.~#?&//=]*))/g;
   const parts: React.ReactNode[] = [];
   let lastIndex = 0;
@@ -969,7 +970,7 @@ function extractHandleFromUri(uri: string): string {
   }
 }
 
-function formatTime(iso: string): string {
+function formatTime(iso: string | undefined | null): string {
   if (!iso) return '';
   try {
     const d = new Date(iso);
@@ -1040,7 +1041,7 @@ function LinkPreview({ url, title, description, thumbnail }: { url: string; titl
 
   return (
     <a href={url} target="_blank" rel="noopener noreferrer" className="post-link-card" onClick={e => e.stopPropagation()}>
-      {displayImg && <img src={displayImg} alt="" className="link-card-thumb" loading="lazy" onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} />}
+      {displayImg && <img src={displayImg} alt={displayTitle || 'Link preview'} className="link-card-thumb" loading="lazy" onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} />}
       <div className="link-card-body">
         {displayTitle && <strong className="link-card-title">{displayTitle}</strong>}
         {displayDesc && <p className="link-card-desc">{displayDesc}</p>}
@@ -1119,7 +1120,7 @@ function ImageCarousel({ images, onExpand }: { images: any[]; onExpand: (idx: nu
       >
         <img
           src={img.url}
-          alt={img.alt_text || ''}
+          alt={img.alt_text || `Image ${index + 1} of ${images.length}`}
           className="post-media-img"
           loading="lazy"
           style={{ width: '100%', height: 'auto', display: 'block', cursor: 'pointer' }}
@@ -1130,6 +1131,7 @@ function ImageCarousel({ images, onExpand }: { images: any[]; onExpand: (idx: nu
           <button
             className="carousel-arrow carousel-prev"
             onClick={goPrev}
+            aria-label="Previous image"
             style={{
               position: 'absolute', left: 8, top: '50%', transform: 'translateY(-50%)',
               background: 'rgba(0,0,0,0.6)', color: '#fff', border: 'none', borderRadius: '50%',
@@ -1144,6 +1146,7 @@ function ImageCarousel({ images, onExpand }: { images: any[]; onExpand: (idx: nu
           <button
             className="carousel-arrow carousel-next"
             onClick={goNext}
+            aria-label="Next image"
             style={{
               position: 'absolute', right: 8, top: '50%', transform: 'translateY(-50%)',
               background: 'rgba(0,0,0,0.6)', color: '#fff', border: 'none', borderRadius: '50%',
@@ -1257,7 +1260,7 @@ function QuotePostEmbed({ uri }: { uri: string }) {
     <div className="quote-embed" onClick={e => e.stopPropagation()}>
       <a href={bskyProfileUrl} target="_blank" rel="noopener noreferrer" style={{ textDecoration: 'none', color: 'inherit' }}>
         <div className="quote-header">
-          {author.avatar && <img src={author.avatar} className="quote-avatar" alt="" />}
+          {author.avatar && <img src={author.avatar} className="quote-avatar" alt={`${author.displayName || author.handle || 'Author'} avatar`} />}
           <span className="quote-author">{author.displayName || author.handle || 'Unknown'}</span>
           <span className="quote-handle">@{author.handle || 'unknown'}</span>
         </div>
@@ -1266,11 +1269,11 @@ function QuotePostEmbed({ uri }: { uri: string }) {
       {quoteImages.length > 0 && (
         <div className="quote-media">
           {quoteImages.length === 1 ? (
-            <img src={quoteImages[0]} alt="" className="quote-media-img" loading="lazy" />
+            <img src={quoteImages[0]} alt={`Image from ${author.displayName || author.handle || 'quoted post'}`} className="quote-media-img" loading="lazy" />
           ) : (
             <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
               {quoteImages.map((url, i) => (
-                <img key={i} src={url} alt="" style={{ width: 'calc(50% - 2px)', height: 'auto', borderRadius: 6, objectFit: 'cover' }} loading="lazy" />
+                <img key={i} src={url} alt={`Image ${i + 1} from ${author.displayName || author.handle || 'quoted post'}`} style={{ width: 'calc(50% - 2px)', height: 'auto', borderRadius: 6, objectFit: 'cover' }} loading="lazy" />
               ))}
             </div>
           )}

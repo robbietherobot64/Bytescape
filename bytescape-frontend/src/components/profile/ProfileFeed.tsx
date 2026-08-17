@@ -19,17 +19,11 @@ export default function ProfileFeed({ username, isOwnProfile }: ProfileFeedProps
   const [showImport, setShowImport] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
-  // Cursor-paginated profile feed load (profileApi.feed now takes a cursor,
-  // matching the backend's keyset pagination).
   const loadPosts = useCallback(async () => {
     setLoading(true);
     try {
-      const data: FeedResponse = await profileApi.feed(username, 20, cursor);
-      if (cursor) {
-        setPosts(prev => [...prev, ...data.items]);
-      } else {
-        setPosts(data.items);
-      }
+      const data: FeedResponse = await profileApi.feed(username, 20, 0);
+      setPosts(data.items);
       setHasMore(data.has_more);
       setCursor(data.cursor);
     } catch {
@@ -37,7 +31,7 @@ export default function ProfileFeed({ username, isOwnProfile }: ProfileFeedProps
     } finally {
       setLoading(false);
     }
-  }, [username, cursor]);
+  }, [username]);
 
   useEffect(() => {
     loadPosts();

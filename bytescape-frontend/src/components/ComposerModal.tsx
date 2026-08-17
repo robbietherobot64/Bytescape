@@ -1,5 +1,7 @@
 import { useState } from 'react';
-import { apiRaw, feedApi, type NewPostData } from '../utils/api';
+import type { NewPostData } from '../utils/api';
+
+const API = window.location.hostname === 'localhost' ? 'http://localhost:8080' : '';
 
 interface ComposerModalProps {
   onClose: () => void;
@@ -16,45 +18,59 @@ export default function ComposerModal({ onClose, onPost }: ComposerModalProps) {
   const [error, setError] = useState('');
   const maxChars = 300;
 
-  // (fix 3.1/3.2/3.4) Publish through the real backend contract:
-  // POST /api/feed/post with {text, images:[{cid, alt}]} — the previous
-  // /api/posts/create endpoint never existed, so every "post" silently
-  // failed. Media uploads return a blob CID (referenced via images[].cid),
-  // not a URL.
   const handleSubmit = async () => {
     if (!content.trim() && mediaFiles.length === 0) return;
     if (charCount > maxChars) return;
 
     setSubmitting(true);
     try {
-      const images: Array<{ cid: string; alt?: string }> = [];
-      for (const file of mediaFiles) {
-        const formData = new FormData();
-        formData.append('file', file);
-        const res = await apiRaw('/api/media/upload', { method: 'POST', body: formData });
-        if (res.ok) {
-          const data = (await res.json()) as { cid?: unknown };
-          const cid = typeof data.cid === 'string' ? data.cid : '';
-          if (!cid) throw new Error('Upload response missing blob cid');
-          images.push({ cid, alt: file.name });
-        } else {
-          const text = await res.text();
-          console.error('Media upload failed:', res.status, text);
-          throw new Error(`Upload failed (${res.status}): ${text}`);
-        }
-      }
+      const token = localStorage.getItem('bytescape_token');
 
-      await feedApi.createPost(content.trim(), images);
-      onClose();
-      onPost({
-        content,
-        visibility,
-        platforms: selectedPlatforms,
-        media_urls: images.map(i => i.cid),
+        const mediaUrls: string[] = [];
+        for (const file of mediaFiles) {
+          const formData = new FormData();
+          formData.append('file', file);
+          const res = await fetch(`${API}/api/media/upload`, {
+            method: 'POST',
+            headers: { Authorization: `Bearer ${token}` },
+            body: formData,
+          });
+          if (res.ok) {
+            const data = await res.json();
+            mediaUrls.push(data.url);
+          } else {
+            const text = await res.text();
+            console.error('Media upload failed:', res.status, text);
+            throw new Error(`Upload failed (${res.status}): ${text}`);
+          }
+        }
+
+      const res = await fetch(`${API}/api/posts/create`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          content: content.trim(),
+          visibility,
+          platforms: selectedPlatforms,
+          media_urls: mediaUrls,
+        }),
       });
-    } catch (e) {
+
+      if (res.ok) {
+        const created = await res.json();
+        onClose();
+        onPost(created);
+      } else {
+        const text = await res.text();
+        console.error('Post creation failed:', res.status, text);
+        setError(`Post failed (${res.status}): ${text}`);
+      }
+    } catch (e: any) {
       console.error('Submit error:', e);
-      setError(e instanceof Error ? e.message : 'Post failed');
+      setError(typeof e === 'string' ? e : e.message || 'Post failed');
     } finally {
       setSubmitting(false);
     }
