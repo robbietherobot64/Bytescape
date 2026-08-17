@@ -221,9 +221,25 @@ export default function ProfileScreen({ username, onViewProfile }: Props) {
   const handleSaveProfile = async () => {
     setSaving(true);
     try {
+      // Include identity fields edited in the header widget (display_name,
+      // bio, avatar, header) — previously dropped, so edits only lived in
+      // client state and vanished on logout (C5).
+      const identityFields: Record<string, unknown> = {};
+      if (editForm.display_name !== undefined) identityFields.display_name = editForm.display_name;
+      if (editForm.bio !== undefined) identityFields.bio = editForm.bio;
+      if (editForm.avatar_url !== undefined) identityFields.avatar_url = editForm.avatar_url;
+      if (editForm.header_url !== undefined) identityFields.header_url = editForm.header_url;
+      if (editForm.location !== undefined) identityFields.location = editForm.location;
+      if (editForm.website !== undefined) identityFields.website = editForm.website;
+      if (editForm.pronouns !== undefined) identityFields.pronouns = editForm.pronouns;
+      if (editForm.birthday !== undefined) identityFields.birthday = editForm.birthday;
+      if (editForm.occupation !== undefined) identityFields.occupation = editForm.occupation;
+      if (editForm.interests !== undefined) identityFields.interests = editForm.interests;
+
       const updated = await profileApi.update({
         widget_layout: layout,
         widget_themes: themes,
+        ...identityFields,
       });
       setProfile(updated);
       setSavedLayout([...layout]);
