@@ -12,6 +12,7 @@ import WidgetCustomLinks from './widgets/WidgetCustomLinks';
 import WidgetStatus from './widgets/WidgetStatus';
 import WidgetInterests from './widgets/WidgetInterests';
 import WidgetPosts from './widgets/WidgetPosts';
+import WidgetStats from './widgets/WidgetStats';
 import type { NavItem } from './ProfileNav';
 
 const GridLayout = WidthProvider(Responsive);
@@ -207,8 +208,10 @@ export function renderWidget(
       return <WidgetStatus widget={widget} editing={editing} onDataChange={(data) => opts.onWidgetDataChange?.(widget.id, data)} />;
     case 'interests':
       return <WidgetInterests profile={profile} isOwnProfile={profile.is_own_profile} />;
+    case 'stats':
+      return <WidgetStats widget={widget} profile={profile} />;
     case 'posts':
-      return <WidgetPosts username={profile.username} />;
+      return <WidgetPosts username={profile.username} isOwnProfile={profile.is_own_profile} editing={editing} />;
     default:
       return <div style={{ color: 'var(--text-muted)' }}>Unknown widget: {widget.widget_type}</div>;
   }

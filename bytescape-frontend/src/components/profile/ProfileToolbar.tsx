@@ -23,6 +23,7 @@ const WIDGET_PALETTE: { type: WidgetType; label: string }[] = [
   { type: 'photo_gallery', label: 'Photo Gallery' },
   { type: 'custom_links', label: 'Custom Links' },
   { type: 'status', label: 'Status' },
+  { type: 'stats', label: 'Stats' },
 ];
 
 export default function ProfileToolbar({

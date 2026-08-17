@@ -315,6 +315,7 @@ export interface ProfileData {
   posts_count: number;
   followers_count: number;
   following_count: number;
+  visitor_count: number;
   is_own_profile: boolean;
   is_following: boolean;
   location: string | null;
