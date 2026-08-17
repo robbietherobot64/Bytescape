@@ -15,7 +15,7 @@ export type WidgetType =
  *  type. Used when adding a widget so it appears at a sensible size instead
  *  of a generic huge block (user feedback 5.6). */
 export const WIDGET_DEFAULT_SIZE: Record<WidgetType, { w: number; h: number }> = {
-  profile_header: { w: 10, h: 15 },
+  profile_header: { w: 10, h: 20 },
   navigation: { w: 5, h: 30 },
   friends: { w: 5, h: 20 },
   following: { w: 5, h: 20 },
