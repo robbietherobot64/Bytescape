@@ -360,6 +360,20 @@ export default function ProfileScreen({ username, onViewProfile }: Props) {
   const isMobile = bp === 'mobile';
   const isTablet = bp === 'tablet';
 
+  // Theme class: profile.theme is a JSON value (string id or {name}) —
+  // "default" maps to the 1999 aesthetic (user direction 5.7: the house
+  // style is top-of-the-line 1999 web design). Unknown ids fall back to 1999.
+  const themeId = (() => {
+    const raw = profile.theme;
+    if (typeof raw === 'string') return raw;
+    if (raw && typeof raw === 'object' && 'name' in raw) {
+      const name = (raw as { name?: unknown }).name;
+      if (typeof name === 'string') return name;
+    }
+    return 'default';
+  })();
+  const themeClass = themeId === 'default' || themeId === 'terminal' ? 'theme-1999' : `theme-${themeId}`;
+
   // Main content area — edit mode vs view mode
   const renderCenter = () => {
     if (editMode) {
@@ -467,7 +481,7 @@ export default function ProfileScreen({ username, onViewProfile }: Props) {
   // Mobile layout — hamburger nav + widget grid
   if (isMobile) {
     return (
-      <div className="profile-screen profile-screen-widgets" style={{ padding: '0 12px 24px' }}>
+      <div className={`profile-screen profile-screen-widgets ${themeClass}`} style={{ padding: '0 12px 24px' }}>
         {isOwn && !username && <OnboardingTour onComplete={handleTourComplete} />}
         {username && <BackButton />}
 
@@ -545,7 +559,7 @@ export default function ProfileScreen({ username, onViewProfile }: Props) {
   // Tablet layout — horizontal nav + widget grid
   if (isTablet) {
     return (
-      <div className="profile-screen profile-screen-widgets" style={{ padding: '0 16px 24px' }}>
+      <div className={`profile-screen profile-screen-widgets ${themeClass}`} style={{ padding: '0 16px 24px' }}>
         {isOwn && !username && <OnboardingTour onComplete={handleTourComplete} />}
         {username && <BackButton />}
 
@@ -590,7 +604,7 @@ export default function ProfileScreen({ username, onViewProfile }: Props) {
 
   // Desktop — just widget grid, no sidebar
   return (
-    <div className="profile-screen profile-screen-widgets">
+    <div className={`profile-screen profile-screen-widgets ${themeClass}`}>
       {isOwn && !username && <OnboardingTour onComplete={handleTourComplete} />}
       {username && <BackButton />}
       <ProfileToolbar
