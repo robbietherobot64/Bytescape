@@ -50,7 +50,7 @@ export default function FollowingScreen() {
     if (unfollowing.has(item.id)) return;
     setUnfollowing(prev => new Set(prev).add(item.id));
     try {
-      await api(`/api/profile/${encodeURIComponent(item.handle)}/unfollow`, { method: 'POST' });
+      await api(`/api/profile/${encodeURIComponent(item.handle)}/follow`, { method: 'DELETE' });
       setFollowing(prev => prev.filter(f => f.id !== item.id));
     } catch {
       // silent

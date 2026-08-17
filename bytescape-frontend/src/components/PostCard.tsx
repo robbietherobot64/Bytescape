@@ -79,16 +79,12 @@ function FollowButton({ post }: { post: FeedPost }) {
     setLoading(true);
     try {
       const token = localStorage.getItem('bytescape_token');
-      const res = await fetch(`${API}/api/feed/unfollow`, {
-        method: 'POST',
+      const handle = post.author.handle?.replace(/^@+/, '') || '';
+      const res = await fetch(`${API}/api/profile/${encodeURIComponent(handle)}/follow`, {
+        method: 'DELETE',
         headers: {
           'Authorization': `Bearer ${token}`,
-          'Content-Type': 'application/json',
         },
-        body: JSON.stringify({
-          handle: post.author.handle,
-          source: normalizeSource(post.source),
-        }),
       });
       if (!res.ok) throw new Error('unfollow failed');
       const data = await res.json();

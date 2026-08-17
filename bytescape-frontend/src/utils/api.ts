@@ -203,16 +203,6 @@ export interface ImportSession {
   completedAt?: string;
 }
 
-export interface LinkedAccount {
-  id: string;
-  provider: string;
-  external_username: string;
-  created_at: string;
-  following: number;
-  followers: number;
-  posts: number;
-}
-
 export interface SocialGraphMatch {
   user_id: string;
   display_name: string;
@@ -351,32 +341,6 @@ export interface LocationView {
   longitude?: number;
 }
 
-export interface EventData {
-  id: string;
-  name: string;
-  content?: string;
-  content_html?: string;
-  start_time: string;
-  end_time?: string;
-  location?: LocationView;
-  attributed_to: string;
-  source_url?: string;
-  picture_url?: string;
-  source: string;
-  is_upcoming: boolean;
-  rsvp_status?: string;
-  likes_count: number;
-  shares_count: number;
-  replies_count: number;
-  reaction_counts?: Record<string, number>;
-  user_reaction?: string;
-}
-
-export interface EventsFeedResponse {
-  items: EventData[];
-  has_more: boolean;
-}
-
 // ── Feed API ──
 export const feedApi = {
   search: (q: string) => api<FeedResponse>(`/api/feed/search?q=${encodeURIComponent(q)}`),
@@ -473,13 +437,7 @@ export const feedApi = {
 // ── OAuth API ──
 export const oauthApi = {
   blueskyAuthorize: () => api<{ url: string }>('/api/auth/bluesky/authorize'),
-  blueskyCheck: () => api<{ linked: boolean; accounts: LinkedAccount[] }>('/api/oauth/bluesky/check'),
   blueskySignup: () => api<{ url: string }>('/api/auth/oauth-signup/bluesky', { method: 'POST' }),
-  completeSignup: (tempToken: string, username: string) =>
-    api<{ access_token: string; refresh_token: string }>('/api/auth/oauth-complete', {
-      method: 'POST',
-      body: JSON.stringify({ temp_token: tempToken, username }),
-    }),
 };
 
 // ── Error Display Helper ──
@@ -505,19 +463,63 @@ export function apiErrorDisplay(error: unknown): string {
 }
 
 // ── Account API ──
+export interface LinkedAccount {
+  id: string;
+  provider: string;
+  external_username: string;
+  created_at: string;
+  following: number;
+  followers: number;
+  posts: number;
+}
+
+export interface AccountInfo {
+  id: string;
+  handle: string;
+  did: string | null;
+  user_type: string;
+  email: string | null;
+  email_verified: boolean;
+  display_name: string | null;
+  avatar_url: string | null;
+  linked_accounts: LinkedAccountView[];
+  created_at: string;
+  pds_endpoint: string | null;
+  invite_code: { code: string; max_uses: number; use_count: number; remaining: number; is_active: boolean } | null;
+  signing_key_fingerprint: string | null;
+}
+
+export interface LinkedAccountView {
+  provider: string;
+  external_id: string;
+  external_username: string | null;
+  can_crosspost: boolean;
+}
+
 export const accountApi = {
-  list: () => api<LinkedAccount[]>('/api/accounts'),
-  unlink: (id: string) => apiRaw(`/api/accounts/${id}`, { method: 'DELETE' }),
-  deleteAccount: (immediate: boolean) =>
-    api<{ status: string; deleted_at?: string }>('/api/account/delete', {
-      method: 'POST',
-      body: JSON.stringify({ immediate }),
+  me: () => api<AccountInfo>('/api/accounts/me'),
+  list: async () => {
+    const info = await api<AccountInfo>('/api/accounts/me');
+    return (info.linked_accounts || []).map((la, i) => ({
+      id: la.external_id || `${la.provider}-${i}`,
+      provider: la.provider,
+      external_username: la.external_username || la.external_id,
+      created_at: info.created_at,
+      following: 0,
+      followers: 0,
+      posts: 0,
+    }));
+  },
+  unlink: (id: string) => apiRaw(`/api/accounts/link/bluesky`, { method: 'DELETE' }),
+  deleteAccount: (password?: string) =>
+    apiRaw('/api/auth/account', {
+      method: 'DELETE',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ password: password || null }),
     }),
-  restoreAccount: () =>
-    api<{ status: string }>('/api/account/restore', { method: 'POST' }),
   exportData: async () => {
     const token = getToken();
-    const resp = await fetch(`${API}/api/account/export`, {
+    const resp = await fetch(`${API}/api/accounts/export`, {
       headers: { Authorization: `Bearer ${token}` },
     });
     if (!resp.ok) throw new Error('Export failed');
@@ -539,135 +541,190 @@ export const friendsApi = {
 };
 
 // ── Subscription API ──
+export interface Subscription {
+  id: string;
+  source: string;
+  source_id: string;
+  label: string;
+  icon: string;
+  category: string;
+  enabled: boolean;
+}
+
+interface SourceItem {
+  id: string;
+  label: string;
+  icon: string | null;
+  avatar_url: string | null;
+  platform: string | null;
+  mutual: boolean;
+  did: string | null;
+  handle: string | null;
+  target: string | null;
+}
+
+interface SourcesResponse {
+  following: SourceItem[];
+  feeds: SourceItem[];
+  hashtags: SourceItem[];
+  subscriptions: SourceItem[];
+}
+
+const CATEGORY_MAP: Record<string, string> = {
+  follows: 'follow',
+  feeds: 'feed',
+  hashtags: 'hashtag',
+  subscriptions: 'subscription',
+};
+
+function sourceToSubscription(item: SourceItem, category: string): Subscription {
+  return {
+    id: item.id,
+    source: category,
+    source_id: item.target || item.did || item.handle || item.id,
+    label: item.label,
+    icon: item.icon || '',
+    category,
+    enabled: true,
+  };
+}
+
 export const subscriptionApi = {
-  list: () => api<Subscription[]>('/api/subscriptions'),
-  create: (sub: { source: string; source_id: string; label: string; icon?: string; category?: string }) =>
-    api<Subscription>('/api/subscriptions', { method: 'POST', body: JSON.stringify(sub) }),
-  bootstrap: (interest_ids: string[]) =>
-    api<Subscription[]>('/api/subscriptions/bootstrap', { method: 'POST', body: JSON.stringify({ interest_ids }) }),
+  list: async () => {
+    const res = await api<SourcesResponse>('/api/feed/sources');
+    return [
+      ...(res.following || []).map(s => sourceToSubscription(s, 'follows')),
+      ...(res.feeds || []).map(s => sourceToSubscription(s, 'feeds')),
+      ...(res.hashtags || []).map(s => sourceToSubscription(s, 'hashtags')),
+      ...(res.subscriptions || []).map(s => sourceToSubscription(s, 'subscriptions')),
+    ];
+  },
+  create: async (sub: { source: string; source_id: string; label: string; icon?: string; category?: string }) => {
+    const type = CATEGORY_MAP[sub.category || sub.source] || 'subscription';
+    return api<{ added: boolean }>('/api/feed/sources', {
+      method: 'POST',
+      body: JSON.stringify({ type, target: sub.source_id, label: sub.label }),
+    }).then(() => ({ ...sub, id: `${type}:${sub.source_id}`, enabled: true }));
+  },
+  bootstrap: async (interest_ids: string[]) => {
+    // Seed hashtag subscriptions from interest IDs (no backend bootstrap
+    // endpoint — create each as a hashtag source).
+    await Promise.allSettled(interest_ids.map(id =>
+      api('/api/feed/sources', {
+        method: 'POST',
+        body: JSON.stringify({ type: 'hashtag', target: id, label: id }),
+      })
+    ));
+    return subscriptionApi.list();
+  },
   toggle: (id: string, enabled: boolean) =>
-    api<Subscription>(`/api/subscriptions/${id}`, { method: 'PATCH', body: JSON.stringify({ enabled }) }),
-  delete: (id: string) => apiRaw(`/api/subscriptions/${id}`, { method: 'DELETE' }),
+    api<Subscription>(`/api/feed/sources`, { method: 'POST', body: JSON.stringify({ type: 'hashtag', target: id }) }),
+  delete: async (id: string) => {
+    // id is `{category}:{target}` from the backend SourceItem
+    const sep = id.indexOf(':');
+    const category = sep > 0 ? id.slice(0, sep) : 'subscription';
+    const target = sep > 0 ? id.slice(sep + 1) : id;
+    const type = CATEGORY_MAP[category] || 'subscription';
+    return apiRaw('/api/feed/sources', {
+      method: 'DELETE',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ type, target }),
+    });
+  },
 };
 
 // ── Import API ──
 export const importApi = {
-  googleUpload: async (file: File) => {
-    const fd = new FormData();
-    fd.append('file', file);
-    const res = await apiRaw('/api/import/google', { method: 'POST', body: fd });
-    if (!res.ok) {
-      const msg = await res.text();
-      throw new Error(msg);
-    }
-    return res.json() as Promise<{ imported: number; session_id: string; errors: string[] }>;
-  },
-  facebookUpload: async (file: File) => {
-    const fd = new FormData();
-    fd.append('file', file);
-    const res = await apiRaw('/api/import/facebook', { method: 'POST', body: fd });
-    if (!res.ok) {
-      const msg = await res.text();
-      throw new Error(msg);
-    }
-    return res.json() as Promise<{ imported: number; session_id: string; errors: string[] }>;
-  },
-  instagramUpload: async (file: File) => {
-    const fd = new FormData();
-    fd.append('file', file);
-    const res = await apiRaw('/api/import/instagram', { method: 'POST', body: fd });
-    if (!res.ok) {
-      const msg = await res.text();
-      throw new Error(msg);
-    }
-    return res.json() as Promise<{ imported: number; session_id: string; errors: string[] }>;
-  },
   upload: async (file: File) => {
     const fd = new FormData();
     fd.append('file', file);
-    // Auto-detect source by trying unified endpoint first
-    const res = await apiRaw('/api/import', { method: 'POST', body: fd });
+    const res = await apiRaw('/api/import/upload', { method: 'POST', body: fd });
     if (!res.ok) {
       const msg = await res.text();
       throw new Error(msg);
     }
-    return res.json() as Promise<{ imported: number; session_id: string; errors: string[]; source?: string }>;
+    return res.json() as Promise<{ session_id: string; status: string }>;
   },
   uploadStream: async (file: File, onEvent: (event: any) => void): Promise<{ imported: number; errors: string[]; session_id?: string; source?: string }> => {
-    const fd = new FormData();
-    fd.append('file', file);
-    const t = localStorage.getItem('bytescape_token');
-    const res = await fetch(`${API}/api/import/stream`, {
-      method: 'POST',
-      headers: t ? { 'Authorization': `Bearer ${t}` } : {},
-      body: fd,
-    });
-    if (!res.ok || !res.body) {
-      const msg = await res.text();
-      throw new Error(msg);
-    }
-    const reader = res.body.getReader();
-    const decoder = new TextDecoder();
-    let buffer = '';
-    let imported = 0;
-    let errors: string[] = [];
-    let session_id: string | undefined;
-    let source: string | undefined;
-    let complete = false;
+    // 1. Upload → get session_id
+    const { session_id } = await importApi.upload(file);
+    // 2. Stream progress via SSE (EventSource can't set headers → ?token=)
+    const token = localStorage.getItem('bytescape_token');
+    return new Promise((resolve, reject) => {
+      const es = new EventSource(`${API}/api/import/progress/${encodeURIComponent(session_id)}?token=${encodeURIComponent(token || '')}`);
+      let imported = 0;
+      let errors: string[] = [];
+      let source: string | undefined;
+      let settled = false;
 
-    while (!complete) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      buffer += decoder.decode(value, { stream: true });
+      const finish = (fn: () => void) => {
+        if (settled) return;
+        settled = true;
+        es.close();
+        fn();
+      };
 
-      const lines = buffer.split('\n');
-      buffer = lines.pop() || '';
-
-      for (const line of lines) {
-        if (line.startsWith('data: ')) {
-          try {
-            const event = JSON.parse(line.slice(6));
-            if (event.type === 'complete') {
-              imported = event.imported || 0;
-              errors = event.errors || [];
-              session_id = event.session_id;
-              source = event.source;
-              complete = true;
-            }
-            onEvent(event);
-          } catch {}
+      es.addEventListener('progress', (e) => {
+        try {
+          const ev = JSON.parse((e as MessageEvent).data);
+          onEvent({ type: 'progress', imported: ev.imported, total: ev.total, skipped: ev.skipped, media: ev.media, contacts: ev.contacts, error_count: ev.error_count });
+        } catch {}
+      });
+      es.addEventListener('complete', (e) => {
+        try {
+          const ev = JSON.parse((e as MessageEvent).data);
+          imported = ev.imported || 0;
+          source = ev.source;
+          onEvent({ type: 'complete', imported: ev.imported, total: ev.total, skipped: ev.skipped, media: ev.media, contacts: ev.contacts, error_count: ev.error_count });
+          finish(() => resolve({ imported, errors, session_id, source }));
+        } catch (err) {
+          finish(() => reject(err));
         }
-      }
-    }
-    return { imported, errors, session_id, source };
+      });
+      es.addEventListener('failed', (e) => {
+        try {
+          const ev = JSON.parse((e as MessageEvent).data);
+          finish(() => reject(new Error(ev.message || 'Import failed')));
+        } catch (err) {
+          finish(() => reject(err));
+        }
+      });
+      es.addEventListener('item_error', (e) => {
+        try {
+          const ev = JSON.parse((e as MessageEvent).data);
+          errors.push(ev.message || 'item error');
+          onEvent({ type: 'error', message: ev.message });
+        } catch {}
+      });
+      es.onerror = () => {
+        finish(() => reject(new Error('Import progress stream disconnected')));
+      };
+    });
   },
   socialGraph: async (sessionId: string) => {
-    return api<SocialGraphResponse>(`/api/import/${sessionId}/social-graph`);
+    return api<SocialGraphResponse>(`/api/social-graph/matches`);
   },
 };
 
 // ── Vault API ──
-export interface MediaItem {
-  id: string;
-  storage_url: string;
-  thumbnail_url: string | null;
-  mime_type: string;
-  width: number | null;
-  height: number | null;
-  alt_text: string | null;
-  file_size: number | null;
-  created_at: string;
+export interface VaultPost {
+  uri: string;
+  source_platform: string;
+  content_type: string | null;
+  content_text: string | null;
+  media: string[];
+  original_ts: string | null;
+  original_url: string | null;
 }
 
 export interface VaultResponse {
-  items: MediaItem[];
-  has_more: boolean;
+  posts: VaultPost[];
+  cursor: string | null;
 }
 
 export const vaultApi = {
-  list: (limit?: number, offset?: number) =>
-    api<VaultResponse>(`/api/vault?limit=${limit || 20}&offset=${offset || 0}`),
-  detail: (id: string) => api<MediaItem>(`/api/vault/media/${id}`),
+  list: (limit?: number, cursor?: string) =>
+    api<VaultResponse>(`/api/vault?limit=${limit || 20}${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`),
 };
 
 export const profileApi = {
@@ -685,36 +742,34 @@ export const profileApi = {
   follow: (username: string) =>
     api<{ status: string }>(`/api/profile/${encodeURIComponent(username)}/follow`, { method: 'POST' }),
   unfollow: (username: string) =>
-    api<{ status: string }>(`/api/profile/${encodeURIComponent(username)}/unfollow`, { method: 'POST' }),
-  relationships: (usernames: string[]) =>
-    api<Record<string, boolean>>(`/api/profile/relationships?usernames=${usernames.map(encodeURIComponent).join(',')}`),
+    api<{ status: string }>(`/api/profile/${encodeURIComponent(username)}/follow`, { method: 'DELETE' }),
   wall: (username: string, limit = 50, offset = 0) =>
     api<{ items: WallPost[]; has_more: boolean }>(`/api/profile/${encodeURIComponent(username)}/wall?limit=${limit}&offset=${offset}`),
   postWall: (username: string, content: string) =>
     api<WallPost>(`/api/profile/${encodeURIComponent(username)}/wall`, { method: 'POST', body: JSON.stringify({ content }) }),
   following: (username: string) =>
     api<FollowingView[]>(`/api/profile/${encodeURIComponent(username)}/following`),
-  friends: (username: string) =>
-    api<FriendView[]>(`/api/profile/${encodeURIComponent(username)}/friends`),
   uploadAvatar: async (file: File) => {
     const fd = new FormData();
     fd.append('file', file);
-    const res = await apiRaw('/api/profile/me/avatar', { method: 'POST', body: fd });
+    const res = await apiRaw('/api/media/upload', { method: 'POST', body: fd });
     if (!res.ok) {
       const msg = await res.text();
       throw new Error(msg);
     }
-    return res.json() as Promise<{ avatar_url: string }>;
+    const data = await res.json() as { url: string };
+    return { avatar_url: data.url };
   },
   uploadHeader: async (file: File) => {
     const fd = new FormData();
     fd.append('file', file);
-    const res = await apiRaw('/api/profile/me/header', { method: 'POST', body: fd });
+    const res = await apiRaw('/api/media/upload', { method: 'POST', body: fd });
     if (!res.ok) {
       const msg = await res.text();
       throw new Error(msg);
     }
-    return res.json() as Promise<{ header_url: string }>;
+    const data = await res.json() as { url: string };
+    return { header_url: data.url };
   },
 };
 
@@ -726,58 +781,80 @@ export const followApi = {
   },
   unfollow: (handle: string) => {
     const username = handle.startsWith('@') ? handle.slice(1) : handle;
-    return api<{ status: string }>(`/api/profile/${encodeURIComponent(username)}/unfollow`, { method: 'POST' });
+    return api<{ status: string }>(`/api/profile/${encodeURIComponent(username)}/follow`, { method: 'DELETE' });
   },
 };
 
 // ── Mute API ──
 export interface MutedAccount {
-  id: string;
-  muted_did: string | null;
-  muted_handle: string | null;
-  muted_type: string;
-  muted_at: string;
+  did: string;
+  handle: string;
+  display_name: string | null;
+  avatar_url: string | null;
+  created_at: string;
 }
 
 export const muteApi = {
   mute: (did: string | null, handle: string | null, type: 'mute' | 'block' = 'mute') =>
-    api<{ ok: boolean; muted_did: string | null; muted_handle: string | null; type: string }>('/api/mute', {
+    api<{ ok: boolean; muted_did: string | null; muted_handle: string | null; type: string }>('/api/mutes', {
       method: 'POST',
       body: JSON.stringify({ did, handle, type }),
     }),
   unmute: (did: string) =>
-    api<{ ok: boolean; unmuted_did: string }>('/api/unmute', {
-      method: 'POST',
-      body: JSON.stringify({ did }),
+    api<{ ok: boolean; unmuted_did: string }>(`/api/mutes/${encodeURIComponent(did)}`, {
+      method: 'DELETE',
     }),
-  list: () => api<{ accounts: MutedAccount[] }>('/api/muted'),
+  list: () => api<{ muted: MutedAccount[] }>('/api/mutes'),
 };
 
 // ── Events API ──
+export interface EventEntry {
+  uri: string;
+  cid: string;
+  author_did: string;
+  author_handle: string;
+  author_display_name: string | null;
+  author_avatar_url: string | null;
+  title: string;
+  description: string | null;
+  start_time: string;
+  end_time: string | null;
+  location: { name?: string; address?: string; lat?: number; long?: number } | null;
+  image_url: string | null;
+  created_at: string;
+  going_count: number;
+  interested_count: number;
+  not_going_count: number;
+  viewer_rsvp: string | null;
+}
+
+export interface EventsFeedResponse {
+  items: EventEntry[];
+  cursor: string | null;
+  sort: string;
+}
+
 export const eventsApi = {
   list: (status: 'upcoming' | 'past' | 'all' = 'all', limit = 20, offset = 0) =>
-    api<EventsFeedResponse>(`/api/events?status=${status}&limit=${limit}&offset=${offset}`),
-  discover: (limit = 20, offset = 0) =>
-    api<EventsFeedResponse>(`/api/events/discover?limit=${limit}&offset=${offset}`),
+    api<EventsFeedResponse>(`/api/events?sort=${status}&limit=${limit}`),
   rsvp: (eventId: string, status: string) =>
-    api<{ status: string }>(`/api/events/${encodeURIComponent(eventId)}/rsvp`,
+    api<{ status: string; viewer_rsvp: string; going_count: number; interested_count: number; not_going_count: number }>(`/api/events/${encodeURIComponent(eventId)}/rsvp`,
       { method: 'POST', body: JSON.stringify({ status }) }),
-  myRsvps: () => api<EventsFeedResponse>('/api/events/my-rsvps'),
   deleteRsvp: (eventId: string) =>
     apiRaw(`/api/events/${encodeURIComponent(eventId)}/rsvp`, { method: 'DELETE' }),
   addReaction: (eventId: string, emoji: string) =>
-    api<any>(`/api/events/${encodeURIComponent(eventId)}/reaction`,
-      { method: 'POST', body: JSON.stringify({ emoji }) }),
+    api<{ viewer_emoji: string | null; reactions: Record<string, number> }>('/api/feed/react',
+      { method: 'POST', body: JSON.stringify({ uri: eventId, cid: '', emoji }) }),
   removeReaction: (eventId: string) =>
-    apiRaw(`/api/events/${encodeURIComponent(eventId)}/reaction`, { method: 'DELETE' }),
+    api<{ viewer_emoji: string | null; reactions: Record<string, number> }>('/api/feed/react',
+      { method: 'POST', body: JSON.stringify({ uri: eventId, cid: '', emoji: '❤️' }) }),
   listComments: (eventId: string, limit = 20, offset = 0) =>
-    api<any>(`/api/events/${encodeURIComponent(eventId)}/comments?limit=${limit}&offset=${offset}`),
+    api<{ id: string; author_handle: string; author_display_name: string | null; text: string; created_at: string }[]>(`/api/feed/comments?uri=${encodeURIComponent(eventId)}`),
   postComment: (eventId: string, content: string) =>
-    api<any>(`/api/events/${encodeURIComponent(eventId)}/comments`,
-      { method: 'POST', body: JSON.stringify({ content }) }),
+    api<{ id: string; author_handle: string; author_display_name: string | null; text: string; created_at: string }>('/api/feed/comments',
+      { method: 'POST', body: JSON.stringify({ uri: eventId, text: content }) }),
   deleteComment: (eventId: string, commentId: string) =>
-    apiRaw(`/api/events/${encodeURIComponent(eventId)}/comments/${encodeURIComponent(commentId)}`,
-      { method: 'DELETE' }),
+    apiRaw(`/api/feed/comment/${encodeURIComponent(commentId)}`, { method: 'DELETE' }),
 };
 
 // ── Exchange API ──
@@ -800,18 +877,6 @@ export interface ExchangeListingData {
   author?: { handle: string; display_name: string; avatar?: string };
 }
 
-export interface ExchangeMessageData {
-  id: string;
-  listing_id: string;
-  sender_id: string;
-  recipient_id: string;
-  content: string;
-  read: boolean;
-  created_at: string;
-  sender?: { handle: string; display_name: string; avatar?: string };
-  recipient?: { handle: string; display_name: string; avatar?: string };
-}
-
 export interface ExchangeListResponse {
   items: ExchangeListingData[];
   has_more: boolean;
@@ -830,16 +895,8 @@ export const exchangeApi = {
     api<ExchangeListingData>(`/api/exchange/listings/${encodeURIComponent(id)}`),
   updateStatus: (id: string, status: string) =>
     api<ExchangeListingData>(`/api/exchange/listings/${encodeURIComponent(id)}`, {
-      method: 'PUT', body: JSON.stringify({ status }),
+      method: 'PATCH', body: JSON.stringify({ status }),
     }),
   deleteListing: (id: string) =>
     apiRaw(`/api/exchange/listings/${encodeURIComponent(id)}`, { method: 'DELETE' }),
-  sendMessage: (listingId: string, content: string) =>
-    api<ExchangeMessageData>(`/api/exchange/listings/${encodeURIComponent(listingId)}/messages`, {
-      method: 'POST', body: JSON.stringify({ content }),
-    }),
-  listMessages: (listingId: string, params: string) =>
-    api<ExchangeMessageData[]>(`/api/exchange/listings/${encodeURIComponent(listingId)}/messages?${params}`),
-  listInbox: (params: string) =>
-    api<ExchangeMessageData[]>(`/api/exchange/messages/inbox?${params}`),
 };

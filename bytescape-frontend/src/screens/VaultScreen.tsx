@@ -1,8 +1,14 @@
 import { useState, useEffect, useCallback } from 'react';
-import { vaultApi, MediaItem } from '../utils/api';
+import { vaultApi, VaultPost } from '../utils/api';
+
+const API = window.location.hostname === 'localhost' ? 'http://localhost:8080' : '';
+
+function blobUrl(cid: string): string {
+  return `${API}/api/blobs/${encodeURIComponent(cid)}`;
+}
 
 export default function VaultScreen() {
-  const [items, setItems] = useState<MediaItem[]>([]);
+  const [posts, setPosts] = useState<VaultPost[]>([]);
   const [loading, setLoading] = useState(true);
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
 
@@ -12,8 +18,8 @@ export default function VaultScreen() {
 
   const loadVault = async () => {
     try {
-      const d = await vaultApi.list();
-      setItems(d.items);
+      const d = await vaultApi.list(50);
+      setPosts(d.posts || []);
     } catch {
       // silent
     } finally {
@@ -31,49 +37,49 @@ export default function VaultScreen() {
 
   const prevLightbox = useCallback((e: React.MouseEvent) => {
     e.stopPropagation();
-    setLightboxIndex(prev => prev !== null ? (prev - 1 + items.length) % items.length : null);
-  }, [items.length]);
+    setLightboxIndex(prev => prev !== null ? (prev - 1 + posts.length) % posts.length : null);
+  }, [posts.length]);
 
   const nextLightbox = useCallback((e: React.MouseEvent) => {
     e.stopPropagation();
-    setLightboxIndex(prev => prev !== null ? (prev + 1) % items.length : null);
-  }, [items.length]);
+    setLightboxIndex(prev => prev !== null ? (prev + 1) % posts.length : null);
+  }, [posts.length]);
 
   if (loading) {
     return <div className="screen vault-screen"><p className="vault-loading">Loading vault...</p></div>;
   }
 
-  const isImage = (mime: string) => mime.startsWith('image/');
+  const mediaPosts = posts.filter(p => p.media.length > 0);
 
   return (
     <div className="screen vault-screen">
       <div className="vault-header">
         <h1 className="vault-title">Vault</h1>
-        <span className="vault-count">{items.length} item{items.length !== 1 ? 's' : ''}</span>
+        <span className="vault-count">{posts.length} post{posts.length !== 1 ? 's' : ''}</span>
       </div>
 
-      {items.length === 0 ? (
+      {posts.length === 0 ? (
         <div className="vault-empty">
-          <p>No media yet.</p>
+          <p>No imported posts yet. Import a Facebook, Instagram, or Threads archive to see your history here.</p>
         </div>
       ) : (
         <div className="vault-grid">
-          {items.map((item, i) => (
+          {mediaPosts.map((post, i) => (
             <div
-              key={item.id}
+              key={post.uri}
               className="vault-item"
               onClick={() => openLightbox(i)}
             >
-              {isImage(item.mime_type) ? (
+              {post.media.length > 0 ? (
                 <img
-                  src={item.thumbnail_url || item.storage_url}
-                  alt={item.alt_text || ''}
+                  src={blobUrl(post.media[0])}
+                  alt={post.content_text || ''}
                   className="vault-item-img"
                   loading="lazy"
                 />
               ) : (
                 <div className="vault-item-icon">
-                  <span className="vault-mime-badge">{item.mime_type.split('/')[1]?.toUpperCase() || 'FILE'}</span>
+                  <span className="vault-mime-badge">TEXT</span>
                 </div>
               )}
             </div>
@@ -81,28 +87,21 @@ export default function VaultScreen() {
         </div>
       )}
 
-      {lightboxIndex !== null && items[lightboxIndex] && (
+      {lightboxIndex !== null && mediaPosts[lightboxIndex] && (
         <div className="vault-lightbox" onClick={closeLightbox}>
           <button className="vault-lightbox-close" onClick={closeLightbox}>×</button>
-          {items.length > 1 && (
+          {mediaPosts.length > 1 && (
             <div className="vault-lightbox-nav">
               <button className="vault-lightbox-nav-btn" onClick={prevLightbox}>‹</button>
-              <span className="vault-lightbox-counter">{lightboxIndex + 1} / {items.length}</span>
+              <span className="vault-lightbox-counter">{lightboxIndex + 1} / {mediaPosts.length}</span>
               <button className="vault-lightbox-nav-btn" onClick={nextLightbox}>›</button>
             </div>
           )}
-          {isImage(items[lightboxIndex].mime_type) ? (
-            <img
-              src={items[lightboxIndex].storage_url}
-              alt={items[lightboxIndex].alt_text || ''}
-              className="vault-lightbox-img"
-            />
-          ) : (
-            <div className="vault-lightbox-file">
-              <div className="vault-lightbox-file-icon">📄</div>
-              <p className="vault-lightbox-file-mime">{items[lightboxIndex].mime_type}</p>
-            </div>
-          )}
+          <img
+            src={blobUrl(mediaPosts[lightboxIndex].media[0])}
+            alt={mediaPosts[lightboxIndex].content_text || ''}
+            className="vault-lightbox-img"
+          />
         </div>
       )}
     </div>

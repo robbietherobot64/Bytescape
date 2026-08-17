@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import { eventsApi, type EventData } from '../utils/api';
+import { eventsApi, type EventEntry } from '../utils/api';
 
 const API = window.location.hostname === 'localhost' ? 'http://localhost:8080' : '';
 
@@ -29,7 +29,7 @@ function formatEventDate(startTime: string, endTime?: string, isUpcoming?: boole
 }
 
 interface EventCardProps {
-  event: EventData;
+  event: EventEntry;
   onRsvpChange: () => void;
 }
 
@@ -37,11 +37,13 @@ function EventPostCard({ event: initial, onRsvpChange }: EventCardProps) {
   const isLoggedIn = !!localStorage.getItem('bytescape_token');
   const [event, setEvent] = useState(initial);
   const [rsvping, setRsvping] = useState(false);
-  const [localRsvp, setLocalRsvp] = useState<string | null>(null);
+  const [localRsvp, setLocalRsvp] = useState<string | null>(initial.viewer_rsvp);
   const [commentsOpen, setCommentsOpen] = useState(false);
   const [commentsLoading, setCommentsLoading] = useState(false);
-  const [comments, setComments] = useState<any[] | null>(null);
+  const [comments, setComments] = useState<{ id: string; author_handle: string; author_display_name: string | null; text: string; created_at: string }[] | null>(null);
   const [newComment, setNewComment] = useState('');
+
+  const isUpcoming = new Date(event.start_time).getTime() > Date.now();
 
   const handleRsvp = async (status: string, e: React.MouseEvent) => {
     e.stopPropagation();
@@ -49,11 +51,11 @@ function EventPostCard({ event: initial, onRsvpChange }: EventCardProps) {
     setRsvping(true);
     try {
       if (localRsvp === status) {
-        await eventsApi.deleteRsvp(event.id);
+        await eventsApi.deleteRsvp(event.uri);
         setLocalRsvp(null);
       } else {
-        await eventsApi.rsvp(event.id, status);
-        setLocalRsvp(status);
+        const res = await eventsApi.rsvp(event.uri, status);
+        setLocalRsvp(res.viewer_rsvp);
       }
       onRsvpChange();
     } catch {} finally {
@@ -63,27 +65,26 @@ function EventPostCard({ event: initial, onRsvpChange }: EventCardProps) {
 
   const handleReact = useCallback(async (emoji: string) => {
     try {
-      const res = await eventsApi.addReaction(event.id, emoji);
-      setEvent(prev => ({ ...prev, reaction_counts: res.reaction_counts, user_reaction: res.user_reaction }));
+      const res = await eventsApi.addReaction(event.uri, emoji);
+      setEvent(prev => ({ ...prev, viewer_rsvp: prev.viewer_rsvp }));
     } catch {
       console.error('Failed to react');
     }
-  }, [event.id]);
+  }, [event.uri]);
 
   const handleRemoveReaction = useCallback(async () => {
     try {
-      await eventsApi.removeReaction(event.id);
-      setEvent(prev => ({ ...prev, reaction_counts: undefined, user_reaction: undefined }));
+      await eventsApi.removeReaction(event.uri);
     } catch {
       console.error('Failed to remove reaction');
     }
-  }, [event.id]);
+  }, [event.uri]);
 
   const loadComments = useCallback(async () => {
     if (comments !== null) { setCommentsOpen(o => !o); return; }
     setCommentsLoading(true);
     try {
-      const res = await eventsApi.listComments(event.id);
+      const res = await eventsApi.listComments(event.uri);
       setComments(res);
       setCommentsOpen(true);
     } catch {
@@ -91,34 +92,27 @@ function EventPostCard({ event: initial, onRsvpChange }: EventCardProps) {
     } finally {
       setCommentsLoading(false);
     }
-  }, [event.id, comments]);
+  }, [event.uri, comments]);
 
   const handlePostComment = useCallback(async () => {
     if (!newComment.trim()) return;
     try {
-      const c = await eventsApi.postComment(event.id, newComment.trim());
+      const c = await eventsApi.postComment(event.uri, newComment.trim());
       setComments(prev => (prev ? [...prev, c] : [c]));
       setNewComment('');
-      setEvent(prev => ({ ...prev, replies_count: prev.replies_count + 1 }));
     } catch {
       console.error('Failed to post comment');
     }
-  }, [event.id, newComment]);
+  }, [event.uri, newComment]);
 
-  const totalReactions = event.reaction_counts
-    ? Object.values(event.reaction_counts).reduce((a, b) => a + b, 0)
-    : 0;
+  const totalGoing = event.going_count + event.interested_count;
 
   return (
-    <article
-      className="post-card"
-      onClick={() => { if (event.source_url) window.open(event.source_url, '_blank'); }}
-      style={{ cursor: event.source_url ? 'pointer' : 'default' }}
-    >
-      {event.picture_url && (
+    <article className="post-card">
+      {event.image_url && (
         <div className="event-card-banner-wrapper">
-          <img className="event-card-banner-img" src={event.picture_url} alt={event.name} loading="lazy"
-            onClick={e => { e.stopPropagation(); window.open(event.picture_url!, '_blank'); }}
+          <img className="event-card-banner-img" src={event.image_url} alt={event.title} loading="lazy"
+            onClick={e => { e.stopPropagation(); window.open(event.image_url!, '_blank'); }}
             onError={e => {
               const t = e.target as HTMLImageElement;
               t.style.display = 'none';
@@ -130,77 +124,61 @@ function EventPostCard({ event: initial, onRsvpChange }: EventCardProps) {
 
       <div className="post-header">
         <div className="post-author-info">
-          <span className="post-author-name">{event.name}</span>
-          <span className="post-source-badge">{event.source}</span>
+          <span className="post-author-name">{event.title}</span>
+          <span className="post-source-badge">by {event.author_display_name || event.author_handle}</span>
         </div>
       </div>
 
       <div className="post-event-info">
         <span className="event-date">
-          {formatEventDate(event.start_time, event.end_time, event.is_upcoming)}
+          {formatEventDate(event.start_time, event.end_time || undefined, isUpcoming)}
         </span>
-        {event.location?.name && (
+        {event.location && typeof event.location === 'object' && 'name' in event.location && event.location.name && (
           <span className="event-location">{event.location.name}</span>
         )}
       </div>
 
-      {event.content_html ? (
-        <div className="post-content" dangerouslySetInnerHTML={{ __html: event.content_html }} />
-      ) : event.content ? (
-        <div className="post-content">{event.content}</div>
+      {event.description ? (
+        <div className="post-content">{event.description}</div>
       ) : null}
 
       <div className="post-event-rsvp">
         <button className={`rsvp-btn ${localRsvp === 'going' ? 'rsvp-active' : ''}`}
           onClick={e => handleRsvp('going', e)} disabled={rsvping}>
-          {localRsvp === 'going' ? '✓ Going' : 'Going'}
+          {localRsvp === 'going' ? '✓ Going' : 'Going'} ({event.going_count})
         </button>
-        <button className={`rsvp-btn rsvp-maybe ${localRsvp === 'maybe' ? 'rsvp-active' : ''}`}
-          onClick={e => handleRsvp('maybe', e)} disabled={rsvping}>
-          {localRsvp === 'maybe' ? '✓ Maybe' : 'Maybe'}
+        <button className={`rsvp-btn rsvp-maybe ${localRsvp === 'interested' ? 'rsvp-active' : ''}`}
+          onClick={e => handleRsvp('interested', e)} disabled={rsvping}>
+          {localRsvp === 'interested' ? '✓ Interested' : 'Interested'} ({event.interested_count})
         </button>
       </div>
 
       <div className="post-actions" onClick={e => e.stopPropagation()}>
-        {isLoggedIn ? (
-          <button
-            className={`action-btn ${event.user_reaction ? 'action-like' : ''}`}
-            onClick={() => event.user_reaction ? handleRemoveReaction() : handleReact('❤️')}
-            title={event.user_reaction ? 'Remove reaction' : 'Like'}
-          >
-            {event.user_reaction || '♡'} <span className="action-count">{totalReactions}</span>
-          </button>
-        ) : (
-          <span className="action-btn action-btn-disabled" title="Login required">♡ <span className="action-count">{totalReactions}</span></span>
-        )}
-        <span className="action-btn">↻ <span className="action-count">{event.shares_count}</span></span>
+        <span className="action-btn" title="Going + interested">
+          👥 <span className="action-count">{totalGoing}</span>
+        </span>
         {isLoggedIn ? (
           <button className="action-btn" onClick={loadComments}>
-            ↩ <span className="action-count">{event.replies_count}</span>
+            ↩ <span className="action-count">{comments?.length ?? 0}</span>
           </button>
         ) : (
-          <span className="action-btn action-btn-disabled" title="Login required">↩ <span className="action-count">{event.replies_count}</span></span>
-        )}
-        {event.source_url && (
-          <a href={event.source_url} target="_blank" rel="noopener noreferrer" className="post-event-link">
-            View on instance
-          </a>
+          <span className="action-btn action-btn-disabled" title="Login required">↩ <span className="action-count">0</span></span>
         )}
       </div>
 
       {commentsOpen && (
         <div className="post-comments" onClick={e => e.stopPropagation()}>
-          <h4 className="comments-title">Comments ({event.replies_count})</h4>
+          <h4 className="comments-title">Comments ({comments?.length ?? 0})</h4>
           {commentsLoading ? (
             <p className="comments-loading">Loading...</p>
           ) : comments && comments.length > 0 ? (
-            comments.map((c: any) => (
+            comments.map((c) => (
               <div key={c.id} className="comment-item">
                 <div className="comment-header">
-                  <strong>{c.author?.handle || 'unknown'}</strong>
+                  <strong>{c.author_display_name || c.author_handle || 'unknown'}</strong>
                   <span className="comment-time">{c.created_at ? new Date(c.created_at).toLocaleDateString() : ''}</span>
                 </div>
-                <div className="comment-body">{c.content}</div>
+                <div className="comment-body">{c.text}</div>
               </div>
             ))
           ) : (
@@ -228,17 +206,15 @@ interface Props {
 }
 
 export default function EventsColumn({ subTab, onSubTabChange, onRsvpChange }: Props) {
-  const [events, setEvents] = useState<EventData[]>([]);
+  const [events, setEvents] = useState<EventEntry[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [hasMore, setHasMore] = useState(false);
-  const [offset, setOffset] = useState(0);
+  const [cursor, setCursor] = useState<string | null>(null);
   const [loadingMore, setLoadingMore] = useState(false);
 
   // Create event form state
   const [showCreate, setShowCreate] = useState(false);
-  const [showMore, setShowMore] = useState(false);
-  const [newEvent, setNewEvent] = useState({ name: '', content: '', start_time: '', end_time: '', location: '', picture_url: '', links: '', visibility: 'public' });
+  const [newEvent, setNewEvent] = useState({ title: '', description: '', start_time: '', end_time: '', location: '', image_url: '' });
   const [creating, setCreating] = useState(false);
   const [uploading, setUploading] = useState(false);
 
@@ -249,36 +225,34 @@ export default function EventsColumn({ subTab, onSubTabChange, onRsvpChange }: P
     try {
       const fd = new FormData();
       fd.append('file', file);
-      const res = await fetch(`${API}/api/events/upload-image`, {
+      const res = await fetch(`${API}/api/media/upload`, {
         method: 'POST',
         headers: { Authorization: `Bearer ${localStorage.getItem('bytescape_token')}` },
         body: fd,
       });
       if (!res.ok) throw new Error(await res.text());
       const data = await res.json();
-      setNewEvent(p => ({ ...p, picture_url: data.url }));
-    } catch (err: any) {
+      setNewEvent(p => ({ ...p, image_url: data.url }));
+    } catch (err: unknown) {
       console.error('Upload failed', err);
-      setError(err.message || 'Upload failed');
+      setError(err instanceof Error ? err.message : 'Upload failed');
     } finally {
       setUploading(false);
     }
   };
 
   const handleCreate = async () => {
-    if (!newEvent.name || !newEvent.start_time) return;
+    if (!newEvent.title || !newEvent.start_time) return;
     setCreating(true);
     try {
-      const body: any = {
-        name: newEvent.name,
-        start_time: newEvent.start_time ? newEvent.start_time + ':00Z' : '',
+      const body: Record<string, unknown> = {
+        title: newEvent.title,
+        start_time: newEvent.start_time ? new Date(newEvent.start_time).toISOString() : '',
       };
-      if (newEvent.content) body.content = newEvent.content;
-      if (newEvent.end_time) body.end_time = newEvent.end_time + ':00Z';
-      if (newEvent.location) body.location = newEvent.location;
-      if (newEvent.picture_url) body.picture_url = newEvent.picture_url;
-      if (newEvent.links) body.links = newEvent.links;
-      if (newEvent.visibility) body.visibility = newEvent.visibility;
+      if (newEvent.description) body.description = newEvent.description;
+      if (newEvent.end_time) body.end_time = new Date(newEvent.end_time).toISOString();
+      if (newEvent.location) body.location = { name: newEvent.location };
+      if (newEvent.image_url) body.image_url = newEvent.image_url;
 
       const res = await fetch(`${API}/api/events`, {
         method: 'POST',
@@ -288,36 +262,31 @@ export default function EventsColumn({ subTab, onSubTabChange, onRsvpChange }: P
       if (!res.ok) throw new Error(await res.text());
       const created = await res.json();
 
-      setEvents(prev => [created as EventData, ...prev]);
+      setEvents(prev => [created as EventEntry, ...prev]);
       setShowCreate(false);
-      setShowMore(false);
-      setNewEvent({ name: '', content: '', start_time: '', end_time: '', location: '', picture_url: '', links: '', visibility: 'public' });
-    } catch (err: any) {
+      setNewEvent({ title: '', description: '', start_time: '', end_time: '', location: '', image_url: '' });
+    } catch (err: unknown) {
       console.error('Failed to create event', err);
-      setError(err.message || 'Failed to create event');
+      setError(err instanceof Error ? err.message : 'Failed to create event');
     } finally {
       setCreating(false);
     }
   };
 
-  const fetchEvents = async (tab: string, currentOffset: number, append: boolean) => {
+  const fetchEvents = async (tab: string, currentCursor: string | null, append: boolean) => {
     if (!append) setLoading(true);
     else setLoadingMore(true);
     setError(null);
     try {
-      const res = tab === 'all'
-        ? await eventsApi.discover(20, currentOffset)
-        : await eventsApi.list(tab as 'upcoming' | 'past', 20, currentOffset);
+      const res = await eventsApi.list(tab as 'upcoming' | 'past', 20);
       if (append) {
         setEvents(prev => [...prev, ...res.items]);
-        setOffset(currentOffset + res.items.length);
       } else {
         setEvents(res.items);
-        setOffset(res.items.length);
       }
-      setHasMore(res.has_more);
-    } catch (err: any) {
-      setError(err.message || 'Failed to load events');
+      setCursor(res.cursor);
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Failed to load events');
     } finally {
       setLoading(false);
       setLoadingMore(false);
@@ -325,13 +294,13 @@ export default function EventsColumn({ subTab, onSubTabChange, onRsvpChange }: P
   };
 
   useEffect(() => {
-    setOffset(0);
+    setCursor(null);
     setEvents([]);
-    fetchEvents(subTab, 0, false);
+    fetchEvents(subTab, null, false);
   }, [subTab]);
 
   const handleLoadMore = () => {
-    fetchEvents(subTab, offset, true);
+    fetchEvents(subTab, cursor, true);
   };
 
   return (
@@ -342,8 +311,8 @@ export default function EventsColumn({ subTab, onSubTabChange, onRsvpChange }: P
         </button>
         {showCreate && (
           <div className="event-create-form" style={{ display: 'flex', flexDirection: 'column', gap: 8, padding: '8px 0' }}>
-            <input className="input-field" placeholder="Event name *" value={newEvent.name} onChange={e => setNewEvent(p => ({ ...p, name: e.target.value }))} />
-            <textarea className="input-field" placeholder="Description (HTML ok)" value={newEvent.content} onChange={e => setNewEvent(p => ({ ...p, content: e.target.value }))} rows={3} />
+            <input className="input-field" placeholder="Event title *" value={newEvent.title} onChange={e => setNewEvent(p => ({ ...p, title: e.target.value }))} />
+            <textarea className="input-field" placeholder="Description" value={newEvent.description} onChange={e => setNewEvent(p => ({ ...p, description: e.target.value }))} rows={3} />
             <div style={{ display: 'flex', gap: 8 }}>
               <input className="input-field" type="datetime-local" placeholder="Start *" value={newEvent.start_time} onChange={e => setNewEvent(p => ({ ...p, start_time: e.target.value }))} style={{ flex: 1 }} />
               <input className="input-field" type="datetime-local" placeholder="End" value={newEvent.end_time} onChange={e => setNewEvent(p => ({ ...p, end_time: e.target.value }))} style={{ flex: 1 }} />
@@ -353,23 +322,10 @@ export default function EventsColumn({ subTab, onSubTabChange, onRsvpChange }: P
               <input type="file" accept="image/*" onChange={handleImageUpload} disabled={uploading} style={{ flex: 1, fontSize: 12 }} />
               {uploading && <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>Uploading...</span>}
             </div>
-            {newEvent.picture_url && (
+            {newEvent.image_url && (
               <div style={{ position: 'relative', maxHeight: 120, overflow: 'hidden', borderRadius: 4 }}>
-                <img src={newEvent.picture_url} alt="Preview" style={{ width: '100%', objectFit: 'cover' }} />
-                <button onClick={() => setNewEvent(p => ({ ...p, picture_url: '' }))} style={{ position: 'absolute', top: 4, right: 4, background: 'rgba(0,0,0,0.6)', color: '#fff', border: 'none', borderRadius: 3, cursor: 'pointer', fontSize: 12 }}>✕</button>
-              </div>
-            )}
-            <button className="btn" onClick={() => setShowMore(s => !s)} style={{ textAlign: 'left', fontSize: 12, background: 'var(--bg-tertiary)' }}>
-              {showMore ? '▾ Less options' : '▸ More options'}
-            </button>
-            {showMore && (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                <input className="input-field" placeholder="Links (comma-separated URLs)" value={newEvent.links} onChange={e => setNewEvent(p => ({ ...p, links: e.target.value }))} />
-                <select className="input-field" value={newEvent.visibility} onChange={e => setNewEvent(p => ({ ...p, visibility: e.target.value }))}>
-                  <option value="public">Public</option>
-                  <option value="followers">Followers only</option>
-                  <option value="private">Private</option>
-                </select>
+                <img src={newEvent.image_url} alt="Preview" style={{ width: '100%', objectFit: 'cover' }} />
+                <button onClick={() => setNewEvent(p => ({ ...p, image_url: '' }))} style={{ position: 'absolute', top: 4, right: 4, background: 'rgba(0,0,0,0.6)', color: '#fff', border: 'none', borderRadius: 3, cursor: 'pointer', fontSize: 12 }}>✕</button>
               </div>
             )}
             <button className="btn" onClick={handleCreate} disabled={creating}>{creating ? 'Creating...' : 'Publish Event'}</button>
@@ -392,9 +348,9 @@ export default function EventsColumn({ subTab, onSubTabChange, onRsvpChange }: P
           </div>
         )}
         <div className="post-list">
-          {events.map(event => <EventPostCard key={event.id} event={event} onRsvpChange={onRsvpChange} />)}
+          {events.map(event => <EventPostCard key={event.uri} event={event} onRsvpChange={onRsvpChange} />)}
         </div>
-        {hasMore && (
+        {cursor && (
           <div className="events-load-more">
             <button className="btn" onClick={handleLoadMore} disabled={loadingMore}>
               {loadingMore ? 'Loading...' : 'Load more'}

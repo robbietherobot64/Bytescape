@@ -54,7 +54,7 @@ export default function AccountsScreen() {
   useEffect(() => {
     setLoadingMuted(true);
     muteApi.list()
-      .then(res => setMutedAccounts(res.accounts || []))
+      .then(res => setMutedAccounts(res.muted || []))
       .catch(() => {})
       .finally(() => setLoadingMuted(false));
   }, []);
@@ -231,39 +231,46 @@ export default function AccountsScreen() {
                         const token = localStorage.getItem('bytescape_token') || '';
                         const formData = new FormData();
                         formData.append('file', importFile);
-                        const res = await fetch('/api/import/stream', {
+                        const res = await fetch('/api/import/upload', {
                           method: 'POST',
                           headers: { 'Authorization': `Bearer ${token}` },
                           body: formData,
                         });
-                        const reader = res.body?.getReader();
-                        if (!reader) throw new Error('No response body');
+                        if (!res.ok) throw new Error(await res.text());
+                        const { session_id } = await res.json();
+                        // Stream progress via SSE
+                        const es = new EventSource(`/api/import/progress/${encodeURIComponent(session_id)}?token=${encodeURIComponent(token)}`);
                         let imported = 0;
                         let errors: string[] = [];
-                        const decoder = new TextDecoder();
-                        let buf = '';
-                        while (true) {
-                          const { done, value } = await reader.read();
-                          if (done) break;
-                          buf += decoder.decode(value, { stream: true });
-                          const lines = buf.split('\n');
-                          buf = lines.pop() || '';
-                          for (const line of lines) {
-                            if (line.startsWith('data: ')) {
-                              try {
-                                const evt = JSON.parse(line.slice(6));
-                                if (evt.type === 'phase') setImportPhase(evt.phase);
-                                if (evt.type === 'post') imported++;
-                                if (evt.type === 'error') errors.push(evt.message);
-                                if (evt.type === 'complete') {
-                                  imported = evt.imported;
-                                  errors = evt.errors || errors;
-                                  setImportPhase('Complete');
-                                }
-                              } catch {}
-                            }
-                          }
-                        }
+                        await new Promise<void>((resolve, reject) => {
+                          es.addEventListener('progress', (e) => {
+                            try {
+                              const evt = JSON.parse((e as MessageEvent).data);
+                              setImportPhase(`Importing... ${evt.imported}/${evt.total}`);
+                            } catch {}
+                          });
+                          es.addEventListener('complete', (e) => {
+                            try {
+                              const evt = JSON.parse((e as MessageEvent).data);
+                              imported = evt.imported || 0;
+                              setImportPhase('Complete');
+                            } catch {}
+                            es.close();
+                            resolve();
+                          });
+                          es.addEventListener('failed', (e) => {
+                            try {
+                              const evt = JSON.parse((e as MessageEvent).data);
+                              errors.push(evt.message || 'Import failed');
+                            } catch {}
+                            es.close();
+                            reject(new Error(errors[0] || 'Import failed'));
+                          });
+                          es.onerror = () => {
+                            es.close();
+                            reject(new Error('Import progress stream disconnected'));
+                          };
+                        });
                         setImportResult({ imported, errors });
                         loadAccounts();
                         window.dispatchEvent(new CustomEvent('bytescape:refreshFeed'));
@@ -370,7 +377,7 @@ export default function AccountsScreen() {
           {mutedAccounts.length > 0 && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 6, maxHeight: 200, overflowY: 'auto' }}>
               {mutedAccounts.map(ma => (
-                <div key={ma.id} style={{
+                <div key={ma.did} style={{
                   display: 'flex', alignItems: 'center', gap: 8,
                   padding: '8px 10px', border: '1px solid var(--border-color)',
                   borderRadius: 6, background: 'rgba(0,0,0,0.15)',
@@ -378,18 +385,17 @@ export default function AccountsScreen() {
                   <span style={{ fontSize: 12 }}>🔇</span>
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div style={{ fontSize: 13, color: 'var(--text-primary)', fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                      {ma.muted_handle || ma.muted_did || 'Unknown'}
+                      {ma.display_name || ma.handle || ma.did}
                     </div>
                     <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>
-                      {ma.muted_type === 'block' ? 'Blocked' : 'Muted'} · {new Date(ma.muted_at).toLocaleDateString()}
+                      Muted · {new Date(ma.created_at).toLocaleDateString()}
                     </div>
                   </div>
                   <button
                     onClick={async () => {
-                      if (!ma.muted_did) return;
                       try {
-                        await muteApi.unmute(ma.muted_did);
-                        setMutedAccounts(prev => prev.filter(a => a.id !== ma.id));
+                        await muteApi.unmute(ma.did);
+                        setMutedAccounts(prev => prev.filter(a => a.did !== ma.did));
                         window.dispatchEvent(new CustomEvent('bytescape:refreshFeed'));
                       } catch {}
                     }}
@@ -481,7 +487,7 @@ export default function AccountsScreen() {
                 onClick={async () => {
                   setDeleting(true);
                   try {
-                    await accountApi.deleteAccount(true);
+                    await accountApi.deleteAccount();
                     localStorage.clear();
                     window.location.reload();
                   } catch (e: any) {
@@ -491,32 +497,7 @@ export default function AccountsScreen() {
                   }
                 }}
               >
-                {deleting ? 'Processing...' : 'Delete immediately'}
-              </button>
-              <button
-                className="btn"
-                style={{
-                  background: '#555', color: '#fff', border: 'none',
-                  opacity: deleteConfirmInput === `@${userFromToken()?.username}` ? 1 : 0.5,
-                  cursor: deleteConfirmInput === `@${userFromToken()?.username}` ? 'pointer' : 'not-allowed',
-                }}
-                disabled={deleting || deleteConfirmInput !== `@${userFromToken()?.username}`}
-                onClick={async () => {
-                  setDeleting(true);
-                  try {
-                    const result = await accountApi.deleteAccount(false);
-                    const delDate = result.deleted_at ? new Date(result.deleted_at).toLocaleDateString() : 'in 30 days';
-                    alert(`Account scheduled for deletion on ${delDate}. You can restore by logging back in.`);
-                    setShowDeleteModal(false);
-                    setDeleteConfirmInput('');
-                  } catch (e: any) {
-                    alert('Delete failed: ' + (e.message || 'Unknown error'));
-                  } finally {
-                    setDeleting(false);
-                  }
-                }}
-              >
-                Delete in 30 days
+                {deleting ? 'Processing...' : 'Delete account'}
               </button>
               <button className="btn" onClick={() => { setShowDeleteModal(false); setDeleteConfirmInput(''); }} disabled={deleting} style={{ marginLeft: 'auto' }}>
                 Cancel
