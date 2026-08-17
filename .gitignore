@@ -2,7 +2,6 @@
 target/
 **/*.rs.bk
 Cargo.lock
-!_ref/bytescape-server/Cargo.lock
 
 # Node
 node_modules/
@@ -17,18 +16,8 @@ build/
 .idea/
 
 # Bytescape specific
-_ref/*
-!_ref/bytescape-server/
-_ref/bytescape-server/*
-!_ref/bytescape-server/src/
-!_ref/bytescape-server/migrations/
-!_ref/bytescape-server/vendor-rsky-min/
-!_ref/bytescape-server/Cargo.toml
-!_ref/bytescape-server/Cargo.lock
-_ref/bytescape-server/target/
-_ref/bytescape-server/uploads/
-_ref/bytescape-server/backups/
-_ref/bytescape-server/.env
+bytescape-server/target/
+_ref/
 instagram-*/
 facebook-*/
 *.zip
