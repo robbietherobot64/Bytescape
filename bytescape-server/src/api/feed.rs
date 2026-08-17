@@ -793,6 +793,17 @@ pub async fn get_friends(
     Ok(Json(friends))
 }
 
+/// GET /api/feed/follows — frontend-contract wrapper around get_friends.
+/// The frontend's FeedLayout expects `{ follows: [...] }`; get_friends
+/// returns a bare array. Wrap it so the frontend's contract resolves.
+pub async fn get_follows(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+) -> AppResult<Json<serde_json::Value>> {
+    let friends = get_friends(State(state), headers).await?;
+    Ok(Json(serde_json::json!({ "follows": friends.0 })))
+}
+
 // ── Search ──────────────────────────────────────────────────────────
 
 #[derive(Debug, Deserialize)]
