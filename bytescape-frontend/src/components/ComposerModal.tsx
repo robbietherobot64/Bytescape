@@ -26,7 +26,7 @@ export default function ComposerModal({ onClose, onPost }: ComposerModalProps) {
     try {
       const token = localStorage.getItem('bytescape_token');
 
-        const mediaUrls: string[] = [];
+        const images: Array<{ cid: string; alt?: string }> = [];
         for (const file of mediaFiles) {
           const formData = new FormData();
           formData.append('file', file);
@@ -37,7 +37,7 @@ export default function ComposerModal({ onClose, onPost }: ComposerModalProps) {
           });
           if (res.ok) {
             const data = await res.json();
-            mediaUrls.push(data.url);
+            images.push({ cid: data.cid, alt: data.alt || undefined });
           } else {
             const text = await res.text();
             console.error('Media upload failed:', res.status, text);
@@ -45,24 +45,23 @@ export default function ComposerModal({ onClose, onPost }: ComposerModalProps) {
           }
         }
 
-      const res = await fetch(`${API}/api/posts/create`, {
+      const res = await fetch(`${API}/api/feed/post`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify({
-          content: content.trim(),
-          visibility,
-          platforms: selectedPlatforms,
-          media_urls: mediaUrls,
+          text: content.trim(),
+          images,
+          crosspost: selectedPlatforms.includes('bluesky'),
         }),
       });
 
       if (res.ok) {
         const created = await res.json();
         onClose();
-        onPost(created);
+        onPost(created.post || created);
       } else {
         const text = await res.text();
         console.error('Post creation failed:', res.status, text);

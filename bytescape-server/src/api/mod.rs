@@ -14,9 +14,11 @@ pub mod media;
 pub mod mutes;
 pub mod notifications;
 pub mod profile;
+pub mod rss;
 pub mod search;
 pub mod settings;
 pub mod social_graph;
+pub mod subscriptions;
 
 use axum::Router;
 use crate::AppState;
@@ -106,6 +108,16 @@ pub fn routes(router: Router<AppState>) -> Router<AppState> {
         .route("/api/feed/sources", axum::routing::post(feed::add_source))
         .route("/api/feed/sources", axum::routing::delete(feed::remove_source))
         .route("/api/feed/sources", axum::routing::get(feed::get_sources))
+        // Subscription endpoints (v2 frontend subscriptionApi)
+        .route("/api/subscriptions", axum::routing::get(subscriptions::list_subscriptions))
+        .route("/api/subscriptions", axum::routing::post(subscriptions::create_subscription))
+        .route("/api/subscriptions/{id}", axum::routing::patch(subscriptions::toggle_subscription))
+        .route("/api/subscriptions/{id}", axum::routing::delete(subscriptions::delete_subscription))
+        // RSS subscriptions (v2 frontend rssApi)
+        .route("/api/rss/subscriptions", axum::routing::get(rss::list_rss))
+        .route("/api/rss/subscriptions", axum::routing::post(rss::create_rss))
+        .route("/api/rss/subscriptions/{id}", axum::routing::delete(rss::delete_rss))
+        .route("/api/rss/feed", axum::routing::get(rss::rss_feed))
         // Profile API endpoints (v2 frontend)
         .route("/api/profile/me", axum::routing::get(profile::get_my_profile))
         .route("/api/profile/me", axum::routing::put(profile::update_my_profile))
@@ -180,6 +192,7 @@ pub fn routes(router: Router<AppState>) -> Router<AppState> {
         .route("/api/media/upload", axum::routing::post(media::upload_media))
         // Accounts (FR-27 / FR-14): identity + linked accounts for
         // cross-post availability, plus security + data actions.
+        .route("/api/accounts", axum::routing::get(accounts::list_accounts))
         .route("/api/accounts/me", axum::routing::get(accounts::get_my_account))
         .route(
             "/api/accounts/password",
@@ -234,6 +247,14 @@ pub fn routes(router: Router<AppState>) -> Router<AppState> {
         // AD-01d Layer 2) with reply_to threading.
         .route("/api/chat/convos", axum::routing::get(chat::list_convos))
         .route("/api/chat/convos", axum::routing::post(chat::create_convo))
+        .route(
+            "/api/chat/conversations",
+            axum::routing::get(chat::list_conversations),
+        )
+        .route(
+            "/api/chat/conversations",
+            axum::routing::post(chat::start_conversation),
+        )
         .route(
             "/api/chat/convos/{id}/messages",
             axum::routing::get(chat::get_convo_messages),

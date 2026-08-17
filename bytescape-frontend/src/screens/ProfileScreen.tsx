@@ -11,6 +11,7 @@ import ProfileGrid from '../components/profile/ProfileGrid';
 import ProfileToolbar from '../components/profile/ProfileToolbar';
 import WidgetThemeEditor from '../components/profile/WidgetThemeEditor';
 import type { WidgetType } from '../components/profile/widgetTypes';
+import ProfileTabs, { type ProfileTabId } from '../components/profile/ProfileTabs';
 import OnboardingTour from '../components/OnboardingTour';
 
 interface Props {
@@ -137,6 +138,7 @@ export default function ProfileScreen({ username, onViewProfile }: Props) {
 
   const [followLoading, setFollowLoading] = useState(false);
   const [hamburgerOpen, setHamburgerOpen] = useState(false);
+  const [profileTab, setProfileTab] = useState<ProfileTabId>('posts');
 
   const loadProfile = useCallback(async () => {
     setLoading(true);
@@ -222,6 +224,7 @@ export default function ProfileScreen({ username, onViewProfile }: Props) {
     setSaving(true);
     try {
       const updated = await profileApi.update({
+        ...editForm,
         widget_layout: layout,
         widget_themes: themes,
       });
@@ -410,7 +413,7 @@ export default function ProfileScreen({ username, onViewProfile }: Props) {
       );
     }
 
-    // View mode — show widget grid with toolbar
+    // View mode — show widget grid with toolbar and tab bar
     return (
       <>
         <ProfileToolbar
@@ -425,24 +428,31 @@ export default function ProfileScreen({ username, onViewProfile }: Props) {
           onAddWidget={handleAddWidget}
           onResetLayout={handleResetLayout}
         />
-        <ProfileGrid
-          widgets={layout}
-          themes={themes}
-          profile={profile}
-          editing={false}
-          onViewProfile={onViewProfile}
-          onDeleteWidget={handleDeleteWidget}
-          onOpenThemeEditor={(widgetId) => setThemeEditorWidgetId(widgetId)}
-          onWidgetDataChange={handleWidgetDataChange}
-          editForm={editForm}
-          onEditFormChange={setEditForm}
-          onLayoutChange={handleLayoutChange}
-          navItems={navItems}
-          activeNav={activeNav}
-          onNavSelect={setActiveNav}
-          onAddPage={handleAddPage}
-          onRemovePage={handleRemovePage}
-        />
+        <ProfileTabs activeTab={profileTab} onChange={setProfileTab} />
+        {profileTab === 'posts' ? (
+          <ProfileGrid
+            widgets={layout}
+            themes={themes}
+            profile={profile}
+            editing={false}
+            onViewProfile={onViewProfile}
+            onDeleteWidget={handleDeleteWidget}
+            onOpenThemeEditor={(widgetId) => setThemeEditorWidgetId(widgetId)}
+            onWidgetDataChange={handleWidgetDataChange}
+            editForm={editForm}
+            onEditFormChange={setEditForm}
+            onLayoutChange={handleLayoutChange}
+            navItems={navItems}
+            activeNav={activeNav}
+            onNavSelect={setActiveNav}
+            onAddPage={handleAddPage}
+            onRemovePage={handleRemovePage}
+          />
+        ) : (
+          <div style={{ padding: '40px 20px', textAlign: 'center', color: 'var(--text-muted)', fontFamily: 'var(--font-retro)' }}>
+            {profileTab === 'replies' ? 'No replies yet.' : 'No likes yet.'}
+          </div>
+        )}
       </>
     );
   };
@@ -588,24 +598,32 @@ export default function ProfileScreen({ username, onViewProfile }: Props) {
         onAddWidget={handleAddWidget}
         onResetLayout={handleResetLayout}
       />
-      <ProfileGrid
-        widgets={layout}
-        themes={themes}
-        profile={profile}
-        editing={editMode ? !previewMode : false}
-        onViewProfile={onViewProfile}
-        onDeleteWidget={handleDeleteWidget}
-        onOpenThemeEditor={(widgetId) => setThemeEditorWidgetId(widgetId)}
-        onWidgetDataChange={handleWidgetDataChange}
-        editForm={editForm}
-        onEditFormChange={setEditForm}
-        onLayoutChange={handleLayoutChange}
-        navItems={navItems}
-        activeNav={activeNav}
-        onNavSelect={setActiveNav}
-        onAddPage={handleAddPage}
-        onRemovePage={handleRemovePage}
-      />
+      {!editMode && <ProfileTabs activeTab={profileTab} onChange={setProfileTab} />}
+      {(editMode || profileTab === 'posts') && (
+        <ProfileGrid
+          widgets={layout}
+          themes={themes}
+          profile={profile}
+          editing={editMode ? !previewMode : false}
+          onViewProfile={onViewProfile}
+          onDeleteWidget={handleDeleteWidget}
+          onOpenThemeEditor={(widgetId) => setThemeEditorWidgetId(widgetId)}
+          onWidgetDataChange={handleWidgetDataChange}
+          editForm={editForm}
+          onEditFormChange={setEditForm}
+          onLayoutChange={handleLayoutChange}
+          navItems={navItems}
+          activeNav={activeNav}
+          onNavSelect={setActiveNav}
+          onAddPage={handleAddPage}
+          onRemovePage={handleRemovePage}
+        />
+      )}
+      {!editMode && profileTab !== 'posts' && (
+        <div style={{ padding: '40px 20px', textAlign: 'center', color: 'var(--text-muted)', fontFamily: 'var(--font-retro)' }}>
+          {profileTab === 'replies' ? 'No replies yet.' : 'No likes yet.'}
+        </div>
+      )}
       {themeEditorWidgetId && (() => {
         const widget = layout.find(w => w.id === themeEditorWidgetId);
         if (!widget) return null;

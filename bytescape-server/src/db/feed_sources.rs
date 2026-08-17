@@ -56,6 +56,35 @@ impl FeedSourceRow {
         .await
     }
 
+    /// Find a single source subscription by its UUID.
+    pub async fn find_by_id(pool: &PgPool, id: Uuid) -> Result<Option<Self>, sqlx::Error> {
+        sqlx::query_as(
+            "SELECT id, user_id, source_type, target, label, created_at
+             FROM feed_sources
+             WHERE id = $1",
+        )
+        .bind(id)
+        .fetch_optional(pool)
+        .await
+    }
+
+    /// Remove a source subscription by its UUID, scoped to the owning user.
+    /// Returns true when a row was deleted.
+    pub async fn delete_by_id(
+        pool: &PgPool,
+        user_id: Uuid,
+        id: Uuid,
+    ) -> Result<bool, sqlx::Error> {
+        let res = sqlx::query(
+            "DELETE FROM feed_sources WHERE id = $1 AND user_id = $2",
+        )
+        .bind(id)
+        .bind(user_id)
+        .execute(pool)
+        .await?;
+        Ok(res.rows_affected() > 0)
+    }
+
     /// Remove a source subscription. Returns true when a row was deleted.
     pub async fn delete(
         pool: &PgPool,

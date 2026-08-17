@@ -189,6 +189,17 @@ pub async fn get_feed(
                     ));
                     args.push(BindVal::S(viewer.clone().unwrap_or_default()));
                 }
+                "rss" => {
+                    let n = args.len() + 1;
+                    ors.push(format!(
+                        "p.author_did IN (
+                             SELECT fs.target FROM feed_sources fs
+                             JOIN users u ON fs.user_id = u.id
+                             WHERE u.did = ${n} AND fs.source_type = 'rss'
+                         )"
+                    ));
+                    args.push(BindVal::S(viewer.clone().unwrap_or_default()));
+                }
                 "hashtags" => {
                     // Gather the user's subscribed hashtags and match text.
                     let hashtags: Vec<String> = if let Some(viewer) = &viewer {

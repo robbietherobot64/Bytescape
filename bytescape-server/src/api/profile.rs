@@ -381,7 +381,7 @@ pub async fn get_profile(
     headers: axum::http::HeaderMap,
 ) -> AppResult<Json<ProfileResponse>> {
     let viewer_id = viewer_id_from_headers(&state, &headers);
-    let Some(row) = find_profile_by_handle(&state, &handle).await? else {
+    let Some(mut row) = find_profile_by_handle(&state, &handle).await? else {
         return Err(AppError::NotFound(format!("Profile '{handle}' not found")));
     };
 
@@ -390,11 +390,17 @@ pub async fn get_profile(
     }
 
     // Visitor counter: increment on every page load unless explicitly skipped.
+    // Use RETURNING so the response reflects the incremented count immediately.
     if params.no_count.as_deref() != Some("1") {
-        sqlx::query("UPDATE users SET visitor_count = visitor_count + 1 WHERE id = $1")
-            .bind(row.id)
-            .execute(&state.db)
-            .await?;
+        let new_count: Option<i64> = sqlx::query_scalar(
+            "UPDATE users SET visitor_count = visitor_count + 1 WHERE id = $1 RETURNING visitor_count",
+        )
+        .bind(row.id)
+        .fetch_optional(&state.db)
+        .await?;
+        if let Some(c) = new_count {
+            row.visitor_count = c;
+        }
     }
 
     let did = row.did.clone().unwrap_or_default();

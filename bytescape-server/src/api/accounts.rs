@@ -63,6 +63,86 @@ pub struct AccountInfo {
     pub signing_key_fingerprint: Option<String>,
 }
 
+/// Frontend-facing linked-account entry returned by `GET /api/accounts`.
+///
+/// Differs from [`LinkedAccountView`] (used inside `AccountInfo` and the
+/// GDPR export) by including the id, creation timestamp, and per-account
+/// social stats that the Accounts screen needs.
+#[derive(Debug, Serialize)]
+pub struct LinkedAccountListItem {
+    pub id: String,
+    pub provider: String,
+    pub external_username: String,
+    pub created_at: String,
+    pub following: i64,
+    pub followers: i64,
+    pub posts: i64,
+}
+
+/// GET /api/accounts
+///
+/// Returns the authenticated user's linked external accounts with social
+/// stats (following / followers / posts). Used by the Accounts screen and
+/// `FeedLayout` to detect whether the user has any linked accounts.
+pub async fn list_accounts(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+) -> AppResult<Json<Vec<LinkedAccountListItem>>> {
+    let user_id = crate::api::profile::viewer_id_from_headers(&state, &headers)
+        .ok_or_else(|| AppError::Auth("Login required".into()))?;
+
+    let linked = LinkedAccountRow::find_by_user_id(&state.db, user_id)
+        .await
+        .unwrap_or_default();
+
+    let mut items = Vec::with_capacity(linked.len());
+    for a in linked {
+        // Resolve social stats when the external_id is a valid DID
+        // (i.e. for Bluesky-linked accounts).
+        let (following, followers, posts) = if a.external_id.starts_with("did:") {
+            let following: i64 = sqlx::query_scalar(
+                "SELECT COUNT(*) FROM appview_follows WHERE actor_did = $1",
+            )
+            .bind(&a.external_id)
+            .fetch_one(&state.db)
+            .await
+            .unwrap_or(0);
+
+            let followers: i64 = sqlx::query_scalar(
+                "SELECT COUNT(*) FROM appview_follows WHERE subject_did = $1",
+            )
+            .bind(&a.external_id)
+            .fetch_one(&state.db)
+            .await
+            .unwrap_or(0);
+
+            let posts: i64 = sqlx::query_scalar(
+                "SELECT COUNT(*) FROM appview_posts WHERE author_did = $1",
+            )
+            .bind(&a.external_id)
+            .fetch_one(&state.db)
+            .await
+            .unwrap_or(0);
+
+            (following, followers, posts)
+        } else {
+            (0, 0, 0)
+        };
+
+        items.push(LinkedAccountListItem {
+            id: a.id.to_string(),
+            provider: a.provider,
+            external_username: a.external_username.unwrap_or_default(),
+            created_at: a.created_at.to_rfc3339(),
+            following,
+            followers,
+            posts,
+        });
+    }
+
+    Ok(Json(items))
+}
+
 /// GET /api/accounts/me
 ///
 /// Returns the authenticated user's account info and linked accounts.

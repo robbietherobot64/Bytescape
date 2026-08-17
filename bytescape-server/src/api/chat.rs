@@ -267,6 +267,130 @@ pub async fn create_convo(
     Ok(Json(resp))
 }
 
+// ── Frontend-compatible conversation endpoints ───────────────────────
+
+/// A single conversation in the shape the frontend expects.
+#[derive(Debug, Serialize)]
+pub struct Conversation {
+    pub id: String,
+    pub platform: String,
+    pub name: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub avatar: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub last_message: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub last_sent_at: Option<String>,
+    pub unread_count: i64,
+}
+
+/// Map the raw XRPC `chat.bsky.convo.listConvos` response to the
+/// frontend's `Conversation[]` shape.
+fn map_convos(raw: &serde_json::Value) -> Vec<Conversation> {
+    let empty = vec![];
+    let convos = raw.get("convos").and_then(|v| v.as_array()).unwrap_or(&empty);
+    convos
+        .iter()
+        .map(|c| {
+            let id = c
+                .get("id")
+                .and_then(|v| v.as_str())
+                .unwrap_or("")
+                .to_string();
+            let members = c
+                .get("members")
+                .and_then(|v| v.as_array())
+                .cloned()
+                .unwrap_or_default();
+            // Pick the first member that isn't the viewer's placeholder, or just the first.
+            let other = members.first();
+            let name = other
+                .and_then(|m| {
+                    m.get("displayName")
+                        .or_else(|| m.get("handle"))
+                        .and_then(|v| v.as_str())
+                })
+                .unwrap_or("Unknown")
+                .to_string();
+            let avatar = other
+                .and_then(|m| m.get("avatar").and_then(|v| v.as_str()))
+                .map(|s| s.to_string());
+            let last_message = c
+                .get("lastMessage")
+                .and_then(|m| m.get("text").or_else(|| m.get("value").and_then(|v| v.get("text"))))
+                .and_then(|v| v.as_str())
+                .map(|s| s.to_string());
+            let last_sent_at = c
+                .get("lastMessage")
+                .and_then(|m| m.get("sentAt").and_then(|v| v.as_str()))
+                .map(|s| s.to_string());
+            let unread_count = c
+                .get("unreadCount")
+                .and_then(|v| v.as_i64())
+                .unwrap_or(0);
+            Conversation {
+                id,
+                platform: "bluesky".to_string(),
+                name,
+                avatar,
+                last_message,
+                last_sent_at,
+                unread_count,
+            }
+        })
+        .collect()
+}
+
+/// GET /api/chat/conversations — the viewer's conversations in the
+/// frontend's expected shape. Returns an empty array when no Bluesky
+/// account is linked so the chat page can still load gracefully.
+pub async fn list_conversations(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+) -> Json<Vec<Conversation>> {
+    let auth = match bluesky_chat_auth(&state, &headers).await {
+        Ok(a) => a,
+        Err(_) => return Json(vec![]),
+    };
+    let raw = match chat_client(&state).list_convos(&auth, 50, None).await {
+        Ok(v) => v,
+        Err(_) => return Json(vec![]),
+    };
+    Json(map_convos(&raw))
+}
+
+#[derive(Debug, Deserialize)]
+pub struct StartConversationRequest {
+    pub handle: String,
+}
+
+/// POST /api/chat/conversations — find or create the 1:1 convo with the
+/// user identified by `handle`. Returns the conversation in the frontend's
+/// expected shape.
+pub async fn start_conversation(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Json(req): Json<StartConversationRequest>,
+) -> AppResult<Json<Conversation>> {
+    let auth = bluesky_chat_auth(&state, &headers).await?;
+    let did = crate::appview::handle_resolver::resolve_did(&state.db, &req.handle).await?;
+    let raw = chat_client(&state)
+        .get_convo_for_members(&auth, &[did])
+        .await?;
+    // The response has a "convo" key with a single convo object.
+    let convo = raw.get("convo").unwrap_or(&raw);
+    let mapped = map_convos(&serde_json::json!({ "convos": [convo] }));
+    Ok(Json(mapped.into_iter().next().unwrap_or(Conversation {
+        id: String::new(),
+        platform: "bluesky".to_string(),
+        name: req.handle,
+        avatar: None,
+        last_message: None,
+        last_sent_at: None,
+        unread_count: 0,
+    })))
+}
+
 /// GET /api/chat/convos/{id}/messages — messages in a convo (newest first).
 pub async fn get_convo_messages(
     State(state): State<AppState>,

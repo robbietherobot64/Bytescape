@@ -182,7 +182,12 @@ export default function App() {
   const handleLogout = React.useCallback(async () => {
     const { disposeMatrixClient } = await import('./utils/matrix');
     disposeMatrixClient();
+    // Preserve onboarding_complete so the tour doesn't re-run on next login
+    const onboardingDone = localStorage.getItem('onboarding_complete');
     localStorage.clear();
+    if (onboardingDone) {
+      localStorage.setItem('onboarding_complete', onboardingDone);
+    }
     window.location.reload();
   }, []);
 
