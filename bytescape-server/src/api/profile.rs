@@ -264,28 +264,173 @@ async fn find_profile_by_handle(
 }
 
 async fn stats_for(state: &AppState, did: &str) -> AppResult<ProfileStats> {
-    let posts: i64 = sqlx::query_scalar(
+    // AppView index (v0.2.0 canonical — populated by the firehose consumer
+    // for local PDS commits and fast-path writes).
+    let appview_posts: i64 = sqlx::query_scalar(
         "SELECT COUNT(*) FROM appview_posts WHERE author_did = $1",
     )
     .bind(did)
     .fetch_one(&state.db)
     .await?;
 
-    let followers: i64 = sqlx::query_scalar(
+    let appview_followers: i64 = sqlx::query_scalar(
         "SELECT COUNT(*) FROM appview_follows WHERE subject_did = $1",
     )
     .bind(did)
     .fetch_one(&state.db)
     .await?;
 
-    let following: i64 = sqlx::query_scalar(
+    let appview_following: i64 = sqlx::query_scalar(
         "SELECT COUNT(*) FROM appview_follows WHERE actor_did = $1",
     )
     .bind(did)
     .fetch_one(&state.db)
     .await?;
 
-    Ok(ProfileStats { posts, followers, following })
+    // Legacy v1 tables (pre-firehose): hold the user's real Bluesky data
+    // (cached_posts, followers, follows) that the AppView index never
+    // backfilled. Take the max of both sources so neither double-counts
+    // nor under-reports once the firehose catches up.
+    let user_id: Option<uuid::Uuid> = sqlx::query_scalar(
+        "SELECT id FROM users WHERE did = $1",
+    )
+    .bind(did)
+    .fetch_optional(&state.db)
+    .await?;
+
+    let (legacy_posts, legacy_followers, legacy_following) = match user_id {
+        Some(uid) => {
+            let posts: i64 = sqlx::query_scalar(
+                "SELECT COUNT(*) FROM cached_posts WHERE user_id = $1",
+            )
+            .bind(uid)
+            .fetch_one(&state.db)
+            .await?;
+            let followers: i64 = sqlx::query_scalar(
+                "SELECT COUNT(*) FROM followers WHERE user_id = $1",
+            )
+            .bind(uid)
+            .fetch_one(&state.db)
+            .await?;
+            let following: i64 = sqlx::query_scalar(
+                "SELECT COUNT(*) FROM follows WHERE follower_id = $1",
+            )
+            .bind(uid)
+            .fetch_one(&state.db)
+            .await?;
+            (posts, followers, following)
+        }
+        None => (0, 0, 0),
+    };
+
+    let mut stats = ProfileStats {
+        posts: appview_posts.max(legacy_posts),
+        followers: appview_followers.max(legacy_followers),
+        following: appview_following.max(legacy_following),
+    };
+
+    // Bluesky-hosted users: the AppView index only covers local PDS commits,
+    // so a user's real Bluesky graph (posts/followers/following on bsky.social)
+    // is invisible to it. Fetch live from the public Bluesky AppView (no auth
+    // needed for public profiles), cached in linked_accounts.metadata with a
+    // 1-hour TTL (v1 pattern). Network failure degrades to the local counts.
+    if did.starts_with("did:plc:") {
+        if let Some(live) = cached_live_bluesky_stats(&state.db, did).await {
+            stats = ProfileStats {
+                posts: stats.posts.max(live.posts),
+                followers: stats.followers.max(live.followers),
+                following: stats.following.max(live.following),
+            };
+        }
+    }
+
+    Ok(stats)
+}
+
+/// Live Bluesky stats for a `did:plc:` user, served from
+/// `linked_accounts.metadata` when fresh (< 1h) and refreshed from the public
+/// Bluesky AppView otherwise. Returns `None` on any failure so callers
+/// degrade to local counts.
+const STATS_TTL_SECS: i64 = 3600;
+
+async fn cached_live_bluesky_stats(pool: &sqlx::PgPool, did: &str) -> Option<ProfileStats> {
+    let row: Option<String> = sqlx::query_scalar(
+        "SELECT metadata::text FROM linked_accounts WHERE provider = 'bluesky' AND external_id = $1",
+    )
+    .bind(did)
+    .fetch_optional(pool)
+    .await
+    .ok()?;
+
+    let metadata: serde_json::Value = row
+        .and_then(|m| serde_json::from_str(&m).ok())
+        .unwrap_or(serde_json::Value::Null);
+
+    let fresh = metadata["stats_cached_at"]
+        .as_str()
+        .and_then(|s| chrono::DateTime::parse_from_rfc3339(s).ok())
+        .map(|t| chrono::Utc::now().timestamp() - t.timestamp() < STATS_TTL_SECS)
+        .unwrap_or(false);
+    let has_all = ["followers", "following", "posts_count"]
+        .iter()
+        .all(|k| metadata[*k].as_i64().is_some());
+
+    if has_all && fresh {
+        return Some(ProfileStats {
+            posts: metadata["posts_count"].as_i64().unwrap_or(0),
+            followers: metadata["followers"].as_i64().unwrap_or(0),
+            following: metadata["following"].as_i64().unwrap_or(0),
+        });
+    }
+
+    // Stale or absent — refresh live from the public AppView.
+    tracing::info!(did, "fetching live Bluesky stats (cache miss)");
+    let live = fetch_live_bluesky_stats(did).await?;
+    tracing::info!(did, posts = live.posts, followers = live.followers, following = live.following, "live Bluesky stats fetched");
+    let patch = serde_json::json!({
+        "followers": live.followers,
+        "following": live.following,
+        "posts_count": live.posts,
+        "stats_cached_at": chrono::Utc::now().to_rfc3339(),
+    });
+    let _ = sqlx::query(
+        "UPDATE linked_accounts
+         SET metadata = metadata || $2, updated_at = now()
+         WHERE provider = 'bluesky' AND external_id = $1",
+    )
+    .bind(did)
+    .bind(&patch)
+    .execute(pool)
+    .await;
+    Some(live)
+}
+
+/// Fetch a Bluesky user's public stats from the public AppView
+/// (`app.bsky.actor.getProfile` on `public.api.bsky.app`). Returns `None`
+/// on any network/parse error so callers degrade gracefully.
+async fn fetch_live_bluesky_stats(did: &str) -> Option<ProfileStats> {
+    let client = reqwest::Client::builder()
+        .timeout(std::time::Duration::from_secs(4))
+        .build()
+        .ok()?;
+    let url = format!(
+        "https://public.api.bsky.app/xrpc/app.bsky.actor.getProfile?actor={}",
+        urlencoding::encode(did)
+    );
+    let resp = client
+        .get(&url)
+        .header("User-Agent", "Bytescape/0.2 (+https://bytescape.social)")
+        .send()
+        .await
+        .ok()?
+        .error_for_status()
+        .ok()?;
+    let json: serde_json::Value = resp.json().await.ok()?;
+    Some(ProfileStats {
+        posts: json["postsCount"].as_i64().unwrap_or(0),
+        followers: json["followersCount"].as_i64().unwrap_or(0),
+        following: json["followsCount"].as_i64().unwrap_or(0),
+    })
 }
 
 fn profile_to_response(
