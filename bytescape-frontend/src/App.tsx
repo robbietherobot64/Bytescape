@@ -14,6 +14,7 @@ const ForumsScreen = React.lazy(() => import('./screens/ForumsScreen'));
 const ExchangeScreen = React.lazy(() => import('./screens/ExchangeScreen'));
 const FollowingScreen = React.lazy(() => import('./screens/FollowingScreen'));
 const GamesScreen = React.lazy(() => import('./screens/GamesScreen'));
+const MediaScreen = React.lazy(() => import('./screens/MediaScreen'));
 
 function LoadingSpinner() {
   return (
@@ -263,6 +264,7 @@ export default function App() {
           {activeTab === 'Vault' && <VaultScreen />}
           {activeTab === 'Following' && <FollowingScreen />}
           {activeTab === 'Games' && <GamesScreen />}
+          {activeTab === 'Media' && <MediaScreen />}
         </Suspense>
       </div>
       {/* Mobile bottom nav */}
