@@ -251,14 +251,14 @@ export default function PostCard({ post, currentUserHandle }: { post: FeedPost; 
     setReacting(true);
     try {
       const token = localStorage.getItem('bytescape_token');
-      const source = isLemmy ? 'lemmy' : post.source;
+      const uri = post.uri || post.id;
 
       // Toggle off if already selected
       if (selectedEmoji === emoji) {
-        const res = await fetch(`${API}/api/feed/reaction`, {
+        const res = await fetch(`${API}/api/feed/react`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-          body: JSON.stringify({ post_id: post.id, source, reaction: emoji, url: post.url, cid: post.cid }),
+          body: JSON.stringify({ uri, cid: post.cid || '', emoji }),
         });
         if (res.ok) {
           setSelectedEmoji('');
@@ -272,16 +272,16 @@ export default function PostCard({ post, currentUserHandle }: { post: FeedPost; 
         return;
       }
 
-      const res = await fetch(`${API}/api/feed/reaction`, {
+      const res = await fetch(`${API}/api/feed/react`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ post_id: post.id, source, reaction: emoji, url: post.url, cid: post.cid }),
+        body: JSON.stringify({ uri, cid: post.cid || '', emoji }),
       });
       if (res.ok) {
         const data = await res.json();
         setSelectedEmoji(emoji);
-        if (data.reaction_counts) {
-          setLocalCounts(data.reaction_counts);
+        if (data.reactions) {
+          setLocalCounts(data.reactions);
         } else {
           // Optimistic update
           setLocalCounts(prev => {
@@ -325,14 +325,16 @@ export default function PostCard({ post, currentUserHandle }: { post: FeedPost; 
     setShareSuccess(false);
     try {
       const token = localStorage.getItem('bytescape_token');
-      await fetch(`${API}/api/posts/repost`, {
+      const res = await fetch(`${API}/api/feed/repost`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ post_id: post.id, source: post.source, url: post.url, comment: shareComment.trim() || undefined }),
+        body: JSON.stringify({ uri: post.uri || post.id, cid: post.cid || '' }),
       });
-      setShareSuccess(true);
-      setTimeout(() => { setShareOpen(false); setShareComment(''); setShareSuccess(false); }, 1200);
-      window.dispatchEvent(new CustomEvent('bytescape:refreshFeed'));
+      if (res.ok) {
+        setShareSuccess(true);
+        setTimeout(() => { setShareOpen(false); setShareComment(''); setShareSuccess(false); }, 1200);
+        window.dispatchEvent(new CustomEvent('bytescape:refreshFeed'));
+      }
     } catch { /* silent */ }
     finally { setResharing(false); }
   };
@@ -344,16 +346,14 @@ export default function PostCard({ post, currentUserHandle }: { post: FeedPost; 
     setDeleting(true);
     try {
       const token = localStorage.getItem('bytescape_token');
-      const res = await fetch(`${API}/api/posts/${encodeURIComponent(post.id)}`, {
+      const res = await fetch(`${API}/api/feed/post`, {
         method: 'DELETE',
-        headers: { Authorization: `Bearer ${token}` },
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ uri: post.uri || post.id, cid: post.cid || '' }),
       });
       const data = await res.json().catch(() => null);
       if (data?.deleted === true) {
         window.dispatchEvent(new CustomEvent('bytescape:refreshFeed'));
-      } else if (data?.deleted === false) {
-        const errMsg = Array.isArray(data.errors) ? data.errors.join('\n') : 'Remote deletion failed';
-        alert(`Failed to delete:\n${errMsg}`);
       } else {
         alert('Failed to delete: unexpected server response');
       }
