@@ -1831,6 +1831,239 @@ if (mode === "--winner-and-iterate") {
 // Supports 1..N models (team letters A..Z), optional attachments copied into
 // each worktree under attachments/, and dynamic preview ports (4701+N).
 
+// ── Convergence merge: merge the converged branch into the repo root ────────
+// Mirrors the --winner merge path: --no-ff merge of the sandbox branch into
+// REPO_ROOT (rewrite/v2). Commits any last uncommitted work first.
+function mergeConverged(runId, branch, wtPath, label) {
+    console.log(`   [merge] merging ${branch} ...`);
+    try {
+        const dirty = runGit(`git -C "${wtPath}" status --porcelain`);
+        if (dirty.trim()) {
+            runGit(`git -C "${wtPath}" add -A`);
+            runGit(`git -C "${wtPath}" commit -m "converge: ${runId} — final (auto)"`);
+        }
+    } catch (e) { console.error(`   [merge] pre-commit: ${e.message}`); }
+    try {
+        runGit(`git merge --no-ff "${branch}" -m "Merge converged sprint ${runId} — ${String(label).substring(0, 80)}"`);
+        console.log(`   [merge] merged ${branch} into ${runGit("git branch --show-current")}`);
+    } catch (e) {
+        console.error(`   [merge] FAILED: ${e.message}`);
+        process.exit(1);
+    }
+}
+
+if (mode === "--converge") {
+    const configFile = args[1];
+    if (!configFile || !existsSync(configFile)) {
+        console.error("Usage: node best-of-3.js --converge <config.json>");
+        process.exit(1);
+    }
+    const config = JSON.parse(readFileSync(configFile, "utf8"));
+    const brief = (config.brief || "").trim();
+    const executorSpec = (config.executor || "").trim();
+    const reviewers = Array.isArray(config.reviewers) ? config.reviewers.filter(r => r && r.id && r.model) : [];
+    const planeStory = (config.plane_story || "").toString().trim() || null;
+    const attachments = Array.isArray(config.attachments) ? config.attachments : [];
+
+    if (!brief || !executorSpec || reviewers.length === 0) {
+        console.error("[converge] config must have brief, executor, and reviewers[] (each with id + model)");
+        process.exit(1);
+    }
+
+    const runId = `run-${timestamp().slice(0, 10).replace(/-/g, "")}-${randomUUID().slice(0, 6)}`;
+    const runDir = `${WORKTREE_BASE}/${runId}`;
+    const branch = `sandbox/${runId}/team-E`;
+    const wtPath = `${runDir}/team-E`;
+
+    console.log(`\n♻️  Convergence Factory — Generate → Review → Converge`);
+    console.log(`   Run ID:    ${runId}`);
+    console.log(`   Executor:  ${executorSpec}`);
+    console.log(`   Reviewers: ${reviewers.map(r => `${r.id}=${r.model}`).join(", ")}`);
+    console.log(`   Brief:     ${brief.substring(0, 100)}${brief.length > 100 ? "…" : ""}\n`);
+
+    db.prepare(`
+        INSERT INTO runs (id, sprint_name, type, brief, status, started_at, sprint_id)
+        VALUES (?, ?, 'converge', ?, 'running', ?, ?)
+    `).run(runId, "convergence", brief, timestamp(), planeStory);
+    if (planeStory) await planeSync(planeStory, "In Progress", "convergence launch");
+
+    // ── Helpers ─────────────────────────────────────────────────────────────
+    const recIter = (iteration, phase, status, findings) => {
+        db.prepare(`
+            INSERT INTO convergence_iterations (run_id, iteration, phase, status, findings_json, created_at, updated_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?)
+        `).run(runId, iteration, phase, status, JSON.stringify(findings || {}), timestamp(), timestamp());
+    };
+
+    const ompEnv = { ...process.env, PI_NO_PTY: "1", BROWSER: "echo", PI_NO_BROWSER: "1" };
+    function spawnAgent(model, prompt, logTag) {
+        return new Promise((resolve) => {
+            const proc = spawn("omp", [
+                "--cwd", wtPath,
+                ...modelArgs(model),
+                "--mode", "json",
+                "--no-prewalk",
+                "-p", prompt,
+            ], { cwd: wtPath, detached: true, stdio: ["pipe", "pipe", "pipe"], env: ompEnv });
+            proc.stdin.end();
+            const logFile = `${runDir}/${logTag}.log`;
+            writeFileSync(logFile, "");
+            proc.stdout.on("data", (d) => appendFileSync(logFile, d));
+            proc.stderr.on("data", (d) => appendFileSync(logFile, `[stderr] ${d}`));
+            proc.on("exit", (code) => { appendFileSync(logFile, `\n[exit: ${code}]\n`); resolve({ code, logFile }); });
+            proc.on("error", (err) => { appendFileSync(logFile, `\n[spawn error: ${err.message}]\n`); resolve({ code: -1, error: err.message, logFile }); });
+        });
+    }
+
+    function commitWorktree(label) {
+        try {
+            const dirty = runGit(`git -C "${wtPath}" status --porcelain`);
+            if (dirty.trim()) {
+                runGit(`git -C "${wtPath}" add -A`);
+                runGit(`git -C "${wtPath}" commit -m "converge: ${runId} — ${label}"`);
+                return true;
+            }
+        } catch (e) { console.error(`   [commit] ${e.message}`); }
+        return false;
+    }
+
+    // ── Worktree setup ─────────────────────────────────────────────────────
+    mkdirSync(runDir, { recursive: true });
+    writeFileSync(`${runDir}/.runner.json`, JSON.stringify({ pid: process.pid, runId, spawnedAt: timestamp() }));
+    try {
+        runGit(`git worktree add "${wtPath}" -b "${branch}"`);
+        console.log(`   worktree: ${wtPath} ✓`);
+    } catch (e) {
+        console.error(`   worktree FAILED: ${e.message}`);
+        process.exit(1);
+    }
+
+    // Attachments
+    let attachNote = "";
+    if (attachments.length) {
+        const wtAttach = `${wtPath}/attachments`;
+        mkdirSync(wtAttach, { recursive: true });
+        for (const a of attachments) {
+            const src = resolve(REPO_ROOT, a);
+            if (existsSync(src)) copyFileSync(src, `${wtAttach}/${basename(a)}`);
+        }
+        attachNote = `\n\nAttached files (read them if relevant — they are in attachments/):\n${attachments.map(a => `- attachments/${basename(a)}`).join("\n")}`;
+    }
+
+    // ── Iteration 0: GENERATE ──────────────────────────────────────────────
+    recIter(0, "generate", "running");
+    console.log(`\n── [iter 0] GENERATE — ${executorSpec} ──`);
+    const genPrompt = `You are the EXECUTOR agent for a development sprint.\n${attachNote}\n\n=== SPRINT BRIEF ===\n${brief}\n\n=== YOUR TASK ===\n1. Explore the repository just enough to understand the current state — then START EDITING.\n2. Implement the sprint brief COMPLETELY and CORRECTLY.\n3. Verify your work (build, tests, or manual checks) and report results.\n4. Commit: git add -A && git commit -m "converge: ${runId} — initial implementation".\n\nDO NOT introduce TODO comments, stubs, or fake fallbacks. Write production-quality code.`;
+    const genRes = await spawnAgent(executorSpec, genPrompt, "generate");
+    commitWorktree("initial implementation (auto)");
+    console.log(`   generate exited: ${genRes.code}${genRes.error ? ` (${genRes.error})` : ""}`);
+    recIter(0, "generate", genRes.code === 0 || genRes.code === null ? "completed" : "failed", { exitCode: genRes.code, error: genRes.error });
+
+    // ── Review phase ────────────────────────────────────────────────────────
+    async function runReviewPhase(round) {
+        console.log(`\n── [round ${round}] REVIEW — ${reviewers.map(r => r.id).join(" & ")} ──`);
+        recIter(round, "review", "running");
+        let changed = "";
+        try { changed = runGit(`git -C "${wtPath}" diff --name-status HEAD~5..HEAD 2>/dev/null`) || runGit(`git -C "${wtPath}" diff --name-status main...${branch}`); } catch {}
+        const reviewResults = {};
+        await Promise.all(reviewers.map((rv) => (async () => {
+            const verdictFile = `${runDir}/round-${round}-review-${rv.id}.json`;
+            const prompt = `You are REVIEWER ${rv.id} for a development sprint.\n\n=== SPRINT BRIEF ===\n${brief}\n\n=== YOUR FOCUS (exclusively) ===\n${rv.focus || "correctness and quality"}\n\n=== WHAT TO REVIEW ===\nThe implementation is on branch \`${branch}\` (worktree at \`${wtPath}\`).\n\nChanged files (recent):\n${changed || "(none detected — inspect the worktree)"}\n\n=== INSTRUCTIONS ===\n1. Review ONLY for your focus area. Ignore concerns outside it.\n2. Write your findings as STRICT JSON to the file:\n   ${verdictFile}\n   with this exact shape:\n   { "status": "merge-ready" | "blocked", "findings": [ { "severity": "critical"|"minor", "file": "...", "line": "...", "issue": "...", "suggestion": "..." } ] }\n3. "merge-ready" ONLY if there are NO critical issues in your focus area. Minor findings do NOT block.\n4. Then exit.`;
+            const res = await spawnAgent(rv.model, prompt, `round-${round}-review-${rv.id}`);
+            let verdict = { status: "blocked", findings: [], parse_error: "no verdict file" };
+            try {
+                const text = readFileSync(verdictFile, "utf8");
+                const m = text.match(/\{[\s\S]*\}/);
+                if (m) { verdict = JSON.parse(m[0]); if (!verdict.findings) verdict.findings = []; }
+            } catch (e) { verdict.parse_error = e.message; }
+            reviewResults[rv.id] = { reviewer: rv, status: verdict.status === "merge-ready" ? "merge-ready" : "blocked", findings: verdict.findings || [], raw: verdict };
+            console.log(`   Reviewer ${rv.id} (${rv.model}): ${reviewResults[rv.id].status} — ${reviewResults[rv.id].findings.filter(f => f.severity === "critical").length} critical, ${reviewResults[rv.id].findings.filter(f => f.severity !== "critical").length} minor`);
+        })()));
+        const allClean = reviewers.every(rv => reviewResults[rv.id]?.status === "merge-ready");
+        const structured = { round, consensus: allClean, reviews: Object.fromEntries(reviewers.map(rv => [rv.id, reviewResults[rv.id]])) };
+        recIter(round, "review", "completed", structured);
+        return { reviewResults, allClean, structured };
+    }
+
+    // ── Synthesize phase ───────────────────────────────────────────────────
+    async function runSynthesize(round, reviewResults) {
+        const feedbackBlob = reviewers.map(rv => {
+            const r = reviewResults[rv.id];
+            const findings = (r?.findings || []).map(f => `- [${f.severity || "minor"}] ${f.file ? f.file + (f.line ? ":" + f.line : "") : ""}: ${f.issue || ""}${f.suggestion ? ` → ${f.suggestion}` : ""}`).join("\n");
+            return `### Reviewer ${rv.id} (${rv.focus})\n${findings || "(no findings)"}`;
+        }).join("\n\n");
+        const synthPrompt = `You are the EXECUTOR agent. Reviewers audited your implementation and found issues.\n\n=== SPRINT BRIEF ===\n${brief}\n\n=== REVIEW FEEDBACK ===\n${feedbackBlob}\n\n=== YOUR TASK ===\n1. Address EVERY critical finding from every reviewer.\n2. Address minor findings where reasonable.\n3. Re-verify (build/tests) and commit: git add -A && git commit -m "converge: ${runId} — address review round ${round}".\n\nDo NOT introduce regressions or unrelated changes. Production-quality code.`;
+        const synthRes = await spawnAgent(executorSpec, synthPrompt, `round-${round}-synthesize`);
+        commitWorktree(`address review round ${round} (auto)`);
+        recIter(round, "synthesize", "completed", { exitCode: synthRes.code, error: synthRes.error });
+    }
+
+    // ── Per-reviewer takeover ──────────────────────────────────────────────
+    async function reviewerTakeover(blockedReviewers, round) {
+        for (const b of blockedReviewers) {
+            const id = b.reviewer.id;
+            console.log(`\n── [takeover] Reviewer ${id} implements its own findings ──`);
+            recIter(round, "takeover", "running");
+            const ownFindings = (b.findings || []).filter(f => f.severity === "critical").map(f => `- [${f.file ? f.file + (f.line ? ":" + f.line : "") : ""}] ${f.issue || ""}${f.suggestion ? `\n  suggested: ${f.suggestion}` : ""}`).join("\n");
+            const prompt = `You are REVIEWER ${id}. Your review of this sprint found CRITICAL issues that the executor failed to resolve after two attempts.\n\n=== YOUR FOCUS ===\n${b.reviewer.focus || ""}\n\n=== SPRINT BRIEF ===\n${brief}\n\n=== YOUR UNRESOLVED CRITICAL FINDINGS ===\n${ownFindings || "(none recorded — inspect the worktree)"}\n\n=== YOUR TASK ===\nImplement the fixes for YOUR OWN findings above, directly in this worktree (branch \`${branch}\`, path \`${wtPath}\`). Fix ONLY your own focus area — do NOT modify code outside your stated focus.\n1. Edit the source to resolve each critical finding.\n2. Verify (build/tests).\n3. Commit: git add -A && git commit -m "converge: ${runId} — reviewer ${id} self-implementation".\n\nProduction-quality code. Do not rename or restructure unrelated code. Do not add new features.\n\nWhen done, write a one-line summary to ${runDir}/takeover-${id}.done and exit.`;
+            const res = await spawnAgent(b.reviewer.model, prompt, `round-${round}-takeover-${id}`);
+            commitWorktree(`reviewer ${id} self-implementation (auto)`);
+            recIter(round, "takeover", "completed", { reviewer: id, exitCode: res.code, error: res.error });
+        }
+    }
+
+    // ── Converge: fixed 3-round executor flow, then takeover fallback ───────
+    let lastReviewResults = null;
+    for (let round = 1; round <= 3; round++) {
+        const { reviewResults, allClean, structured } = await runReviewPhase(round);
+        lastReviewResults = reviewResults;
+        if (allClean) {
+            console.log(`\n✅ CONSENSUS at round ${round} — all reviewers merge-ready.`);
+            recIter(round, "consensus", "completed", structured);
+            await mergeConverged(runId, branch, wtPath, brief);
+            recIter(round, "merge", "completed");
+            db.prepare(`UPDATE runs SET status='completed', winner_model=?, winner_reason=?, ended_at=? WHERE id=?`)
+                .run(executorSpec, "convergence consensus", timestamp(), runId);
+            if (planeStory) { try { await planeSync(planeStory, "Review", "convergence consensus"); } catch {} }
+            console.log(`\n🏁 Convergence complete. Merged ${branch}.\n`);
+            process.exit(0);
+        }
+        if (round < 3) await runSynthesize(round, reviewResults);
+    }
+
+    // ── After round 3: per-reviewer takeover ───────────────────────────────
+    const blocked = reviewers.filter(rv => lastReviewResults?.[rv.id]?.status === "blocked");
+    if (blocked.length === 0) {
+        await mergeConverged(runId, branch, wtPath, brief);
+        db.prepare(`UPDATE runs SET status='completed', winner_model=?, ended_at=? WHERE id=?`).run(executorSpec, timestamp(), runId);
+        console.log(`\n🏁 Convergence complete (post-review). Merged ${branch}.\n`);
+        process.exit(0);
+    }
+    console.log(`\n🛠  TAKEOVER: ${blocked.map(b => b.id).join(", ")} still blocked after 3 rounds — reviewers implement their own fixes.`);
+    await reviewerTakeover(blocked.map(b => lastReviewResults[b.id]), 4);
+
+    // ── Re-validate ─────────────────────────────────────────────────────────
+    const reval = await runReviewPhase(5);
+    if (reval.allClean) {
+        console.log(`\n✅ Re-validation passed after reviewer takeover. Merging.`);
+        recIter(5, "consensus", "completed", reval.structured);
+        await mergeConverged(runId, branch, wtPath, brief);
+        recIter(5, "merge", "completed");
+        db.prepare(`UPDATE runs SET status='completed', winner_model=?, winner_reason=?, ended_at=? WHERE id=?`)
+            .run(executorSpec, "convergence consensus (reviewer takeover)", timestamp(), runId);
+        if (planeStory) { try { await planeSync(planeStory, "Review", "convergence consensus (reviewer takeover)"); } catch {} }
+        console.log(`\n🏁 Convergence complete (reviewer takeover). Merged ${branch}.\n`);
+        process.exit(0);
+    }
+    console.log(`\n🛑 ESCALATE: reviewer self-fixes still not merge-ready after re-validation.`);
+    recIter(5, "blocked", "completed", reval.structured);
+    db.prepare(`UPDATE runs SET status='blocked', ended_at=? WHERE id=?`).run(timestamp(), runId);
+    if (planeStory) { try { await planeSync(planeStory, "Backlog", "convergence failed review + takeover — human review needed"); } catch {} }
+    console.log(`   Run ${runId} left BLOCKED for human review (no merge).`);
+    console.log(`   Verdicts: ${runDir}/round-*-review-*.json\n`);
+    process.exit(0);
+}
+
 if (mode === "--sprint-config") {
     const configFile = args[1];
     if (!configFile || !existsSync(configFile)) {
@@ -1999,7 +2232,7 @@ if (mode === "--sprint-config") {
 // --winner, --merge-all, --cleanup, --status) are handled above and must NOT
 // fall through here (they keep the parent alive waiting for children).
 
-const SPECIAL_MODES = ["--council", "--fuse", "--review", "--winner", "--winner-and-iterate", "--winner-and-store", "--merge-solo", "--iterate-ticket", "--merge-all", "--cancel", "--cleanup", "--status", "--feedback", "--sprint-config", "--synthesize", "--merge-fusion"];
+const SPECIAL_MODES = ["--council", "--fuse", "--review", "--winner", "--winner-and-iterate", "--winner-and-store", "--merge-solo", "--iterate-ticket", "--merge-all", "--cancel", "--cleanup", "--status", "--feedback", "--sprint-config", "--synthesize", "--merge-fusion", "--converge"];
 if (SPECIAL_MODES.includes(mode)) {
     // A special mode was handled above but is still running (waiting for
     // children). Keep the process alive — do nothing here.
