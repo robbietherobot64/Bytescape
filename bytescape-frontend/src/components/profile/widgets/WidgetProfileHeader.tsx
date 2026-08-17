@@ -32,7 +32,6 @@ const DEFAULT_FIELDS: CustomProfileField[] = [
   { field_key: 'relationship_status', visible: false },
   { field_key: 'education',         visible: false },
   { field_key: 'occupation',        visible: false },
-  { field_key: 'interests',         visible: true  },
   { field_key: 'stats',             visible: true  },
 ];
 

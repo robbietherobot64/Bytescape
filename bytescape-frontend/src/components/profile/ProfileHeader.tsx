@@ -122,9 +122,6 @@ export default function ProfileHeader({ profile, editing, editForm, onEditFormCh
                 {profile.website && !editing && (
                   <a className="profile-chip profile-chip-link" href={profile.website} target="_blank" rel="noopener noreferrer">🔗 {profile.website.replace(/^https?:\/\//, '')}</a>
                 )}
-                {profile.interests.length > 0 && !editing && (
-                  <span className="profile-chip">⭐ {profile.interests.join(', ')}</span>
-                )}
               </div>
             </div>
           </div>

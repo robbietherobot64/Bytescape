@@ -36,7 +36,6 @@ export default function WidgetAbout({ widget, profile, editing, editForm, onEdit
   if (profile.relationship_status) fields.push({ key: 'relationship_status', icon: '❤️', label: 'Status', value: profile.relationship_status });
   if (profile.pronouns) fields.push({ key: 'pronouns', icon: '🏷️', label: 'Pronouns', value: profile.pronouns });
   if (profile.website) fields.push({ key: 'website', icon: '🔗', label: 'Website', value: profile.website });
-  if (profile.interests.length > 0) fields.push({ key: 'interests', icon: '⭐', label: 'Interests', value: profile.interests.join(', ') });
 
   if (editing && editForm) {
     return (
