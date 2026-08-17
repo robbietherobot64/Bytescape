@@ -113,6 +113,7 @@ export default function ProfileGrid({
             key={widget.id}
             className={`widget-card ${editing ? 'widget-editing' : ''}`}
             style={style}
+            data-widget-type={widget.widget_type}
             data-tour={widget.widget_type === 'interests' ? 'interests' : widget.widget_type === 'posts' ? 'import' : undefined}
           >
             {editing && (

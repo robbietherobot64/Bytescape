@@ -3431,6 +3431,59 @@ body {
   overflow: auto;
 }
 
+/* ── Win95 window chrome (user direction 5.7: sharp corners, thick
+   borders, title bars — widgets as windows) ── */
+.widget-card::before {
+  content: attr(data-widget-type);
+  display: block;
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  margin: calc(-1 * var(--widget-padding, 16px)) calc(-1 * var(--widget-padding, 16px)) 10px;
+  padding: 4px 10px;
+  font-family: 'MS Sans Serif', 'Tahoma', 'Segoe UI', sans-serif;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  color: #fff;
+  background: linear-gradient(to right, #000080, #1084d0);
+  border-bottom: 2px solid #808080;
+  text-shadow: 1px 1px 0 rgba(0,0,0,0.5);
+  cursor: default;
+  user-select: none;
+}
+
+/* 1999 theme: magenta title bars to match the GeoCities palette */
+.profile-screen-widgets.theme-1999 .widget-card::before {
+  background: linear-gradient(to right, #800080, #ff00ff);
+  border-bottom: 2px ridge #c0c0c0;
+  color: #ffff00;
+  text-shadow: 1px 1px 0 #000;
+}
+
+/* Terminal theme: green title bar */
+.profile-screen-widgets.theme-terminal .widget-card::before {
+  background: linear-gradient(to right, #003300, #006600);
+  border-bottom: 1px solid #1a4a1a;
+  color: #00ff41;
+  text-shadow: none;
+}
+
+/* XP theme: Luna blue title bar */
+.profile-screen-widgets.theme-xp .widget-card::before {
+  background: linear-gradient(to right, #005a9e, #3a9bd5);
+  border-bottom: 1px solid #005a9e;
+  color: #fff;
+  text-shadow: none;
+  border-radius: 6px 6px 0 0;
+}
+
+/* Edit mode: keep the controls visible above the title bar */
+.widget-card.widget-editing::before {
+  padding-right: 120px;
+}
+
 .widget-controls {
   position: absolute;
   top: 6px;
