@@ -406,10 +406,12 @@ export default function PostCard({ post, currentUserHandle }: { post: FeedPost; 
     <article
       className={`post-card ${expanded ? 'post-card-expanded' : ''}`}
       tabIndex={0}
-      role="button"
       aria-expanded={expanded}
       onClick={handleExpand}
-      onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); handleExpand(); } }}
+      onKeyDown={(e) => {
+        if (e.target !== e.currentTarget) return;
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); handleExpand(); }
+      }}
     >
       {post.is_reshare && (
         <div className="repost-banner">🔁 Reshared from @{post.original_post?.author?.handle || 'unknown'}</div>
@@ -457,7 +459,7 @@ export default function PostCard({ post, currentUserHandle }: { post: FeedPost; 
                onClick={(e) => {
                  e.stopPropagation();
                  if (post.author_url) {
-                   window.open(post.author_url, '_blank');
+                   window.open(safeUrl(post.author_url), '_blank', 'noopener,noreferrer');
                  } else {
                    window.dispatchEvent(new CustomEvent('bytescape:viewProfile', {
                      detail: { handle: post.author.handle, source: post.source }
@@ -472,7 +474,7 @@ export default function PostCard({ post, currentUserHandle }: { post: FeedPost; 
             <span className="post-source-badge">{post.source}</span>
             {post.cross_posts && post.cross_posts.length > 0 && post.cross_posts.map((cp, i) => (
               <a key={i}
-                 href={cp.external_url}
+                 href={safeUrl(cp.external_url)}
                  target="_blank"
                  rel="noopener noreferrer"
                  className="post-source-badge"
@@ -900,7 +902,7 @@ function CarouselLightbox({ post, startIndex, onClose }: { post: FeedPost; start
 // ── Helper components and utilities ──
 function YouTubeEmbed({ url }: { url: string }) {
   const id = extractYouTubeId(url);
-  if (!id) return <a href={url} target="_blank" rel="noopener noreferrer">{url}</a>;
+  if (!id) return <a href={safeUrl(url)} target="_blank" rel="noopener noreferrer">{url}</a>;
   return (
     <div className="youtube-wrapper">
       <iframe src={`https://www.youtube-nocookie.com/embed/${id}?rel=0`} className="youtube-embed"
@@ -914,7 +916,7 @@ function YouTubeEmbed({ url }: { url: string }) {
 function BandcampEmbed({ url }: { url: string }) {
   const isTrack = url.includes('/track/');
   const isAlbum = url.includes('/album/');
-  if (!isTrack && !isAlbum) return <a href={url} target="_blank" rel="noopener noreferrer">{url}</a>;
+  if (!isTrack && !isAlbum) return <a href={safeUrl(url)} target="_blank" rel="noopener noreferrer">{url}</a>;
   return (
     <iframe src={`https://bandcamp.com/EmbeddedPlayer/${isTrack ? 'track' : 'album'}/size=large/bgcol=0a0a0a/linkcol=00ff41/tracklist=false/artwork=small/transparent=true/`}
       title="Bandcamp player"
@@ -1262,7 +1264,7 @@ function QuotePostEmbed({ uri }: { uri: string }) {
 
   // Extract all images from the quoted post
   let quoteImages: string[] = [];
-  if (embed?.$type?.includes('images') && embed?.images) {
+  if (embed?.$type?.includes('images') && embed?.images && author.did) {
     quoteImages = embed.images.map((img: any) => {
       const imgRef = img.image?.ref?.$link || img.image?.ref?.['$link'];
       return imgRef ? `https://cdn.bsky.app/img/feed_fullsize/plain/${author.did}/${imgRef}@jpeg` : null;
@@ -1271,7 +1273,7 @@ function QuotePostEmbed({ uri }: { uri: string }) {
 
   // Extract video thumbnail
   let quoteVideoUrl: string | null = null;
-  if (embed?.$type?.includes('video') && embed?.video?.ref?.$link) {
+  if (embed?.$type?.includes('video') && embed?.video?.ref?.$link && author.did) {
     quoteVideoUrl = `https://video.bsky.app/watch/${author.did}/${embed.video.ref.$link}/playlist.m3u8`;
   }
 
