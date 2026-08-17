@@ -15,6 +15,7 @@ const ExchangeScreen = React.lazy(() => import('./screens/ExchangeScreen'));
 const FollowingScreen = React.lazy(() => import('./screens/FollowingScreen'));
 const GamesScreen = React.lazy(() => import('./screens/GamesScreen'));
 const MediaScreen = React.lazy(() => import('./screens/MediaScreen'));
+const FindFriendsScreen = React.lazy(() => import('./screens/FindFriendsScreen'));
 
 function LoadingSpinner() {
   return (
@@ -265,6 +266,7 @@ export default function App() {
           {activeTab === 'Following' && <FollowingScreen />}
           {activeTab === 'Games' && <GamesScreen />}
           {activeTab === 'Media' && <MediaScreen />}
+          {activeTab === 'FindFriends' && <FindFriendsScreen />}
         </Suspense>
       </div>
       {/* Mobile bottom nav */}
