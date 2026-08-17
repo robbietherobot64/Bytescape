@@ -1854,8 +1854,9 @@ function mergeConverged(runId, branch, wtPath, label) {
 
 if (mode === "--converge") {
     const configFile = args[1];
+    const resumeRunId = args[2] || null;
     if (!configFile || !existsSync(configFile)) {
-        console.error("Usage: node best-of-3.js --converge <config.json>");
+        console.error("Usage: node best-of-3.js --converge <config.json> [resumeRunId]");
         process.exit(1);
     }
     const config = JSON.parse(readFileSync(configFile, "utf8"));
@@ -1870,12 +1871,13 @@ if (mode === "--converge") {
         process.exit(1);
     }
 
-    const runId = `run-${timestamp().slice(0, 10).replace(/-/g, "")}-${randomUUID().slice(0, 6)}`;
+    const runId = resumeRunId || `run-${timestamp().slice(0, 10).replace(/-/g, "")}-${randomUUID().slice(0, 6)}`;
     const runDir = `${WORKTREE_BASE}/${runId}`;
     const branch = `sandbox/${runId}/team-E`;
     const wtPath = `${runDir}/team-E`;
+    const resuming = !!resumeRunId;
 
-    console.log(`\n♻️  Convergence Factory — Generate → Review → Converge`);
+    console.log(`\n♻️  Convergence Factory — Generate → Review → Converge${resuming ? `  [RESUME ${runId}]` : ""}`);
     console.log(`   Run ID:    ${runId}`);
     console.log(`   Executor:  ${executorSpec}`);
     console.log(`   Reviewers: ${reviewers.map(r => `${r.id}=${r.model}`).join(", ")}`);
@@ -1884,6 +1886,7 @@ if (mode === "--converge") {
     db.prepare(`
         INSERT INTO runs (id, sprint_name, type, brief, status, started_at, sprint_id)
         VALUES (?, ?, 'converge', ?, 'running', ?, ?)
+        ON CONFLICT(id) DO UPDATE SET status='running', brief=excluded.brief
     `).run(runId, "convergence", brief, timestamp(), planeStory);
     if (planeStory) await planeSync(planeStory, "In Progress", "convergence launch");
 
@@ -1892,6 +1895,10 @@ if (mode === "--converge") {
         db.prepare(`
             INSERT INTO convergence_iterations (run_id, iteration, phase, status, findings_json, created_at, updated_at)
             VALUES (?, ?, ?, ?, ?, ?, ?)
+            ON CONFLICT(run_id, iteration, phase) DO UPDATE SET
+                status = excluded.status,
+                findings_json = excluded.findings_json,
+                updated_at = excluded.updated_at
         `).run(runId, iteration, phase, status, JSON.stringify(findings || {}), timestamp(), timestamp());
     };
 
@@ -1930,12 +1937,16 @@ if (mode === "--converge") {
     // ── Worktree setup ─────────────────────────────────────────────────────
     mkdirSync(runDir, { recursive: true });
     writeFileSync(`${runDir}/.runner.json`, JSON.stringify({ pid: process.pid, runId, spawnedAt: timestamp() }));
-    try {
-        runGit(`git worktree add "${wtPath}" -b "${branch}"`);
-        console.log(`   worktree: ${wtPath} ✓`);
-    } catch (e) {
-        console.error(`   worktree FAILED: ${e.message}`);
-        process.exit(1);
+    if (resuming && existsSync(wtPath)) {
+        console.log(`   resume: reusing existing worktree ${wtPath} ✓`);
+    } else {
+        try {
+            runGit(`git worktree add "${wtPath}" -b "${branch}"`);
+            console.log(`   worktree: ${wtPath} ✓`);
+        } catch (e) {
+            console.error(`   worktree FAILED: ${e.message}`);
+            process.exit(1);
+        }
     }
 
     // Attachments
@@ -1950,14 +1961,19 @@ if (mode === "--converge") {
         attachNote = `\n\nAttached files (read them if relevant — they are in attachments/):\n${attachments.map(a => `- attachments/${basename(a)}`).join("\n")}`;
     }
 
-    // ── Iteration 0: GENERATE ──────────────────────────────────────────────
-    recIter(0, "generate", "running");
-    console.log(`\n── [iter 0] GENERATE — ${executorSpec} ──`);
-    const genPrompt = `You are the EXECUTOR agent for a development sprint.\n${attachNote}\n\n=== SPRINT BRIEF ===\n${brief}\n\n=== YOUR TASK ===\n1. Explore the repository just enough to understand the current state — then START EDITING.\n2. Implement the sprint brief COMPLETELY and CORRECTLY.\n3. Verify your work (build, tests, or manual checks) and report results.\n4. Commit: git add -A && git commit -m "converge: ${runId} — initial implementation".\n\nDO NOT introduce TODO comments, stubs, or fake fallbacks. Write production-quality code.`;
-    const genRes = await spawnAgent(executorSpec, genPrompt, "generate");
-    commitWorktree("initial implementation (auto)");
-    console.log(`   generate exited: ${genRes.code}${genRes.error ? ` (${genRes.error})` : ""}`);
-    recIter(0, "generate", genRes.code === 0 || genRes.code === null ? "completed" : "failed", { exitCode: genRes.code, error: genRes.error });
+    // ── Iteration 0: GENERATE (skip on resume — work already committed) ────
+    if (!resuming) {
+        recIter(0, "generate", "running");
+        console.log(`\n── [iter 0] GENERATE — ${executorSpec} ──`);
+        const genPrompt = `You are the EXECUTOR agent for a development sprint.\n${attachNote}\n\n=== SPRINT BRIEF ===\n${brief}\n\n=== YOUR TASK ===\n1. Explore the repository just enough to understand the current state — then START EDITING.\n2. Implement the sprint brief COMPLETELY and CORRECTLY.\n3. Verify your work (build, tests, or manual checks) and report results.\n4. Commit: git add -A && git commit -m "converge: ${runId} — initial implementation".\n\nDO NOT introduce TODO comments, stubs, or fake fallbacks. Write production-quality code.`;
+        const genRes = await spawnAgent(executorSpec, genPrompt, "generate");
+        commitWorktree("initial implementation (auto)");
+        console.log(`   generate exited: ${genRes.code}${genRes.error ? ` (${genRes.error})` : ""}`);
+        recIter(0, "generate", genRes.code === 0 || genRes.code === null ? "completed" : "failed", { exitCode: genRes.code, error: genRes.error });
+    } else {
+        recIter(0, "generate", "completed", { resumed: true });
+        console.log(`   [resume] generate phase already completed — jumping to review.`);
+    }
 
     // ── Review phase ────────────────────────────────────────────────────────
     async function runReviewPhase(round) {
