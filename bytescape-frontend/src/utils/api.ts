@@ -97,10 +97,9 @@ export function currentUserHandle(): string | null {
 
 // ── Types ──
 export interface NewPostData {
-  content: string;
-  visibility: 'public' | 'followers' | 'friends';
-  platforms: string[];
-  media_urls: string[];
+  text: string;
+  images: { cid: string; alt?: string }[];
+  crosspost: boolean;
 }
 export interface AuthorInfo {
   handle: string;

@@ -26,43 +26,43 @@ export default function ComposerModal({ onClose, onPost }: ComposerModalProps) {
     try {
       const token = localStorage.getItem('bytescape_token');
 
-        const mediaUrls: string[] = [];
-        for (const file of mediaFiles) {
-          const formData = new FormData();
-          formData.append('file', file);
-          const res = await fetch(`${API}/api/media/upload`, {
-            method: 'POST',
-            headers: { Authorization: `Bearer ${token}` },
-            body: formData,
-          });
-          if (res.ok) {
-            const data = await res.json();
-            mediaUrls.push(data.url);
-          } else {
-            const text = await res.text();
-            console.error('Media upload failed:', res.status, text);
-            throw new Error(`Upload failed (${res.status}): ${text}`);
-          }
+      // Upload media → CIDs (backend expects images[].cid)
+      const imageCids: { cid: string; alt?: string }[] = [];
+      for (const file of mediaFiles) {
+        const formData = new FormData();
+        formData.append('file', file);
+        const res = await fetch(`${API}/api/media/upload`, {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${token}` },
+          body: formData,
+        });
+        if (res.ok) {
+          const data = await res.json();
+          imageCids.push({ cid: data.cid });
+        } else {
+          const text = await res.text();
+          console.error('Media upload failed:', res.status, text);
+          throw new Error(`Upload failed (${res.status}): ${text}`);
         }
+      }
 
-      const res = await fetch(`${API}/api/posts/create`, {
+      const res = await fetch(`${API}/api/feed/post`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify({
-          content: content.trim(),
-          visibility,
-          platforms: selectedPlatforms,
-          media_urls: mediaUrls,
+          text: content.trim(),
+          images: imageCids,
+          crosspost: selectedPlatforms.includes('bluesky'),
         }),
       });
 
       if (res.ok) {
         const created = await res.json();
         onClose();
-        onPost(created);
+        onPost(created.post || created);
       } else {
         const text = await res.text();
         console.error('Post creation failed:', res.status, text);
