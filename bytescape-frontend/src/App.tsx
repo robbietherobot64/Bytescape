@@ -180,7 +180,11 @@ export default function App() {
   }, [openTabs, openTab]);
 
   const handleLogout = React.useCallback(async () => {
+    // Preserve the onboarding-complete flag so the tour doesn't re-run on
+    // the next login (H2: tour must run once, first login only).
+    const tourDone = localStorage.getItem('onboarding_complete');
     localStorage.clear();
+    if (tourDone !== null) localStorage.setItem('onboarding_complete', tourDone);
     window.location.reload();
   }, []);
 
