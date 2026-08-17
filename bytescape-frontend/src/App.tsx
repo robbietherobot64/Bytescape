@@ -180,8 +180,6 @@ export default function App() {
   }, [openTabs, openTab]);
 
   const handleLogout = React.useCallback(async () => {
-    const { disposeMatrixClient } = await import('./utils/matrix');
-    disposeMatrixClient();
     localStorage.clear();
     window.location.reload();
   }, []);

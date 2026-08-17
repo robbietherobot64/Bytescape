@@ -21,10 +21,11 @@ export default function OAuthCallback({ onDone }: Props) {
     const check = async () => {
       // Poll briefly until the account is registered on server side
       for (let i = 0; i < 10; i++) {
-        await new Promise(r => setTimeout(r, 500));
+        const { promise, resolve } = Promise.withResolvers<void>();
+        setTimeout(resolve, 500);
+        await promise;
         try {
-          const checkFn = provider === 'bluesky' ? oauthApi.blueskyCheck : oauthApi.mastodonCheck;
-          const result = await checkFn();
+          const result = await oauthApi.blueskyCheck();
           if (result.linked) {
             setStatus(`✅ ${provider} account linked!`);
             // Replace the URL to remove query params

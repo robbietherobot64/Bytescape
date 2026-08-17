@@ -1,129 +1,170 @@
-import { useState, useEffect } from 'react';
-import { forumsApi } from '../utils/api';
+import { useState, useEffect, useCallback } from 'react';
+import { api, apiRaw } from '../utils/api';
 
-interface AuthorInfo {
-  handle: string;
-  display_name: string;
-  avatar?: string;
-}
-
-interface TopicData {
-  id: string;
-  title: string;
-  content: string;
-  content_html?: string;
-  tags: string[];
-  community?: string;
-  pinned: boolean;
-  locked: boolean;
-  reply_count: number;
-  view_count: number;
-  last_reply_at?: string;
+interface SpaceEntry {
+  uri: string;
+  cid: string;
+  author_did: string;
+  author_handle: string;
+  author_display_name: string | null;
+  author_avatar_url: string | null;
+  name: string;
+  description: string | null;
+  handle: string | null;
+  member_count: number;
   created_at: string;
-  author: AuthorInfo;
+  my_role: string | null;
 }
 
-interface ReplyData {
-  id: string;
-  topic_id: string;
-  content: string;
-  content_html?: string;
-  parent_reply_id?: string;
+interface RoomEntry {
+  uri: string;
+  cid: string;
+  space_uri: string;
+  author_did: string;
+  author_handle: string;
+  author_display_name: string | null;
+  author_avatar_url: string | null;
+  name: string;
+  description: string | null;
   created_at: string;
-  author: AuthorInfo;
 }
 
-const COMMUNITIES = [
-  { id: '', label: 'All Communities', icon: '🌐' },
-  { id: 'tech', label: 'Tech', icon: '💻' },
-  { id: 'music', label: 'Music', icon: '🎵' },
-  { id: 'gaming', label: 'Gaming', icon: '🎮' },
-  { id: 'general', label: 'General', icon: '💬' },
-  { id: 'art', label: 'Art', icon: '🎨' },
-  { id: 'science', label: 'Science', icon: '🔬' },
-  { id: 'sports', label: 'Sports', icon: '⚽' },
-];
+interface MessageEntry {
+  uri: string;
+  cid: string;
+  room_uri: string;
+  author_did: string;
+  author_handle: string;
+  author_display_name: string | null;
+  author_avatar_url: string | null;
+  content: string;
+  reply_to: string | null;
+  reply_preview: string | null;
+  created_at: string;
+}
+
+interface SpaceListResponse {
+  spaces: SpaceEntry[];
+  cursor: string | null;
+  mine: boolean;
+}
 
 export default function ForumsScreen() {
-  const [topics, setTopics] = useState<TopicData[]>([]);
-  const [replies, setReplies] = useState<ReplyData[]>([]);
-  const [selectedTopic, setSelectedTopic] = useState<TopicData | null>(null);
-  const [community, setCommunity] = useState('');
+  const [spaces, setSpaces] = useState<SpaceEntry[]>([]);
+  const [selectedSpace, setSelectedSpace] = useState<SpaceEntry | null>(null);
+  const [rooms, setRooms] = useState<RoomEntry[]>([]);
+  const [selectedRoom, setSelectedRoom] = useState<RoomEntry | null>(null);
+  const [messages, setMessages] = useState<MessageEntry[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [replyText, setReplyText] = useState('');
-  const [showComposer, setShowComposer] = useState(false);
-  const [newTitle, setNewTitle] = useState('');
-  const [newContent, setNewContent] = useState('');
-  const [newCommunity, setNewCommunity] = useState('');
-  const [newTags, setNewTags] = useState('');
+  const [showMine, setShowMine] = useState(false);
+  const [showCreateSpace, setShowCreateSpace] = useState(false);
+  const [newSpaceName, setNewSpaceName] = useState('');
+  const [newSpaceDesc, setNewSpaceDesc] = useState('');
+  const [showCreateRoom, setShowCreateRoom] = useState(false);
+  const [newRoomName, setNewRoomName] = useState('');
+  const [newRoomDesc, setNewRoomDesc] = useState('');
+  const [messageText, setMessageText] = useState('');
+  const [sending, setSending] = useState(false);
 
-  const loadTopics = async () => {
+  const loadSpaces = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
-      const params = new URLSearchParams();
-      if (community) params.set('community', community);
-      params.set('limit', '50');
-      params.set('offset', '0');
-      const data = await forumsApi.listTopics(params.toString());
-      setTopics(data.items);
-    } catch (e: any) {
-      setError(e.message || 'Failed to load topics');
+      const data = await api<SpaceListResponse>(`/api/chat/spaces?mine=${showMine ? 1 : 0}&limit=50`);
+      setSpaces(data.spaces || []);
+    } catch (e: unknown) {
+      setError(e instanceof Error ? e.message : 'Failed to load spaces');
     } finally {
       setLoading(false);
     }
-  };
+  }, [showMine]);
 
   useEffect(() => {
-    loadTopics();
-  }, [community]);
+    loadSpaces();
+  }, [loadSpaces]);
 
-  const loadReplies = async (topicId: string) => {
+  const selectSpace = async (space: SpaceEntry) => {
+    setSelectedSpace(space);
+    setSelectedRoom(null);
+    setMessages([]);
     try {
-      const data = await forumsApi.listReplies(topicId, 'limit=50&offset=0');
-      setReplies(data);
+      const data = await api<{ rooms: RoomEntry[] }>(`/api/chat/spaces/${encodeURIComponent(space.uri)}/rooms`);
+      setRooms(data.rooms || []);
     } catch {
-      setReplies([]);
+      setRooms([]);
     }
   };
 
-  const selectTopic = async (topic: TopicData) => {
-    setSelectedTopic(topic);
-    setReplies([]);
-    await loadReplies(topic.id);
+  const selectRoom = async (room: RoomEntry) => {
+    setSelectedRoom(room);
+    setMessages([]);
+    try {
+      const data = await api<{ messages: MessageEntry[] }>(`/api/chat/rooms/${encodeURIComponent(room.uri)}/messages?limit=50`);
+      setMessages((data.messages || []).reverse());
+    } catch {
+      setMessages([]);
+    }
   };
 
-  const handleCreateTopic = async () => {
-    if (!newTitle.trim() || !newContent.trim()) return;
+  const handleCreateSpace = async () => {
+    if (!newSpaceName.trim()) return;
     try {
-      const tags = newTags.split(',').map(t => t.trim()).filter(Boolean);
-      await forumsApi.createTopic({
-        title: newTitle,
-        content: newContent,
-        community: newCommunity || undefined,
-        tags: tags.length > 0 ? tags : undefined,
+      await apiRaw('/api/chat/spaces', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: newSpaceName.trim(), description: newSpaceDesc.trim() || undefined }),
       });
-      setShowComposer(false);
-      setNewTitle('');
-      setNewContent('');
-      setNewCommunity('');
-      setNewTags('');
-      await loadTopics();
-    } catch (e: any) {
-      setError(e.message || 'Failed to create topic');
+      setShowCreateSpace(false);
+      setNewSpaceName('');
+      setNewSpaceDesc('');
+      await loadSpaces();
+    } catch (e: unknown) {
+      setError(e instanceof Error ? e.message : 'Failed to create space');
     }
   };
 
-  const handleAddReply = async () => {
-    if (!replyText.trim() || !selectedTopic) return;
+  const handleCreateRoom = async () => {
+    if (!newRoomName.trim() || !selectedSpace) return;
     try {
-      await forumsApi.addReply(selectedTopic.id, { content: replyText });
-      setReplyText('');
-      await loadReplies(selectedTopic.id);
-      await loadTopics();
-    } catch (e: any) {
-      setError(e.message || 'Failed to add reply');
+      await apiRaw(`/api/chat/spaces/${encodeURIComponent(selectedSpace.uri)}/rooms`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: newRoomName.trim(), description: newRoomDesc.trim() || undefined }),
+      });
+      setShowCreateRoom(false);
+      setNewRoomName('');
+      setNewRoomDesc('');
+      await selectSpace(selectedSpace);
+    } catch (e: unknown) {
+      setError(e instanceof Error ? e.message : 'Failed to create room');
+    }
+  };
+
+  const handleJoinSpace = async (space: SpaceEntry) => {
+    try {
+      await apiRaw(`/api/chat/spaces/${encodeURIComponent(space.uri)}/join`, { method: 'POST' });
+      await loadSpaces();
+    } catch (e: unknown) {
+      setError(e instanceof Error ? e.message : 'Failed to join space');
+    }
+  };
+
+  const handleSendMessage = async () => {
+    if (!messageText.trim() || !selectedRoom || sending) return;
+    setSending(true);
+    try {
+      await apiRaw(`/api/chat/rooms/${encodeURIComponent(selectedRoom.uri)}/messages`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text: messageText.trim() }),
+      });
+      setMessageText('');
+      await selectRoom(selectedRoom);
+    } catch (e: unknown) {
+      setError(e instanceof Error ? e.message : 'Failed to send message');
+    } finally {
+      setSending(false);
     }
   };
 
@@ -140,191 +181,230 @@ export default function ForumsScreen() {
   return (
     <div className="screen">
       <div className="forums-layout">
-        {/* Left sidebar: communities */}
+        {/* Left sidebar: spaces */}
         <div className="forums-sidebar">
           <div className="sidebar-header">
-            <span className="sidebar-title">Communities</span>
+            <span className="sidebar-title">Spaces</span>
           </div>
           <div className="sidebar-categories">
-            {COMMUNITIES.map(c => (
-              <div
-                key={c.id}
-                className={`category-item ${community === c.id ? 'forums-cat-active' : ''}`}
-                onClick={() => { setCommunity(c.id); setSelectedTopic(null); }}
-              >
-                <span className="category-icon">{c.icon}</span>
-                <span className="category-item-label">{c.label}</span>
-              </div>
-            ))}
+            <div
+              className={`category-item ${!showMine ? 'forums-cat-active' : ''}`}
+              onClick={() => { setShowMine(false); setSelectedSpace(null); }}
+            >
+              <span className="category-icon">🌐</span>
+              <span className="category-item-label">All Spaces</span>
+            </div>
+            <div
+              className={`category-item ${showMine ? 'forums-cat-active' : ''}`}
+              onClick={() => { setShowMine(true); setSelectedSpace(null); }}
+            >
+              <span className="category-icon">👤</span>
+              <span className="category-item-label">My Spaces</span>
+            </div>
           </div>
+          <button className="post-action-btn" style={{ margin: 12 }} onClick={() => setShowCreateSpace(true)}>
+            + New Space
+          </button>
         </div>
 
-        {/* Center: topic list */}
+        {/* Center: space list */}
         <div className="forums-center">
           <div className="feed-column-header">
             <div className="feed-header-row">
               <div>
-                <h1>
-                  {COMMUNITIES.find(c => c.id === community)?.label || 'All Communities'}
-                </h1>
-                <p>Forum discussions</p>
+                <h1>{showMine ? 'My Spaces' : 'All Spaces'}</h1>
+                <p>Group chat spaces</p>
               </div>
-              <button className="post-action-btn" onClick={() => setShowComposer(true)}>
-                + New Topic
-              </button>
             </div>
           </div>
 
           <div className="forums-topic-list">
-            {loading && <div className="forums-loading">Loading topics...</div>}
+            {loading && <div className="forums-loading">Loading spaces...</div>}
             {error && <div className="forums-error">{error}</div>}
-            {!loading && !error && topics.length === 0 && (
+            {!loading && !error && spaces.length === 0 && (
               <div className="forums-empty">
-                <p>No topics yet. Start a discussion!</p>
+                <p>No spaces yet. Create one to start a group!</p>
               </div>
             )}
-            {!loading && topics.map(topic => (
+            {!loading && spaces.map(space => (
               <div
-                key={topic.id}
-                className={`forums-topic-card ${selectedTopic?.id === topic.id ? 'forums-topic-active' : ''} ${topic.pinned ? 'forums-topic-pinned' : ''}`}
-                onClick={() => selectTopic(topic)}
+                key={space.uri}
+                className={`forums-topic-card ${selectedSpace?.uri === space.uri ? 'forums-topic-active' : ''}`}
+                onClick={() => selectSpace(space)}
               >
                 <div className="forums-topic-header">
-                  {topic.pinned && <span className="forums-pinned-badge">📌</span>}
-                  <span className="forums-topic-title">{topic.title}</span>
-                  {topic.locked && <span className="forums-locked-badge">🔒</span>}
+                  <span className="forums-topic-title">{space.name}</span>
+                  {space.my_role && <span className="forums-tag">{space.my_role}</span>}
                 </div>
                 <div className="forums-topic-meta">
-                  <span className="forums-topic-author">by {topic.author.display_name}</span>
-                  <span className="forums-topic-community">
-                    {topic.community ? `#${topic.community}` : ''}
-                  </span>
-                  <span className="forums-topic-stats">
-                    💬 {topic.reply_count} · 👁 {topic.view_count}
-                  </span>
-                  <span className="forums-topic-time">{formatTime(topic.created_at)}</span>
+                  <span className="forums-topic-author">by {space.author_display_name || space.author_handle}</span>
+                  <span className="forums-topic-stats">👥 {space.member_count} members</span>
+                  <span className="forums-topic-time">{formatTime(space.created_at)}</span>
                 </div>
-                {topic.tags.length > 0 && (
-                  <div className="forums-topic-tags">
-                    {topic.tags.map(tag => (
-                      <span key={tag} className="forums-tag">{tag}</span>
-                    ))}
+                {space.description && (
+                  <div className="forums-topic-tags" style={{ marginTop: 6 }}>
+                    <span className="forums-tag" style={{ fontSize: 12, color: 'var(--text-muted)' }}>{space.description}</span>
                   </div>
+                )}
+                {!space.my_role && (
+                  <button
+                    className="btn"
+                    style={{ marginTop: 8, padding: '4px 10px', fontSize: 11 }}
+                    onClick={(e) => { e.stopPropagation(); handleJoinSpace(space); }}
+                  >
+                    + Join
+                  </button>
                 )}
               </div>
             ))}
           </div>
         </div>
 
-        {/* Right: topic detail / replies */}
+        {/* Right: space detail / rooms / messages */}
         <div className="forums-detail">
-          {selectedTopic ? (
+          {selectedSpace ? (
             <div className="forums-detail-content">
               <div className="forums-detail-header">
-                <h2>{selectedTopic.title}</h2>
+                <h2>{selectedSpace.name}</h2>
                 <div className="forums-topic-meta">
-                  <span className="forums-topic-author">by {selectedTopic.author.display_name}</span>
-                  <span className="forums-topic-time">{formatTime(selectedTopic.created_at)}</span>
+                  <span className="forums-topic-author">by {selectedSpace.author_display_name || selectedSpace.author_handle}</span>
+                  <span className="forums-topic-time">{formatTime(selectedSpace.created_at)}</span>
                 </div>
               </div>
-              <div className="forums-detail-body">
-                <p>{selectedTopic.content}</p>
-              </div>
-
-              {selectedTopic.tags.length > 0 && (
-                <div className="forums-topic-tags">
-                  {selectedTopic.tags.map(tag => (
-                    <span key={tag} className="forums-tag">{tag}</span>
-                  ))}
+              {selectedSpace.description && (
+                <div className="forums-detail-body">
+                  <p>{selectedSpace.description}</p>
                 </div>
               )}
 
               <div className="forums-replies-section">
-                <h3>Replies ({replies.length})</h3>
-
-                <div className="forums-composer">
-                  <textarea
-                    className="forums-reply-input"
-                    placeholder="Write a reply..."
-                    value={replyText}
-                    onChange={e => setReplyText(e.target.value)}
-                    rows={3}
-                  />
-                  <button
-                    className="btn"
-                    onClick={handleAddReply}
-                    disabled={!replyText.trim()}
-                  >
-                    Reply
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+                  <h3>Rooms ({rooms.length})</h3>
+                  <button className="btn" style={{ padding: '4px 10px', fontSize: 11 }} onClick={() => setShowCreateRoom(true)}>
+                    + New Room
                   </button>
                 </div>
 
-                {replies.length === 0 && (
-                  <div className="forums-empty">No replies yet.</div>
+                {rooms.length === 0 && (
+                  <div className="forums-empty">No rooms yet. Create one to start chatting.</div>
                 )}
 
-                {replies.map(reply => (
-                  <div key={reply.id} className="forums-reply">
-                    <div className="forums-reply-header">
-                      <span className="forums-reply-author">{reply.author.display_name}</span>
-                      <span className="forums-reply-time">{formatTime(reply.created_at)}</span>
+                {rooms.map(room => (
+                  <div
+                    key={room.uri}
+                    className={`forums-topic-card ${selectedRoom?.uri === room.uri ? 'forums-topic-active' : ''}`}
+                    style={{ padding: 10, marginBottom: 6 }}
+                    onClick={() => selectRoom(room)}
+                  >
+                    <div className="forums-topic-header">
+                      <span className="forums-topic-title" style={{ fontSize: 14 }}>{room.name}</span>
                     </div>
-                    <div className="forums-reply-body">{reply.content}</div>
+                    {room.description && (
+                      <div className="forums-topic-meta" style={{ fontSize: 12, color: 'var(--text-muted)' }}>
+                        {room.description}
+                      </div>
+                    )}
                   </div>
                 ))}
+
+                {selectedRoom && (
+                  <div style={{ marginTop: 16 }}>
+                    <h3 style={{ marginBottom: 8 }}>#{selectedRoom.name}</h3>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 8, maxHeight: 300, overflowY: 'auto', marginBottom: 12 }}>
+                      {messages.length === 0 && (
+                        <div className="forums-empty">No messages yet. Say hi!</div>
+                      )}
+                      {messages.map(msg => (
+                        <div key={msg.uri} className="forums-reply">
+                          <div className="forums-reply-header">
+                            <span className="forums-reply-author">{msg.author_display_name || msg.author_handle}</span>
+                            <span className="forums-reply-time">{formatTime(msg.created_at)}</span>
+                          </div>
+                          <div className="forums-reply-body">{msg.content}</div>
+                        </div>
+                      ))}
+                    </div>
+                    <div className="forums-composer">
+                      <textarea
+                        className="forums-reply-input"
+                        placeholder="Write a message..."
+                        value={messageText}
+                        onChange={e => setMessageText(e.target.value)}
+                        rows={2}
+                      />
+                      <button
+                        className="btn"
+                        onClick={handleSendMessage}
+                        disabled={!messageText.trim() || sending}
+                      >
+                        {sending ? 'Sending...' : 'Send'}
+                      </button>
+                    </div>
+                  </div>
+                )}
               </div>
             </div>
           ) : (
             <div className="forums-detail-empty">
-              <p>Select a topic to view its replies</p>
+              <p>Select a space to view its rooms</p>
             </div>
           )}
         </div>
       </div>
 
-      {/* New Topic Composer Modal */}
-      {showComposer && (
-        <div className="modal-overlay" onClick={() => setShowComposer(false)}>
+      {/* New Space Modal */}
+      {showCreateSpace && (
+        <div className="modal-overlay" onClick={() => setShowCreateSpace(false)}>
           <div className="modal-box" onClick={e => e.stopPropagation()}>
-            <h2>New Topic</h2>
+            <h2>New Space</h2>
             <div className="form-group">
               <input
                 className="input-field"
-                placeholder="Title"
-                value={newTitle}
-                onChange={e => setNewTitle(e.target.value)}
+                placeholder="Space name"
+                value={newSpaceName}
+                onChange={e => setNewSpaceName(e.target.value)}
               />
               <textarea
                 className="input-field"
-                placeholder="Content"
-                value={newContent}
-                onChange={e => setNewContent(e.target.value)}
-                rows={5}
+                placeholder="Description (optional)"
+                value={newSpaceDesc}
+                onChange={e => setNewSpaceDesc(e.target.value)}
+                rows={3}
                 style={{ resize: 'vertical' }}
               />
-              <select
-                className="input-field"
-                value={newCommunity}
-                onChange={e => setNewCommunity(e.target.value)}
-              >
-                <option value="">No community</option>
-                {COMMUNITIES.filter(c => c.id).map(c => (
-                  <option key={c.id} value={c.id}>{c.label}</option>
-                ))}
-              </select>
+              <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
+                <button className="btn" onClick={() => setShowCreateSpace(false)}>Cancel</button>
+                <button className="btn" onClick={handleCreateSpace} disabled={!newSpaceName.trim()}>Create</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* New Room Modal */}
+      {showCreateRoom && (
+        <div className="modal-overlay" onClick={() => setShowCreateRoom(false)}>
+          <div className="modal-box" onClick={e => e.stopPropagation()}>
+            <h2>New Room</h2>
+            <div className="form-group">
               <input
                 className="input-field"
-                placeholder="Tags (comma separated)"
-                value={newTags}
-                onChange={e => setNewTags(e.target.value)}
+                placeholder="Room name"
+                value={newRoomName}
+                onChange={e => setNewRoomName(e.target.value)}
               />
-              <button
-                className="btn btn-block"
-                onClick={handleCreateTopic}
-                disabled={!newTitle.trim() || !newContent.trim()}
-              >
-                Create Topic
-              </button>
+              <textarea
+                className="input-field"
+                placeholder="Description (optional)"
+                value={newRoomDesc}
+                onChange={e => setNewRoomDesc(e.target.value)}
+                rows={3}
+                style={{ resize: 'vertical' }}
+              />
+              <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
+                <button className="btn" onClick={() => setShowCreateRoom(false)}>Cancel</button>
+                <button className="btn" onClick={handleCreateRoom} disabled={!newRoomName.trim()}>Create</button>
+              </div>
             </div>
           </div>
         </div>

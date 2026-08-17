@@ -82,7 +82,7 @@ export default function FeedColumn({ posts, loading, error, feedMode, viewMode, 
 
   // Mobile toolbar state
   const [openDropdown, setOpenDropdown] = useState<'platforms' | null>(null);
-  const [selectedPlatforms, setSelectedPlatforms] = useState<Set<string>>(new Set(['bytescape', 'bluesky', 'mastodon', 'lemmy']));
+  const [selectedPlatforms, setSelectedPlatforms] = useState<Set<string>>(new Set(['bytescape', 'bluesky', 'lemmy']));
   const toolbarRef = useRef<HTMLDivElement>(null);
 
   // Close dropdown on click outside
@@ -108,9 +108,7 @@ export default function FeedColumn({ posts, loading, error, feedMode, viewMode, 
   const PLATFORM_CHIPS = [
     { key: 'bytescape', label: '🏠 Bytescape' },
     { key: 'bluesky', label: '🦋 Bluesky' },
-    { key: 'mastodon', label: '🐘 Mastodon' },
     { key: 'lemmy', label: '🐹 Lemmy' },
-    { key: 'rss', label: '📡 RSS' },
   ];
 
   // Extract unique import source types from posts for filter chips
@@ -119,22 +117,18 @@ export default function FeedColumn({ posts, loading, error, feedMode, viewMode, 
   const filteredPosts = (sourceFilter ? posts.filter(p => {
     if (sourceFilter === 'bytescape') return p.source.startsWith('bytescape');
     if (sourceFilter === 'bluesky') return p.source.startsWith('bluesky');
-    if (sourceFilter === 'mastodon') return p.source.startsWith('mastodon');
     if (sourceFilter === 'lemmy') return p.source.startsWith('lemmy');
-    if (sourceFilter === 'rss') return p.source === 'rss';
     return p.source === sourceFilter;
   }) : posts).filter(post => {
     // Platform filter from mobile toolbar Platforms dropdown
     // (Sources dropdown is UI-only; posts don't carry source-type metadata)
     const platform =
        (post.source.startsWith('bluesky') ? 'bluesky' :
-        post.source.startsWith('mastodon') ? 'mastodon' :
         post.source.startsWith('lemmy') ? 'lemmy' :
-        post.source.startsWith('bytescape') ? 'bytescape' :
-        post.source === 'rss' ? 'rss' : '');
-    // When all 4 platforms checked (default), include everything.
+        post.source.startsWith('bytescape') ? 'bytescape' : '');
+    // When all 3 platforms checked (default), include everything.
     // Unknown platforms (facebook, instagram, etc.) always pass through.
-    const includePlatform = selectedPlatforms.size === 4 || selectedPlatforms.has(platform) || platform === '';
+    const includePlatform = selectedPlatforms.size === 3 || selectedPlatforms.has(platform) || platform === '';
     return includePlatform;
   });
 
@@ -364,19 +358,19 @@ export default function FeedColumn({ posts, loading, error, feedMode, viewMode, 
                   <label key="all" className="feed-dropdown-item feed-dropdown-all">
                     <input
                       type="checkbox"
-                      checked={selectedPlatforms.size === 4}
+                      checked={selectedPlatforms.size === 3}
                       onChange={() => {
-                        if (selectedPlatforms.size === 4) {
+                        if (selectedPlatforms.size === 3) {
                           setSelectedPlatforms(new Set());
                         } else {
-                          setSelectedPlatforms(new Set(['bytescape', 'bluesky', 'mastodon', 'lemmy']));
+                          setSelectedPlatforms(new Set(['bytescape', 'bluesky', 'lemmy']));
                         }
                       }}
                     />
                     <span>All</span>
                   </label>
                   <div className="feed-dropdown-divider" />
-                  {['bytescape', 'bluesky', 'mastodon', 'lemmy'].map(key => (
+                  {['bytescape', 'bluesky', 'lemmy'].map(key => (
                     <label key={key} className="feed-dropdown-item">
                       <input
                         type="checkbox"

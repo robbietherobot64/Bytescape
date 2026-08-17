@@ -190,19 +190,6 @@ export interface Subscription {
   enabled: boolean;
 }
 
-export interface RssSubscription {
-  id: string;
-  source: string;
-  source_id: string;
-  label: string;
-  icon: string;
-  category: 'rss';
-  enabled: boolean;
-  url: string;
-  lastFetchedAt?: string;
-  fetchError?: string;
-}
-
 export interface ImportSession {
   id: string;
   source: string;
@@ -236,13 +223,6 @@ export interface SocialGraphMatch {
   source: string;
 }
 
-export interface SocialGraphRssCandidate {
-  contact_name: string;
-  contact_handle: string | null;
-  source: string;
-  feed_url: string;
-}
-
 export interface SocialGraphUnmatched {
   contact_name: string;
   contact_handle: string | null;
@@ -259,7 +239,6 @@ export interface SocialGraphStats {
 export interface SocialGraphResponse {
   stats: SocialGraphStats;
   matches: SocialGraphMatch[];
-  rss_candidates: SocialGraphRssCandidate[];
   unmatched_with_handles: SocialGraphUnmatched[];
 }
 
@@ -267,12 +246,6 @@ export interface MutualFriend {
   handle: string;
   display_name: string;
   avatar?: string;
-}
-
-export interface AccountStats {
-  following: number;
-  followers: number;
-  posts: number;
 }
 
 export interface Widget {
@@ -406,13 +379,8 @@ export interface EventsFeedResponse {
 
 // ── Feed API ──
 export const feedApi = {
-  aggregated: () => api<FeedResponse>('/api/feed'),
-  bluesky: () => api<FeedResponse>('/api/feed/bluesky'),
-  mastodon: () => api<FeedResponse>('/api/feed/mastodon'),
-  hashtag: (tag: string) => api<FeedResponse>(`/api/feed/hashtag?tag=${encodeURIComponent(tag)}`),
   search: (q: string) => api<FeedResponse>(`/api/feed/search?q=${encodeURIComponent(q)}`),
   discover: () => api<FeedResponse>('/api/discover'),
-  interests: (ids: string[]) => api<FeedResponse>(`/api/feed/interests?ids=${ids.map(encodeURIComponent).join(',')}`),
   combined: (interestIds: string[], cursor?: string, phase?: 'seed' | 'full', since?: string, sort?: string, author?: string, sourceCategories?: string) => {
     const params = new URLSearchParams();
     if (interestIds.length > 0) params.set('ids', interestIds.map(encodeURIComponent).join(','));
@@ -431,58 +399,35 @@ export const feedApi = {
       `/api/feed/sources?sources=${encodeURIComponent(sources)}${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`
     ),
   searchPeople: (q: string) => {
-    // Search Bluesky actors + Mastodon accounts
-    return Promise.all([
-      fetch(`https://public.api.bsky.app/xrpc/app.bsky.actor.searchActors?q=${encodeURIComponent(q)}&limit=10`)
-        .then(r => r.json()).catch(() => ({ actors: [] })),
-      fetch(`https://mastodon.social/api/v2/search?q=${encodeURIComponent(q)}&type=accounts&limit=5`)
-        .then(r => r.json()).catch(() => ({ accounts: [] })),
-    ]).then(([bsky, mast]) => {
-      const bskyResults = (bsky.actors || []).map((a: any) => ({
-        label: a.handle,
-        source_id: a.did,
-        description: a.description,
-        avatar: a.avatar,
-      }));
-      const mastResults = (mast.accounts || []).map((a: any) => ({
-        label: `@${a.acct}`,
-        source_id: a.acct,
-        description: a.display_name,
-        avatar: a.avatar,
-      }));
-      return [...bskyResults, ...mastResults];
-    });
+    // Search Bluesky actors
+    return fetch(`https://public.api.bsky.app/xrpc/app.bsky.actor.searchActors?q=${encodeURIComponent(q)}&limit=10`)
+      .then(r => r.json()).catch(() => ({ actors: [] }))
+      .then((bsky) => {
+        return (bsky.actors || []).map((a: any) => ({
+          label: a.handle,
+          source_id: a.did,
+          description: a.description,
+          avatar: a.avatar,
+        }));
+      });
   },
   searchHashtags: (q: string) => {
-    // Search both Mastodon hashtags and Bluesky AppView posts with #q
-    return Promise.all([
-      fetch(`https://mastodon.social/api/v2/search?q=${encodeURIComponent(q)}&type=hashtags&limit=10`)
-        .then(r => r.json()).catch(() => ({ hashtags: [] })),
-      // Also search our local AppView for posts with this hashtag to verify content exists
-      fetch(`${API}/api/feed/sources?sources=hashtag:${encodeURIComponent(q)}&limit=1`)
-        .then(r => r.json()).catch(() => ({ items: [] })),
-    ]).then(([mast, appview]) => {
-      const mastResults = (mast.hashtags || []).map((t: any) => ({
-        label: `#${t.name}`,
-        source_id: t.name,
-        description: `${t.history?.[0]?.uses || 0} recent uses (Mastodon)`,
-        platform: 'mastodon',
-      }));
-      // If AppView has posts with this hashtag, add it as a Bluesky source
-      const appviewCount = (appview.items || []).length;
-      if (appviewCount > 0) {
-        // Check if already in mastResults
-        if (!mastResults.some((r: any) => r.source_id === q)) {
-          mastResults.unshift({
+    // Search Bluesky AppView posts with #q
+    return fetch(`${API}/api/feed/sources?sources=hashtag:${encodeURIComponent(q)}&limit=1`)
+      .then(r => r.json()).catch(() => ({ items: [] }))
+      .then((appview) => {
+        const results: { label: string; source_id: string; description: string; platform: string }[] = [];
+        const appviewCount = (appview.items || []).length;
+        if (appviewCount > 0) {
+          results.push({
             label: `#${q}`,
             source_id: q,
             description: `${appviewCount}+ posts (Bluesky)`,
             platform: 'bluesky',
           });
         }
-      }
-      return mastResults;
-    });
+        return results;
+      });
   },
   searchFeeds: (q: string) => {
     // Search Bluesky feed generators by keyword + local AppView posts
@@ -529,15 +474,7 @@ export const feedApi = {
 export const oauthApi = {
   blueskyAuthorize: () => api<{ url: string }>('/api/auth/bluesky/authorize'),
   blueskyCheck: () => api<{ linked: boolean; accounts: LinkedAccount[] }>('/api/oauth/bluesky/check'),
-  mastodonAuthorize: (instance: string) =>
-    api<{ url: string }>(`/api/auth/mastodon/authorize?instance=${encodeURIComponent(instance)}`),
-  mastodonCheck: () => api<{ linked: boolean; accounts: LinkedAccount[] }>('/api/oauth/mastodon/check'),
   blueskySignup: () => api<{ url: string }>('/api/auth/oauth-signup/bluesky', { method: 'POST' }),
-  mastodonSignup: (instance: string) =>
-    api<{ url: string }>('/api/auth/oauth-signup/mastodon', {
-      method: 'POST',
-      body: JSON.stringify({ instance }),
-    }),
   completeSignup: (tempToken: string, username: string) =>
     api<{ access_token: string; refresh_token: string }>('/api/auth/oauth-complete', {
       method: 'POST',
@@ -552,7 +489,6 @@ const ERROR_MESSAGES: Record<string, string> = {
   TOO_MANY_ATTEMPTS: 'Too many attempts. Please try again later.',
   ACCOUNT_ALREADY_EXISTS: 'An account with this email already exists. Please log in.',
   BLUESKY_TOKEN_EXPIRED: 'Your Bluesky session has expired. Please try again.',
-  INVALID_INSTANCE_URL: 'Not a valid Mastodon instance. Check the URL.',
   INVALID_CREDENTIALS: 'Invalid email or password.',
 };
 
@@ -572,16 +508,6 @@ export function apiErrorDisplay(error: unknown): string {
 export const accountApi = {
   list: () => api<LinkedAccount[]>('/api/accounts'),
   unlink: (id: string) => apiRaw(`/api/accounts/${id}`, { method: 'DELETE' }),
-  linkWithCredentials: (req: { provider: string; identifier: string; password: string; instance?: string }) =>
-    api<{ id: string; provider: string; external_username: string; display_name: string; external_id: string; access_token?: string; refresh_token?: string; is_new_user?: boolean }>(
-      '/api/accounts/link', { method: 'POST', body: JSON.stringify(req) }
-    ),
-  stats: () => api<AccountStats>('/api/accounts/stats'),
-  refreshFollows: () => api<{ count: number }>('/api/accounts/refresh-follows', { method: 'POST' }),
-  fediverseAuthorize: (instance: string) =>
-    api<{ auth_url: string | null; platform: string; requires_credentials: boolean }>(
-      '/api/auth/fediverse/authorize', { method: 'POST', body: JSON.stringify({ instance }) }
-    ),
   deleteAccount: (immediate: boolean) =>
     api<{ status: string; deleted_at?: string }>('/api/account/delete', {
       method: 'POST',
@@ -622,18 +548,6 @@ export const subscriptionApi = {
   toggle: (id: string, enabled: boolean) =>
     api<Subscription>(`/api/subscriptions/${id}`, { method: 'PATCH', body: JSON.stringify({ enabled }) }),
   delete: (id: string) => apiRaw(`/api/subscriptions/${id}`, { method: 'DELETE' }),
-};
-
-// ── RSS API ──
-export const rssApi = {
-  list: () => api<RssSubscription[]>('/api/rss/subscriptions'),
-  create: (url: string, label?: string) =>
-    api<RssSubscription>('/api/rss/subscriptions', {
-      method: 'POST',
-      body: JSON.stringify({ url, label }),
-    }),
-  delete: (id: string) => apiRaw(`/api/rss/subscriptions/${id}`, { method: 'DELETE' }),
-  feed: () => api<FeedResponse>('/api/rss/feed'),
 };
 
 // ── Import API ──
@@ -866,38 +780,6 @@ export const eventsApi = {
       { method: 'DELETE' }),
 };
 
-// ── Forums API ──
-export interface ForumTopicData {
-  id: string;
-  title: string;
-  content: string;
-  content_html?: string;
-  tags: string[];
-  community?: string;
-  pinned: boolean;
-  locked: boolean;
-  reply_count: number;
-  view_count: number;
-  last_reply_at?: string;
-  created_at: string;
-  author: { handle: string; display_name: string; avatar?: string };
-}
-
-export interface ForumTopicListResponse {
-  items: ForumTopicData[];
-  has_more: boolean;
-}
-
-export interface ForumReplyData {
-  id: string;
-  topic_id: string;
-  content: string;
-  content_html?: string;
-  parent_reply_id?: string;
-  created_at: string;
-  author: { handle: string; display_name: string; avatar?: string };
-}
-
 // ── Exchange API ──
 export interface ExchangeListingData {
   id: string;
@@ -960,17 +842,4 @@ export const exchangeApi = {
     api<ExchangeMessageData[]>(`/api/exchange/listings/${encodeURIComponent(listingId)}/messages?${params}`),
   listInbox: (params: string) =>
     api<ExchangeMessageData[]>(`/api/exchange/messages/inbox?${params}`),
-};
-
-export const forumsApi = {
-  listTopics: (params: string) =>
-    api<ForumTopicListResponse>(`/api/forums/topics?${params}`),
-  createTopic: (data: { title: string; content: string; community?: string; tags?: string[] }) =>
-    api<ForumTopicData>('/api/forums/topics', { method: 'POST', body: JSON.stringify(data) }),
-  getTopic: (id: string) =>
-    api<ForumTopicData>(`/api/forums/topics/${encodeURIComponent(id)}`),
-  addReply: (topicId: string, data: { content: string; parent_reply_id?: string }) =>
-    api<ForumReplyData>(`/api/forums/topics/${encodeURIComponent(topicId)}/replies`, { method: 'POST', body: JSON.stringify(data) }),
-  listReplies: (topicId: string, params: string) =>
-    api<ForumReplyData[]>(`/api/forums/topics/${encodeURIComponent(topicId)}/replies?${params}`),
 };

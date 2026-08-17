@@ -1,28 +1,17 @@
 import { useState, useEffect, useCallback } from 'react';
-import { accountApi, apiRaw, rssApi, importApi, userFromToken, oauthApi, muteApi, type LinkedAccount, type MutedAccount } from '../utils/api';
+import { accountApi, apiRaw, importApi, userFromToken, oauthApi, muteApi, type LinkedAccount, type MutedAccount } from '../utils/api';
 
 function displayExternalName(username: string): string {
   return username.replace(/@https?:\/\//g, '@').replace(/https?:\/\//g, '');
 }
 
-type AddMethod = 'none' | 'bluesky' | 'fediverse' | 'import' | 'import-guide';
+type AddMethod = 'none' | 'bluesky' | 'import' | 'import-guide';
 
 export default function AccountsScreen() {
   const [accounts, setAccounts] = useState<LinkedAccount[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [addMethod, setAddMethod] = useState<AddMethod>('none');
-
-  // Bluesky credential form
-  const [bsHandle, setBsHandle] = useState('');
-  const [bsPassword, setBsPassword] = useState('');
-
-  // Fediverse credential form
-  const [fedInstance, setFedInstance] = useState('');
-  const [fedEmail, setFedEmail] = useState('');
-  const [fedPassword, setFedPassword] = useState('');
-  const [fedPlatform, setFedPlatform] = useState('');
-  const [fedPlatformDetected, setFedPlatformDetected] = useState(false);
 
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState('');
@@ -42,10 +31,6 @@ export default function AccountsScreen() {
   const [guidePlatform, setGuidePlatform] = useState('');
   const [guideStep, setGuideStep] = useState(0);
 
-  // RSS subscription
-  const [rssUrl, setRssUrl] = useState('');
-  const [rssSubscriptions, setRssSubscriptions] = useState<any[]>([]);
-
   // Muted accounts
   const [mutedAccounts, setMutedAccounts] = useState<MutedAccount[]>([]);
   const [loadingMuted, setLoadingMuted] = useState(false);
@@ -64,11 +49,6 @@ export default function AccountsScreen() {
   }, []);
 
   useEffect(() => { loadAccounts(); }, [loadAccounts]);
-
-  // Load RSS subscriptions
-  useEffect(() => {
-    rssApi.list().then(setRssSubscriptions).catch(() => {});
-  }, []);
 
   // Load muted accounts
   useEffect(() => {
@@ -114,98 +94,13 @@ export default function AccountsScreen() {
     }
   };
 
-  const handleFediverseLink = async () => {
-    if (!fedInstance || !fedEmail || !fedPassword) {
-      setFormError('Instance URL, email, and password are required.');
-      return;
-    }
-    setSubmitting(true);
-    setFormError('');
-    setFormSuccess('');
-    try {
-      const result = await accountApi.linkWithCredentials({
-        provider: 'fediverse',
-        identifier: fedEmail,
-        password: fedPassword,
-        instance: fedInstance,
-      });
-      setFormSuccess(`Linked ${displayExternalName(result.external_username)}`);
-      setFedInstance('');
-      setFedEmail('');
-      setFedPassword('');
-      setAddMethod('none');
-      try { await accountApi.refreshFollows(); } catch {}
-      loadAccounts();
-      localStorage.setItem('last_linked_provider', fedPlatform === 'lemmy' ? 'Lemmy' : 'Mastodon');
-      window.dispatchEvent(new CustomEvent('bytescape:accountLinked'));
-    } catch (e: any) {
-      setFormError(e.message || 'Failed to link account');
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
-  const handleFediverseDetect = async () => {
-    if (!fedInstance) {
-      setFormError('Instance URL is required.');
-      return;
-    }
-    setSubmitting(true);
-    setFormError('');
-    try {
-      console.log('[fediverse_detect] Calling fediverseAuthorize for:', fedInstance);
-      const result = await accountApi.fediverseAuthorize(fedInstance);
-      console.log('[fediverse_detect] Result:', result);
-      if (result.auth_url) {
-        console.log('[fediverse_detect] Redirecting to OAuth URL');
-        sessionStorage.setItem('oauth_pending', 'true');
-        sessionStorage.setItem('oauth_method', 'fediverse');
-        sessionStorage.setItem('oauth_instance', fedInstance);
-        window.location.href = result.auth_url;
-      } else if (result.requires_credentials) {
-        console.log('[fediverse_detect] Requires credentials, platform:', result.platform);
-        setFedPlatform(result.platform);
-        setFedPlatformDetected(true);
-      } else {
-        console.log('[fediverse_detect] Unsupported platform');
-        setFormError('Unsupported platform. Try a different instance.');
-      }
-    } catch (e: any) {
-      console.error('[fediverse_detect] Error:', e);
-      let msg = e.message || 'Failed to detect platform';
-      msg = msg.replace(/<[^>]*>/g, '').trim();
-      if (msg.length > 200) msg = msg.substring(0, 200) + '...';
-      setFormError(msg);
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
   const handleUnlink = async (id: string) => {
     if (!confirm('Unlink this account?')) return;
     try {
       await accountApi.unlink(id);
       loadAccounts();
-    } catch (e: any) {
+    } catch (e:any) {
       setError(e.message || 'Failed to unlink');
-    }
-  };
-
-  const handleAddRss = async () => {
-    if (!rssUrl) return;
-    setSubmitting(true);
-    setFormError('');
-    setFormSuccess('');
-    try {
-      const newSub = await rssApi.create(rssUrl);
-      setRssUrl('');
-      setFormSuccess('RSS feed added');
-      setRssSubscriptions(prev => [newSub, ...prev]);
-      window.dispatchEvent(new CustomEvent('bytescape:refreshFeed'));
-    } catch (e: any) {
-      setFormError(e.message || 'Failed to add RSS feed');
-    } finally {
-      setSubmitting(false);
     }
   };
 
@@ -269,13 +164,6 @@ export default function AccountsScreen() {
                   <span className="link-card-desc">Link with OAuth (secure)</span>
                 </div>
               </div>
-              <div className="link-card" onClick={() => setAddMethod('fediverse')}>
-                <span className="link-card-icon">🐘</span>
-                <div className="link-card-info">
-                  <span className="link-card-title">Fediverse Account</span>
-                  <span className="link-card-desc">Mastodon, Pixelfed, Lemmy — auto-detected</span>
-                </div>
-              </div>
             </div>
           )}
 
@@ -291,48 +179,6 @@ export default function AccountsScreen() {
                   {submitting ? 'Redirecting...' : '> CONNECT WITH BLUESKY'}
                 </button>
                 <button className="btn" onClick={() => { setAddMethod('none'); setFormError(''); }}>Cancel</button>
-              </div>
-            </div>
-          )}
-
-          {addMethod === 'fediverse' && !fedPlatformDetected && (
-            <div className="link-form">
-              <h3 className="link-form-title">🐘 Link Fediverse Account</h3>
-              <p className="link-form-help">
-                Enter your instance URL. We'll detect the platform and show the right login method.
-              </p>
-              <div className="form-group">
-                <label>Instance URL</label>
-                <input className="input-field" placeholder="mastodon.social, lemmy.world, etc." value={fedInstance} onChange={e => setFedInstance(e.target.value)} onKeyDown={e => e.key === 'Enter' && handleFediverseDetect()} />
-              </div>
-              <div style={{ display: 'flex', gap: 8, marginTop: 12 }}>
-                <button className="btn" onClick={handleFediverseDetect} disabled={submitting}>
-                  {submitting ? 'Detecting...' : 'Continue'}
-                </button>
-                <button className="btn" onClick={() => { setAddMethod('none'); setFormError(''); setFedInstance(''); }}>Cancel</button>
-              </div>
-            </div>
-          )}
-
-          {addMethod === 'fediverse' && fedPlatformDetected && fedPlatform === 'lemmy' && (
-            <div className="link-form">
-              <h3 className="link-form-title">🦊 Link Lemmy Account</h3>
-              <p className="link-form-help">
-                Enter your Lemmy credentials to import your communities.
-              </p>
-              <div className="form-group">
-                <label>Username or Email</label>
-                <input className="input-field" placeholder="your_username or you@example.com" value={fedEmail} onChange={e => setFedEmail(e.target.value)} onKeyDown={e => e.key === 'Enter' && handleFediverseLink()} />
-              </div>
-              <div className="form-group">
-                <label>Password</label>
-                <input className="input-field" type="password" placeholder="Your Lemmy password" value={fedPassword} onChange={e => setFedPassword(e.target.value)} onKeyDown={e => e.key === 'Enter' && handleFediverseLink()} />
-              </div>
-              <div style={{ display: 'flex', gap: 8, marginTop: 12 }}>
-                <button className="btn" onClick={handleFediverseLink} disabled={submitting}>
-                  {submitting ? 'Linking...' : 'Link Account'}
-                </button>
-                <button className="btn" onClick={() => { setFedPlatformDetected(false); setFedEmail(''); setFedPassword(''); }}>Back</button>
               </div>
             </div>
           )}
@@ -506,79 +352,6 @@ export default function AccountsScreen() {
               {exporting ? 'Exporting...' : '📤 Export My Data'}
             </button>
           </div>
-        </div>
-
-        <div className="accounts-import-section">
-          <h2 className="section-title">RSS Feeds</h2>
-          <p style={{ color: 'var(--text-muted)', fontSize: 12, marginBottom: 12 }}>
-            Subscribe to any RSS/Atom feed — YouTube channels, Reddit users, blogs, Mastodon profiles, and more.
-          </p>
-          <div style={{ display: 'flex', gap: 8, marginBottom: 12 }}>
-            <input
-              type="text"
-              placeholder="Paste any URL — YouTube, Reddit, Mastodon, blog, or RSS feed..."
-              value={rssUrl}
-              onChange={e => setRssUrl(e.target.value)}
-              onKeyDown={e => { if (e.key === 'Enter') handleAddRss(); }}
-              style={{
-                flex: 1, padding: '8px 12px', fontSize: 13,
-                background: 'var(--bg-primary)', color: 'var(--text-primary)',
-                border: '1px solid var(--border-color)', borderRadius: 6,
-              }}
-            />
-            <button
-              className="btn"
-              onClick={handleAddRss}
-              disabled={!rssUrl.trim()}
-              style={{
-                background: rssUrl.trim() ? 'var(--accent)' : 'var(--border-color)',
-                color: '#000', border: 'none', padding: '8px 16px', fontWeight: 600,
-              }}
-            >
-              + Add
-            </button>
-          </div>
-          {rssSubscriptions.length > 0 && (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 6, maxHeight: 200, overflowY: 'auto' }}>
-              {rssSubscriptions.map(sub => (
-                <div key={sub.id} style={{
-                  display: 'flex', alignItems: 'center', gap: 8,
-                  padding: '8px 10px', border: '1px solid var(--border-color)',
-                  borderRadius: 6, background: 'rgba(0,0,0,0.15)',
-                }}>
-                  <span style={{ fontSize: 12 }}>📡</span>
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ fontSize: 13, color: 'var(--text-primary)', fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                      {sub.label}
-                    </div>
-                    <div style={{ fontSize: 11, color: 'var(--text-muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                      {sub.url}
-                    </div>
-                  </div>
-                  <button
-                    onClick={async () => {
-                      try {
-                        await rssApi.delete(sub.id);
-                        setRssSubscriptions(prev => prev.filter(s => s.id !== sub.id));
-                      } catch {}
-                    }}
-                    style={{
-                      background: 'none', border: 'none', color: 'var(--text-muted)',
-                      cursor: 'pointer', fontSize: 14, padding: '4px',
-                    }}
-                    title="Unsubscribe"
-                  >
-                    ×
-                  </button>
-                </div>
-              ))}
-            </div>
-          )}
-          {rssSubscriptions.length === 0 && (
-            <p style={{ color: 'var(--text-muted)', fontSize: 12, textAlign: 'center', padding: '8px 0' }}>
-              No RSS feeds yet. Add one above.
-            </p>
-          )}
         </div>
 
         <div className="accounts-import-section">
