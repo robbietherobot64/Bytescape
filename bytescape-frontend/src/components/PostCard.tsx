@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import Hls from 'hls.js';
-import type { FeedPost } from '../utils/api';
+import type { FeedPost, PostComment } from '../utils/api';
 import { feedApi, muteApi } from '../utils/api';
 
 const API = window.location.hostname === 'localhost' ? 'http://localhost:8080' : '';
@@ -15,8 +15,29 @@ interface CommentItem {
   likes_count: number;
 }
 
+// (fix 3.5/3.6) Backend CommentResponse ({author_handle, text,
+// author_avatar_url}) → the local CommentItem shape the UI renders
+// ({author_handle, content, author_avatar}).
+function normalizeComment(c: PostComment): CommentItem {
+  return {
+    id: c.id,
+    author_handle: c.author_handle ?? 'unknown',
+    author_avatar: c.author_avatar_url ?? null,
+    content: c.text,
+    created_at: c.created_at,
+    parent_id: c.parent_id,
+    likes_count: 0,
+  };
+}
+
 function normalizeSource(source: string): string {
   return source.split('|')[0] || source;
+}
+
+/** Sanitize a URL that may come from untrusted feed data — only allow http/https schemes. */
+function safeUrl(u: string): string {
+  if (/^https?:\/\//i.test(u)) return u;
+  return '#';
 }
 
 function FollowButton({ post }: { post: FeedPost }) {
@@ -212,9 +233,9 @@ export default function PostCard({ post, currentUserHandle }: { post: FeedPost; 
   let lemmyTitle = '';
   let communityName = '';
   let communityActorId = '';
-  let bodyContent = post.content;
+  let bodyContent = post.content || '';
   if (isLemmy) {
-    const lines = post.content.split('\n');
+    const lines = bodyContent.split('\n');
     lemmyTitle = lines[0] || '';
     const metaLine = lines[1] || '';
     communityName = metaLine.match(/c\/(\S+)/)?.[1] || '';
@@ -225,9 +246,9 @@ export default function PostCard({ post, currentUserHandle }: { post: FeedPost; 
       if (parts.length > 3) communityActorId = parts[3];
     }
   }
-  const communityUrl = communityActorId || (communityName ? `${lemmyBase}/c/${communityName}` : '#');
+  const communityUrl = safeUrl(communityActorId || (communityName ? `${lemmyBase}/c/${communityName}` : '#'));
   const cleanHandle = (post.author.handle || 'unknown').replace(/^@+/, '').trim();
-  const userUrl = cleanHandle ? `${lemmyBase}/u/${cleanHandle}` : '#';
+  const userUrl = cleanHandle ? safeUrl(`${lemmyBase}/u/${cleanHandle}`) : '#';
 
   const handleReaction = async (emoji: string) => {
     if (reacting) return;
@@ -286,17 +307,8 @@ export default function PostCard({ post, currentUserHandle }: { post: FeedPost; 
     if (loadingComments) return;
     setLoadingComments(true);
     try {
-      const token = localStorage.getItem('bytescape_token');
-      const source = post.source.startsWith('lemmy') ? 'lemmy' : post.source.startsWith('bluesky') ? 'bluesky' : post.source.startsWith('mastodon') ? 'mastodon' : post.source;
-      const postId = post.source.startsWith('lemmy') ? post.id.replace('lemmy:', '') : post.id;
-      const res = await fetch(`${API}/api/feed/comments?post_id=${encodeURIComponent(postId)}&source=${source}`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      if (res.ok) {
-        setComments(await res.json());
-      } else {
-        setComments([]);
-      }
+      const list = await feedApi.comments(post.uri || post.id);
+      setComments(list.map(normalizeComment));
     } catch {
       setComments([]);
     } finally {
@@ -358,9 +370,7 @@ export default function PostCard({ post, currentUserHandle }: { post: FeedPost; 
     if (replySubmitting || !replyContent.trim()) return;
     setReplySubmitting(true);
     try {
-      const source = isLemmy ? 'lemmy' : post.source;
-      const postId = isLemmy ? post.id.replace('lemmy:', '') : post.id;
-      await feedApi.reply(postId, source, replyContent.trim());
+      await feedApi.reply(post.uri || post.id, replyContent.trim());
       setReplyContent('');
       await fetchComments();
     } catch { /* silent */ }
@@ -393,7 +403,14 @@ export default function PostCard({ post, currentUserHandle }: { post: FeedPost; 
   };
 
   return (
-    <article className={`post-card ${expanded ? 'post-card-expanded' : ''}`} onClick={handleExpand}>
+    <article
+      className={`post-card ${expanded ? 'post-card-expanded' : ''}`}
+      tabIndex={0}
+      role="button"
+      aria-expanded={expanded}
+      onClick={handleExpand}
+      onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); handleExpand(); } }}
+    >
       {post.is_reshare && (
         <div className="repost-banner">🔁 Reshared from @{post.original_post?.author?.handle || 'unknown'}</div>
       )}
@@ -431,7 +448,7 @@ export default function PostCard({ post, currentUserHandle }: { post: FeedPost; 
         <div className="post-header">
           <div className="post-avatar">
             {post.author.avatar ? (
-              <img src={post.author.avatar} alt={`${post.author.display_name || post.author.handle || 'Author'} avatar`} className="post-avatar-img" />
+              <img src={post.author.avatar} alt={post.author.display_name || post.author.handle || 'Author'} className="post-avatar-img" />
             ) : (
               <span className="post-avatar-fallback">{(post.author.handle || '?')[1]?.toUpperCase() || '?'}</span>
             )}
@@ -534,8 +551,10 @@ export default function PostCard({ post, currentUserHandle }: { post: FeedPost; 
         </div>
       )}
 
-      <div className={`post-body ${isLong ? 'post-body-long' : ''} ${!expanded ? 'post-body-truncated' : ''}`}>
-        <LinkifiedText text={bodyContent || ''} />
+      <div className={`post-body ${isLong ? 'post-body-long' : ''}`}>
+        <div className={!expanded ? 'post-body-truncated' : undefined}>
+          <LinkifiedText text={bodyContent || ''} />
+        </div>
         {post.is_reshare && post.original_post && (
           <div className="repost-embed">
             <div className="repost-embed-header">
@@ -712,6 +731,7 @@ export default function PostCard({ post, currentUserHandle }: { post: FeedPost; 
                     onClick={() => { setPickerOpen(false); handleReaction(emoji); }}
                     disabled={reacting}
                     title={emoji}
+                    aria-label={`React with ${emoji}${count > 0 ? `, ${count} reactions` : ''}`}
                   >
                     <span className="popover-emoji">{emoji}</span>
                     {count > 0 && <span className="popover-count">{count}</span>}
@@ -721,10 +741,10 @@ export default function PostCard({ post, currentUserHandle }: { post: FeedPost; 
             </div>
           )}
         </div>
-        <button className="action-btn" onClick={e => { e.stopPropagation(); setShareOpen(true); }} title="Share / Reshare" aria-label={`Share, ${post.shares_count} shares`}>
+        <button className="action-btn" onClick={e => { e.stopPropagation(); setShareOpen(true); }} title="Share / Reshare" aria-label={`Share, ${post.shares_count ?? 0} shares`}>
           ↗ <span className="action-count">{post.shares_count}</span>
         </button>
-        <button className="action-btn" style={{ cursor: 'pointer' }} title="Click post to view comments" aria-label={`Reply, ${post.replies_count} replies`} onClick={e => { e.stopPropagation(); handleExpand(); }}>↩ <span className="action-count">{post.replies_count}</span></button>
+        <button className="action-btn" style={{ cursor: 'pointer' }} title="Click post to view comments" aria-label={`Reply, ${post.replies_count ?? 0} replies`} onClick={e => { e.stopPropagation(); handleExpand(); }}>↩ <span className="action-count">{post.replies_count}</span></button>
         {isOwnPost && (
           <button
             className="action-btn"
@@ -998,6 +1018,7 @@ function LinkPreview({ url, title, description, thumbnail }: { url: string; titl
   const [ogData, setOgData] = useState<{ title?: string; description?: string; image?: string; site_name?: string } | null>(null);
   const [loading, setLoading] = useState(!title && !thumbnail);
   const [failed, setFailed] = useState(false);
+  const safeHref = safeUrl(url);
 
   useEffect(() => {
     if (title || thumbnail) return; // Already have data
@@ -1019,7 +1040,7 @@ function LinkPreview({ url, title, description, thumbnail }: { url: string; titl
 
   if (loading) {
     return (
-      <a href={url} target="_blank" rel="noopener noreferrer" className="post-link-card" onClick={e => e.stopPropagation()}>
+      <a href={safeHref} target="_blank" rel="noopener noreferrer" className="post-link-card" onClick={e => e.stopPropagation()}>
         <div className="link-card-body" style={{ padding: 16, opacity: 0.5 }}>
           <strong className="link-card-title">{domain}</strong>
           <p className="link-card-desc">Loading preview...</p>
@@ -1030,7 +1051,7 @@ function LinkPreview({ url, title, description, thumbnail }: { url: string; titl
 
   if (failed || (!displayTitle && !displayDesc && !displayImg)) {
     return (
-      <a href={url} target="_blank" rel="noopener noreferrer" className="post-link-card" onClick={e => e.stopPropagation()}>
+      <a href={safeHref} target="_blank" rel="noopener noreferrer" className="post-link-card" onClick={e => e.stopPropagation()}>
         <div className="link-card-body" style={{ padding: 14 }}>
           <strong className="link-card-title" style={{ fontSize: 13, opacity: 0.7 }}>{domain}</strong>
           <p className="link-card-desc" style={{ fontSize: 12, opacity: 0.5, margin: '4px 0 0' }}>{url}</p>
@@ -1040,7 +1061,7 @@ function LinkPreview({ url, title, description, thumbnail }: { url: string; titl
   }
 
   return (
-    <a href={url} target="_blank" rel="noopener noreferrer" className="post-link-card" onClick={e => e.stopPropagation()}>
+    <a href={safeHref} target="_blank" rel="noopener noreferrer" className="post-link-card" onClick={e => e.stopPropagation()}>
       {displayImg && <img src={displayImg} alt={displayTitle || 'Link preview'} className="link-card-thumb" loading="lazy" onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} />}
       <div className="link-card-body">
         {displayTitle && <strong className="link-card-title">{displayTitle}</strong>}

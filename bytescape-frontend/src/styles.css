@@ -3527,8 +3527,9 @@ button.action-btn:focus-visible,
   outline: 2px solid var(--accent, #00ff41);
   outline-offset: -2px;
 }
-/* Focus-visible for inline-styled buttons in post card menus */
-.post-card button:focus-visible {
+/* Focus-visible for inline-styled buttons and links in post card menus */
+.post-card button:focus-visible,
+.post-card a:focus-visible {
   outline: 2px solid var(--accent, #00ff41);
   outline-offset: 2px;
 }

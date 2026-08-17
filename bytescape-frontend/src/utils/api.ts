@@ -128,6 +128,9 @@ export interface EmbedInfo {
 export interface FeedPost {
   id: string;
   source: string;
+  /// AT Protocol record URI (fix 3.5/3.6) — the comment API keys on this,
+  /// not the display id.
+  uri?: string;
   author: AuthorInfo;
   content: string;
   content_type: string;
@@ -162,6 +165,19 @@ export interface FeedResponse {
   items: FeedPost[];
   cursor?: string;
   has_more: boolean;
+}
+
+/// (fix 3.5/3.6) Shape returned by GET/POST /api/feed/comments — the DPoP
+/// reply path. Field names follow the backend contract (`text`, `uri`).
+export interface PostComment {
+  id: string;
+  post_uri: string;
+  parent_id: string | null;
+  author_handle: string | null;
+  author_display_name?: string | null;
+  author_avatar_url?: string | null;
+  text: string;
+  created_at: string;
 }
 
 export interface Subscription {
@@ -499,11 +515,13 @@ export const feedApi = {
       return [hashtagResult, ...feedResults];
     });
   },
-  reply: (postId: string, source: string, content: string, parentReplyId?: string) =>
-    api<any>('/api/feed/comments', {
+  reply: (postUri: string, content: string, parentId?: string) =>
+    api<PostComment>('/api/feed/comments', {
       method: 'POST',
-      body: JSON.stringify({ post_id: postId, source, content, parent_reply_id: parentReplyId }),
+      body: JSON.stringify({ uri: postUri, text: content, parent_id: parentId ?? null }),
     }),
+  comments: (postUri: string) =>
+    api<PostComment[]>(`/api/feed/comments?uri=${encodeURIComponent(postUri)}`),
 };
 
 // ── OAuth API ──
