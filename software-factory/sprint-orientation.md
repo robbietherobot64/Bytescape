@@ -1,60 +1,41 @@
-# Bytescape Repo — Sprint Orientation
+# Bytescape — Canonical Build Orientation (PINNED 2026-08-17)
 
-Attached to every sprint launch. Read this BEFORE starting. This is environment
-knowledge, not the task — the TASK in the sprint brief is what you are judged on.
+> **This file is the source of truth for what gets built and run.** Any agent,
+> session, or script that contradicts this file is wrong. When in doubt, read
+> this, then verify against the live process (`ss -tlnp`) — not against
+> directory names or old briefs.
 
-## Repo layout
-- `bytescape-server/` — Rust/Axum API (the backend). `src/`: `main.rs` (bootstrap +
-  router), `config.rs` (env config), `error.rs`, `db/` (sqlx row structs + schema
-  knowledge), plus future `api/`, `auth/`, `pds/`, `oauth/`, `appview/` modules per
-  AD-02 (create them as the task requires).
-- `bytescape-frontend/` — React/Vite frontend. THIS IS THE BUILD BASE: the
-  launcher stages the full v1 frontend here at sprint launch, so the code you see
-  under `src/` is the working product, not a blank scaffold. For app (frontend)
-  sprints this is your primary edit target. Build/dev with `npm install && npm run dev`.
-- `wiki/` — product + design docs: `product/prd.md`, `design/screens/*.md`,
-  `architecture/decisions.md` (AD-00..13 — READ the ADs your brief cites BEFORE
-  coding), `backend/database.md`.
-- `_ref/` — ARCHIVE: the original v1 source (`_ref/bytescape-frontend/`,
-  `_ref/bytescape-server/`), sprint postmortems (`_ref/sprints/`), design docs.
-  Read-only reference for prior art/history. NOTE: the current build base for the
-  frontend is the v1 code staged into `bytescape-frontend/` by the launcher — do
-  NOT edit `_ref/` directly.
-- `docs/` — tooling/ops docs. `software-factory/` — the factory itself (dashboard,
-  runner). `codedebrief-out/` — generated models. `db/`, `logs/` — live data.
+## The one canonical product tree
 
-## Guardrails
-- You may READ anything: `wiki/`, `docs/`, `_ref/`, `codedebrief-out/`, `migrations/`.
-- WRITE/EDIT only what the sprint brief's Scope allows — for frontend sprints that
-  is `bytescape-frontend/src/**` (the staged v1 base) and for backend sprints
-  `bytescape-server/src/**` + tests. NEVER edit `software-factory/`, `db/`, `logs/`,
-  `codedebrief-out/`, `wiki/`, `docs/`, `_ref/`, or `.env` files. `_ref/` is a
-  read-only archive — the editable frontend base lives in `bytescape-frontend/`.
-- Never commit: `software-factory/db/trace.db`, `software-factory/logs/`,
-  `software-factory/plane.local.json`, any `.env`.
+| Component | Path (ONLY this) | Status |
+|---|---|---|
+| Frontend | `bytescape-frontend/` | git-tracked, builds to `dist/`, served on `:8099` |
+| Backend | `bytescape-server/` (v0.2.0) | git-tracked, built to `target/debug/`, serves `:8091` |
+| Live DB | Postgres `bytescape_v1` (data lives here) | owned by user `bytescape` |
 
-## Backend: how it runs
-- Stack: Rust edition 2024, axum 0.8, tokio, sqlx 0.8 (Postgres), serde.
-  `bytescape-server/Cargo.toml` already includes secp256k1 + ed25519-dalek
-  (signing), jsonwebtoken, argon2, multibase, blake3 — check before adding deps.
-- Postgres is RUNNING on `localhost:5432` (database `bytescape`). Migrations
-  001-009 live in `bytescape-server/migrations/` and run automatically at startup
-  (embedded via `include_str!`, `CREATE TABLE IF NOT EXISTS`, idempotent). DO NOT
-  write new migrations unless the brief says so — the schema for your task likely
-  exists already.
-- Run:
-  ```
-  cd bytescape-server
-  cp ../.env.example .env     # then edit PORT (see below)
-  cargo run
-  ```
-  `dotenvy` loads `.env` from the server's CWD. `DATABASE_URL` and `JWT_SECRET`
-  are required (panic if missing); `.env.example` provides dev values.
-- **PORT: the default is 8080, but Plane occupies 8080 on this machine.** Use
-  `PORT=8085` locally: `PORT=8085 cargo run`. Verify with
-  `curl http://localhost:8085/api/health` → `{"status":"ok",...}`.
-- Verify: `cargo check` / `cargo test`. Integration tests in `tests/` need the
-  running Postgres.
-- DB row structs for users, PDS accounts, appview, etc. already exist in
-  `src/db/*.rs` (e.g. `src/db/pds.rs` has `PdsAccountRow`) — REUSE them, do not
-  redefine.
+**Public route:** cloudflared sends `test.bytescape.social` `/api/*`, `/oauth/*`,
+`/.well-known/*` → `localhost:8091`; everything else → `:8099` (SPA).
+
+## Rules (non-negotiable)
+
+1. **One project, one set of files.** All product code lives in the two paths
+   above. Sprints/worktrees build isolated copies under `/tmp/sf-sandbox/` and
+   merge back — those are the ONLY sanctioned parallel builds.
+2. **`_ref/` is a read-only reference archive.** NEVER build, run, deploy, or
+   stage anything from `_ref/`. It is old code kept for reference while the
+   current build is rebuilt from it. Nothing serves from `_ref` ever again.
+3. **The live server entry** is the supervised process `v1server`, running
+   `bytescape-server/target/debug/bytescape-server` on `:8091` with env from
+   the live spec (DB `bytescape_v1`). Do not create competing servers.
+4. **Never commit**: `.env`, `uploads/`, `backups/`, `target/`, `trace.db`,
+   or any secret/tokens.
+5. **DB changes to `bytescape_v1` require a pre-change `pg_dump` backup** into
+   `_ref/bytescape-server/backups/` (ignored dir) and user notification.
+
+## History (why this file exists)
+
+On 2026-08-16/17 a stale `_ref/bytescape-server` (v0.1.0) binary was serving
+`:8091` while the factory deployed the current v0.2.0 build to `:8090` (not the
+public route). Two days of user testing ran against old code because of it.
+Never trust a process's existence as proof it's the right build — verify the
+binary path and the tree it came from.
