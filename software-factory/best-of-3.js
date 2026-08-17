@@ -20,7 +20,7 @@
 import Database from "better-sqlite3";
 import { execSync, execFile, spawn } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync, appendFileSync, copyFileSync, readdirSync, cpSync } from "node:fs";
-import { join, resolve, dirname } from "node:path";
+import { join, resolve, dirname, basename } from "node:path";
 import { randomUUID } from "node:crypto";
 import { request as httpRequest, createServer } from "node:http";
 import { setStoryState } from "./plane-sync.js";
