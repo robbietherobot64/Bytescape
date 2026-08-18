@@ -107,8 +107,11 @@ pub struct ProfilePost {
 
 #[derive(Debug, Serialize)]
 pub struct ProfileFeedResponse {
-    pub posts: Vec<ProfilePost>,
+    /// Frontend contract: `items` (WidgetPosts reads `data.items`).
+    pub items: Vec<ProfilePost>,
     pub cursor: Option<String>,
+    /// Frontend contract: pagination flag.
+    pub has_more: bool,
 }
 
 #[derive(Debug, Serialize)]
@@ -130,21 +133,6 @@ pub struct CommentEntry {
     pub created_at: String,
     /// True when the viewer is the profile owner (may delete)
     pub deletable: bool,
-}
-
-#[derive(Debug, Serialize)]
-pub struct WallEntry {
-    pub id: String,
-    pub author_handle: String,
-    pub author_display_name: Option<String>,
-    pub author_avatar_url: Option<String>,
-    pub text: String,
-    pub media_urls: Option<Vec<String>>,
-    pub created_at: String,
-    pub deletable: bool,
-    /// True when the profile owner has promoted this entry to their feed
-    /// (FR-24 promote-to-post).
-    pub promoted: bool,
 }
 
 // ── Row structs ─────────────────────────────────────────────────────
@@ -784,7 +772,7 @@ pub async fn get_profile_feed(
         return Err(AppError::NotFound(format!("Profile '{handle}' not found")));
     };
     let Some(did) = row.did else {
-        return Ok(Json(ProfileFeedResponse { posts: vec![], cursor: None }));
+        return Ok(Json(ProfileFeedResponse { items: vec![], cursor: None, has_more: false }));
     };
 
     let limit = params.limit.clamp(1, 100);
@@ -897,7 +885,11 @@ pub async fn get_profile_feed(
         None
     };
 
-    Ok(Json(ProfileFeedResponse { posts, cursor }))
+    Ok(Json(ProfileFeedResponse {
+        items: posts,
+        cursor,
+        has_more,
+    }))
 }
 
 // ── Follow / unfollow ───────────────────────────────────────────────
@@ -1230,7 +1222,7 @@ pub async fn get_wall(
     State(state): State<AppState>,
     Path(handle): Path<String>,
     headers: axum::http::HeaderMap,
-) -> AppResult<Json<Vec<WallEntry>>> {
+) -> AppResult<Json<serde_json::Value>> {
     let Some(row) = find_profile_by_handle(&state, &handle).await? else {
         return Err(AppError::NotFound(format!("Profile '{handle}' not found")));
     };
@@ -1251,21 +1243,26 @@ pub async fn get_wall(
     .await?;
 
     let is_owner = viewer_id == Some(row.id);
-    Ok(Json(
-        rows.into_iter()
-            .map(|r| WallEntry {
-                id: r.id.to_string(),
-                author_handle: r.author_handle,
-                author_display_name: r.author_display_name,
-                author_avatar_url: r.author_avatar_url,
-                text: r.text,
-                media_urls: r.media_urls,
-                created_at: r.created_at.to_rfc3339(),
-                deletable: is_owner,
-                promoted: r.promoted_uri.is_some(),
+    // Frontend contract (WidgetWall): `{ items: WallPost[], has_more }` with
+    // `WallPost { id, author: {handle, display_name, avatar}, content, created_at }`.
+    let items: Vec<serde_json::Value> = rows
+        .into_iter()
+        .map(|r| {
+            serde_json::json!({
+                "id": r.id.to_string(),
+                "author": {
+                    "handle": r.author_handle,
+                    "display_name": r.author_display_name,
+                    "avatar": r.author_avatar_url,
+                },
+                "content": r.text,
+                "created_at": r.created_at.to_rfc3339(),
+                "deletable": is_owner,
+                "promoted": r.promoted_uri.is_some(),
             })
-            .collect(),
-    ))
+        })
+        .collect();
+    Ok(Json(serde_json::json!({ "items": items, "has_more": false })))
 }
 
 pub async fn post_wall(
@@ -1273,7 +1270,7 @@ pub async fn post_wall(
     Path(handle): Path<String>,
     headers: axum::http::HeaderMap,
     Json(req): Json<CommentRequest>,
-) -> AppResult<Json<WallEntry>> {
+) -> AppResult<Json<serde_json::Value>> {
     let Some(viewer_id) = viewer_id_from_headers(&state, &headers) else {
         return Err(AppError::Auth("Login required to sign the wall".into()));
     };
@@ -1334,17 +1331,18 @@ pub async fn post_wall(
     .fetch_one(&state.db)
     .await?;
 
-    Ok(Json(WallEntry {
-        id: entry.id.to_string(),
-        author_handle: entry.author_handle,
-        author_display_name: entry.author_display_name,
-        author_avatar_url: entry.author_avatar_url,
-        text: entry.text,
-        media_urls: entry.media_urls,
-        created_at: entry.created_at.to_rfc3339(),
-        deletable: row.id == viewer_id,
-        promoted: entry.promoted_uri.is_some(),
-    }))
+    Ok(Json(serde_json::json!({
+        "id": entry.id.to_string(),
+        "author": {
+            "handle": entry.author_handle,
+            "display_name": entry.author_display_name,
+            "avatar": entry.author_avatar_url,
+        },
+        "content": entry.text,
+        "created_at": entry.created_at.to_rfc3339(),
+        "deletable": row.id == viewer_id,
+        "promoted": entry.promoted_uri.is_some(),
+    })))
 }
 
 pub async fn delete_wall(

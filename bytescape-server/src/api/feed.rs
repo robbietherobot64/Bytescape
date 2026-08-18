@@ -76,8 +76,12 @@ enum BindVal {
 
 #[derive(Debug, Serialize)]
 pub struct FeedResponse {
-    pub posts: Vec<FeedPost>,
+    /// Frontend contract: `items` (not `posts`) — FeedLayout reads
+    /// `result.items` and crashes on undefined otherwise.
+    pub items: Vec<FeedPost>,
     pub cursor: Option<String>,
+    /// Frontend contract: pagination flag (FeedLayout gates load-more on it).
+    pub has_more: bool,
 }
 
 #[derive(Debug, Serialize)]
@@ -434,7 +438,11 @@ pub async fn get_feed(
         None
     };
 
-    Ok(Json(FeedResponse { posts, cursor }))
+    Ok(Json(FeedResponse {
+        items: posts,
+        cursor,
+        has_more,
+    }))
 }
 
 /// Combined row joining posts with profile data.
@@ -747,6 +755,8 @@ pub struct FriendEntry {
     pub did: String,
     pub handle: String,
     pub display_name: Option<String>,
+    /// Frontend contract: `avatar` (SocialPanel reads `f.avatar`).
+    #[serde(rename = "avatar")]
     pub avatar_url: Option<String>,
     pub is_mutual: bool,
 }
@@ -794,14 +804,27 @@ pub async fn get_friends(
 }
 
 /// GET /api/feed/follows — frontend-contract wrapper around get_friends.
-/// The frontend's FeedLayout expects `{ follows: [...] }`; get_friends
-/// returns a bare array. Wrap it so the frontend's contract resolves.
+/// FeedLayout expects `{ follows: [{ id, label, actor, avatar }] }` (it reads
+/// `f.label`, `f.actor`, `f.avatar` and builds `follows:${f.actor}` filters);
+/// get_friends returns FriendEntry. Map to the frontend shape.
 pub async fn get_follows(
     State(state): State<AppState>,
     headers: HeaderMap,
 ) -> AppResult<Json<serde_json::Value>> {
     let friends = get_friends(State(state), headers).await?;
-    Ok(Json(serde_json::json!({ "follows": friends.0 })))
+    let follows: Vec<serde_json::Value> = friends
+        .0
+        .into_iter()
+        .map(|f| {
+            serde_json::json!({
+                "id": f.did,
+                "label": f.display_name.unwrap_or_else(|| f.handle.clone()),
+                "actor": format!("at://{}", f.did),
+                "avatar": f.avatar_url,
+            })
+        })
+        .collect();
+    Ok(Json(serde_json::json!({ "follows": follows })))
 }
 
 // ── Search ──────────────────────────────────────────────────────────

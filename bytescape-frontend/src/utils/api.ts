@@ -341,9 +341,67 @@ export interface LocationView {
 }
 
 // ── Feed API ──
+
+/// Backend `FeedPost` is flat (`author_handle`, `text`, `like_count`,
+/// `embeds` JSON); the UI renders the nested shape (`author: {handle}`,
+/// `content`, `likes_count`, `media[]`). This adapter is the single
+/// translation point — every feed endpoint maps through it.
+const mapFeedPost = (r: any): FeedPost => {
+  const images = (r.embeds?.images || []).map((i: any) => ({
+    url: i.fullsize || i.thumb,
+    mime_type: 'image/jpeg',
+    alt_text: i.alt,
+  }));
+  const embeds: EmbedInfo[] = [
+    ...(r.embeds?.images || []).map((i: any) => ({ kind: 'image', url: i.fullsize || i.thumb })),
+  ];
+  if (r.embeds?.external) {
+    const ex = r.embeds.external;
+    embeds.push({
+      kind: 'link',
+      url: ex.uri || ex.url || '',
+      title: ex.title,
+      description: ex.description,
+      thumbnail: ex.thumb,
+    });
+  }
+  if (r.embeds?.record) {
+    embeds.push({ kind: 'quote', url: r.embeds.record.uri || '' });
+  }
+  return {
+    id: r.uri || r.cid,
+    source: (r.author_did || '').startsWith('did:web:') ? 'bytescape' : 'bluesky',
+    uri: r.uri,
+    cid: r.cid,
+    author: {
+      handle: r.author_handle,
+      display_name: r.author_display_name,
+      avatar: r.author_avatar_url,
+    },
+    content: r.text,
+    content_type: r.content_type || 'short',
+    media: images,
+    embeds,
+    likes_count: r.like_count || 0,
+    shares_count: r.repost_count || 0,
+    replies_count: r.reply_count || 0,
+    created_at: r.created_at,
+    reaction_counts: r.reactions?.counts,
+    user_reaction: r.reactions?.viewer_emoji,
+    is_own: r.is_own,
+    display_name: r.author_display_name,
+  };
+};
+
+const mapFeedResponse = (d: any): FeedResponse => ({
+  items: (d.items || []).map(mapFeedPost),
+  cursor: d.cursor,
+  has_more: !!d.has_more,
+});
+
 export const feedApi = {
   search: (q: string) => api<FeedResponse>(`/api/feed/search?q=${encodeURIComponent(q)}`),
-  discover: () => api<FeedResponse>('/api/discover'),
+  discover: () => api<any>('/api/discover').then(mapFeedResponse),
   combined: (interestIds: string[], cursor?: string, phase?: 'seed' | 'full', since?: string, sort?: string, author?: string, sourceCategories?: string) => {
     const params = new URLSearchParams();
     if (interestIds.length > 0) params.set('ids', interestIds.map(encodeURIComponent).join(','));
@@ -355,12 +413,12 @@ export const feedApi = {
     if (sourceCategories) params.set('source_categories', sourceCategories);
     // Cache-busting: unique timestamp prevents browser from serving stale response
     params.set('_t', Date.now().toString());
-    return api<FeedResponse>(`/api/feed/combined?${params.toString()}`, { cache: 'no-store' });
+    return api<any>(`/api/feed/combined?${params.toString()}`, { cache: 'no-store' }).then(mapFeedResponse);
   },
   sources: (sources: string, cursor?: string) =>
-    api<FeedResponse>(
-      `/api/feed/sources?sources=${encodeURIComponent(sources)}${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`
-    ),
+    api<any>(
+      `/api/feed?sources=${encodeURIComponent(sources)}${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`
+    ).then(mapFeedResponse),
   searchPeople: (q: string) => {
     // Search Bluesky actors
     return fetch(`https://public.api.bsky.app/xrpc/app.bsky.actor.searchActors?q=${encodeURIComponent(q)}&limit=10`)
@@ -739,7 +797,7 @@ export const profileApi = {
     if (filters?.source) url += `&source=${encodeURIComponent(filters.source)}`;
     if (filters?.dateFrom) url += `&date_from=${encodeURIComponent(filters.dateFrom)}`;
     if (filters?.dateTo) url += `&date_to=${encodeURIComponent(filters.dateTo)}`;
-    return api<FeedResponse>(url);
+    return api<any>(url).then(mapFeedResponse);
   },
   follow: (username: string) =>
     api<{ status: string }>(`/api/profile/${encodeURIComponent(username)}/follow`, { method: 'POST' }),
