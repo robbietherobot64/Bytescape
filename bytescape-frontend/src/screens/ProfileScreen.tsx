@@ -151,8 +151,17 @@ export default function ProfileScreen({ username, onViewProfile }: Props) {
       const savedLayout = data.widget_layout;
       const savedThemes = data.widget_themes;
       if (savedLayout && Array.isArray(savedLayout) && savedLayout.length > 0) {
-        setLayout(savedLayout as Widget[]);
-        setSavedLayout(savedLayout as Widget[]);
+        // Merge in any missing essential widgets from DEFAULT_LAYOUT
+        // so existing users get new widgets (photo_gallery, wall) without
+        // losing their customizations.
+        const existingTypes = new Set((savedLayout as Widget[]).map(w => w.widget_type));
+        const missingEssentials = DEFAULT_LAYOUT.filter(w =>
+          !existingTypes.has(w.widget_type) &&
+          ['navigation', 'profile_header', 'posts', 'photo_gallery', 'wall'].includes(w.widget_type)
+        );
+        const merged = [...(savedLayout as Widget[]), ...missingEssentials];
+        setLayout(merged);
+        setSavedLayout(merged);
       } else {
         setLayout([...DEFAULT_LAYOUT]);
         setSavedLayout([...DEFAULT_LAYOUT]);
@@ -254,7 +263,11 @@ export default function ProfileScreen({ username, onViewProfile }: Props) {
       if (editForm.pronouns !== undefined) identityFields.pronouns = editForm.pronouns;
       if (editForm.birthday !== undefined) identityFields.birthday = editForm.birthday;
       if (editForm.occupation !== undefined) identityFields.occupation = editForm.occupation;
+      if (editForm.relationship_status !== undefined) identityFields.relationship = editForm.relationship_status;
       if (editForm.interests !== undefined) identityFields.interests = editForm.interests;
+      // custom_profile_fields carries hometown, education, relationship,
+      // and any user-created custom sections from the header widget.
+      if (editForm.custom_profile_fields !== undefined) identityFields.custom_profile_fields = editForm.custom_profile_fields;
 
       const updated = await profileApi.update({
         widget_layout: layout,

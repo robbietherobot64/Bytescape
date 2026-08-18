@@ -61,6 +61,8 @@ pub struct ProfileResponse {
     pub website: Option<String>,
     pub pronouns: Option<String>,
     pub birthday: Option<String>,
+    pub relationship_status: Option<String>,
+    pub occupation: Option<String>,
     pub interests: Vec<String>,
     pub theme: Option<serde_json::Value>,
     pub theme_app_wide: bool,
@@ -442,6 +444,23 @@ fn profile_to_response(
     is_following: bool,
 ) -> ProfileResponse {
     let is_own = viewer_id == Some(row.id);
+    let custom_fields = normalize_custom_fields(row.custom_profile_fields.clone());
+
+    // Extract relationship_status and occupation from custom_profile_fields
+    // so the frontend can read them as top-level profile properties.
+    let (relationship_status, occupation) = if let Some(fields) = &custom_fields {
+        let arr = fields.as_array();
+        let rel = arr.and_then(|a| a.iter()
+            .find(|f| f.get("key").and_then(|k| k.as_str()) == Some("relationship"))
+            .and_then(|f| f.get("value").and_then(|v| v.as_str().map(str::to_string))));
+        let occ = arr.and_then(|a| a.iter()
+            .find(|f| f.get("key").and_then(|k| k.as_str()) == Some("occupation"))
+            .and_then(|f| f.get("value").and_then(|v| v.as_str().map(str::to_string))));
+        (rel, occ)
+    } else {
+        (None, None)
+    };
+
     ProfileResponse {
         id: row.id.to_string(),
         username: row.username,
@@ -455,13 +474,15 @@ fn profile_to_response(
         website: row.website,
         pronouns: row.pronouns,
         birthday: row.birthday,
+        relationship_status,
+        occupation,
         interests: row.interests.unwrap_or_default(),
         theme: row.theme,
         theme_app_wide: row.theme_app_wide,
         custom_css: row.custom_css,
         widget_layout: row.widget_layout,
         widget_themes: row.widget_themes,
-        custom_profile_fields: normalize_custom_fields(row.custom_profile_fields),
+        custom_profile_fields: custom_fields,
         status: row.status,
         visitor_count: row.visitor_count,
         posts_count: stats.posts,
@@ -1343,7 +1364,7 @@ async fn fetch_live_bluesky_feed(did: &str) -> Option<Vec<ProfilePost>> {
         .build()
         .ok()?;
     let url = format!(
-        "https://public.api.bsky.app/xrpc/app.bsky.feed.getAuthorFeed?actor={}&limit=50",
+        "https://public.api.bsky.app/xrpc/app.bsky.feed.getAuthorFeed?actor={}&limit=50&filter=posts_no_replies",
         urlencoding::encode(did)
     );
     let resp = client

@@ -3191,18 +3191,18 @@ body {
 /* 1999 GeoCities — the default aesthetic (user direction 5.7).
    Neocities/nekoweb style: warm cream paper, muted retro accents,
    soft pixel borders — NOT neon-on-navy. */
-/* ═══ 1999 GeoCities — dark mode with stars ═══ */
+/* ═══ 1999 GeoCities — dark mode with stars (black/green/red retro) ═══ */
 .profile-screen-widgets.theme-1999 {
-  --accent: #00ffff;
-  --accent-dim: #009999;
-  --accent-subtle: rgba(0, 255, 255, 0.08);
+  --accent: #33ff33;
+  --accent-dim: #1a991a;
+  --accent-subtle: rgba(51, 255, 51, 0.08);
   --text-primary: #e0e0e0;
   --text-secondary: #b0b0b0;
   --text-muted: #808080;
-  --border-color: #333366;
-  --bg-secondary: #0a0a1a;
-  --bg-tertiary: #111133;
-  background: #05050f;
+  --border-color: #1a3a1a;
+  --bg-secondary: #0a0f0a;
+  --bg-tertiary: #0f1a0f;
+  background: #050a05;
   color: #e0e0e0;
   font-family: 'Comic Sans MS', 'Chalkboard SE', 'Trebuchet MS', sans-serif;
   background-image:
@@ -3216,7 +3216,7 @@ body {
     radial-gradient(1px 1px at 80px 150px, rgba(255,0,255,0.4), transparent),
     radial-gradient(2px 2px at 180px 120px, rgba(0,255,255,0.3), transparent);
   background-size: 200px 200px;
-  background-color: #05050f;
+  background-color: #050a05;
   position: relative;
 }
 /* Twinkling star animation */
@@ -3250,25 +3250,25 @@ body {
   z-index: 1;
 }
 .profile-screen-widgets.theme-1999 .widget-card {
-  background: rgba(10, 10, 30, 0.85);
-  border: 1px solid #333366;
+  background: rgba(5, 15, 5, 0.85);
+  border: 1px solid #1a3a1a;
   border-radius: var(--widget-radius, 8px);
   color: #e0e0e0;
-  box-shadow: 0 0 8px rgba(0, 255, 255, 0.1), inset 0 0 20px rgba(0, 0, 0, 0.3);
+  box-shadow: 0 0 8px rgba(51, 255, 51, 0.1), inset 0 0 20px rgba(0, 0, 0, 0.3);
   backdrop-filter: blur(4px);
   transition: box-shadow 0.3s, border-color 0.3s, transform 0.2s;
 }
 .profile-screen-widgets.theme-1999 .widget-card:hover {
-  border-color: #00ffff;
-  box-shadow: 0 0 16px rgba(0, 255, 255, 0.3), 0 0 4px rgba(0, 255, 255, 0.2), inset 0 0 20px rgba(0, 0, 0, 0.3);
+  border-color: #33ff33;
+  box-shadow: 0 0 16px rgba(51, 255, 51, 0.3), 0 0 4px rgba(51, 255, 51, 0.2), inset 0 0 20px rgba(0, 0, 0, 0.3);
   transform: translateY(-1px);
 }
 /* Neon title bars */
 .profile-screen-widgets.theme-1999 .widget-card::before {
-  background: linear-gradient(to right, #1a0033, #330066, #1a0033);
-  border-bottom: 1px solid #6600cc;
-  color: #00ffff;
-  text-shadow: 0 0 6px rgba(0, 255, 255, 0.8);
+  background: linear-gradient(to right, #0a1a0a, #1a331a, #0a1a0a);
+  border-bottom: 1px solid #339933;
+  color: #33ff33;
+  text-shadow: 0 0 6px rgba(51, 255, 51, 0.8);
   border-radius: 6px 6px 0 0;
   font-family: 'Comic Sans MS', 'Chalkboard SE', sans-serif;
   font-size: 11px;
@@ -3276,161 +3276,161 @@ body {
 }
 /* Profile elements */
 .profile-screen-widgets.theme-1999 .profile-display-name {
-  color: #00ffff;
-  text-shadow: 0 0 8px rgba(0, 255, 255, 0.6);
+  color: #33ff33;
+  text-shadow: 0 0 8px rgba(51, 255, 51, 0.6);
   font-family: 'Comic Sans MS', 'Chalkboard SE', sans-serif;
 }
 .profile-screen-widgets.theme-1999 .profile-handle {
-  color: #ff00ff;
-  text-shadow: 0 0 4px rgba(255, 0, 255, 0.4);
+  color: #ff3333;
+  text-shadow: 0 0 4px rgba(255, 51, 51, 0.4);
 }
 .profile-screen-widgets.theme-1999 .profile-bio {
   color: #c0c0c0;
 }
 .profile-screen-widgets.theme-1999 .profile-stat strong {
-  color: #00ffff;
+  color: #33ff33;
 }
 .profile-screen-widgets.theme-1999 .profile-stat {
-  color: #9090b0;
+  color: #80a080;
 }
 .profile-screen-widgets.theme-1999 .profile-sidebar-title,
 .profile-screen-widgets.theme-1999 .profile-wall-title {
-  color: #ff00ff;
-  text-shadow: 0 0 4px rgba(255, 0, 255, 0.4);
+  color: #ff3333;
+  text-shadow: 0 0 4px rgba(255, 51, 51, 0.4);
 }
 .profile-screen-widgets.theme-1999 .profile-sidebar-subtitle {
-  color: #00ffff;
+  color: #33ff33;
 }
 .profile-screen-widgets.theme-1999 .profile-friend-name,
 .profile-screen-widgets.theme-1999 .profile-following-name {
-  color: #00ffff;
+  color: #33ff33;
 }
 .profile-screen-widgets.theme-1999 .profile-friend-handle,
 .profile-screen-widgets.theme-1999 .profile-following-handle {
-  color: #ff00ff;
+  color: #ff3333;
 }
 .profile-screen-widgets.theme-1999 .profile-friend-item:hover,
 .profile-screen-widgets.theme-1999 .profile-following-item:hover {
-  background: rgba(0, 255, 255, 0.08);
+  background: rgba(51, 255, 51, 0.08);
 }
 /* Wall inputs */
 .profile-screen-widgets.theme-1999 .profile-wall-input {
-  background: rgba(5, 5, 15, 0.8);
-  border: 1px solid #333366;
+  background: rgba(5, 10, 5, 0.8);
+  border: 1px solid #1a3a1a;
   color: #e0e0e0;
 }
 .profile-screen-widgets.theme-1999 .profile-wall-submit {
-  background: linear-gradient(to bottom, #1a0033, #0a001a);
-  border: 1px solid #6600cc;
-  color: #00ffff;
+  background: linear-gradient(to bottom, #0a1a0a, #050f05);
+  border: 1px solid #339933;
+  color: #33ff33;
   cursor: pointer;
   transition: all 0.2s;
 }
 .profile-screen-widgets.theme-1999 .profile-wall-submit:hover {
-  border-color: #00ffff;
-  box-shadow: 0 0 8px rgba(0, 255, 255, 0.4);
-  text-shadow: 0 0 4px rgba(0, 255, 255, 0.6);
+  border-color: #33ff33;
+  box-shadow: 0 0 8px rgba(51, 255, 51, 0.4);
+  text-shadow: 0 0 4px rgba(51, 255, 51, 0.6);
 }
 .profile-screen-widgets.theme-1999 .profile-wall-entry.even {
-  background: rgba(20, 20, 50, 0.5);
+  background: rgba(10, 25, 10, 0.5);
   color: #e0e0e0;
 }
 .profile-screen-widgets.theme-1999 .profile-wall-entry.odd {
-  background: rgba(10, 10, 30, 0.5);
+  background: rgba(5, 15, 5, 0.5);
   color: #e0e0e0;
 }
 .profile-screen-widgets.theme-1999 .profile-wall-entry .profile-wall-author {
-  color: #ff00ff;
+  color: #ff3333;
   text-decoration: underline;
 }
 /* Edit inputs */
 .profile-screen-widgets.theme-1999 .profile-edit-input,
 .profile-screen-widgets.theme-1999 .profile-edit-textarea {
-  background: rgba(5, 5, 15, 0.8);
-  border: 1px solid #333366;
+  background: rgba(5, 10, 5, 0.8);
+  border: 1px solid #1a3a1a;
   color: #e0e0e0;
 }
 .profile-screen-widgets.theme-1999 .profile-edit-btn-save {
-  background: linear-gradient(to bottom, #003333, #001a1a);
-  border: 1px solid #00ffff;
-  color: #00ffff;
+  background: linear-gradient(to bottom, #0a2a0a, #051a05);
+  border: 1px solid #33ff33;
+  color: #33ff33;
   transition: all 0.2s;
 }
 .profile-screen-widgets.theme-1999 .profile-edit-btn-save:hover {
-  box-shadow: 0 0 12px rgba(0, 255, 255, 0.5);
+  box-shadow: 0 0 12px rgba(51, 255, 51, 0.5);
 }
 .profile-screen-widgets.theme-1999 .profile-edit-btn-cancel {
-  background: linear-gradient(to bottom, #33001a, #1a000d);
-  border: 1px solid #ff00ff;
-  color: #ff00ff;
+  background: linear-gradient(to bottom, #2a0a0a, #1a0505);
+  border: 1px solid #ff3333;
+  color: #ff3333;
   transition: all 0.2s;
 }
 .profile-screen-widgets.theme-1999 .profile-edit-btn-cancel:hover {
-  box-shadow: 0 0 12px rgba(255, 0, 255, 0.5);
+  box-shadow: 0 0 12px rgba(255, 51, 51, 0.5);
 }
 .profile-screen-widgets.theme-1999 .profile-interest-tag {
-  background: rgba(0, 255, 255, 0.08);
-  border: 1px solid #00ffff;
-  color: #00ffff;
+  background: rgba(51, 255, 51, 0.08);
+  border: 1px solid #33ff33;
+  color: #33ff33;
 }
 /* Nav overrides */
 .profile-screen-widgets.theme-1999 .profile-nav-page-back {
-  border-color: #333366;
-  color: #00ffff;
+  border-color: #1a3a1a;
+  color: #33ff33;
 }
 .profile-screen-widgets.theme-1999 .profile-nav-page-back:hover {
-  background: rgba(0, 255, 255, 0.08);
-  border-color: #00ffff;
+  background: rgba(51, 255, 51, 0.08);
+  border-color: #33ff33;
 }
 .profile-screen-widgets.theme-1999 .profile-nav-page-title {
-  color: #ff00ff;
-  text-shadow: 0 0 6px rgba(255, 0, 255, 0.5);
+  color: #ff3333;
+  text-shadow: 0 0 6px rgba(255, 51, 51, 0.5);
 }
 /* Card grid */
 .profile-screen-widgets.theme-1999 .profile-card-grid-item {
-  background: rgba(10, 10, 30, 0.85);
-  border: 1px solid #333366;
+  background: rgba(5, 15, 5, 0.85);
+  border: 1px solid #1a3a1a;
   border-radius: var(--widget-radius, 8px);
 }
 .profile-screen-widgets.theme-1999 .profile-card-grid-item:hover {
-  border-color: #00ffff;
-  box-shadow: 0 0 12px rgba(0, 255, 255, 0.3);
+  border-color: #33ff33;
+  box-shadow: 0 0 12px rgba(51, 255, 51, 0.3);
 }
 .profile-screen-widgets.theme-1999 .profile-card-grid-name {
-  color: #00ffff;
+  color: #33ff33;
 }
 .profile-screen-widgets.theme-1999 .profile-card-grid-handle {
-  color: #ff00ff;
+  color: #ff3333;
 }
 .profile-screen-widgets.theme-1999 .profile-card-grid-avatar-fallback {
-  background: #ff00ff;
-  color: #05050f;
+  background: #ff3333;
+  color: #050a05;
 }
 /* Visitor badge */
 .profile-screen-widgets.theme-1999 .visitor-badge-count {
-  color: #00ffff;
-  text-shadow: 0 0 6px rgba(0, 255, 255, 0.6);
+  color: #33ff33;
+  text-shadow: 0 0 6px rgba(51, 255, 51, 0.6);
 }
 .profile-screen-widgets.theme-1999 .visitor-badge-label {
   color: #808080;
 }
 /* Post cards inside theme */
 .profile-screen-widgets.theme-1999 .post-card {
-  border-bottom-color: #1a1a33;
+  border-bottom-color: #0f1a0f;
 }
 .profile-screen-widgets.theme-1999 .post-author-handle {
-  color: #ff00ff;
+  color: #ff3333;
 }
 .profile-screen-widgets.theme-1999 .post-content {
   color: #c0c0c0;
 }
 .profile-screen-widgets.theme-1999 .btn {
-  border-color: #333366;
-  color: #00ffff;
+  border-color: #1a3a1a;
+  color: #33ff33;
 }
 .profile-screen-widgets.theme-1999 .btn:hover {
-  border-color: #00ffff;
-  box-shadow: 0 0 6px rgba(0, 255, 255, 0.3);
+  border-color: #33ff33;
+  box-shadow: 0 0 6px rgba(51, 255, 51, 0.3);
 }
 
 /* Terminal — green-on-black */

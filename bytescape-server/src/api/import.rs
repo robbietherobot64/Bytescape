@@ -234,7 +234,7 @@ pub async fn upload(
         .clone()
         .ok_or_else(|| AppError::BadRequest("account has no DID (complete email verification first)".into()))?;
 
-    let mut platform = "facebook".to_string();
+    let mut platform = "auto".to_string();
     let mut file_path: Option<PathBuf> = None;
     let mut file_size: u64 = 0;
 

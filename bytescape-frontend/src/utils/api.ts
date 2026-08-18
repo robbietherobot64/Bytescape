@@ -302,6 +302,8 @@ export interface UpdateProfileRequest {
   location?: string | null;
   website?: string | null;
   pronouns?: string | null;
+  relationship?: string | null;
+  /** Frontend alias — mapped to `relationship` in the save handler */
   relationship_status?: string | null;
   birthday?: string | null;
   occupation?: string | null;
