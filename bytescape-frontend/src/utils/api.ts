@@ -522,11 +522,14 @@ export const accountApi = {
       headers: { Authorization: `Bearer ${token}` },
     });
     if (!resp.ok) throw new Error('Export failed');
-    const blob = await resp.blob();
+    // Backend returns a JSON snapshot (GDPR export) — serialize to a
+    // downloadable .json file.
+    const data = await resp.json();
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
     const url = window.URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = resp.headers.get('content-disposition')?.match(/filename="(.+)"/)?.[1] || 'bytescape-export.zip';
+    a.download = 'bytescape-export.json';
     document.body.appendChild(a);
     a.click();
     a.remove();
