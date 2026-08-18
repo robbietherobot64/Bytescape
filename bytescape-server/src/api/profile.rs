@@ -714,7 +714,7 @@ pub async fn update_my_profile(
             location = COALESCE($6, location),
             website = COALESCE($7, website),
             pronouns = COALESCE($8, pronouns),
-            birthday = COALESCE($9, birthday),
+            birthday = COALESCE($9::date, birthday),
             interests = COALESCE($10, interests),
             theme = COALESCE($11, theme),
             theme_app_wide = COALESCE($12, theme_app_wide),
