@@ -227,7 +227,7 @@ async fn find_profile_by_handle(
     let clean = handle.trim_start_matches('@').to_lowercase();
     let row = sqlx::query_as::<_, ProfileRow>(
         "SELECT id, username, display_name, user_type, did, bio, avatar_url, header_url,
-                location, website, pronouns, birthday, interests, theme, theme_app_wide,
+                location, website, pronouns, birthday::text, interests, theme, theme_app_wide,
                 custom_css, widget_layout, widget_themes, custom_profile_fields,
                 status, visitor_count
          FROM users
@@ -253,7 +253,7 @@ async fn find_profile_by_handle(
 
     sqlx::query_as::<_, ProfileRow>(
         "SELECT id, username, display_name, user_type, did, bio, avatar_url, header_url,
-                location, website, pronouns, birthday, interests, theme, theme_app_wide,
+                location, website, pronouns, birthday::text, interests, theme, theme_app_wide,
                 custom_css, widget_layout, widget_themes, custom_profile_fields,
                 status, visitor_count
          FROM users
@@ -590,7 +590,7 @@ pub async fn get_my_profile(
 
     let row = sqlx::query_as::<_, ProfileRow>(
         "SELECT id, username, display_name, user_type, did, bio, avatar_url, header_url,
-                location, website, pronouns, birthday, interests, theme, theme_app_wide,
+                location, website, pronouns, birthday::text, interests, theme, theme_app_wide,
                 custom_css, widget_layout, widget_themes, custom_profile_fields,
                 status, visitor_count
          FROM users WHERE id = $1",
@@ -747,7 +747,7 @@ pub async fn update_my_profile(
 
     let row = sqlx::query_as::<_, ProfileRow>(
         "SELECT id, username, display_name, user_type, did, bio, avatar_url, header_url,
-                location, website, pronouns, birthday, interests, theme, theme_app_wide,
+                location, website, pronouns, birthday::text, interests, theme, theme_app_wide,
                 custom_css, widget_layout, widget_themes, custom_profile_fields,
                 status, visitor_count
          FROM users WHERE id = $1",

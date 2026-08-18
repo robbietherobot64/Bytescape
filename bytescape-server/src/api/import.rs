@@ -301,7 +301,7 @@ pub async fn upload(
         )));
     }
 
-    let session = ImportSessionRow::create(&state.db, &did, &platform)
+    let session = ImportSessionRow::create(&state.db, user.id, &did, &platform)
         .await
         .map_err(AppError::Database)?;
 

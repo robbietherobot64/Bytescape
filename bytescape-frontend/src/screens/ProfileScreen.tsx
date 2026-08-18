@@ -22,10 +22,10 @@ interface Props {
 
 const DEFAULT_LAYOUT: Widget[] = [
   { id: 'nav', widget_type: 'navigation', x: 0, y: 0, w: 4, h: 50, data: {}, theme_id: 'default' },
-  { id: 'header', widget_type: 'profile_header', x: 4, y: 0, w: 12, h: 20, data: {}, theme_id: 'default' },
-  { id: 'feed', widget_type: 'posts', x: 4, y: 20, w: 12, h: 40, data: {}, theme_id: 'default' },
-  { id: 'interests', widget_type: 'interests', x: 16, y: 0, w: 4, h: 30, data: {}, theme_id: 'default' },
-  { id: 'wall', widget_type: 'wall', x: 16, y: 30, w: 4, h: 30, data: {}, theme_id: 'default' },
+  { id: 'header', widget_type: 'profile_header', x: 4, y: 0, w: 16, h: 18, data: {}, theme_id: 'default' },
+  { id: 'feed', widget_type: 'posts', x: 4, y: 18, w: 10, h: 40, data: {}, theme_id: 'default' },
+  { id: 'gallery', widget_type: 'photo_gallery', x: 14, y: 18, w: 6, h: 20, data: {}, theme_id: 'default' },
+  { id: 'wall', widget_type: 'wall', x: 14, y: 38, w: 6, h: 20, data: {}, theme_id: 'default' },
 ];
 
 const DEFAULT_NAV_ITEMS: NavItem[] = [

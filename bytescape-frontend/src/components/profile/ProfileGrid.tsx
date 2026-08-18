@@ -84,13 +84,18 @@ export default function ProfileGrid({
     : widgets;
 
   const mkLayout = (ws: Widget[], cols: number) =>
-    ws.map(w => cols === 1 ? { i: w.id, x: 0, y: w.y, w: 1, h: w.h } : { i: w.id, x: w.x, y: w.y, w: w.w, h: w.h });
+    ws.map(w => {
+      const isStatic = w.widget_type === 'navigation' || w.id === '__nav_page__';
+      return cols === 1
+        ? { i: w.id, x: 0, y: w.y, w: 1, h: w.h, static: isStatic }
+        : { i: w.id, x: w.x, y: w.y, w: w.w, h: w.h, static: isStatic };
+    });
   const layouts = {
     lg: mkLayout(displayWidgets, 20),
     md: mkLayout(displayWidgets, 20),
-    sm: displayWidgets.map(w => ({ i: w.id, x: 0, y: w.y, w: 1, h: w.h })),
-    xs: displayWidgets.map(w => ({ i: w.id, x: 0, y: w.y, w: 1, h: w.h })),
-    xxs: displayWidgets.map(w => ({ i: w.id, x: 0, y: w.y, w: 1, h: w.h })),
+    sm: displayWidgets.map(w => ({ i: w.id, x: 0, y: w.y, w: 1, h: w.h, static: w.widget_type === 'navigation' })),
+    xs: displayWidgets.map(w => ({ i: w.id, x: 0, y: w.y, w: 1, h: w.h, static: w.widget_type === 'navigation' })),
+    xxs: displayWidgets.map(w => ({ i: w.id, x: 0, y: w.y, w: 1, h: w.h, static: w.widget_type === 'navigation' })),
   };
 
   const handleLayoutChange = useCallback(
@@ -115,9 +120,10 @@ export default function ProfileGrid({
       breakpoints={{ lg: 1200, md: 996, sm: 768, xs: 480, xxs: 0 }}
       cols={{ lg: 20, md: 20, sm: 1, xs: 1, xxs: 1 }}
       rowHeight={10}
-      compactType={null}
-      preventCollision={true}
-      margin={[16, 16]}
+      compactType="vertical"
+      preventCollision={false}
+      margin={[12, 12]}
+      containerPadding={[0, 0]}
       isDraggable={editing && !showNavPage}
       isResizable={editing && !showNavPage}
       onLayoutChange={handleLayoutChange}

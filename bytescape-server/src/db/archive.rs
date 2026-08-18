@@ -104,9 +104,9 @@ pub struct ImportSessionRow {
 }
 
 impl ImportSessionRow {
-    pub async fn create(pool: &PgPool, user_did: &str, source: &str) -> Result<Self, sqlx::Error> {
-        sqlx::query_as("INSERT INTO import_sessions (user_did, source) VALUES ($1, $2) RETURNING *")
-            .bind(user_did).bind(source).fetch_one(pool).await
+    pub async fn create(pool: &PgPool, user_id: Uuid, user_did: &str, source: &str) -> Result<Self, sqlx::Error> {
+        sqlx::query_as("INSERT INTO import_sessions (user_id, user_did, source) VALUES ($1, $2, $3) RETURNING *")
+            .bind(user_id).bind(user_did).bind(source).fetch_one(pool).await
     }
 
     pub async fn find(pool: &PgPool, id: Uuid) -> Result<Option<Self>, sqlx::Error> {
