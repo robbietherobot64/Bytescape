@@ -6,69 +6,78 @@ interface Props {
   widget: Widget;
   username: string;
   editing: boolean;
+  profile?: { did?: string | null };
   onDataChange?: (data: Record<string, unknown>) => void;
 }
 
 interface GalleryImage {
   src: string;
   alt: string;
-  postUri: string;
+  key: string;
 }
 
-function extractImagesFromFeed(feedItems: any[]): GalleryImage[] {
-  const images: GalleryImage[] = [];
-  for (const item of feedItems) {
-    const embeds = item.embeds;
-    if (!embeds) continue;
-
-    // Standard Bluesky image embed
-    if (embeds.images && Array.isArray(embeds.images)) {
-      for (const img of embeds.images) {
-        const src = img.fullsize || img.thumb;
-        if (src) images.push({ src, alt: img.alt || '', postUri: item.uri });
+/**
+ * Fetch images directly from the public Bluesky AppView (same source as
+ * cached_live_bluesky_feed). The profile feed endpoint strips embeds to
+ * bytescape-only metadata, so the gallery must hit the AppView directly.
+ */
+async function fetchAppViewImages(did: string, limit = 50): Promise<GalleryImage[]> {
+  try {
+    const resp = await fetch(
+      `https://public.api.bsky.app/xrpc/app.bsky.feed.getAuthorFeed?actor=${encodeURIComponent(did)}&limit=${limit}&filter=posts_no_replies`
+    );
+    if (!resp.ok) return [];
+    const data = await resp.json();
+    const images: GalleryImage[] = [];
+    for (const item of data.feed || []) {
+      const post = item.post;
+      const embed = post?.embed;
+      if (!embed) continue;
+      const typ = embed.$type || '';
+      if (typ.includes('images') && embed.images) {
+        for (const img of embed.images) {
+          const src = img.fullsize || img.thumb;
+          if (src) images.push({ src, alt: img.alt || '', key: `${post.uri}_${images.length}` });
+        }
+      }
+      if (typ.includes('external') && embed.external?.thumb) {
+        images.push({ src: embed.external.thumb, alt: embed.external.title || '', key: `${post.uri}_ext` });
+      }
+      if (typ.includes('recordWithMedia') && embed.media) {
+        const media = embed.media;
+        const mediaTyp = media.$type || '';
+        if (mediaTyp.includes('images') && media.images) {
+          for (const img of media.images) {
+            const src = img.fullsize || img.thumb;
+            if (src) images.push({ src, alt: img.alt || '', key: `${post.uri}_rwm_${images.length}` });
+          }
+        }
       }
     }
-    // External embed with thumb
-    if (embeds.external?.thumb) {
-      images.push({ src: embeds.external.thumb, alt: embeds.external.title || '', postUri: item.uri });
-    }
-    // Record with media (quote post with images)
-    if (embeds.record?.embeds?.images) {
-      for (const img of embeds.record.embeds.images) {
-        const src = img.fullsize || img.thumb;
-        if (src) images.push({ src, alt: img.alt || '', postUri: item.uri });
-      }
-    }
-    // bytescape embed with images array (direct upload)
-    if (embeds.bytescape?.images && Array.isArray(embeds.bytescape.images)) {
-      for (const img of embeds.bytescape.images) {
-        if (img.url) images.push({ src: img.url, alt: img.alt || '', postUri: item.uri });
-      }
-    }
+    return images;
+  } catch {
+    return [];
   }
-  return images;
 }
 
-export default function WidgetPhotoGallery({ widget, username, editing, onDataChange }: Props) {
+export default function WidgetPhotoGallery({ widget, username, editing, profile, onDataChange }: Props) {
   const [images, setImages] = useState<GalleryImage[]>([]);
   const [lightboxIdx, setLightboxIdx] = useState<number | null>(null);
   const staticPhotos = (widget.data?.photos as string[]) || [];
 
   useEffect(() => {
-    if (!username) return;
+    const did = profile?.did;
+    if (!did || !did.startsWith('did:')) return;
     let cancelled = false;
-    profileApi.feed(username, 50, 0).then(data => {
-      if (cancelled) return;
-      const feedItems = data.items || [];
-      const extracted = extractImagesFromFeed(feedItems);
-      setImages(extracted);
-    }).catch(() => {});
+    fetchAppViewImages(did).then(imgs => {
+      if (!cancelled) setImages(imgs);
+    });
     return () => { cancelled = true; };
-  }, [username]);
+  }, [profile?.did]);
 
-  // Merge static photos (uploaded via edit) with dynamic feed images
+  // Merge static photos (uploaded via edit) with dynamic AppView images
   const allImages: GalleryImage[] = [
-    ...staticPhotos.map((src, i) => ({ src, alt: '', postUri: `static_${i}` })),
+    ...staticPhotos.map((src, i) => ({ src, alt: '', key: `static_${i}` })),
     ...images,
   ];
 
@@ -124,12 +133,12 @@ export default function WidgetPhotoGallery({ widget, username, editing, onDataCh
   return (
     <div className="widget-gallery">
       <div className="widget-gallery-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(120px, 1fr))', gap: '8px' }}>
-        {allImages.map((img, idx) => (
+        {allImages.map((img) => (
           <img
-            key={`${img.postUri}_${idx}`}
+            key={img.key}
             src={img.src}
             alt={img.alt}
-            onClick={() => setLightboxIdx(idx)}
+            onClick={() => setLightboxIdx(allImages.indexOf(img))}
             style={{ width: '100%', height: '120px', objectFit: 'cover', cursor: 'pointer', border: '1px solid var(--border-dim)', transition: 'opacity 0.15s' }}
           />
         ))}

@@ -783,14 +783,15 @@ fn parse_archive_blocking(zip_path: &PathBuf, platform: &str) -> Result<Vec<Pars
         if !lower.ends_with(".json") {
             continue;
         }
-        let is_fb_style = (lower.starts_with("posts/") || lower.contains("/posts/"))
-            && (lower.contains("your_posts")
-                || lower.contains("your_uncategorized_posts")
-                || lower.contains("posts_and_comments"));
-        let is_ig_style = lower.contains("content/")
-            && (lower.contains("posts_") || lower.contains("reels_") || lower.contains("stories_"));
-        let is_threads_fb_style = lower.contains("your_threads");
-        if is_fb_style || is_ig_style || is_threads_fb_style {
+        let is_fb_style = lower.contains("your_facebook_activity/")
+            || lower.contains("posts_and_comments/")
+            || ((lower.starts_with("posts/") || lower.contains("/posts/"))
+                && (lower.contains("your_posts") || lower.contains("your_uncategorized_posts")));
+        let is_ig_style = lower.contains("your_instagram_activity/")
+            || (lower.contains("content/") && (lower.contains("posts_") || lower.contains("reels_") || lower.contains("stories_")))
+            || lower.contains("/media/");
+        let is_threads = lower.contains("your_threads_activity") || lower.contains("threads_activity/") || lower.contains("/threads_posts/") || lower.contains("your_threads");
+        if is_fb_style || is_ig_style || is_threads {
             post_files.push(name.to_string());
         }
     }
@@ -803,10 +804,10 @@ fn parse_archive_blocking(zip_path: &PathBuf, platform: &str) -> Result<Vec<Pars
             .map_err(|e| format!("failed to read {name}: {e}"))?;
 
         let lower = name.to_ascii_lowercase();
-        let parsed: Vec<ParsedArchivePost> = if lower.contains("your_threads") {
+        let parsed: Vec<ParsedArchivePost> = if lower.contains("your_threads") || lower.contains("threads_activity") || lower.contains("/threads_posts/") {
             // Threads, Facebook-style layout.
             parse_threads_fb_style(&buf).into_iter().map(Into::into).collect()
-        } else if lower.contains("content/") {
+        } else if lower.contains("content/") || lower.contains("your_instagram_activity/") {
             if platform == "threads" {
                 // Threads, Instagram-style layout.
                 parse_threads_ig_style(&buf).into_iter().map(Into::into).collect()
@@ -898,13 +899,14 @@ async fn detect_platform(zip_path: &PathBuf) -> AppResult<String> {
         let mut has_threads = false;
         for name in archive.file_names() {
             let lower = name.to_ascii_lowercase();
-            if lower.contains("your_threads") {
+            // Threads: your_threads_activity/, threads_activity/, or threads_posts/
+            if lower.contains("your_threads_activity") || lower.contains("threads_activity/") || lower.contains("/threads_posts/") {
                 has_threads = true;
-            } else if lower.contains("content/") && (lower.contains("posts_") || lower.contains("reels_") || lower.contains("stories_")) {
+            // Instagram: your_instagram_activity/, content/posts_, or /media/
+            } else if lower.contains("your_instagram_activity/") || (lower.contains("content/") && (lower.contains("posts_") || lower.contains("reels_") || lower.contains("stories_"))) || lower.contains("/media/") {
                 has_ig_posts = true;
-            } else if (lower.starts_with("posts/") || lower.contains("/posts/"))
-                && (lower.contains("your_posts") || lower.contains("your_uncategorized_posts") || lower.contains("posts_and_comments"))
-            {
+            // Facebook: your_facebook_activity/, posts/, posts_and_comments/
+            } else if lower.contains("your_facebook_activity/") || lower.contains("posts_and_comments/") || ((lower.starts_with("posts/") || lower.contains("/posts/")) && (lower.contains("your_posts") || lower.contains("your_uncategorized_posts"))) {
                 has_fb_posts = true;
             }
         }

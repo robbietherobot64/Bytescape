@@ -271,6 +271,7 @@ export interface ProfileData {
   bio: string;
   avatar_url: string | null;
   header_url: string | null;
+  did?: string | null;
   theme: string;
   custom_css: string;
   created_at: string;
