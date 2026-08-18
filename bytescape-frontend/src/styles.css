@@ -3397,6 +3397,109 @@ body {
   color: #000;
 }
 
+/* Modern/Clean — minimal, light, rounded */
+.profile-screen-widgets.theme-modern {
+  background: #f8fafc;
+  color: #0f172a;
+  font-family: 'Inter', 'Segoe UI', system-ui, sans-serif;
+}
+.profile-screen-widgets.theme-modern .react-grid-item {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  color: #0f172a;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+.profile-screen-widgets.theme-modern .widget-card::before {
+  background: linear-gradient(to right, #4f46e5, #6366f1);
+  border-bottom: none;
+  border-radius: 12px 12px 0 0;
+  color: #fff;
+  text-shadow: none;
+  font-family: 'Inter', 'Segoe UI', system-ui, sans-serif;
+  font-weight: 600;
+  letter-spacing: 0.3px;
+}
+.profile-screen-widgets.theme-modern .profile-display-name {
+  color: #0f172a;
+  font-weight: 700;
+}
+.profile-screen-widgets.theme-modern .profile-handle {
+  color: #64748b;
+}
+.profile-screen-widgets.theme-modern .profile-bio {
+  color: #334155;
+}
+.profile-screen-widgets.theme-modern .profile-stat strong {
+  color: #4f46e5;
+}
+.profile-screen-widgets.theme-modern .profile-stat {
+  color: #64748b;
+}
+.profile-screen-widgets.theme-modern .profile-sidebar-title {
+  color: #4f46e5;
+  font-weight: 600;
+}
+.profile-screen-widgets.theme-modern .profile-sidebar-subtitle {
+  color: #64748b;
+}
+.profile-screen-widgets.theme-modern .profile-friend-name,
+.profile-screen-widgets.theme-modern .profile-following-name {
+  color: #0f172a;
+  font-weight: 500;
+}
+.profile-screen-widgets.theme-modern .profile-friend-handle,
+.profile-screen-widgets.theme-modern .profile-following-handle {
+  color: #64748b;
+}
+.profile-screen-widgets.theme-modern .profile-friend-item:hover,
+.profile-screen-widgets.theme-modern .profile-following-item:hover {
+  background: #f1f5f9;
+}
+.profile-screen-widgets.theme-modern .profile-wall-input {
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  color: #0f172a;
+}
+.profile-screen-widgets.theme-modern .profile-wall-submit {
+  background: #4f46e5;
+  border: none;
+  border-radius: 8px;
+  color: #fff;
+}
+.profile-screen-widgets.theme-modern .profile-wall-entry.even {
+  background: #f8fafc;
+}
+.profile-screen-widgets.theme-modern .profile-wall-entry.odd {
+  background: #ffffff;
+}
+.profile-screen-widgets.theme-modern .profile-edit-input,
+.profile-screen-widgets.theme-modern .profile-edit-textarea {
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  color: #0f172a;
+}
+.profile-screen-widgets.theme-modern .profile-edit-btn-save {
+  background: #4f46e5;
+  border: none;
+  border-radius: 8px;
+  color: #fff;
+}
+.profile-screen-widgets.theme-modern .profile-edit-btn-cancel {
+  background: #f1f5f9;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  color: #334155;
+}
+.profile-screen-widgets.theme-modern .profile-interest-tag {
+  background: #eef2ff;
+  border: 1px solid #c7d2fe;
+  border-radius: 999px;
+  color: #4f46e5;
+}
+
 .profile-grid {
   position: relative;
   width: 100%;

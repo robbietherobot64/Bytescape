@@ -12,6 +12,7 @@ const THEMES = [
   { id: 'terminal', label: 'Terminal', color: '#00ff41' },
   { id: '1999', label: '1999 GeoCities', color: '#ff00ff' },
   { id: 'xp', label: 'Windows XP Aero', color: '#0078d7' },
+  { id: 'modern', label: 'Modern/Clean', color: '#4f46e5' },
 ];
 
 const RELATIONSHIP_OPTIONS = [
