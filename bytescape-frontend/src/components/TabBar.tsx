@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import NotificationBell from './NotificationBell';
 
-export type TabName = 'Feed' | 'Forums' | 'Exchange' | 'Events' | 'Accounts' | 'Profile' | 'Chat' | 'Vault' | 'Following' | 'Games' | 'Media' | 'FindFriends';
+export type TabName = 'Feed' | 'Forums' | 'Exchange' | 'Events' | 'Accounts' | 'Profile' | 'Chat' | 'Vault' | 'Following' | 'Games' | 'Media' | 'FindFriends' | 'Search';
 
 const TAB_ICONS: Record<TabName, string> = {
   'Feed': '📰',
@@ -16,9 +16,10 @@ const TAB_ICONS: Record<TabName, string> = {
   'Games': '🎮',
   'Media': '🖼️',
   'FindFriends': '🤝',
+  'Search': '🔍',
 };
 
-const HAMBURGER_TABS: TabName[] = ['Events', 'Exchange', 'Forums', 'Profile', 'Accounts', 'Chat', 'Vault', 'Following', 'Games', 'Media', 'FindFriends'];
+const HAMBURGER_TABS: TabName[] = ['Events', 'Exchange', 'Forums', 'Profile', 'Accounts', 'Chat', 'Vault', 'Following', 'Games', 'Media', 'FindFriends', 'Search'];
 
 interface Props {
   openTabs: TabName[];
