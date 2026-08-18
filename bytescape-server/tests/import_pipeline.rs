@@ -17,6 +17,7 @@ use bytescape_server::db::pds::PdsIpldBlockRow;
 use bytescape_server::db::users::UserRow;
 use bytescape_server::db::DbPool;
 use bytescape_server::pds::account;
+use uuid::Uuid;
 
 async fn test_pool() -> DbPool {
     let database_url = std::env::var("DATABASE_URL")
@@ -180,7 +181,8 @@ fn build_threads_ig_style_zip() -> Vec<u8> {
 }
 
 /// Create a fresh native user + PDS account for an import test.
-async fn create_user(pool: &DbPool, tag: &str) -> String {
+/// Returns (user_id, did).
+async fn create_user(pool: &DbPool, tag: &str) -> (Uuid, String) {
     let handle = format!("{tag}{}p{}", chrono::Utc::now().timestamp_millis() % 1_000_000, std::process::id());
     let domain = "test.bytescape.local";
     let did = format!("did:web:{handle}.{domain}");
@@ -189,20 +191,20 @@ async fn create_user(pool: &DbPool, tag: &str) -> String {
     let user = UserRow::create(pool, &handle, None, None, "bytescape").await.expect("create user");
     let pds = account::create_pds_account(pool, user.id, &handle, domain).await.expect("create pds");
     assert_eq!(pds.did, did);
-    did
+    (user.id, did)
 }
 
 #[tokio::test]
 #[ignore = "requires running Postgres"]
 async fn test_facebook_import_end_to_end_and_dedupe() {
     let pool = test_pool().await;
-    let did = create_user(&pool, "fbimp").await;
+    let (user_id, did) = create_user(&pool, "fbimp").await;
 
     let zip_path = std::env::temp_dir().join(format!("fb-import-{}.zip", uuid::Uuid::new_v4()));
     std::fs::write(&zip_path, build_fb_zip()).expect("write zip");
 
     let hub = Arc::new(ImportProgressHub::new());
-    let session = ImportSessionRow::create(&pool, &did, "facebook").await.expect("create session");
+    let session = ImportSessionRow::create(&pool, user_id, &did, "facebook").await.expect("create session");
 
     let summary = import_archive(&pool, &hub, session.id, "facebook", &zip_path).await.expect("import");
     assert_eq!(summary.total, 2);
@@ -242,7 +244,7 @@ async fn test_facebook_import_end_to_end_and_dedupe() {
     assert_eq!(session_row.media_count, 1);
 
     // Re-importing the same archive skips all duplicates.
-    let session2 = ImportSessionRow::create(&pool, &did, "facebook").await.expect("create session 2");
+    let session2 = ImportSessionRow::create(&pool, user_id, &did, "facebook").await.expect("create session 2");
     let summary2 = import_archive(&pool, &hub, session2.id, "facebook", &zip_path).await.expect("reimport");
     assert_eq!(summary2.imported, 0);
     assert_eq!(summary2.skipped, 2);
@@ -255,13 +257,13 @@ async fn test_facebook_import_end_to_end_and_dedupe() {
 #[ignore = "requires running Postgres"]
 async fn test_instagram_import_end_to_end_with_contacts() {
     let pool = test_pool().await;
-    let did = create_user(&pool, "igimp").await;
+    let (user_id, did) = create_user(&pool, "igimp").await;
 
     let zip_path = std::env::temp_dir().join(format!("ig-import-{}.zip", uuid::Uuid::new_v4()));
     std::fs::write(&zip_path, build_ig_zip()).expect("write zip");
 
     let hub = Arc::new(ImportProgressHub::new());
-    let session = ImportSessionRow::create(&pool, &did, "instagram").await.expect("create session");
+    let session = ImportSessionRow::create(&pool, user_id, &did, "instagram").await.expect("create session");
 
     let summary = import_archive(&pool, &hub, session.id, "instagram", &zip_path).await.expect("import");
     assert_eq!(summary.total, 2);
@@ -308,7 +310,7 @@ async fn test_instagram_import_end_to_end_with_contacts() {
     assert_eq!(session_row.contacts_count, 3);
 
     // Re-import skips duplicate posts but keeps contacts (upsert).
-    let session2 = ImportSessionRow::create(&pool, &did, "instagram").await.expect("create session 2");
+    let session2 = ImportSessionRow::create(&pool, user_id, &did, "instagram").await.expect("create session 2");
     let summary2 = import_archive(&pool, &hub, session2.id, "instagram", &zip_path).await.expect("reimport");
     assert_eq!(summary2.imported, 0);
     assert_eq!(summary2.skipped, 2);
@@ -324,11 +326,11 @@ async fn test_threads_import_both_formats() {
     let pool = test_pool().await;
 
     // Format case 1: Facebook-style `your_threads_*.json` layout.
-    let did1 = create_user(&pool, "thfb").await;
+    let (user_id1, did1) = create_user(&pool, "thfb").await;
     let zip1 = std::env::temp_dir().join(format!("threads-fb-{}.zip", uuid::Uuid::new_v4()));
     std::fs::write(&zip1, build_threads_fb_style_zip()).expect("write zip");
     let hub = Arc::new(ImportProgressHub::new());
-    let session1 = ImportSessionRow::create(&pool, &did1, "threads").await.expect("create session");
+    let session1 = ImportSessionRow::create(&pool, user_id1, &did1, "threads").await.expect("create session");
     let summary1 = import_archive(&pool, &hub, session1.id, "threads", &zip1).await.expect("import fb-style");
     assert_eq!(summary1.total, 1);
     assert_eq!(summary1.imported, 1);
@@ -342,10 +344,10 @@ async fn test_threads_import_both_formats() {
     cleanup(&pool, &did1).await;
 
     // Format case 2: Instagram-style `content/posts_*.json` layout.
-    let did2 = create_user(&pool, "thig").await;
+    let (user_id2, did2) = create_user(&pool, "thig").await;
     let zip2 = std::env::temp_dir().join(format!("threads-ig-{}.zip", uuid::Uuid::new_v4()));
     std::fs::write(&zip2, build_threads_ig_style_zip()).expect("write zip");
-    let session2 = ImportSessionRow::create(&pool, &did2, "threads").await.expect("create session");
+    let session2 = ImportSessionRow::create(&pool, user_id2, &did2, "threads").await.expect("create session");
     let summary2 = import_archive(&pool, &hub, session2.id, "threads", &zip2).await.expect("import ig-style");
     assert_eq!(summary2.total, 1);
     assert_eq!(summary2.imported, 1);

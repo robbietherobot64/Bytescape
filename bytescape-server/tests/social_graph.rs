@@ -16,6 +16,7 @@ use bytescape_server::db::appview::AppviewFollowRow;
 use bytescape_server::db::users::UserRow;
 use bytescape_server::db::DbPool;
 use bytescape_server::pds::account;
+use uuid::Uuid;
 
 async fn test_pool() -> DbPool {
     let database_url = std::env::var("DATABASE_URL")
@@ -40,7 +41,8 @@ async fn cleanup(pool: &DbPool, did: &str) {
 }
 
 /// Create a fresh native user + PDS account with an explicit handle.
-async fn create_user(pool: &DbPool, handle: &str) -> String {
+/// Returns (user_id, did).
+async fn create_user(pool: &DbPool, handle: &str) -> (uuid::Uuid, String) {
     let domain = "test.bytescape.local";
     let did = format!("did:web:{handle}.{domain}");
     cleanup(pool, &did).await;
@@ -48,7 +50,7 @@ async fn create_user(pool: &DbPool, handle: &str) -> String {
     let user = UserRow::create(pool, handle, None, None, "bytescape").await.expect("create user");
     let pds = account::create_pds_account(pool, user.id, handle, domain).await.expect("create pds");
     assert_eq!(pds.did, did);
-    did
+    (user.id, did)
 }
 
 /// Unique-per-run handle suffix so parallel test runs / other teams' data
@@ -96,11 +98,11 @@ fn build_ig_zip(contacts: &[(&str, &str)]) -> Vec<u8> {
 }
 
 /// Import an IG archive for a user; returns the contact count.
-async fn import_ig(pool: &DbPool, did: &str, contacts: &[(&str, &str)]) -> i32 {
+async fn import_ig(pool: &DbPool, user_id: uuid::Uuid, did: &str, contacts: &[(&str, &str)]) -> i32 {
     let zip_path = std::env::temp_dir().join(format!("ig-{}.zip", uuid::Uuid::new_v4()));
     std::fs::write(&zip_path, build_ig_zip(contacts)).expect("write zip");
     let hub = Arc::new(ImportProgressHub::new());
-    let session = ImportSessionRow::create(pool, did, "instagram").await.expect("create session");
+    let session = ImportSessionRow::create(pool, user_id, did, "instagram").await.expect("create session");
     let summary = import_archive(pool, &hub, session.id, "instagram", &zip_path)
         .await
         .expect("import");
@@ -115,13 +117,13 @@ async fn test_mutual_import_matching_and_confidence() {
 
     // Viewer imports an archive containing alice, bob, carol.
     let t = tag();
-    let viewer = create_user(&pool, &format!("viewer{t}")).await;
-    let alice = create_user(&pool, &format!("alice{t}")).await;
-    let bob = create_user(&pool, &format!("bob{t}")).await;
-    let carol = create_user(&pool, &format!("carol{t}")).await;
+    let (viewer_uid, viewer) = create_user(&pool, &format!("viewer{t}")).await;
+    let (alice_uid, alice) = create_user(&pool, &format!("alice{t}")).await;
+    let (_bob_uid, bob) = create_user(&pool, &format!("bob{t}")).await;
+    let (_carol_uid, carol) = create_user(&pool, &format!("carol{t}")).await;
     // A user with a display name matching a contact (name-match fallback):
     // the contact username "Dave Smith {t}" differs from the handle "dave{t}".
-    let dave = create_user(&pool, &format!("dave{t}")).await;
+    let (_dave_uid, dave) = create_user(&pool, &format!("dave{t}")).await;
     let dave_name = format!("Dave Smith {t}");
     sqlx::query("UPDATE users SET display_name = $1 WHERE did = $2")
         .bind(&dave_name)
@@ -138,6 +140,7 @@ async fn test_mutual_import_matching_and_confidence() {
 
     let contacts = import_ig(
         &pool,
+        viewer_uid,
         &viewer,
         &[
             (format!("alice{t}").as_str(), "follower"),
@@ -150,7 +153,7 @@ async fn test_mutual_import_matching_and_confidence() {
     assert_eq!(contacts, 4);
 
     // Mutual import: alice imports an archive containing the viewer's handle.
-    let mutual = import_ig(&pool, &alice, &[(format!("viewer{t}").as_str(), "follower")]).await;
+    let mutual = import_ig(&pool, alice_uid, &alice, &[(format!("viewer{t}").as_str(), "follower")]).await;
     assert_eq!(mutual, 1);
 
     // Match the viewer's contacts.
@@ -234,13 +237,13 @@ async fn test_mutual_import_matching_and_confidence() {
 #[ignore = "requires running Postgres"]
 async fn test_vault_content_type_and_date_filters() {
     let pool = test_pool().await;
-    let did = create_user(&pool, &format!("vaultf{}", tag())).await;
+    let (user_id, did) = create_user(&pool, &format!("vaultf{}", tag())).await;
 
     // One image post (2019) + one text post (2020).
     let zip_path = std::env::temp_dir().join(format!("vault-{}.zip", uuid::Uuid::new_v4()));
     std::fs::write(&zip_path, build_ig_zip(&[("nobody", "follower")])).expect("write zip");
     let hub = Arc::new(ImportProgressHub::new());
-    let session = ImportSessionRow::create(&pool, &did, "instagram").await.expect("create session");
+    let session = ImportSessionRow::create(&pool, user_id, &did, "instagram").await.expect("create session");
     let summary = import_archive(&pool, &hub, session.id, "instagram", &zip_path).await.expect("import");
     assert_eq!(summary.imported, 1);
     let _ = std::fs::remove_file(&zip_path);
