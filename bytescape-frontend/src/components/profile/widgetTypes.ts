@@ -28,6 +28,6 @@ export const WIDGET_DEFAULT_SIZE: Record<WidgetType, { w: number; h: number }> =
   status: { w: 5, h: 8 },
   interests: { w: 5, h: 20 },
   posts: { w: 10, h: 30 },
-  stats: { w: 10, h: 6 },
+  stats: { w: 4, h: 4 },
   wall: { w: 10, h: 20 },
 };

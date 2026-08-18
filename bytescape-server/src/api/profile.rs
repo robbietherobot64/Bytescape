@@ -876,10 +876,8 @@ pub async fn get_profile_feed(
         _ => sqlx::query_as(&sql).bind(&did).fetch_all(&state.db).await?,
     };
 
-    let has_more = rows.len() as i64 > limit;
     let posts: Vec<ProfilePost> = rows
         .into_iter()
-        .take(limit as usize)
         .map(|r| ProfilePost {
             uri: r.uri,
             cid: r.cid,
@@ -897,14 +895,34 @@ pub async fn get_profile_feed(
         })
         .collect();
 
+    // Bluesky-hosted users: the local AppView index only covers PDS commits,
+    // so their real post history is invisible. Fetch live from the public
+    // Bluesky AppView (cached 1h) when local results are thin (< 5 posts).
+    // Imported posts (source = 'imported') are local-only and always shown.
+    let mut merged = posts;
+    if merged.iter().filter(|p| p.source == "live").count() < 5 && did.starts_with("did:plc:") {
+        if let Some(live) = cached_live_bluesky_feed(&state.db, &did).await {
+            let local_uris: std::collections::HashSet<String> =
+                merged.iter().map(|p| p.uri.clone()).collect();
+            for lp in live {
+                if !local_uris.contains(&lp.uri) {
+                    merged.push(lp);
+                }
+            }
+            merged.sort_by(|a, b| b.created_at.cmp(&a.created_at));
+        }
+    }
+
+    let has_more = merged.len() as i64 > limit;
+    let items: Vec<ProfilePost> = merged.into_iter().take(limit as usize).collect();
     let cursor = if has_more {
-        posts.last().map(|p| p.created_at.clone())
+        items.last().map(|p| p.created_at.clone())
     } else {
         None
     };
 
     Ok(Json(ProfileFeedResponse {
-        items: posts,
+        items,
         cursor,
         has_more,
     }))
@@ -1218,6 +1236,243 @@ pub async fn get_following(
     }
 
     Ok(Json(entries))
+}
+
+// ── Live Bluesky feed fetch (same pattern as stats/graph) ──────────
+
+/// Cached live Bluesky posts for a `did:plc:` user, served from
+/// `linked_accounts.metadata` when fresh (< 1h) and refreshed from the
+/// public Bluesky AppView otherwise. Returns `None` on any failure.
+const FEED_TTL_SECS: i64 = 3600;
+
+async fn cached_live_bluesky_feed(pool: &sqlx::PgPool, did: &str) -> Option<Vec<ProfilePost>> {
+    let row: Option<String> = sqlx::query_scalar(
+        "SELECT metadata::text FROM linked_accounts WHERE provider = 'bluesky' AND external_id = $1",
+    )
+    .bind(did)
+    .fetch_optional(pool)
+    .await
+    .ok()?;
+
+    let metadata: serde_json::Value = row
+        .and_then(|m| serde_json::from_str(&m).ok())
+        .unwrap_or(serde_json::Value::Null);
+
+    let fresh = metadata["feed_cached_at"]
+        .as_str()
+        .and_then(|s| chrono::DateTime::parse_from_rfc3339(s).ok())
+        .map(|t| chrono::Utc::now().timestamp() - t.timestamp() < FEED_TTL_SECS)
+        .unwrap_or(false);
+
+    if fresh {
+        if let Some(arr) = metadata["feed_posts"].as_array() {
+            let posts: Vec<ProfilePost> = arr
+                .iter()
+                .filter_map(|v| {
+                    Some(ProfilePost {
+                        uri: v.get("uri")?.as_str()?.to_string(),
+                        cid: v.get("cid")?.as_str()?.to_string(),
+                        author_did: v.get("author_did")?.as_str()?.to_string(),
+                        author_handle: v.get("author_handle")?.as_str()?.to_string(),
+                        text: v.get("text").and_then(|x| x.as_str()).unwrap_or("").to_string(),
+                        created_at: v.get("created_at")?.as_str()?.to_string(),
+                        embeds: v.get("embeds").cloned(),
+                        media_urls: None,
+                        source: "live".to_string(),
+                        source_platform: None,
+                        like_count: v.get("like_count").and_then(|x| x.as_i64()).and_then(|v| i32::try_from(v).ok()).unwrap_or(0),
+                        repost_count: v.get("repost_count").and_then(|x| x.as_i64()).and_then(|v| i32::try_from(v).ok()).unwrap_or(0),
+                        reply_count: v.get("reply_count").and_then(|x| x.as_i64()).and_then(|v| i32::try_from(v).ok()).unwrap_or(0),
+                    })
+                })
+                .collect();
+            if !posts.is_empty() {
+                return Some(posts);
+            }
+        }
+    }
+
+    // Stale or absent — refresh from public AppView.
+    tracing::info!(did, "fetching live Bluesky feed (cache miss)");
+    let live = fetch_live_bluesky_feed(did).await?;
+    tracing::info!(did, count = live.len(), "live Bluesky feed fetched");
+
+    // Cache the posts (top 50) as JSON.
+    let cache_posts: Vec<serde_json::Value> = live
+        .iter()
+        .take(50)
+        .map(|p| {
+            serde_json::json!({
+                "uri": p.uri,
+                "cid": p.cid,
+                "author_did": p.author_did,
+                "author_handle": p.author_handle,
+                "text": p.text,
+                "created_at": p.created_at,
+                "embeds": p.embeds,
+                "like_count": p.like_count,
+                "repost_count": p.repost_count,
+                "reply_count": p.reply_count,
+            })
+        })
+        .collect();
+    let patch = serde_json::json!({
+        "feed_posts": cache_posts,
+        "feed_cached_at": chrono::Utc::now().to_rfc3339(),
+    });
+    let _ = sqlx::query(
+        "UPDATE linked_accounts
+         SET metadata = metadata || $2, updated_at = now()
+         WHERE provider = 'bluesky' AND external_id = $1",
+    )
+    .bind(did)
+    .bind(&patch)
+    .execute(pool)
+    .await;
+    Some(live)
+}
+
+/// Fetch a Bluesky user's recent posts from the public AppView
+/// (`app.bsky.feed.getAuthorFeed` on `public.api.bsky.app`). Returns
+/// `None` on any network/parse error so callers degrade gracefully.
+async fn fetch_live_bluesky_feed(did: &str) -> Option<Vec<ProfilePost>> {
+    let client = reqwest::Client::builder()
+        .timeout(std::time::Duration::from_secs(6))
+        .build()
+        .ok()?;
+    let url = format!(
+        "https://public.api.bsky.app/xrpc/app.bsky.feed.getAuthorFeed?actor={}&limit=50",
+        urlencoding::encode(did)
+    );
+    let resp = client
+        .get(&url)
+        .header("User-Agent", "Bytescape/0.2 (+https://bytescape.social)")
+        .send()
+        .await
+        .ok()?
+        .error_for_status()
+        .ok()?;
+    let json: serde_json::Value = resp.json().await.ok()?;
+    let feed = json["feed"].as_array()?;
+
+    let posts: Vec<ProfilePost> = feed
+        .iter()
+        .filter_map(|item| {
+            let post = item.get("post")?;
+            let author = post.get("author")?;
+            let record = post.get("record")?;
+
+            let uri = post.get("uri")?.as_str()?.to_string();
+            let cid = post.get("cid")?.as_str()?.to_string();
+            let author_did = author.get("did")?.as_str()?.to_string();
+            let author_handle = author.get("handle")?.as_str()?.to_string();
+            let text = record.get("text").and_then(|x| x.as_str()).unwrap_or("").to_string();
+            let created_at = record
+                .get("createdAt")
+                .and_then(|x| x.as_str())
+                .or_else(|| post.get("indexedAt").and_then(|x| x.as_str()))
+                .unwrap_or("")
+                .to_string();
+            let like_count = post.get("likeCount").and_then(|x| x.as_i64()).and_then(|v| i32::try_from(v).ok()).unwrap_or(0);
+            let repost_count = post.get("repostCount").and_then(|x| x.as_i64()).and_then(|v| i32::try_from(v).ok()).unwrap_or(0);
+            let reply_count = post.get("replyCount").and_then(|x| x.as_i64()).and_then(|v| i32::try_from(v).ok()).unwrap_or(0);
+
+            // Map embeds to the shape the frontend adapter expects:
+            // { images: [{thumb, fullsize, alt, aspect_ratio}], external: {...}, record: {...} }
+            let embeds = map_appview_embed(post.get("embed"));
+
+            Some(ProfilePost {
+                uri,
+                cid,
+                author_did,
+                author_handle,
+                text,
+                created_at,
+                embeds: Some(embeds),
+                media_urls: None,
+                source: "live".to_string(),
+                source_platform: None,
+                like_count,
+                repost_count,
+                reply_count,
+            })
+        })
+        .collect();
+
+    if posts.is_empty() {
+        return None;
+    }
+    Some(posts)
+}
+
+/// Map an AppView embed to the shape the frontend `mapFeedPost` adapter expects.
+fn map_appview_embed(embed: Option<&serde_json::Value>) -> serde_json::Value {
+    let Some(embed) = embed else {
+        return serde_json::json!({});
+    };
+    let typ = embed.get("$type").and_then(|x| x.as_str()).unwrap_or("");
+    match typ {
+        "app.bsky.embed.images#view" | "app.bsky.embed.images" => {
+            let images: Vec<serde_json::Value> = embed
+                .get("images")
+                .and_then(|x| x.as_array())
+                .map(|arr| {
+                    arr.iter()
+                        .map(|img| {
+                            serde_json::json!({
+                                "thumb": img.get("thumb").and_then(|x| x.as_str()).unwrap_or(""),
+                                "fullsize": img.get("fullsize").and_then(|x| x.as_str()).unwrap_or(""),
+                                "alt": img.get("alt").and_then(|x| x.as_str()).unwrap_or(""),
+                            })
+                        })
+                        .collect()
+                })
+                .unwrap_or_default();
+            serde_json::json!({ "images": images })
+        }
+        "app.bsky.embed.external#view" | "app.bsky.embed.external" => {
+            let ext = embed.get("external").unwrap_or(embed);
+            serde_json::json!({
+                "external": {
+                    "uri": ext.get("uri").and_then(|x| x.as_str()).unwrap_or(""),
+                    "title": ext.get("title").and_then(|x| x.as_str()).unwrap_or(""),
+                    "description": ext.get("description").and_then(|x| x.as_str()).unwrap_or(""),
+                    "thumb": ext.get("thumb").and_then(|x| x.as_str()),
+                }
+            })
+        }
+        "app.bsky.embed.record#view" | "app.bsky.embed.record" => {
+            let rec = embed.get("record").unwrap_or(embed);
+            serde_json::json!({
+                "record": {
+                    "uri": rec.get("uri").and_then(|x| x.as_str()).unwrap_or(""),
+                    "cid": rec.get("cid").and_then(|x| x.as_str()),
+                }
+            })
+        }
+        "app.bsky.embed.recordWithMedia#view" => {
+            let media = embed.get("media");
+            let record = embed.get("record").and_then(|r| r.get("record"));
+            let mut result = serde_json::json!({});
+            if let Some(media) = media {
+                let media_embed = map_appview_embed(Some(media));
+                if let Some(imgs) = media_embed.get("images") {
+                    result["images"] = imgs.clone();
+                }
+                if let Some(ext) = media_embed.get("external") {
+                    result["external"] = ext.clone();
+                }
+            }
+            if let Some(rec) = record {
+                result["record"] = serde_json::json!({
+                    "uri": rec.get("uri").and_then(|x| x.as_str()).unwrap_or(""),
+                    "cid": rec.get("cid").and_then(|x| x.as_str()),
+                });
+            }
+            result
+        }
+        _ => serde_json::json!({}),
+    }
 }
 
 // ── Visitor-counter comments (6.8) ──────────────────────────────────
