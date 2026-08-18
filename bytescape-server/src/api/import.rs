@@ -787,7 +787,7 @@ fn parse_archive_blocking(zip_path: &PathBuf, platform: &str) -> Result<Vec<Pars
             && (lower.contains("your_posts")
                 || lower.contains("your_uncategorized_posts")
                 || lower.contains("posts_and_comments"));
-        let is_ig_style = lower.starts_with("content/")
+        let is_ig_style = lower.contains("content/")
             && (lower.contains("posts_") || lower.contains("reels_") || lower.contains("stories_"));
         let is_threads_fb_style = lower.contains("your_threads");
         if is_fb_style || is_ig_style || is_threads_fb_style {
@@ -806,7 +806,7 @@ fn parse_archive_blocking(zip_path: &PathBuf, platform: &str) -> Result<Vec<Pars
         let parsed: Vec<ParsedArchivePost> = if lower.contains("your_threads") {
             // Threads, Facebook-style layout.
             parse_threads_fb_style(&buf).into_iter().map(Into::into).collect()
-        } else if lower.starts_with("content/") {
+        } else if lower.contains("content/") {
             if platform == "threads" {
                 // Threads, Instagram-style layout.
                 parse_threads_ig_style(&buf).into_iter().map(Into::into).collect()
@@ -900,7 +900,7 @@ async fn detect_platform(zip_path: &PathBuf) -> AppResult<String> {
             let lower = name.to_ascii_lowercase();
             if lower.contains("your_threads") {
                 has_threads = true;
-            } else if lower.starts_with("content/") && (lower.contains("posts_") || lower.contains("reels_") || lower.contains("stories_")) {
+            } else if lower.contains("content/") && (lower.contains("posts_") || lower.contains("reels_") || lower.contains("stories_")) {
                 has_ig_posts = true;
             } else if (lower.starts_with("posts/") || lower.contains("/posts/"))
                 && (lower.contains("your_posts") || lower.contains("your_uncategorized_posts") || lower.contains("posts_and_comments"))

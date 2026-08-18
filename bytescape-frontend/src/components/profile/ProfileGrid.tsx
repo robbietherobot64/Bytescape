@@ -239,7 +239,7 @@ export function renderWidget(
     case 'music_player':
       return <WidgetMusicPlayer widget={widget} editing={editing} onDataChange={(data) => opts.onWidgetDataChange?.(widget.id, data)} />;
     case 'photo_gallery':
-      return <WidgetPhotoGallery widget={widget} editing={editing} onDataChange={(data) => opts.onWidgetDataChange?.(widget.id, data)} />;
+      return <WidgetPhotoGallery widget={widget} username={profile.username} editing={editing} onDataChange={(data) => opts.onWidgetDataChange?.(widget.id, data)} />;
     case 'custom_links':
       return <WidgetCustomLinks widget={widget} editing={editing} onDataChange={(data) => opts.onWidgetDataChange?.(widget.id, data)} />;
     case 'status':
