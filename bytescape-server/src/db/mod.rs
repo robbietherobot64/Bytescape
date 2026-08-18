@@ -41,6 +41,7 @@ const MIGRATIONS: &[(&str, &str)] = &[
     ("019_engagement", include_str!("../../migrations/019_engagement.sql")),
     ("020_notifications_wall", include_str!("../../migrations/020_notifications_wall.sql")),
     ("021_games_directory", include_str!("../../migrations/021_games_directory.sql")),
+    ("022_oauth_nullable", include_str!("../../migrations/022_oauth_nullable.sql")),
 ];
 
 /// Create a connection pool and run all migrations.
