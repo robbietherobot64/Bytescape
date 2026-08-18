@@ -10,6 +10,8 @@ import { type NavItem } from '../components/profile/ProfileNav';
 import ProfileGrid from '../components/profile/ProfileGrid';
 import ProfileToolbar from '../components/profile/ProfileToolbar';
 import WidgetThemeEditor from '../components/profile/WidgetThemeEditor';
+import WidgetFollowers from '../components/profile/widgets/WidgetFollowers';
+import WidgetFollowing from '../components/profile/widgets/WidgetFollowing';
 import { WIDGET_DEFAULT_SIZE, type WidgetType } from '../components/profile/widgetTypes';
 import OnboardingTour from '../components/OnboardingTour';
 
@@ -458,24 +460,36 @@ export default function ProfileScreen({ username, onViewProfile }: Props) {
           onResetLayout={handleResetLayout}
           onEditTheme={() => { if (layout.length > 0) setThemeEditorWidgetId(layout[0].id); }}
         />
-        <ProfileGrid
-          widgets={layout}
-          themes={themes}
-          profile={profile}
-          editing={false}
-          onViewProfile={onViewProfile}
-          onDeleteWidget={handleDeleteWidget}
-          onOpenThemeEditor={(widgetId) => setThemeEditorWidgetId(widgetId)}
-          onWidgetDataChange={handleWidgetDataChange}
-          editForm={editForm}
-          onEditFormChange={setEditForm}
-          onLayoutChange={handleLayoutChange}
-          navItems={navItems}
-          activeNav={activeNav}
-          onNavSelect={setActiveNav}
-          onAddPage={handleAddPage}
-          onRemovePage={handleRemovePage}
-        />
+        {activeNav === 'followers' ? (
+          <div className="profile-nav-page">
+            <h2 className="profile-nav-page-title">👥 Followers</h2>
+            <WidgetFollowers username={profile.username} onViewProfile={onViewProfile} />
+          </div>
+        ) : activeNav === 'following' ? (
+          <div className="profile-nav-page">
+            <h2 className="profile-nav-page-title">👤 Following</h2>
+            <WidgetFollowing username={profile.username} onViewProfile={onViewProfile} />
+          </div>
+        ) : (
+          <ProfileGrid
+            widgets={layout}
+            themes={themes}
+            profile={profile}
+            editing={false}
+            onViewProfile={onViewProfile}
+            onDeleteWidget={handleDeleteWidget}
+            onOpenThemeEditor={(widgetId) => setThemeEditorWidgetId(widgetId)}
+            onWidgetDataChange={handleWidgetDataChange}
+            editForm={editForm}
+            onEditFormChange={setEditForm}
+            onLayoutChange={handleLayoutChange}
+            navItems={navItems}
+            activeNav={activeNav}
+            onNavSelect={setActiveNav}
+            onAddPage={handleAddPage}
+            onRemovePage={handleRemovePage}
+          />
+        )}
       </>
     );
   };

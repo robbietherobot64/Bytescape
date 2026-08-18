@@ -75,6 +75,14 @@ pub struct ProfileResponse {
     pub is_own: bool,
     /// True when the viewer follows this profile
     pub is_following: bool,
+    // ── Frontend-contract aliases (widgets read these; the nested `stats`
+    //    object alone left every stat rendering as undefined) ──
+    pub posts_count: i64,
+    pub followers_count: i64,
+    pub following_count: i64,
+    /// Alias of `is_own` — the widget grid gates edit controls and the
+    /// import [+] button on `profile.is_own_profile`.
+    pub is_own_profile: bool,
 }
 
 #[derive(Debug, Serialize)]
@@ -119,7 +127,13 @@ pub struct FollowEntry {
     pub did: String,
     pub handle: String,
     pub display_name: Option<String>,
+    /// Frontend contract: `avatar` (FollowingView reads `f.avatar`).
+    #[serde(rename = "avatar")]
     pub avatar_url: Option<String>,
+    /// Frontend contract: `username` (FollowingView reads `f.username`).
+    pub username: String,
+    /// Frontend contract: `is_local` (FollowingView reads `f.is_local`).
+    pub is_local: bool,
 }
 
 #[derive(Debug, Serialize)]
@@ -450,9 +464,13 @@ fn profile_to_response(
         custom_profile_fields: normalize_custom_fields(row.custom_profile_fields),
         status: row.status,
         visitor_count: row.visitor_count,
+        posts_count: stats.posts,
+        followers_count: stats.followers,
+        following_count: stats.following,
         stats,
         is_own,
         is_following,
+        is_own_profile: is_own,
     }
 }
 
@@ -989,6 +1007,125 @@ pub async fn unfollow_profile(
 
 // ── Followers / Following lists ─────────────────────────────────────
 
+/// Live Bluesky graph lists for a `did:plc:` user, served from
+/// `linked_accounts.metadata` when fresh (< 1h) and refreshed from the public
+/// Bluesky AppView otherwise. Returns `None` on any failure so callers
+/// degrade to the local index.
+const GRAPH_TTL_SECS: i64 = 3600;
+
+async fn cached_live_bluesky_graph(
+    pool: &sqlx::PgPool,
+    did: &str,
+    kind: &str,
+) -> Option<Vec<FollowEntry>> {
+    let row: Option<String> = sqlx::query_scalar(
+        "SELECT metadata::text FROM linked_accounts WHERE provider = 'bluesky' AND external_id = $1",
+    )
+    .bind(did)
+    .fetch_optional(pool)
+    .await
+    .ok()?;
+
+    let metadata: serde_json::Value = row
+        .and_then(|m| serde_json::from_str(&m).ok())
+        .unwrap_or(serde_json::Value::Null);
+
+    let cache_key = format!("{kind}_cached_at");
+    let fresh = metadata[cache_key.as_str()]
+        .as_str()
+        .and_then(|s| chrono::DateTime::parse_from_rfc3339(s).ok())
+        .map(|t| chrono::Utc::now().timestamp() - t.timestamp() < GRAPH_TTL_SECS)
+        .unwrap_or(false);
+    let list_key = format!("{kind}_list");
+    if fresh {
+        if let Some(arr) = metadata[list_key.as_str()].as_array() {
+            let entries: Vec<FollowEntry> = arr
+                .iter()
+                .filter_map(|v| {
+                    Some(FollowEntry {
+                        did: v.get("did")?.as_str()?.to_string(),
+                        handle: v.get("handle")?.as_str()?.to_string(),
+                        display_name: v.get("display_name").and_then(|x| x.as_str()).map(str::to_string),
+                        avatar_url: v.get("avatar").and_then(|x| x.as_str()).map(str::to_string),
+                        username: v.get("handle")?.as_str()?.to_string(),
+                        is_local: v.get("did")?.as_str()?.starts_with("did:web:"),
+                    })
+                })
+                .collect();
+            if !entries.is_empty() {
+                return Some(entries);
+            }
+        }
+    }
+
+    // Stale or absent — refresh live from the public AppView.
+    let method = if kind == "followers" {
+        "app.bsky.graph.getFollowers"
+    } else {
+        "app.bsky.graph.getFollows"
+    };
+    let client = reqwest::Client::builder()
+        .timeout(std::time::Duration::from_secs(4))
+        .build()
+        .ok()?;
+    let url = format!(
+        "https://public.api.bsky.app/xrpc/{}?actor={}&limit=100",
+        method,
+        urlencoding::encode(did)
+    );
+    let resp = client
+        .get(&url)
+        .header("User-Agent", "Bytescape/0.2 (+https://bytescape.social)")
+        .send()
+        .await
+        .ok()?
+        .error_for_status()
+        .ok()?;
+    let json: serde_json::Value = resp.json().await.ok()?;
+    let actors = json["followers"].as_array().or_else(|| json["follows"].as_array())?;
+
+    let entries: Vec<FollowEntry> = actors
+        .iter()
+        .filter_map(|a| {
+            let handle = a.get("handle")?.as_str()?.to_string();
+            let adid = a.get("did")?.as_str()?.to_string();
+            Some(FollowEntry {
+                did: adid.clone(),
+                handle: handle.clone(),
+                display_name: a.get("displayName").and_then(|x| x.as_str()).map(str::to_string),
+                avatar_url: a.get("avatar").and_then(|x| x.as_str()).map(str::to_string),
+                username: handle,
+                is_local: adid.starts_with("did:web:"),
+            })
+        })
+        .collect();
+    if entries.is_empty() {
+        return None;
+    }
+
+    let list_key = format!("{kind}_list");
+    let cache_key = format!("{kind}_cached_at");
+    let patch = serde_json::json!({
+        list_key: entries.iter().map(|e| serde_json::json!({
+            "did": e.did,
+            "handle": e.handle,
+            "display_name": e.display_name,
+            "avatar": e.avatar_url,
+        })).collect::<Vec<_>>(),
+        cache_key: chrono::Utc::now().to_rfc3339(),
+    });
+    let _ = sqlx::query(
+        "UPDATE linked_accounts
+         SET metadata = metadata || $2, updated_at = now()
+         WHERE provider = 'bluesky' AND external_id = $1",
+    )
+    .bind(did)
+    .bind(&patch)
+    .execute(pool)
+    .await;
+    Some(entries)
+}
+
 pub async fn get_followers(
     State(state): State<AppState>,
     Path(handle): Path<String>,
@@ -1013,16 +1150,28 @@ pub async fn get_followers(
     .fetch_all(&state.db)
     .await?;
 
-    Ok(Json(
-        rows.into_iter()
-            .map(|(did, handle, display_name, avatar_url)| FollowEntry {
-                did,
-                handle,
-                display_name,
-                avatar_url,
-            })
-            .collect(),
-    ))
+    let mut entries: Vec<FollowEntry> = rows
+        .into_iter()
+        .map(|(did, handle, display_name, avatar_url)| FollowEntry {
+            did: did.clone(),
+            handle: handle.clone(),
+            display_name,
+            avatar_url,
+            username: handle,
+            is_local: did.starts_with("did:web:"),
+        })
+        .collect();
+
+    // Bluesky-hosted users: the local AppView index only covers PDS commits,
+    // so their real follower graph is invisible. Fall back to the live
+    // public AppView (cached 1h) when the local index is empty.
+    if entries.is_empty() && did.starts_with("did:plc:") {
+        if let Some(live) = cached_live_bluesky_graph(&state.db, &did, "followers").await {
+            entries = live;
+        }
+    }
+
+    Ok(Json(entries))
 }
 
 pub async fn get_following(
@@ -1049,16 +1198,26 @@ pub async fn get_following(
     .fetch_all(&state.db)
     .await?;
 
-    Ok(Json(
-        rows.into_iter()
-            .map(|(did, handle, display_name, avatar_url)| FollowEntry {
-                did,
-                handle,
-                display_name,
-                avatar_url,
-            })
-            .collect(),
-    ))
+    let mut entries: Vec<FollowEntry> = rows
+        .into_iter()
+        .map(|(did, handle, display_name, avatar_url)| FollowEntry {
+            did: did.clone(),
+            handle: handle.clone(),
+            display_name,
+            avatar_url,
+            username: handle,
+            is_local: did.starts_with("did:web:"),
+        })
+        .collect();
+
+    // Same live fallback as followers (see above).
+    if entries.is_empty() && did.starts_with("did:plc:") {
+        if let Some(live) = cached_live_bluesky_graph(&state.db, &did, "following").await {
+            entries = live;
+        }
+    }
+
+    Ok(Json(entries))
 }
 
 // ── Visitor-counter comments (6.8) ──────────────────────────────────

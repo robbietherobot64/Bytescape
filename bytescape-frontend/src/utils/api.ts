@@ -809,6 +809,8 @@ export const profileApi = {
     api<WallPost>(`/api/profile/${encodeURIComponent(username)}/wall`, { method: 'POST', body: JSON.stringify({ content }) }),
   following: (username: string) =>
     api<FollowingView[]>(`/api/profile/${encodeURIComponent(username)}/following`),
+  followers: (username: string) =>
+    api<FollowingView[]>(`/api/profile/${encodeURIComponent(username)}/followers`),
   uploadAvatar: async (file: File) => {
     const fd = new FormData();
     fd.append('file', file);

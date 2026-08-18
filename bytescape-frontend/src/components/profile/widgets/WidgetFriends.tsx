@@ -11,12 +11,12 @@ export default function WidgetFriends({ username, onViewProfile }: Props) {
   const [friends, setFriends] = useState<FriendView[]>([]);
 
   useEffect(() => {
-    api<{ did: string; handle: string; display_name: string | null; avatar_url: string | null; is_mutual: boolean }[]>('/api/feed/friends')
+    api<{ did: string; handle: string; display_name: string | null; avatar: string | null; is_mutual: boolean }[]>('/api/feed/friends')
       .then(entries => setFriends(entries.map(e => ({
         username: e.handle.replace(/^@+/, ''),
         handle: e.handle,
         display_name: e.display_name || undefined,
-        avatar: e.avatar_url || undefined,
+        avatar: e.avatar || undefined,
       }))))
       .catch(() => setFriends([]));
   }, [username]);

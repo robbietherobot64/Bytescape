@@ -5,6 +5,7 @@ import type { ProfileData, Widget, WidgetTheme } from '../../utils/api';
 import WidgetProfileHeader from './widgets/WidgetProfileHeader';
 import WidgetNavigation from './widgets/WidgetNavigation';
 import WidgetFriends from './widgets/WidgetFriends';
+import WidgetFollowers from './widgets/WidgetFollowers';
 import WidgetFollowing from './widgets/WidgetFollowing';
 import WidgetMusicPlayer from './widgets/WidgetMusicPlayer';
 import WidgetPhotoGallery from './widgets/WidgetPhotoGallery';
@@ -13,6 +14,7 @@ import WidgetStatus from './widgets/WidgetStatus';
 import WidgetInterests from './widgets/WidgetInterests';
 import WidgetPosts from './widgets/WidgetPosts';
 import WidgetStats from './widgets/WidgetStats';
+import WidgetWall from './widgets/WidgetWall';
 import type { NavItem } from './ProfileNav';
 
 const GridLayout = WidthProvider(Responsive);
@@ -192,6 +194,8 @@ export function renderWidget(
       );
     case 'friends':
       return <WidgetFriends username={profile.username} onViewProfile={opts.onViewProfile} />;
+    case 'followers':
+      return <WidgetFollowers username={profile.username} onViewProfile={opts.onViewProfile} />;
     case 'following':
       return <WidgetFollowing username={profile.username} onViewProfile={opts.onViewProfile} />;
     case 'music_player':
@@ -206,6 +210,8 @@ export function renderWidget(
       return <WidgetInterests profile={profile} isOwnProfile={profile.is_own_profile} />;
     case 'stats':
       return <WidgetStats widget={widget} profile={profile} />;
+    case 'wall':
+      return <WidgetWall username={profile.username} isOwn={profile.is_own_profile} isFollowing={profile.is_following} visitorCount={profile.visitor_count} />;
     case 'posts':
       return <WidgetPosts username={profile.username} isOwnProfile={profile.is_own_profile} editing={editing} />;
     default:

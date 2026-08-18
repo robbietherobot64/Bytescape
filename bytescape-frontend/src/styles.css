@@ -3188,98 +3188,97 @@ body {
    The legacy .profile-layout.theme-* rules target the dead 3-column shell;
    these apply the same palettes to the grid container + widget cards. */
 
-/* 1999 GeoCities — the default aesthetic (user direction 5.7) */
+/* 1999 GeoCities — the default aesthetic (user direction 5.7).
+   Neocities/nekoweb style: warm cream paper, muted retro accents,
+   soft pixel borders — NOT neon-on-navy. */
 .profile-screen-widgets.theme-1999 {
-  background: #000033;
-  color: #ffffff;
-  font-family: 'Comic Sans MS', 'Chalkboard SE', sans-serif;
+  background: #f4ead8;
+  color: #4a3f35;
+  font-family: 'Comic Sans MS', 'Chalkboard SE', 'Trebuchet MS', sans-serif;
   background-image:
-    radial-gradient(white, rgba(255,255,255,.2) 2px, transparent 3px),
-    radial-gradient(white, rgba(255,255,255,.15) 1px, transparent 2px),
-    radial-gradient(white, rgba(255,255,255,.1) 2px, transparent 3px);
-  background-size: 550px 550px, 350px 350px, 250px 250px;
-  background-position: 0 0, 40px 60px, 130px 270px;
+    radial-gradient(rgba(180, 140, 90, 0.12) 1px, transparent 1.5px);
+  background-size: 24px 24px;
 }
 .profile-screen-widgets.theme-1999 .react-grid-item {
-  background: #000066;
-  border: 3px ridge #c0c0c0;
-  border-radius: 0;
-  color: #ffffff;
-  box-shadow: 0 0 12px rgba(255, 0, 255, 0.4);
+  background: #fffdf7;
+  border: 2px solid #d8c9a8;
+  border-radius: 2px;
+  color: #4a3f35;
+  box-shadow: 3px 3px 0 rgba(120, 90, 50, 0.15);
 }
 .profile-screen-widgets.theme-1999 .profile-display-name {
-  color: #ffff00;
-  text-shadow: 2px 2px #ff00ff;
+  color: #8a4b2f;
+  text-shadow: 1px 1px 0 #e8d5b5;
 }
 .profile-screen-widgets.theme-1999 .profile-handle {
-  color: #00ffff;
+  color: #6b7f5e;
 }
 .profile-screen-widgets.theme-1999 .profile-bio {
-  color: #ffffff;
+  color: #5a4f42;
 }
 .profile-screen-widgets.theme-1999 .profile-stat strong {
-  color: #ffff00;
+  color: #8a4b2f;
 }
 .profile-screen-widgets.theme-1999 .profile-stat {
-  color: #99ccff;
+  color: #7a6a55;
 }
 .profile-screen-widgets.theme-1999 .profile-sidebar-title,
 .profile-screen-widgets.theme-1999 .profile-wall-title {
-  color: #ffff00;
+  color: #8a4b2f;
 }
 .profile-screen-widgets.theme-1999 .profile-sidebar-subtitle {
-  color: #00ffff;
+  color: #6b7f5e;
 }
 .profile-screen-widgets.theme-1999 .profile-friend-name,
 .profile-screen-widgets.theme-1999 .profile-following-name {
-  color: #ffff00;
+  color: #8a4b2f;
 }
 .profile-screen-widgets.theme-1999 .profile-friend-handle,
 .profile-screen-widgets.theme-1999 .profile-following-handle {
-  color: #00ffff;
+  color: #6b7f5e;
 }
 .profile-screen-widgets.theme-1999 .profile-friend-item:hover,
 .profile-screen-widgets.theme-1999 .profile-following-item:hover {
-  background: #000066;
+  background: #f0e4cc;
 }
 .profile-screen-widgets.theme-1999 .profile-wall-input {
-  background: #fff;
-  border: 2px inset #c0c0c0;
-  color: #000;
+  background: #fffdf7;
+  border: 2px inset #d8c9a8;
+  color: #4a3f35;
 }
 .profile-screen-widgets.theme-1999 .profile-wall-submit {
-  background: linear-gradient(to bottom, #c0c0c0, #808080);
-  border: 2px outset #c0c0c0;
-  color: #000;
+  background: linear-gradient(to bottom, #f0e4cc, #d8c9a8);
+  border: 2px outset #d8c9a8;
+  color: #4a3f35;
 }
 .profile-screen-widgets.theme-1999 .profile-wall-entry.even {
-  background: #99ccff;
-  color: #000;
+  background: #f0e4cc;
+  color: #4a3f35;
 }
 .profile-screen-widgets.theme-1999 .profile-wall-entry.odd {
-  background: #ffffff;
-  color: #000;
+  background: #fffdf7;
+  color: #4a3f35;
 }
 .profile-screen-widgets.theme-1999 .profile-wall-entry .profile-wall-author {
-  color: #0000ff;
+  color: #8a4b2f;
   text-decoration: underline;
 }
 .profile-screen-widgets.theme-1999 .profile-edit-input,
 .profile-screen-widgets.theme-1999 .profile-edit-textarea {
-  background: #fff;
-  border: 2px inset #c0c0c0;
-  color: #000;
+  background: #fffdf7;
+  border: 2px inset #d8c9a8;
+  color: #4a3f35;
 }
 .profile-screen-widgets.theme-1999 .profile-edit-btn-save,
 .profile-screen-widgets.theme-1999 .profile-edit-btn-cancel {
-  background: linear-gradient(to bottom, #c0c0c0, #808080);
-  border: 2px outset #c0c0c0;
-  color: #000;
+  background: linear-gradient(to bottom, #f0e4cc, #d8c9a8);
+  border: 2px outset #d8c9a8;
+  color: #4a3f35;
 }
 .profile-screen-widgets.theme-1999 .profile-interest-tag {
-  background: #000066;
-  border: 1px solid #ff00ff;
-  color: #ffff00;
+  background: #f0e4cc;
+  border: 1px solid #d8c9a8;
+  color: #6b7f5e;
 }
 
 /* Terminal — green-on-black */
@@ -3557,11 +3556,11 @@ body {
   user-select: none;
 }
 
-/* 1999 theme: magenta title bars to match the GeoCities palette */
+/* 1999 theme: warm tan title bars to match the neocities palette */
 .profile-screen-widgets.theme-1999 .widget-card::before {
-  background: linear-gradient(to right, #800080, #ff00ff);
-  border-bottom: 2px ridge #c0c0c0;
-  color: #ffff00;
+  background: linear-gradient(to right, #b98a5a, #d8b98a);
+  border-bottom: 2px solid #a07040;
+  color: #fffdf7;
   text-shadow: 1px 1px 0 #000;
 }
 
@@ -6495,8 +6494,21 @@ button.action-btn:focus-visible,
   to { opacity: 1; transform: translateX(-50%) translateY(0); }
 }
 
-/* ── Accessibility: prefers-reduced-motion (PRD §8 floor) ── */
-@media (prefers-reduced-motion: reduce) {
+/* ── Profile nav pages (Followers / Following) ── */
+.profile-nav-page {
+  padding: 16px;
+  max-width: 480px;
+  margin: 0 auto;
+}
+.profile-nav-page-title {
+  font-family: var(--font-retro);
+  font-size: 18px;
+  color: var(--text-primary);
+  margin-bottom: 12px;
+  text-align: center;
+}
+
+/* ── Accessibility: prefers-reduced-motion (PRD §8 floor) ── */@media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;

@@ -3,16 +3,18 @@ import type { FollowingView } from '../../utils/api';
 interface Props {
   following: Pick<FollowingView, 'username' | 'handle' | 'display_name' | 'avatar' | 'is_local'>[];
   onViewProfile?: (username: string) => void;
+  title?: string;
+  emptyText?: string;
 }
 
-export default function ProfileSidebarRight({ following, onViewProfile }: Props) {
+export default function ProfileSidebarRight({ following, onViewProfile, title = 'Following', emptyText = 'Not following anyone yet' }: Props) {
   return (
     <div className="profile-sidebar-panel">
-      <div className="profile-sidebar-title">Following</div>
+      <div className="profile-sidebar-title">{title}</div>
       <div className="profile-sidebar-subtitle">{following.length} accounts</div>
       <div className="profile-following-list">
         {following.length === 0 && (
-          <div className="profile-sidebar-empty">Not following anyone yet</div>
+          <div className="profile-sidebar-empty">{emptyText}</div>
         )}
         {following.map(f => (
           <div

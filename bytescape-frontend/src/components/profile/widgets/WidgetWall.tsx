@@ -7,9 +7,10 @@ interface Props {
   username: string;
   isOwn: boolean;
   isFollowing: boolean;
+  visitorCount?: number;
 }
 
-export default function WidgetWall({ username, isOwn, isFollowing }: Props) {
+export default function WidgetWall({ username, isOwn, isFollowing, visitorCount }: Props) {
   const [posts, setPosts] = useState<WallPost[]>([]);
   const [hasMore, setHasMore] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -52,6 +53,7 @@ export default function WidgetWall({ username, isOwn, isFollowing }: Props) {
       onLoadMore={() => loadWall(false)}
       onPost={handlePost}
       canPost={isOwn || isFollowing}
+      visitorCount={visitorCount}
     />
   );
 }
