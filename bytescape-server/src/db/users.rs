@@ -34,29 +34,33 @@ pub struct UserRow {
 }
 
 impl UserRow {
+    /// Explicit column list with `birthday::text` cast — `SELECT *` reads the
+    /// raw DATE column which fails to decode into `Option<String>`.
+    const COLS: &'static str = "id, username, display_name, email, password_hash, did, user_type, bio, avatar_url, header_url, theme, custom_css, location, website, pronouns, birthday::text as birthday, interests, widget_layout, widget_themes, custom_profile_fields, status, deleted_at, created_at, updated_at";
+
     pub async fn find_by_id(pool: &PgPool, id: Uuid) -> Result<Option<Self>, sqlx::Error> {
-        sqlx::query_as("SELECT * FROM users WHERE id = $1")
+        sqlx::query_as(&format!("SELECT {} FROM users WHERE id = $1", Self::COLS))
             .bind(id)
             .fetch_optional(pool)
             .await
     }
 
     pub async fn find_by_username(pool: &PgPool, username: &str) -> Result<Option<Self>, sqlx::Error> {
-        sqlx::query_as("SELECT * FROM users WHERE username = $1")
+        sqlx::query_as(&format!("SELECT {} FROM users WHERE username = $1", Self::COLS))
             .bind(username)
             .fetch_optional(pool)
             .await
     }
 
     pub async fn find_by_email(pool: &PgPool, email: &str) -> Result<Option<Self>, sqlx::Error> {
-        sqlx::query_as("SELECT * FROM users WHERE email = $1")
+        sqlx::query_as(&format!("SELECT {} FROM users WHERE email = $1", Self::COLS))
             .bind(email)
             .fetch_optional(pool)
             .await
     }
 
     pub async fn find_by_did(pool: &PgPool, did: &str) -> Result<Option<Self>, sqlx::Error> {
-        sqlx::query_as("SELECT * FROM users WHERE did = $1")
+        sqlx::query_as(&format!("SELECT {} FROM users WHERE did = $1", Self::COLS))
             .bind(did)
             .fetch_optional(pool)
             .await
@@ -69,11 +73,12 @@ impl UserRow {
         password_hash: Option<&str>,
         user_type: &str,
     ) -> Result<Self, sqlx::Error> {
-        sqlx::query_as(
+        sqlx::query_as(&format!(
             "INSERT INTO users (username, email, password_hash, user_type, status)
              VALUES ($1, $2, $3, $4, 'pending')
-             RETURNING *",
-        )
+             RETURNING {}",
+            Self::COLS
+        ))
         .bind(username)
         .bind(email)
         .bind(password_hash)
@@ -90,11 +95,12 @@ impl UserRow {
         did: &str,
         user_type: &str,
     ) -> Result<Self, sqlx::Error> {
-        sqlx::query_as(
+        sqlx::query_as(&format!(
             "INSERT INTO users (username, email, password_hash, user_type, status, did)
              VALUES ($1, NULL, NULL, $2, 'active', $3)
-             RETURNING *",
-        )
+             RETURNING {}",
+            Self::COLS
+        ))
         .bind(username)
         .bind(user_type)
         .bind(did)
@@ -137,7 +143,7 @@ impl UserRow {
     }
 
     pub async fn find_by_username_or_email(pool: &PgPool, identifier: &str) -> Result<Option<Self>, sqlx::Error> {
-        sqlx::query_as("SELECT * FROM users WHERE username = $1 OR email = $1")
+        sqlx::query_as(&format!("SELECT {} FROM users WHERE username = $1 OR email = $1", Self::COLS))
             .bind(identifier)
             .fetch_optional(pool)
             .await
