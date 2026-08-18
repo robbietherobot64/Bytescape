@@ -26,6 +26,7 @@ use uuid::Uuid;
 use crate::db::engagement::{PostCommentRow, PostReactionRow, REACTION_EMOJIS};
 use crate::db::feed_sources::FeedSourceRow;
 use crate::db::linked_accounts::LinkedAccountRow;
+use crate::bluesky::dpop::DpopKey;
 use crate::db::pds::PdsIpldBlockRow;
 use crate::db::users::UserRow;
 use crate::error::{AppError, AppResult};
@@ -2029,9 +2030,86 @@ async fn fetch_og_metadata(url: &str) -> serde_json::Value {
     v
 }
 
+/// Refresh an expired Bluesky OAuth access token using the stored refresh_token.
+///
+/// POSTs to the PDS token endpoint with `grant_type=refresh_token` and a DPoP
+/// proof (matching the auth callback's exchange flow). On success, updates
+/// `linked_accounts` with the new tokens and returns the new access token.
+async fn refresh_bluesky_token(
+    state: &AppState,
+    linked_id: uuid::Uuid,
+    refresh_token: &str,
+    dpop_seed: &str,
+) -> Result<String, String> {
+    let dpop_key = DpopKey::from_seed_hex(dpop_seed)
+        .map_err(|e| format!("DPoP key init failed: {e}"))?;
+    let token_url = &state.config.bluesky_token_url;
+    let client_id = &state.config.bluesky_client_id;
+    let http = reqwest::Client::new();
+
+    let mut nonce: Option<String> = None;
+    let mut response = None;
+    for attempt in 0..2u8 {
+        let proof = dpop_key
+            .proof("POST", token_url, nonce.as_deref(), None)
+            .map_err(|e| format!("DPoP proof failed: {e}"))?;
+        let r = http
+            .post(token_url)
+            .header("Content-Type", "application/x-www-form-urlencoded")
+            .header("DPoP", proof)
+            .form(&[
+                ("grant_type", "refresh_token"),
+                ("refresh_token", refresh_token),
+                ("client_id", client_id.as_str()),
+            ])
+            .send()
+            .await
+            .map_err(|e| format!("token refresh request failed: {e}"))?;
+        if attempt == 0 && (r.status().as_u16() == 400 || r.status().as_u16() == 401) {
+            if let Some(n) = r.headers().get("dpop-nonce").and_then(|v| v.to_str().ok()) {
+                nonce = Some(n.to_string());
+                continue;
+            }
+        }
+        response = Some(r);
+        break;
+    }
+    let r = response.ok_or("token refresh loop did not resolve")?;
+    if !r.status().is_success() {
+        let status = r.status();
+        let body = r.text().await.unwrap_or_default();
+        return Err(format!("token refresh failed ({status}): {}", body.chars().take(200).collect::<String>()));
+    }
+    let tokens: serde_json::Value = r.json().await
+        .map_err(|e| format!("token refresh parse error: {e}"))?;
+    let new_access = tokens["access_token"].as_str()
+        .ok_or("no access_token in refresh response")?
+        .to_string();
+    let new_refresh = tokens["refresh_token"].as_str()
+        .unwrap_or(refresh_token)
+        .to_string();
+
+    // Persist the new tokens.
+    sqlx::query(
+        "UPDATE linked_accounts SET access_token = $1, refresh_token = $2, updated_at = NOW() WHERE id = $3",
+    )
+    .bind(&new_access)
+    .bind(&new_refresh)
+    .bind(linked_id)
+    .execute(&state.db)
+    .await
+    .map_err(|e| format!("token refresh DB update failed: {e}"))?;
+
+    Ok(new_access)
+}
+
 /// Write an `app.bsky.feed.post` record to the user's linked Bluesky PDS
 /// (FR-14). Returns a per-platform result; any failure is captured in the
 /// result (never propagated) so the Bytescape post always succeeds.
+///
+/// If the first attempt fails with an auth error (expired token), the stored
+/// refresh_token is used to obtain a new access_token and the write is retried
+/// once.
 async fn crosspost_to_bluesky(
     state: &AppState,
     user_id: Option<Uuid>,
@@ -2074,14 +2152,17 @@ async fn crosspost_to_bluesky(
     let pds_endpoint = linked
         .metadata
         .as_ref()
-        .and_then(|m| m.get("pds_endpoint").and_then(|v| v.as_str()).map(str::to_string))
+        .and_then(|m| {
+            m.get("pds_endpoint").or_else(|| m.get("pds_url"))
+                .and_then(|v| v.as_str()).map(str::to_string)
+        })
         .unwrap_or_else(|| "https://bsky.social".to_string());
 
     let client = if let Some(seed) = linked.dpop_private_key.as_deref().filter(|s| !s.is_empty()) {
-        RemotePdsClient::new_with_dpop(did.clone(), pds_endpoint, token.to_string(), seed)
+        RemotePdsClient::new_with_dpop(did.clone(), pds_endpoint.clone(), token.to_string(), seed)
             .map_err(|e| format!("DPoP client init failed: {e}"))?
     } else {
-        RemotePdsClient::new(did.clone(), pds_endpoint, token.to_string())
+        RemotePdsClient::new(did.clone(), pds_endpoint.clone(), token.to_string())
     };
 
     // ── Build the app.bsky.feed.post record ────────────────────────
@@ -2185,10 +2266,45 @@ async fn crosspost_to_bluesky(
         }
     }
 
-    let result = client
+    // Try the create; on auth failure, refresh the token and retry once.
+    let create_result = client
         .create_record("app.bsky.feed.post", None, &record)
-        .await
-        .map_err(|e| e.to_string())?;
+        .await;
+
+    let result = match create_result {
+        Ok(r) => r,
+        Err(e) => {
+            let msg = e.to_string();
+            let is_auth = msg.contains("401") || msg.contains("Unauthorized")
+                || msg.contains("ExpiredToken") || msg.contains("invalid_token")
+                || msg.contains("AuthMissing");
+            if !is_auth {
+                return Ok(CrossPostResult {
+                    platform: "bluesky".to_string(),
+                    ok: false,
+                    uri: None,
+                    error: Some(msg),
+                });
+            }
+            // Attempt token refresh.
+            let refresh_token = linked.refresh_token.as_deref()
+                .ok_or("no refresh_token stored")?;
+            let dpop_seed = linked.dpop_private_key.as_deref()
+                .filter(|s| !s.is_empty())
+                .ok_or("no DPoP key for refresh")?;
+            let new_token = refresh_bluesky_token(state, linked.id, refresh_token, dpop_seed).await
+                .map_err(|e| format!("token refresh failed: {e}"))?;
+
+            // Rebuild client with the new token and retry.
+            let retry_client = RemotePdsClient::new_with_dpop(
+                did.clone(), pds_endpoint.clone(), new_token, dpop_seed,
+            ).map_err(|e| format!("DPoP client rebuild failed: {e}"))?;
+            retry_client
+                .create_record("app.bsky.feed.post", None, &record)
+                .await
+                .map_err(|e| e.to_string())?
+        }
+    };
 
     Ok(CrossPostResult {
         platform: "bluesky".to_string(),
