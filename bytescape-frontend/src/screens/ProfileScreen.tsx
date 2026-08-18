@@ -146,6 +146,24 @@ export default function ProfileScreen({ username, onViewProfile }: Props) {
     try {
       const data = username ? await profileApi.get(username) : await profileApi.me();
       setProfile(data);
+      // Sync widget layout/themes from persisted profile so view mode
+      // reflects the saved state (not just DEFAULT_LAYOUT).
+      const savedLayout = data.widget_layout;
+      const savedThemes = data.widget_themes;
+      if (savedLayout && Array.isArray(savedLayout) && savedLayout.length > 0) {
+        setLayout(savedLayout as Widget[]);
+        setSavedLayout(savedLayout as Widget[]);
+      } else {
+        setLayout([...DEFAULT_LAYOUT]);
+        setSavedLayout([...DEFAULT_LAYOUT]);
+      }
+      if (savedThemes && Array.isArray(savedThemes)) {
+        setThemes(savedThemes as WidgetTheme[]);
+        setSavedThemes(savedThemes as WidgetTheme[]);
+      } else {
+        setThemes([]);
+        setSavedThemes([]);
+      }
       // Restore custom nav from localStorage
       const stored = localStorage.getItem('bytescape_nav_items');
       if (stored && !username) {
