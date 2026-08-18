@@ -36,6 +36,8 @@ interface Props {
   onNavSelect?: (id: string) => void;
   onAddPage?: (name: string, type: string) => void;
   onRemovePage?: (id: string) => void;
+  /** Content to render in place of non-nav widgets when activeNav != 'profile' */
+  navPageContent?: React.ReactNode;
 }
 
 function resolveTheme(themeId: string, themes: WidgetTheme[]): WidgetTheme | undefined {
@@ -59,20 +61,41 @@ export default function ProfileGrid({
   onNavSelect,
   onAddPage,
   onRemovePage,
+  navPageContent,
 }: Props) {
-  const mkLayout = (widgets: Widget[], cols: number) =>
-    widgets.map(w => cols === 1 ? { i: w.id, x: 0, y: w.y, w: 1, h: w.h } : { i: w.id, x: w.x, y: w.y, w: w.w, h: w.h });
+  const showNavPage = activeNav && activeNav !== 'profile' && navPageContent;
+  const navWidget = widgets.find(w => w.widget_type === 'navigation');
+
+  // When showing a nav page, keep only the nav widget and add a synthetic
+  // content widget that fills the remaining grid space. The nav stays in
+  // place; only the content area swaps — old-school website navigation.
+  const contentWidget: Widget = {
+    id: '__nav_page__',
+    widget_type: 'nav_page' as Widget['widget_type'],
+    x: navWidget ? navWidget.x + navWidget.w : 4,
+    y: 0,
+    w: navWidget ? 20 - navWidget.x - navWidget.w : 16,
+    h: navWidget ? navWidget.h : 50,
+    data: {},
+    theme_id: 'default',
+  };
+  const displayWidgets = showNavPage
+    ? [navWidget!, contentWidget]
+    : widgets;
+
+  const mkLayout = (ws: Widget[], cols: number) =>
+    ws.map(w => cols === 1 ? { i: w.id, x: 0, y: w.y, w: 1, h: w.h } : { i: w.id, x: w.x, y: w.y, w: w.w, h: w.h });
   const layouts = {
-    lg: mkLayout(widgets, 20),
-    md: mkLayout(widgets, 20),
-    sm: widgets.map(w => ({ i: w.id, x: 0, y: w.y, w: 1, h: w.h })),
-    xs: widgets.map(w => ({ i: w.id, x: 0, y: w.y, w: 1, h: w.h })),
-    xxs: widgets.map(w => ({ i: w.id, x: 0, y: w.y, w: 1, h: w.h })),
+    lg: mkLayout(displayWidgets, 20),
+    md: mkLayout(displayWidgets, 20),
+    sm: displayWidgets.map(w => ({ i: w.id, x: 0, y: w.y, w: 1, h: w.h })),
+    xs: displayWidgets.map(w => ({ i: w.id, x: 0, y: w.y, w: 1, h: w.h })),
+    xxs: displayWidgets.map(w => ({ i: w.id, x: 0, y: w.y, w: 1, h: w.h })),
   };
 
   const handleLayoutChange = useCallback(
     (currentLayout: Layout) => {
-      if (!onLayoutChange) return;
+      if (!onLayoutChange || showNavPage) return;
       const updated = widgets.map(w => {
         const found = currentLayout.find(l => l.i === w.id);
         if (found) {
@@ -82,7 +105,7 @@ export default function ProfileGrid({
       });
       onLayoutChange(updated);
     },
-    [widgets, onLayoutChange]
+    [widgets, onLayoutChange, showNavPage]
   );
 
   return (
@@ -95,11 +118,20 @@ export default function ProfileGrid({
       compactType={null}
       preventCollision={true}
       margin={[16, 16]}
-      isDraggable={editing}
-      isResizable={editing}
+      isDraggable={editing && !showNavPage}
+      isResizable={editing && !showNavPage}
       onLayoutChange={handleLayoutChange}
     >
-      {widgets.map((widget, idx) => {
+      {displayWidgets.map((widget) => {
+        // Synthetic nav-page widget: render the nav page content directly
+        if (widget.id === '__nav_page__') {
+          return (
+            <div key="__nav_page__" className="widget-card nav-page-widget">
+              {navPageContent}
+            </div>
+          );
+        }
+
         const theme = resolveTheme(widget.theme_id, themes);
         const style: Record<string, string> = {};
         if (theme?.background) style['--widget-bg' as string] = theme.background;

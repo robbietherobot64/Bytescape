@@ -899,17 +899,19 @@ pub async fn get_profile_feed(
     // so their real post history is invisible. Fetch live from the public
     // Bluesky AppView (cached 1h) when local results are thin (< 5 posts).
     // Imported posts (source = 'imported') are local-only and always shown.
+    // When live AppView data is available, replace local live posts entirely
+    // (local appview_posts may contain test/seed data that isn't on Bluesky).
     let mut merged = posts;
     if merged.iter().filter(|p| p.source == "live").count() < 5 && did.starts_with("did:plc:") {
         if let Some(live) = cached_live_bluesky_feed(&state.db, &did).await {
-            let local_uris: std::collections::HashSet<String> =
-                merged.iter().map(|p| p.uri.clone()).collect();
-            for lp in live {
-                if !local_uris.contains(&lp.uri) {
-                    merged.push(lp);
-                }
-            }
-            merged.sort_by(|a, b| b.created_at.cmp(&a.created_at));
+            // Keep only imported posts; replace local live posts with AppView data.
+            let imported: Vec<ProfilePost> = merged.into_iter()
+                .filter(|p| p.source == "imported")
+                .collect();
+            let mut result = imported;
+            result.extend(live);
+            result.sort_by(|a, b| b.created_at.cmp(&a.created_at));
+            merged = result;
         }
     }
 

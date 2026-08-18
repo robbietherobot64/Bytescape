@@ -444,7 +444,25 @@ export default function ProfileScreen({ username, onViewProfile }: Props) {
       );
     }
 
-    // View mode — show widget grid with toolbar
+    // View mode — always render the grid; nav pages swap content inside it
+    const navPageContent = activeNav === 'followers' ? (
+      <div className="profile-nav-page">
+        <div className="profile-nav-page-header">
+          <button className="profile-nav-page-back" onClick={() => setActiveNav('profile')}>← Back to profile</button>
+          <h2 className="profile-nav-page-title">👥 Followers</h2>
+        </div>
+        <WidgetFollowers username={profile.username} onViewProfile={onViewProfile} />
+      </div>
+    ) : activeNav === 'following' ? (
+      <div className="profile-nav-page">
+        <div className="profile-nav-page-header">
+          <button className="profile-nav-page-back" onClick={() => setActiveNav('profile')}>← Back to profile</button>
+          <h2 className="profile-nav-page-title">👤 Following</h2>
+        </div>
+        <WidgetFollowing username={profile.username} onViewProfile={onViewProfile} />
+      </div>
+    ) : undefined;
+
     return (
       <>
         <ProfileToolbar
@@ -460,42 +478,25 @@ export default function ProfileScreen({ username, onViewProfile }: Props) {
           onResetLayout={handleResetLayout}
           onEditTheme={() => { if (layout.length > 0) setThemeEditorWidgetId(layout[0].id); }}
         />
-        {activeNav === 'followers' ? (
-          <div className="profile-nav-page">
-            <div className="profile-nav-page-header">
-              <button className="profile-nav-page-back" onClick={() => setActiveNav('profile')}>← Back to profile</button>
-              <h2 className="profile-nav-page-title">👥 Followers</h2>
-            </div>
-            <WidgetFollowers username={profile.username} onViewProfile={onViewProfile} />
-          </div>
-        ) : activeNav === 'following' ? (
-          <div className="profile-nav-page">
-            <div className="profile-nav-page-header">
-              <button className="profile-nav-page-back" onClick={() => setActiveNav('profile')}>← Back to profile</button>
-              <h2 className="profile-nav-page-title">👤 Following</h2>
-            </div>
-            <WidgetFollowing username={profile.username} onViewProfile={onViewProfile} />
-          </div>
-        ) : (
-          <ProfileGrid
-            widgets={layout}
-            themes={themes}
-            profile={profile}
-            editing={false}
-            onViewProfile={onViewProfile}
-            onDeleteWidget={handleDeleteWidget}
-            onOpenThemeEditor={(widgetId) => setThemeEditorWidgetId(widgetId)}
-            onWidgetDataChange={handleWidgetDataChange}
-            editForm={editForm}
-            onEditFormChange={setEditForm}
-            onLayoutChange={handleLayoutChange}
-            navItems={navItems}
-            activeNav={activeNav}
-            onNavSelect={setActiveNav}
-            onAddPage={handleAddPage}
-            onRemovePage={handleRemovePage}
-          />
-        )}
+        <ProfileGrid
+          widgets={layout}
+          themes={themes}
+          profile={profile}
+          editing={false}
+          onViewProfile={onViewProfile}
+          onDeleteWidget={handleDeleteWidget}
+          onOpenThemeEditor={(widgetId) => setThemeEditorWidgetId(widgetId)}
+          onWidgetDataChange={handleWidgetDataChange}
+          editForm={editForm}
+          onEditFormChange={setEditForm}
+          onLayoutChange={handleLayoutChange}
+          navItems={navItems}
+          activeNav={activeNav}
+          onNavSelect={setActiveNav}
+          onAddPage={handleAddPage}
+          onRemovePage={handleRemovePage}
+          navPageContent={navPageContent}
+        />
       </>
     );
   };
