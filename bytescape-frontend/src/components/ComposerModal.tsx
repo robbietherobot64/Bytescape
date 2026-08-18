@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import type { NewPostData } from '../utils/api';
 
 const API = window.location.hostname === 'localhost' ? 'http://localhost:8080' : '';
@@ -17,6 +17,15 @@ export default function ComposerModal({ onClose, onPost }: ComposerModalProps) {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const maxChars = 300;
+
+  // Escape closes the modal (PRD §8 accessibility floor)
+  useEffect(() => {
+    const handler = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', handler);
+    return () => window.removeEventListener('keydown', handler);
+  }, [onClose]);
 
   const handleSubmit = async () => {
     if (!content.trim() && mediaFiles.length === 0) return;
@@ -81,7 +90,7 @@ export default function ComposerModal({ onClose, onPost }: ComposerModalProps) {
       <div className="composer-modal" onClick={e => e.stopPropagation()}>
         <header className="composer-header">
           <h3>Compose Post</h3>
-          <button onClick={onClose} className="composer-close">&times;</button>
+          <button onClick={onClose} className="composer-close" aria-label="Close composer">&times;</button>
         </header>
 
         <textarea

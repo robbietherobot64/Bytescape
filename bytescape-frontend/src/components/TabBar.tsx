@@ -48,7 +48,7 @@ export default function TabBar({ openTabs, activeTab, onSelectTab, onCloseTab, o
           <span className="tab-icon">{TAB_ICONS[t]}</span>
           <span className="tab-label">{t === 'Profile' && viewedProfile ? `@${viewedProfile}` : t}</span>
           {t !== 'Feed' && (
-            <span className="tab-close" onClick={e => { e.stopPropagation(); onCloseTab(t); }}>×</span>
+            <span className="tab-close" role="button" aria-label={`Close ${t} tab`} onClick={e => { e.stopPropagation(); onCloseTab(t); }}>×</span>
           )}
         </button>
       ))}

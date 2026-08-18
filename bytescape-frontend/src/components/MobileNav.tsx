@@ -30,6 +30,7 @@ export default function MobileNav({ activeTab, onSelectTab, onOpenMore }: Props)
       <button
         className="mobile-nav-item mobile-nav-composer"
         onClick={openComposer}
+        aria-label="Compose new post"
       >
         <span className="mobile-nav-icon">+</span>
       </button>

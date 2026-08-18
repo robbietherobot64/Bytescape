@@ -126,6 +126,7 @@ export default function ProfileGrid({
                       window.dispatchEvent(new CustomEvent('profile:toggle-config', { detail: { widgetId: widget.id, btnRect: rect } }));
                     }}
                     title="Configure sections"
+                    aria-label="Configure profile sections"
                   >
                     📝
                   </button>
@@ -134,6 +135,7 @@ export default function ProfileGrid({
                   className="widget-control-btn widget-control-delete"
                   onClick={() => onDeleteWidget?.(widget.id)}
                   title="Delete widget"
+                  aria-label="Delete widget"
                 >
                   ×
                 </button>

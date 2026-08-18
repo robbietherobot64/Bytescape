@@ -55,7 +55,7 @@ export default function ChatScreen({ onClose }: Props) {
       <div className="chat-sidebar">
         <div className="chat-sidebar-header">
           <h3>Conversations</h3>
-          <button className="chat-close" onClick={onClose}>×</button>
+          <button className="chat-close" onClick={onClose} aria-label="Close chat">×</button>
         </div>
         <div style={{ padding: '8px 14px', borderBottom: '1px solid var(--border-dim)' }}>
           <select
