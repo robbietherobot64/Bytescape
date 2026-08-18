@@ -76,8 +76,12 @@ impl DpopKey {
             claims["ath"] = json!(a);
         }
 
-        let header_b64 = base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(serde_json::to_vec(&header).unwrap());
-        let claims_b64 = base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(serde_json::to_vec(&claims).unwrap());
+        let header_b64 = base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(
+            serde_json::to_vec(&header).expect("DPoP header is a json! literal — serialization cannot fail"),
+        );
+        let claims_b64 = base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(
+            serde_json::to_vec(&claims).expect("DPoP claims are a json! literal — serialization cannot fail"),
+        );
         let signing_input = format!("{header_b64}.{claims_b64}");
 
         let signature: Signature = self
@@ -94,8 +98,12 @@ impl DpopKey {
         use p256::EncodedPoint;
         let verifying_key = self.signing_key.verifying_key();
         let point = EncodedPoint::from(verifying_key);
-        let x = base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(point.x().unwrap());
-        let y = base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(point.y().unwrap());
+        let x = base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(
+            point.x().expect("P-256 verifying key always has an x coordinate"),
+        );
+        let y = base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(
+            point.y().expect("P-256 verifying key always has a y coordinate"),
+        );
         serde_json::json!({
             "kty": "EC",
             "crv": "P-256",

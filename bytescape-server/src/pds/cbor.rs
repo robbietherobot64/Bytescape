@@ -289,15 +289,15 @@ impl<'a> CborReader<'a> {
             24 => Ok(self.read_byte()? as u64),
             25 => {
                 let b = self.read_bytes(2)?;
-                Ok(u16::from_be_bytes(b.try_into().unwrap()) as u64)
+                Ok(u16::from_be_bytes(b.try_into().expect("read_bytes(2) returns exactly 2 bytes")) as u64)
             }
             26 => {
                 let b = self.read_bytes(4)?;
-                Ok(u32::from_be_bytes(b.try_into().unwrap()) as u64)
+                Ok(u32::from_be_bytes(b.try_into().expect("read_bytes(4) returns exactly 4 bytes")) as u64)
             }
             27 => {
                 let b = self.read_bytes(8)?;
-                Ok(u64::from_be_bytes(b.try_into().unwrap()))
+                Ok(u64::from_be_bytes(b.try_into().expect("read_bytes(8) returns exactly 8 bytes")))
             }
             _ => Err(AppError::Internal(format!(
                 "invalid CBOR additional info: {additional}"
