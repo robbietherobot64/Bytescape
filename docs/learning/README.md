@@ -36,9 +36,9 @@ your own product — or shipping 38 sprints of code you never understood.
 ```mermaid
 flowchart TD
     A[Curriculum topic<br/>e.g. SQL INSERT] --> B[Tutor session<br/>trace the real flow<br/>e.g. post → DB write]
-    B --> C{Explain-back gate<br/>your words, no peeking}
+    B --> C{Say it back<br/>your words, no peeking}
     C -- not yet --> B
-    C -- yes --> D[Apply on real work<br/>explain-first brief<br/>on the next card]
+    C -- yes --> D[Apply on real work<br/>brief + walkthrough<br/>on the next card]
     D --> E[Journal + milestone check<br/>PROGRESS.md]
     E --> A
 ```
@@ -61,14 +61,17 @@ phase lands in Bytescape — tutor sessions should trace these areas:
 ## Assessments
 
 Keep the curriculum's milestones (they are good). Add one gate per unit: the
-**explain-back** — 3 takeaways in your own words, checked by the tutor, no reading.
-Log both in `PROGRESS.md`. If an explain-back fails twice, re-trace a smaller flow
+**say-it-back** — 3 takeaways in your own words, checked by the tutor, no reading.
+Log both in `PROGRESS.md`. If a say-it-back fails twice, re-trace a smaller flow
 before moving on.
 
 ## Session mechanics
 
-- Start a tutor session by asking: **"tutor session: <topic or flow>"**. AGENTS.md
-  routes this to the tutor agent — teaching only, no code changes.
+- `/tutor` — the next session per this plan. `/tutor <topic>` — that flow or concept.
+  Plain text works the same ("tutor new", "teach me X"). Teaching only, no code
+  changes. The commands appear in autocomplete after an OMP restart (or `/reload-plugins`).
+- `/explain` — a plain-language explanation of the current change; `/explain <thing>` —
+  of any file, flow, or concept. This is the say-it-back gate on demand.
 - Prefer *flows* ("how does following a user work?") over topics ("teach me SQL")
   once Phase 2 is underway. Topics come from the curriculum; flows make them stick.
 - Keep sessions 30–60 min. One flow per session. End with the recap the tutor enforces.
@@ -77,7 +80,7 @@ before moving on.
 
 ## Getting started (do these, in order)
 
-1. Tutor session: **"repo tour: what runs where"** — layers, the two codebases, the live server.
+1. Run `/tutor` — the first session is "repo tour: what runs where": layers, the two codebases, the live server.
 2. Start Phase 1 (`01-phase-01-foundations.md`) at your own pace; journal it.
 3. Read `docs/learning/session-01-tracing-a-post.md` — the first guided flow, pre-written.
-4. On your next real task, request the explain-first protocol and judge the brief.
+4. On your next real task, read the change brief before any code is written (automatic now); use `/explain` whenever you want more depth.

@@ -1,6 +1,6 @@
 ---
 name: tutor
-description: Teaching agent that builds the owner's understanding of the Bytescape codebase and core development skills through flow-tracing sessions on real code. Use for "teach me", "tutor session: <topic>", "explain how X works", "why is it built this way", curriculum study. Read-only — never implements or edits code.
+description: Teaching agent that builds the owner's understanding of the Bytescape codebase and core development skills through flow-tracing sessions on real code. Triggered by /tutor, "tutor new", "teach me X", "explain how X works", "why is it built this way", curriculum study. Read-only — never implements or edits code.
 model: "@task"
 read-summarize: false
 ---

@@ -4,7 +4,7 @@
 
 How to use this doc: open the anchored files in RustRover/your IDE as you read. Stop at
 every **Checkpoint** and answer before continuing — out loud or in your journal. For the
-live, interactive version, run a `tutor session: trace a post` and it will walk this with
+live, interactive version, run `/tutor trace a post` and it will walk this with
 you. Every anchor below was verified against source on 2026-09-25.
 
 ## The map
