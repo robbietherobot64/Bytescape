@@ -17,7 +17,13 @@ build/
 
 # Bytescape specific
 bytescape-server/target/
-_ref/
+# _ref: source trees are tracked (since 2026-10-04); build output, user data, and tooling stay out
+_ref/bytescape-frontend/node_modules/
+_ref/bytescape-frontend/dist/
+_ref/bytescape-server/target/
+_ref/bytescape-server/uploads/
+_ref/bytescape-server/backups/
+_ref/tooling/
 instagram-*/
 facebook-*/
 *.zip
