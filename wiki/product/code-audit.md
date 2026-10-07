@@ -51,7 +51,11 @@ consolidation and rewiring, not construction.**
 - **Migration runner skips 12 files** (032-035, 037, 042-049; admitted in `055`
   header). `muted_accounts` (049) and `imported_contacts.category` (035) are
   queried by shipping code but absent from fresh DBs/backups — social-graph
-  handler can 500. Replace with sqlx migrate before any deploy.
+  handler can 500. Replace with sqlx migrate before any deploy. Confirmed live
+  2026-10-07: a fresh DB also lacks `users.visitor_count` (it exists in NO
+  migration file) — signup 500s until patched manually. After any manual schema
+  patch, restart the server: the pool's prepared statements otherwise raise
+  `cached plan must not change result type`.
 - `APPVIEW_CONSUMER=true` is opt-in → fresh deploy has an empty local index.
 - Hardcoded `http://localhost:8080` in 4 frontend files (`api.ts`,
   `FeedLayout.tsx`, `ComposerModal.tsx`, `EventsColumn.tsx`).

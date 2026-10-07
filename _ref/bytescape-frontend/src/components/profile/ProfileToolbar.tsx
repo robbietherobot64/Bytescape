@@ -12,7 +12,16 @@ interface Props {
   onCancel: () => void;
   onAddWidget: (type: WidgetType) => void;
   onResetLayout: () => void;
+  theme: string;
+  onThemeChange: (theme: string) => void;
 }
+
+const THEME_PRESETS: { id: string; label: string }[] = [
+  { id: 'default', label: 'Default' },
+  { id: 'terminal', label: 'Terminal' },
+  { id: '1999', label: '1999' },
+  { id: 'xp', label: 'XP' },
+];
 
 const WIDGET_PALETTE: { type: WidgetType; label: string }[] = [
   { type: 'profile_header', label: 'Profile Header' },
@@ -36,6 +45,8 @@ export default function ProfileToolbar({
   onCancel,
   onAddWidget,
   onResetLayout,
+  theme,
+  onThemeChange,
 }: Props) {
   const [showPalette, setShowPalette] = useState(false);
 
@@ -47,6 +58,26 @@ export default function ProfileToolbar({
         <button className="btn profile-toolbar-btn" onClick={onEdit} data-tour="edit-profile">
           ✏️ Edit Profile
         </button>
+        <button
+          className="btn profile-toolbar-btn"
+          data-tour="import-button"
+          onClick={() => window.dispatchEvent(new Event('bytescape:openImport'))}
+        >
+          📦 Import archive
+        </button>
+        <div className="profile-theme-picker" style={{ display: 'flex', gap: 6, alignItems: 'center', marginLeft: 'auto' }}>
+          <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>Theme:</span>
+          {THEME_PRESETS.map(t => (
+            <button
+              key={t.id}
+              className={`btn profile-toolbar-btn${(theme || 'default') === t.id ? ' active' : ''}`}
+              style={{ fontSize: 11, padding: '2px 8px' }}
+              onClick={() => onThemeChange(t.id)}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
       </div>
     );
   }

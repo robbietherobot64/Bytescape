@@ -2742,6 +2742,96 @@ body {
   opacity: 0.4;
   cursor: not-allowed;
 }
+/* ═══ PRESET PROFILE THEMES — live (wired 2026-10-07) ═══
+   Applied as .profile-theme.theme-* wrapper around the widget grid
+   (ProfileScreen). Widgets style themselves via CSS variables, so a preset
+   theme is a variable palette + widget-card accents. The old
+   .profile-layout.theme-* block below is superseded and inert (its markup
+   was deleted); it goes in the dead-weight cleanup pass. */
+.profile-theme {
+  min-height: 100%;
+}
+.profile-theme .widget-card {
+  transition: background 0.15s, border-color 0.15s;
+}
+.profile-theme.theme-terminal {
+  --bg-primary: #0a0a0a; --bg: #0a0a0a;
+  --bg-secondary: #111111;
+  --bg-tertiary: #141414;
+  --surface: #0f0f0f;
+  --surface-secondary: #141414;
+  --text-primary: #00ff41; --text: #00ff41;
+  --text-secondary: #00cc33;
+  --text-muted: #00aa2a;
+  --accent: #00ff41;
+  --accent-dim: #00aa22;
+  --border-color: #1a4a1a;
+  --border-dim: #0a3a0a;
+  --font-retro: 'Share Tech Mono', 'Courier New', monospace;
+  --font-mono: 'Share Tech Mono', 'Courier New', monospace;
+  background: #0a0a0a;
+  color: #00ff41;
+  font-family: 'Share Tech Mono', 'Courier New', monospace;
+}
+.profile-theme.theme-terminal .widget-card {
+  background: #0f0f0f;
+  border: 1px solid #1a4a1a;
+}
+.profile-theme.theme-1999 {
+  --bg-primary: #000033; --bg: #000033;
+  --bg-secondary: #000066;
+  --bg-tertiary: #111188;
+  --surface: #00004d;
+  --surface-secondary: #111188;
+  --text-primary: #ffffff; --text: #ffffff;
+  --text-secondary: #eeeeff;
+  --text-muted: #ccccff;
+  --accent: #ffff00;
+  --accent-dim: #cccc00;
+  --border-color: #6666ff;
+  --border-dim: #333399;
+  --font-retro: 'Comic Sans MS', 'Chalkboard SE', cursive;
+  --font-mono: 'Comic Sans MS', 'Chalkboard SE', sans-serif;
+  background: #000033;
+  color: #ffffff;
+  font-family: 'Comic Sans MS', 'Chalkboard SE', sans-serif;
+  background-image:
+    radial-gradient(white, rgba(255,255,255,.2) 2px, transparent 3px),
+    radial-gradient(white, rgba(255,255,255,.15) 1px, transparent 2px),
+    radial-gradient(white, rgba(255,255,255,.1) 2px, transparent 3px);
+  background-size: 550px 550px, 350px 350px, 250px 250px;
+  background-position: 0 0, 40px 60px, 130px 270px;
+}
+.profile-theme.theme-1999 .widget-card {
+  background: #00004d;
+  border: 2px ridge #6666ff;
+}
+.profile-theme.theme-xp {
+  --bg-primary: #f0f0f0; --bg: #f0f0f0;
+  --bg-secondary: #e8f0fc;
+  --bg-tertiary: #d6e4f5;
+  --surface: #ffffff;
+  --surface-secondary: #e8f0fc;
+  --text-primary: #000000; --text: #000000;
+  --text-secondary: #333333;
+  --text-muted: #555555;
+  --accent: #0078d7;
+  --accent-dim: #005a9e;
+  --border-color: #a0c4e8;
+  --border-dim: #7aa7d4;
+  --font-retro: 'Segoe UI', Tahoma, sans-serif;
+  --font-mono: 'Consolas', 'Courier New', monospace;
+  background: #f0f0f0;
+  color: #000000;
+  font-family: 'Segoe UI', Tahoma, sans-serif;
+}
+.profile-theme.theme-xp .widget-card {
+  background: #ffffff;
+  border: 1px solid #a0c4e8;
+  border-radius: 6px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+}
+
 /* ═══ THEME: TERMINAL (default) ═══ */
 .profile-layout.theme-terminal {
   background: #0a0a0a;

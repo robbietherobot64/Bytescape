@@ -82,7 +82,10 @@ export default function App() {
       } else {
         // New user onboarding: route to Profile tab so the tour starts there
         const onboarding = localStorage.getItem('onboarding_complete');
-        if (onboarding === 'false') {
+        // Route to Profile at most once per browser session — without this
+        // guard every reload snapped the user back to Profile forever.
+        if (onboarding === 'false' && !sessionStorage.getItem('onboarding_route_done')) {
+          sessionStorage.setItem('onboarding_route_done', '1');
           // Don't set onboarding_complete to 'true' here — let the tour handle that
           if (!openTabs.includes('Profile')) {
             setOpenTabs(prev => [...prev, 'Profile']);

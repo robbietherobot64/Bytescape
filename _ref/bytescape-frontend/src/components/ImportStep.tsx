@@ -1,5 +1,6 @@
 import { useState, useRef } from 'react';
 import { importApi } from '../utils/api';
+import ImportResults from './ImportResults';
 
 interface Props {
   onComplete: () => void;
@@ -102,6 +103,7 @@ export default function ImportStep({ onComplete, onSkip }: Props) {
   const [importFile, setImportFile] = useState<File | null>(null);
   const [importing, setImporting] = useState(false);
   const [importResult, setImportResult] = useState<{ imported: number; errors: string[]; session_id?: string; source?: string } | null>(null);
+  const [showResults, setShowResults] = useState(false);
   const [dragOver, setDragOver] = useState(false);
   const [guidePlatform, setGuidePlatform] = useState<'facebook' | 'instagram' | 'threads' | null>(null);
   const [guideStep, setGuideStep] = useState(0);
@@ -223,6 +225,52 @@ export default function ImportStep({ onComplete, onSkip }: Props) {
     </div>
   );
 
+  // After a successful import with a session, show the friend-matching
+  // results (ImportResults) before completing; otherwise complete directly.
+  const finishImport = () => {
+    if (importResult && importResult.imported > 0 && importResult.session_id) {
+      setShowResults(true);
+    } else {
+      onComplete();
+    }
+  };
+
+  if (showResults && importResult?.session_id) {
+    return (
+      <div
+        style={{
+          position: 'fixed',
+          inset: 0,
+          zIndex: 10003,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          background: 'rgba(0, 0, 0, 0.85)',
+        }}
+      >
+        <div
+          style={{
+            background: 'var(--bg-secondary, #1a1a2e)',
+            border: '1px solid var(--accent)',
+            borderRadius: 8,
+            padding: 20,
+            maxWidth: 600,
+            width: '95%',
+            maxHeight: '90vh',
+            overflow: 'auto',
+          }}
+        >
+          <ImportResults
+            sessionId={importResult.session_id}
+            importedCount={importResult.imported}
+            source={importResult.source || 'imported'}
+            onContinue={onComplete}
+          />
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div
       style={{
@@ -279,12 +327,12 @@ export default function ImportStep({ onComplete, onSkip }: Props) {
             {importResult && (
               <div style={{ display: 'flex', gap: 8 }}>
                 {importResult.imported > 0 && (
-                  <button className="btn" style={{ background: 'var(--accent)', color: '#000', border: 'none', fontWeight: 600, fontSize: 12 }} onClick={onComplete}>
+                  <button className="btn" style={{ background: 'var(--accent)', color: '#000', border: 'none', fontWeight: 600, fontSize: 12 }} onClick={finishImport}>
                     Done
                   </button>
                 )}
                 {importResult.imported === 0 && (
-                  <button className="btn" onClick={onComplete} style={{ fontSize: 12 }}>
+                  <button className="btn" onClick={finishImport} style={{ fontSize: 12 }}>
                     Continue without importing
                   </button>
                 )}
@@ -395,7 +443,7 @@ export default function ImportStep({ onComplete, onSkip }: Props) {
             {uploadArea}
             {resultArea}
             {importResult && importResult.imported > 0 && (
-              <button className="btn" style={{ background: 'var(--accent)', color: '#000', border: 'none', fontWeight: 600, fontSize: 12 }} onClick={onComplete}>
+              <button className="btn" style={{ background: 'var(--accent)', color: '#000', border: 'none', fontWeight: 600, fontSize: 12 }} onClick={finishImport}>
                 Done
               </button>
             )}
@@ -444,12 +492,12 @@ export default function ImportStep({ onComplete, onSkip }: Props) {
                 {resultArea}
                 <div style={{ display: 'flex', gap: 8 }}>
                   {importResult.imported > 0 && (
-                    <button className="btn" style={{ background: 'var(--accent)', color: '#000', border: 'none', fontWeight: 600, fontSize: 12 }} onClick={onComplete}>
+                    <button className="btn" style={{ background: 'var(--accent)', color: '#000', border: 'none', fontWeight: 600, fontSize: 12 }} onClick={finishImport}>
                       Done
                     </button>
                   )}
                   {importResult.imported === 0 && (
-                    <button className="btn" onClick={onComplete} style={{ fontSize: 12 }}>
+                    <button className="btn" onClick={finishImport} style={{ fontSize: 12 }}>
                       Continue
                     </button>
                   )}

@@ -12,6 +12,8 @@ import ProfileToolbar from '../components/profile/ProfileToolbar';
 import WidgetThemeEditor from '../components/profile/WidgetThemeEditor';
 import type { WidgetType } from '../components/profile/widgetTypes';
 import OnboardingTour from '../components/OnboardingTour';
+import ImportStep from '../components/ImportStep';
+import { createPortal } from 'react-dom';
 
 interface Props {
   username?: string;
@@ -128,6 +130,7 @@ export default function ProfileScreen({ username, onViewProfile }: Props) {
   const [savedLayout, setSavedLayout] = useState<Widget[]>([]);
   const [savedThemes, setSavedThemes] = useState<WidgetTheme[]>([]);
   const [themeEditorWidgetId, setThemeEditorWidgetId] = useState<string | null>(null);
+  const [showImport, setShowImport] = useState(false);
 
   // Simple profile form state (for avatar/name/bio editing)
   const [showInfoForm, setShowInfoForm] = useState(false);
@@ -281,6 +284,16 @@ export default function ProfileScreen({ username, onViewProfile }: Props) {
     setLayout(newLayout);
   };
 
+  // ── Preset theme (saved immediately on pick) ──
+  const handleThemeChange = async (nextTheme: string) => {
+    try {
+      const updated = await profileApi.update({ theme: nextTheme });
+      setProfile(updated);
+    } catch (e) {
+      console.error('Theme save failed:', e);
+    }
+  };
+
   // ── Simple info editing (avatar/name/bio) ──
   const handleOpenInfoForm = () => {
     if (!profile) return;
@@ -327,11 +340,19 @@ export default function ProfileScreen({ username, onViewProfile }: Props) {
 
   const handleTourComplete = () => {};
 
-  // Listen for tour events
+  // Listen for tour + toolbar events (named handler: add/removeEventListener
+  // pairs need a stable reference for cleanup)
   useEffect(() => {
-    const handleEditProfileEvent = () => handleEditProfile();
-    window.addEventListener('bytescape:editProfile', handleEditProfileEvent);
-    return () => window.removeEventListener('bytescape:editProfile', handleEditProfileEvent);
+    const handleProfileEvent = (e: Event) => {
+      if (e.type === 'bytescape:editProfile') handleEditProfile();
+      if (e.type === 'bytescape:openImport') setShowImport(true);
+    };
+    window.addEventListener('bytescape:editProfile', handleProfileEvent);
+    window.addEventListener('bytescape:openImport', handleProfileEvent);
+    return () => {
+      window.removeEventListener('bytescape:editProfile', handleProfileEvent);
+      window.removeEventListener('bytescape:openImport', handleProfileEvent);
+    };
   }, [profile]);
 
   if (loading) return <div className="profile-screen"><div className="profile-loading">Loading...</div></div>;
@@ -339,6 +360,14 @@ export default function ProfileScreen({ username, onViewProfile }: Props) {
   if (!profile) return <div className="profile-screen"><div className="profile-error">Profile not found</div></div>;
 
   const isOwn = profile.is_own_profile;
+  const themeClass = profile.theme && profile.theme !== 'default' ? `profile-theme theme-${profile.theme}` : '';
+  const importModal = isOwn && showImport && createPortal(
+    <ImportStep
+      onComplete={() => { setShowImport(false); }}
+      onSkip={() => setShowImport(false)}
+    />,
+    document.body
+  );
   const isMobile = bp === 'mobile';
   const isTablet = bp === 'tablet';
 
@@ -357,6 +386,8 @@ export default function ProfileScreen({ username, onViewProfile }: Props) {
             onSave={handleSaveProfile}
             onCancel={handleCancelEdit}
             onAddWidget={handleAddWidget}
+            theme={profile.theme}
+            onThemeChange={handleThemeChange}
             onResetLayout={handleResetLayout}
           />
           <ProfileGrid
@@ -422,6 +453,8 @@ export default function ProfileScreen({ username, onViewProfile }: Props) {
           onSave={handleSaveProfile}
           onCancel={handleCancelEdit}
           onAddWidget={handleAddWidget}
+            theme={profile.theme}
+            onThemeChange={handleThemeChange}
           onResetLayout={handleResetLayout}
         />
         <ProfileGrid
@@ -449,8 +482,9 @@ export default function ProfileScreen({ username, onViewProfile }: Props) {
   // Mobile layout — hamburger nav + widget grid
   if (isMobile) {
     return (
-      <div className="profile-screen profile-screen-widgets" style={{ padding: '0 12px 24px' }}>
+      <div className={`profile-screen profile-screen-widgets ${themeClass}`} style={{ padding: '0 12px 24px' }}>
         {isOwn && !username && <OnboardingTour onComplete={handleTourComplete} />}
+        {importModal}
         {username && <BackButton />}
 
         {/* Hamburger nav */}
@@ -527,8 +561,9 @@ export default function ProfileScreen({ username, onViewProfile }: Props) {
   // Tablet layout — horizontal nav + widget grid
   if (isTablet) {
     return (
-      <div className="profile-screen profile-screen-widgets" style={{ padding: '0 16px 24px' }}>
+      <div className={`profile-screen profile-screen-widgets ${themeClass}`} style={{ padding: '0 16px 24px' }}>
         {isOwn && !username && <OnboardingTour onComplete={handleTourComplete} />}
+        {importModal}
         {username && <BackButton />}
 
         {/* Top nav bar for tablet */}
@@ -572,8 +607,9 @@ export default function ProfileScreen({ username, onViewProfile }: Props) {
 
   // Desktop — just widget grid, no sidebar
   return (
-    <div className="profile-screen profile-screen-widgets">
+    <div className={`profile-screen profile-screen-widgets ${themeClass}`}>
       {isOwn && !username && <OnboardingTour onComplete={handleTourComplete} />}
+        {importModal}
       {username && <BackButton />}
       <ProfileToolbar
         isOwn={isOwn}
@@ -585,6 +621,8 @@ export default function ProfileScreen({ username, onViewProfile }: Props) {
         onSave={handleSaveProfile}
         onCancel={handleCancelEdit}
         onAddWidget={handleAddWidget}
+            theme={profile.theme}
+            onThemeChange={handleThemeChange}
         onResetLayout={handleResetLayout}
       />
       <ProfileGrid
