@@ -1,0 +1,18 @@
+# Bytescape — TLS termination + durable OAuth metadata + app reverse proxy.
+#
+# The client-metadata.json is served STATICALLY, before the app proxy, so
+# Bluesky PAR client validation keeps working even when the app is down.
+# (2026-10-08: app downtime previously broke all Bluesky logins because the
+# metadata lived only in the app.)
+
+bytescape.social {
+	@oauth_meta path /oauth/client-metadata.json
+	handle @oauth_meta {
+		root * /srv/bytescape/static
+		file_server
+	}
+
+	handle {
+		reverse_proxy 127.0.0.1:8080
+	}
+}
