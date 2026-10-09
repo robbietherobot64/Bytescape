@@ -918,7 +918,7 @@ async fn client_metadata(
         "grant_types": ["authorization_code", "refresh_token"],
         "response_types": ["code"],
         "token_endpoint_auth_method": "none",
-        "application_type": "web",
+        "application_type": "native",
         "dpop_bound_access_tokens": true,
     }))
 }

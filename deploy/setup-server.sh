@@ -20,6 +20,13 @@ DOMAIN=bytescape.social
 
 [ "$(id -u)" -eq 0 ] || { echo "run as root"; exit 1; }
 
+echo "==> 0/6 Swap (small instances OOM without it)"
+if ! swapon --show | grep -q .; then
+  fallocate -l 2G /swapfile && chmod 600 /swapfile && mkswap /swapfile && swapon /swapfile
+  grep -q '/swapfile' /etc/fstab || echo '/swapfile none swap sw 0 0' >> /etc/fstab
+  echo "     2G swapfile active"
+fi
+
 echo "==> 1/6 PostgreSQL"
 if ! command -v psql >/dev/null; then
   apt-get update -qq
@@ -32,15 +39,20 @@ sudo -u postgres psql -tc "SELECT 1 FROM pg_roles WHERE rolname='postgres'" >/de
 sudo -u postgres psql -tc "SELECT 1 FROM pg_database WHERE datname='bytescape'" | grep -q 1 \
   || sudo -u postgres createdb -O postgres bytescape
 
-echo "==> 2/6 Caddy (official apt repo)"
+echo "==> 2/6 Caddy (TLS termination + reverse proxy)"
 if ! command -v caddy >/dev/null; then
-  apt-get install -y -qq debian-keyring debian-archive-keyring apt-transport-https curl
-  curl -1sLf 'https://dl.cloudsmith.io/public/caddy/stable/gpg.key' \
-    | gpg --dearmor -o /usr/share/keyrings/caddy-stable-archive-keyring.gpg
-  curl -1sLf 'https://dl.cloudsmith.io/public/caddy/stable/debian.deb.txt' \
-    > /etc/apt/sources.list.d/caddy-stable.list
   apt-get update -qq
-  apt-get install -y -qq caddy
+  # Distro package first (works on all Debian/Ubuntu releases); fall back to
+  # Caddy's official repo only if the distro doesn't ship caddy.
+  apt-get install -y -qq caddy || {
+    apt-get install -y -qq debian-keyring debian-archive-keyring apt-transport-https curl
+    curl -1sLf 'https://dl.cloudsmith.io/public/caddy/stable/gpg.key' \
+      | gpg --dearmor -o /usr/share/keyrings/caddy-stable-archive-keyring.gpg
+    curl -1sLf 'https://dl.cloudsmith.io/public/caddy/stable/debian.deb.txt' \
+      > /etc/apt/sources.list.d/caddy-stable.list
+    apt-get update -qq
+    apt-get install -y -qq caddy
+  }
 fi
 systemctl enable --now caddy
 

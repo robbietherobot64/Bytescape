@@ -8,6 +8,7 @@
 bytescape.social {
 	@oauth_meta path /oauth/client-metadata.json
 	handle @oauth_meta {
+		rewrite * /client-metadata.json
 		root * /srv/bytescape/static
 		file_server
 	}
