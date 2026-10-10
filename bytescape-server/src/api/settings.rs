@@ -1,229 +1,251 @@
-//! Settings API — app-wide preferences (BYTES-54, FR-9 appearance surface).
+//! API — Settings routes.
 //!
-//! Every setting lives in the application database (AD-01b: identical for both
-//! user classes — no PDS records, no extra OAuth scopes). This module covers
-//! the Appearance category: preset theme (`users.theme`), the app-wide toggle
-//! (`users.theme_app_wide`), and the sanitized custom CSS editor
-//! (`users.custom_css`). Notification / privacy / accessibility categories are
-//! separate stories (FR-25, FR-26) and add their own sections later.
-//!
-//! The authoritative custom-CSS sanitizer runs client-side at injection time
-//! (`bytescape-frontend/src/lib/theme.ts`) — the injected stylesheet is always
-//! rebuilt from an allowlist, so a hostile stored string is neutralized before
-//! it reaches the DOM. This endpoint only applies write-boundary hygiene:
-//! length cap + rejection of the most dangerous constructs (defense in depth).
+//! GET  /api/settings/posting-identities  — list posting identities for the authenticated user
+//! POST /api/settings/posting-identity    — update a posting identity (switch between bytescape and linked)
 
-use axum::extract::State;
-use axum::Json;
+use axum::{
+    extract::State,
+    http::HeaderMap,
+    routing::{get, post},
+    Json, Router,
+};
 use serde::{Deserialize, Serialize};
+use uuid::Uuid;
 
-use crate::api::profile::viewer_id_from_headers;
-use crate::error::{AppError, AppResult};
-use crate::AppState;
+use crate::{auth, error::AppError, oauth, AppState};
 
-/// Hard cap for stored custom CSS (20k chars — generous for hand-written CSS).
-pub const MAX_CUSTOM_CSS_CHARS: usize = 20_000;
+pub fn routes() -> Router<AppState> {
+    Router::new()
+        .route("/api/settings/posting-identities", get(get_posting_identities))
+        .route("/api/settings/posting-identity", post(update_posting_identity))
+}
 
-/// The four preset theme ids (BYTES-54). `users.theme` stores a JSON object
-/// shaped `{ name: <id>, ...cssVars }` (ProfileEditForm / settings save path).
-pub const THEME_IDS: [&str; 4] = ["terminal", "1999", "xp", "modern"];
+fn extract_user_id(headers: &HeaderMap, secret: &str) -> Result<Uuid, AppError> {
+    let auth = headers
+        .get("Authorization")
+        .and_then(|v| v.to_str().ok())
+        .and_then(|v| v.strip_prefix("Bearer "))
+        .ok_or_else(|| AppError::Auth("Missing or invalid Authorization header".into()))?;
 
-/// Substrings that are never allowed in stored custom CSS. The client-side
-/// sanitizer is stricter (property/selector allowlist); this is the coarse
-/// write-boundary check.
-const BANNED_CSS_SUBSTRINGS: [&str; 5] = [
-    "@import",
-    "url(",
-    "javascript:",
-    "expression(",
-    "<script",
-];
+    let claims = auth::validate_token(auth, secret)?;
+    Uuid::parse_str(&claims.sub).map_err(|_| AppError::Auth("Invalid user ID in token".into()))
+}
 
-/// Write-boundary hygiene for custom CSS (see module docs).
-pub(crate) fn sanitize_custom_css(css: &str) -> AppResult<String> {
-    if css.chars().count() > MAX_CUSTOM_CSS_CHARS {
+// ---------------------------------------------------------------------------
+// GET /api/settings/posting-identities
+// ---------------------------------------------------------------------------
+
+#[derive(Serialize)]
+struct PostingIdentityView {
+    protocol: String,
+    identity_type: String,
+    linked_account_id: Option<String>,
+    external_username: Option<String>,
+}
+
+#[derive(sqlx::FromRow)]
+struct PostingIdentityWithUsername {
+    protocol: String,
+    identity_type: String,
+    linked_account_id: Option<Uuid>,
+    external_username: Option<String>,
+}
+
+async fn get_posting_identities(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+) -> Result<Json<Vec<PostingIdentityView>>, AppError> {
+    let user_id = extract_user_id(&headers, &state.config.jwt_secret)?;
+
+    let rows: Vec<PostingIdentityWithUsername> = sqlx::query_as(
+        r#"
+        SELECT
+            pi.protocol,
+            pi.identity_type,
+            pi.linked_account_id,
+            la.external_username
+        FROM posting_identities pi
+        LEFT JOIN linked_accounts la ON la.id = pi.linked_account_id
+        WHERE pi.user_id = $1
+        ORDER BY pi.protocol
+        "#,
+    )
+    .bind(user_id)
+    .fetch_all(&state.db)
+    .await
+    .map_err(AppError::Database)?;
+
+    let identities = rows
+        .into_iter()
+        .map(|r| PostingIdentityView {
+            protocol: r.protocol,
+            identity_type: r.identity_type,
+            linked_account_id: r.linked_account_id.map(|id| id.to_string()),
+            external_username: r.external_username,
+        })
+        .collect();
+
+    Ok(Json(identities))
+}
+
+// ---------------------------------------------------------------------------
+// POST /api/settings/posting-identity
+// ---------------------------------------------------------------------------
+
+#[derive(Deserialize)]
+struct UpdatePostingIdentityRequest {
+    protocol: String,
+    identity_type: String,
+    linked_account_id: Option<Uuid>,
+}
+
+async fn update_posting_identity(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Json(req): Json<UpdatePostingIdentityRequest>,
+) -> Result<Json<serde_json::Value>, AppError> {
+    let user_id = extract_user_id(&headers, &state.config.jwt_secret)?;
+
+    // Validate protocol
+    if req.protocol != "atproto" {
         return Err(AppError::BadRequest(format!(
-            "custom_css exceeds {MAX_CUSTOM_CSS_CHARS} characters"
+            "Invalid protocol '{}'. Must be 'atproto'",
+            req.protocol
         )));
     }
-    let lower = css.to_lowercase();
-    for bad in BANNED_CSS_SUBSTRINGS {
-        if lower.contains(bad) {
+
+    // Validate identity_type
+    if req.identity_type != "bytescape" && req.identity_type != "linked" {
+        return Err(AppError::BadRequest(format!(
+            "Invalid identity_type '{}'. Must be 'bytescape' or 'linked'",
+            req.identity_type
+        )));
+    }
+
+    // If identity_type is 'linked', linked_account_id is required
+    if req.identity_type == "linked" && req.linked_account_id.is_none() {
+        return Err(AppError::BadRequest(
+            "linked_account_id is required when identity_type is 'linked'".into(),
+        ));
+    }
+
+    // If identity_type is 'bytescape', linked_account_id must be None
+    // (the DB CHECK constraint enforces this too, but we validate early for a better error message)
+    if req.identity_type == "bytescape" && req.linked_account_id.is_some() {
+        return Err(AppError::BadRequest(
+            "linked_account_id must be null when identity_type is 'bytescape'".into(),
+        ));
+    }
+
+    // If switching to a linked account, validate it belongs to the user and matches the protocol
+    if let Some(linked_account_id) = req.linked_account_id {
+        let account = crate::db::accounts::LinkedAccountRow::find_by_id(&state.db, linked_account_id)
+            .await
+            .map_err(AppError::Database)?;
+
+        let account = match account {
+            Some(a) if a.user_id == user_id => a,
+            Some(_) => {
+                return Err(AppError::BadRequest(
+                    "linked_account_id does not belong to the authenticated user".into(),
+                ));
+            }
+            None => {
+                return Err(AppError::BadRequest(
+                    "linked_account_id not found".into(),
+                ));
+            }
+        };
+
+        // Validate provider matches protocol
+        let expected_protocol = match account.provider.as_str() {
+            "bluesky" => "atproto",
+            _ => {
+                return Err(AppError::BadRequest(format!(
+                    "Unsupported provider '{}' for posting identity",
+                    account.provider
+                )));
+            }
+        };
+
+        if expected_protocol != req.protocol {
             return Err(AppError::BadRequest(format!(
-                "custom_css contains disallowed construct: {bad}"
+                "Provider '{}' maps to protocol '{}', not '{}'",
+                account.provider, expected_protocol, req.protocol
             )));
         }
+
+        // Token freshness check
+        match account.provider.as_str() {
+            "bluesky" => {
+                validate_bluesky_token(&state, &account).await?;
+            }
+            _ => {}
+        }
     }
-    Ok(css.to_string())
-}
 
-/// Validate a `users.theme` JSON value against the preset ids.
-/// Accepts `{ "name": "terminal", ...vars }` or a bare string id.
-fn validate_theme(theme: &serde_json::Value) -> AppResult<()> {
-    let id = match theme {
-        serde_json::Value::String(s) => s.as_str(),
-        serde_json::Value::Object(map) => map
-            .get("name")
-            .and_then(|v| v.as_str())
-            .unwrap_or_default(),
-        _ => "",
-    };
-    if THEME_IDS.contains(&id) {
-        Ok(())
-    } else {
-        Err(AppError::BadRequest(format!(
-            "unknown theme '{id}' — expected one of: {}",
-            THEME_IDS.join(", ")
-        )))
-    }
-}
-
-// ── Response shape ──────────────────────────────────────────────────
-
-#[derive(Debug, Serialize)]
-pub struct SettingsResponse {
-    pub theme: Option<serde_json::Value>,
-    pub theme_app_wide: bool,
-    pub custom_css: Option<String>,
-    pub widget_themes: Option<serde_json::Value>,
-}
-
-async fn load_settings(state: &AppState, viewer_id: uuid::Uuid) -> AppResult<SettingsResponse> {
-    let row = sqlx::query_as::<_, (Option<serde_json::Value>, bool, Option<String>, Option<serde_json::Value>)>(
-        "SELECT theme, theme_app_wide, custom_css, widget_themes
-         FROM users WHERE id = $1",
+    // Upsert the posting identity
+    let identity = crate::db::posting_identities::PostingIdentityRow::upsert(
+        &state.db,
+        user_id,
+        &req.protocol,
+        &req.identity_type,
+        req.linked_account_id,
     )
-    .bind(viewer_id)
-    .fetch_optional(&state.db)
-    .await?
-    .ok_or_else(|| AppError::NotFound("User not found".into()))?;
+    .await
+    .map_err(AppError::Database)?;
 
-    Ok(SettingsResponse {
-        theme: row.0,
-        theme_app_wide: row.1,
-        custom_css: row.2,
-        widget_themes: row.3,
-    })
+    Ok(Json(serde_json::json!({
+        "ok": true,
+        "posting_identity": {
+            "protocol": identity.protocol,
+            "identity_type": identity.identity_type,
+            "linked_account_id": identity.linked_account_id.map(|id| id.to_string()),
+        }
+    })))
 }
 
-/// Serde deserializer for the tri-state `custom_css` field:
-///   missing → `None`         (keep existing)
-///   null    → `Some(None)`   (explicit clear)
-///   "str"   → `Some(Some(s))`
-/// `Option<Option<String>>` alone cannot distinguish JSON null from a missing
-/// field with the current serde_json (both map to `None`), so the field uses
-/// `#[serde(default, deserialize_with = ...)]` with this visitor.
-pub(crate) fn deserialize_custom_css<'de, D>(
-    deserializer: D,
-) -> Result<Option<Option<String>>, D::Error>
-where
-    D: serde::Deserializer<'de>,
-{
-    struct TriOptionVisitor;
+/// Validate a Bluesky linked account token. If expired, attempt refresh.
+async fn validate_bluesky_token(
+    state: &AppState,
+    account: &crate::db::accounts::LinkedAccountRow,
+) -> Result<(), AppError> {
+    let now = chrono::Utc::now();
 
-    impl<'de> serde::de::Visitor<'de> for TriOptionVisitor {
-        type Value = Option<Option<String>>;
+    // Check if token is expired
+    let is_expired = match account.token_expires_at {
+        Some(expires_at) => expires_at <= now,
+        None => false, // No expiry set — assume valid
+    };
 
-        fn expecting(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
-            f.write_str("a string or null")
-        }
-
-        fn visit_none<E: serde::de::Error>(self) -> Result<Self::Value, E> {
-            Ok(Some(None))
-        }
-
-        fn visit_unit<E: serde::de::Error>(self) -> Result<Self::Value, E> {
-            Ok(Some(None))
-        }
-
-        fn visit_some<D: serde::Deserializer<'de>>(
-            self,
-            deserializer: D,
-        ) -> Result<Self::Value, D::Error> {
-            Ok(Some(Some(String::deserialize(deserializer)?)))
-        }
-
-        fn visit_str<E: serde::de::Error>(self, v: &str) -> Result<Self::Value, E> {
-            Ok(Some(Some(v.to_string())))
-        }
-
-        fn visit_string<E: serde::de::Error>(self, v: String) -> Result<Self::Value, E> {
-            Ok(Some(Some(v)))
-        }
+    if !is_expired {
+        return Ok(()); // Token still valid
     }
 
-    deserializer.deserialize_option(TriOptionVisitor)
-}
+    // Token expired — attempt refresh
+    let refresh_token = account.refresh_token.as_ref().ok_or_else(|| {
+        AppError::BadRequest("re-link required: no refresh token available".into())
+    })?;
 
-// ── GET /api/settings ───────────────────────────────────────────────
-
-pub async fn get_settings(
-    State(state): State<AppState>,
-    headers: axum::http::HeaderMap,
-) -> AppResult<Json<SettingsResponse>> {
-    let Some(viewer_id) = viewer_id_from_headers(&state, &headers) else {
-        return Err(AppError::Auth("Not authenticated".into()));
-    };
-    Ok(Json(load_settings(&state, viewer_id).await?))
-}
-
-// ── PATCH /api/settings/appearance ──────────────────────────────────
-
-#[derive(Debug, Deserialize, Default)]
-pub struct AppearanceUpdate {
-    pub theme: Option<serde_json::Value>,
-    pub theme_app_wide: Option<bool>,
-    /// `None` = field absent (keep existing); `Some(None)` = explicit null
-    /// (clear); `Some(Some(s))` = new value.
-    #[serde(default, deserialize_with = "deserialize_custom_css")]
-    pub custom_css: Option<Option<String>>,
-}
-
-pub async fn update_appearance(
-    State(state): State<AppState>,
-    headers: axum::http::HeaderMap,
-    Json(req): Json<AppearanceUpdate>,
-) -> AppResult<Json<SettingsResponse>> {
-    let Some(viewer_id) = viewer_id_from_headers(&state, &headers) else {
-        return Err(AppError::Auth("Not authenticated".into()));
-    };
-
-    if let Some(theme) = &req.theme {
-        validate_theme(theme)?;
+    if refresh_token.is_empty() {
+        return Err(AppError::BadRequest(
+            "re-link required: refresh token is empty".into(),
+        ));
     }
 
-    // Resolve the triple-state custom_css: absent → keep; null/empty → clear;
-    // string → sanitized value. `css_set` drives a CASE so an explicit clear
-    // can write NULL (COALESCE alone cannot distinguish absent from clear).
-    let (css_set, css_value) = match req.custom_css {
-        None => (false, None),
-        Some(None) => (true, None),
-        Some(Some(raw)) => {
-            let cleaned = sanitize_custom_css(&raw)?;
-            let value = if cleaned.trim().is_empty() {
-                None
-            } else {
-                Some(cleaned)
-            };
-            (true, value)
+    let http = reqwest::Client::new();
+    match oauth::bluesky::refresh_session(&http, &state.db, account).await {
+        Ok(_) => Ok(()),
+        Err(e) => {
+            tracing::warn!(
+                "Bluesky token refresh failed for account {}: {}",
+                account.id,
+                e
+            );
+            Err(AppError::BadRequest(format!(
+                "re-link required: token refresh failed: {}",
+                e
+            )))
         }
-    };
-
-    sqlx::query(
-        "UPDATE users SET
-            theme = COALESCE($2, theme),
-            theme_app_wide = COALESCE($3, theme_app_wide),
-            custom_css = CASE WHEN $4 THEN $5 ELSE custom_css END,
-            updated_at = NOW()
-         WHERE id = $1",
-    )
-    .bind(viewer_id)
-    .bind(&req.theme)
-    .bind(req.theme_app_wide)
-    .bind(css_set)
-    .bind(&css_value)
-    .execute(&state.db)
-    .await?;
-
-    Ok(Json(load_settings(&state, viewer_id).await?))
+    }
 }

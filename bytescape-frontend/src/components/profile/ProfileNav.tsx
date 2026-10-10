@@ -41,27 +41,25 @@ export default function ProfileNav({
   return (
     <nav
       style={{
-        background: 'transparent',
-        border: 'none',
-        borderRadius: 0,
+        background: 'var(--surface)',
+        border: '1px solid var(--border-color)',
+        borderRadius: 6,
         padding: '12px 0',
-        fontFamily: 'var(--widget-font, var(--font-mono))',
+        fontFamily: 'var(--font-mono)',
         fontSize: 13,
-        height: '100%',
-        overflow: 'auto',
       }}
     >
       <style>{`
-        .profile-nav-item:hover { background: rgba(128, 128, 128, 0.08); }
-        .profile-nav-item.active:hover { background: rgba(128, 128, 128, 0.12); }
+        .profile-nav-item:hover { background: rgba(255,255,255,0.03); }
+        .profile-nav-item.active:hover { background: rgba(0, 255, 65, 0.06); }
         .profile-nav-remove:hover { opacity: 1 !important; }
       `}</style>
       <div style={{
         padding: '10px 16px',
-        fontFamily: 'var(--widget-font, var(--font-retro))',
+        fontFamily: 'var(--font-retro)',
         fontSize: 15,
-        color: 'var(--widget-text, var(--text-primary))',
-        borderBottom: '1px solid var(--widget-border, var(--border-color))',
+        color: 'var(--text-primary)',
+        borderBottom: '1px solid var(--border-color)',
         fontWeight: 600,
       }}>
         Navigation
@@ -74,8 +72,8 @@ export default function ProfileNav({
           style={{
             padding: '10px 16px',
             cursor: 'pointer',
-            color: activeItem === item.id ? 'var(--accent)' : 'var(--widget-text, var(--text-secondary))',
-            background: activeItem === item.id ? 'rgba(138, 75, 47, 0.1)' : 'transparent',
+            color: activeItem === item.id ? 'var(--accent)' : 'var(--text-secondary)',
+            background: activeItem === item.id ? 'rgba(0, 255, 65, 0.06)' : 'transparent',
             borderLeft: activeItem === item.id ? '2px solid var(--accent)' : '2px solid transparent',
             display: 'flex',
             alignItems: 'center',
@@ -83,7 +81,7 @@ export default function ProfileNav({
             transition: 'all 0.15s',
           }}
         >
-          <span style={{ fontFamily: 'var(--widget-font, var(--font-retro))', fontSize: 15 }}>
+          <span style={{ fontFamily: 'var(--font-retro)', fontSize: 15 }}>
             {item.icon && <span style={{ marginRight: 6 }}>{item.icon}</span>}
             {item.label}
           </span>

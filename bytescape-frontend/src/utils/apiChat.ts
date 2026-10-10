@@ -20,84 +20,36 @@ export interface ChatMessage {
   platform: string;
 }
 
-// Bluesky chat.bsky.convo.defs shapes (passed through by the backend proxy)
-interface BskyConvo {
-  id: string;
-  rev?: string;
-  members?: { did: string; handle?: string; displayName?: string; avatar?: string }[];
-  lastMessage?: { id: string; text?: string; sentAt?: string };
-  unreadCount?: number;
-  muted?: boolean;
-  status?: string;
-}
-
-interface BskyMessage {
-  id: string;
-  text?: string;
-  sender?: { did: string };
-  sentAt?: string;
-}
-
-function convoToConversation(c: BskyConvo): Conversation {
-  const other = (c.members || []).find(m => m.did !== c.id.split('/')[0]) || (c.members || [])[0];
-  return {
-    id: c.id,
-    platform: 'bluesky',
-    name: other?.displayName || other?.handle || 'Unknown',
-    avatar: other?.avatar,
-    last_message: c.lastMessage?.text,
-    last_sent_at: c.lastMessage?.sentAt,
-    unread_count: c.unreadCount || 0,
-  };
-}
-
-function messageToChatMessage(m: BskyMessage): ChatMessage {
-  return {
-    id: m.id,
-    sender_id: m.sender?.did || '',
-    sender_name: m.sender?.did || 'Unknown',
-    content: m.text || '',
-    sent_at: m.sentAt || new Date().toISOString(),
-    platform: 'bluesky',
-  };
-}
-
 export const chatApi = {
   async conversations(): Promise<Conversation[]> {
-    const res = await apiRaw('/api/chat/convos?limit=50');
+    const res = await apiRaw('/api/chat/conversations');
     if (!res.ok) throw new Error('Failed to fetch conversations');
-    const data = await res.json();
-    return (data.convos || []).map(convoToConversation);
+    return res.json();
   },
 
-  async messages(convoId: string, limit = 50): Promise<ChatMessage[]> {
-    const res = await apiRaw(`/api/chat/convos/${encodeURIComponent(convoId)}/messages?limit=${limit}`);
+  async messages(convoId: string, limit = 50, offset = 0): Promise<ChatMessage[]> {
+    const res = await apiRaw(`/api/chat/conversations/${convoId}/messages?limit=${limit}&offset=${offset}`);
     if (!res.ok) throw new Error('Failed to fetch messages');
-    const data = await res.json();
-    // Backend returns newest first; the UI renders oldest-first
-    return (data.messages || []).slice().reverse().map(messageToChatMessage);
+    return res.json();
   },
 
   async sendMessage(convoId: string, text: string): Promise<ChatMessage> {
-    const res = await apiRaw(`/api/chat/convos/${encodeURIComponent(convoId)}/messages`, {
+    const res = await apiRaw(`/api/chat/conversations/${convoId}/messages`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ text }),
     });
     if (!res.ok) throw new Error('Failed to send message');
-    const data = await res.json();
-    return messageToChatMessage(data);
+    return res.json();
   },
 
   async startConversation(handle: string): Promise<Conversation> {
-    // Resolve the handle to a DID via the AppView resolver, then find-or-create
-    const res = await apiRaw('/api/chat/convos', {
+    const res = await apiRaw('/api/chat/conversations', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ members: [handle] }),
+      body: JSON.stringify({ handle }),
     });
     if (!res.ok) throw new Error('Failed to start conversation');
-    const data = await res.json();
-    return convoToConversation(data.convo || data);
+    return res.json();
   },
 };

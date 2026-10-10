@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import type { NewPostData } from '../utils/api';
 
 const API = window.location.hostname === 'localhost' ? 'http://localhost:8080' : '';
@@ -11,21 +11,12 @@ interface ComposerModalProps {
 export default function ComposerModal({ onClose, onPost }: ComposerModalProps) {
   const [content, setContent] = useState('');
   const [visibility, setVisibility] = useState<'public' | 'followers' | 'friends'>('public');
-  const [selectedPlatforms, setSelectedPlatforms] = useState<string[]>(['bluesky']);
+  const [selectedPlatforms, setSelectedPlatforms] = useState<string[]>(['bluesky', 'mastodon']);
   const [mediaFiles, setMediaFiles] = useState<File[]>([]);
   const [charCount, setCharCount] = useState(0);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const maxChars = 300;
-
-  // Escape closes the modal (PRD §8 accessibility floor)
-  useEffect(() => {
-    const handler = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', handler);
-    return () => window.removeEventListener('keydown', handler);
-  }, [onClose]);
 
   const handleSubmit = async () => {
     if (!content.trim() && mediaFiles.length === 0) return;
@@ -35,43 +26,43 @@ export default function ComposerModal({ onClose, onPost }: ComposerModalProps) {
     try {
       const token = localStorage.getItem('bytescape_token');
 
-      // Upload media → CIDs (backend expects images[].cid)
-      const imageCids: { cid: string; alt?: string }[] = [];
-      for (const file of mediaFiles) {
-        const formData = new FormData();
-        formData.append('file', file);
-        const res = await fetch(`${API}/api/media/upload`, {
-          method: 'POST',
-          headers: { Authorization: `Bearer ${token}` },
-          body: formData,
-        });
-        if (res.ok) {
-          const data = await res.json();
-          imageCids.push({ cid: data.cid });
-        } else {
-          const text = await res.text();
-          console.error('Media upload failed:', res.status, text);
-          throw new Error(`Upload failed (${res.status}): ${text}`);
+        const mediaUrls: string[] = [];
+        for (const file of mediaFiles) {
+          const formData = new FormData();
+          formData.append('file', file);
+          const res = await fetch(`${API}/api/media/upload`, {
+            method: 'POST',
+            headers: { Authorization: `Bearer ${token}` },
+            body: formData,
+          });
+          if (res.ok) {
+            const data = await res.json();
+            mediaUrls.push(data.url);
+          } else {
+            const text = await res.text();
+            console.error('Media upload failed:', res.status, text);
+            throw new Error(`Upload failed (${res.status}): ${text}`);
+          }
         }
-      }
 
-      const res = await fetch(`${API}/api/feed/post`, {
+      const res = await fetch(`${API}/api/posts/create`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify({
-          text: content.trim(),
-          images: imageCids,
-          crosspost: selectedPlatforms.includes('bluesky'),
+          content: content.trim(),
+          visibility,
+          platforms: selectedPlatforms,
+          media_urls: mediaUrls,
         }),
       });
 
       if (res.ok) {
         const created = await res.json();
         onClose();
-        onPost(created.post || created);
+        onPost(created);
       } else {
         const text = await res.text();
         console.error('Post creation failed:', res.status, text);
@@ -90,7 +81,7 @@ export default function ComposerModal({ onClose, onPost }: ComposerModalProps) {
       <div className="composer-modal" onClick={e => e.stopPropagation()}>
         <header className="composer-header">
           <h3>Compose Post</h3>
-          <button onClick={onClose} className="composer-close" aria-label="Close composer">&times;</button>
+          <button onClick={onClose} className="composer-close">&times;</button>
         </header>
 
         <textarea
@@ -136,6 +127,7 @@ export default function ComposerModal({ onClose, onPost }: ComposerModalProps) {
           <div className="platform-toggles">
             {[
               { id: 'bluesky', emoji: '\u{1F98B}', name: 'Bluesky' },
+              { id: 'mastodon', emoji: '\u{1F418}', name: 'Mastodon' },
             ].map(({ id, emoji, name }) => (
               <button
                 key={id}

@@ -1,14 +1,14 @@
 import { useState } from 'react';
-import type { EventEntry } from '../utils/api';
+import type { EventData } from '../utils/api';
 
 interface Props {
-  rsvps: EventEntry[];
+  rsvps: EventData[];
 }
 
 export default function EventsRightPanel({ rsvps }: Props) {
   const [activeTab, setActiveTab] = useState<'going' | 'maybe'>('going');
 
-  const filtered = rsvps.filter(r => r.viewer_rsvp === activeTab);
+  const filtered = rsvps.filter(r => r.rsvp_status === activeTab);
 
   return (
     <div className="social-column">
@@ -36,16 +36,19 @@ export default function EventsRightPanel({ rsvps }: Props) {
         ) : (
           filtered.map(rsvp => (
             <div
-              key={rsvp.uri}
+              key={rsvp.id}
               className="friend-item"
+              onClick={() => {
+                if (rsvp.source_url) window.open(rsvp.source_url, '_blank');
+              }}
               style={{
-                cursor: 'default',
+                cursor: rsvp.source_url ? 'pointer' : 'default',
                 flexDirection: 'column',
                 alignItems: 'flex-start',
                 gap: '2px',
               }}
             >
-              <span style={{ fontSize: 13, color: 'var(--text-primary)' }}>{rsvp.title}</span>
+              <span style={{ fontSize: 13, color: 'var(--text-primary)' }}>{rsvp.name}</span>
               <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
                 {new Date(rsvp.start_time).toLocaleDateString()}
               </span>

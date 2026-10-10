@@ -13,10 +13,6 @@ const VaultScreen = React.lazy(() => import('./screens/VaultScreen'));
 const ForumsScreen = React.lazy(() => import('./screens/ForumsScreen'));
 const ExchangeScreen = React.lazy(() => import('./screens/ExchangeScreen'));
 const FollowingScreen = React.lazy(() => import('./screens/FollowingScreen'));
-const GamesScreen = React.lazy(() => import('./screens/GamesScreen'));
-const MediaScreen = React.lazy(() => import('./screens/MediaScreen'));
-const FindFriendsScreen = React.lazy(() => import('./screens/FindFriendsScreen'));
-const SearchScreen = React.lazy(() => import('./screens/SearchScreen'));
 
 function LoadingSpinner() {
   return (
@@ -86,7 +82,10 @@ export default function App() {
       } else {
         // New user onboarding: route to Profile tab so the tour starts there
         const onboarding = localStorage.getItem('onboarding_complete');
-        if (onboarding === 'false') {
+        // Route to Profile at most once per browser session — without this
+        // guard every reload snapped the user back to Profile forever.
+        if (onboarding === 'false' && !sessionStorage.getItem('onboarding_route_done')) {
+          sessionStorage.setItem('onboarding_route_done', '1');
           // Don't set onboarding_complete to 'true' here — let the tour handle that
           if (!openTabs.includes('Profile')) {
             setOpenTabs(prev => [...prev, 'Profile']);
@@ -184,11 +183,9 @@ export default function App() {
   }, [openTabs, openTab]);
 
   const handleLogout = React.useCallback(async () => {
-    // Preserve the onboarding-complete flag so the tour doesn't re-run on
-    // the next login (H2: tour must run once, first login only).
-    const tourDone = localStorage.getItem('onboarding_complete');
+    const { disposeMatrixClient } = await import('./utils/matrix');
+    disposeMatrixClient();
     localStorage.clear();
-    if (tourDone !== null) localStorage.setItem('onboarding_complete', tourDone);
     window.location.reload();
   }, []);
 
@@ -265,10 +262,6 @@ export default function App() {
           {activeTab === 'Chat' && <ChatScreen onClose={() => closeTab('Chat')} />}
           {activeTab === 'Vault' && <VaultScreen />}
           {activeTab === 'Following' && <FollowingScreen />}
-          {activeTab === 'Games' && <GamesScreen />}
-          {activeTab === 'Media' && <MediaScreen />}
-          {activeTab === 'FindFriends' && <FindFriendsScreen />}
-          {activeTab === 'Search' && <SearchScreen />}
         </Suspense>
       </div>
       {/* Mobile bottom nav */}

@@ -1,179 +1,276 @@
-#![allow(dead_code)]
+use sqlx::PgPool;
+use uuid::Uuid;
 
-use sqlx::{FromRow, PgPool};
-
-#[derive(Debug, Clone, FromRow)]
-pub struct ExchangeListingRow {
-    pub uri: String,
-    pub cid: String,
-    pub author_did: String,
+#[derive(Debug, Clone, sqlx::FromRow, serde::Serialize)]
+pub struct ListingRow {
+    pub id: Uuid,
+    pub user_id: Uuid,
     pub title: String,
-    pub description: Option<String>,
-    pub price: Option<String>,
-    pub category: Option<String>,
-    pub image_urls: Option<Vec<String>>,
+    pub description: String,
+    pub listing_type: String,
+    pub category: String,
+    pub price_cents: Option<i64>,
+    pub currency: Option<String>,
+    pub location: Option<String>,
+    pub tags: Vec<String>,
+    pub image_urls: Vec<String>,
     pub status: String,
     pub view_count: i32,
     pub created_at: chrono::DateTime<chrono::Utc>,
-    pub indexed_at: chrono::DateTime<chrono::Utc>,
+    pub updated_at: chrono::DateTime<chrono::Utc>,
 }
 
-impl ExchangeListingRow {
-    pub async fn upsert(pool: &PgPool, row: &NewExchangeListing) -> Result<(), sqlx::Error> {
-        sqlx::query(
-            "INSERT INTO exchange_listings (uri, cid, author_did, title, description, price, category, image_urls, status, created_at, indexed_at)
-             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, NOW())
-             ON CONFLICT (uri) DO UPDATE SET cid = $2, title = $4, description = $5, price = $6, category = $7, image_urls = $8, status = $9, indexed_at = NOW()",
-        )
-        .bind(&row.uri).bind(&row.cid).bind(&row.author_did).bind(&row.title)
-        .bind(&row.description).bind(&row.price).bind(&row.category).bind(&row.image_urls)
-        .bind(&row.status).bind(row.created_at)
-        .execute(pool).await?;
-        Ok(())
-    }
+#[derive(Debug, Clone, sqlx::FromRow, serde::Serialize)]
+pub struct MessageRow {
+    pub id: Uuid,
+    pub listing_id: Uuid,
+    pub sender_id: Uuid,
+    pub recipient_id: Uuid,
+    pub content: String,
+    pub read: bool,
+    pub created_at: chrono::DateTime<chrono::Utc>,
+}
 
-    pub async fn find_by_uri(pool: &PgPool, uri: &str) -> Result<Option<Self>, sqlx::Error> {
-        sqlx::query_as("SELECT * FROM exchange_listings WHERE uri = $1").bind(uri).fetch_optional(pool).await
-    }
-
-    /// Increment the listing's view counter (no dedup — same philosophy as the
-    /// profile visitor counter; a simple counter suffices, exchange spec §1.2).
-    pub async fn increment_view_count(pool: &PgPool, uri: &str) -> Result<(), sqlx::Error> {
-        sqlx::query("UPDATE exchange_listings SET view_count = view_count + 1 WHERE uri = $1")
-            .bind(uri)
-            .execute(pool)
-            .await?;
-        Ok(())
-    }
-
-    /// Set the listing status (active | sold | expired). Owner-gated in the
-    /// API layer; the row is rewritten here so the firehose reconcile keeps
-    /// the same value.
-    pub async fn set_status(pool: &PgPool, uri: &str, status: &str) -> Result<(), sqlx::Error> {
-        sqlx::query("UPDATE exchange_listings SET status = $2, indexed_at = NOW() WHERE uri = $1")
-            .bind(uri)
-            .bind(status)
-            .execute(pool)
-            .await?;
-        Ok(())
-    }
-
-    /// Update the mutable listing fields (edit, owner-gated in the API layer).
-    pub async fn update_fields(
+impl ListingRow {
+    pub async fn create(
         pool: &PgPool,
-        uri: &str,
+        user_id: Uuid,
         title: &str,
-        description: Option<&str>,
-        price: Option<&str>,
-        category: Option<&str>,
-        image_urls: Option<&[String]>,
-    ) -> Result<(), sqlx::Error> {
-        sqlx::query(
-            "UPDATE exchange_listings
-             SET title = $2, description = $3, price = $4, category = $5,
-                 image_urls = $6, indexed_at = NOW()
-             WHERE uri = $1",
+        description: &str,
+        listing_type: &str,
+        category: &str,
+        price_cents: Option<i64>,
+        currency: Option<&str>,
+        location: Option<&str>,
+        tags: &[String],
+        image_urls: &[String],
+    ) -> Result<Self, sqlx::Error> {
+        sqlx::query_as(
+            r#"
+            INSERT INTO exchange_listings
+                (user_id, title, description, listing_type, category,
+                 price_cents, currency, location, tags, image_urls)
+            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+            RETURNING *
+            "#,
         )
-        .bind(uri)
+        .bind(user_id)
         .bind(title)
         .bind(description)
-        .bind(price)
+        .bind(listing_type)
         .bind(category)
+        .bind(price_cents)
+        .bind(currency)
+        .bind(location)
+        .bind(tags)
         .bind(image_urls)
+        .fetch_one(pool)
+        .await
+    }
+
+    pub async fn find_by_id(pool: &PgPool, id: Uuid) -> Result<Option<Self>, sqlx::Error> {
+        sqlx::query_as("SELECT * FROM exchange_listings WHERE id = $1")
+            .bind(id)
+            .fetch_optional(pool)
+            .await
+    }
+
+    pub async fn list(
+        pool: &PgPool,
+        category: Option<&str>,
+        listing_type: Option<&str>,
+        limit: i64,
+        offset: i64,
+    ) -> Result<Vec<Self>, sqlx::Error> {
+        let mut conditions = vec!["status = 'active'".to_string()];
+        let mut param_idx = 1;
+
+        if let Some(_cat) = category {
+            conditions.push(format!("category = ${}", param_idx));
+            param_idx += 1;
+        }
+        if let Some(lt) = listing_type
+            && lt != "all" {
+                conditions.push(format!("listing_type = ${}", param_idx));
+                param_idx += 1;
+            }
+
+        let where_clause = conditions.join(" AND ");
+        let query = format!(
+            "SELECT * FROM exchange_listings WHERE {} ORDER BY created_at DESC LIMIT ${} OFFSET ${}",
+            where_clause, param_idx, param_idx + 1,
+        );
+
+        let mut q = sqlx::query_as::<_, Self>(&query);
+        if let Some(cat) = category {
+            q = q.bind(cat);
+        }
+        if let Some(lt) = listing_type
+            && lt != "all" {
+                q = q.bind(lt);
+            }
+        q = q.bind(limit).bind(offset);
+        q.fetch_all(pool).await
+    }
+
+    pub async fn list_by_user(
+        pool: &PgPool,
+        user_id: Uuid,
+        limit: i64,
+        offset: i64,
+    ) -> Result<Vec<Self>, sqlx::Error> {
+        sqlx::query_as(
+            r#"
+            SELECT * FROM exchange_listings
+            WHERE user_id = $1
+            ORDER BY created_at DESC
+            LIMIT $2 OFFSET $3
+            "#,
+        )
+        .bind(user_id)
+        .bind(limit)
+        .bind(offset)
+        .fetch_all(pool)
+        .await
+    }
+
+    pub async fn update_status(
+        pool: &PgPool,
+        id: Uuid,
+        user_id: Uuid,
+        status: &str,
+    ) -> Result<Option<Self>, sqlx::Error> {
+        sqlx::query_as(
+            r#"
+            UPDATE exchange_listings
+            SET status = $1, updated_at = NOW()
+            WHERE id = $2 AND user_id = $3
+            RETURNING *
+            "#,
+        )
+        .bind(status)
+        .bind(id)
+        .bind(user_id)
+        .fetch_optional(pool)
+        .await
+    }
+
+    pub async fn delete(
+        pool: &PgPool,
+        id: Uuid,
+        user_id: Uuid,
+    ) -> Result<Option<Self>, sqlx::Error> {
+        sqlx::query_as(
+            r#"
+            DELETE FROM exchange_listings
+            WHERE id = $1 AND user_id = $2
+            RETURNING *
+            "#,
+        )
+        .bind(id)
+        .bind(user_id)
+        .fetch_optional(pool)
+        .await
+    }
+
+    pub async fn increment_view_count(pool: &PgPool, id: Uuid) -> Result<(), sqlx::Error> {
+        sqlx::query(
+            "UPDATE exchange_listings SET view_count = view_count + 1 WHERE id = $1",
+        )
+        .bind(id)
         .execute(pool)
         .await?;
         Ok(())
     }
+}
 
-    /// Remove a listing from the index (PDS delete — owner-gated in the API).
-    pub async fn delete_by_uri(pool: &PgPool, uri: &str) -> Result<(), sqlx::Error> {
-        sqlx::query("DELETE FROM exchange_listings WHERE uri = $1")
-            .bind(uri)
-            .execute(pool)
-            .await?;
-        Ok(())
+impl MessageRow {
+    pub async fn create(
+        pool: &PgPool,
+        listing_id: Uuid,
+        sender_id: Uuid,
+        recipient_id: Uuid,
+        content: &str,
+    ) -> Result<Self, sqlx::Error> {
+        sqlx::query_as(
+            r#"
+            INSERT INTO exchange_messages (listing_id, sender_id, recipient_id, content)
+            VALUES ($1, $2, $3, $4)
+            RETURNING *
+            "#,
+        )
+        .bind(listing_id)
+        .bind(sender_id)
+        .bind(recipient_id)
+        .bind(content)
+        .fetch_one(pool)
+        .await
     }
-}
 
-/// Auto-expire stale active listings (exchange spec §1.1: "auto-expire after
-/// configurable period"). Idempotent — safe to run before every browse.
-pub async fn expire_stale_listings(
-    pool: &PgPool,
-    after_days: i64,
-) -> Result<usize, sqlx::Error> {
-    let result = sqlx::query(
-        "UPDATE exchange_listings
-         SET status = 'expired', indexed_at = NOW()
-         WHERE status = 'active' AND created_at < NOW() - ($1::int * INTERVAL '1 day')",
-    )
-    .bind(after_days)
-    .execute(pool)
-    .await?;
-    Ok(result.rows_affected() as usize)
-}
-
-/// Browse-filtered listing query. `author_did` restricts to one seller's
-/// listings (the "My Listings" tab); `status` filters by listing state.
-/// `cursor` is an RFC3339 `created_at` from the previous page. `order` is
-/// one of newest | price-asc | price-desc | most-viewed.
-#[allow(clippy::too_many_arguments)]
-pub async fn list_exchange_listings(
-    pool: &PgPool,
-    search: Option<&str>,
-    category: Option<&str>,
-    status: Option<&str>,
-    author_did: Option<&str>,
-    order: &str,
-    cursor: Option<chrono::DateTime<chrono::Utc>>,
-    limit: i64,
-) -> Result<Vec<ExchangeListingRow>, sqlx::Error> {
-    // Numeric interpretation of the free-form price is best-effort for
-    // sorting ("$45", "$50/hr", "OBO 100" → first number found; "Free",
-    // "Trade" → NULL, sorted last). NOTE: Postgres `substring` returns the
-    // FIRST parenthesized group, so the whole number is wrapped in the group.
-    let price_expr = "substring(el.price FROM '([0-9]+(\\.[0-9]+)?)')::numeric";
-    let order_sql = match order {
-        "price-asc" => format!("{price_expr} ASC NULLS LAST, el.created_at DESC"),
-        "price-desc" => format!("{price_expr} DESC NULLS LAST, el.created_at DESC"),
-        "most-viewed" => "el.view_count DESC, el.created_at DESC".to_string(),
-        _ => "el.created_at DESC".to_string(),
-    };
-    let cursor_pred = "el.created_at < $6::timestamptz";
-
-    let sql = format!(
-        "SELECT el.uri, el.cid, el.author_did, el.title, el.description, el.price,
-                el.category, el.image_urls, el.status, el.view_count, el.created_at, el.indexed_at
-         FROM exchange_listings el
-         WHERE ($1::text IS NULL OR el.title ILIKE '%' || $1 || '%' OR el.description ILIKE '%' || $1 || '%')
-           AND ($2::text IS NULL OR el.category = $2)
-           AND ($3::text IS NULL OR el.status = $3)
-           AND ($4::text IS NULL OR el.author_did = $4)
-           AND ($6::timestamptz IS NULL OR {cursor_pred})
-         ORDER BY {order_sql}
-         LIMIT $5"
-    );
-
-    let rows = sqlx::query_as::<_, ExchangeListingRow>(&sql)
-        .bind(search)
-        .bind(category)
-        .bind(status)
-        .bind(author_did)
+    pub async fn list_for_listing(
+        pool: &PgPool,
+        listing_id: Uuid,
+        user_id: Uuid,
+        limit: i64,
+        offset: i64,
+    ) -> Result<Vec<Self>, sqlx::Error> {
+        sqlx::query_as(
+            r#"
+            SELECT * FROM exchange_messages
+            WHERE listing_id = $1 AND (sender_id = $2 OR recipient_id = $2)
+            ORDER BY created_at ASC
+            LIMIT $3 OFFSET $4
+            "#,
+        )
+        .bind(listing_id)
+        .bind(user_id)
         .bind(limit)
-        .bind(cursor)
+        .bind(offset)
         .fetch_all(pool)
-        .await?;
-    Ok(rows)
-}
+        .await
+    }
 
-pub struct NewExchangeListing {
-    pub uri: String,
-    pub cid: String,
-    pub author_did: String,
-    pub title: String,
-    pub description: Option<String>,
-    pub price: Option<String>,
-    pub category: Option<String>,
-    pub image_urls: Option<Vec<String>>,
-    pub status: String,
-    pub created_at: chrono::DateTime<chrono::Utc>,
+    pub async fn list_inbox(
+        pool: &PgPool,
+        user_id: Uuid,
+        limit: i64,
+        offset: i64,
+    ) -> Result<Vec<Self>, sqlx::Error> {
+        sqlx::query_as(
+            r#"
+            SELECT * FROM exchange_messages
+            WHERE recipient_id = $1
+            ORDER BY created_at DESC
+            LIMIT $2 OFFSET $3
+            "#,
+        )
+        .bind(user_id)
+        .bind(limit)
+        .bind(offset)
+        .fetch_all(pool)
+        .await
+    }
+
+    pub async fn mark_read(pool: &PgPool, id: Uuid, recipient_id: Uuid) -> Result<Option<Self>, sqlx::Error> {
+        sqlx::query_as(
+            r#"
+            UPDATE exchange_messages SET read = true
+            WHERE id = $1 AND recipient_id = $2
+            RETURNING *
+            "#,
+        )
+        .bind(id)
+        .bind(recipient_id)
+        .fetch_optional(pool)
+        .await
+    }
+
+    pub async fn inbox_count(pool: &PgPool, user_id: Uuid) -> Result<i64, sqlx::Error> {
+        sqlx::query_scalar(
+            "SELECT COUNT(*) FROM exchange_messages WHERE recipient_id = $1 AND read = false",
+        )
+        .bind(user_id)
+        .fetch_one(pool)
+        .await
+    }
 }

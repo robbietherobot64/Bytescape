@@ -9,8 +9,9 @@ status: active — supersedes PRD §1 "Launch scope" for v1 sequencing
 **Precedence:** `VISION.md` (vision) > this document (ship gates) >
 `wiki/product/prd.md` (archived reference). Decisions: `DECISIONS.md`.
 
-This document is the scope police. The PRD remains the vision and the source for
-phase-2 feature specs; **nothing in the PRD ships before its shelf gate below.**
+This document is the scope police. `VISION.md` is the vision (see precedence above);
+the PRD remains the archived phase-2 feature reference. **Nothing ships before its
+shelf gate below.**
 When a feature is requested, check this page first.
 
 ## The pitch

@@ -1,137 +1,307 @@
-pub mod users;
-pub mod pds;
-pub mod linked_accounts;
-pub mod oauth;
-pub mod appview;
-pub mod archive;
-pub mod events;
-pub mod exchange;
-pub mod games;
-pub mod chat;
-pub mod notifications;
-pub mod feed_sources;
-pub mod engagement;
+#![allow(dead_code)]
+//! Database connection, migration runner, and entity modules.
 
 use sqlx::postgres::PgPoolOptions;
 use sqlx::PgPool;
 
-/// Type alias for the database connection pool.
+pub mod users;
+pub mod posts;
+pub mod media;
+pub mod follows;
+pub mod imports;
+pub mod accounts;
+pub mod subscriptions;
+pub mod wall;
+pub mod reactions;
+pub mod events;
+pub mod event_rsvps;
+pub mod event_comments;
+pub mod matrix;
+pub mod chat;
+pub mod chat_profiles;
+pub mod rss;
+pub mod forums;
+pub mod exchange;
+pub mod cached_posts;
+pub mod imported_contacts;
+pub mod social_graph_matches;
+pub mod archive_identities;
+pub mod notifications;
+pub mod cross_posts;
+pub mod invite_codes;
+pub mod posting_identities;
+
+/// A connection pool for Postgres.
 pub type DbPool = PgPool;
 
-/// SQL migration files, embedded at compile time.
-const MIGRATIONS: &[(&str, &str)] = &[
-    ("001_users_and_auth", include_str!("../../migrations/001_users_and_auth.sql")),
-    ("002_pds", include_str!("../../migrations/002_pds.sql")),
-    ("003_linked_accounts", include_str!("../../migrations/003_linked_accounts.sql")),
-    ("004_appview_core", include_str!("../../migrations/004_appview_core.sql")),
-    ("005_archive", include_str!("../../migrations/005_archive.sql")),
-    ("006_events", include_str!("../../migrations/006_events.sql")),
-    ("007_exchange", include_str!("../../migrations/007_exchange.sql")),
-    ("008_chat", include_str!("../../migrations/008_chat.sql")),
-    ("009_app_features", include_str!("../../migrations/009_app_features.sql")),
-    ("010_oauth_sessions", include_str!("../../migrations/010_oauth_sessions.sql")),
-    ("011_profile", include_str!("../../migrations/011_profile.sql")),
-    ("012_password_resets", include_str!("../../migrations/012_password_resets.sql")),
-    ("013_appview_custom_lexicons", include_str!("../../migrations/013_appview_custom_lexicons.sql")),
-    ("014_import_dedupe", include_str!("../../migrations/014_import_dedupe.sql")),
-    ("015_archive_contacts", include_str!("../../migrations/015_archive_contacts.sql")),
-    ("016_social_graph", include_str!("../../migrations/016_social_graph.sql")),
-    ("017_feed_sources", include_str!("../../migrations/017_feed_sources.sql")),
-    ("018_search", include_str!("../../migrations/018_search.sql")),
-    ("019_engagement", include_str!("../../migrations/019_engagement.sql")),
-    ("020_notifications_wall", include_str!("../../migrations/020_notifications_wall.sql")),
-    ("021_games_directory", include_str!("../../migrations/021_games_directory.sql")),
-    ("022_oauth_nullable", include_str!("../../migrations/022_oauth_nullable.sql")),
-];
+const MIGRATIONS_001: &str = include_str!("../../migrations/001_initial.sql");
+const MIGRATIONS_002: &str = include_str!("../../migrations/002_content_integration.sql");
+const MIGRATIONS_003: &str = include_str!("../../migrations/003_subscriptions_updated_at.sql");
+const MIGRATIONS_004: &str = include_str!("../../migrations/004_events.sql");
+const MIGRATIONS_005: &str = include_str!("../../migrations/005_profile_fields.sql");
+const MIGRATIONS_006: &str = include_str!("../../migrations/006_wall.sql");
+const MIGRATIONS_007: &str = include_str!("../../migrations/007_reactions.sql");
+const MIGRATIONS_008: &str = include_str!("../../migrations/008_event_rsvps.sql");
+const MIGRATIONS_009: &str = include_str!("../../migrations/009_events_cascade.sql");
+const MIGRATIONS_010: &str = include_str!("../../migrations/010_event_comments.sql");
+const MIGRATIONS_011: &str = include_str!("../../migrations/011_matrix.sql");
+const MIGRATIONS_012: &str = include_str!("../../migrations/012_reactions_metadata.sql");
+const MIGRATIONS_013: &str = include_str!("../../migrations/013_chat_cache.sql");
+const MIGRATIONS_014: &str = include_str!("../../migrations/014_widget_layout.sql");
+const MIGRATIONS_015: &str = include_str!("../../migrations/015_media_user_id.sql");
+const MIGRATIONS_016: &str = include_str!("../../migrations/016_chat_profiles.sql");
+const MIGRATIONS_017: &str = include_str!("../../migrations/017_refresh_tokens.sql");
+const MIGRATIONS_018: &str = include_str!("../../migrations/018_email_verifications.sql");
+const MIGRATIONS_019: &str = include_str!("../../migrations/019_soft_delete.sql");
+const MIGRATIONS_020: &str = include_str!("../../migrations/020_rss_subscriptions.sql");
+const MIGRATIONS_021: &str = include_str!("../../migrations/021_post_archive_fields.sql");
+const MIGRATIONS_022: &str = include_str!("../../migrations/022_forums.sql");
+const MIGRATIONS_023: &str = include_str!("../../migrations/023_exchange.sql");
+const MIGRATIONS_024: &str = include_str!("../../migrations/024_cached_posts.sql");
+const MIGRATIONS_025: &str = include_str!("../../migrations/025_custom_profile_fields.sql");
+const MIGRATIONS_026: &str = include_str!("../../migrations/026_fix_fk_cascade.sql");
+const MIGRATIONS_027: &str = include_str!("../../migrations/027_fix_delete_constraints.sql");
+const MIGRATIONS_028: &str = include_str!("../../migrations/028_imported_contacts.sql");
+const MIGRATIONS_029: &str = include_str!("../../migrations/029_social_graph_matches.sql");
+const MIGRATIONS_030: &str = include_str!("../../migrations/030_archive_identities.sql");
+const MIGRATIONS_031: &str = include_str!("../../migrations/031_notifications.sql");
+const MIGRATIONS_036: &str = include_str!("../../migrations/036_cross_posts.sql");
+const MIGRATIONS_038: &str = include_str!("../../migrations/038_rsa_keys.sql");
+const MIGRATIONS_039: &str = include_str!("../../migrations/039_pds_tables.sql");
+const MIGRATIONS_040: &str = include_str!("../../migrations/040_firehose_tables.sql");
+const MIGRATIONS_041: &str = include_str!("../../migrations/041_oauth_tables.sql");
+const MIGRATIONS_050: &str = include_str!("../../migrations/050_posting_identities.sql");
+const MIGRATIONS_051: &str = include_str!("../../migrations/051_backfill_posting_identities.sql");
+const MIGRATIONS_052: &str = include_str!("../../migrations/052_pds_accounts_user_id.sql");
+const MIGRATIONS_053: &str = include_str!("../../migrations/053_drop_ap_tables.sql");
+const MIGRATIONS_054: &str = include_str!("../../migrations/054_identity_fk_constraints.sql");
+const MIGRATIONS_055: &str = include_str!("../../migrations/055_posts_v1_columns.sql");
 
-/// Create a connection pool and run all migrations.
-///
-/// Migrations are idempotent (use `CREATE TABLE IF NOT EXISTS`),
-/// so they're safe to run on every startup.
-pub async fn connect(database_url: &str) -> Result<DbPool, sqlx::Error> {
+/// Connect to Postgres and run migrations.
+pub async fn connect(database_url: &str) -> DbPool {
     let pool = PgPoolOptions::new()
         .max_connections(20)
         .connect(database_url)
-        .await?;
+        .await
+        .expect("Failed to connect to Postgres");
 
-    run_migrations(&pool).await?;
+    tracing::info!("Connected to Postgres");
 
-    Ok(pool)
+    run_migrations(&pool).await;
+    pool
 }
 
-/// Run all migrations in order. Each migration is executed as a single SQL batch.
-/// Migrations use `IF NOT EXISTS` so they're safe to re-run.
-///
-/// The whole batch runs in one transaction guarded by a Postgres advisory
-/// lock. Concurrent callers (e.g. parallel test threads each opening a pool,
-/// or multiple app instances) otherwise deadlock on DDL like
-/// `ALTER TABLE ... ADD COLUMN IF NOT EXISTS`.
-async fn run_migrations(pool: &DbPool) -> Result<(), sqlx::Error> {
-    let mut tx = pool.begin().await?;
-    // 0x6279746573636170 = "bytescap" — a fixed, project-scoped lock key.
-    sqlx::raw_sql("SELECT pg_advisory_xact_lock(0x6279746573636170)")
-        .execute(&mut *tx)
-        .await?;
-    for (name, sql) in MIGRATIONS {
-        tracing::info!(migration = name, "running migration");
-        sqlx::raw_sql(sql).execute(&mut *tx).await?;
-        tracing::info!(migration = name, "migration complete");
-    }
-    tx.commit().await?;
-    Ok(())
-}
+/// Run the SQL migration file idempotently.
+pub async fn run_migrations(pool: &DbPool) {
+    sqlx::raw_sql(MIGRATIONS_001)
+        .execute(pool)
+        .await
+        .expect("Migration 001 failed");
 
-#[cfg(test)]
-mod tests {
-    use super::*;
+    sqlx::raw_sql(MIGRATIONS_002)
+        .execute(pool)
+        .await
+        .expect("Migration 002 failed");
 
-    #[tokio::test]
-    #[ignore = "requires running Postgres"]
-    async fn test_connect_and_migrate() {
-        let database_url = std::env::var("DATABASE_URL")
-            .unwrap_or_else(|_| "postgres://bytescape:bytescape@localhost:5432/bytescape".to_string());
-        let pool = connect(&database_url).await.expect("should connect");
+    sqlx::raw_sql(MIGRATIONS_003)
+        .execute(pool)
+        .await
+        .expect("Migration 003 failed");
 
-        // Verify migrations ran: the users table exists and is queryable.
-        // (Row count is NOT asserted — this runs against the shared dev
-        // database, which legitimately contains rows from other tests/dev.)
-        let row: (i64,) = sqlx::query_as("SELECT COUNT(*) FROM users")
-            .fetch_one(&pool)
-            .await
-            .expect("should query users table");
-        assert!(row.0 >= 0, "users table should be queryable");
-    }
+    sqlx::raw_sql(MIGRATIONS_004)
+        .execute(pool)
+        .await
+        .expect("Migration 004 failed");
 
-    #[tokio::test]
-    #[ignore = "requires running Postgres"]
-    async fn test_all_tables_exist() {
-        let database_url = std::env::var("DATABASE_URL")
-            .unwrap_or_else(|_| "postgres://bytescape:bytescape@localhost:5432/bytescape".to_string());
-        let pool = connect(&database_url).await.expect("should connect");
+    sqlx::raw_sql(MIGRATIONS_005)
+        .execute(pool)
+        .await
+        .expect("Migration 005 failed");
 
-        let expected_tables = vec![
-            "users", "refresh_tokens", "email_verifications", "invite_codes",
-            "pds_accounts", "pds_ipld_blocks", "pds_repo_roots", "pds_firehose_seq",
-            "pds_indexed_records", "pds_consumer_offset",
-            "linked_accounts",
-            "appview_did_handle", "appview_profiles", "appview_posts",
-            "appview_likes", "appview_follows",
-            "archive_posts", "import_sessions",
-            "events", "event_rsvps",
-            "exchange_listings",
-            "spaces", "space_members", "rooms", "room_messages",
-            "notifications", "muted_accounts", "import_errors",
-            "appview_reposts", "post_reactions", "post_comments",
-        ];
+    sqlx::raw_sql(MIGRATIONS_006)
+        .execute(pool)
+        .await
+        .expect("Migration 006 failed");
 
-        for table in expected_tables {
-            let result: Result<(i64,), sqlx::Error> = sqlx::query_as(&format!(
-                "SELECT COUNT(*) FROM {}",
-                table
-            ))
-            .fetch_one(&pool)
-            .await;
-            assert!(result.is_ok(), "table {} should exist and be queryable", table);
-        }
-    }
+    sqlx::raw_sql(MIGRATIONS_007)
+        .execute(pool)
+        .await
+        .expect("Migration 007 failed");
+
+    sqlx::raw_sql(MIGRATIONS_008)
+        .execute(pool)
+        .await
+        .expect("Migration 008 failed");
+
+    sqlx::raw_sql(MIGRATIONS_009)
+        .execute(pool)
+        .await
+        .expect("Migration 009 failed");
+
+    sqlx::raw_sql(MIGRATIONS_010)
+        .execute(pool)
+        .await
+        .expect("Migration 010 failed");
+
+    sqlx::raw_sql(MIGRATIONS_011)
+        .execute(pool)
+        .await
+        .expect("Migration 011 failed");
+
+    sqlx::raw_sql(MIGRATIONS_012)
+        .execute(pool)
+        .await
+        .expect("Migration 012 failed");
+
+    sqlx::raw_sql(MIGRATIONS_013)
+        .execute(pool)
+        .await
+        .expect("Migration 013 failed");
+
+    sqlx::raw_sql(MIGRATIONS_014)
+        .execute(pool)
+        .await
+        .expect("Migration 014 failed");
+
+    sqlx::raw_sql(MIGRATIONS_015)
+        .execute(pool)
+        .await
+        .expect("Migration 015 failed");
+
+    sqlx::raw_sql(MIGRATIONS_016)
+        .execute(pool)
+        .await
+        .expect("Migration 016 failed");
+
+    sqlx::raw_sql(MIGRATIONS_017)
+        .execute(pool)
+        .await
+        .expect("Migration 017 failed");
+
+    sqlx::raw_sql(MIGRATIONS_018)
+        .execute(pool)
+        .await
+        .expect("Migration 018 failed");
+
+    sqlx::raw_sql(MIGRATIONS_019)
+        .execute(pool)
+        .await
+        .expect("Migration 019 failed");
+
+    sqlx::raw_sql(MIGRATIONS_020)
+        .execute(pool)
+        .await
+        .expect("Migration 020 failed");
+
+    sqlx::raw_sql(MIGRATIONS_021)
+        .execute(pool)
+        .await
+        .expect("Migration 021 failed");
+
+    sqlx::raw_sql(MIGRATIONS_022)
+        .execute(pool)
+        .await
+        .expect("Migration 022 failed");
+
+    sqlx::raw_sql(MIGRATIONS_023)
+        .execute(pool)
+        .await
+        .expect("Migration 023 failed");
+
+    sqlx::raw_sql(MIGRATIONS_024)
+        .execute(pool)
+        .await
+        .expect("Migration 024 failed");
+
+    sqlx::raw_sql(MIGRATIONS_025)
+        .execute(pool)
+        .await
+        .expect("Migration 025 failed");
+
+    sqlx::raw_sql(MIGRATIONS_026)
+        .execute(pool)
+        .await
+        .expect("Migration 026 failed");
+
+    sqlx::raw_sql(MIGRATIONS_027)
+        .execute(pool)
+        .await
+        .expect("Migration 027 failed");
+
+    sqlx::raw_sql(MIGRATIONS_028)
+        .execute(pool)
+        .await
+        .expect("Migration 028 failed");
+
+    sqlx::raw_sql(MIGRATIONS_029)
+        .execute(pool)
+        .await
+        .expect("Migration 029 failed");
+
+    sqlx::raw_sql(MIGRATIONS_030)
+        .execute(pool)
+        .await
+        .expect("Migration 030 failed");
+
+    sqlx::raw_sql(MIGRATIONS_031)
+        .execute(pool)
+        .await
+        .expect("Migration 031 failed");
+
+    sqlx::raw_sql(MIGRATIONS_036)
+        .execute(pool)
+        .await
+        .expect("Migration 036 failed");
+
+    sqlx::raw_sql(MIGRATIONS_038)
+        .execute(pool)
+        .await
+        .expect("Migration 038 failed");
+
+    sqlx::raw_sql(MIGRATIONS_039)
+        .execute(pool)
+        .await
+        .expect("Migration 039 failed");
+
+    sqlx::raw_sql(MIGRATIONS_040)
+        .execute(pool)
+        .await
+        .expect("Migration 040 failed");
+
+    sqlx::raw_sql(MIGRATIONS_041)
+        .execute(pool)
+        .await
+        .expect("Migration 041 failed");
+
+    sqlx::raw_sql(MIGRATIONS_050)
+        .execute(pool)
+        .await
+        .expect("Migration 050 failed");
+
+    sqlx::raw_sql(MIGRATIONS_051)
+        .execute(pool)
+        .await
+        .expect("Migration 051 failed");
+
+    sqlx::raw_sql(MIGRATIONS_052)
+        .execute(pool)
+        .await
+        .expect("Migration 052 failed");
+
+    sqlx::raw_sql(MIGRATIONS_053)
+        .execute(pool)
+        .await
+        .expect("Migration 053 failed");
+
+    sqlx::raw_sql(MIGRATIONS_054)
+        .execute(pool)
+        .await
+        .expect("Migration 054 failed");
+
+    sqlx::raw_sql(MIGRATIONS_055)
+        .execute(pool)
+        .await
+        .expect("Migration 055 failed");
+
+    tracing::info!("Migrations applied successfully");
 }

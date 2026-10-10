@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { exchangeApi, ExchangeListingData } from '../utils/api';
+import { exchangeApi, ExchangeListingData, ExchangeMessageData } from '../utils/api';
 import { userFromToken } from '../utils/api';
 
 const CATEGORIES = [
@@ -26,7 +26,9 @@ const LISTING_TYPES = [
 
 export default function ExchangeScreen() {
   const [listings, setListings] = useState<ExchangeListingData[]>([]);
+  const [inbox, setInbox] = useState<ExchangeMessageData[]>([]);
   const [selectedListing, setSelectedListing] = useState<ExchangeListingData | null>(null);
+  const [messages, setMessages] = useState<ExchangeMessageData[]>([]);
   const [category, setCategory] = useState('');
   const [listingType, setListingType] = useState('all');
   const [loading, setLoading] = useState(true);
@@ -42,6 +44,9 @@ export default function ExchangeScreen() {
   const [newCurrency, setNewCurrency] = useState('USD');
   const [newLocation, setNewLocation] = useState('');
   const [newTags, setNewTags] = useState('');
+
+  // Message state
+  const [messageText, setMessageText] = useState('');
 
   const currentUser = userFromToken();
   const isOwner = selectedListing && currentUser && selectedListing.user_id === currentUser.sub;
@@ -64,17 +69,40 @@ export default function ExchangeScreen() {
     }
   };
 
+  const loadInbox = async () => {
+    try {
+      const data = await exchangeApi.listInbox('limit=50&offset=0');
+      setInbox(data);
+    } catch {
+      setInbox([]);
+    }
+  };
+
   useEffect(() => {
     loadListings();
+    loadInbox();
   }, [category, listingType]);
+
+  const loadMessages = async (listingId: string) => {
+    try {
+      const data = await exchangeApi.listMessages(listingId, 'limit=50&offset=0');
+      setMessages(data);
+    } catch {
+      setMessages([]);
+    }
+  };
 
   const selectListing = async (listing: ExchangeListingData) => {
     setSelectedListing(listing);
+    setMessages([]);
     if (currentUser && listing.user_id === currentUser.sub || listing.status === 'active') {
       try {
         const detail = await exchangeApi.getListing(listing.id);
         setSelectedListing(detail);
       } catch {}
+    }
+    if (currentUser) {
+      await loadMessages(listing.id);
     }
   };
 
@@ -108,6 +136,17 @@ export default function ExchangeScreen() {
     }
   };
 
+  const handleSendMessage = async () => {
+    if (!messageText.trim() || !selectedListing) return;
+    try {
+      await exchangeApi.sendMessage(selectedListing.id, messageText);
+      setMessageText('');
+      await loadMessages(selectedListing.id);
+    } catch (e: any) {
+      setError(e.message || 'Failed to send message');
+    }
+  };
+
   const handleUpdateStatus = async (status: string) => {
     if (!selectedListing) return;
     try {
@@ -124,6 +163,7 @@ export default function ExchangeScreen() {
     try {
       await exchangeApi.deleteListing(selectedListing.id);
       setSelectedListing(null);
+      setMessages([]);
       await loadListings();
     } catch (e: any) {
       setError(e.message || 'Failed to delete listing');
@@ -313,6 +353,46 @@ export default function ExchangeScreen() {
                     )}
                     <button className="btn btn-danger" onClick={handleDeleteListing}>Delete</button>
                   </div>
+                </div>
+              )}
+
+              {/* Messages */}
+              {currentUser && !isOwner && selectedListing.status === 'active' && (
+                <div className="exchange-messages-section">
+                  <h3>Contact Seller</h3>
+                  <div className="exchange-composer">
+                    <textarea
+                      className="exchange-message-input"
+                      placeholder="Send a message about this listing..."
+                      value={messageText}
+                      onChange={e => setMessageText(e.target.value)}
+                      rows={3}
+                    />
+                    <button
+                      className="btn"
+                      onClick={handleSendMessage}
+                      disabled={!messageText.trim()}
+                    >
+                      Send Message
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {messages.length > 0 && (
+                <div className="exchange-messages-thread">
+                  <h3>Messages ({messages.length})</h3>
+                  {messages.map(msg => (
+                    <div key={msg.id} className="exchange-message">
+                      <div className="exchange-message-header">
+                        <span className="exchange-message-author">
+                          {msg.sender?.display_name || 'Unknown'}
+                        </span>
+                        <span className="exchange-message-time">{formatTime(msg.created_at)}</span>
+                      </div>
+                      <div className="exchange-message-body">{msg.content}</div>
+                    </div>
+                  ))}
                 </div>
               )}
             </div>

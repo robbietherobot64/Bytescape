@@ -1,458 +1,296 @@
-#![allow(dead_code)]
+//! User database operations.
 
-use sqlx::{FromRow, PgPool};
+use sqlx::PgPool;
 use uuid::Uuid;
-use serde::{Deserialize, Serialize};
 
-/// User account row. Maps to the `users` table.
-#[derive(Debug, Clone, FromRow, Serialize, Deserialize)]
+/// Row shape for the `users` table.
+#[derive(Debug, Clone, sqlx::FromRow)]
 pub struct UserRow {
     pub id: Uuid,
     pub username: String,
-    pub display_name: Option<String>,
+    pub display_name: String,
     pub email: Option<String>,
-    pub password_hash: Option<String>,
-    pub did: Option<String>,
-    pub user_type: String,
-    pub bio: Option<String>,
+    pub password_hash: String,
+    pub public_key: String,
+    pub encrypted_privkey: Option<String>,
+    pub recovery_escrow: Option<String>,
+    pub bio: String,
     pub avatar_url: Option<String>,
     pub header_url: Option<String>,
-    pub theme: Option<serde_json::Value>,
-    pub custom_css: Option<String>,
+    pub theme: String,
+    pub custom_css: String,
     pub location: Option<String>,
     pub website: Option<String>,
     pub pronouns: Option<String>,
-    pub birthday: Option<String>,
-    pub interests: Option<Vec<String>>,
-    pub widget_layout: Option<serde_json::Value>,
-    pub widget_themes: Option<serde_json::Value>,
-    pub custom_profile_fields: Option<serde_json::Value>,
-    pub status: String,
-    pub deleted_at: Option<chrono::DateTime<chrono::Utc>>,
+    pub relationship_status: Option<String>,
+    pub birthday: Option<chrono::NaiveDate>,
+    pub occupation: Option<String>,
+    pub interests: Vec<String>,
+    pub widget_layout: serde_json::Value,
+    pub widget_themes: serde_json::Value,
+    pub custom_profile_fields: serde_json::Value,
     pub created_at: chrono::DateTime<chrono::Utc>,
     pub updated_at: chrono::DateTime<chrono::Utc>,
+    pub status: String,
+    pub visitor_count: i64,
+    pub deleted_at: Option<chrono::DateTime<chrono::Utc>>,
 }
 
 impl UserRow {
-    /// Explicit column list with `birthday::text` cast — `SELECT *` reads the
-    /// raw DATE column which fails to decode into `Option<String>`.
-    const COLS: &'static str = "id, username, display_name, email, password_hash, did, user_type, bio, avatar_url, header_url, theme, custom_css, location, website, pronouns, birthday::text as birthday, interests, widget_layout, widget_themes, custom_profile_fields, status, deleted_at, created_at, updated_at";
+    /// Create a new user (status = 'pending' if email verification required).
+    pub async fn create(
+        pool: &PgPool,
+        username: &str,
+        email: &str,
+        password_hash: &str,
+        public_key: &str,
+    ) -> Result<Self, sqlx::Error> {
+        sqlx::query_as(
+            r#"
+            INSERT INTO users (username, display_name, email, password_hash, public_key, status)
+            VALUES ($1, $2, $3, $4, $5, $6)
+            RETURNING *
+            "#,
+        )
+        .bind(username)
+        .bind(username) // display_name defaults to username
+        .bind(email)
+        .bind(password_hash)
+        .bind(public_key)
+        .bind("pending")
+        .fetch_one(pool)
+        .await
+    }
 
+    /// Create a new user in active state (for OAuth signup or when email verification is skipped).
+    pub async fn create_active(
+        pool: &PgPool,
+        username: &str,
+        email: &str,
+        password_hash: &str,
+        public_key: &str,
+    ) -> Result<Self, sqlx::Error> {
+        // OAuth-only accounts have no email; store NULL (not '') so the
+        // UNIQUE(email) constraint doesn't reject the 2nd+ user.
+        let email_opt: Option<&str> = if email.is_empty() { None } else { Some(email) };
+        sqlx::query_as(
+            r#"
+            INSERT INTO users (username, display_name, email, password_hash, public_key, status)
+            VALUES ($1, $2, $3, $4, $5, $6)
+            RETURNING *
+            "#,
+        )
+        .bind(username)
+        .bind(username)
+        .bind(email_opt)
+        .bind(password_hash)
+        .bind(public_key)
+        .bind("active")
+        .fetch_one(pool)
+        .await
+    }
+
+    /// Activate a pending user (email verified).
+    pub async fn activate_user(pool: &PgPool, user_id: Uuid) -> Result<Option<Self>, sqlx::Error> {
+        sqlx::query_as(
+            r#"
+            UPDATE users SET status = 'active', updated_at = NOW()
+            WHERE id = $1 AND status = 'pending'
+            RETURNING *
+            "#,
+        )
+        .bind(user_id)
+        .fetch_optional(pool)
+        .await
+    }
+
+    /// Find a user by ID.
     pub async fn find_by_id(pool: &PgPool, id: Uuid) -> Result<Option<Self>, sqlx::Error> {
-        sqlx::query_as(&format!("SELECT {} FROM users WHERE id = $1", Self::COLS))
+        sqlx::query_as("SELECT * FROM users WHERE id = $1")
             .bind(id)
             .fetch_optional(pool)
             .await
     }
 
+    /// Find a user by email.
+    pub async fn find_by_email(pool: &PgPool, email: &str) -> Result<Option<Self>, sqlx::Error> {
+        sqlx::query_as("SELECT * FROM users WHERE email = $1")
+            .bind(email)
+            .fetch_optional(pool)
+            .await
+    }
+
+    /// Find a user by username.
     pub async fn find_by_username(pool: &PgPool, username: &str) -> Result<Option<Self>, sqlx::Error> {
-        sqlx::query_as(&format!("SELECT {} FROM users WHERE username = $1", Self::COLS))
+        sqlx::query_as("SELECT * FROM users WHERE username = $1")
             .bind(username)
             .fetch_optional(pool)
             .await
     }
 
-    pub async fn find_by_email(pool: &PgPool, email: &str) -> Result<Option<Self>, sqlx::Error> {
-        sqlx::query_as(&format!("SELECT {} FROM users WHERE email = $1", Self::COLS))
-            .bind(email)
-            .fetch_optional(pool)
-            .await
-    }
-
-    pub async fn find_by_did(pool: &PgPool, did: &str) -> Result<Option<Self>, sqlx::Error> {
-        sqlx::query_as(&format!("SELECT {} FROM users WHERE did = $1", Self::COLS))
-            .bind(did)
-            .fetch_optional(pool)
-            .await
-    }
-
-    pub async fn create(
-        pool: &PgPool,
-        username: &str,
-        email: Option<&str>,
-        password_hash: Option<&str>,
-        user_type: &str,
-    ) -> Result<Self, sqlx::Error> {
-        sqlx::query_as(&format!(
-            "INSERT INTO users (username, email, password_hash, user_type, status)
-             VALUES ($1, $2, $3, $4, 'pending')
-             RETURNING {}",
-            Self::COLS
-        ))
-        .bind(username)
-        .bind(email)
-        .bind(password_hash)
-        .bind(user_type)
-        .fetch_one(pool)
-        .await
-    }
-
-    /// Create an OAuth (Bluesky-linked) user, active immediately — identity is
-    /// proven by DID ownership at the token exchange, no email step.
-    pub async fn create_oauth(
-        pool: &PgPool,
-        username: &str,
-        did: &str,
-        user_type: &str,
-    ) -> Result<Self, sqlx::Error> {
-        sqlx::query_as(&format!(
-            "INSERT INTO users (username, email, password_hash, user_type, status, did)
-             VALUES ($1, NULL, NULL, $2, 'active', $3)
-             RETURNING {}",
-            Self::COLS
-        ))
-        .bind(username)
-        .bind(user_type)
-        .bind(did)
-        .fetch_one(pool)
-        .await
-    }
-
-    pub async fn update_status(
+    /// Update profile fields.
+    pub async fn update_profile(
         pool: &PgPool,
         id: Uuid,
-        status: &str,
-    ) -> Result<(), sqlx::Error> {
-        sqlx::query("UPDATE users SET status = $1, updated_at = NOW() WHERE id = $2")
-            .bind(status)
-            .bind(id)
-            .execute(pool)
-            .await?;
-        Ok(())
+        display_name: &str,
+        bio: &str,
+        theme: &str,
+        custom_css: &str,
+        avatar_url: Option<&str>,
+        header_url: Option<&str>,
+        location: Option<&str>,
+        website: Option<&str>,
+        pronouns: Option<&str>,
+        relationship_status: Option<&str>,
+        birthday: Option<chrono::NaiveDate>,
+        occupation: Option<&str>,
+        interests: Option<&[String]>,
+        widget_layout: Option<&serde_json::Value>,
+        widget_themes: Option<&serde_json::Value>,
+        custom_profile_fields: Option<&serde_json::Value>,
+    ) -> Result<Self, sqlx::Error> {
+        sqlx::query_as(
+            r#"
+            UPDATE users
+            SET display_name = COALESCE($1, display_name),
+                bio = COALESCE($2, bio),
+                theme = COALESCE($3, theme),
+                custom_css = COALESCE($4, custom_css),
+                avatar_url = COALESCE($5, avatar_url),
+                header_url = COALESCE($6, header_url),
+                location = COALESCE($7, location),
+                website = COALESCE($8, website),
+                pronouns = COALESCE($9, pronouns),
+                relationship_status = COALESCE($10, relationship_status),
+                birthday = COALESCE($11, birthday),
+                occupation = COALESCE($12, occupation),
+                interests = COALESCE($13, interests),
+                widget_layout = COALESCE($14, widget_layout),
+                widget_themes = COALESCE($15, widget_themes),
+                custom_profile_fields = COALESCE($16, custom_profile_fields),
+                updated_at = NOW()
+            WHERE id = $17
+            RETURNING *
+            "#,
+        )
+        .bind(display_name)
+        .bind(bio)
+        .bind(theme)
+        .bind(custom_css)
+        .bind(avatar_url)
+        .bind(header_url)
+        .bind(location)
+        .bind(website)
+        .bind(pronouns)
+        .bind(relationship_status)
+        .bind(birthday)
+        .bind(occupation)
+        .bind(interests)
+        .bind(widget_layout)
+        .bind(widget_themes)
+        .bind(custom_profile_fields)
+        .bind(id)
+        .fetch_one(pool)
+        .await
     }
 
-    pub async fn set_did(
+    /// Store the encrypted private key (from client-side key generation).
+    pub async fn store_encrypted_privkey(
         pool: &PgPool,
         id: Uuid,
-        did: &str,
+        encrypted_privkey: &str,
     ) -> Result<(), sqlx::Error> {
-        sqlx::query("UPDATE users SET did = $1, updated_at = NOW() WHERE id = $2")
-            .bind(did)
+        sqlx::query("UPDATE users SET encrypted_privkey = $1 WHERE id = $2")
+            .bind(encrypted_privkey)
             .bind(id)
             .execute(pool)
             .await?;
         Ok(())
     }
 
-    pub async fn soft_delete(pool: &PgPool, id: Uuid) -> Result<(), sqlx::Error> {
-        sqlx::query("UPDATE users SET status = 'deleted', deleted_at = NOW(), updated_at = NOW() WHERE id = $1")
-            .bind(id)
-            .execute(pool)
-            .await?;
-        Ok(())
-    }
-
-    pub async fn find_by_username_or_email(pool: &PgPool, identifier: &str) -> Result<Option<Self>, sqlx::Error> {
-        sqlx::query_as(&format!("SELECT {} FROM users WHERE username = $1 OR email = $1", Self::COLS))
-            .bind(identifier)
-            .fetch_optional(pool)
-            .await
-    }
-
-    pub async fn set_password_hash(pool: &PgPool, id: Uuid, password_hash: &str) -> Result<(), sqlx::Error> {
-        sqlx::query("UPDATE users SET password_hash = $1, updated_at = NOW() WHERE id = $2")
-            .bind(password_hash)
-            .bind(id)
-            .execute(pool)
-            .await?;
-        Ok(())
-    }
-
-    /// Hard-delete a user row (used by account deletion after cascade cleanup).
-    ///
-    /// FK CASCADE handles: refresh_tokens, email_verifications, password_resets,
-    /// invite_codes (created_by → SET NULL), linked_accounts, pds_accounts.
-    /// DID-keyed rows must be deleted explicitly before calling this.
-    pub async fn hard_delete(pool: &PgPool, id: Uuid) -> Result<(), sqlx::Error> {
-        sqlx::query("DELETE FROM users WHERE id = $1")
-            .bind(id)
-            .execute(pool)
-            .await?;
-        Ok(())
-    }
-
-    /// Cascade-delete all data associated with a user's DID, then hard-delete
-    /// the user row itself. This is the authoritative account-deletion path.
-    ///
-    /// DID-keyed rows that lack a FK to `users` are deleted explicitly;
-    /// the rest are handled by FK CASCADE on `DELETE FROM users`.
-    pub async fn cascade_delete(pool: &PgPool, user_id: Uuid, did: &str) -> Result<(), sqlx::Error> {
-        // ── DID-keyed rows (no FK → users, must be deleted explicitly) ────
-
-        // AppView derived indexes
-        sqlx::query("DELETE FROM appview_likes WHERE actor_did = $1").bind(did).execute(pool).await?;
-        sqlx::query("DELETE FROM appview_reposts WHERE actor_did = $1").bind(did).execute(pool).await?;
-        sqlx::query("DELETE FROM appview_follows WHERE actor_did = $1 OR subject_did = $1").bind(did).execute(pool).await?;
-        sqlx::query("DELETE FROM appview_posts WHERE author_did = $1").bind(did).execute(pool).await?;
-        sqlx::query("DELETE FROM appview_profiles WHERE did = $1").bind(did).execute(pool).await?;
-
-        // Engagement (FR-15): reactions/comments the user authored, plus any
-        // reactions/comments left on the user's posts.
-        sqlx::query("DELETE FROM post_reactions WHERE actor_did = $1").bind(did).execute(pool).await?;
-        sqlx::query("DELETE FROM post_reactions WHERE post_uri LIKE $1")
-            .bind(format!("at://{did}/%"))
-            .execute(pool)
-            .await?;
-        sqlx::query("DELETE FROM post_comments WHERE author_did = $1").bind(did).execute(pool).await?;
-        sqlx::query("DELETE FROM post_comments WHERE post_uri LIKE $1")
-            .bind(format!("at://{did}/%"))
-            .execute(pool)
-            .await?;
-
-        // Custom lexicon indexes
-        sqlx::query("DELETE FROM archive_posts WHERE author_did = $1").bind(did).execute(pool).await?;
-        sqlx::query("DELETE FROM archive_contacts WHERE author_did = $1").bind(did).execute(pool).await?;
-        sqlx::query("DELETE FROM import_sessions WHERE user_did = $1").bind(did).execute(pool).await?;
-        sqlx::query("DELETE FROM event_rsvps WHERE actor_did = $1").bind(did).execute(pool).await?;
-        sqlx::query("DELETE FROM events WHERE author_did = $1").bind(did).execute(pool).await?;
-        sqlx::query("DELETE FROM exchange_listings WHERE author_did = $1").bind(did).execute(pool).await?;
-
-        // Chat (messages first due to conceptual FK chain: message → room → space)
-        sqlx::query("DELETE FROM room_messages WHERE author_did = $1").bind(did).execute(pool).await?;
-        sqlx::query("DELETE FROM rooms WHERE author_did = $1").bind(did).execute(pool).await?;
-        sqlx::query("DELETE FROM space_members WHERE member_did = $1").bind(did).execute(pool).await?;
-        sqlx::query("DELETE FROM spaces WHERE author_did = $1").bind(did).execute(pool).await?;
-
-        // Notifications and muted accounts (keyed by user_did TEXT)
-        sqlx::query("DELETE FROM notifications WHERE user_did = $1").bind(did).execute(pool).await?;
-        sqlx::query("DELETE FROM muted_accounts WHERE user_did = $1 OR muted_did = $1").bind(did).execute(pool).await?;
-
-        // PDS layer
-        sqlx::query("DELETE FROM pds_indexed_records WHERE did = $1").bind(did).execute(pool).await?;
-        sqlx::query("DELETE FROM pds_firehose_seq WHERE did = $1").bind(did).execute(pool).await?;
-        sqlx::query("DELETE FROM pds_ipld_blocks WHERE did = $1").bind(did).execute(pool).await?;
-        sqlx::query("DELETE FROM pds_repo_roots WHERE did = $1").bind(did).execute(pool).await?;
-
-        // ── Hard-delete user (FK CASCADE handles the rest) ───────────────
-        // refresh_tokens, email_verifications, password_resets,
-        // invite_codes (created_by → SET NULL), linked_accounts,
-        // pds_accounts, profile_comments, wall_posts
-        sqlx::query("DELETE FROM users WHERE id = $1").bind(user_id).execute(pool).await?;
-
-        Ok(())
-    }
-}
-
-/// Refresh token row. Maps to the `refresh_tokens` table.
-#[derive(Debug, Clone, FromRow)]
-pub struct RefreshTokenRow {
-    pub id: Uuid,
-    pub user_id: Uuid,
-    pub token_hash: String,
-    pub family_id: Uuid,
-    pub expires_at: chrono::DateTime<chrono::Utc>,
-    pub revoked: bool,
-    pub revoked_at: Option<chrono::DateTime<chrono::Utc>>,
-    pub created_at: chrono::DateTime<chrono::Utc>,
-}
-
-impl RefreshTokenRow {
-    pub async fn create(
+    /// Store the recovery escrow bundle.
+    pub async fn store_recovery_escrow(
         pool: &PgPool,
-        user_id: Uuid,
-        token_hash: &str,
-        family_id: Uuid,
-        expires_at: chrono::DateTime<chrono::Utc>,
-    ) -> Result<Self, sqlx::Error> {
+        id: Uuid,
+        escrow: &str,
+    ) -> Result<(), sqlx::Error> {
+        sqlx::query("UPDATE users SET recovery_escrow = $1 WHERE id = $2")
+            .bind(escrow)
+            .bind(id)
+            .execute(pool)
+            .await?;
+        Ok(())
+    }
+
+    /// Set the avatar URL.
+    pub async fn set_avatar(
+        pool: &PgPool,
+        id: Uuid,
+        url: &str,
+    ) -> Result<(), sqlx::Error> {
+        sqlx::query("UPDATE users SET avatar_url = $1 WHERE id = $2")
+            .bind(url)
+            .bind(id)
+            .execute(pool)
+            .await?;
+        Ok(())
+    }
+
+    /// Set the header URL.
+    pub async fn set_header_url(
+        pool: &PgPool,
+        id: Uuid,
+        url: &str,
+    ) -> Result<(), sqlx::Error> {
+        sqlx::query("UPDATE users SET header_url = $1 WHERE id = $2")
+            .bind(url)
+            .bind(id)
+            .execute(pool)
+            .await?;
+        Ok(())
+    }
+
+    /// Soft-delete a user (sets deleted_at and marks status as 'deleted').
+    pub async fn soft_delete(pool: &PgPool, user_id: Uuid, delete_at: chrono::DateTime<chrono::Utc>) -> Result<Option<Self>, sqlx::Error> {
         sqlx::query_as(
-            "INSERT INTO refresh_tokens (user_id, token_hash, family_id, expires_at)
-             VALUES ($1, $2, $3, $4) RETURNING *",
+            r#"
+            UPDATE users SET deleted_at = $2, status = 'deleted', updated_at = NOW()
+            WHERE id = $1 AND deleted_at IS NULL
+            RETURNING *
+            "#,
         )
         .bind(user_id)
-        .bind(token_hash)
-        .bind(family_id)
-        .bind(expires_at)
-        .fetch_one(pool)
+        .bind(delete_at)
+        .fetch_optional(pool)
         .await
     }
 
-    pub async fn find_by_hash(pool: &PgPool, token_hash: &str) -> Result<Option<Self>, sqlx::Error> {
-        sqlx::query_as("SELECT * FROM refresh_tokens WHERE token_hash = $1")
-            .bind(token_hash)
-            .fetch_optional(pool)
-            .await
-    }
-
-    pub async fn revoke_family(
-        pool: &PgPool,
-        family_id: Uuid,
-    ) -> Result<(), sqlx::Error> {
-        sqlx::query("UPDATE refresh_tokens SET revoked = TRUE, revoked_at = NOW() WHERE family_id = $1 AND revoked = FALSE")
-            .bind(family_id)
-            .execute(pool)
-            .await?;
-        Ok(())
-    }
-
-    pub async fn revoke_all_for_user(
-        pool: &PgPool,
-        user_id: Uuid,
-    ) -> Result<(), sqlx::Error> {
-        sqlx::query("UPDATE refresh_tokens SET revoked = TRUE, revoked_at = NOW() WHERE user_id = $1 AND revoked = FALSE")
-            .bind(user_id)
-            .execute(pool)
-            .await?;
-        Ok(())
-    }
-}
-
-/// Email verification row. Maps to the `email_verifications` table.
-#[derive(Debug, Clone, FromRow)]
-pub struct EmailVerificationRow {
-    pub id: Uuid,
-    pub email: String,
-    pub code: String,
-    pub attempts: i32,
-    pub expires_at: chrono::DateTime<chrono::Utc>,
-    pub created_at: chrono::DateTime<chrono::Utc>,
-}
-
-impl EmailVerificationRow {
-    pub async fn create(
-        pool: &PgPool,
-        email: &str,
-        code: &str,
-        expires_at: chrono::DateTime<chrono::Utc>,
-    ) -> Result<Self, sqlx::Error> {
+    /// Restore a soft-deleted user (clears deleted_at and sets status to 'active').
+    pub async fn restore(pool: &PgPool, user_id: Uuid) -> Result<Option<Self>, sqlx::Error> {
         sqlx::query_as(
-            "INSERT INTO email_verifications (email, code, expires_at)
-             VALUES ($1, $2, $3) RETURNING *",
-        )
-        .bind(email)
-        .bind(code)
-        .bind(expires_at)
-        .fetch_one(pool)
-        .await
-    }
-
-    pub async fn find_latest_by_email(pool: &PgPool, email: &str) -> Result<Option<Self>, sqlx::Error> {
-        sqlx::query_as("SELECT * FROM email_verifications WHERE email = $1 ORDER BY created_at DESC LIMIT 1")
-            .bind(email)
-            .fetch_optional(pool)
-            .await
-    }
-
-    pub async fn increment_attempts(pool: &PgPool, id: Uuid) -> Result<(), sqlx::Error> {
-        sqlx::query("UPDATE email_verifications SET attempts = attempts + 1 WHERE id = $1")
-            .bind(id)
-            .execute(pool)
-            .await?;
-        Ok(())
-    }
-
-    pub async fn delete_by_email(pool: &PgPool, email: &str) -> Result<(), sqlx::Error> {
-        sqlx::query("DELETE FROM email_verifications WHERE email = $1")
-            .bind(email)
-            .execute(pool)
-            .await?;
-        Ok(())
-    }
-}
-
-/// Invite code row. Maps to the `invite_codes` table.
-#[derive(Debug, Clone, FromRow)]
-pub struct InviteCodeRow {
-    pub id: Uuid,
-    pub code: String,
-    pub max_uses: i32,
-    pub use_count: i32,
-    pub is_active: bool,
-    pub created_by: Option<Uuid>,
-    pub created_at: chrono::DateTime<chrono::Utc>,
-}
-
-impl InviteCodeRow {
-    pub async fn find_by_code(pool: &PgPool, code: &str) -> Result<Option<Self>, sqlx::Error> {
-        sqlx::query_as("SELECT * FROM invite_codes WHERE code = $1")
-            .bind(code)
-            .fetch_optional(pool)
-            .await
-    }
-
-    pub async fn create(
-        pool: &PgPool,
-        code: &str,
-        max_uses: i32,
-        created_by: Option<Uuid>,
-    ) -> Result<Self, sqlx::Error> {
-        sqlx::query_as(
-            "INSERT INTO invite_codes (code, max_uses, created_by)
-             VALUES ($1, $2, $3) RETURNING *",
-        )
-        .bind(code)
-        .bind(max_uses)
-        .bind(created_by)
-        .fetch_one(pool)
-        .await
-    }
-
-    pub async fn consume(pool: &PgPool, code: &str) -> Result<bool, sqlx::Error> {
-        // Atomically increment use_count and deactivate if max reached
-        let result = sqlx::query(
-            "UPDATE invite_codes
-             SET use_count = use_count + 1,
-                 is_active = CASE WHEN use_count + 1 >= max_uses THEN FALSE ELSE TRUE END
-             WHERE code = $1 AND is_active = TRUE AND use_count < max_uses",
-        )
-        .bind(code)
-        .execute(pool)
-        .await?;
-
-        Ok(result.rows_affected() > 0)
-    }
-}
-
-/// Password reset token row. Maps to the `password_resets` table.
-#[derive(Debug, Clone, FromRow)]
-pub struct PasswordResetRow {
-    pub id: Uuid,
-    pub user_id: Uuid,
-    pub token_hash: String,
-    pub expires_at: chrono::DateTime<chrono::Utc>,
-    pub used: bool,
-    pub used_at: Option<chrono::DateTime<chrono::Utc>>,
-    pub created_at: chrono::DateTime<chrono::Utc>,
-}
-
-impl PasswordResetRow {
-    pub async fn create(
-        pool: &PgPool,
-        user_id: Uuid,
-        token_hash: &str,
-        expires_at: chrono::DateTime<chrono::Utc>,
-    ) -> Result<Self, sqlx::Error> {
-        sqlx::query_as(
-            "INSERT INTO password_resets (user_id, token_hash, expires_at)
-             VALUES ($1, $2, $3) RETURNING *",
+            r#"
+            UPDATE users SET deleted_at = NULL, status = 'active', updated_at = NOW()
+            WHERE id = $1 AND deleted_at IS NOT NULL
+            RETURNING *
+            "#,
         )
         .bind(user_id)
-        .bind(token_hash)
-        .bind(expires_at)
-        .fetch_one(pool)
+        .fetch_optional(pool)
         .await
     }
 
-    pub async fn find_by_hash(pool: &PgPool, token_hash: &str) -> Result<Option<Self>, sqlx::Error> {
-        sqlx::query_as("SELECT * FROM password_resets WHERE token_hash = $1")
-            .bind(token_hash)
-            .fetch_optional(pool)
+    /// Cascade-delete all users whose grace period has expired (deleted_at < NOW()).
+    pub async fn purge_expired(pool: &PgPool) -> Result<u64, sqlx::Error> {
+        let result = sqlx::query("DELETE FROM users WHERE deleted_at IS NOT NULL AND deleted_at < NOW()")
+            .execute(pool)
+            .await?;
+        Ok(result.rows_affected())
+    }
+
+    /// Count total users.
+    pub async fn count(pool: &PgPool) -> Result<i64, sqlx::Error> {
+        sqlx::query_scalar("SELECT COUNT(*) FROM users")
+            .fetch_one(pool)
             .await
-    }
-
-    pub async fn mark_used(pool: &PgPool, id: Uuid) -> Result<(), sqlx::Error> {
-        sqlx::query("UPDATE password_resets SET used = TRUE, used_at = NOW() WHERE id = $1")
-            .bind(id)
-            .execute(pool)
-            .await?;
-        Ok(())
-    }
-
-    /// Delete all password reset tokens for a user (used during account deletion).
-    pub async fn delete_all_for_user(pool: &PgPool, user_id: Uuid) -> Result<(), sqlx::Error> {
-        sqlx::query("DELETE FROM password_resets WHERE user_id = $1")
-            .bind(user_id)
-            .execute(pool)
-            .await?;
-        Ok(())
     }
 }

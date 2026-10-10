@@ -1,1947 +1,1402 @@
-//! Profile API endpoints for the v2 frontend.
-//!
-//! Serves the customizable profile screen (FR-9): identity, widget layout,
-//! per-widget themes, interests, profile feed (FR-11), follow actions (FR-10),
-//! the visitor counter (round-3 decision: page-load counter, owner included),
-//! and the wall (FR-24, launch scope — app-DB records).
-//!
-//! Widget/layout persistence is an app-DB concern for BOTH user classes
-//! (AD-01b): only identity fields follow the PDS/XRPC split, and that split is
-//! invisible here — the frontend just calls this API.
+//! API — Profile routes.
 
-use axum::extract::{Path, Query, State};
-use axum::Json;
+use axum::{
+    extract::{Multipart, Path, Query, State},
+    http::HeaderMap,
+    routing::{get, post},
+    Json, Router,
+};
 use serde::{Deserialize, Serialize};
+use serde_json::Value;
 use uuid::Uuid;
 
-use crate::error::{AppError, AppResult};
+use std::collections::HashSet;
+
+use crate::api::feed::{normalize_bluesky_post, normalize_mastodon_post, AuthorInfo, EmbedInfo, FeedPost, FeedResponse, MediaAttachment};
+use crate::db;
+use crate::error::AppError;
 use crate::AppState;
 
-// ── Auth helper ─────────────────────────────────────────────────────
-//
-// The v2 auth endpoints are stubbed (BYTES-42 landed the OAuth flow, session
-// issuance is a follow-up). We still parse the Bearer token so viewer-relative
-// fields (is_own, is_following, follow actions) work the moment sessions land.
-// Anonymous viewing is always allowed (FR-9).
-
-/// Decode the viewer user id from an optional Bearer token.
-/// Returns `None` for anonymous requests or undecodable tokens.
-/// `pub(crate)` — shared with `api::settings` (BYTES-54).
-pub(crate) fn viewer_id_from_headers(
-    state: &AppState,
-    headers: &axum::http::HeaderMap,
-) -> Option<Uuid> {
-    let auth = headers.get(axum::http::header::AUTHORIZATION)?.to_str().ok()?;
-    let token = auth.strip_prefix("Bearer ")?;
-    let mut validation = jsonwebtoken::Validation::default();
-    validation.validate_exp = true;
-    let data = jsonwebtoken::decode::<serde_json::Value>(
-        token,
-        &jsonwebtoken::DecodingKey::from_secret(state.config.jwt_secret.as_bytes()),
-        &validation,
-    )
-    .ok()?;
-    let sub = data.claims.get("sub")?.as_str()?;
-    Uuid::parse_str(sub).ok()
+pub fn routes() -> Router<AppState> {
+    Router::new()
+        .route("/api/profile/me", get(get_profile).put(update_profile))
+        .route("/api/profile/me/avatar", post(upload_avatar))
+        .route("/api/profile/me/header", post(upload_header))
+        .route("/api/profile/{username}", get(public_profile))
+        .route("/api/profile/{username}/feed", get(public_feed))
+        .route("/api/profile/{username}/follow", post(follow_user))
+        .route("/api/profile/{username}/unfollow", post(unfollow_user))
+        .route("/api/profile/{username}/wall", get(list_wall).post(post_wall))
+        .route("/api/profile/{username}/following", get(list_following))
+        .route("/api/profile/{username}/friends", get(list_friends))
+        .route("/api/profile/relationships", get(relationships))
 }
 
-// ── Response shapes ─────────────────────────────────────────────────
+#[derive(Debug, Serialize, Deserialize)]
+struct WidgetConfig {
+    id: String,
+    widget_type: String,
+    x: u8,
+    y: u8,
+    w: u8,
+    h: u8,
+    data: serde_json::Value,
+    theme_id: String,
+}
 
-#[derive(Debug, Serialize)]
-pub struct ProfileResponse {
-    pub id: String,
-    pub username: String,
-    pub display_name: Option<String>,
-    pub user_type: String,
-    pub did: Option<String>,
-    pub bio: Option<String>,
-    pub avatar_url: Option<String>,
-    pub header_url: Option<String>,
-    pub location: Option<String>,
-    pub website: Option<String>,
-    pub pronouns: Option<String>,
-    pub birthday: Option<String>,
-    pub relationship_status: Option<String>,
-    pub occupation: Option<String>,
-    pub interests: Vec<String>,
-    pub theme: Option<serde_json::Value>,
-    pub theme_app_wide: bool,
-    pub custom_css: Option<String>,
-    pub widget_layout: Option<serde_json::Value>,
-    pub widget_themes: Option<serde_json::Value>,
-    pub custom_profile_fields: Option<serde_json::Value>,
-    pub status: String,
-    pub visitor_count: i64,
-    pub stats: ProfileStats,
-    /// True when the viewer is the profile owner
-    pub is_own: bool,
-    /// True when the viewer follows this profile
-    pub is_following: bool,
-    // ── Frontend-contract aliases (widgets read these; the nested `stats`
-    //    object alone left every stat rendering as undefined) ──
-    pub posts_count: i64,
-    pub followers_count: i64,
-    pub following_count: i64,
-    /// Alias of `is_own` — the widget grid gates edit controls and the
-    /// import [+] button on `profile.is_own_profile`.
-    pub is_own_profile: bool,
+#[derive(Debug, Serialize, Deserialize)]
+struct WidgetTheme {
+    id: String,
+    name: String,
+    background: Option<String>,
+    border_color: Option<String>,
+    border_radius: Option<String>,
+    text_color: Option<String>,
+    font_family: Option<String>,
+    padding: Option<String>,
+    shadow: Option<String>,
+}
+
+#[derive(Debug, Serialize, Deserialize, Clone)]
+struct CustomProfileField {
+    field_key: String,
+    label: Option<String>,
+    content: Option<String>,
+    visible: bool,
 }
 
 #[derive(Debug, Serialize)]
-pub struct ProfileStats {
-    pub posts: i64,
-    pub followers: i64,
-    pub following: i64,
+struct ProfileResponse {
+    id: String,
+    username: String,
+    display_name: String,
+    bio: String,
+    avatar_url: Option<String>,
+    header_url: Option<String>,
+    theme: String,
+    location: Option<String>,
+    website: Option<String>,
+    pronouns: Option<String>,
+    relationship_status: Option<String>,
+    birthday: Option<String>,
+    occupation: Option<String>,
+    interests: Vec<String>,
+    widget_layout: Vec<WidgetConfig>,
+    widget_themes: Vec<WidgetTheme>,
+    custom_profile_fields: Vec<CustomProfileField>,
+    created_at: String,
+    posts_count: i64,
+    followers_count: i32,
+    following_count: i32,
+    visitor_count: i64,
+    is_own_profile: bool,
+    is_following: bool,
+}
+
+#[derive(Debug, Deserialize)]
+struct UpdateProfileRequest {
+    display_name: Option<String>,
+    bio: Option<String>,
+    theme: Option<String>,
+    custom_css: Option<String>,
+    avatar_url: Option<String>,
+    header_url: Option<String>,
+    location: Option<String>,
+    website: Option<String>,
+    pronouns: Option<String>,
+    relationship_status: Option<String>,
+    birthday: Option<String>,
+    occupation: Option<String>,
+    interests: Option<Vec<String>>,
+    widget_layout: Option<Vec<WidgetConfig>>,
+    widget_themes: Option<Vec<WidgetTheme>>,
+    custom_profile_fields: Option<Vec<CustomProfileField>>,
+}
+
+#[derive(Debug, Deserialize)]
+struct FeedQuery {
+    limit: Option<i64>,
+    offset: Option<i64>,
+    source: Option<String>,
+    date_from: Option<String>,
+    date_to: Option<String>,
+}
+
+#[derive(Debug, Deserialize)]
+struct RelationshipsQuery {
+    usernames: Option<String>,
+}
+
+#[derive(Debug, Deserialize)]
+struct WallQuery {
+    limit: Option<i64>,
+    offset: Option<i64>,
+}
+
+#[derive(Debug, Deserialize)]
+struct PostWallRequest {
+    content: String,
 }
 
 #[derive(Debug, Serialize)]
-pub struct ProfilePost {
-    pub uri: String,
-    pub cid: String,
-    pub author_did: String,
-    pub author_handle: String,
-    pub text: String,
-    pub created_at: String,
-    pub embeds: Option<serde_json::Value>,
-    /// Media blob CIDs for imported posts (resolved via /api/blobs/{cid});
-    /// `None` for live posts (media lives inside `embeds`).
-    pub media_urls: Option<Vec<String>>,
-    /// "live" (app.bsky.feed.post) or "imported" (com.bytescape.archive.post)
-    pub source: String,
-    /// Platform for imported posts: facebook | instagram | threads
-    pub source_platform: Option<String>,
-    pub like_count: i32,
-    pub repost_count: i32,
-    pub reply_count: i32,
+struct WallPostView {
+    id: String,
+    author: AuthorInfo,
+    content: String,
+    created_at: String,
 }
 
 #[derive(Debug, Serialize)]
-pub struct ProfileFeedResponse {
-    /// Frontend contract: `items` (WidgetPosts reads `data.items`).
-    pub items: Vec<ProfilePost>,
-    pub cursor: Option<String>,
-    /// Frontend contract: pagination flag.
-    pub has_more: bool,
+struct FollowingView {
+    username: String,
+    handle: String,
+    display_name: Option<String>,
+    avatar: Option<String>,
+    is_local: bool,
 }
 
-#[derive(Debug, Serialize)]
-pub struct FollowEntry {
-    pub did: String,
-    pub handle: String,
-    pub display_name: Option<String>,
-    /// Frontend contract: `avatar` (FollowingView reads `f.avatar`).
-    #[serde(rename = "avatar")]
-    pub avatar_url: Option<String>,
-    /// Frontend contract: `username` (FollowingView reads `f.username`).
-    pub username: String,
-    /// Frontend contract: `is_local` (FollowingView reads `f.is_local`).
-    pub is_local: bool,
+fn extract_user_id(headers: &HeaderMap, secret: &str) -> Result<Uuid, AppError> {
+    let auth = headers
+        .get("Authorization")
+        .and_then(|v| v.to_str().ok())
+        .and_then(|v| v.strip_prefix("Bearer "))
+        .ok_or_else(|| AppError::Auth("Missing or invalid Authorization header".into()))?;
+
+    let claims = crate::auth::validate_token(auth, secret)?;
+    Uuid::parse_str(&claims.sub).map_err(|_| AppError::Auth("Invalid user ID in token".into()))
 }
 
-#[derive(Debug, Serialize)]
-pub struct CommentEntry {
-    pub id: String,
-    pub author_handle: String,
-    pub author_display_name: Option<String>,
-    pub author_avatar_url: Option<String>,
-    pub text: String,
-    pub media_urls: Option<Vec<String>>,
-    pub created_at: String,
-    /// True when the viewer is the profile owner (may delete)
-    pub deletable: bool,
+fn extract_optional_user_id(headers: &HeaderMap, secret: &str) -> Option<Uuid> {
+    let auth = headers
+        .get("Authorization")
+        .and_then(|v| v.to_str().ok())
+        .and_then(|v| v.strip_prefix("Bearer "))?;
+    let claims = crate::auth::validate_token(auth, secret).ok()?;
+    Uuid::parse_str(&claims.sub).ok()
 }
 
-// ── Row structs ─────────────────────────────────────────────────────
-
-#[derive(Debug, sqlx::FromRow)]
-struct ProfileRow {
-    pub id: Uuid,
-    pub username: String,
-    pub display_name: Option<String>,
-    pub user_type: String,
-    pub did: Option<String>,
-    pub bio: Option<String>,
-    pub avatar_url: Option<String>,
-    pub header_url: Option<String>,
-    pub location: Option<String>,
-    pub website: Option<String>,
-    pub pronouns: Option<String>,
-    pub birthday: Option<String>,
-    pub interests: Option<Vec<String>>,
-    pub theme: Option<serde_json::Value>,
-    pub theme_app_wide: bool,
-    pub custom_css: Option<String>,
-    pub widget_layout: Option<serde_json::Value>,
-    pub widget_themes: Option<serde_json::Value>,
-    pub custom_profile_fields: Option<serde_json::Value>,
-    pub status: String,
-    pub visitor_count: i64,
-}
-
-#[derive(Debug, sqlx::FromRow)]
-struct FeedRow {
-    pub uri: String,
-    pub cid: String,
-    pub author_did: String,
-    pub author_handle: Option<String>,
-    pub text: String,
-    pub created_at: chrono::DateTime<chrono::Utc>,
-    pub embeds: Option<serde_json::Value>,
-    pub media_urls: Option<Vec<String>>,
-    pub source: String,
-    pub source_platform: Option<String>,
-    pub like_count: i32,
-    pub repost_count: i32,
-    pub reply_count: i32,
-}
-
-#[derive(Debug, sqlx::FromRow)]
-struct CommentRow {
-    pub id: Uuid,
-    pub author_handle: String,
-    pub author_display_name: Option<String>,
-    pub author_avatar_url: Option<String>,
-    pub text: String,
-    pub media_urls: Option<Vec<String>>,
-    pub created_at: chrono::DateTime<chrono::Utc>,
-}
-
-#[derive(Debug, sqlx::FromRow)]
-struct WallRow {
-    pub id: Uuid,
-    pub author_handle: String,
-    pub author_display_name: Option<String>,
-    pub author_avatar_url: Option<String>,
-    pub text: String,
-    pub media_urls: Option<Vec<String>>,
-    pub created_at: chrono::DateTime<chrono::Utc>,
-    pub promoted_uri: Option<String>,
-}
-
-// ── Helpers ─────────────────────────────────────────────────────────
-
-/// Resolve a handle to a user row. Bytescape users match `users.username`;
-/// Bluesky-hosted users fall back to the AppView handle index.
-async fn find_profile_by_handle(
-    state: &AppState,
-    handle: &str,
-) -> AppResult<Option<ProfileRow>> {
-    let clean = handle.trim_start_matches('@').to_lowercase();
-    let row = sqlx::query_as::<_, ProfileRow>(
-        "SELECT id, username, display_name, user_type, did, bio, avatar_url, header_url,
-                location, website, pronouns, birthday::text, interests, theme, theme_app_wide,
-                custom_css, widget_layout, widget_themes, custom_profile_fields,
-                status, visitor_count
-         FROM users
-         WHERE LOWER(username) = $1",
-    )
-    .bind(&clean)
-    .fetch_optional(&state.db)
-    .await?;
-
-    if row.is_some() {
-        return Ok(row);
+fn extract_content_text(content: &Value) -> String {
+    if let Some(s) = content.as_str() {
+        return s.to_string();
     }
+    if let Some(obj) = content.as_object()
+        && let Some(text) = obj.get("text").and_then(|v| v.as_str()) {
+            return text.to_string();
+        }
+    content.to_string()
+}
 
-    // Bluesky-hosted: resolve via the AppView handle index, then look up by DID.
-    let did: Option<String> = sqlx::query_scalar(
-        "SELECT did FROM appview_did_handle WHERE LOWER(handle) = $1",
+pub fn post_row_to_feed_post(row: &db::posts::PostRow, author_info: &AuthorInfo, original_post: Option<FeedPost>) -> FeedPost {
+    let effective_author = if row.content_type == "event" {
+        let handle = row.content.get("author_handle")
+            .and_then(|v| v.as_str())
+            .unwrap_or(&author_info.handle);
+        let display_name = row.content.get("author_display_name")
+            .and_then(|v| v.as_str());
+        AuthorInfo {
+            handle: handle.to_string(),
+            display_name: display_name.map(|s| s.to_string()),
+            avatar: None,
+        }
+    } else {
+        author_info.clone()
+    };
+
+    let media = if row.content_type == "event" {
+        row.content.get("media")
+            .and_then(|v| v.as_array())
+            .map(|arr| {
+                arr.iter().filter_map(|m| {
+                    Some(MediaAttachment {
+                        url: m["url"].as_str()?.to_string(),
+                        thumbnail_url: None,
+                        mime_type: Some("image/jpeg".to_string()),
+                        width: None,
+                        height: None,
+                        alt_text: None,
+                    })
+                }).collect()
+            })
+            .unwrap_or_default()
+    } else {
+        row.content.get("media_urls")
+            .and_then(|v| v.as_array())
+            .map(|arr| {
+                arr.iter().filter_map(|u| {
+                    let url = u.as_str()?.to_string();
+                    let mime_type = if url.ends_with(".mp4") || url.ends_with(".mov") || url.ends_with(".webm") {
+                        Some("video/mp4".to_string())
+                    } else if url.ends_with(".gif") {
+                        Some("image/gif".to_string())
+                    } else if url.ends_with(".png") {
+                        Some("image/png".to_string())
+                    } else {
+                        Some("image/jpeg".to_string())
+                    };
+                    Some(MediaAttachment {
+                        url,
+                        thumbnail_url: None,
+                        mime_type,
+                        width: None,
+                        height: None,
+                        alt_text: None,
+                    })
+                }).collect()
+            })
+            .unwrap_or_default()
+    };
+
+    let group_name = row.content.get("group_name")
+        .and_then(|v| v.as_str())
+        .map(|s| s.to_string());
+
+    let display_name = row.content.get("display_name")
+        .and_then(|v| v.as_str())
+        .map(|s| s.to_string());
+
+    let action_text = row.content.get("action_text")
+        .and_then(|v| v.as_str())
+        .map(|s| s.to_string());
+
+    let link_url = row.content.get("link_url")
+        .and_then(|v| v.as_str())
+        .map(|s| s.to_string());
+    let link_title = row.content.get("link_title")
+        .and_then(|v| v.as_str())
+        .map(|s| s.to_string());
+
+    let embeds: Vec<EmbedInfo> = if let Some(url) = link_url {
+        vec![EmbedInfo {
+            kind: "link".to_string(),
+            url,
+            title: link_title,
+            description: None,
+            thumbnail: None,
+        }]
+    } else {
+        vec![]
+    };
+
+    FeedPost {
+        id: row.id.to_string(),
+        source: row.source.clone(),
+        author: effective_author,
+        content: extract_content_text(&row.content),
+        content_type: row.content_type.clone(),
+        media,
+        embeds,
+        likes_count: row.likes_count as u32,
+        shares_count: row.shares_count as u32,
+        replies_count: row.replies_count as u32,
+        created_at: if row.is_imported { row.original_ts.to_rfc3339() } else { row.created_at.to_rfc3339() },
+        url: row.source_url.clone(),
+        thread_id: row.source_url.clone(),
+        start_time: row.start_time.map(|t| t.to_rfc3339()),
+        end_time: row.end_time.map(|t| t.to_rfc3339()),
+        location: row.location.clone(),
+        display_name,
+        action_text,
+        group_name,
+        reaction_counts: None,
+        user_reaction: None,
+        cid: None,
+        author_url: None,
+        reposted_by: None,
+        boosted_by: None,
+        quoted_post_uri: None,
+        is_reshare: Some(row.reshared_post_id.is_some()),
+        original_post: original_post.map(Box::new),
+        is_own: None,
+        is_following: None,
+        follow_pending: None,
+        cross_posts: vec![],
+        author_external_id: None,
+    }
+}
+
+async fn build_profile_response(
+    pool: &sqlx::PgPool,
+    user: &db::users::UserRow,
+    viewer_id: Option<Uuid>,
+    domain: &str,
+) -> Result<ProfileResponse, AppError> {
+    let local_posts_count = db::posts::PostRow::public_feed_count(pool, user.id, None).await?;
+
+    // Native-graph follows only. Imported rows (follow_type='bluesky_import')
+    // mirror the federated Bluesky graph and are counted by the linked
+    // account's stats below — counting both double-counted the same people.
+    let native_following: i32 = match sqlx::query_scalar::<_, i64>(
+        "SELECT count(*) FROM follows WHERE follower_id = $1 AND follow_type = 'native'"
     )
-    .bind(&clean)
-    .fetch_optional(&state.db)
-    .await?;
-
-    let Some(did) = did else { return Ok(None) };
-
-    sqlx::query_as::<_, ProfileRow>(
-        "SELECT id, username, display_name, user_type, did, bio, avatar_url, header_url,
-                location, website, pronouns, birthday::text, interests, theme, theme_app_wide,
-                custom_css, widget_layout, widget_themes, custom_profile_fields,
-                status, visitor_count
-         FROM users
-         WHERE did = $1",
-    )
-    .bind(&did)
-    .fetch_optional(&state.db)
+    .bind(user.id)
+    .fetch_one(pool)
     .await
-    .map_err(AppError::from)
-}
-
-async fn stats_for(state: &AppState, did: &str) -> AppResult<ProfileStats> {
-    // AppView index (v0.2.0 canonical — populated by the firehose consumer
-    // for local PDS commits and fast-path writes).
-    let appview_posts: i64 = sqlx::query_scalar(
-        "SELECT COUNT(*) FROM appview_posts WHERE author_did = $1",
-    )
-    .bind(did)
-    .fetch_one(&state.db)
-    .await?;
-
-    let appview_followers: i64 = sqlx::query_scalar(
-        "SELECT COUNT(*) FROM appview_follows WHERE subject_did = $1",
-    )
-    .bind(did)
-    .fetch_one(&state.db)
-    .await?;
-
-    let appview_following: i64 = sqlx::query_scalar(
-        "SELECT COUNT(*) FROM appview_follows WHERE actor_did = $1",
-    )
-    .bind(did)
-    .fetch_one(&state.db)
-    .await?;
-
-    // Legacy v1 tables (pre-firehose): hold the user's real Bluesky data
-    // (cached_posts, followers, follows) that the AppView index never
-    // backfilled. Take the max of both sources so neither double-counts
-    // nor under-reports once the firehose catches up.
-    let user_id: Option<uuid::Uuid> = sqlx::query_scalar(
-        "SELECT id FROM users WHERE did = $1",
-    )
-    .bind(did)
-    .fetch_optional(&state.db)
-    .await?;
-
-    let (legacy_posts, legacy_followers, legacy_following) = match user_id {
-        Some(uid) => {
-            let posts: i64 = sqlx::query_scalar(
-                "SELECT COUNT(*) FROM cached_posts WHERE user_id = $1",
-            )
-            .bind(uid)
-            .fetch_one(&state.db)
-            .await?;
-            let followers: i64 = sqlx::query_scalar(
-                "SELECT COUNT(*) FROM followers WHERE user_id = $1",
-            )
-            .bind(uid)
-            .fetch_one(&state.db)
-            .await?;
-            let following: i64 = sqlx::query_scalar(
-                "SELECT COUNT(*) FROM follows WHERE follower_id = $1",
-            )
-            .bind(uid)
-            .fetch_one(&state.db)
-            .await?;
-            (posts, followers, following)
+    {
+        Ok(n) => n as i32,
+        Err(e) => {
+            tracing::error!("[PROFILE] user={} id={} native_following query error: {}", user.username, user.id, e);
+            0
         }
-        None => (0, 0, 0),
     };
 
-    let mut stats = ProfileStats {
-        posts: appview_posts.max(legacy_posts),
-        followers: appview_followers.max(legacy_followers),
-        following: appview_following.max(legacy_following),
+    let native_followers: i32 = match sqlx::query_scalar::<_, i64>(
+        "SELECT count(*) FROM follows WHERE followed_actor LIKE '%' || $1 || '%' AND follow_type = 'native'"
+    )
+    .bind(&user.username)
+    .fetch_one(pool)
+    .await
+    {
+        Ok(n) => n as i32,
+        Err(e) => {
+            tracing::error!("[PROFILE] user={} id={} native_followers query error: {}", user.username, user.id, e);
+            0
+        }
     };
 
-    // Bluesky-hosted users: the AppView index only covers local PDS commits,
-    // so a user's real Bluesky graph (posts/followers/following on bsky.social)
-    // is invisible to it. Fetch live from the public Bluesky AppView (no auth
-    // needed for public profiles), cached in linked_accounts.metadata with a
-    // 1-hour TTL (v1 pattern). Network failure degrades to the local counts.
-    if did.starts_with("did:plc:") {
-        if let Some(live) = cached_live_bluesky_stats(&state.db, did).await {
-            stats = ProfileStats {
-                posts: stats.posts.max(live.posts),
-                followers: stats.followers.max(live.followers),
-                following: stats.following.max(live.following),
-            };
-        }
-    }
+    // Federated stats: a Bluesky-linked account's real followers/following/
+    // posts live on the network, not in local tables. When the local counts
+    // are empty the profile showed 0/1/0 — aggregate the linked account's
+    // numbers in (cached in linked_accounts.metadata, refreshed live from
+    // the public AppView when missing or stale).
+    let linked = linked_bluesky_stats(pool, user.id).await;
+    // Posts are additive (local imports/composer posts are Bytescape-only);
+    // followers/following add only the NATIVE graph on top of the federated
+    // number — imported rows are already inside it.
+    let posts_count = local_posts_count + linked.posts as i64;
+    let followers_count = native_followers + linked.followers;
+    let following_count = native_following + linked.following;
 
-    Ok(stats)
+    let is_own_profile = viewer_id.map(|v| v == user.id).unwrap_or(false);
+
+    let is_following = if let Some(vid) = viewer_id {
+        let actor = format!("https://{}/@{}", domain, user.username);
+        sqlx::query_scalar::<_, i64>(
+            "SELECT count(*) FROM follows WHERE follower_id = $1 AND followed_actor = $2"
+        )
+        .bind(vid)
+        .bind(&actor)
+        .fetch_one(pool)
+        .await
+        .map(|n| n > 0)
+        .unwrap_or(false)
+    } else {
+        false
+    };
+
+    let widget_layout: Vec<WidgetConfig> = serde_json::from_value(user.widget_layout.clone())
+        .unwrap_or_else(|e| {
+            tracing::warn!("Failed to parse widget_layout for {}: {}", user.username, e);
+            vec![]
+        });
+    let widget_themes: Vec<WidgetTheme> = serde_json::from_value(user.widget_themes.clone())
+        .unwrap_or_else(|e| {
+            tracing::warn!("Failed to parse widget_themes for {}: {}", user.username, e);
+            vec![]
+        });
+
+    let custom_profile_fields: Vec<CustomProfileField> =
+        serde_json::from_value(user.custom_profile_fields.clone())
+        .unwrap_or_else(|e| {
+            tracing::warn!("Failed to parse custom_profile_fields for {}: {}", user.username, e);
+            vec![]
+        });
+
+    Ok(ProfileResponse {
+        id: user.id.to_string(),
+        username: user.username.clone(),
+        display_name: user.display_name.clone(),
+        bio: user.bio.clone(),
+        avatar_url: user.avatar_url.clone(),
+        header_url: user.header_url.clone(),
+        theme: user.theme.clone(),
+        location: user.location.clone(),
+        website: user.website.clone(),
+        pronouns: user.pronouns.clone(),
+        relationship_status: user.relationship_status.clone(),
+        birthday: user.birthday.map(|d| d.to_string()),
+        occupation: user.occupation.clone(),
+        interests: user.interests.clone(),
+        widget_layout,
+        widget_themes,
+        custom_profile_fields,
+        created_at: user.created_at.to_rfc3339(),
+        posts_count,
+        followers_count,
+        following_count,
+        visitor_count: user.visitor_count,
+        is_own_profile,
+        is_following,
+    })
 }
 
-/// Live Bluesky stats for a `did:plc:` user, served from
-/// `linked_accounts.metadata` when fresh (< 1h) and refreshed from the public
-/// Bluesky AppView otherwise. Returns `None` on any failure so callers
-/// degrade to local counts.
+/// Federated Bluesky counts for a user's linked account(s).
+///
+/// Served from `linked_accounts.metadata` (`followers` / `following` /
+/// `posts_count`, written at link time and refreshed here) — refreshed live
+/// from the public Bluesky AppView when absent or older than
+/// `STATS_TTL_SECS`. Network failure degrades to the cached values.
+#[derive(Debug, Default, Clone, Copy)]
+struct LinkedStats {
+    followers: i32,
+    following: i32,
+    posts: i32,
+}
+
 const STATS_TTL_SECS: i64 = 3600;
 
-async fn cached_live_bluesky_stats(pool: &sqlx::PgPool, did: &str) -> Option<ProfileStats> {
-    let row: Option<String> = sqlx::query_scalar(
-        "SELECT metadata::text FROM linked_accounts WHERE provider = 'bluesky' AND external_id = $1",
-    )
-    .bind(did)
-    .fetch_optional(pool)
-    .await
-    .ok()?;
+async fn linked_bluesky_stats(pool: &sqlx::PgPool, user_id: Uuid) -> LinkedStats {
+    let accounts = match crate::db::accounts::LinkedAccountRow::find_by_user(pool, user_id).await {
+        Ok(a) => a,
+        Err(e) => {
+            tracing::warn!("[PROFILE] linked-account lookup failed for {}: {}", user_id, e);
+            return LinkedStats::default();
+        }
+    };
 
-    let metadata: serde_json::Value = row
-        .and_then(|m| serde_json::from_str(&m).ok())
-        .unwrap_or(serde_json::Value::Null);
-
-    let fresh = metadata["stats_cached_at"]
-        .as_str()
-        .and_then(|s| chrono::DateTime::parse_from_rfc3339(s).ok())
+    let mut total = LinkedStats::default();
+    for acct in accounts.iter().filter(|a| a.provider == "bluesky") {
+        let fresh = chrono::DateTime::parse_from_rfc3339(
+            acct.metadata["stats_cached_at"].as_str().unwrap_or(""),
+        )
         .map(|t| chrono::Utc::now().timestamp() - t.timestamp() < STATS_TTL_SECS)
         .unwrap_or(false);
-    let has_all = ["followers", "following", "posts_count"]
-        .iter()
-        .all(|k| metadata[*k].as_i64().is_some());
+        let has_all = ["followers", "following", "posts_count"]
+            .iter()
+            .all(|k| acct.metadata[*k].as_i64().is_some());
 
-    if has_all && fresh {
-        return Some(ProfileStats {
-            posts: metadata["posts_count"].as_i64().unwrap_or(0),
-            followers: metadata["followers"].as_i64().unwrap_or(0),
-            following: metadata["following"].as_i64().unwrap_or(0),
-        });
+        let stats = if has_all && fresh {
+            stats_from_metadata(&acct.metadata)
+        } else if let Ok(live) = fetch_public_bsky_stats(&acct.external_id).await {
+            let stats = LinkedStats {
+                followers: live.0,
+                following: live.1,
+                posts: live.2,
+            };
+            persist_linked_stats(pool, user_id, &acct.external_id, &stats).await;
+            stats
+        } else {
+            tracing::warn!(
+                "[PROFILE] live Bluesky stats unavailable for {} — using cache",
+                acct.external_username
+            );
+            stats_from_metadata(&acct.metadata)
+        };
+
+        total.followers += stats.followers;
+        total.following += stats.following;
+        total.posts += stats.posts;
     }
-
-    // Stale or absent — refresh live from the public AppView.
-    tracing::info!(did, "fetching live Bluesky stats (cache miss)");
-    let live = fetch_live_bluesky_stats(did).await?;
-    tracing::info!(did, posts = live.posts, followers = live.followers, following = live.following, "live Bluesky stats fetched");
-    let patch = serde_json::json!({
-        "followers": live.followers,
-        "following": live.following,
-        "posts_count": live.posts,
-        "stats_cached_at": chrono::Utc::now().to_rfc3339(),
-    });
-    let _ = sqlx::query(
-        "UPDATE linked_accounts
-         SET metadata = metadata || $2, updated_at = now()
-         WHERE provider = 'bluesky' AND external_id = $1",
-    )
-    .bind(did)
-    .bind(&patch)
-    .execute(pool)
-    .await;
-    Some(live)
+    total
 }
 
-/// Fetch a Bluesky user's public stats from the public AppView
-/// (`app.bsky.actor.getProfile` on `public.api.bsky.app`). Returns `None`
-/// on any network/parse error so callers degrade gracefully.
-async fn fetch_live_bluesky_stats(did: &str) -> Option<ProfileStats> {
-    let client = reqwest::Client::builder()
-        .timeout(std::time::Duration::from_secs(4))
-        .build()
-        .ok()?;
+fn stats_from_metadata(metadata: &serde_json::Value) -> LinkedStats {
+    let get = |k: &str| metadata[k].as_i64().unwrap_or(0) as i32;
+    LinkedStats {
+        followers: get("followers"),
+        following: get("following"),
+        posts: get("posts_count"),
+    }
+}
+
+/// Fetch (followers, following, posts) from the public Bluesky AppView —
+/// no auth needed, works even when the stored DPoP token is stale.
+async fn fetch_public_bsky_stats(did: &str) -> Result<(i32, i32, i32), String> {
     let url = format!(
         "https://public.api.bsky.app/xrpc/app.bsky.actor.getProfile?actor={}",
         urlencoding::encode(did)
     );
-    let resp = client
+    let resp = reqwest::Client::new()
         .get(&url)
-        .header("User-Agent", "Bytescape/0.2 (+https://bytescape.social)")
+        .timeout(std::time::Duration::from_secs(5))
         .send()
         .await
-        .ok()?
-        .error_for_status()
-        .ok()?;
-    let json: serde_json::Value = resp.json().await.ok()?;
-    Some(ProfileStats {
-        posts: json["postsCount"].as_i64().unwrap_or(0),
-        followers: json["followersCount"].as_i64().unwrap_or(0),
-        following: json["followsCount"].as_i64().unwrap_or(0),
-    })
+        .map_err(|e| format!("request failed: {}", e))?;
+    let status = resp.status();
+    let text = resp.text().await.map_err(|e| format!("read failed: {}", e))?;
+    if !status.is_success() {
+        return Err(format!("getProfile returned {}: {}", status.as_u16(), text));
+    }
+    let json: serde_json::Value =
+        serde_json::from_str(&text).map_err(|e| format!("bad JSON: {}", e))?;
+    let n = |k: &str| json[k].as_i64().unwrap_or(0) as i32;
+    Ok((n("followersCount"), n("followsCount"), n("postsCount")))
 }
 
-fn profile_to_response(
-    row: ProfileRow,
-    stats: ProfileStats,
-    viewer_id: Option<Uuid>,
-    is_following: bool,
-) -> ProfileResponse {
-    let is_own = viewer_id == Some(row.id);
-    let custom_fields = normalize_custom_fields(row.custom_profile_fields.clone());
-
-    // Extract relationship_status and occupation from custom_profile_fields
-    // so the frontend can read them as top-level profile properties.
-    let (relationship_status, occupation) = if let Some(fields) = &custom_fields {
-        let arr = fields.as_array();
-        let rel = arr.and_then(|a| a.iter()
-            .find(|f| f.get("key").and_then(|k| k.as_str()) == Some("relationship"))
-            .and_then(|f| f.get("value").and_then(|v| v.as_str().map(str::to_string))));
-        let occ = arr.and_then(|a| a.iter()
-            .find(|f| f.get("key").and_then(|k| k.as_str()) == Some("occupation"))
-            .and_then(|f| f.get("value").and_then(|v| v.as_str().map(str::to_string))));
-        (rel, occ)
-    } else {
-        (None, None)
-    };
-
-    ProfileResponse {
-        id: row.id.to_string(),
-        username: row.username,
-        display_name: row.display_name,
-        user_type: row.user_type,
-        did: row.did,
-        bio: row.bio,
-        avatar_url: row.avatar_url,
-        header_url: row.header_url,
-        location: row.location,
-        website: row.website,
-        pronouns: row.pronouns,
-        birthday: row.birthday,
-        relationship_status,
-        occupation,
-        interests: row.interests.unwrap_or_default(),
-        theme: row.theme,
-        theme_app_wide: row.theme_app_wide,
-        custom_css: row.custom_css,
-        widget_layout: row.widget_layout,
-        widget_themes: row.widget_themes,
-        custom_profile_fields: custom_fields,
-        status: row.status,
-        visitor_count: row.visitor_count,
-        posts_count: stats.posts,
-        followers_count: stats.followers,
-        following_count: stats.following,
-        stats,
-        is_own,
-        is_following,
-        is_own_profile: is_own,
-    }
-}
-
-/// Normalize `custom_profile_fields` to the frontend contract: an array of
-/// `{ key, label, value, ... }` objects (spec 1.2 — v1 shape kept).
-///
-/// Legacy rows written by older handlers stored an object map
-/// (`{"relationship": "…", "occupation": "…"}`); those are converted so every
-/// consumer (ProfileHeader chips, AboutWidget, sections modal) can call
-/// `.find(f => f.key === …)` unconditionally. `null` stays `null` so the
-/// frontend's `?? []` default applies.
-fn normalize_custom_fields(raw: Option<serde_json::Value>) -> Option<serde_json::Value> {
-    match raw {
-        None | Some(serde_json::Value::Null) => None,
-        Some(serde_json::Value::Array(arr)) => Some(serde_json::Value::Array(arr)),
-        Some(serde_json::Value::Object(map)) => {
-            let arr: Vec<serde_json::Value> = map
-                .into_iter()
-                .map(|(k, v)| serde_json::json!({ "key": k, "label": k, "value": v }))
-                .collect();
-            Some(serde_json::Value::Array(arr))
-        }
-        Some(other) => Some(other),
-    }
-}
-
-/// Upsert one field object into a `custom_profile_fields` array by `key`.
-/// Matching entries keep their label/icon; the value is replaced.
-fn upsert_custom_field(
-    fields: &mut Vec<serde_json::Value>,
-    item: serde_json::Value,
-) {
-    let key = item.get("key").and_then(|k| k.as_str()).map(str::to_string);
-    if let Some(k) = &key {
-        if let Some(existing) = fields.iter_mut().find(|f| f.get("key") == Some(&serde_json::Value::String(k.clone()))) {
-            *existing = item;
-            return;
-        }
-    }
-    fields.push(item);
-}
-
-// ── GET /api/profile/{handle} ────────────────────────────────────────
-//
-// Public profile (FR-9: unauthenticated viewing allowed). Every page load
-// increments the visitor counter — owner included (round-3 decision: it is a
-// "times this page has been loaded" number, not unique-visitor analytics).
-
-#[derive(Debug, Deserialize)]
-pub struct ProfileParams {
-    /// Set to "1" to skip the visitor-count increment (internal use)
-    pub no_count: Option<String>,
-}
-
-pub async fn get_profile(
-    State(state): State<AppState>,
-    Path(handle): Path<String>,
-    Query(params): Query<ProfileParams>,
-    headers: axum::http::HeaderMap,
-) -> AppResult<Json<ProfileResponse>> {
-    let viewer_id = viewer_id_from_headers(&state, &headers);
-    let Some(row) = find_profile_by_handle(&state, &handle).await? else {
-        return Err(AppError::NotFound(format!("Profile '{handle}' not found")));
-    };
-
-    if row.status == "deleted" {
-        return Err(AppError::NotFound(format!("Profile '{handle}' is gone")));
-    }
-
-    // Visitor counter: increment on every page load unless explicitly skipped.
-    if params.no_count.as_deref() != Some("1") {
-        sqlx::query("UPDATE users SET visitor_count = visitor_count + 1 WHERE id = $1")
-            .bind(row.id)
-            .execute(&state.db)
-            .await?;
-    }
-
-    let did = row.did.clone().unwrap_or_default();
-    let stats = stats_for(&state, &did).await?;
-
-    let is_following = match viewer_id {
-        Some(vid) => {
-            let viewer_did: String =
-                sqlx::query_scalar("SELECT COALESCE(did, '') FROM users WHERE id = $1")
-                    .bind(vid)
-                    .fetch_optional(&state.db)
-                    .await?
-                    .unwrap_or_default();
-            if !viewer_did.is_empty() && !did.is_empty() {
-                let n: i64 = sqlx::query_scalar(
-                    "SELECT COUNT(*) FROM appview_follows WHERE actor_did = $1 AND subject_did = $2",
-                )
-                .bind(&viewer_did)
-                .bind(&did)
-                .fetch_one(&state.db)
-                .await?;
-                n > 0
-            } else {
-                false
-            }
-        }
-        None => false,
-    };
-
-    Ok(Json(profile_to_response(row, stats, viewer_id, is_following)))
-}
-
-// ── GET /api/profile/me ─────────────────────────────────────────────
-
-pub async fn get_my_profile(
-    State(state): State<AppState>,
-    headers: axum::http::HeaderMap,
-) -> AppResult<Json<ProfileResponse>> {
-    let Some(viewer_id) = viewer_id_from_headers(&state, &headers) else {
-        return Err(AppError::Auth("Not authenticated".into()));
-    };
-
-    let row = sqlx::query_as::<_, ProfileRow>(
-        "SELECT id, username, display_name, user_type, did, bio, avatar_url, header_url,
-                location, website, pronouns, birthday::text, interests, theme, theme_app_wide,
-                custom_css, widget_layout, widget_themes, custom_profile_fields,
-                status, visitor_count
-         FROM users WHERE id = $1",
-    )
-    .bind(viewer_id)
-    .fetch_optional(&state.db)
-    .await?
-    .ok_or_else(|| AppError::NotFound("User not found".into()))?;
-
-    let did = row.did.clone().unwrap_or_default();
-    let stats = stats_for(&state, &did).await?;
-    Ok(Json(profile_to_response(row, stats, Some(viewer_id), false)))
-}
-
-// ── PUT /api/profile/me ─────────────────────────────────────────────
-//
-// The v1 save path, kept verbatim (decision 2026-08-09): identity fields +
-// widget_layout + widget_themes + theme + interests all write to the app DB.
-
-#[derive(Debug, Deserialize, Default)]
-pub struct UpdateProfileRequest {
-    pub display_name: Option<String>,
-    pub bio: Option<String>,
-    pub avatar_url: Option<String>,
-    pub header_url: Option<String>,
-    pub location: Option<String>,
-    pub website: Option<String>,
-    pub pronouns: Option<String>,
-    pub birthday: Option<String>,
-    pub relationship: Option<String>,
-    pub occupation: Option<String>,
-    pub interests: Option<Vec<String>>,
-    pub theme: Option<serde_json::Value>,
-    pub theme_app_wide: Option<bool>,
-    /// `None` = field absent (keep existing); `Some(None)` = explicit null
-    /// (clear); `Some(Some(s))` = new value (write-boundary sanitized).
-    #[serde(default, deserialize_with = "crate::api::settings::deserialize_custom_css")]
-    pub custom_css: Option<Option<String>>,
-    pub widget_layout: Option<serde_json::Value>,
-    pub widget_themes: Option<serde_json::Value>,
-    pub custom_profile_fields: Option<serde_json::Value>,
-}
-
-pub async fn update_my_profile(
-    State(state): State<AppState>,
-    headers: axum::http::HeaderMap,
-    Json(req): Json<UpdateProfileRequest>,
-) -> AppResult<Json<ProfileResponse>> {
-    let Some(viewer_id) = viewer_id_from_headers(&state, &headers) else {
-        return Err(AppError::Auth("Not authenticated".into()));
-    };
-
-    // custom_css write-boundary hygiene (BYTES-54); the authoritative
-    // allowlist sanitizer runs client-side at injection time. Absent → keep,
-    // null/empty → clear (CASE below), string → sanitized value.
-    let (css_set, css_value) = match req.custom_css {
-        None => (false, None),
-        Some(None) => (true, None),
-        Some(Some(raw)) => {
-            let cleaned = crate::api::settings::sanitize_custom_css(&raw)?;
-            let value = if cleaned.trim().is_empty() {
-                None
-            } else {
-                Some(cleaned)
-            };
-            (true, value)
-        }
-    };
-
-    // relationship/occupation live in custom_profile_fields (app DB), merged
-    // with any existing custom sections. Storage contract is an ARRAY of
-    // `{key,label,value,...}` objects (frontend contract, spec 1.2); legacy
-    // object-map values are converted on read.
-    let existing_fields: serde_json::Value = sqlx::query_scalar(
-        "SELECT COALESCE(custom_profile_fields, '[]'::jsonb) FROM users WHERE id = $1",
-    )
-    .bind(viewer_id)
-    .fetch_optional(&state.db)
-    .await?
-    .unwrap_or_else(|| serde_json::json!([]));
-
-    let mut fields: Vec<serde_json::Value> = match existing_fields {
-        serde_json::Value::Array(arr) => arr,
-        serde_json::Value::Object(map) => map
-            .into_iter()
-            .map(|(k, v)| serde_json::json!({ "key": k, "label": k, "value": v }))
-            .collect(),
-        _ => vec![],
-    };
-
-    if let Some(rel) = req.relationship {
-        upsert_custom_field(&mut fields, serde_json::json!({
-            "key": "relationship", "label": "Relationship", "value": rel
-        }));
-    }
-    if let Some(occ) = req.occupation {
-        upsert_custom_field(&mut fields, serde_json::json!({
-            "key": "occupation", "label": "Occupation", "value": occ
-        }));
-    }
-    if let Some(custom) = req.custom_profile_fields {
-        if let Some(arr) = custom.as_array() {
-            for item in arr {
-                upsert_custom_field(&mut fields, item.clone());
-            }
-        } else if let Some(obj) = custom.as_object() {
-            for (k, v) in obj {
-                upsert_custom_field(&mut fields, serde_json::json!({ "key": k, "label": k, "value": v }));
-            }
-        }
-    }
-
-    let fields_json = serde_json::Value::Array(fields);
-
-    sqlx::query(
-        "UPDATE users SET
-            display_name = COALESCE($2, display_name),
-            bio = COALESCE($3, bio),
-            avatar_url = COALESCE($4, avatar_url),
-            header_url = COALESCE($5, header_url),
-            location = COALESCE($6, location),
-            website = COALESCE($7, website),
-            pronouns = COALESCE($8, pronouns),
-            birthday = COALESCE($9::date, birthday),
-            interests = COALESCE($10, interests),
-            theme = COALESCE($11, theme),
-            theme_app_wide = COALESCE($12, theme_app_wide),
-            custom_css = CASE WHEN $16 THEN $17 ELSE custom_css END,
-            widget_layout = COALESCE($13, widget_layout),
-            widget_themes = COALESCE($14, widget_themes),
-            custom_profile_fields = $15,
-            updated_at = NOW()
-         WHERE id = $1",
-    )
-    .bind(viewer_id)
-    .bind(&req.display_name)
-    .bind(&req.bio)
-    .bind(&req.avatar_url)
-    .bind(&req.header_url)
-    .bind(&req.location)
-    .bind(&req.website)
-    .bind(&req.pronouns)
-    .bind(&req.birthday)
-    .bind(&req.interests)
-    .bind(&req.theme)
-    .bind(&req.theme_app_wide)
-    .bind(&req.widget_layout)
-    .bind(&req.widget_themes)
-    .bind(&fields_json)
-    .bind(css_set)
-    .bind(&css_value)
-    .execute(&state.db)
-    .await?;
-
-    let row = sqlx::query_as::<_, ProfileRow>(
-        "SELECT id, username, display_name, user_type, did, bio, avatar_url, header_url,
-                location, website, pronouns, birthday::text, interests, theme, theme_app_wide,
-                custom_css, widget_layout, widget_themes, custom_profile_fields,
-                status, visitor_count
-         FROM users WHERE id = $1",
-    )
-    .bind(viewer_id)
-    .fetch_one(&state.db)
-    .await?;
-
-    let did = row.did.clone().unwrap_or_default();
-    let stats = stats_for(&state, &did).await?;
-    Ok(Json(profile_to_response(row, stats, Some(viewer_id), false)))
-}
-
-// ── Profile feed ─────────────────────────────────────────────────────
-//
-// FR-11: unified chronological feed mixing app.bsky.feed.post (live) and
-// com.bytescape.archive.post (imported), filterable by source/type.
-
-#[derive(Debug, Deserialize)]
-pub struct FeedParams {
-    pub cursor: Option<String>,
-    #[serde(default = "default_feed_limit")]
-    pub limit: i64,
-    /// Platform filter: facebook | instagram | threads
-    pub source: Option<String>,
-    /// Type filter: image | video | event | text
-    pub content_type: Option<String>,
-}
-
-fn default_feed_limit() -> i64 {
-    20
-}
-
-pub async fn get_profile_feed(
-    State(state): State<AppState>,
-    Path(handle): Path<String>,
-    Query(params): Query<FeedParams>,
-) -> AppResult<Json<ProfileFeedResponse>> {
-    let Some(row) = find_profile_by_handle(&state, &handle).await? else {
-        return Err(AppError::NotFound(format!("Profile '{handle}' not found")));
-    };
-    let Some(did) = row.did else {
-        return Ok(Json(ProfileFeedResponse { items: vec![], cursor: None, has_more: false }));
-    };
-
-    let limit = params.limit.clamp(1, 100);
-
-    // Cursor must join the WHERE clause (before ORDER BY): keyset pagination
-    // on created_at. We fetch `limit + 1` rows so `has_more` is honest (the
-    // v1 load-more bug: the old query applied LIMIT before counting, so
-    // `rows.len() > limit` was always false and the cursor never advanced).
-    // The explicit `::timestamptz` cast keeps the bound text parameter
-    // comparable with the timestamptz column (no implicit text→timestamptz
-    // operator cast for extended-protocol parameters).
-    let cursor_filter = match &params.cursor {
-        Some(c) if !c.is_empty() => "AND COALESCE(created_at, 'epoch') < $2::timestamptz",
-        _ => "",
-    };
-
-    // Unified chronological stream (FR-11): app.bsky.feed.post (live) UNION
-    // com.bytescape.archive.post (imported). Each row carries a computed
-    // `content_type` so the type filter applies to both sources uniformly;
-    // live posts classify from their embeds, imported posts from their stored
-    // content_type (migration 016) with a media-presence fallback.
-    let mut sql = String::from(
-        "SELECT uri, cid, author_did, author_handle, text, created_at, embeds,
-                media_urls, source, source_platform, like_count, repost_count, reply_count
-         FROM (
-            SELECT p.uri, p.cid, p.author_did, p.author_handle, p.text, p.created_at,
-                   p.embeds, NULL::text[] AS media_urls, 'live' AS source,
-                   NULL::text AS source_platform,
-                   CASE WHEN p.embeds IS NOT NULL AND p.embeds ? 'images' THEN 'image'
-                        WHEN p.embeds IS NOT NULL AND p.embeds ? 'video' THEN 'video'
-                        ELSE 'text' END AS content_type,
-                   p.like_count, p.repost_count, p.reply_count
-            FROM appview_posts p
-            WHERE p.author_did = $1
-            UNION ALL
-            SELECT ap.uri, ap.cid, ap.author_did, dh.handle, COALESCE(ap.content_text, ''),
-                   COALESCE(ap.original_ts, ap.created_at), '{}'::jsonb, ap.media_urls,
-                   'imported' AS source, ap.source_platform,
-                   COALESCE(ap.content_type,
-                            CASE WHEN ap.media_urls IS NOT NULL AND cardinality(ap.media_urls) > 0
-                                 THEN 'image' ELSE 'text' END),
-                   0, 0, 0
-            FROM archive_posts ap
-            LEFT JOIN appview_did_handle dh ON ap.author_did = dh.did
-            WHERE ap.author_did = $1
-         ) merged WHERE 1 = 1",
-    );
-
-    // Source filter (FR-11): "bluesky" means live posts only; a platform name
-    // (facebook | instagram | threads) means imported posts from that archive.
-    if let Some(src) = &params.source {
-        match src.as_str() {
-            "bluesky" => sql.push_str(" AND source = 'live'"),
-            s if !s.is_empty() => {
-                let esc = s.replace('\'', "''");
-                sql.push_str(&format!(" AND source_platform = '{esc}'"));
-            }
-            _ => {}
-        }
-    }
-
-    // Content-type filter (FR-11): image | video | event | text. "event"
-    // matches nothing in the post stream by design — events are
-    // community.lexicon.calendar.event records, never feed posts — but the
-    // filter is accepted so the UI's type dropdown always round-trips.
-    if let Some(ct) = &params.content_type {
-        match ct.as_str() {
-            "image" | "video" | "text" => {
-                let esc = ct.replace('\'', "''");
-                sql.push_str(&format!(" AND content_type = '{esc}'"));
-            }
-            "event" => sql.push_str(" AND content_type = 'event'"),
-            _ => {}
-        }
-    }
-
-    sql.push_str(&format!(" {cursor_filter} ORDER BY created_at DESC LIMIT {}", limit + 1));
-
-    let rows: Vec<FeedRow> = match &params.cursor {
-        Some(c) if !c.is_empty() => {
-            sqlx::query_as(&sql).bind(&did).bind(c).fetch_all(&state.db).await?
-        }
-        _ => sqlx::query_as(&sql).bind(&did).fetch_all(&state.db).await?,
-    };
-
-    let posts: Vec<ProfilePost> = rows
-        .into_iter()
-        .map(|r| ProfilePost {
-            uri: r.uri,
-            cid: r.cid,
-            author_did: r.author_did,
-            author_handle: r.author_handle.unwrap_or_default(),
-            text: r.text,
-            created_at: r.created_at.to_rfc3339(),
-            embeds: r.embeds,
-            media_urls: r.media_urls,
-            source: r.source,
-            source_platform: r.source_platform,
-            like_count: r.like_count,
-            repost_count: r.repost_count,
-            reply_count: r.reply_count,
-        })
-        .collect();
-
-    // Bluesky-hosted users: the local AppView index only covers PDS commits,
-    // so their real post history is invisible. Fetch live from the public
-    // Bluesky AppView (cached 1h) when local results are thin (< 5 posts).
-    // Imported posts (source = 'imported') are local-only and always shown.
-    // Merge local live posts (e.g. crossposted) with remote AppView data
-    // instead of replacing — freshly crossposted posts may not yet appear
-    // in the public AppView.
-    let mut merged = posts;
-    if merged.iter().filter(|p| p.source == "live").count() < 5 && did.starts_with("did:plc:") {
-        if let Some(live) = cached_live_bluesky_feed(&state.db, &did).await {
-            // Partition: imported stay, local live are preserved alongside remote.
-            let mut imported = Vec::new();
-            let mut local_live = Vec::new();
-            let mut local_uris = std::collections::HashSet::new();
-            for post in merged {
-                if post.source == "imported" {
-                    imported.push(post);
-                } else {
-                    local_uris.insert(post.uri.clone());
-                    local_live.push(post);
-                }
-            }
-            let mut result = imported;
-            // Keep local live posts (crossposted, not yet visible in AppView).
-            result.extend(local_live);
-            // Add remote AppView posts, skipping any already present locally.
-            for post in live {
-                if !local_uris.contains(&post.uri) {
-                    result.push(post);
-                }
-            }
-            result.sort_by(|a, b| b.created_at.cmp(&a.created_at));
-            merged = result;
-        }
-    }
-
-    let has_more = merged.len() as i64 > limit;
-    let items: Vec<ProfilePost> = merged.into_iter().take(limit as usize).collect();
-    let cursor = if has_more {
-        items.last().map(|p| p.created_at.clone())
-    } else {
-        None
-    };
-
-    Ok(Json(ProfileFeedResponse {
-        items,
-        cursor,
-        has_more,
-    }))
-}
-
-// ── Follow / unfollow ───────────────────────────────────────────────
-
-pub async fn follow_profile(
-    State(state): State<AppState>,
-    Path(handle): Path<String>,
-    headers: axum::http::HeaderMap,
-) -> AppResult<Json<serde_json::Value>> {
-    let Some(viewer_id) = viewer_id_from_headers(&state, &headers) else {
-        return Err(AppError::Auth("Login required to follow".into()));
-    };
-    let Some(target) = find_profile_by_handle(&state, &handle).await? else {
-        return Err(AppError::NotFound(format!("Profile '{handle}' not found")));
-    };
-    let Some(target_did) = target.did else {
-        return Err(AppError::BadRequest("Profile has no DID".into()));
-    };
-    let viewer_did: String =
-        sqlx::query_scalar("SELECT COALESCE(did, '') FROM users WHERE id = $1")
-            .bind(viewer_id)
-            .fetch_optional(&state.db)
-            .await?
-            .unwrap_or_default();
-    if viewer_did.is_empty() {
-        return Err(AppError::Auth("Login required to follow".into()));
-    }
-
-    if viewer_did == target_did {
-        return Err(AppError::BadRequest("You cannot follow yourself".into()));
-    }
-
-    let uri = format!("at://{}/app.bsky.graph.follow/{}", viewer_did, uuid::Uuid::new_v4());
-    let inserted = sqlx::query(
-        "INSERT INTO appview_follows (uri, cid, actor_did, subject_did, created_at, indexed_at)
-         VALUES ($1, $2, $3, $4, NOW(), NOW())
-         ON CONFLICT (actor_did, subject_did) DO NOTHING",
-    )
-    .bind(&uri)
-    .bind(&format!("bafy{}", uuid::Uuid::new_v4().simple()))
-    .bind(&viewer_did)
-    .bind(&target_did)
-    .execute(&state.db)
-    .await?;
-
-    // Notify the followed user (FR-25 'follow'); skipped for already-following
-    // (ON CONFLICT DO NOTHING → 0 rows) so re-follows don't re-notify.
-    if inserted.rows_affected() > 0 {
-        crate::api::notifications::insert_notification(
-            &state,
-            &target_did,
-            "follow",
-            &viewer_did,
-            None,
-            None,
-        )
-        .await;
-    }
-
-    Ok(Json(serde_json::json!({ "following": true })))
-}
-
-pub async fn unfollow_profile(
-    State(state): State<AppState>,
-    Path(handle): Path<String>,
-    headers: axum::http::HeaderMap,
-) -> AppResult<Json<serde_json::Value>> {
-    let Some(viewer_id) = viewer_id_from_headers(&state, &headers) else {
-        return Err(AppError::Auth("Login required to unfollow".into()));
-    };
-    let Some(target) = find_profile_by_handle(&state, &handle).await? else {
-        return Err(AppError::NotFound(format!("Profile '{handle}' not found")));
-    };
-    let Some(target_did) = target.did else {
-        return Err(AppError::BadRequest("Profile has no DID".into()));
-    };
-    let viewer_did: String =
-        sqlx::query_scalar("SELECT COALESCE(did, '') FROM users WHERE id = $1")
-            .bind(viewer_id)
-            .fetch_optional(&state.db)
-            .await?
-            .unwrap_or_default();
-    if viewer_did.is_empty() {
-        return Err(AppError::Auth("Login required to unfollow".into()));
-    }
-
-    sqlx::query(
-        "DELETE FROM appview_follows WHERE actor_did = $1 AND subject_did = $2",
-    )
-    .bind(&viewer_did)
-    .bind(&target_did)
-    .execute(&state.db)
-    .await?;
-
-    Ok(Json(serde_json::json!({ "following": false })))
-}
-
-// ── Followers / Following lists ─────────────────────────────────────
-
-/// Live Bluesky graph lists for a `did:plc:` user, served from
-/// `linked_accounts.metadata` when fresh (< 1h) and refreshed from the public
-/// Bluesky AppView otherwise. Returns `None` on any failure so callers
-/// degrade to the local index.
-const GRAPH_TTL_SECS: i64 = 3600;
-
-async fn cached_live_bluesky_graph(
-    pool: &sqlx::PgPool,
-    did: &str,
-    kind: &str,
-) -> Option<Vec<FollowEntry>> {
-    let row: Option<String> = sqlx::query_scalar(
-        "SELECT metadata::text FROM linked_accounts WHERE provider = 'bluesky' AND external_id = $1",
-    )
-    .bind(did)
-    .fetch_optional(pool)
-    .await
-    .ok()?;
-
-    let metadata: serde_json::Value = row
-        .and_then(|m| serde_json::from_str(&m).ok())
-        .unwrap_or(serde_json::Value::Null);
-
-    let cache_key = format!("{kind}_cached_at");
-    let fresh = metadata[cache_key.as_str()]
-        .as_str()
-        .and_then(|s| chrono::DateTime::parse_from_rfc3339(s).ok())
-        .map(|t| chrono::Utc::now().timestamp() - t.timestamp() < GRAPH_TTL_SECS)
-        .unwrap_or(false);
-    let list_key = format!("{kind}_list");
-    if fresh {
-        if let Some(arr) = metadata[list_key.as_str()].as_array() {
-            let entries: Vec<FollowEntry> = arr
-                .iter()
-                .filter_map(|v| {
-                    Some(FollowEntry {
-                        did: v.get("did")?.as_str()?.to_string(),
-                        handle: v.get("handle")?.as_str()?.to_string(),
-                        display_name: v.get("display_name").and_then(|x| x.as_str()).map(str::to_string),
-                        avatar_url: v.get("avatar").and_then(|x| x.as_str()).map(str::to_string),
-                        username: v.get("handle")?.as_str()?.to_string(),
-                        is_local: v.get("did")?.as_str()?.starts_with("did:web:"),
-                    })
-                })
-                .collect();
-            if !entries.is_empty() {
-                return Some(entries);
-            }
-        }
-    }
-
-    // Stale or absent — refresh live from the public AppView.
-    let method = if kind == "followers" {
-        "app.bsky.graph.getFollowers"
-    } else {
-        "app.bsky.graph.getFollows"
-    };
-    let client = reqwest::Client::builder()
-        .timeout(std::time::Duration::from_secs(4))
-        .build()
-        .ok()?;
-    let url = format!(
-        "https://public.api.bsky.app/xrpc/{}?actor={}&limit=100",
-        method,
-        urlencoding::encode(did)
-    );
-    let resp = client
-        .get(&url)
-        .header("User-Agent", "Bytescape/0.2 (+https://bytescape.social)")
-        .send()
-        .await
-        .ok()?
-        .error_for_status()
-        .ok()?;
-    let json: serde_json::Value = resp.json().await.ok()?;
-    let actors = json["followers"].as_array().or_else(|| json["follows"].as_array())?;
-
-    let entries: Vec<FollowEntry> = actors
-        .iter()
-        .filter_map(|a| {
-            let handle = a.get("handle")?.as_str()?.to_string();
-            let adid = a.get("did")?.as_str()?.to_string();
-            Some(FollowEntry {
-                did: adid.clone(),
-                handle: handle.clone(),
-                display_name: a.get("displayName").and_then(|x| x.as_str()).map(str::to_string),
-                avatar_url: a.get("avatar").and_then(|x| x.as_str()).map(str::to_string),
-                username: handle,
-                is_local: adid.starts_with("did:web:"),
-            })
-        })
-        .collect();
-    if entries.is_empty() {
-        return None;
-    }
-
-    let list_key = format!("{kind}_list");
-    let cache_key = format!("{kind}_cached_at");
+/// Write refreshed stats back into linked_accounts.metadata so the next
+/// profile view is served from cache.
+async fn persist_linked_stats(pool: &sqlx::PgPool, user_id: Uuid, did: &str, stats: &LinkedStats) {
     let patch = serde_json::json!({
-        list_key: entries.iter().map(|e| serde_json::json!({
-            "did": e.did,
-            "handle": e.handle,
-            "display_name": e.display_name,
-            "avatar": e.avatar_url,
-        })).collect::<Vec<_>>(),
-        cache_key: chrono::Utc::now().to_rfc3339(),
+        "followers": stats.followers,
+        "following": stats.following,
+        "posts_count": stats.posts,
+        "stats_cached_at": chrono::Utc::now().to_rfc3339(),
     });
     let _ = sqlx::query(
         "UPDATE linked_accounts
-         SET metadata = metadata || $2, updated_at = now()
-         WHERE provider = 'bluesky' AND external_id = $1",
+         SET metadata = metadata || $3,
+             updated_at = now()
+         WHERE user_id = $1 AND provider = 'bluesky' AND external_id = $2",
     )
+    .bind(user_id)
     .bind(did)
     .bind(&patch)
     .execute(pool)
-    .await;
-    Some(entries)
-}
-
-pub async fn get_followers(
-    State(state): State<AppState>,
-    Path(handle): Path<String>,
-) -> AppResult<Json<Vec<FollowEntry>>> {
-    let Some(row) = find_profile_by_handle(&state, &handle).await? else {
-        return Err(AppError::NotFound(format!("Profile '{handle}' not found")));
-    };
-    let Some(did) = row.did else {
-        return Ok(Json(vec![]));
-    };
-
-    let rows: Vec<(String, String, Option<String>, Option<String>)> = sqlx::query_as(
-        "SELECT dh.did, dh.handle, pr.display_name, pr.avatar_url
-         FROM appview_follows f
-         JOIN appview_did_handle dh ON f.actor_did = dh.did
-         LEFT JOIN appview_profiles pr ON f.actor_did = pr.did
-         WHERE f.subject_did = $1
-         ORDER BY f.created_at DESC
-         LIMIT 200",
-    )
-    .bind(&did)
-    .fetch_all(&state.db)
-    .await?;
-
-    let mut entries: Vec<FollowEntry> = rows
-        .into_iter()
-        .map(|(did, handle, display_name, avatar_url)| FollowEntry {
-            did: did.clone(),
-            handle: handle.clone(),
-            display_name,
-            avatar_url,
-            username: handle,
-            is_local: did.starts_with("did:web:"),
-        })
-        .collect();
-
-    // Bluesky-hosted users: the local AppView index only covers PDS commits,
-    // so their real follower graph is invisible. Fall back to the live
-    // public AppView (cached 1h) when the local index is empty.
-    if entries.is_empty() && did.starts_with("did:plc:") {
-        if let Some(live) = cached_live_bluesky_graph(&state.db, &did, "followers").await {
-            entries = live;
-        }
-    }
-
-    Ok(Json(entries))
-}
-
-pub async fn get_following(
-    State(state): State<AppState>,
-    Path(handle): Path<String>,
-) -> AppResult<Json<Vec<FollowEntry>>> {
-    let Some(row) = find_profile_by_handle(&state, &handle).await? else {
-        return Err(AppError::NotFound(format!("Profile '{handle}' not found")));
-    };
-    let Some(did) = row.did else {
-        return Ok(Json(vec![]));
-    };
-
-    let rows: Vec<(String, String, Option<String>, Option<String>)> = sqlx::query_as(
-        "SELECT dh.did, dh.handle, pr.display_name, pr.avatar_url
-         FROM appview_follows f
-         JOIN appview_did_handle dh ON f.subject_did = dh.did
-         LEFT JOIN appview_profiles pr ON f.subject_did = pr.did
-         WHERE f.actor_did = $1
-         ORDER BY f.created_at DESC
-         LIMIT 200",
-    )
-    .bind(&did)
-    .fetch_all(&state.db)
-    .await?;
-
-    let mut entries: Vec<FollowEntry> = rows
-        .into_iter()
-        .map(|(did, handle, display_name, avatar_url)| FollowEntry {
-            did: did.clone(),
-            handle: handle.clone(),
-            display_name,
-            avatar_url,
-            username: handle,
-            is_local: did.starts_with("did:web:"),
-        })
-        .collect();
-
-    // Same live fallback as followers (see above).
-    if entries.is_empty() && did.starts_with("did:plc:") {
-        if let Some(live) = cached_live_bluesky_graph(&state.db, &did, "following").await {
-            entries = live;
-        }
-    }
-
-    Ok(Json(entries))
-}
-
-// ── Live Bluesky feed fetch (same pattern as stats/graph) ──────────
-
-/// Cached live Bluesky posts for a `did:plc:` user, served from
-/// `linked_accounts.metadata` when fresh (< 1h) and refreshed from the
-/// public Bluesky AppView otherwise. Returns `None` on any failure.
-const FEED_TTL_SECS: i64 = 3600;
-
-async fn cached_live_bluesky_feed(pool: &sqlx::PgPool, did: &str) -> Option<Vec<ProfilePost>> {
-    let row: Option<String> = sqlx::query_scalar(
-        "SELECT metadata::text FROM linked_accounts WHERE provider = 'bluesky' AND external_id = $1",
-    )
-    .bind(did)
-    .fetch_optional(pool)
     .await
-    .ok()?;
-
-    let metadata: serde_json::Value = row
-        .and_then(|m| serde_json::from_str(&m).ok())
-        .unwrap_or(serde_json::Value::Null);
-
-    let fresh = metadata["feed_cached_at"]
-        .as_str()
-        .and_then(|s| chrono::DateTime::parse_from_rfc3339(s).ok())
-        .map(|t| chrono::Utc::now().timestamp() - t.timestamp() < FEED_TTL_SECS)
-        .unwrap_or(false);
-
-    if fresh {
-        if let Some(arr) = metadata["feed_posts"].as_array() {
-            let posts: Vec<ProfilePost> = arr
-                .iter()
-                .filter_map(|v| {
-                    Some(ProfilePost {
-                        uri: v.get("uri")?.as_str()?.to_string(),
-                        cid: v.get("cid")?.as_str()?.to_string(),
-                        author_did: v.get("author_did")?.as_str()?.to_string(),
-                        author_handle: v.get("author_handle")?.as_str()?.to_string(),
-                        text: v.get("text").and_then(|x| x.as_str()).unwrap_or("").to_string(),
-                        created_at: v.get("created_at")?.as_str()?.to_string(),
-                        embeds: v.get("embeds").cloned(),
-                        media_urls: None,
-                        source: "live".to_string(),
-                        source_platform: None,
-                        like_count: v.get("like_count").and_then(|x| x.as_i64()).and_then(|v| i32::try_from(v).ok()).unwrap_or(0),
-                        repost_count: v.get("repost_count").and_then(|x| x.as_i64()).and_then(|v| i32::try_from(v).ok()).unwrap_or(0),
-                        reply_count: v.get("reply_count").and_then(|x| x.as_i64()).and_then(|v| i32::try_from(v).ok()).unwrap_or(0),
-                    })
-                })
-                .collect();
-            if !posts.is_empty() {
-                return Some(posts);
-            }
-        }
-    }
-
-    // Stale or absent — refresh from public AppView.
-    tracing::info!(did, "fetching live Bluesky feed (cache miss)");
-    let live = fetch_live_bluesky_feed(did).await?;
-    tracing::info!(did, count = live.len(), "live Bluesky feed fetched");
-
-    // Cache the posts (top 50) as JSON.
-    let cache_posts: Vec<serde_json::Value> = live
-        .iter()
-        .take(50)
-        .map(|p| {
-            serde_json::json!({
-                "uri": p.uri,
-                "cid": p.cid,
-                "author_did": p.author_did,
-                "author_handle": p.author_handle,
-                "text": p.text,
-                "created_at": p.created_at,
-                "embeds": p.embeds,
-                "like_count": p.like_count,
-                "repost_count": p.repost_count,
-                "reply_count": p.reply_count,
-            })
-        })
-        .collect();
-    let patch = serde_json::json!({
-        "feed_posts": cache_posts,
-        "feed_cached_at": chrono::Utc::now().to_rfc3339(),
-    });
-    let _ = sqlx::query(
-        "UPDATE linked_accounts
-         SET metadata = metadata || $2, updated_at = now()
-         WHERE provider = 'bluesky' AND external_id = $1",
-    )
-    .bind(did)
-    .bind(&patch)
-    .execute(pool)
-    .await;
-    Some(live)
+    .map_err(|e| tracing::warn!("[PROFILE] persisting linked stats failed: {}", e));
 }
 
-/// Fetch a Bluesky user's recent posts from the public AppView
-/// (`app.bsky.feed.getAuthorFeed` on `public.api.bsky.app`). Returns
-/// `None` on any network/parse error so callers degrade gracefully.
-async fn fetch_live_bluesky_feed(did: &str) -> Option<Vec<ProfilePost>> {
-    let client = reqwest::Client::builder()
-        .timeout(std::time::Duration::from_secs(6))
-        .build()
-        .ok()?;
-    let url = format!(
-        "https://public.api.bsky.app/xrpc/app.bsky.feed.getAuthorFeed?actor={}&limit=50&filter=posts_no_replies",
-        urlencoding::encode(did)
-    );
-    let resp = client
-        .get(&url)
-        .header("User-Agent", "Bytescape/0.2 (+https://bytescape.social)")
-        .send()
+fn build_actor_url(domain: &str, username: &str) -> String {
+    format!("https://{}/@{}", domain, username)
+}
+
+fn parse_local_username_from_actor_url(domain: &str, actor_url: &str) -> Option<String> {
+    let prefix = format!("https://{}/@", domain);
+    actor_url.strip_prefix(&prefix).map(|s| s.to_string())
+}
+
+pub(crate) async fn handle_image_upload(
+    state: &AppState,
+    multipart: &mut Multipart,
+    folder: &str,
+    max_bytes: usize,
+) -> Result<String, AppError> {
+    let mut file_bytes: Vec<u8> = Vec::new();
+    let mut filename: Option<String> = None;
+    let mut content_type: Option<String> = None;
+
+    while let Some(field) = multipart
+        .next_field()
         .await
-        .ok()?
-        .error_for_status()
-        .ok()?;
-    let json: serde_json::Value = resp.json().await.ok()?;
-    let feed = json["feed"].as_array()?;
+        .map_err(|e| AppError::BadRequest(format!("Multipart error: {}", e)))?
+    {
+        let name = field.name().unwrap_or("").to_string();
+        if name == "file" {
+            filename = field.file_name().map(|s| s.to_string());
+            content_type = field.content_type().map(|s| s.to_string());
+            file_bytes = field
+                .bytes()
+                .await
+                .map_err(|e| AppError::BadRequest(format!("Read error: {}", e)))?
+                .to_vec();
+            break;
+        }
+    }
 
-    let posts: Vec<ProfilePost> = feed
-        .iter()
-        .filter_map(|item| {
-            let post = item.get("post")?;
-            let author = post.get("author")?;
-            let record = post.get("record")?;
+    if file_bytes.is_empty() {
+        return Err(AppError::BadRequest("No file provided".into()));
+    }
 
-            let uri = post.get("uri")?.as_str()?.to_string();
-            let cid = post.get("cid")?.as_str()?.to_string();
-            let author_did = author.get("did")?.as_str()?.to_string();
-            let author_handle = author.get("handle")?.as_str()?.to_string();
-            let text = record.get("text").and_then(|x| x.as_str()).unwrap_or("").to_string();
-            let created_at = record
-                .get("createdAt")
-                .and_then(|x| x.as_str())
-                .or_else(|| post.get("indexedAt").and_then(|x| x.as_str()))
-                .unwrap_or("")
-                .to_string();
-            let like_count = post.get("likeCount").and_then(|x| x.as_i64()).and_then(|v| i32::try_from(v).ok()).unwrap_or(0);
-            let repost_count = post.get("repostCount").and_then(|x| x.as_i64()).and_then(|v| i32::try_from(v).ok()).unwrap_or(0);
-            let reply_count = post.get("replyCount").and_then(|x| x.as_i64()).and_then(|v| i32::try_from(v).ok()).unwrap_or(0);
+    if file_bytes.len() > max_bytes {
+        return Err(AppError::BadRequest(format!(
+            "File too large: {} bytes (max {})",
+            file_bytes.len(),
+            max_bytes
+        )));
+    }
 
-            // Map embeds to the shape the frontend adapter expects:
-            // { images: [{thumb, fullsize, alt, aspect_ratio}], external: {...}, record: {...} }
-            let embeds = map_appview_embed(post.get("embed"));
-
-            Some(ProfilePost {
-                uri,
-                cid,
-                author_did,
-                author_handle,
-                text,
-                created_at,
-                embeds: Some(embeds),
-                media_urls: None,
-                source: "live".to_string(),
-                source_platform: None,
-                like_count,
-                repost_count,
-                reply_count,
-            })
+    let valid_types = [
+        "image/jpeg",
+        "image/png",
+        "image/gif",
+        "image/webp",
+    ];
+    let detected_mime = content_type
+        .as_deref()
+        .or_else(|| {
+            filename
+                .as_deref()
+                .and_then(|f| mime_guess::from_path(f).first_raw())
         })
-        .collect();
+        .unwrap_or("application/octet-stream");
 
-    if posts.is_empty() {
-        return None;
+    if !valid_types.contains(&detected_mime) {
+        return Err(AppError::BadRequest(format!(
+            "Invalid content type: {}. Allowed: jpeg, png, gif, webp",
+            detected_mime
+        )));
     }
-    Some(posts)
-}
 
-/// Map an AppView embed to the shape the frontend `mapFeedPost` adapter expects.
-fn map_appview_embed(embed: Option<&serde_json::Value>) -> serde_json::Value {
-    let Some(embed) = embed else {
-        return serde_json::json!({});
-    };
-    let typ = embed.get("$type").and_then(|x| x.as_str()).unwrap_or("");
-    match typ {
-        "app.bsky.embed.images#view" | "app.bsky.embed.images" => {
-            let images: Vec<serde_json::Value> = embed
-                .get("images")
-                .and_then(|x| x.as_array())
-                .map(|arr| {
-                    arr.iter()
-                        .map(|img| {
-                            serde_json::json!({
-                                "thumb": img.get("thumb").and_then(|x| x.as_str()).unwrap_or(""),
-                                "fullsize": img.get("fullsize").and_then(|x| x.as_str()).unwrap_or(""),
-                                "alt": img.get("alt").and_then(|x| x.as_str()).unwrap_or(""),
-                            })
-                        })
-                        .collect()
-                })
-                .unwrap_or_default();
-            serde_json::json!({ "images": images })
+    let ext = detected_mime
+        .strip_prefix("image/")
+        .unwrap_or("jpg")
+        .replace("jpeg", "jpg");
+    let object_key = format!("{}/{}/{}.{}", folder, state.config.domain, Uuid::new_v4(), ext);
+
+    if state.config.s3_bucket.is_empty() {
+        let file_path = format!("./uploads/{}", object_key);
+        if let Some(parent) = std::path::Path::new(&file_path).parent() {
+            std::fs::create_dir_all(parent).ok();
         }
-        "app.bsky.embed.external#view" | "app.bsky.embed.external" => {
-            let ext = embed.get("external").unwrap_or(embed);
-            serde_json::json!({
-                "external": {
-                    "uri": ext.get("uri").and_then(|x| x.as_str()).unwrap_or(""),
-                    "title": ext.get("title").and_then(|x| x.as_str()).unwrap_or(""),
-                    "description": ext.get("description").and_then(|x| x.as_str()).unwrap_or(""),
-                    "thumb": ext.get("thumb").and_then(|x| x.as_str()),
-                }
-            })
-        }
-        "app.bsky.embed.record#view" | "app.bsky.embed.record" => {
-            let rec = embed.get("record").unwrap_or(embed);
-            serde_json::json!({
-                "record": {
-                    "uri": rec.get("uri").and_then(|x| x.as_str()).unwrap_or(""),
-                    "cid": rec.get("cid").and_then(|x| x.as_str()),
-                }
-            })
-        }
-        "app.bsky.embed.recordWithMedia#view" => {
-            let media = embed.get("media");
-            let record = embed.get("record").and_then(|r| r.get("record"));
-            let mut result = serde_json::json!({});
-            if let Some(media) = media {
-                let media_embed = map_appview_embed(Some(media));
-                if let Some(imgs) = media_embed.get("images") {
-                    result["images"] = imgs.clone();
-                }
-                if let Some(ext) = media_embed.get("external") {
-                    result["external"] = ext.clone();
-                }
-            }
-            if let Some(rec) = record {
-                result["record"] = serde_json::json!({
-                    "uri": rec.get("uri").and_then(|x| x.as_str()).unwrap_or(""),
-                    "cid": rec.get("cid").and_then(|x| x.as_str()),
-                });
-            }
-            result
-        }
-        _ => serde_json::json!({}),
+        std::fs::write(&file_path, &file_bytes)
+            .map_err(|e| AppError::Internal(format!("Failed to save file: {}", e)))?;
+        let url = if state.config.s3_public_base_url.is_empty() {
+            format!("/uploads/{}", object_key)
+        } else {
+            format!("{}/{}", state.config.s3_public_base_url, object_key)
+        };
+        Ok(url)
+    } else {
+        let credentials = aws_sdk_s3::config::Credentials::new(
+            &state.config.s3_access_key,
+            &state.config.s3_secret_key,
+            None,
+            None,
+            "static",
+        );
+        let s3_config = aws_sdk_s3::Config::builder()
+            .endpoint_url(&state.config.s3_endpoint)
+            .region(aws_sdk_s3::config::Region::new("us-east-1"))
+            .credentials_provider(credentials)
+            .force_path_style(true)
+            .build();
+        let client = aws_sdk_s3::Client::from_conf(s3_config);
+
+        let body = aws_sdk_s3::primitives::ByteStream::from(file_bytes);
+        client
+            .put_object()
+            .bucket(&state.config.s3_bucket)
+            .key(&object_key)
+            .body(body)
+            .content_type(detected_mime)
+            .send()
+            .await
+            .map_err(|e| AppError::Internal(format!("S3 upload failed: {}", e)))?;
+
+        let base = if state.config.s3_public_base_url.is_empty() {
+            state.config.s3_endpoint.trim_end_matches('/').to_string()
+        } else {
+            state.config.s3_public_base_url.trim_end_matches('/').to_string()
+        };
+        Ok(format!("{}/{}/{}", base, state.config.s3_bucket, object_key))
     }
 }
 
-// ── Visitor-counter comments (6.8) ──────────────────────────────────
-
-pub async fn get_comments(
+async fn get_profile(
     State(state): State<AppState>,
-    Path(handle): Path<String>,
-    headers: axum::http::HeaderMap,
-) -> AppResult<Json<Vec<CommentEntry>>> {
-    let Some(row) = find_profile_by_handle(&state, &handle).await? else {
-        return Err(AppError::NotFound(format!("Profile '{handle}' not found")));
-    };
-    let viewer_id = viewer_id_from_headers(&state, &headers);
+    headers: HeaderMap,
+) -> Result<Json<ProfileResponse>, AppError> {
+    let user_id = extract_user_id(&headers, &state.config.jwt_secret)?;
+    let user = db::users::UserRow::find_by_id(&state.db, user_id)
+        .await?
+        .ok_or_else(|| AppError::NotFound("User not found".into()))?;
 
-    let rows: Vec<CommentRow> = sqlx::query_as(
-        "SELECT c.id, u.username AS author_handle, u.display_name AS author_display_name,
-                u.avatar_url AS author_avatar_url, c.text, c.media_urls, c.created_at
-         FROM profile_comments c
-         JOIN users u ON c.author_id = u.id
-         WHERE c.profile_id = $1
-         ORDER BY c.created_at DESC
-         LIMIT 20",
-    )
-    .bind(row.id)
-    .fetch_all(&state.db)
-    .await?;
-
-    let is_owner = viewer_id == Some(row.id);
-    Ok(Json(
-        rows.into_iter()
-            .map(|r| CommentEntry {
-                id: r.id.to_string(),
-                author_handle: r.author_handle,
-                author_display_name: r.author_display_name,
-                author_avatar_url: r.author_avatar_url,
-                text: r.text,
-                media_urls: r.media_urls,
-                created_at: r.created_at.to_rfc3339(),
-                deletable: is_owner,
-            })
-            .collect(),
-    ))
-}
-
-#[derive(Debug, Deserialize)]
-pub struct CommentRequest {
-    pub text: String,
-    pub media_urls: Option<Vec<String>>,
-}
-
-pub async fn post_comment(
-    State(state): State<AppState>,
-    Path(handle): Path<String>,
-    headers: axum::http::HeaderMap,
-    Json(req): Json<CommentRequest>,
-) -> AppResult<Json<CommentEntry>> {
-    let Some(viewer_id) = viewer_id_from_headers(&state, &headers) else {
-        return Err(AppError::Auth("Login required to comment".into()));
-    };
-    let Some(row) = find_profile_by_handle(&state, &handle).await? else {
-        return Err(AppError::NotFound(format!("Profile '{handle}' not found")));
-    };
-    let text = req.text.trim();
-    if text.is_empty() {
-        return Err(AppError::BadRequest("Comment cannot be empty".into()));
-    }
-    if text.chars().count() > 1000 {
-        return Err(AppError::BadRequest("Comment too long (max 1000 chars)".into()));
-    }
-
-    let id: Uuid = sqlx::query_scalar(
-        "INSERT INTO profile_comments (profile_id, author_id, text, media_urls)
-         VALUES ($1, $2, $3, $4)
-         RETURNING id",
-    )
-    .bind(row.id)
-    .bind(viewer_id)
-    .bind(text)
-    .bind(&req.media_urls)
-    .fetch_one(&state.db)
-    .await?;
-
-    // Owner notification (FR-25): profile_comment type via the existing bell.
-    if row.id != viewer_id {
-        if let Some(owner_did) = &row.did {
-            let actor_did: String =
-                sqlx::query_scalar("SELECT COALESCE(did, '') FROM users WHERE id = $1")
-                    .bind(viewer_id)
-                    .fetch_optional(&state.db)
-                    .await?
-                    .unwrap_or_default();
-            if !actor_did.is_empty() {
-                crate::api::notifications::insert_notification(
-                    &state,
-                    owner_did,
-                    "profile_comment",
-                    &actor_did,
-                    None,
-                    Some(text),
-                )
-                .await;
-            }
-        }
-    }
-
-    let entry: CommentRow = sqlx::query_as(
-        "SELECT c.id, u.username AS author_handle, u.display_name AS author_display_name,
-                u.avatar_url AS author_avatar_url, c.text, c.media_urls, c.created_at
-         FROM profile_comments c
-         JOIN users u ON c.author_id = u.id
-         WHERE c.id = $1",
-    )
-    .bind(id)
-    .fetch_one(&state.db)
-    .await?;
-
-    Ok(Json(CommentEntry {
-        id: entry.id.to_string(),
-        author_handle: entry.author_handle,
-        author_display_name: entry.author_display_name,
-        author_avatar_url: entry.author_avatar_url,
-        text: entry.text,
-        media_urls: entry.media_urls,
-        created_at: entry.created_at.to_rfc3339(),
-        deletable: row.id == viewer_id,
-    }))
-}
-
-pub async fn delete_comment(
-    State(state): State<AppState>,
-    Path((handle, comment_id)): Path<(String, String)>,
-    headers: axum::http::HeaderMap,
-) -> AppResult<Json<serde_json::Value>> {
-    let Some(viewer_id) = viewer_id_from_headers(&state, &headers) else {
-        return Err(AppError::Auth("Login required".into()));
-    };
-    let Some(_row) = find_profile_by_handle(&state, &handle).await? else {
-        return Err(AppError::NotFound(format!("Profile '{handle}' not found")));
-    };
-    let id = Uuid::parse_str(&comment_id)
-        .map_err(|_| AppError::BadRequest("Invalid comment id".into()))?;
-
-    // Owner can delete any comment on their profile; authors can delete their own.
-    let deleted = sqlx::query(
-        "DELETE FROM profile_comments WHERE id = $1 AND (profile_id = $2 OR author_id = $2)",
-    )
-    .bind(id)
-    .bind(viewer_id)
-    .execute(&state.db)
-    .await?;
-
-    if deleted.rows_affected() == 0 {
-        return Err(AppError::NotFound("Comment not found".into()));
-    }
-    Ok(Json(serde_json::json!({ "deleted": true })))
-}
-
-// ── Wall (FR-24, launch scope) ──────────────────────────────────────
-
-pub async fn get_wall(
-    State(state): State<AppState>,
-    Path(handle): Path<String>,
-    headers: axum::http::HeaderMap,
-) -> AppResult<Json<serde_json::Value>> {
-    let Some(row) = find_profile_by_handle(&state, &handle).await? else {
-        return Err(AppError::NotFound(format!("Profile '{handle}' not found")));
-    };
-    let viewer_id = viewer_id_from_headers(&state, &headers);
-
-    let rows: Vec<WallRow> = sqlx::query_as(
-        "SELECT w.id, u.username AS author_handle, u.display_name AS author_display_name,
-                u.avatar_url AS author_avatar_url, w.text, w.media_urls, w.created_at,
-                w.promoted_uri
-         FROM wall_posts w
-         JOIN users u ON w.author_id = u.id
-         WHERE w.profile_id = $1
-         ORDER BY w.created_at DESC
-         LIMIT 50",
-    )
-    .bind(row.id)
-    .fetch_all(&state.db)
-    .await?;
-
-    let is_owner = viewer_id == Some(row.id);
-    // Frontend contract (WidgetWall): `{ items: WallPost[], has_more }` with
-    // `WallPost { id, author: {handle, display_name, avatar}, content, created_at }`.
-    let items: Vec<serde_json::Value> = rows
-        .into_iter()
-        .map(|r| {
-            serde_json::json!({
-                "id": r.id.to_string(),
-                "author": {
-                    "handle": r.author_handle,
-                    "display_name": r.author_display_name,
-                    "avatar": r.author_avatar_url,
-                },
-                "content": r.text,
-                "created_at": r.created_at.to_rfc3339(),
-                "deletable": is_owner,
-                "promoted": r.promoted_uri.is_some(),
-            })
-        })
-        .collect();
-    Ok(Json(serde_json::json!({ "items": items, "has_more": false })))
-}
-
-pub async fn post_wall(
-    State(state): State<AppState>,
-    Path(handle): Path<String>,
-    headers: axum::http::HeaderMap,
-    Json(req): Json<CommentRequest>,
-) -> AppResult<Json<serde_json::Value>> {
-    let Some(viewer_id) = viewer_id_from_headers(&state, &headers) else {
-        return Err(AppError::Auth("Login required to sign the wall".into()));
-    };
-    let Some(row) = find_profile_by_handle(&state, &handle).await? else {
-        return Err(AppError::NotFound(format!("Profile '{handle}' not found")));
-    };
-    let text = req.text.trim();
-    if text.is_empty() {
-        return Err(AppError::BadRequest("Wall entry cannot be empty".into()));
-    }
-    if text.chars().count() > 1000 {
-        return Err(AppError::BadRequest("Wall entry too long (max 1000 chars)".into()));
-    }
-
-    let id: Uuid = sqlx::query_scalar(
-        "INSERT INTO wall_posts (profile_id, author_id, text, media_urls)
-         VALUES ($1, $2, $3, $4)
-         RETURNING id",
-    )
-    .bind(row.id)
-    .bind(viewer_id)
-    .bind(text)
-    .bind(&req.media_urls)
-    .fetch_one(&state.db)
-    .await?;
-
-    if row.id != viewer_id {
-        if let Some(owner_did) = &row.did {
-            let actor_did: String =
-                sqlx::query_scalar("SELECT COALESCE(did, '') FROM users WHERE id = $1")
-                    .bind(viewer_id)
-                    .fetch_optional(&state.db)
-                    .await?
-                    .unwrap_or_default();
-            if !actor_did.is_empty() {
-                crate::api::notifications::insert_notification(
-                    &state,
-                    owner_did,
-                    "profile_comment",
-                    &actor_did,
-                    None,
-                    Some(text),
-                )
-                .await;
-            }
-        }
-    }
-
-    let entry: WallRow = sqlx::query_as(
-        "SELECT w.id, u.username AS author_handle, u.display_name AS author_display_name,
-                u.avatar_url AS author_avatar_url, w.text, w.media_urls, w.created_at,
-                w.promoted_uri
-         FROM wall_posts w
-         JOIN users u ON w.author_id = u.id
-         WHERE w.id = $1",
-    )
-    .bind(id)
-    .fetch_one(&state.db)
-    .await?;
-
-    Ok(Json(serde_json::json!({
-        "id": entry.id.to_string(),
-        "author": {
-            "handle": entry.author_handle,
-            "display_name": entry.author_display_name,
-            "avatar": entry.author_avatar_url,
-        },
-        "content": entry.text,
-        "created_at": entry.created_at.to_rfc3339(),
-        "deletable": row.id == viewer_id,
-        "promoted": entry.promoted_uri.is_some(),
-    })))
-}
-
-pub async fn delete_wall(
-    State(state): State<AppState>,
-    Path((handle, wall_id)): Path<(String, String)>,
-    headers: axum::http::HeaderMap,
-) -> AppResult<Json<serde_json::Value>> {
-    let Some(viewer_id) = viewer_id_from_headers(&state, &headers) else {
-        return Err(AppError::Auth("Login required".into()));
-    };
-    let Some(_row) = find_profile_by_handle(&state, &handle).await? else {
-        return Err(AppError::NotFound(format!("Profile '{handle}' not found")));
-    };
-    let id = Uuid::parse_str(&wall_id)
-        .map_err(|_| AppError::BadRequest("Invalid wall entry id".into()))?;
-
-    let deleted = sqlx::query(
-        "DELETE FROM wall_posts WHERE id = $1 AND (profile_id = $2 OR author_id = $2)",
-    )
-    .bind(id)
-    .bind(viewer_id)
-    .execute(&state.db)
-    .await?;
-
-    if deleted.rows_affected() == 0 {
-        return Err(AppError::NotFound("Wall entry not found".into()));
-    }
-    Ok(Json(serde_json::json!({ "deleted": true })))
-}
-
-// ── Promote to post (FR-24) ────────────────────────────────────────
-//
-// The profile owner promotes a wall entry to a regular app.bsky.feed.post
-// in their own feed. The promoted post keeps the original text and carries
-// a `bytescape.promoted_from` embed block crediting the wall author; the
-// wall entry's `promoted_uri` is set so the UI can show "Promoted" and a
-// second promotion is rejected (409).
-
-pub async fn promote_wall(
-    State(state): State<AppState>,
-    Path((handle, wall_id)): Path<(String, String)>,
-    headers: axum::http::HeaderMap,
-) -> AppResult<Json<serde_json::Value>> {
-    let Some(viewer_id) = viewer_id_from_headers(&state, &headers) else {
-        return Err(AppError::Auth("Login required".into()));
-    };
-    let Some(row) = find_profile_by_handle(&state, &handle).await? else {
-        return Err(AppError::NotFound(format!("Profile '{handle}' not found")));
-    };
-    // Only the profile owner promotes wall entries on their own profile.
-    if row.id != viewer_id {
-        return Err(AppError::Forbidden(
-            "Only the profile owner can promote wall entries".into(),
-        ));
-    }
-    let Some(owner_did) = row.did else {
-        return Err(AppError::BadRequest("Profile has no DID".into()));
-    };
-    let id = Uuid::parse_str(&wall_id)
-        .map_err(|_| AppError::BadRequest("Invalid wall entry id".into()))?;
-
-    let wall: Option<(Uuid, String, String, Option<Vec<String>>)> = sqlx::query_as(
-        "SELECT w.id, w.text, u.username, w.media_urls
-         FROM wall_posts w
-         JOIN users u ON w.author_id = u.id
-         WHERE w.id = $1 AND w.profile_id = $2",
-    )
-    .bind(id)
-    .bind(row.id)
-    .fetch_optional(&state.db)
-    .await?;
-    let Some((_wid, text, wall_author_handle, media_urls)) = wall else {
-        return Err(AppError::NotFound("Wall entry not found".into()));
-    };
-    if text.trim().is_empty() {
-        return Err(AppError::BadRequest("Wall entry has no content".into()));
-    }
-
-    // Already promoted → refuse (prevents duplicate feed posts).
-    let already: Option<String> = sqlx::query_scalar(
-        "SELECT promoted_uri FROM wall_posts WHERE id = $1 AND promoted_uri IS NOT NULL",
-    )
-    .bind(id)
-    .fetch_optional(&state.db)
-    .await?;
-    if let Some(uri) = already {
-        return Err(AppError::Conflict(format!("Wall entry already promoted ({uri})")));
-    }
-
-    use chrono::Utc;
-    let now = Utc::now();
-    let rkey = format!(
-        "{}{}",
-        now.timestamp_millis(),
-        (now.timestamp_subsec_nanos() % 1000) as u16
-    );
-    let uri = format!("at://{owner_did}/app.bsky.feed.post/{rkey}");
-    let cid = format!("bafy{}", &rkey[..12.min(rkey.len())]);
-
-    // The promoted post is a regular app.bsky.feed.post in the owner's feed,
-    // credited to the wall author via the bytescape embed envelope.
-    let embeds = serde_json::json!({
-        "bytescape": {
-            "promoted_from": {
-                "wall_id": id,
-                "author_handle": wall_author_handle
-            }
-        }
-    });
-
-    // Read-after-write: insert directly into the AppView index (the same
-    // fast-path the feed's create_post uses); the firehose consumer would
-    // only see real PDS commits, and wall promotions are app-DB records.
-    sqlx::query(
-        "INSERT INTO appview_posts (uri, cid, author_did, author_handle, text, created_at, embeds, indexed_at)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, NOW())
-         ON CONFLICT (uri) DO NOTHING",
-    )
-    .bind(&uri)
-    .bind(&cid)
-    .bind(&owner_did)
-    .bind(&row.username)
-    .bind(&text)
-    .bind(now)
-    .bind(&embeds)
-    .execute(&state.db)
-    .await?;
-
-    sqlx::query("UPDATE wall_posts SET promoted_uri = $1 WHERE id = $2")
-        .bind(&uri)
-        .bind(id)
+    // Visitor counter: the own profile (ProfileScreen loads via /api/profile/me)
+    // is also a page-view — increment it here too, matching public_profile, so
+    // the owner's Visitors stat counts as they reload their own page (Bug 4).
+    sqlx::query("UPDATE users SET visitor_count = visitor_count + 1 WHERE id = $1")
+        .bind(user.id)
         .execute(&state.db)
         .await?;
 
-    Ok(Json(serde_json::json!({
-        "promoted": true,
-        "uri": uri,
-        "post": {
-            "uri": uri,
-            "cid": cid,
-            "author_did": owner_did,
-            "author_handle": row.username,
-            "text": text,
-            "created_at": now.to_rfc3339(),
-            "embeds": embeds,
-            "media_urls": media_urls,
+    let resp = build_profile_response(&state.db, &user, Some(user_id), &state.config.domain).await?;
+    Ok(Json(resp))
+}
+async fn update_profile(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Json(body): Json<UpdateProfileRequest>,
+) -> Result<Json<ProfileResponse>, AppError> {
+    let user_id = extract_user_id(&headers, &state.config.jwt_secret)?;
+    let current = db::users::UserRow::find_by_id(&state.db, user_id)
+        .await?
+        .ok_or_else(|| AppError::NotFound("User not found".into()))?;
+
+    let display_name = body.display_name.unwrap_or(current.display_name);
+    let bio = body.bio.unwrap_or(current.bio);
+    let theme = body.theme.unwrap_or(current.theme);
+    let custom_css = body.custom_css.unwrap_or(current.custom_css);
+
+    let birthday = body.birthday.as_ref().and_then(|bd| {
+        chrono::NaiveDate::parse_from_str(bd, "%Y-%m-%d").ok()
+    });
+
+    let widget_layout = body.widget_layout
+        .as_ref()
+        .map(|v| serde_json::to_value(v).unwrap_or(serde_json::Value::Array(vec![])));
+    let widget_themes = body.widget_themes
+        .as_ref()
+        .map(|v| serde_json::to_value(v).unwrap_or(serde_json::Value::Array(vec![])));
+    let custom_profile_fields = body.custom_profile_fields
+        .as_ref()
+        .map(|v| serde_json::to_value(v).unwrap_or(serde_json::Value::Array(vec![])));
+
+    let updated = db::users::UserRow::update_profile(
+        &state.db,
+        user_id,
+        &display_name,
+        &bio,
+        &theme,
+        &custom_css,
+        body.avatar_url.as_deref(),
+        body.header_url.as_deref(),
+        body.location.as_deref(),
+        body.website.as_deref(),
+        body.pronouns.as_deref(),
+        body.relationship_status.as_deref(),
+        birthday,
+        body.occupation.as_deref(),
+        body.interests.as_deref(),
+        widget_layout.as_ref(),
+        widget_themes.as_ref(),
+        custom_profile_fields.as_ref(),
+    )
+    .await?;
+
+    let resp = build_profile_response(&state.db, &updated, Some(user_id), &state.config.domain).await?;
+    Ok(Json(resp))
+}
+
+async fn public_profile(
+    State(state): State<AppState>,
+    Path(username): Path<String>,
+    headers: HeaderMap,
+) -> Result<Json<ProfileResponse>, AppError> {
+    let user = db::users::UserRow::find_by_username(&state.db, &username)
+        .await?
+        .ok_or_else(|| AppError::NotFound(format!("User {} not found", username)))?;
+
+    // Visitor counter: every page load counts — owner included. It is a
+    // "times this page has been loaded" hit counter, not unique-visitor
+    // analytics, so own views increment too.
+    sqlx::query("UPDATE users SET visitor_count = visitor_count + 1 WHERE id = $1")
+        .bind(user.id)
+        .execute(&state.db)
+        .await
+        .map_err(AppError::Database)?;
+    let user = db::users::UserRow::find_by_id(&state.db, user.id)
+        .await?
+        .ok_or_else(|| AppError::NotFound(format!("User {} not found", username)))?;
+
+    let viewer_id = extract_optional_user_id(&headers, &state.config.jwt_secret);
+    let resp = build_profile_response(&state.db, &user, viewer_id, &state.config.domain).await?;
+    Ok(Json(resp))
+}
+
+async fn public_feed(
+    State(state): State<AppState>,
+    Path(username): Path<String>,
+    Query(query): Query<FeedQuery>,
+    headers: HeaderMap,
+) -> Result<Json<FeedResponse>, AppError> {
+    let user = db::users::UserRow::find_by_username(&state.db, &username)
+        .await?
+        .ok_or_else(|| AppError::NotFound(format!("User {} not found", username)))?;
+
+    let viewer_id = extract_user_id(&headers, &state.config.jwt_secret).ok();
+    let limit = query.limit.unwrap_or(20).min(100);
+    let offset = query.offset.unwrap_or(0);
+
+    // Parse optional date filters
+    let date_from = query.date_from.as_deref().and_then(|d| {
+        chrono::NaiveDate::parse_from_str(d, "%Y-%m-%d")
+            .ok()
+            .and_then(|nd| nd.and_hms_opt(0, 0, 0).map(|t| t.and_utc()))
+    });
+    let date_to = query.date_to.as_deref().and_then(|d| {
+        chrono::NaiveDate::parse_from_str(d, "%Y-%m-%d")
+            .ok()
+            .and_then(|nd| nd.and_hms_opt(23, 59, 59).map(|t| t.and_utc()))
+    });
+    let source_filter = query.source.as_deref();
+
+    let mut all_posts: Vec<FeedPost> = Vec::new();
+
+    // 1. Local posts
+    let author_info = AuthorInfo {
+        handle: format!("@{}", user.username),
+        display_name: Some(user.display_name.clone()),
+        avatar: user.avatar_url.clone(),
+    };
+    let fetch_limit = (limit + offset).min(100);
+    let local_posts = db::posts::PostRow::public_feed(&state.db, user.id, fetch_limit, 0, source_filter, date_from, date_to).await?;
+    for p in &local_posts {
+        let original = if let Some(orig_id) = p.reshared_post_id {
+            if let Some(orig_row) = db::posts::PostRow::find_by_id(&state.db, orig_id).await? {
+                let orig_author = db::users::UserRow::find_by_id(&state.db, orig_row.user_id).await?;
+                let orig_author_info = orig_author.as_ref().map(|u| AuthorInfo {
+                    handle: format!("@{}", u.username),
+                    display_name: Some(u.display_name.clone()),
+                    avatar: u.avatar_url.clone(),
+                }).unwrap_or_else(|| author_info.clone());
+                Some(post_row_to_feed_post(&orig_row, &orig_author_info, None))
+            } else { None }
+        } else { None };
+        all_posts.push(post_row_to_feed_post(p, &author_info, original));
+    }
+
+    // 2. External posts from linked accounts
+    let accounts = crate::db::accounts::LinkedAccountRow::find_by_user(&state.db, user.id)
+        .await
+        .map_err(AppError::Database)?;
+
+    let http = reqwest::Client::new();
+
+    for acct in &accounts {
+        match acct.provider.as_str() {
+            "bluesky" => {
+                let instance = crate::oauth::bluesky::get_pds_url(&acct.metadata);
+                let mut bsky_posts: Vec<FeedPost> = Vec::new();
+
+                // Try DPoP auth first
+                if let Some(dpop_hex) = &acct.dpop_private_key
+                    && !dpop_hex.is_empty()
+                        && let Ok(dpop_bytes) = hex::decode(dpop_hex)
+                            && let Ok(client) = crate::oauth::bluesky::BlueskyApiClient::new(
+                                &acct.access_token, &dpop_bytes, &instance,
+                            )
+                                && let Ok(result) = client.get_author_feed(&acct.external_id, fetch_limit as u32).await
+                                    && let Some(feed) = result["feed"].as_array() {
+                                        for item in feed {
+                                            if let Some(post) = normalize_bluesky_post(item) {
+                                                bsky_posts.push(post);
+                                            }
+                                        }
+                                    }
+
+                // Fallback to Bearer auth
+                if bsky_posts.is_empty() {
+                    let url = format!(
+                        "{}/xrpc/app.bsky.feed.getAuthorFeed?actor={}&limit={}",
+                        instance, acct.external_id, fetch_limit
+                    );
+                    if let Ok(resp) = http.get(&url).header("Authorization", format!("Bearer {}", acct.access_token)).send().await
+                        && let Ok(text) = resp.text().await
+                            && let Ok(result) = serde_json::from_str::<serde_json::Value>(&text)
+                                && let Some(feed) = result["feed"].as_array() {
+                                    for item in feed {
+                                        if let Some(post) = normalize_bluesky_post(item) {
+                                            bsky_posts.push(post);
+                                        }
+                                    }
+                                }
+                }
+
+                // Final fallback: the public AppView. Stored OAuth/DPoP
+                // tokens go stale (expired access token, rotated key) and
+                // the two paths above silently swallowed those errors,
+                // leaving the profile feed empty. Public author feeds need
+                // no auth, so federated posts still render.
+                if bsky_posts.is_empty() {
+                    match crate::oauth::bluesky::BlueskyPublicApi::get_author_feed(
+                        &acct.external_id,
+                        fetch_limit as u32,
+                    )
+                    .await
+                    {
+                        Ok(result) => {
+                            if let Some(feed) = result["feed"].as_array() {
+                                for item in feed {
+                                    if let Some(post) = normalize_bluesky_post(item) {
+                                        bsky_posts.push(post);
+                                    }
+                                }
+                            }
+                        }
+                        Err(e) => {
+                            tracing::warn!(
+                                "[PROFILE] bluesky author feed unavailable for {} (dpop+bearer failed, public fallback failed): {}",
+                                acct.external_username,
+                                e
+                            );
+                        }
+                    }
+                }
+
+                // Filter by source and date range
+                if source_filter.map(|s| s != "bluesky").unwrap_or(false) {
+                    bsky_posts.clear();
+                }
+                if date_from.is_some() || date_to.is_some() {
+                    bsky_posts.retain(|p| {
+                        let created = p.created_at.parse::<chrono::DateTime<chrono::Utc>>();
+                        match created {
+                            Ok(ts) => {
+                                let mut keep = true;
+                                if let Some(df) = date_from && ts < df { keep = false; }
+                                if let Some(dt) = date_to && ts > dt { keep = false; }
+                                keep
+                            }
+                            Err(_) => true,
+                        }
+                    });
+                }
+                all_posts.extend(bsky_posts);
+            }
+            "mastodon" => {
+                let instance = acct.metadata["instance"].as_str().unwrap_or("mastodon.social");
+                let client = crate::oauth::mastodon::MastodonApiClient::new(&acct.access_token, instance);
+                let mut mdn_posts: Vec<FeedPost> = Vec::new();
+                if let Ok(result) = client.get_account_statuses(&acct.external_id, fetch_limit as u32).await
+                    && let Some(arr) = result.as_array() {
+                        for item in arr {
+                            if let Some(post) = normalize_mastodon_post(item) {
+                                mdn_posts.push(post);
+                            }
+                        }
+                    }
+                // Filter by source and date range
+                if source_filter.map(|s| s != "mastodon").unwrap_or(false) {
+                    mdn_posts.clear();
+                }
+                if date_from.is_some() || date_to.is_some() {
+                    mdn_posts.retain(|p| {
+                        let created = p.created_at.parse::<chrono::DateTime<chrono::Utc>>();
+                        match created {
+                            Ok(ts) => {
+                                let mut keep = true;
+                                if let Some(df) = date_from && ts < df { keep = false; }
+                                if let Some(dt) = date_to && ts > dt { keep = false; }
+                                keep
+                            }
+                            Err(_) => true,
+                        }
+                    });
+                }
+                all_posts.extend(mdn_posts);
+            }
+            _ => {}
         }
-    })))
+    }
+
+    // 3. Deduplicate by post id
+    let mut seen_ids = HashSet::new();
+    all_posts.retain(|p| seen_ids.insert(p.id.clone()));
+
+    // 4. Sort by created_at descending
+    all_posts.sort_by(|a, b| b.created_at.cmp(&a.created_at));
+
+    // 5. Set is_own for all posts on the user's profile
+    let is_own_profile = viewer_id.map(|v| v == user.id).unwrap_or(false);
+    if is_own_profile {
+        for post in &mut all_posts {
+            post.is_own = Some(true);
+        }
+    } else {
+        // For external platform posts on someone else's profile, check if they're from linked accounts
+        let viewer_accounts = if let Some(vid) = viewer_id {
+            crate::db::accounts::LinkedAccountRow::find_by_user(&state.db, vid).await.unwrap_or_default()
+        } else {
+            vec![]
+        };
+        for post in &mut all_posts {
+            for acct in &viewer_accounts {
+                let provider = &acct.provider;
+                if post.source.starts_with(provider) {
+                    let post_handle = post.author.handle.trim_start_matches('@').to_lowercase();
+                    let external_handle = acct.external_id.trim_start_matches('@').to_lowercase();
+                    if post_handle == external_handle || post_handle.starts_with(&format!("{}@", external_handle)) {
+                        post.is_own = Some(true);
+                    }
+                    let ext_user = acct.external_username.trim_start_matches('@').to_lowercase();
+                    if post_handle == ext_user || post_handle.starts_with(&format!("{}@", ext_user)) {
+                        post.is_own = Some(true);
+                    }
+                }
+            }
+        }
+    }
+
+    // 6. In-memory pagination
+    let total = all_posts.len() as i64;
+    let items: Vec<FeedPost> = all_posts.into_iter().skip(offset as usize).take(limit as usize).collect();
+    let returned = items.len() as i64;
+    let has_more = offset + returned < total;
+
+    Ok(Json(FeedResponse {
+        items,
+        cursor: None,
+        has_more,
+        phase: None,
+    }))
+}
+
+async fn upload_avatar(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    mut multipart: Multipart,
+) -> Result<Json<Value>, AppError> {
+    let user_id = extract_user_id(&headers, &state.config.jwt_secret)?;
+    let url = handle_image_upload(&state, &mut multipart, "avatars", 5 * 1024 * 1024).await?;
+    db::users::UserRow::set_avatar(&state.db, user_id, &url).await?;
+    Ok(Json(serde_json::json!({ "url": url })))
+}
+
+async fn upload_header(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    mut multipart: Multipart,
+) -> Result<Json<Value>, AppError> {
+    let user_id = extract_user_id(&headers, &state.config.jwt_secret)?;
+    let url = handle_image_upload(&state, &mut multipart, "headers", 10 * 1024 * 1024).await?;
+    db::users::UserRow::set_header_url(&state.db, user_id, &url).await?;
+    Ok(Json(serde_json::json!({ "url": url })))
+}
+
+async fn list_wall(
+    State(state): State<AppState>,
+    Path(username): Path<String>,
+    Query(query): Query<WallQuery>,
+) -> Result<Json<Vec<WallPostView>>, AppError> {
+    let user = db::users::UserRow::find_by_username(&state.db, &username)
+        .await?
+        .ok_or_else(|| AppError::NotFound(format!("User {} not found", username)))?;
+
+    let limit = query.limit.unwrap_or(50).min(100);
+    let offset = query.offset.unwrap_or(0);
+
+    let posts = db::wall::WallPostRow::list_by_profile(&state.db, user.id, limit, offset).await?;
+
+    let mut views = Vec::with_capacity(posts.len());
+    for post in &posts {
+        let author = db::users::UserRow::find_by_id(&state.db, post.author_user_id)
+            .await?
+            .ok_or_else(|| AppError::NotFound("Wall post author not found".into()))?;
+
+        views.push(WallPostView {
+            id: post.id.to_string(),
+            author: AuthorInfo {
+                handle: format!("@{}", author.username),
+                display_name: Some(author.display_name.clone()),
+                avatar: author.avatar_url.clone(),
+            },
+            content: post.content.clone(),
+            created_at: post.created_at.to_rfc3339(),
+        });
+    }
+
+    Ok(Json(views))
+}
+
+async fn post_wall(
+    State(state): State<AppState>,
+    Path(username): Path<String>,
+    headers: HeaderMap,
+    Json(body): Json<PostWallRequest>,
+) -> Result<Json<WallPostView>, AppError> {
+    let viewer_id = extract_user_id(&headers, &state.config.jwt_secret)?;
+
+    let profile_user = db::users::UserRow::find_by_username(&state.db, &username)
+        .await?
+        .ok_or_else(|| AppError::NotFound(format!("User {} not found", username)))?;
+
+    let is_mutual = if viewer_id == profile_user.id {
+        true
+    } else {
+        let viewer_user = db::users::UserRow::find_by_id(&state.db, viewer_id)
+            .await?
+            .ok_or_else(|| AppError::NotFound("Viewer not found".into()))?;
+
+        let viewer_actor_url = build_actor_url(&state.config.domain, &viewer_user.username);
+        let profile_actor_url = build_actor_url(&state.config.domain, &profile_user.username);
+
+        let viewer_follows_profile = db::follows::FollowRow::find_by_follower_and_actor(
+            &state.db, viewer_id, &profile_actor_url,
+        )
+        .await?
+        .is_some();
+
+        let profile_follows_viewer = db::follows::FollowRow::find_by_follower_and_actor(
+            &state.db, profile_user.id, &viewer_actor_url,
+        )
+        .await?
+        .is_some();
+
+        viewer_follows_profile && profile_follows_viewer
+    };
+
+    if !is_mutual {
+        return Err(AppError::Forbidden("Only mutual follows can post on this wall".into()));
+    }
+
+    let post = db::wall::WallPostRow::create(
+        &state.db,
+        profile_user.id,
+        viewer_id,
+        &body.content,
+    )
+    .await?;
+
+    let author = db::users::UserRow::find_by_id(&state.db, viewer_id)
+        .await?
+        .ok_or_else(|| AppError::NotFound("Viewer not found".into()))?;
+
+    Ok(Json(WallPostView {
+        id: post.id.to_string(),
+        author: AuthorInfo {
+            handle: format!("@{}", author.username),
+            display_name: Some(author.display_name.clone()),
+            avatar: author.avatar_url.clone(),
+        },
+        content: post.content.clone(),
+        created_at: post.created_at.to_rfc3339(),
+    }))
+}
+
+async fn list_following(
+    State(state): State<AppState>,
+    Path(username): Path<String>,
+) -> Result<Json<Vec<FollowingView>>, AppError> {
+    let user = db::users::UserRow::find_by_username(&state.db, &username)
+        .await?
+        .ok_or_else(|| AppError::NotFound(format!("User {} not found", username)))?;
+
+    let mut seen = HashSet::new();
+    let mut result = Vec::new();
+
+    // 1. Local AP follows
+    let follows = db::follows::FollowRow::list_by_user(&state.db, user.id).await?;
+    for follow in &follows {
+        let is_local = follow.followed_actor.contains(&format!("https://{}/", state.config.domain));
+        let (target_username, display_name, avatar) = if is_local {
+            if let Some(tu) = parse_local_username_from_actor_url(&state.config.domain, &follow.followed_actor) {
+                if let Some(target_user) = db::users::UserRow::find_by_username(&state.db, &tu).await? {
+                    (Some(tu), Some(target_user.display_name), target_user.avatar_url)
+                } else {
+                    (Some(tu), None, None)
+                }
+            } else {
+                (None, None, None)
+            }
+        } else {
+            (None, None, None)
+        };
+
+        let uname = target_username.clone().unwrap_or_else(|| follow.followed_actor.clone());
+        if seen.insert(uname.clone()) {
+            result.push(FollowingView {
+                username: uname,
+                handle: follow.followed_actor.clone(),
+                display_name,
+                avatar,
+                is_local,
+            });
+        }
+    }
+
+    // 2. Linked external accounts (Bluesky, Mastodon)
+    let accounts = crate::db::accounts::LinkedAccountRow::find_by_user(&state.db, user.id)
+        .await
+        .map_err(AppError::Database)?;
+
+    let http = reqwest::Client::new();
+
+    for acct in &accounts {
+        match acct.provider.as_str() {
+            "bluesky" => {
+                let pds = crate::oauth::bluesky::get_pds_url(&acct.metadata);
+                if let Ok(bsky_follows) = crate::oauth::bluesky::get_follows(
+                    &http, &acct.external_id, &acct.access_token, &pds,
+                ).await {
+                    for (did, handle, display) in &bsky_follows {
+                        if seen.insert(handle.clone()) {
+                            result.push(FollowingView {
+                                username: handle.clone(),
+                                handle: did.clone(),
+                                display_name: Some(display.clone()).filter(|d| !d.is_empty()),
+                                avatar: None,
+                                is_local: false,
+                            });
+                        }
+                    }
+                }
+            }
+            "mastodon" => {
+                let instance = acct.metadata["instance"].as_str().unwrap_or("mastodon.social");
+                let client = crate::oauth::mastodon::MastodonApiClient::new(&acct.access_token, instance);
+                if let Ok(masto_follows) = client.get_follows(&acct.external_id, 0).await {
+                    for (fid, acct_handle, fdisplay, favatar) in &masto_follows {
+                        if seen.insert(acct_handle.clone()) {
+                            result.push(FollowingView {
+                                username: acct_handle.clone(),
+                                handle: fid.clone(),
+                                display_name: Some(fdisplay.clone()).filter(|d| !d.is_empty()),
+                                avatar: favatar.clone(),
+                                is_local: false,
+                            });
+                        }
+                    }
+                }
+            }
+            _ => {}
+        }
+    }
+
+    Ok(Json(result))
+}
+
+async fn list_friends(
+    State(state): State<AppState>,
+    Path(username): Path<String>,
+) -> Result<Json<Vec<FollowingView>>, AppError> {
+    let user = db::users::UserRow::find_by_username(&state.db, &username)
+        .await?
+        .ok_or_else(|| AppError::NotFound(format!("User {} not found", username)))?;
+
+    let mut seen = HashSet::new();
+    let mut result = Vec::new();
+    let user_actor_url = build_actor_url(&state.config.domain, &user.username);
+
+    // 1. Local mutual follows (bidirectional AP follows)
+    let follows = db::follows::FollowRow::list_by_user(&state.db, user.id).await?;
+    for follow in &follows {
+        let is_local = follow.followed_actor.contains(&format!("https://{}/", state.config.domain));
+        if !is_local {
+            continue;
+        }
+
+        let target_username = match parse_local_username_from_actor_url(&state.config.domain, &follow.followed_actor) {
+            Some(u) => u,
+            None => continue,
+        };
+
+        let target_user = match db::users::UserRow::find_by_username(&state.db, &target_username).await? {
+            Some(u) => u,
+            None => continue,
+        };
+
+        let target_follows_back = db::follows::FollowRow::find_by_follower_and_actor(
+            &state.db, target_user.id, &user_actor_url,
+        )
+        .await?
+        .is_some();
+
+        if !target_follows_back {
+            continue;
+        }
+
+        if seen.insert(target_user.username.clone()) {
+            result.push(FollowingView {
+                username: target_user.username.clone(),
+                handle: follow.followed_actor.clone(),
+                display_name: Some(target_user.display_name),
+                avatar: target_user.avatar_url,
+                is_local: true,
+            });
+        }
+    }
+
+    // 2. Bluesky mutuals (intersection of follows and followers)
+    let accounts = crate::db::accounts::LinkedAccountRow::find_by_user(&state.db, user.id)
+        .await
+        .map_err(AppError::Database)?;
+
+    let http = reqwest::Client::new();
+
+    for acct in &accounts {
+        if acct.provider != "bluesky" {
+            continue;
+        }
+        let pds = crate::oauth::bluesky::get_pds_url(&acct.metadata);
+
+        let bsky_follows = crate::oauth::bluesky::get_follows(
+            &http, &acct.external_id, &acct.access_token, &pds,
+        )
+        .await
+        .unwrap_or_default();
+        let bsky_followers = crate::oauth::bluesky::get_followers(
+            &http, &acct.external_id, &acct.access_token, &pds,
+        )
+        .await
+        .unwrap_or_default();
+
+        let follows_set: HashSet<String> = bsky_follows.iter().map(|(did, _, _)| did.clone()).collect();
+        for (did, handle, display, avatar) in &bsky_followers {
+            if follows_set.contains(did)
+                && seen.insert(handle.clone()) {
+                    result.push(FollowingView {
+                        username: handle.clone(),
+                        handle: did.clone(),
+                        display_name: Some(display.clone()).filter(|d| !d.is_empty()),
+                        avatar: avatar.clone(),
+                        is_local: false,
+                    });
+                }
+        }
+    }
+
+    Ok(Json(result))
+}
+
+async fn follow_user(
+    State(state): State<AppState>,
+    Path(username): Path<String>,
+    headers: HeaderMap,
+) -> Result<Json<Value>, AppError> {
+    let viewer_id = extract_user_id(&headers, &state.config.jwt_secret)?;
+    let target_user = db::users::UserRow::find_by_username(&state.db, &username)
+        .await?
+        .ok_or_else(|| AppError::NotFound(format!("User {} not found", username)))?;
+    let target_actor_url = build_actor_url(&state.config.domain, &username);
+    let existing = db::follows::FollowRow::find_by_follower_and_actor(
+        &state.db, viewer_id, &target_actor_url,
+    ).await?;
+    if existing.is_some() {
+        return Ok(Json(serde_json::json!({ "status": "already_following" })));
+    }
+    db::follows::FollowRow::create(&state.db, viewer_id, &target_actor_url, "native", None).await?;
+    db::follows::FollowRow::set_accepted(&state.db, viewer_id, &target_actor_url).await?;
+    Ok(Json(serde_json::json!({ "status": "accepted" })))
+}
+
+async fn unfollow_user(
+    State(state): State<AppState>,
+    Path(username): Path<String>,
+    headers: HeaderMap,
+) -> Result<Json<Value>, AppError> {
+    let viewer_id = extract_user_id(&headers, &state.config.jwt_secret)?;
+    let target_user = db::users::UserRow::find_by_username(&state.db, &username)
+        .await?
+        .ok_or_else(|| AppError::NotFound(format!("User {} not found", username)))?;
+    let target_actor_url = build_actor_url(&state.config.domain, &username);
+    let follow = db::follows::FollowRow::find_by_follower_and_actor(
+        &state.db, viewer_id, &target_actor_url,
+    ).await?;
+    if let Some(f) = &follow {
+        db::follows::FollowRow::delete(&state.db, f.id, viewer_id).await?;
+    }
+    Ok(Json(serde_json::json!({ "status": "unfollowed" })))
+}
+
+async fn relationships(
+    State(state): State<AppState>,
+    Query(query): Query<RelationshipsQuery>,
+    headers: HeaderMap,
+) -> Result<Json<Value>, AppError> {
+    let viewer_id = extract_user_id(&headers, &state.config.jwt_secret)?;
+
+    let usernames: Vec<String> = query
+        .usernames
+        .unwrap_or_default()
+        .split(',')
+        .map(|s| s.trim().to_string())
+        .filter(|s| !s.is_empty())
+        .collect();
+
+    if usernames.is_empty() {
+        return Ok(Json(serde_json::json!({})));
+    }
+
+    let mut actor_urls: Vec<String> = Vec::new();
+    let mut name_to_url: Vec<(String, String)> = Vec::new();
+
+    for name in &usernames {
+        let url = build_actor_url(&state.config.domain, name);
+        actor_urls.push(url.clone());
+        name_to_url.push((name.clone(), url));
+    }
+
+    let followed = db::follows::FollowRow::find_followed_actors(
+        &state.db, viewer_id, &actor_urls,
+    )
+    .await?;
+
+    let followed_set: std::collections::HashSet<&str> =
+        followed.iter().map(|s| s.as_str()).collect();
+
+    let mut result = serde_json::Map::new();
+    for (name, url) in &name_to_url {
+        result.insert(name.clone(), serde_json::Value::Bool(followed_set.contains(url.as_str())));
+    }
+
+    Ok(Json(serde_json::Value::Object(result)))
 }

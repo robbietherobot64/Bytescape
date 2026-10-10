@@ -1,151 +1,130 @@
-use secp256k1::{rand::thread_rng, Secp256k1};
+//! PDS Account management — create accounts with DID + secp256k1 signing keys.
+
+use anyhow::Result;
+use secp256k1::{Keypair, Secp256k1};
+use secp256k1::rand::rngs::OsRng;
 use sqlx::PgPool;
-use uuid::Uuid;
 
-use crate::db::pds::PdsAccountRow;
-
-/// Multicodec prefix for secp256k1-pub (0xe7), varint-encoded as a single byte.
-const SECP256K1_PUB_MULTICODEC: u8 = 0xe7;
-
-/// Generate a secp256k1 keypair and return (private_key_bytes, multikey_public).
-///
-/// The private key is raw 32 bytes. The public key is multikey-encoded:
-/// multicodec prefix (0xe7) + 33-byte compressed public key, then
-/// multibase-encoded as base58btc with 'z' prefix.
-pub fn generate_signing_keypair() -> (Vec<u8>, String) {
-    let secp = Secp256k1::new();
-    let (secret_key, public_key) = secp.generate_keypair(&mut thread_rng());
-
-    let private_bytes = secret_key.secret_bytes().to_vec();
-
-    // Compressed public key (33 bytes)
-    let compressed = public_key.serialize();
-
-    // Build multikey bytes: multicodec prefix + compressed key
-    let mut multikey_bytes = Vec::with_capacity(34);
-    multikey_bytes.push(SECP256K1_PUB_MULTICODEC);
-    multikey_bytes.extend_from_slice(&compressed);
-
-    // Base58btc encode with 'z' prefix via multibase
-    let public_multikey = multibase::encode(multibase::Base::Base58Btc, &multikey_bytes);
-
-    (private_bytes, public_multikey)
-}
-
-/// Build the DID string for a Bytescape-hosted user.
-///
-/// Format: `did:web:{handle}.bytescape.social`
-pub fn build_did(handle: &str, domain: &str) -> String {
-    format!("did:web:{}.{}", handle, domain)
-}
-
-/// Create a new PDS account for a native Bytescape user.
-///
-/// Generates a secp256k1 signing keypair, inserts into pds_accounts,
-/// and sets the user's `did` column. Returns the created PDS account row.
-pub async fn create_pds_account(
-    pool: &PgPool,
-    user_id: Uuid,
-    handle: &str,
-    domain: &str,
-) -> Result<PdsAccountRow, sqlx::Error> {
-    let did = build_did(handle, domain);
-    let (private_key, public_multikey) = generate_signing_keypair();
-
-    // Insert PDS account
-    let account = PdsAccountRow::create(pool, &did, handle, user_id, &private_key, &public_multikey).await?;
-
-    // Link DID back to the users table
-    crate::db::users::UserRow::set_did(pool, user_id, &did).await?;
-
-    // BYTES-49: seed the AppView DID ↔ handle cache so resolution works
-    // immediately (the firehose consumer reconciles it on later commits).
-    // The PDS endpoint mirrors the did:web document service endpoint.
-    let pds_endpoint = format!("https://{}.{}", handle, domain);
-    let _ = crate::appview::handle_resolver::upsert(pool, &did, handle, Some(&pds_endpoint)).await;
-
-    Ok(account)
-}
-
-/// Safe API response for PDS accounts — never exposes key material.
-#[derive(serde::Serialize)]
-pub struct PdsAccountResponse {
+#[derive(Debug, Clone)]
+pub struct PdsAccount {
     pub did: String,
     pub handle: String,
-    pub user_id: Uuid,
+    pub keypair: Keypair,
     pub status: String,
-    pub created_at: String,
 }
 
-impl From<&PdsAccountRow> for PdsAccountResponse {
-    fn from(row: &PdsAccountRow) -> Self {
-        Self {
-            did: row.did.clone(),
-            handle: row.handle.clone(),
-            user_id: row.user_id,
-            status: row.status.clone(),
-            created_at: row.created_at.to_rfc3339(),
+impl PdsAccount {
+    /// Create a new PDS account with a did:web DID and secp256k1 signing key.
+    /// Also creates an initial app.bsky.actor.profile record so the user
+    /// appears on Bluesky search immediately.
+    pub async fn create(pool: &PgPool, handle: &str, domain: &str) -> Result<Self> {
+        let secp = Secp256k1::new();
+        let mut rng = OsRng;
+        let keypair = Keypair::new(&secp, &mut rng);
+
+        let did = format!("did:web:{}.{}", handle, domain);
+        let public_key_multibase = encode_public_key_multibase(&keypair);
+        let private_key_bytes = keypair.secret_key().secret_bytes().to_vec();
+
+        sqlx::query(
+            "INSERT INTO pds_accounts (did, handle, signing_key_private, signing_key_public, status)
+             VALUES ($1, $2, $3, $4, 'active')",
+        )
+        .bind(&did)
+        .bind(handle)
+        .bind(&private_key_bytes)
+        .bind(&public_key_multibase)
+        .execute(pool)
+        .await?;
+
+        // Create initial profile record so the user shows up on Bluesky
+        let profile_record = serde_json::json!({
+            "$type": "app.bsky.actor.profile",
+            "displayName": handle,
+            "description": "",
+            "createdAt": chrono::Utc::now().to_rfc3339(),
+        });
+
+        if let Err(e) = crate::pds::create_record_internal(
+            pool,
+            &did,
+            "app.bsky.actor.profile",
+            Some("self"),
+            &profile_record,
+            Some(domain),
+        ).await {
+            tracing::warn!("[PDS] Failed to create initial profile record for {}: {}", handle, e);
+        }
+
+        Ok(Self {
+            did,
+            handle: handle.to_string(),
+            keypair,
+            status: "active".to_string(),
+        })
+    }
+
+    /// Load an account by DID.
+    pub async fn load(pool: &PgPool, did: &str) -> Result<Option<Self>> {
+        let row = sqlx::query_as::<_, (String, String, Vec<u8>, String, String)>(
+            "SELECT did, handle, signing_key_private, signing_key_public, status
+             FROM pds_accounts WHERE did = $1",
+        )
+        .bind(did)
+        .fetch_optional(pool)
+        .await?;
+
+        match row {
+            None => Ok(None),
+            Some((did, handle, priv_bytes, _pub_multibase, status)) => {
+                let secp = Secp256k1::new();
+                let secret_key = secp256k1::SecretKey::from_slice(&priv_bytes)?;
+                let keypair = Keypair::from_secret_key(&secp, &secret_key);
+                Ok(Some(Self {
+                    did,
+                    handle,
+                    keypair,
+                    status,
+                }))
+            }
+        }
+    }
+
+    /// Load an account by handle.
+    pub async fn load_by_handle(pool: &PgPool, handle: &str) -> Result<Option<Self>> {
+        let row = sqlx::query_as::<_, (String, String, Vec<u8>, String, String)>(
+            "SELECT did, handle, signing_key_private, signing_key_public, status
+             FROM pds_accounts WHERE handle = $1",
+        )
+        .bind(handle)
+        .fetch_optional(pool)
+        .await?;
+
+        match row {
+            None => Ok(None),
+            Some((did, handle, priv_bytes, _pub_multibase, status)) => {
+                let secp = Secp256k1::new();
+                let secret_key = secp256k1::SecretKey::from_slice(&priv_bytes)?;
+                let keypair = Keypair::from_secret_key(&secp, &secret_key);
+                Ok(Some(Self {
+                    did,
+                    handle,
+                    keypair,
+                    status,
+                }))
+            }
         }
     }
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn test_build_did() {
-        assert_eq!(build_did("alice", "bytescape.social"), "did:web:alice.bytescape.social");
-        assert_eq!(build_did("bob", "example.com"), "did:web:bob.example.com");
-    }
-
-    #[test]
-    fn test_generate_signing_keypair() {
-        let (private_key, public_multikey) = generate_signing_keypair();
-
-        // Private key is 32 bytes
-        assert_eq!(private_key.len(), 32);
-
-        // Public key starts with 'z' (multibase base58btc)
-        assert!(public_multikey.starts_with('z'), "multikey should start with 'z'");
-
-        // Decode and verify multicodec prefix
-        let (_base, decoded) = multibase::decode(&public_multikey).expect("valid multibase");
-        assert_eq!(decoded[0], SECP256K1_PUB_MULTICODEC);
-        assert_eq!(decoded.len(), 34); // 1 prefix + 33 compressed key
-    }
-
-    #[test]
-    fn test_keypair_uniqueness() {
-        let (_, pk1) = generate_signing_keypair();
-        let (_, pk2) = generate_signing_keypair();
-        assert_ne!(pk1, pk2, "each keypair should be unique");
-    }
-
-    #[test]
-    fn test_private_key_not_in_response() {
-        use chrono::Utc;
-        use uuid::Uuid;
-
-        let row = PdsAccountRow {
-            did: "did:web:test.bytescape.social".to_string(),
-            handle: "test".to_string(),
-            user_id: Uuid::new_v4(),
-            signing_key_private: vec![0u8; 32],
-            signing_key_public: "zTEST".to_string(),
-            status: "active".to_string(),
-            created_at: Utc::now(),
-            updated_at: Utc::now(),
-        };
-
-        let resp = PdsAccountResponse::from(&row);
-        let json = serde_json::to_value(&resp).unwrap();
-
-        // Verify no key material leaks
-        assert!(json.get("signing_key_private").is_none());
-        assert!(json.get("signing_key_public").is_none());
-        assert_eq!(json["did"], "did:web:test.bytescape.social");
-        assert_eq!(json["handle"], "test");
-        assert_eq!(json["status"], "active");
-    }
+/// Encode a secp256k1 public key as multibase (did:key format).
+/// secp256k1 multicodec prefix: 0xe7 0x01, then 33-byte compressed public key.
+pub fn encode_public_key_multibase(keypair: &Keypair) -> String {
+    let serialized = keypair.public_key().serialize();
+    let mut multicodec = Vec::with_capacity(2 + serialized.len());
+    multicodec.push(0xe7);
+    multicodec.push(0x01);
+    multicodec.extend_from_slice(&serialized);
+    let b58 = bs58::encode(&multicodec).into_string();
+    format!("z{}", b58)
 }

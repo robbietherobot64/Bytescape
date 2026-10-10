@@ -10,10 +10,10 @@ import { type NavItem } from '../components/profile/ProfileNav';
 import ProfileGrid from '../components/profile/ProfileGrid';
 import ProfileToolbar from '../components/profile/ProfileToolbar';
 import WidgetThemeEditor from '../components/profile/WidgetThemeEditor';
-import WidgetFollowers from '../components/profile/widgets/WidgetFollowers';
-import WidgetFollowing from '../components/profile/widgets/WidgetFollowing';
-import { WIDGET_DEFAULT_SIZE, type WidgetType } from '../components/profile/widgetTypes';
+import type { WidgetType } from '../components/profile/widgetTypes';
 import OnboardingTour from '../components/OnboardingTour';
+import ImportStep from '../components/ImportStep';
+import { createPortal } from 'react-dom';
 
 interface Props {
   username?: string;
@@ -21,11 +21,10 @@ interface Props {
 }
 
 const DEFAULT_LAYOUT: Widget[] = [
-  { id: 'nav', widget_type: 'navigation', x: 0, y: 0, w: 4, h: 50, data: {}, theme_id: 'default' },
-  { id: 'header', widget_type: 'profile_header', x: 4, y: 0, w: 16, h: 18, data: {}, theme_id: 'default' },
-  { id: 'feed', widget_type: 'posts', x: 4, y: 18, w: 10, h: 40, data: {}, theme_id: 'default' },
-  { id: 'gallery', widget_type: 'photo_gallery', x: 14, y: 18, w: 6, h: 20, data: {}, theme_id: 'default' },
-  { id: 'wall', widget_type: 'wall', x: 14, y: 38, w: 6, h: 20, data: {}, theme_id: 'default' },
+  { id: 'nav', widget_type: 'navigation', x: 0, y: 0, w: 5, h: 60, data: {}, theme_id: 'default' },
+  { id: 'header', widget_type: 'profile_header', x: 5, y: 0, w: 10, h: 15, data: {}, theme_id: 'default' },
+  { id: 'feed', widget_type: 'posts', x: 5, y: 15, w: 10, h: 50, data: {}, theme_id: 'default' },
+  { id: 'interests', widget_type: 'interests', x: 15, y: 0, w: 5, h: 60, data: {}, theme_id: 'default' },
 ];
 
 const DEFAULT_NAV_ITEMS: NavItem[] = [
@@ -37,9 +36,9 @@ const DEFAULT_NAV_ITEMS: NavItem[] = [
 const DEFAULT_WIDGET_THEME: WidgetTheme = {
   id: 'default',
   name: 'Default',
-  background: 'var(--bg-secondary)',
+  background: 'var(--surface)',
   border_color: 'var(--border-color)',
-  border_radius: '8px',
+  border_radius: '6px',
   text_color: 'var(--text-primary)',
   padding: '16px',
 };
@@ -131,6 +130,7 @@ export default function ProfileScreen({ username, onViewProfile }: Props) {
   const [savedLayout, setSavedLayout] = useState<Widget[]>([]);
   const [savedThemes, setSavedThemes] = useState<WidgetTheme[]>([]);
   const [themeEditorWidgetId, setThemeEditorWidgetId] = useState<string | null>(null);
+  const [showImport, setShowImport] = useState(false);
 
   // Simple profile form state (for avatar/name/bio editing)
   const [showInfoForm, setShowInfoForm] = useState(false);
@@ -146,33 +146,6 @@ export default function ProfileScreen({ username, onViewProfile }: Props) {
     try {
       const data = username ? await profileApi.get(username) : await profileApi.me();
       setProfile(data);
-      // Sync widget layout/themes from persisted profile so view mode
-      // reflects the saved state (not just DEFAULT_LAYOUT).
-      const savedLayout = data.widget_layout;
-      const savedThemes = data.widget_themes;
-      if (savedLayout && Array.isArray(savedLayout) && savedLayout.length > 0) {
-        // Merge in any missing essential widgets from DEFAULT_LAYOUT
-        // so existing users get new widgets (photo_gallery, wall) without
-        // losing their customizations.
-        const existingTypes = new Set((savedLayout as Widget[]).map(w => w.widget_type));
-        const missingEssentials = DEFAULT_LAYOUT.filter(w =>
-          !existingTypes.has(w.widget_type) &&
-          ['navigation', 'profile_header', 'posts', 'photo_gallery', 'wall'].includes(w.widget_type)
-        );
-        const merged = [...(savedLayout as Widget[]), ...missingEssentials];
-        setLayout(merged);
-        setSavedLayout(merged);
-      } else {
-        setLayout([...DEFAULT_LAYOUT]);
-        setSavedLayout([...DEFAULT_LAYOUT]);
-      }
-      if (savedThemes && Array.isArray(savedThemes)) {
-        setThemes(savedThemes as WidgetTheme[]);
-        setSavedThemes(savedThemes as WidgetTheme[]);
-      } else {
-        setThemes([]);
-        setSavedThemes([]);
-      }
       // Restore custom nav from localStorage
       const stored = localStorage.getItem('bytescape_nav_items');
       if (stored && !username) {
@@ -250,29 +223,9 @@ export default function ProfileScreen({ username, onViewProfile }: Props) {
   const handleSaveProfile = async () => {
     setSaving(true);
     try {
-      // Include identity fields edited in the header widget (display_name,
-      // bio, avatar, header) — previously dropped, so edits only lived in
-      // client state and vanished on logout (C5).
-      const identityFields: Record<string, unknown> = {};
-      if (editForm.display_name !== undefined) identityFields.display_name = editForm.display_name;
-      if (editForm.bio !== undefined) identityFields.bio = editForm.bio;
-      if (editForm.avatar_url !== undefined) identityFields.avatar_url = editForm.avatar_url;
-      if (editForm.header_url !== undefined) identityFields.header_url = editForm.header_url;
-      if (editForm.location !== undefined) identityFields.location = editForm.location;
-      if (editForm.website !== undefined) identityFields.website = editForm.website;
-      if (editForm.pronouns !== undefined) identityFields.pronouns = editForm.pronouns;
-      if (editForm.birthday !== undefined) identityFields.birthday = editForm.birthday;
-      if (editForm.occupation !== undefined) identityFields.occupation = editForm.occupation;
-      if (editForm.relationship_status !== undefined) identityFields.relationship = editForm.relationship_status;
-      if (editForm.interests !== undefined) identityFields.interests = editForm.interests;
-      // custom_profile_fields carries hometown, education, relationship,
-      // and any user-created custom sections from the header widget.
-      if (editForm.custom_profile_fields !== undefined) identityFields.custom_profile_fields = editForm.custom_profile_fields;
-
       const updated = await profileApi.update({
         widget_layout: layout,
         widget_themes: themes,
-        ...identityFields,
       });
       setProfile(updated);
       setSavedLayout([...layout]);
@@ -297,14 +250,13 @@ export default function ProfileScreen({ username, onViewProfile }: Props) {
   };
 
   const handleAddWidget = (type: WidgetType) => {
-    const size = WIDGET_DEFAULT_SIZE[type] || { w: 10, h: 6 };
     const newWidget: Widget = {
       id: `widget_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
       widget_type: type,
       x: 0,
       y: Infinity, // place at bottom
-      w: size.w,
-      h: size.h,
+      w: 10,
+      h: 6,
       data: {},
       theme_id: 'default',
     };
@@ -330,6 +282,16 @@ export default function ProfileScreen({ username, onViewProfile }: Props) {
 
   const handleLayoutChange = (newLayout: Widget[]) => {
     setLayout(newLayout);
+  };
+
+  // ── Preset theme (saved immediately on pick) ──
+  const handleThemeChange = async (nextTheme: string) => {
+    try {
+      const updated = await profileApi.update({ theme: nextTheme });
+      setProfile(updated);
+    } catch (e) {
+      console.error('Theme save failed:', e);
+    }
   };
 
   // ── Simple info editing (avatar/name/bio) ──
@@ -378,11 +340,19 @@ export default function ProfileScreen({ username, onViewProfile }: Props) {
 
   const handleTourComplete = () => {};
 
-  // Listen for tour events
+  // Listen for tour + toolbar events (named handler: add/removeEventListener
+  // pairs need a stable reference for cleanup)
   useEffect(() => {
-    const handleEditProfileEvent = () => handleEditProfile();
-    window.addEventListener('bytescape:editProfile', handleEditProfileEvent);
-    return () => window.removeEventListener('bytescape:editProfile', handleEditProfileEvent);
+    const handleProfileEvent = (e: Event) => {
+      if (e.type === 'bytescape:editProfile') handleEditProfile();
+      if (e.type === 'bytescape:openImport') setShowImport(true);
+    };
+    window.addEventListener('bytescape:editProfile', handleProfileEvent);
+    window.addEventListener('bytescape:openImport', handleProfileEvent);
+    return () => {
+      window.removeEventListener('bytescape:editProfile', handleProfileEvent);
+      window.removeEventListener('bytescape:openImport', handleProfileEvent);
+    };
   }, [profile]);
 
   if (loading) return <div className="profile-screen"><div className="profile-loading">Loading...</div></div>;
@@ -390,22 +360,16 @@ export default function ProfileScreen({ username, onViewProfile }: Props) {
   if (!profile) return <div className="profile-screen"><div className="profile-error">Profile not found</div></div>;
 
   const isOwn = profile.is_own_profile;
+  const themeClass = profile.theme && profile.theme !== 'default' ? `profile-theme theme-${profile.theme}` : '';
+  const importModal = isOwn && showImport && createPortal(
+    <ImportStep
+      onComplete={() => { setShowImport(false); }}
+      onSkip={() => setShowImport(false)}
+    />,
+    document.body
+  );
   const isMobile = bp === 'mobile';
   const isTablet = bp === 'tablet';
-
-  // Theme class: profile.theme is a JSON value (string id or {name}) —
-  // "default" maps to the 1999 aesthetic (user direction 5.7: the house
-  // style is top-of-the-line 1999 web design). Unknown ids fall back to 1999.
-  const themeId = (() => {
-    const raw = profile.theme;
-    if (typeof raw === 'string') return raw;
-    if (raw && typeof raw === 'object' && 'name' in raw) {
-      const name = (raw as { name?: unknown }).name;
-      if (typeof name === 'string') return name;
-    }
-    return 'default';
-  })();
-  const themeClass = themeId === 'default' || themeId === 'terminal' ? 'theme-1999' : `theme-${themeId}`;
 
   // Main content area — edit mode vs view mode
   const renderCenter = () => {
@@ -422,8 +386,9 @@ export default function ProfileScreen({ username, onViewProfile }: Props) {
             onSave={handleSaveProfile}
             onCancel={handleCancelEdit}
             onAddWidget={handleAddWidget}
+            theme={profile.theme}
+            onThemeChange={handleThemeChange}
             onResetLayout={handleResetLayout}
-            onEditTheme={() => { if (layout.length > 0) setThemeEditorWidgetId(layout[0].id); }}
           />
           <ProfileGrid
             widgets={layout}
@@ -475,25 +440,7 @@ export default function ProfileScreen({ username, onViewProfile }: Props) {
       );
     }
 
-    // View mode — always render the grid; nav pages swap content inside it
-    const navPageContent = activeNav === 'followers' ? (
-      <div className="profile-nav-page">
-        <div className="profile-nav-page-header">
-          <button className="profile-nav-page-back" onClick={() => setActiveNav('profile')}>← Back to profile</button>
-          <h2 className="profile-nav-page-title">👥 Followers</h2>
-        </div>
-        <WidgetFollowers username={profile.username} onViewProfile={onViewProfile} />
-      </div>
-    ) : activeNav === 'following' ? (
-      <div className="profile-nav-page">
-        <div className="profile-nav-page-header">
-          <button className="profile-nav-page-back" onClick={() => setActiveNav('profile')}>← Back to profile</button>
-          <h2 className="profile-nav-page-title">👤 Following</h2>
-        </div>
-        <WidgetFollowing username={profile.username} onViewProfile={onViewProfile} />
-      </div>
-    ) : undefined;
-
+    // View mode — show widget grid with toolbar
     return (
       <>
         <ProfileToolbar
@@ -506,8 +453,9 @@ export default function ProfileScreen({ username, onViewProfile }: Props) {
           onSave={handleSaveProfile}
           onCancel={handleCancelEdit}
           onAddWidget={handleAddWidget}
+            theme={profile.theme}
+            onThemeChange={handleThemeChange}
           onResetLayout={handleResetLayout}
-          onEditTheme={() => { if (layout.length > 0) setThemeEditorWidgetId(layout[0].id); }}
         />
         <ProfileGrid
           widgets={layout}
@@ -526,7 +474,6 @@ export default function ProfileScreen({ username, onViewProfile }: Props) {
           onNavSelect={setActiveNav}
           onAddPage={handleAddPage}
           onRemovePage={handleRemovePage}
-          navPageContent={navPageContent}
         />
       </>
     );
@@ -537,6 +484,7 @@ export default function ProfileScreen({ username, onViewProfile }: Props) {
     return (
       <div className={`profile-screen profile-screen-widgets ${themeClass}`} style={{ padding: '0 12px 24px' }}>
         {isOwn && !username && <OnboardingTour onComplete={handleTourComplete} />}
+        {importModal}
         {username && <BackButton />}
 
         {/* Hamburger nav */}
@@ -615,6 +563,7 @@ export default function ProfileScreen({ username, onViewProfile }: Props) {
     return (
       <div className={`profile-screen profile-screen-widgets ${themeClass}`} style={{ padding: '0 16px 24px' }}>
         {isOwn && !username && <OnboardingTour onComplete={handleTourComplete} />}
+        {importModal}
         {username && <BackButton />}
 
         {/* Top nav bar for tablet */}
@@ -656,12 +605,72 @@ export default function ProfileScreen({ username, onViewProfile }: Props) {
     );
   }
 
-  // Desktop — uses renderCenter() so activeNav switching works on all breakpoints
+  // Desktop — just widget grid, no sidebar
   return (
     <div className={`profile-screen profile-screen-widgets ${themeClass}`}>
       {isOwn && !username && <OnboardingTour onComplete={handleTourComplete} />}
+        {importModal}
       {username && <BackButton />}
-      {renderCenter()}
+      <ProfileToolbar
+        isOwn={isOwn}
+        editMode={editMode}
+        previewMode={previewMode}
+        saving={saving}
+        onEdit={editMode ? () => {} : handleEditProfile}
+        onPreview={handlePreview}
+        onSave={handleSaveProfile}
+        onCancel={handleCancelEdit}
+        onAddWidget={handleAddWidget}
+            theme={profile.theme}
+            onThemeChange={handleThemeChange}
+        onResetLayout={handleResetLayout}
+      />
+      <ProfileGrid
+        widgets={layout}
+        themes={themes}
+        profile={profile}
+        editing={editMode ? !previewMode : false}
+        onViewProfile={onViewProfile}
+        onDeleteWidget={handleDeleteWidget}
+        onOpenThemeEditor={(widgetId) => setThemeEditorWidgetId(widgetId)}
+        onWidgetDataChange={handleWidgetDataChange}
+        editForm={editForm}
+        onEditFormChange={setEditForm}
+        onLayoutChange={handleLayoutChange}
+        navItems={navItems}
+        activeNav={activeNav}
+        onNavSelect={setActiveNav}
+        onAddPage={handleAddPage}
+        onRemovePage={handleRemovePage}
+      />
+      {themeEditorWidgetId && (() => {
+        const widget = layout.find(w => w.id === themeEditorWidgetId);
+        if (!widget) return null;
+        const widgetTheme = themes.find(t => t.id === widget.theme_id);
+        return (
+          <WidgetThemeEditor
+            widget={widget}
+            theme={widgetTheme || DEFAULT_WIDGET_THEME}
+            themes={themes}
+            onSave={(newTheme) => {
+              setThemes(prev => {
+                const idx = prev.findIndex(t => t.id === newTheme.id);
+                if (idx >= 0) {
+                  const updated = [...prev];
+                  updated[idx] = newTheme;
+                  return updated;
+                }
+                return [...prev, newTheme];
+              });
+              setLayout(prev => prev.map(w =>
+                w.id === widget.id ? { ...w, theme_id: newTheme.id } : w
+              ));
+              setThemeEditorWidgetId(null);
+            }}
+            onClose={() => setThemeEditorWidgetId(null)}
+          />
+        );
+      })()}
     </div>
   );
 }

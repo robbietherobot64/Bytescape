@@ -1,106 +1,125 @@
-//! Firehose event emission for PDS commits.
-//!
-//! Every commit writes a row to `pds_firehose_seq` containing:
-//! - The commit CID, revision, and chain pointers
-//! - The operations performed (path, action, CID)
-//! - A CAR slice of the new/changed blocks
-//!
-//! WebSocket subscribeRepos streaming is a later story.
+//! Firehose emit — records commit events to pds_firehose_seq and notifies subscribers.
 
-use serde::{Deserialize, Serialize};
+use anyhow::Result;
+use rsky_repo::types::{CommitData, CommitAction};
+use serde_json::{json, Value};
 use sqlx::PgPool;
 
-use crate::db::pds::PdsFirehoseSeqRow;
-use crate::error::{AppError, AppResult};
-
-/// A single operation in a firehose event.
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct FirehoseOp {
-    /// Record path: "collection/rkey"
-    pub path: String,
-    /// Action: "create", "update", or "delete"
-    pub action: String,
-    /// Record CID (None for deletes).
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub cid: Option<String>,
-}
-
-/// Result of emitting a firehose event.
+/// A firehose event ready to be sent to subscribers.
 #[derive(Debug, Clone)]
-pub struct FirehoseEmitResult {
-    /// The assigned sequence number.
+pub struct FirehoseEvent {
     pub seq: i64,
+    pub did: String,
+    pub commit_cid: String,
+    pub prev_cid: Option<String>,
+    pub rev: String,
+    pub ops: Vec<Value>,
+    pub blocks: Vec<u8>,
+    pub time: chrono::DateTime<chrono::Utc>,
 }
 
-/// Emit a firehose event for a commit.
-///
-/// Appends a row to `pds_firehose_seq` with the commit metadata,
-/// operations, and a CAR-encoded slice of blocks.
+/// Record a firehose event in the sequence table.
+/// Called after a successful repo commit.
 pub async fn emit_commit(
     pool: &PgPool,
     did: &str,
-    commit_cid: &str,
-    rev: &str,
-    since: Option<&str>,
-    prev_data_cid: Option<&str>,
-    ops: Vec<FirehoseOp>,
-    car_blocks: &[u8],
-) -> AppResult<FirehoseEmitResult> {
-    let ops_json = serde_json::to_value(&ops)
-        .map_err(|e| AppError::Internal(format!("failed to serialize ops: {e}")))?;
+    commit: &CommitData,
+    ops: Vec<(CommitAction, String, Option<lexicon_cid::Cid>)>,
+) -> Result<FirehoseEvent> {
+    // Serialize the relevant blocks into a CAR-like byte array
+    // For firehose, we send the blocks that are needed to verify the commit
+    let blocks_bytes = serialize_blocks_car(&commit.new_blocks);
 
-    let seq = PdsFirehoseSeqRow::insert(
-        pool,
-        did,
-        commit_cid,
-        rev,
-        since,
-        prev_data_cid,
-        &ops_json,
-        car_blocks,
+    // Build ops JSON
+    let ops_json: Vec<Value> = ops
+        .iter()
+        .map(|(action, path, cid)| {
+            json!({
+                "path": path,
+                "action": match action {
+                    CommitAction::Create => "create",
+                    CommitAction::Update => "update",
+                    CommitAction::Delete => "delete",
+                },
+                "cid": cid.as_ref().map(|c| c.to_string()),
+            })
+        })
+        .collect();
+
+    let time = chrono::Utc::now();
+
+    // Insert into pds_firehose_seq — seq is auto-incremented
+    let row: (i64,) = sqlx::query_as(
+        "INSERT INTO pds_firehose_seq (did, commit_cid, prev_cid, rev, ops, blocks, time)
+         VALUES ($1, $2, $3, $4, $5, $6, $7)
+         RETURNING seq",
     )
-    .await
-    .map_err(AppError::Database)?;
+    .bind(did)
+    .bind(commit.cid.to_string())
+    .bind(commit.prev.as_ref().map(|c| c.to_string()))
+    .bind(&commit.rev)
+    .bind(sqlx::types::Json(&ops_json))
+    .bind(&blocks_bytes)
+    .bind(time)
+    .fetch_one(pool)
+    .await?;
 
-    tracing::debug!(
-        seq = seq,
-        did = did,
-        commit_cid = commit_cid,
-        rev = rev,
-        ops_count = ops.len(),
-        "emitted firehose event"
-    );
+    let event = FirehoseEvent {
+        seq: row.0,
+        did: did.to_string(),
+        commit_cid: commit.cid.to_string(),
+        prev_cid: commit.prev.as_ref().map(|c| c.to_string()),
+        rev: commit.rev.clone(),
+        ops: ops_json,
+        blocks: blocks_bytes,
+        time,
+    };
 
-    Ok(FirehoseEmitResult { seq })
+    // Notify subscribers via PostgreSQL LISTEN/NOTIFY
+    sqlx::query("SELECT pg_notify('firehose', $1)")
+        .bind(event.seq.to_string())
+        .execute(pool)
+        .await?;
+
+    Ok(event)
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
+/// Serialize a BlockMap into a CAR-like byte array.
+/// Format: [header_chunk] [block_chunk...] where each chunk is uvarint-length-prefixed.
+fn serialize_blocks_car(blocks: &rsky_repo::block_map::BlockMap) -> Vec<u8> {
+    use std::io::Write;
 
-    #[test]
-    fn test_firehose_op_serialization() {
-        let op = FirehoseOp {
-            path: "app.bsky.feed.post/abc123".to_string(),
-            action: "create".to_string(),
-            cid: Some("bafyreiabc123".to_string()),
-        };
+    let mut out = Vec::new();
 
-        let json = serde_json::to_value(&op).unwrap();
-        assert_eq!(json["path"], "app.bsky.feed.post/abc123");
-        assert_eq!(json["action"], "create");
-        assert_eq!(json["cid"], "bafyreiabc123");
+    // CAR header: {version: 1, roots: []}
+    let header = serde_ipld_dagcbor::to_vec(&serde_json::json!({
+        "version": 1u8,
+        "roots": []
+    }))
+    .unwrap_or_default();
+
+    // Write header chunk: uvarint(len) + data
+    write_uvarint(&mut out, header.len() as u64);
+    out.extend_from_slice(&header);
+
+    // Write each block chunk: uvarint(len) + cid_bytes + block_data
+    for (cid_str, data) in blocks.map.iter() {
+        let cid = lexicon_cid::Cid::try_from(cid_str.as_str())
+            .unwrap_or_else(|_| panic!("Invalid CID in BlockMap: {}", cid_str));
+        let cid_bytes = cid.to_bytes();
+        let chunk_len = cid_bytes.len() + data.0.len();
+        write_uvarint(&mut out, chunk_len as u64);
+        out.extend_from_slice(&cid_bytes);
+        out.extend_from_slice(&data.0);
     }
 
-    #[test]
-    fn test_firehose_op_delete_no_cid() {
-        let op = FirehoseOp {
-            path: "app.bsky.feed.post/abc123".to_string(),
-            action: "delete".to_string(),
-            cid: None,
-        };
+    out
+}
 
-        let json = serde_json::to_value(&op).unwrap();
-        assert!(json.get("cid").is_none() || json["cid"].is_null());
+fn write_uvarint(out: &mut Vec<u8>, mut value: u64) {
+    while value >= 0x80 {
+        out.push((value as u8) | 0x80);
+        value >>= 7;
     }
+    out.push(value as u8);
 }

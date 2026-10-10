@@ -3,7 +3,7 @@ import CategorySidebar, { type CategoryItem } from './CategorySidebar';
 import FeedColumn, { loadSavedInterests, loadCachedInterests, saveInterests } from './FeedColumn';
 import SocialPanel from './SocialPanel';
 import OAuthCallback from './OAuthCallback';
-import { feedApi, subscriptionApi, accountApi, api as authedFetch, type FeedPost, type Subscription } from '../utils/api';
+import { feedApi, subscriptionApi, rssApi, accountApi, api as authedFetch, type FeedPost, type Subscription, type RssSubscription } from '../utils/api';
 
 const API = window.location.hostname === 'localhost' ? 'http://localhost:8080' : '';
 import { hasConfiguredInterests } from './FeedColumn';
@@ -21,9 +21,10 @@ export default function FeedLayout({ onExpandChat }: Props) {
   const [subscriptions, setSubscriptions] = useState<Subscription[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [feedMode, setFeedMode] = useState<'aggregated' | 'discover' | 'interests' | 'combined' | 'sources'>('aggregated');
+  const [feedMode, setFeedMode] = useState<'aggregated' | 'discover' | 'interests' | 'combined' | 'sources' | 'rss'>('aggregated');
+  const [rssSubscriptions, setRssSubscriptions] = useState<RssSubscription[]>([]);
   const [expandedCats, setExpandedCats] = useState<Record<string, boolean>>({
-    follows: false, feeds: false, hashtags: false, subscriptions: false,
+    follows: false, feeds: false, hashtags: false, subscriptions: false, rss: false,
   });
   const [viewMode, setViewMode] = useState<ViewMode>('feed');
   const [hasLinkedAccounts, setHasLinkedAccounts] = useState(false);
@@ -37,7 +38,7 @@ export default function FeedLayout({ onExpandChat }: Props) {
     }
     return stored;
   });
-  const [selectedSources, setSelectedSources] = useState<Set<string>>(new Set(['follows', 'feeds', 'hashtags', 'subscriptions']));
+  const [selectedSources, setSelectedSources] = useState<Set<string>>(new Set(['follows', 'feeds', 'hashtags', 'subscriptions', 'rss']));
 
   // Map sidebar category IDs to backend source_categories values
   const sourceCategories = useMemo(() => {
@@ -203,6 +204,10 @@ export default function FeedLayout({ onExpandChat }: Props) {
       const subs = await subscriptionApi.list();
       setSubscriptions(subs);
     } catch {}
+    try {
+      const rssSubs = await rssApi.list();
+      setRssSubscriptions(rssSubs);
+    } catch {}
     // Load native follows
     try {
       const data = await authedFetch<{ follows: any[] }>('/api/feed/follows');
@@ -269,7 +274,7 @@ export default function FeedLayout({ onExpandChat }: Props) {
 
     // No filters — two-phase combined feed from interests
     const savedIds = await loadSavedInterests();
-    const hasSidebarSources = subscriptions.length > 0;
+    const hasSidebarSources = subscriptions.length > 0 || rssSubscriptions.length > 0;
     if (savedIds.length === 0 && !hasSidebarSources && !hasConfiguredInterests()) {
       window.dispatchEvent(new CustomEvent('bytescape:openInterests'));
       setLoading(false);
@@ -372,8 +377,10 @@ export default function FeedLayout({ onExpandChat }: Props) {
         }).catch(() => {});
       }
     });
+    rssApi.list().then(rssSubs => setRssSubscriptions(rssSubs)).catch(() => {});
     loadFeed();
   }, [loadFeed]);
+
   const handleOAuthDone = useCallback(() => {
     setPhase('feed');
     loadFeed();
@@ -402,7 +409,7 @@ export default function FeedLayout({ onExpandChat }: Props) {
   // Build source_id for each item
   const buildSourceId = (sub: Subscription): string => {
     if (sub.category === 'hashtags') {
-      // Strip any legacy "mastodon:" prefix if present (DB stores "mastodon:tagname")
+      // Strip "mastodon:" prefix if present (DB stores "mastodon:tagname")
       const tag = sub.source_id.replace('#', '').replace(/^mastodon:/, '');
       return `hashtag:${tag}`;
     }
@@ -485,13 +492,13 @@ export default function FeedLayout({ onExpandChat }: Props) {
   // Search handler — searches per category
   const handleSearch = async (categoryId: string, query: string): Promise<any[]> => {
     if (categoryId === 'follows') {
-      // Search for people on Bluesky
+      // Search for people on Bluesky + Mastodon
       try {
         const results = await feedApi.searchPeople(query);
         return results;
       } catch { return []; }
     } else if (categoryId === 'hashtags') {
-      // Search Bluesky AppView hashtags
+      // Search Mastodon hashtags + Bluesky AppView hashtags
       try {
         const results = await feedApi.searchHashtags(query);
         return results;
@@ -509,6 +516,16 @@ export default function FeedLayout({ onExpandChat }: Props) {
         const data = await resp.json();
         return data.communities || [];
       } catch { return []; }
+    } else if (categoryId === 'rss') {
+      // RSS — just return the URL as a searchable result if it looks like a URL
+      if (query.startsWith('http://') || query.startsWith('https://')) {
+        return [{
+          label: query,
+          source_id: query,
+          description: 'Click + to subscribe to this RSS feed',
+        }];
+      }
+      return [];
     }
     return [];
   };
@@ -545,7 +562,10 @@ export default function FeedLayout({ onExpandChat }: Props) {
   // Add a source from search results
   const handleAddSource = async (categoryId: string, source: any) => {
     try {
-      if (categoryId === 'subscriptions') {
+      if (categoryId === 'rss') {
+        // RSS — subscribe via rssApi
+        await rssApi.create(source.source_id || source.label);
+      } else if (categoryId === 'subscriptions') {
         // Lemmy community
         await subscriptionApi.create({
           category: categoryId,
@@ -606,7 +626,7 @@ export default function FeedLayout({ onExpandChat }: Props) {
       id: 'follows',
       label: 'Following',
       icon: '👤',
-      searchPlaceholder: 'people/actors on Bluesky',
+      searchPlaceholder: 'people/actors on Bluesky + Mastodon',
       expanded: !!expandedCats['follows'],
       items: [
         // Native follows from the follows table
@@ -646,7 +666,7 @@ export default function FeedLayout({ onExpandChat }: Props) {
       id: 'hashtags',
       label: 'Hashtags',
       icon: '#',
-      searchPlaceholder: 'hashtags on Bluesky',
+      searchPlaceholder: 'hashtags on Mastodon + Bluesky',
       expanded: !!expandedCats['hashtags'],
       items: subscriptions.filter(s => s.category === 'hashtags').map(s => ({
         id: s.id,
@@ -668,6 +688,20 @@ export default function FeedLayout({ onExpandChat }: Props) {
         enabled: true,
         source_type: 'follows',
         source_id: buildSourceId(s),
+      })),
+    },
+    {
+      id: 'rss',
+      label: 'RSS Feeds',
+      icon: '📰',
+      searchPlaceholder: 'Enter URL',
+      expanded: !!expandedCats['rss'],
+      items: rssSubscriptions.map(s => ({
+        id: s.id,
+        label: s.label,
+        enabled: true,
+        source_type: 'rss',
+        source_id: `rss:${s.id}`,
       })),
     },
   ];

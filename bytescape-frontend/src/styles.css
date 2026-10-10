@@ -1427,12 +1427,6 @@ body {
   background: linear-gradient(transparent, var(--bg-secondary));
   pointer-events: none;
 }
-.post-body-truncated {
-  display: -webkit-box;
-  -webkit-line-clamp: 6;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
 .post-media {
   padding: 0 14px 10px;
 }
@@ -2748,6 +2742,96 @@ body {
   opacity: 0.4;
   cursor: not-allowed;
 }
+/* ═══ PRESET PROFILE THEMES — live (wired 2026-10-07) ═══
+   Applied as .profile-theme.theme-* wrapper around the widget grid
+   (ProfileScreen). Widgets style themselves via CSS variables, so a preset
+   theme is a variable palette + widget-card accents. The old
+   .profile-layout.theme-* block below is superseded and inert (its markup
+   was deleted); it goes in the dead-weight cleanup pass. */
+.profile-theme {
+  min-height: 100%;
+}
+.profile-theme .widget-card {
+  transition: background 0.15s, border-color 0.15s;
+}
+.profile-theme.theme-terminal {
+  --bg-primary: #0a0a0a; --bg: #0a0a0a;
+  --bg-secondary: #111111;
+  --bg-tertiary: #141414;
+  --surface: #0f0f0f;
+  --surface-secondary: #141414;
+  --text-primary: #00ff41; --text: #00ff41;
+  --text-secondary: #00cc33;
+  --text-muted: #00aa2a;
+  --accent: #00ff41;
+  --accent-dim: #00aa22;
+  --border-color: #1a4a1a;
+  --border-dim: #0a3a0a;
+  --font-retro: 'Share Tech Mono', 'Courier New', monospace;
+  --font-mono: 'Share Tech Mono', 'Courier New', monospace;
+  background: #0a0a0a;
+  color: #00ff41;
+  font-family: 'Share Tech Mono', 'Courier New', monospace;
+}
+.profile-theme.theme-terminal .widget-card {
+  background: #0f0f0f;
+  border: 1px solid #1a4a1a;
+}
+.profile-theme.theme-1999 {
+  --bg-primary: #000033; --bg: #000033;
+  --bg-secondary: #000066;
+  --bg-tertiary: #111188;
+  --surface: #00004d;
+  --surface-secondary: #111188;
+  --text-primary: #ffffff; --text: #ffffff;
+  --text-secondary: #eeeeff;
+  --text-muted: #ccccff;
+  --accent: #ffff00;
+  --accent-dim: #cccc00;
+  --border-color: #6666ff;
+  --border-dim: #333399;
+  --font-retro: 'Comic Sans MS', 'Chalkboard SE', cursive;
+  --font-mono: 'Comic Sans MS', 'Chalkboard SE', sans-serif;
+  background: #000033;
+  color: #ffffff;
+  font-family: 'Comic Sans MS', 'Chalkboard SE', sans-serif;
+  background-image:
+    radial-gradient(white, rgba(255,255,255,.2) 2px, transparent 3px),
+    radial-gradient(white, rgba(255,255,255,.15) 1px, transparent 2px),
+    radial-gradient(white, rgba(255,255,255,.1) 2px, transparent 3px);
+  background-size: 550px 550px, 350px 350px, 250px 250px;
+  background-position: 0 0, 40px 60px, 130px 270px;
+}
+.profile-theme.theme-1999 .widget-card {
+  background: #00004d;
+  border: 2px ridge #6666ff;
+}
+.profile-theme.theme-xp {
+  --bg-primary: #f0f0f0; --bg: #f0f0f0;
+  --bg-secondary: #e8f0fc;
+  --bg-tertiary: #d6e4f5;
+  --surface: #ffffff;
+  --surface-secondary: #e8f0fc;
+  --text-primary: #000000; --text: #000000;
+  --text-secondary: #333333;
+  --text-muted: #555555;
+  --accent: #0078d7;
+  --accent-dim: #005a9e;
+  --border-color: #a0c4e8;
+  --border-dim: #7aa7d4;
+  --font-retro: 'Segoe UI', Tahoma, sans-serif;
+  --font-mono: 'Consolas', 'Courier New', monospace;
+  background: #f0f0f0;
+  color: #000000;
+  font-family: 'Segoe UI', Tahoma, sans-serif;
+}
+.profile-theme.theme-xp .widget-card {
+  background: #ffffff;
+  border: 1px solid #a0c4e8;
+  border-radius: 6px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+}
+
 /* ═══ THEME: TERMINAL (default) ═══ */
 .profile-layout.theme-terminal {
   background: #0a0a0a;
@@ -3184,473 +3268,6 @@ body {
   overflow-y: auto !important;
 }
 
-/* ── Theme classes for the widget grid (the live profile shell) ──
-   The legacy .profile-layout.theme-* rules target the dead 3-column shell;
-   these apply the same palettes to the grid container + widget cards. */
-
-/* 1999 GeoCities — the default aesthetic (user direction 5.7).
-   Neocities/nekoweb style: warm cream paper, muted retro accents,
-   soft pixel borders — NOT neon-on-navy. */
-/* ═══ 1999 GeoCities — dark mode with stars (black/green/red retro) ═══ */
-.profile-screen-widgets.theme-1999 {
-  --accent: #33ff33;
-  --accent-dim: #1a991a;
-  --accent-subtle: rgba(51, 255, 51, 0.08);
-  --text-primary: #e0e0e0;
-  --text-secondary: #b0b0b0;
-  --text-muted: #808080;
-  --border-color: #1a3a1a;
-  --bg-secondary: #0a0f0a;
-  --bg-tertiary: #0f1a0f;
-  background: #050a05;
-  color: #e0e0e0;
-  font-family: 'Comic Sans MS', 'Chalkboard SE', 'Trebuchet MS', sans-serif;
-  background-image:
-    radial-gradient(2px 2px at 20px 30px, #fff, transparent),
-    radial-gradient(2px 2px at 40px 70px, rgba(255,255,255,0.8), transparent),
-    radial-gradient(1px 1px at 90px 40px, #fff, transparent),
-    radial-gradient(1px 1px at 130px 80px, rgba(255,255,255,0.6), transparent),
-    radial-gradient(2px 2px at 160px 30px, #fff, transparent),
-    radial-gradient(1px 1px at 200px 60px, rgba(255,255,255,0.7), transparent),
-    radial-gradient(2px 2px at 50px 110px, rgba(0,255,255,0.5), transparent),
-    radial-gradient(1px 1px at 80px 150px, rgba(255,0,255,0.4), transparent),
-    radial-gradient(2px 2px at 180px 120px, rgba(0,255,255,0.3), transparent);
-  background-size: 200px 200px;
-  background-color: #050a05;
-  position: relative;
-}
-/* Twinkling star animation */
-.profile-screen-widgets.theme-1999::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background-image:
-    radial-gradient(1px 1px at 10% 15%, rgba(255,255,255,0.9), transparent),
-    radial-gradient(1px 1px at 25% 45%, rgba(255,255,255,0.7), transparent),
-    radial-gradient(1px 1px at 40% 10%, rgba(0,255,255,0.6), transparent),
-    radial-gradient(1px 1px at 55% 70%, rgba(255,255,255,0.8), transparent),
-    radial-gradient(1px 1px at 70% 30%, rgba(255,0,255,0.5), transparent),
-    radial-gradient(1px 1px at 85% 55%, rgba(255,255,255,0.6), transparent),
-    radial-gradient(1px 1px at 15% 80%, rgba(0,255,255,0.4), transparent),
-    radial-gradient(1px 1px at 60% 90%, rgba(255,255,255,0.7), transparent),
-    radial-gradient(1px 1px at 90% 20%, rgba(255,255,255,0.5), transparent),
-    radial-gradient(1px 1px at 35% 60%, rgba(0,255,255,0.3), transparent);
-  background-size: 100% 100%;
-  pointer-events: none;
-  z-index: 0;
-  animation: twinkle 4s ease-in-out infinite alternate;
-}
-@keyframes twinkle {
-  0% { opacity: 0.6; }
-  50% { opacity: 1; }
-  100% { opacity: 0.7; }
-}
-.profile-screen-widgets.theme-1999 .profile-grid {
-  position: relative;
-  z-index: 1;
-}
-.profile-screen-widgets.theme-1999 .widget-card {
-  background: rgba(5, 15, 5, 0.85);
-  border: 1px solid #1a3a1a;
-  border-radius: var(--widget-radius, 8px);
-  color: #e0e0e0;
-  box-shadow: 0 0 8px rgba(51, 255, 51, 0.1), inset 0 0 20px rgba(0, 0, 0, 0.3);
-  backdrop-filter: blur(4px);
-  transition: box-shadow 0.3s, border-color 0.3s, transform 0.2s;
-}
-.profile-screen-widgets.theme-1999 .widget-card:hover {
-  border-color: #33ff33;
-  box-shadow: 0 0 16px rgba(51, 255, 51, 0.3), 0 0 4px rgba(51, 255, 51, 0.2), inset 0 0 20px rgba(0, 0, 0, 0.3);
-  transform: translateY(-1px);
-}
-/* Neon title bars */
-.profile-screen-widgets.theme-1999 .widget-card::before {
-  background: linear-gradient(to right, #0a1a0a, #1a331a, #0a1a0a);
-  border-bottom: 1px solid #339933;
-  color: #33ff33;
-  text-shadow: 0 0 6px rgba(51, 255, 51, 0.8);
-  border-radius: 6px 6px 0 0;
-  font-family: 'Comic Sans MS', 'Chalkboard SE', sans-serif;
-  font-size: 11px;
-  letter-spacing: 1px;
-}
-/* Profile elements */
-.profile-screen-widgets.theme-1999 .profile-display-name {
-  color: #33ff33;
-  text-shadow: 0 0 8px rgba(51, 255, 51, 0.6);
-  font-family: 'Comic Sans MS', 'Chalkboard SE', sans-serif;
-}
-.profile-screen-widgets.theme-1999 .profile-handle {
-  color: #ff3333;
-  text-shadow: 0 0 4px rgba(255, 51, 51, 0.4);
-}
-.profile-screen-widgets.theme-1999 .profile-bio {
-  color: #c0c0c0;
-}
-.profile-screen-widgets.theme-1999 .profile-stat strong {
-  color: #33ff33;
-}
-.profile-screen-widgets.theme-1999 .profile-stat {
-  color: #80a080;
-}
-.profile-screen-widgets.theme-1999 .profile-sidebar-title,
-.profile-screen-widgets.theme-1999 .profile-wall-title {
-  color: #ff3333;
-  text-shadow: 0 0 4px rgba(255, 51, 51, 0.4);
-}
-.profile-screen-widgets.theme-1999 .profile-sidebar-subtitle {
-  color: #33ff33;
-}
-.profile-screen-widgets.theme-1999 .profile-friend-name,
-.profile-screen-widgets.theme-1999 .profile-following-name {
-  color: #33ff33;
-}
-.profile-screen-widgets.theme-1999 .profile-friend-handle,
-.profile-screen-widgets.theme-1999 .profile-following-handle {
-  color: #ff3333;
-}
-.profile-screen-widgets.theme-1999 .profile-friend-item:hover,
-.profile-screen-widgets.theme-1999 .profile-following-item:hover {
-  background: rgba(51, 255, 51, 0.08);
-}
-/* Wall inputs */
-.profile-screen-widgets.theme-1999 .profile-wall-input {
-  background: rgba(5, 10, 5, 0.8);
-  border: 1px solid #1a3a1a;
-  color: #e0e0e0;
-}
-.profile-screen-widgets.theme-1999 .profile-wall-submit {
-  background: linear-gradient(to bottom, #0a1a0a, #050f05);
-  border: 1px solid #339933;
-  color: #33ff33;
-  cursor: pointer;
-  transition: all 0.2s;
-}
-.profile-screen-widgets.theme-1999 .profile-wall-submit:hover {
-  border-color: #33ff33;
-  box-shadow: 0 0 8px rgba(51, 255, 51, 0.4);
-  text-shadow: 0 0 4px rgba(51, 255, 51, 0.6);
-}
-.profile-screen-widgets.theme-1999 .profile-wall-entry.even {
-  background: rgba(10, 25, 10, 0.5);
-  color: #e0e0e0;
-}
-.profile-screen-widgets.theme-1999 .profile-wall-entry.odd {
-  background: rgba(5, 15, 5, 0.5);
-  color: #e0e0e0;
-}
-.profile-screen-widgets.theme-1999 .profile-wall-entry .profile-wall-author {
-  color: #ff3333;
-  text-decoration: underline;
-}
-/* Edit inputs */
-.profile-screen-widgets.theme-1999 .profile-edit-input,
-.profile-screen-widgets.theme-1999 .profile-edit-textarea {
-  background: rgba(5, 10, 5, 0.8);
-  border: 1px solid #1a3a1a;
-  color: #e0e0e0;
-}
-.profile-screen-widgets.theme-1999 .profile-edit-btn-save {
-  background: linear-gradient(to bottom, #0a2a0a, #051a05);
-  border: 1px solid #33ff33;
-  color: #33ff33;
-  transition: all 0.2s;
-}
-.profile-screen-widgets.theme-1999 .profile-edit-btn-save:hover {
-  box-shadow: 0 0 12px rgba(51, 255, 51, 0.5);
-}
-.profile-screen-widgets.theme-1999 .profile-edit-btn-cancel {
-  background: linear-gradient(to bottom, #2a0a0a, #1a0505);
-  border: 1px solid #ff3333;
-  color: #ff3333;
-  transition: all 0.2s;
-}
-.profile-screen-widgets.theme-1999 .profile-edit-btn-cancel:hover {
-  box-shadow: 0 0 12px rgba(255, 51, 51, 0.5);
-}
-.profile-screen-widgets.theme-1999 .profile-interest-tag {
-  background: rgba(51, 255, 51, 0.08);
-  border: 1px solid #33ff33;
-  color: #33ff33;
-}
-/* Nav overrides */
-.profile-screen-widgets.theme-1999 .profile-nav-page-back {
-  border-color: #1a3a1a;
-  color: #33ff33;
-}
-.profile-screen-widgets.theme-1999 .profile-nav-page-back:hover {
-  background: rgba(51, 255, 51, 0.08);
-  border-color: #33ff33;
-}
-.profile-screen-widgets.theme-1999 .profile-nav-page-title {
-  color: #ff3333;
-  text-shadow: 0 0 6px rgba(255, 51, 51, 0.5);
-}
-/* Card grid */
-.profile-screen-widgets.theme-1999 .profile-card-grid-item {
-  background: rgba(5, 15, 5, 0.85);
-  border: 1px solid #1a3a1a;
-  border-radius: var(--widget-radius, 8px);
-}
-.profile-screen-widgets.theme-1999 .profile-card-grid-item:hover {
-  border-color: #33ff33;
-  box-shadow: 0 0 12px rgba(51, 255, 51, 0.3);
-}
-.profile-screen-widgets.theme-1999 .profile-card-grid-name {
-  color: #33ff33;
-}
-.profile-screen-widgets.theme-1999 .profile-card-grid-handle {
-  color: #ff3333;
-}
-.profile-screen-widgets.theme-1999 .profile-card-grid-avatar-fallback {
-  background: #ff3333;
-  color: #050a05;
-}
-/* Visitor badge */
-.profile-screen-widgets.theme-1999 .visitor-badge-count {
-  color: #33ff33;
-  text-shadow: 0 0 6px rgba(51, 255, 51, 0.6);
-}
-.profile-screen-widgets.theme-1999 .visitor-badge-label {
-  color: #808080;
-}
-/* Post cards inside theme */
-.profile-screen-widgets.theme-1999 .post-card {
-  border-bottom-color: #0f1a0f;
-}
-.profile-screen-widgets.theme-1999 .post-author-handle {
-  color: #ff3333;
-}
-.profile-screen-widgets.theme-1999 .post-content {
-  color: #c0c0c0;
-}
-.profile-screen-widgets.theme-1999 .btn {
-  border-color: #1a3a1a;
-  color: #33ff33;
-}
-.profile-screen-widgets.theme-1999 .btn:hover {
-  border-color: #33ff33;
-  box-shadow: 0 0 6px rgba(51, 255, 51, 0.3);
-}
-
-/* Terminal — green-on-black */
-.profile-screen-widgets.theme-terminal {
-  background: #0a0a0a;
-  color: #00ff41;
-  font-family: var(--font-mono);
-}
-.profile-screen-widgets.theme-terminal .widget-card {
-  background: #111;
-  border: 1px solid #1a4a1a;
-  border-radius: 0;
-  color: #00ff41;
-}
-.profile-screen-widgets.theme-terminal .profile-display-name {
-  color: #00ff41;
-}
-.profile-screen-widgets.theme-terminal .profile-handle {
-  color: #00cc33;
-}
-.profile-screen-widgets.theme-terminal .profile-bio {
-  color: #00ff41;
-}
-.profile-screen-widgets.theme-terminal .profile-stat strong {
-  color: #00ff41;
-}
-.profile-screen-widgets.theme-terminal .profile-wall-input {
-  background: #0a0a0a;
-  border: 1px solid #1a4a1a;
-  color: #00ff41;
-}
-.profile-screen-widgets.theme-terminal .profile-wall-submit {
-  background: #0a0a0a;
-  border: 1px solid #00ff41;
-  color: #00ff41;
-}
-.profile-screen-widgets.theme-terminal .profile-wall-submit::before {
-  content: '> ';
-}
-.profile-screen-widgets.theme-terminal .profile-wall-entry.even {
-  background: #0f0f0f;
-}
-.profile-screen-widgets.theme-terminal .profile-wall-entry.odd {
-  background: #1a1a1a;
-}
-.profile-screen-widgets.theme-terminal .profile-edit-input,
-.profile-screen-widgets.theme-terminal .profile-edit-textarea {
-  background: #0a0a0a;
-  border: 1px solid #1a4a1a;
-  color: #00ff41;
-}
-
-/* Windows XP Aero */
-.profile-screen-widgets.theme-xp {
-  background: #f0f0f0;
-  color: #000;
-  font-family: 'Segoe UI', Tahoma, sans-serif;
-}
-.profile-screen-widgets.theme-xp .widget-card {
-  background: linear-gradient(to bottom, #ffffff, #e8f4fc);
-  border: 1px solid #a0c4e8;
-  border-radius: 6px;
-  color: #000;
-}
-.profile-screen-widgets.theme-xp .profile-display-name {
-  color: #000;
-  font-weight: 600;
-}
-.profile-screen-widgets.theme-xp .profile-handle {
-  color: #666;
-}
-.profile-screen-widgets.theme-xp .profile-bio {
-  color: #333;
-}
-.profile-screen-widgets.theme-xp .profile-stat strong {
-  color: #000;
-}
-.profile-screen-widgets.theme-xp .profile-stat {
-  color: #666;
-}
-.profile-screen-widgets.theme-xp .profile-sidebar-title {
-  background: linear-gradient(to bottom, #0078d7, #005a9e);
-  color: #fff;
-}
-.profile-screen-widgets.theme-xp .profile-wall-input {
-  background: #fff;
-  border: 1px solid #adadad;
-  color: #000;
-}
-.profile-screen-widgets.theme-xp .profile-wall-submit {
-  background: linear-gradient(to bottom, #ffffff, #e0e0e0);
-  border: 1px solid #adadad;
-  color: #000;
-}
-.profile-screen-widgets.theme-xp .profile-wall-entry.even {
-  background: #f8f8f8;
-}
-.profile-screen-widgets.theme-xp .profile-wall-entry.odd {
-  background: #fff;
-}
-.profile-screen-widgets.theme-xp .profile-edit-input,
-.profile-screen-widgets.theme-xp .profile-edit-textarea {
-  background: #fff;
-  border: 1px solid #adadad;
-  color: #000;
-}
-.profile-screen-widgets.theme-xp .profile-edit-btn-save {
-  background: linear-gradient(to bottom, #0078d7, #005a9e);
-  border: 1px solid #005a9e;
-  color: #fff;
-}
-.profile-screen-widgets.theme-xp .profile-edit-btn-cancel {
-  background: linear-gradient(to bottom, #ffffff, #e0e0e0);
-  border: 1px solid #adadad;
-  color: #000;
-}
-
-/* Modern/Clean — minimal, light, rounded */
-.profile-screen-widgets.theme-modern {
-  background: #f8fafc;
-  color: #0f172a;
-  font-family: 'Inter', 'Segoe UI', system-ui, sans-serif;
-}
-.profile-screen-widgets.theme-modern .widget-card {
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
-  border-radius: 12px;
-  color: #0f172a;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
-}
-.profile-screen-widgets.theme-modern .widget-card::before {
-  background: linear-gradient(to right, #4f46e5, #6366f1);
-  border-bottom: none;
-  border-radius: 12px 12px 0 0;
-  color: #fff;
-  text-shadow: none;
-  font-family: 'Inter', 'Segoe UI', system-ui, sans-serif;
-  font-weight: 600;
-  letter-spacing: 0.3px;
-}
-.profile-screen-widgets.theme-modern .profile-display-name {
-  color: #0f172a;
-  font-weight: 700;
-}
-.profile-screen-widgets.theme-modern .profile-handle {
-  color: #64748b;
-}
-.profile-screen-widgets.theme-modern .profile-bio {
-  color: #334155;
-}
-.profile-screen-widgets.theme-modern .profile-stat strong {
-  color: #4f46e5;
-}
-.profile-screen-widgets.theme-modern .profile-stat {
-  color: #64748b;
-}
-.profile-screen-widgets.theme-modern .profile-sidebar-title {
-  color: #4f46e5;
-  font-weight: 600;
-}
-.profile-screen-widgets.theme-modern .profile-sidebar-subtitle {
-  color: #64748b;
-}
-.profile-screen-widgets.theme-modern .profile-friend-name,
-.profile-screen-widgets.theme-modern .profile-following-name {
-  color: #0f172a;
-  font-weight: 500;
-}
-.profile-screen-widgets.theme-modern .profile-friend-handle,
-.profile-screen-widgets.theme-modern .profile-following-handle {
-  color: #64748b;
-}
-.profile-screen-widgets.theme-modern .profile-friend-item:hover,
-.profile-screen-widgets.theme-modern .profile-following-item:hover {
-  background: #f1f5f9;
-}
-.profile-screen-widgets.theme-modern .profile-wall-input {
-  background: #fff;
-  border: 1px solid #e2e8f0;
-  border-radius: 8px;
-  color: #0f172a;
-}
-.profile-screen-widgets.theme-modern .profile-wall-submit {
-  background: #4f46e5;
-  border: none;
-  border-radius: 8px;
-  color: #fff;
-}
-.profile-screen-widgets.theme-modern .profile-wall-entry.even {
-  background: #f8fafc;
-}
-.profile-screen-widgets.theme-modern .profile-wall-entry.odd {
-  background: #ffffff;
-}
-.profile-screen-widgets.theme-modern .profile-edit-input,
-.profile-screen-widgets.theme-modern .profile-edit-textarea {
-  background: #fff;
-  border: 1px solid #e2e8f0;
-  border-radius: 8px;
-  color: #0f172a;
-}
-.profile-screen-widgets.theme-modern .profile-edit-btn-save {
-  background: #4f46e5;
-  border: none;
-  border-radius: 8px;
-  color: #fff;
-}
-.profile-screen-widgets.theme-modern .profile-edit-btn-cancel {
-  background: #f1f5f9;
-  border: 1px solid #e2e8f0;
-  border-radius: 8px;
-  color: #334155;
-}
-.profile-screen-widgets.theme-modern .profile-interest-tag {
-  background: #eef2ff;
-  border: 1px solid #c7d2fe;
-  border-radius: 999px;
-  color: #4f46e5;
-}
-
 .profile-grid {
   position: relative;
   width: 100%;
@@ -3658,12 +3275,12 @@ body {
 }
 
 .react-grid-item {
-  background: transparent;
-  border: none;
-  border-radius: 0;
+  background: var(--widget-bg, var(--bg-secondary));
+  border: var(--widget-border, 1px solid var(--border-color));
+  border-radius: var(--widget-radius, 4px);
   color: var(--widget-text, var(--text-primary));
   font-family: var(--widget-font, inherit);
-  overflow: visible;
+  overflow: hidden;
   transition: none;
 }
 
@@ -3681,70 +3298,8 @@ body {
   height: 100%;
   position: relative;
   padding: var(--widget-padding, 16px);
-  background: var(--widget-bg, var(--bg-secondary));
-  border: var(--widget-border, 1px solid var(--border-color));
-  border-radius: var(--widget-radius, 8px);
   box-shadow: var(--widget-shadow, none);
-  overflow: hidden;
-  color: var(--widget-text, var(--text-primary));
-  font-family: var(--widget-font, inherit);
-}
-
-/* ── Win95 window chrome (user direction 5.7: sharp corners, thick
-   borders, title bars — widgets as windows) ── */
-.widget-card::before {
-  content: attr(data-widget-type);
-  display: block;
-  position: sticky;
-  top: 0;
-  z-index: 5;
-  margin: calc(-1 * var(--widget-padding, 16px)) calc(-1 * var(--widget-padding, 16px)) 10px;
-  padding: 4px 10px;
-  font-family: 'MS Sans Serif', 'Tahoma', 'Segoe UI', sans-serif;
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.5px;
-  text-transform: uppercase;
-  color: #fff;
-  background: linear-gradient(to right, #000080, #1084d0);
-  border-bottom: 2px solid #808080;
-  text-shadow: 1px 1px 0 rgba(0,0,0,0.5);
-  cursor: default;
-  user-select: none;
-}
-
-/* 1999 theme: warm tan title bars — neocities style */
-.profile-screen-widgets.theme-1999 .widget-card::before {
-  background: linear-gradient(to right, #b98a5a, #c9a87a);
-  border-bottom: 1px solid #a07040;
-  color: #fffdf7;
-  text-shadow: 1px 1px 0 rgba(0,0,0,0.2);
-  border-radius: 6px 6px 0 0;
-  font-family: 'Comic Sans MS', 'Chalkboard SE', sans-serif;
-  font-size: 11px;
-  letter-spacing: 1px;
-}
-
-/* Terminal theme: green title bar */
-.profile-screen-widgets.theme-terminal .widget-card::before {
-  background: linear-gradient(to right, #003300, #006600);
-  border-bottom: 1px solid #1a4a1a;
-  color: #00ff41;
-  text-shadow: none;
-}
-
-/* XP theme: Luna blue title bar */
-.profile-screen-widgets.theme-xp .widget-card::before {
-  background: linear-gradient(to right, #005a9e, #3a9bd5);
-  border-bottom: 1px solid #005a9e;
-  color: #fff;
-  text-shadow: none;
-  border-radius: 6px 6px 0 0;
-}
-
-/* Edit mode: keep the controls visible above the title bar */
-.widget-card.widget-editing::before {
-  padding-right: 120px;
+  overflow: auto;
 }
 
 .widget-controls {
@@ -4037,30 +3592,6 @@ button.action-btn {
 .action-btn-disabled {
   opacity: 0.5;
   cursor: not-allowed !important;
-}
-/* ═══ Focus-visible styles for keyboard accessibility ═══ */
-.action-btn:focus-visible,
-button.action-btn:focus-visible,
-.carousel-arrow:focus-visible,
-.lightbox-close:focus-visible,
-.lightbox-nav button:focus-visible,
-.post-follow-btn:focus-visible,
-.comment-composer button:focus-visible,
-.reaction-popover-btn:focus-visible,
-.reaction-badge:focus-visible {
-  outline: 2px solid var(--accent, #00ff41);
-  outline-offset: 2px;
-  border-radius: 4px;
-}
-.post-card:focus-visible {
-  outline: 2px solid var(--accent, #00ff41);
-  outline-offset: -2px;
-}
-/* Focus-visible for inline-styled buttons and links in post card menus */
-.post-card button:focus-visible,
-.post-card a:focus-visible {
-  outline: 2px solid var(--accent, #00ff41);
-  outline-offset: 2px;
 }
 .action-count {
   font-size: 13px;
@@ -6653,187 +6184,4 @@ button.action-btn:focus-visible,
 @keyframes fadeInUp {
   from { opacity: 0; transform: translateX(-50%) translateY(10px); }
   to { opacity: 1; transform: translateX(-50%) translateY(0); }
-}
-
-/* ── Nav page widget (synthetic content area for nav pages) ── */
-.nav-page-widget {
-  overflow: auto;
-}
-.nav-page-widget .profile-nav-page {
-  padding: 16px;
-  max-width: 100%;
-}
-
-/* ── Profile nav pages (Followers / Following) ── */
-.profile-nav-page {
-  padding: 16px;
-  max-width: 720px;
-  margin: 0 auto;
-}
-.profile-nav-page-header {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-bottom: 16px;
-}
-.profile-nav-page-back {
-  background: none;
-  border: 1px solid var(--border-color);
-  border-radius: 6px;
-  color: var(--text-secondary);
-  cursor: pointer;
-  font-family: var(--font-mono);
-  font-size: 12px;
-  padding: 6px 12px;
-  transition: all 0.15s;
-}
-.profile-nav-page-back:hover {
-  background: var(--bg-tertiary);
-  color: var(--text-primary);
-}
-.profile-nav-page-title {
-  font-family: var(--font-retro);
-  font-size: 20px;
-  color: var(--text-primary);
-  margin: 0;
-}
-
-/* ── Card grid (Followers / Following) ── */
-.profile-card-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
-  gap: 12px;
-}
-.profile-card-grid-item {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-  padding: 16px 12px;
-  background: var(--widget-bg, var(--bg-secondary));
-  border: var(--widget-border, 1px solid var(--border-color));
-  border-radius: var(--widget-radius, 8px);
-  cursor: pointer;
-  transition: all 0.15s;
-  text-align: center;
-}
-.profile-card-grid-item:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 4px 12px rgba(0,0,0,0.15);
-}
-.profile-card-grid-avatar {
-  width: 48px;
-  height: 48px;
-  border-radius: 50%;
-  object-fit: cover;
-  flex-shrink: 0;
-}
-.profile-card-grid-avatar-fallback {
-  width: 48px;
-  height: 48px;
-  border-radius: 50%;
-  background: var(--accent);
-  color: var(--bg-primary);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 20px;
-  font-weight: 700;
-  flex-shrink: 0;
-}
-.profile-card-grid-name {
-  font-family: var(--font-mono);
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--text-primary);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  max-width: 100%;
-}
-.profile-card-grid-handle {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  color: var(--text-muted);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  max-width: 100%;
-}
-.profile-card-grid-external {
-  font-size: 10px;
-}
-.profile-card-grid-loading,
-.profile-card-grid-empty {
-  text-align: center;
-  padding: 32px 16px;
-  color: var(--text-muted);
-  font-family: var(--font-mono);
-  font-size: 13px;
-}
-
-/* ── Visitor badge (compact stats widget) ── */
-.visitor-badge {
-  display: flex;
-  align-items: baseline;
-  gap: 6px;
-  font-family: var(--font-mono);
-}
-.visitor-badge-count {
-  font-size: 16px;
-  font-weight: 700;
-  letter-spacing: 1px;
-  color: var(--accent);
-}
-.visitor-badge-label {
-  font-size: 11px;
-  color: var(--text-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-}
-
-/* ── Theme-aware card grid overrides ── */
-.profile-screen-widgets.theme-1999 .profile-card-grid-item {
-  background: #fffdf7;
-  border: 2px solid #d8c9a8;
-  border-radius: var(--widget-radius, 8px);
-  box-shadow: 2px 2px 0 rgba(120, 90, 50, 0.12);
-}
-.profile-screen-widgets.theme-1999 .profile-card-grid-item:hover {
-  background: #f0e4cc;
-  box-shadow: 3px 3px 0 rgba(120, 90, 50, 0.2);
-}
-.profile-screen-widgets.theme-1999 .profile-card-grid-name {
-  color: #8a4b2f;
-}
-.profile-screen-widgets.theme-1999 .profile-card-grid-handle {
-  color: #6b7f5e;
-}
-.profile-screen-widgets.theme-1999 .profile-card-grid-avatar-fallback {
-  background: #8a4b2f;
-  color: #fffdf7;
-}
-.profile-screen-widgets.theme-1999 .profile-nav-page-back {
-  border-color: #d8c9a8;
-  color: #6b7f5e;
-}
-.profile-screen-widgets.theme-1999 .profile-nav-page-back:hover {
-  background: #f0e4cc;
-}
-.profile-screen-widgets.theme-1999 .profile-nav-page-title {
-  color: #8a4b2f;
-}
-
-/* ── Accessibility: prefers-reduced-motion (PRD §8 floor) ── */@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
-  }
-  .profile-wall-title,
-  .terminal-spinner,
-  .terminal-blink {
-    animation: none !important;
-  }
 }

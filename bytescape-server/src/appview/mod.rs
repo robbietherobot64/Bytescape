@@ -1,14 +1,9 @@
-//! AppView module — firehose consumer and derived record index (AD-02).
+//! AT Protocol AppView — relay firehose consumer + local search index.
 //!
-//! The firehose consumer polls `pds_firehose_seq` for new events and
-//! reconciles `pds_indexed_records` with the PDS state. `lexicons` maintains
-//! the denormalized custom-lexicon tables (vault/events/marketplace/groups,
-//! BYTES-49) and `handle_resolver` owns the DID ↔ handle cache. The query
-//! surface exposes collection-scoped record listing for downstream lexicon
-//! queries.
+//! Subscribes to the Bluesky relay firehose (wss://bsky.network),
+//! indexes all posts in the `appview_posts` table, and serves
+//! local XRPC endpoints for search and feed queries.
 
-pub mod firehose_consumer;
+pub mod consumer;
+pub mod endpoints;
 pub mod handle_resolver;
-pub mod lexicons;
-pub mod lexicon_index;
-pub mod record_query;

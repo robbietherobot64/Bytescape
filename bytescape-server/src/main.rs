@@ -1,85 +1,149 @@
-use bytescape_server::{api, config, db, AppState};
-use axum::routing::get;
-use axum::extract::State;
-use axum::Json;
-use serde_json::json;
+//! bytescape.social — federated social server
+#![allow(clippy::too_many_arguments)]
+
+mod api;
+mod appview;
+pub mod auth;
+mod config;
+pub mod constants;
+mod db;
+mod error;
+pub mod identity;
+mod oauth;
+mod oauth_server;
+mod pds;
+
+use axum::Router;
+use config::AppConfig;
+use db::DbPool;
+use std::sync::Arc;
+use std::collections::HashMap;
+use std::sync::Mutex;
+use tower_http::cors::CorsLayer;
+use tower_http::services::ServeDir;
+use tower_http::trace::TraceLayer;
 use tracing_subscriber::EnvFilter;
 
-use config::AppConfig;
+#[derive(Clone)]
+pub struct AppState {
+    pub config: Arc<AppConfig>,
+    pub db: DbPool,
+    pub og_cache: Arc<Mutex<HashMap<String, serde_json::Value>>>,
+}
 
 #[tokio::main]
 async fn main() {
-    // Initialize logging
+    let _ = dotenvy::dotenv();
     tracing_subscriber::fmt()
-        .with_env_filter(
-            EnvFilter::try_from_default_env().unwrap_or_else(|_| EnvFilter::new("info")),
-        )
+        .with_env_filter(EnvFilter::from_default_env())
         .init();
 
-    // Load config
-    let config = AppConfig::from_env();
+    let config = AppConfig::from_env().expect("Failed to load config");
+    let db = db::connect(&config.database_url).await;
 
-    tracing::info!(domain = %config.domain, port = config.port, "starting bytescape-server");
+    let use_local = config.s3_bucket.is_empty();
+    if use_local {
+        std::fs::create_dir_all("./uploads/avatars").ok();
+        std::fs::create_dir_all("./uploads/headers").ok();
+        tracing::info!("Local file upload mode: ./uploads/");
+    }
 
-    // Connect to database and run migrations
-    let db_pool = db::connect(&config.database_url)
-        .await
-        .expect("failed to connect to database");
-
-    tracing::info!("database connected and migrations complete");
-
-    // Start firehose consumer background task
-    bytescape_server::appview::firehose_consumer::start(db_pool.clone());
-    tracing::info!("firehose consumer started");
-
-    // Build shared state
-    let port = config.port;
     let state = AppState {
-        config: std::sync::Arc::new(config),
-        db: db_pool,
-        handle_cache: Some(bytescape_server::appview::handle_resolver::new_cache()),
-        import_hub: std::sync::Arc::new(bytescape_server::api::import::ImportProgressHub::new()),
-        notif_tx: AppState::notification_channel(),
+        config: Arc::new(config.clone()),
+        db: db.clone(),
+        og_cache: Arc::new(Mutex::new(HashMap::new())),
     };
 
-    // Static frontend (production build): serve dist/ from the same origin so
-    // OAuth client metadata, API and SPA all live at :8080. Client-side routes
-    // fall back to index.html; unknown /api paths 404 via ServeDir first.
-    let static_dir = std::env::var("STATIC_DIR").unwrap_or_else(|_| "bytescape-frontend/dist".to_string());
-    let spa = tower_http::services::ServeDir::new(&static_dir)
-        .fallback(tower_http::services::ServeFile::new(format!("{static_dir}/index.html")));
+    {
+        let db2 = db.clone();
+        let cfg = config.clone();
+        tokio::spawn(async move { bootstrap_event_follows(&db2, &cfg).await; });
+    }
+    {
+        let db3 = db.clone();
+        tokio::spawn(async move { clear_seed_events(&db3).await; });
+    }
 
-    // Build router: health + API routes
-    let app = api::routes(
-        axum::Router::new()
-            .route("/api/health", get(health_check))
-    )
-    .with_state(state)
-    .fallback_service(spa);
+    api::bluesky_chat::start_background_sync(state.clone());
 
-    // Bind and serve
-    let addr = format!("0.0.0.0:{}", port);
-    let listener = tokio::net::TcpListener::bind(&addr)
-        .await
-        .expect("failed to bind to address");
+    // Start firehose consumer (writes derived index from firehose events)
+    pds::firehose_consumer::spawn(db.clone(), std::sync::Arc::new(tokio::sync::Notify::new()));
 
-    tracing::info!(addr = %addr, "server listening");
+    // Start AppView relay firehose consumer (indexes Bluesky network posts)
+    // Disabled until we have users — set APPVIEW_CONSUMER=true to enable
+    if std::env::var("APPVIEW_CONSUMER").as_deref() == Ok("true") {
+        eprintln!("[AppView] Starting relay firehose consumer...");
+        appview::consumer::start_consumer(db.clone());
+        appview::handle_resolver::start_handle_resolver(db.clone());
+    } else {
+        eprintln!("[AppView] Relay firehose consumer disabled (set APPVIEW_CONSUMER=true to enable)");
+    }
+
+    // Background task: process expired soft-deletions every hour
+    {
+        let db = db.clone();
+        tokio::spawn(async move {
+            loop {
+                tokio::time::sleep(std::time::Duration::from_secs(3600)).await;
+                match crate::db::users::UserRow::purge_expired(&db).await {
+                    Ok(count) => {
+                        if count > 0 {
+                            tracing::info!("Purged {} expired soft-deleted accounts", count);
+                        }
+                    }
+                    Err(e) => tracing::error!("Failed to purge expired deletions: {}", e),
+                }
+            }
+        });
+    }
+
+    let mut app = Router::new()
+        .nest("/_matrix", api::matrix::routes())
+        .merge(api::routes())
+        .merge(pds::routes())
+        .merge(appview::endpoints::routes())
+        .merge(oauth_server::routes())
+        .merge(api::og::routes())
+        .with_state(state);
+
+    if use_local {
+        app = app.nest_service("/uploads", ServeDir::new("uploads"));
+    }
+
+    let app = app
+        .layer(CorsLayer::permissive())
+        .layer(TraceLayer::new_for_http());
+
+    let socket = tokio::net::TcpSocket::new_v4()
+        .expect("Failed to create socket");
+    socket.set_reuseaddr(true)
+        .expect("Failed to set SO_REUSEADDR");
+    #[cfg(target_os = "linux")]
+    let _ = socket.set_reuseport(true);
+    let bind_port = config.port;
+    let addr: std::net::SocketAddr = format!("0.0.0.0:{}", bind_port).parse()
+        .expect("invalid bind address");
+    socket.bind(addr)
+        .expect("Failed to bind port");
+
+    let listener = socket.listen(1024)
+        .expect("Failed to listen on configured port");
+
+    tracing::info!("bytescape.social server starting on 0.0.0.0:{}", bind_port);
     axum::serve(listener, app)
         .await
-        .expect("server error");
+        .expect("Server failed");
 }
 
-/// Health check endpoint. Returns 200 with server status and DB connectivity.
-async fn health_check(State(state): State<AppState>) -> Json<serde_json::Value> {
-    // Verify DB connectivity
-    let db_ok = sqlx::query("SELECT 1")
-        .execute(&state.db)
-        .await
-        .is_ok();
+async fn bootstrap_event_follows(_pool: &DbPool, _config: &AppConfig) {
+    // AP removed — event follows via ActivityPub are no longer supported
+    tracing::info!("event_bootstrap: AP removed, skipping");
+}
 
-    Json(json!({
-        "status": if db_ok { "ok" } else { "degraded" },
-        "version": env!("CARGO_PKG_VERSION"),
-        "database": if db_ok { "connected" } else { "error" },
-    }))
+async fn clear_seed_events(pool: &DbPool) {
+    let _ = sqlx::query(
+        "DELETE FROM events WHERE ap_object_id LIKE '%/seed-%'"
+    )
+    .execute(pool)
+    .await;
 }

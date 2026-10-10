@@ -8,7 +8,6 @@ interface Props {
   onLoadMore: () => void;
   onPost: (content: string) => void;
   canPost: boolean;
-  visitorCount?: number;
 }
 
 function formatTime(iso: string): string {
@@ -16,7 +15,7 @@ function formatTime(iso: string): string {
   return d.toLocaleDateString() + ' ' + d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 }
 
-export default function ProfileWall({ posts = [], hasMore, loading, onLoadMore, onPost, canPost, visitorCount }: Props) {
+export default function ProfileWall({ posts = [], hasMore, loading, onLoadMore, onPost, canPost }: Props) {
   const [text, setText] = useState('');
   const [error, setError] = useState<string | null>(null);
 
@@ -35,7 +34,7 @@ export default function ProfileWall({ posts = [], hasMore, loading, onLoadMore, 
     <div className="profile-wall">
       <div className="profile-wall-header">
         <span className="profile-wall-title">📖 Sign My Guestbook!</span>
-        <span className="profile-wall-counter">{String(visitorCount ?? 0).padStart(6, '0')} visitors</span>
+        <span className="profile-wall-counter">001,247 visitors</span>
       </div>
 
       {canPost && (

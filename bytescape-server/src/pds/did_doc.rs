@@ -1,97 +1,203 @@
+//! DID document hosting — instance + per-user.
+//! Also serves /.well-known/atproto-did for AT Protocol handle resolution.
+
+use axum::{
+    extract::{Path, State},
+    Json,
+};
 use serde_json::{json, Value};
 
-/// Build a DID document for a Bytescape-hosted did:web identity.
-///
-/// Per AT Protocol did:web spec and AD-03:
-/// - `id`: did:web:{handle}.{domain}
-/// - Verification method with multikey public key
-/// - Authentication and assertionMethod referencing the VM
-/// - atproto PDS service entry
-pub fn build_did_document(did: &str, handle: &str, domain: &str, public_multikey: &str) -> Value {
-    let vm_id = format!("{}#atproto", did);
-    let service_id = format!("{}#atproto_pds", did);
-    let pds_endpoint = format!("https://{}.{}", handle, domain);
+use crate::AppState;
+use crate::pds::account::{PdsAccount, encode_public_key_multibase};
 
-    json!({
-        "@context": [
-            "https://www.w3.org/ns/did/v1",
-            "https://w3id.org/security/multikey/v1",
-            "https://w3id.org/security/suites/secp256k1-2019/v1"
-        ],
-        "id": did,
-        "verificationMethod": [
-            {
-                "id": vm_id,
-                "type": "Multikey",
-                "controller": did,
-                "publicKeyMultibase": public_multikey
-            }
-        ],
-        "authentication": [&vm_id],
-        "assertionMethod": [&vm_id],
-        "service": [
-            {
-                "id": service_id,
-                "type": "AtprotoPersonalDataServer",
-                "serviceEndpoint": pds_endpoint
-            }
-        ]
-    })
-}
+/// Instance DID document at /.well-known/did.json
+/// Uses a persisted instance signing key (stored in pds_accounts with reserved handle "_instance").
+/// On wildcard subdomains, serves the per-user DID document based on Host header.
+pub async fn instance_did_document(
+    State(state): State<AppState>,
+    headers: axum::http::HeaderMap,
+) -> Result<Json<Value>, crate::error::AppError> {
+    let domain = state.config.domain.clone();
 
-#[cfg(test)]
-mod tests {
-    use super::*;
+    // Check Host header for subdomain
+    let host = headers.get("host").and_then(|h| h.to_str().ok()).unwrap_or(&domain);
+    let host = host.split(':').next().unwrap_or(host); // strip port
 
-    #[test]
-    fn test_build_did_document_full() {
-        let doc = build_did_document(
-            "did:web:alice.bytescape.social",
-            "alice",
-            "bytescape.social",
-            "zQ3shP8RkZ4woex2fLWjPwFpA7nFk8tGjHgNp6fZkQ3shP8Rk",
-        );
+    // If on a subdomain, serve the user's DID document
+    if host != domain {
+        let handle = host
+            .strip_suffix(&format!(".{}", domain))
+            .unwrap_or(host);
 
-        // ID
-        assert_eq!(doc["id"], "did:web:alice.bytescape.social");
-
-        // Context includes DID and multikey contexts
-        let ctx = doc["@context"].as_array().unwrap();
-        assert!(ctx.contains(&json!("https://www.w3.org/ns/did/v1")));
-        assert!(ctx.contains(&json!("https://w3id.org/security/multikey/v1")));
-
-        // Verification method
-        let vm = &doc["verificationMethod"][0];
-        assert_eq!(vm["id"], "did:web:alice.bytescape.social#atproto");
-        assert_eq!(vm["type"], "Multikey");
-        assert_eq!(vm["controller"], "did:web:alice.bytescape.social");
-        assert_eq!(
-            vm["publicKeyMultibase"],
-            "zQ3shP8RkZ4woex2fLWjPwFpA7nFk8tGjHgNp6fZkQ3shP8Rk"
-        );
-
-        // Authentication and assertionMethod both reference the VM
-        assert_eq!(doc["authentication"][0], "did:web:alice.bytescape.social#atproto");
-        assert_eq!(doc["assertionMethod"][0], "did:web:alice.bytescape.social#atproto");
-
-        // Service
-        let svc = &doc["service"][0];
-        assert_eq!(svc["id"], "did:web:alice.bytescape.social#atproto_pds");
-        assert_eq!(svc["type"], "AtprotoPersonalDataServer");
-        assert_eq!(svc["serviceEndpoint"], "https://alice.bytescape.social");
+        if let Ok(Some(account)) = PdsAccount::load_by_handle(&state.db, handle).await {
+            let did_id = account.did.clone();
+            let public_key_multibase = encode_public_key_multibase(&account.keypair);
+            let doc = json!({
+                "@context": ["https://www.w3.org/ns/did/v1", "https://w3id.org/security/multikey/v1"],
+                "id": did_id,
+                "verificationMethod": [{
+                    "id": format!("{}#signing-key", did_id),
+                    "type": "Multikey",
+                    "controller": did_id,
+                    "publicKeyMultibase": public_key_multibase,
+                }],
+                "service": [
+                    {
+                        "id": format!("{}#atproto_pds", did_id),
+                        "type": "AtprotoPersonalDataServer",
+                        "serviceEndpoint": format!("https://{}", domain),
+                    }
+                ]
+            });
+            return Ok(Json(doc));
+        }
+        // Fall through to instance if user not found
     }
 
-    #[test]
-    fn test_did_document_service_endpoint_format() {
-        let doc = build_did_document(
-            "did:web:bob.bytescape.social",
-            "bob",
-            "bytescape.social",
-            "zTEST",
-        );
+    let did_id = format!("did:web:{}", domain);
 
-        let endpoint = doc["service"][0]["serviceEndpoint"].as_str().unwrap();
-        assert!(endpoint.starts_with("https://"));
-        assert!(endpoint.contains("bob.bytescape.social"));
+    // Load or create the instance account (persists the signing key)
+    let account = match PdsAccount::load_by_handle(&state.db, "_instance").await {
+        Ok(Some(a)) => a,
+        Ok(None) => {
+            PdsAccount::create(&state.db, "_instance", &domain)
+                .await
+                .map_err(|e| crate::error::AppError::Internal(format!("Failed to create instance account: {e}")))?
+        }
+        Err(e) => return Err(crate::error::AppError::Internal(format!("Failed to load instance account: {e}"))),
+    };
+
+    let public_key_multibase = encode_public_key_multibase(&account.keypair);
+
+    let doc = json!({
+        "@context": ["https://www.w3.org/ns/did/v1", "https://w3id.org/security/multikey/v1"],
+        "id": did_id,
+        "verificationMethod": [{
+            "id": format!("{}#instance-key", did_id),
+            "type": "Multikey",
+            "controller": did_id,
+            "publicKeyMultibase": public_key_multibase,
+        }],
+        "service": [
+            {
+                "id": format!("{}#atproto_pds", did_id),
+                "type": "AtprotoPersonalDataServer",
+                "serviceEndpoint": format!("https://{}", domain),
+            }
+        ]
+    });
+
+    Ok(Json(doc))
+}
+
+/// Per-user DID document at /{handle}.{domain}/.well-known/did.json
+pub async fn user_did_document(
+    State(state): State<AppState>,
+    Path(path): Path<String>,
+) -> Result<Json<Value>, crate::error::AppError> {
+    let domain = state.config.domain.clone();
+    let did_id = format!("did:web:{}", path);
+
+    // Extract handle from the path (e.g. "alice.bytescape.social" → "alice")
+    let handle = path
+        .strip_suffix(&format!(".{}", domain))
+        .unwrap_or(&path);
+
+    let account = PdsAccount::load_by_handle(&state.db, handle)
+        .await
+        .map_err(|e| crate::error::AppError::Internal(format!("Failed to load account: {e}")))?
+        .ok_or_else(|| crate::error::AppError::NotFound("Account not found".into()))?;
+
+    let public_key_multibase = encode_public_key_multibase(&account.keypair);
+
+    let doc = json!({
+        "@context": ["https://www.w3.org/ns/did/v1", "https://w3id.org/security/multikey/v1"],
+        "id": did_id,
+        "verificationMethod": [{
+            "id": format!("{}#signing-key", did_id),
+            "type": "Multikey",
+            "controller": did_id,
+            "publicKeyMultibase": public_key_multibase,
+        }],
+        "service": [
+            {
+                "id": format!("{}#atproto_pds", did_id),
+                "type": "AtprotoPersonalDataServer",
+                "serviceEndpoint": format!("https://{}", domain),
+            }
+        ]
+    });
+
+    Ok(Json(doc))
+}
+
+/// GET /.well-known/atproto-did — AT Protocol handle resolution.
+/// Reads the Host header to determine which handle is being resolved.
+/// On main domain: returns instance DID.
+/// On wildcard subdomain (e.g. lovingisliving.bytescape.social): returns that user's DID.
+pub async fn atproto_did_instance(
+    State(state): State<AppState>,
+    headers: axum::http::HeaderMap,
+) -> Result<axum::response::Response, crate::error::AppError> {
+    let domain = state.config.domain.clone();
+
+    // Check Host header for subdomain
+    let host = headers.get("host").and_then(|h| h.to_str().ok()).unwrap_or(&domain);
+    let host = host.split(':').next().unwrap_or(host); // strip port
+
+    if host == domain {
+        // Main domain — return instance DID
+        let did = format!("did:web:{}", domain);
+        return Ok(axum::response::Response::builder()
+            .header("content-type", "text/plain")
+            .body(axum::body::Body::from(did))
+            .unwrap());
+    }
+
+    // Subdomain — extract handle
+    let handle = host
+        .strip_suffix(&format!(".{}", domain))
+        .unwrap_or(host);
+
+    match PdsAccount::load_by_handle(&state.db, handle).await {
+        Ok(Some(account)) => Ok(axum::response::Response::builder()
+            .header("content-type", "text/plain")
+            .body(axum::body::Body::from(account.did))
+            .unwrap()),
+        Ok(None) => Err(crate::error::AppError::NotFound("Handle not found".into())),
+        Err(e) => Err(crate::error::AppError::Internal(format!("Failed to load account: {e}"))),
+    }
+}
+
+/// GET /{handle}/.well-known/atproto-did — AT Protocol handle resolution (subdomain).
+/// Returns the DID for the given handle.
+pub async fn atproto_did(
+    State(state): State<AppState>,
+    Path(path): Path<String>,
+) -> Result<axum::response::Response, crate::error::AppError> {
+    let domain = state.config.domain.clone();
+
+    // If the path is the main domain, return instance DID
+    if path == domain {
+        let did = format!("did:web:{}", domain);
+        return Ok(axum::response::Response::builder()
+            .header("content-type", "text/plain")
+            .body(axum::body::Body::from(did))
+            .unwrap());
+    }
+
+    // Extract handle from subdomain path (e.g. "lovingisliving.bytescape.social" → "lovingisliving")
+    let handle = path
+        .strip_suffix(&format!(".{}", domain))
+        .unwrap_or(&path);
+
+    // Verify the account exists
+    match PdsAccount::load_by_handle(&state.db, handle).await {
+        Ok(Some(account)) => Ok(axum::response::Response::builder()
+            .header("content-type", "text/plain")
+            .body(axum::body::Body::from(account.did))
+            .unwrap()),
+        Ok(None) => Err(crate::error::AppError::NotFound("Handle not found".into())),
+        Err(e) => Err(crate::error::AppError::Internal(format!("Failed to load account: {e}"))),
     }
 }

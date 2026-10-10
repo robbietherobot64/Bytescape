@@ -1,1336 +1,996 @@
-//! Archive import pipeline (FR-1: Facebook, FR-2: Instagram, FR-3: Threads).
-//!
-//! Endpoints:
-//!   POST /api/import/upload            — multipart ZIP upload (body limit disabled)
-//!   GET  /api/import/progress/{id}     — SSE progress stream
-//!   GET  /api/import/sessions          — recent import sessions for the caller
-//!   GET  /api/vault                    — imported archive posts (vault)
-//!   GET  /api/blobs/{cid}              — serve imported media blobs
-//!
-//! Flow (AD-01): the uploaded ZIP is streamed to a temp file, a session row is
-//! created, and a background task parses the archive (Facebook, Instagram, or
-//! Threads — Threads dispatch handles both the FB-style `your_threads_*.json`
-//! and IG-style `content/posts_*.json` layouts), writes
-//! `com.bytescape.archive.post` records to the user's PDS (batched signed
-//! commits), uploads media as blobs, dedupes by content hash, persists
-//! extracted contacts (FR-4), and fast-path indexes each post into
-//! `archive_posts` so it appears in the vault immediately.
-
-use std::collections::{HashMap, HashSet};
+use axum::{
+    extract::{DefaultBodyLimit, Multipart, Path, State},
+    http::HeaderMap,
+    response::sse::{Event, KeepAlive, Sse},
+    routing::{get, post},
+    Json, Router,
+};
+use futures::stream::StreamExt;
+use serde::Serialize;
+use std::convert::Infallible;
 use std::io::Read;
-use std::path::PathBuf;
-use std::sync::Arc;
-
-use axum::extract::{Multipart, Path, Query, State};
-use axum::http::HeaderMap;
-use axum::response::sse::{Event, KeepAlive, Sse};
-use axum::response::IntoResponse;
-use axum::Json;
-use serde::{Deserialize, Serialize};
 use tokio::io::AsyncWriteExt;
-use tokio::sync::broadcast;
-use tokio_stream::StreamExt;
+use tokio_stream::wrappers::UnboundedReceiverStream;
 use uuid::Uuid;
 
-use crate::db::archive::{
-    ArchiveContactRow, ArchivePostRow, ImportErrorRow, ImportSessionRow, NewArchivePost,
-};
-use crate::db::pds::PdsIpldBlockRow;
-use crate::db::users::UserRow;
-use crate::db::DbPool;
-use crate::error::{AppError, AppResult};
-use crate::pds::atproto_client::{AtProtoClient, LocalPdsClient, WriteAction, WriteRequest};
-use crate::pds::cid::Cid;
-use crate::pds::storage::SqlxPostgresStorage;
-use crate::pds::tid;
-use crate::AppState;
+use crate::{auth, db, error::AppError, AppState};
+use sqlx::Row;
 
-use super::import_facebook::{parse_posts_file as parse_fb_posts, ParsedFacebookPost};
-use super::import_instagram::{
-    parse_contacts_file as parse_ig_contacts, parse_posts_file as parse_ig_posts,
-    ParsedInstagramContact, ParsedInstagramPost,
-};
-use super::import_threads::{
-    parse_instagram_style_file as parse_threads_ig_style, parse_threads_file as parse_threads_fb_style,
-    ParsedThreadsPost,
-};
-
-/// Lexicon collection for imported archive posts (AD-01c).
-pub const ARCHIVE_POST_COLLECTION: &str = "com.bytescape.archive.post";
-
-/// Number of PDS record writes batched into a single signed commit.
-const WRITE_BATCH: usize = 100;
-
-/// Max per-item errors persisted per session (avoid unbounded growth).
-const MAX_PERSISTED_ERRORS: usize = 1000;
-
-/// Platforms the import pipeline understands.
-const PLATFORMS: [&str; 3] = ["facebook", "instagram", "threads"];
-
-// ============================================================================
-// Progress hub (in-memory SSE fan-out)
-// ============================================================================
-
-/// One SSE progress event. `kind` is reused as the SSE `event:` name.
-#[derive(Debug, Clone, Serialize)]
-pub struct ImportEvent {
-    pub session_id: String,
-    pub kind: String,
-    pub imported: i32,
-    pub total: i32,
-    pub skipped: i32,
-    pub media: i32,
-    pub contacts: i32,
-    pub error_count: i32,
-    pub item_key: Option<String>,
-    pub message: Option<String>,
+pub fn routes() -> Router<AppState> {
+    Router::new()
+        .route("/api/import", post(unified_import))
+        .route("/api/import/stream", post(unified_import_stream))
+        .route("/api/import/{session_id}/social-graph", get(social_graph_handler))
+        .layer(DefaultBodyLimit::disable())
 }
 
-impl ImportEvent {
-    fn progress(session_id: Uuid, imported: i32, total: i32, skipped: i32, media: i32, contacts: i32, error_count: i32) -> Self {
-        Self {
-            session_id: session_id.to_string(),
-            kind: "progress".into(),
-            imported,
-            total,
-            skipped,
-            media,
-            contacts,
-            error_count,
-            item_key: None,
-            message: None,
-        }
-    }
-
-    fn error(session_id: Uuid, item_key: &str, message: &str) -> Self {
-        Self {
-            session_id: session_id.to_string(),
-            kind: "item_error".into(),
-            imported: 0,
-            total: 0,
-            skipped: 0,
-            media: 0,
-            contacts: 0,
-            error_count: 1,
-            item_key: Some(item_key.to_string()),
-            message: Some(message.to_string()),
-        }
-    }
-
-    fn complete(session_id: Uuid, imported: i32, total: i32, skipped: i32, media: i32, contacts: i32, error_count: i32) -> Self {
-        Self {
-            session_id: session_id.to_string(),
-            kind: "complete".into(),
-            imported,
-            total,
-            skipped,
-            media,
-            contacts,
-            error_count,
-            item_key: None,
-            message: None,
-        }
-    }
-
-    fn failed(session_id: Uuid, message: &str) -> Self {
-        Self {
-            session_id: session_id.to_string(),
-            kind: "failed".into(),
-            imported: 0,
-            total: 0,
-            skipped: 0,
-            media: 0,
-            contacts: 0,
-            error_count: 0,
-            item_key: None,
-            message: Some(message.to_string()),
-        }
-    }
-}
-
-/// In-memory registry mapping session id → broadcast channel.
-pub struct ImportProgressHub {
-    channels: std::sync::Mutex<HashMap<Uuid, broadcast::Sender<ImportEvent>>>,
-}
-
-
-impl ImportProgressHub {
-    pub fn new() -> Self {
-        Self {
-            channels: std::sync::Mutex::new(HashMap::new()),
-        }
-    }
-
-    /// Subscribe (creating the channel if needed) to a session's events.
-    pub fn subscribe(&self, id: Uuid) -> broadcast::Receiver<ImportEvent> {
-        let mut channels = self.channels.lock().expect("progress hub poisoned");
-        channels
-            .entry(id)
-            .or_insert_with(|| broadcast::channel(1024).0)
-            .subscribe()
-    }
-
-    /// Publish an event to a session's subscribers (no-op if nobody listens).
-    pub fn publish(&self, id: Uuid, event: ImportEvent) {
-        let channels = self.channels.lock().expect("progress hub poisoned");
-        if let Some(tx) = channels.get(&id) {
-            let _ = tx.send(event);
-        }
-    }
-
-    /// Drop a session's channel once the import settles.
-    pub fn close(&self, id: Uuid) {
-        let mut channels = self.channels.lock().expect("progress hub poisoned");
-        channels.remove(&id);
-    }
-}
-
-// ============================================================================
-// Auth helper
-// ============================================================================
-
-/// Resolve the authenticated user from the bearer access token.
-async fn authenticated_user(state: &AppState, headers: &HeaderMap) -> AppResult<UserRow> {
-    let token = headers
-        .get(axum::http::header::AUTHORIZATION)
+fn extract_user_id(headers: &HeaderMap, secret: &str) -> Result<Uuid, AppError> {
+    let auth = headers
+        .get("Authorization")
         .and_then(|v| v.to_str().ok())
         .and_then(|v| v.strip_prefix("Bearer "))
-        .ok_or_else(|| AppError::Auth("missing bearer token".into()))?;
-
-    let claims = crate::auth::jwt::validate_access_token(&state.config.jwt_secret, token)
-        .map_err(|_| AppError::Auth("invalid or expired token".into()))?;
-
-    let user_id = uuid::Uuid::parse_str(&claims.sub)
-        .map_err(|_| AppError::Auth("invalid token subject".into()))?;
-
-    UserRow::find_by_id(&state.db, user_id)
-        .await?
-        .ok_or_else(|| AppError::NotFound("user not found".into()))
+        .ok_or_else(|| AppError::Auth("Missing or invalid Authorization header".into()))?;
+    let claims = auth::validate_token(auth, secret)?;
+    Uuid::parse_str(&claims.sub).map_err(|_| AppError::Auth("Invalid user ID in token".into()))
 }
 
-// ============================================================================
-// Upload endpoint
-// ============================================================================
-
-#[derive(Debug, Serialize)]
-pub struct UploadResponse {
-    pub session_id: String,
-    pub status: String,
+#[derive(Serialize)]
+struct ImportResponse {
+    imported: usize,
+    session_id: String,
+    source: String,
+    errors: Vec<String>,
 }
 
-/// POST /api/import/upload
-///
-/// Accepts a multipart upload: `platform` (optional text field) + `file`
-/// (the archive ZIP). The body limit is disabled on this route (spec 4.3).
-/// Streams the ZIP to a temp file and spawns the background import.
-pub async fn upload(
+async fn unified_import(
     State(state): State<AppState>,
     headers: HeaderMap,
     mut multipart: Multipart,
-) -> AppResult<Json<UploadResponse>> {
-    let user = authenticated_user(&state, &headers).await?;
-    let did = user
-        .did
-        .clone()
-        .ok_or_else(|| AppError::BadRequest("account has no DID (complete email verification first)".into()))?;
+) -> Result<Json<ImportResponse>, AppError> {
+    let user_id = extract_user_id(&headers, &state.config.jwt_secret)?;
 
-    let mut platform = "auto".to_string();
-    let mut file_path: Option<PathBuf> = None;
-    let mut file_size: u64 = 0;
+    let temp_path = format!("/tmp/bytescape_import_{}.zip", Uuid::new_v4());
+    let mut temp_file = tokio::fs::File::create(&temp_path).await
+        .map_err(|e| AppError::Internal(format!("Failed to create temp file: {}", e)))?;
 
-    while let Some(field) = multipart
+    let mut found_field = false;
+    while let Some(mut field) = multipart
         .next_field()
         .await
-        .map_err(|e| AppError::BadRequest(format!("invalid multipart body: {e}")))?
+        .map_err(|e| AppError::BadRequest(format!("Multipart error: {}", e)))?
     {
-        let name = field.name().unwrap_or("").to_string();
-        if name == "platform" {
-            if let Ok(value) = field.text().await {
-                let v = value.trim().to_ascii_lowercase();
-                if !v.is_empty() {
-                    platform = v;
+        if field.name() == Some("file") {
+            found_field = true;
+            while let Some(chunk) = field
+                .chunk()
+                .await
+                .map_err(|e| AppError::BadRequest(format!("Stream error: {}", e)))?
+            {
+                temp_file.write_all(&chunk).await
+                    .map_err(|e| AppError::Internal(format!("Write error: {}", e)))?;
+            }
+            break;
+        }
+    }
+
+    if !found_field {
+        tokio::fs::remove_file(&temp_path).await.ok();
+        return Err(AppError::BadRequest("No file provided".into()));
+    }
+
+    // Flush temp file to disk before handing off to sync reader
+    temp_file.sync_all().await
+        .map_err(|e| AppError::Internal(format!("Failed to flush temp file: {}", e)))?;
+
+    // Detect source by peeking at ZIP contents
+    let source = {
+        let std_file = std::fs::File::open(&temp_path)
+            .map_err(|e| AppError::BadRequest(format!("Failed to open file: {}", e)))?;
+        let mut archive = zip::ZipArchive::new(std_file)
+            .map_err(|e| AppError::BadRequest(format!("Invalid ZIP: {}", e)))?;
+
+        let mut detected = String::new();
+        let len = archive.len();
+        for i in 0..len {
+            if let Ok(entry) = archive.by_index(i) {
+                let name = entry.name();
+                // Facebook exports: root dir is user-specific, content is under .../posts/, .../posts_and_comments/
+                if name.contains("/posts/") || name.contains("/posts_and_comments/") || name.contains("your_facebook_activity/") || name.contains("your_posts.html") || name.contains("your_posts_1.html") {
+                    detected = "facebook".to_string();
+                    break;
+                } else if name.contains("your_instagram_activity/") || name.contains("/content/posts_") || name.contains("/media/") {
+                    detected = "instagram".to_string();
+                    break;
+                } else if name.contains("your_threads_activity/") || name.contains("threads_activity/") || name.contains("/threads_posts/") {
+                    detected = "threads".to_string();
+                    break;
                 }
             }
-            continue;
         }
-        if name != "file" {
-            continue;
-        }
-
-        let tmp = temp_file_path();
-        let mut file = tokio::fs::File::create(&tmp)
-            .await
-            .map_err(|e| AppError::Internal(format!("failed to create temp file: {e}")))?;
-
-        let mut field = field;
-        while let Some(chunk) = field
-            .chunk()
-            .await
-            .map_err(|e| AppError::BadRequest(format!("upload read error: {e}")))?
-        {
-            file.write_all(&chunk)
-                .await
-                .map_err(|e| AppError::Internal(format!("failed to write temp file: {e}")))?;
-            file_size += chunk.len() as u64;
-        }
-        file.flush()
-            .await
-            .map_err(|e| AppError::Internal(format!("failed to flush temp file: {e}")))?;
-        file_path = Some(tmp);
-    }
-
-    let Some(path) = file_path else {
-        return Err(AppError::BadRequest("missing 'file' field".into()));
+        detected
     };
-    if file_size == 0 {
-        let _ = tokio::fs::remove_file(&path).await;
-        return Err(AppError::BadRequest("uploaded file is empty".into()));
+
+    if source.is_empty() {
+        tokio::fs::remove_file(&temp_path).await.ok();
+        return Err(AppError::BadRequest("Could not detect archive source. Expected Facebook, Instagram, or Threads ZIP.".into()));
     }
 
-    // Resolve the platform: explicit selection, or auto-detect from the
-    // archive's file layout (FR-3: Threads dispatch handles both formats).
-    let platform = if platform == "auto" {
-        detect_platform(&path).await?
-    } else {
-        platform
+    // Delegate to the appropriate handler
+    let result = match source.as_str() {
+        "facebook" => {
+            crate::api::import_facebook::import_facebook_archive_from_path(
+                &state, user_id, &temp_path).await
+        }
+        "instagram" => {
+            crate::api::import_instagram::import_instagram_archive_from_path(
+                &state, user_id, &temp_path).await
+        }
+        "threads" => {
+            // Threads uses the same parser as Instagram (both Meta JSON format)
+            crate::api::import_instagram::import_instagram_archive_from_path(
+                &state, user_id, &temp_path).await
+        }
+        _ => {
+            tokio::fs::remove_file(&temp_path).await.ok();
+            return Err(AppError::BadRequest(format!("Unsupported source: {}", source)));
+        }
     };
-    if !PLATFORMS.contains(&platform.as_str()) {
-        let _ = tokio::fs::remove_file(&path).await;
-        return Err(AppError::BadRequest(format!(
-            "platform '{platform}' is not supported yet (supported: facebook, instagram, threads)"
-        )));
-    }
 
-    let session = ImportSessionRow::create(&state.db, user.id, &did, &platform)
-        .await
-        .map_err(AppError::Database)?;
-
-    let db = state.db.clone();
-    let hub = state.import_hub.clone();
-    let session_id = session.id;
-    tokio::spawn(async move {
-        run_import(db, hub, session_id, platform, path).await;
-    });
-
-    Ok(Json(UploadResponse {
-        session_id: session_id.to_string(),
-        status: "in_progress".to_string(),
-    }))
-}
-
-fn temp_file_path() -> PathBuf {
-    std::env::temp_dir().join(format!(
-        "bytescape-import-{}-{}.zip",
-        std::process::id(),
-        uuid::Uuid::new_v4()
-    ))
-}
-
-// ============================================================================
-// Background import
-// ============================================================================
-
-pub struct ImportSummary {
-    pub imported: i32,
-    pub total: i32,
-    pub skipped: i32,
-    pub media: i32,
-    pub contacts: i32,
-    pub error_count: i32,
-}
-
-/// Background entrypoint: run the import, then settle the session.
-async fn run_import(
-    db: DbPool,
-    hub: Arc<ImportProgressHub>,
-    session_id: Uuid,
-    platform: String,
-    zip_path: PathBuf,
-) {
-    let result = import_archive(&db, &hub, session_id, &platform, &zip_path).await;
-    let _ = tokio::fs::remove_file(&zip_path).await;
+    tokio::fs::remove_file(&temp_path).await.ok();
 
     match result {
-        Ok(summary) => {
-            let _ = ImportSessionRow::complete(&db, session_id).await;
-            hub.publish(
+        Ok((imported, session_id, errors)) => {
+            Ok(Json(ImportResponse {
+                imported,
                 session_id,
-                ImportEvent::complete(
-                    session_id,
-                    summary.imported,
-                    summary.total,
-                    summary.skipped,
-                    summary.media,
-                    summary.contacts,
-                    summary.error_count,
-                ),
-        );
+                source,
+                errors,
+            }))
         }
-        Err(message) => {
-            let _ = ImportSessionRow::fail(&db, session_id, &message).await;
-            hub.publish(session_id, ImportEvent::failed(session_id, &message));
-        }
+        Err(e) => Err(e),
     }
-    hub.close(session_id);
 }
 
-/// The core import: parse the archive and write records + media blobs.
-pub async fn import_archive(
-    db: &DbPool,
-    hub: &Arc<ImportProgressHub>,
-    session_id: Uuid,
-    platform: &str,
-    zip_path: &PathBuf,
-) -> Result<ImportSummary, String> {
-    // Resolve the session's author DID.
-    let session = ImportSessionRow::find(db, session_id)
+async fn unified_import_stream(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    mut multipart: Multipart,
+) -> Result<
+    Sse<impl futures::Stream<Item = Result<Event, Infallible>> + Send + 'static>,
+    AppError,
+> {
+    let user_id = extract_user_id(&headers, &state.config.jwt_secret)?;
+
+    let temp_path = format!("/tmp/bytescape_import_{}.zip", Uuid::new_v4());
+    let mut temp_file = tokio::fs::File::create(&temp_path)
         .await
-        .map_err(|e| e.to_string())?
-        .ok_or_else(|| "import session not found".to_string())?;
-    let did = session.user_did.clone();
+        .map_err(|e| AppError::Internal(format!("Failed to create temp file: {}", e)))?;
 
-    // Build the PDS client for native (Bytescape-hosted) accounts.
-    let client = build_local_client(db, &did).await;
-
-    // Parse the archive (platform dispatch; Threads handles both formats).
-    let posts = parse_archive(zip_path, platform)
+    let mut found_field = false;
+    let mut original_filename = String::new();
+    while let Some(mut field) = multipart
+        .next_field()
         .await
-        .map_err(|e| format!("failed to parse archive: {e}"))?;
-    let total = posts.len() as i32;
-
-    hub.publish(session_id, ImportEvent::progress(session_id, 0, total, 0, 0, 0, 0));
-    let _ = ImportSessionRow::update_stats(db, session_id, 0, total, 0, 0, 0, 0).await;
-
-    if posts.is_empty() {
-        return Err("no posts found in archive".to_string());
-    }
-
-    // Extract + persist contacts (FR-2/FR-3 → FR-4 social graph matching).
-    let contacts = parse_contacts(zip_path, platform).await;
-    let mut contacts_count: i32 = 0;
-    for contact in &contacts {
-        let contact_ts = contact
-            .timestamp
-            .and_then(|ts| chrono::DateTime::from_timestamp(ts, 0));
-        if ArchiveContactRow::upsert(
-            db,
-            &did,
-            platform,
-            &contact.username,
-            &contact.relationship,
-            contact_ts,
-            &session_id.to_string(),
-        )
-        .await
-        .is_ok()
-        {
-            contacts_count += 1;
+        .map_err(|e| AppError::BadRequest(format!("Multipart error: {}", e)))?
+    {
+        if field.name() == Some("file") {
+            found_field = true;
+            if let Some(name) = field.file_name() {
+                original_filename = name.to_string();
+            }
+            while let Some(chunk) = field
+                .chunk()
+                .await
+                .map_err(|e| AppError::BadRequest(format!("Stream error: {}", e)))?
+            {
+                temp_file.write_all(&chunk).await
+                    .map_err(|e| AppError::Internal(format!("Write error: {}", e)))?;
+            }
+            break;
         }
     }
 
-    let archive = zip::ZipArchive::new(
-        std::fs::File::open(zip_path).map_err(|e| format!("failed to open archive: {e}"))?,
-    )
-    .map_err(|e| format!("not a valid ZIP archive: {e}"))?;
+    if !found_field {
+        tokio::fs::remove_file(&temp_path).await.ok();
+        return Err(AppError::BadRequest("No file provided".into()));
+    }
 
-    let mut imported: i32 = 0;
-    let mut skipped: i32 = 0;
-    let mut media_count: i32 = 0;
-    let mut error_count: i32 = 0;
-    let mut uploaded_cids: HashSet<String> = HashSet::new();
-    let mut batch: Vec<PendingPost> = Vec::with_capacity(WRITE_BATCH);
+    temp_file.sync_all().await
+        .map_err(|e| AppError::Internal(format!("Failed to flush temp file: {}", e)))?;
 
-    // The archive must outlive the loop; borrow it mutably per media read.
-    let archive = Arc::new(std::sync::Mutex::new(archive));
+    // Detect source by peeking at ZIP contents
+    let source = {
+        let std_file = std::fs::File::open(&temp_path)
+            .map_err(|e| AppError::BadRequest(format!("Failed to open file: {}", e)))?;
+        let mut archive = zip::ZipArchive::new(std_file)
+            .map_err(|e| AppError::BadRequest(format!("Invalid ZIP: {}", e)))?;
 
-    for post in posts {
-        // Original timestamp (unix seconds → RFC3339).
-        let Some(original_dt) = chrono::DateTime::from_timestamp(post.timestamp, 0) else {
-            error_count += 1;
-            record_error(db, hub, session_id, error_count, &item_key(&post), "unparseable timestamp").await;
-            continue;
+        let mut detected = String::new();
+        let len = archive.len();
+        for i in 0..len {
+            if let Ok(entry) = archive.by_index(i) {
+                let name = entry.name();
+                if name.contains("/posts/") || name.contains("/posts_and_comments/") || name.contains("your_facebook_activity/") || name.contains("your_posts.html") || name.contains("your_posts_1.html") {
+                    detected = "facebook".to_string();
+                    break;
+                } else if name.contains("your_instagram_activity/") || name.contains("/content/posts_") || name.contains("/media/") {
+                    detected = "instagram".to_string();
+                    break;
+                } else if name.contains("your_threads_activity/") || name.contains("threads_activity/") || name.contains("/threads_posts/") {
+                    detected = "threads".to_string();
+                    break;
+                }
+            }
+        }
+        detected
+    };
+
+    if source.is_empty() {
+        tokio::fs::remove_file(&temp_path).await.ok();
+        return Err(AppError::BadRequest(
+            "Could not detect archive source. Expected Facebook, Instagram, or Threads ZIP.".into(),
+        ));
+    }
+
+    // Detect source from ZIP contents
+    let source = {
+        let file = std::fs::File::open(&temp_path).map_err(|e| AppError::Internal(format!("Failed to open temp file: {}", e)))?;
+        let mut zip = zip::ZipArchive::new(file).map_err(|e| AppError::BadRequest(format!("Invalid ZIP: {}", e)))?;
+        let mut detected = String::new();
+        for i in 0..zip.len() {
+            let name = {
+                let entry = zip.by_index(i).map_err(|e| AppError::Internal(format!("ZIP read error: {}", e)))?;
+                entry.name().to_string()
+            };
+            if name.contains("your_facebook_activity/") {
+                detected = "facebook".to_string();
+                break;
+            } else if name.contains("your_instagram_activity/") {
+                detected = "instagram".to_string();
+                break;
+            } else if name.contains("threads/threads_and_replies") || name.contains("text_post_app_text_posts") || name.contains("your_threads_activity/") {
+                detected = "threads".to_string();
+                break;
+            }
+        }
+        if detected.is_empty() {
+            return Err(AppError::BadRequest("Could not detect archive source. Expected Facebook, Instagram, or Threads ZIP.".into()));
+        }
+        detected
+    };
+
+    // Use a tokio unbounded channel — UnboundedSender is Send + Sync,
+    // so it can be used from a std::thread::spawn context
+    let (tx, rx) = tokio::sync::mpsc::unbounded_channel::<String>();
+
+    // Capture the tokio runtime handle BEFORE spawning the thread
+    let runtime_handle = tokio::runtime::Handle::current();
+
+    let temp_path_clone = temp_path.clone();
+    let original_filename_clone = original_filename.clone();
+    let state_clone = state.clone();
+    let tx_clone = tx.clone();
+    let source_clone = source.clone();
+
+    // Spawn the heavy parsing in a real OS thread — completely outside tokio
+    std::thread::spawn(move || {
+        let (posts, errors) = match source_clone.as_str() {
+            "facebook" => {
+                crate::api::import_facebook::parse_facebook_archive_sync(
+                    &temp_path_clone, &crate::api::import::tokio_to_std_sender(&tx_clone),
+                )
+            }
+            "threads" => {
+                crate::api::import_instagram::parse_threads_archive_sync(
+                    &temp_path_clone, &crate::api::import::tokio_to_std_sender(&tx_clone),
+                )
+            }
+            "instagram" => {
+                crate::api::import_instagram::parse_instagram_archive_sync(
+                    &temp_path_clone, &crate::api::import::tokio_to_std_sender(&tx_clone),
+                )
+            }
+            _ => (vec![], vec!["Unsupported source".to_string()]),
         };
 
-        // Content hash from the post identity (platform + timestamp + text + media refs).
-        let content_hash = content_hash(platform, post.timestamp, &post.text, &post.media_uris);
-        let is_duplicate = ArchivePostRow::exists_by_hash(db, &did, &content_hash)
-            .await
-            .map_err(|e| e.to_string())?;
-        if is_duplicate {
-            skipped += 1;
-            continue;
-        }
+        // ─── Contact parsing ─────────────────────────────────────────────────
+        // Re-open the ZIP to extract contacts from friends/followers files
+        let contacts = parse_contacts_from_archive(&temp_path_clone, &source_clone);
+        eprintln!("[import] Parsed {} contacts from archive (source={})", contacts.len(), source_clone);
 
-        // Upload media as blobs (dedupe within this import by content CID).
-        let mut media_cids = Vec::new();
-        let mut media_types: Vec<&'static str> = Vec::new();
-        for uri in &post.media_uris {
-            match read_media(&archive, uri) {
-                Some(data) => {
-                    let mime = mime_from_bytes(&data);
-                    media_types.push(mime);
-                    media_count += 1;
-                    match store_blob(db, &client, &did, data, mime).await {
-                        Ok(cid) => {
-                            if uploaded_cids.insert(cid.clone()) {
-                                // first occurrence this import
-                            }
-                            media_cids.push(cid);
-                        }
-                        Err(e) => {
-                            error_count += 1;
-                            record_error(db, hub, session_id, error_count, uri, &format!("media upload failed: {e}")).await;
+        // Extract the archive owner's own identity (handle, name) for matching
+        let owner_identity = parse_archive_owner_handle(&temp_path_clone, &source_clone, &original_filename_clone);
+        eprintln!("[import] Owner identity from archive: {:?}", owner_identity);
+
+        // DB inserts + matching — use the captured runtime handle
+        runtime_handle.block_on(async move {
+            let send = |val: serde_json::Value| {
+                let _ = tx_clone.send(val.to_string());
+            };
+
+            send(serde_json::json!({"type":"phase","phase":"inserting","total":posts.len()}));
+
+            let session = match db::imports::ImportRow::create(&state_clone.db, user_id, &source_clone).await {
+                Ok(s) => s,
+                Err(e) => {
+                    send(serde_json::json!({"type":"error","message":format!("Failed to create import session: {}", e)}));
+                    send(serde_json::json!({"type":"complete","imported":0,"errors":errors}));
+                    return;
+                }
+            };
+
+            db::imports::ImportRow::start(&state_clone.db, session.id).await.ok();
+
+            let mut imported = 0usize;
+            for post in &posts {
+                let content_obj = serde_json::json!({
+                    "text": post.content_text,
+                    "display_name": post.display_name,
+                    "action_text": post.action_text,
+                    "group_name": post.group_name,
+                    "link_url": post.link_url,
+                    "link_title": post.link_title,
+                    "media_urls": post.media_urls,
+                });
+
+                match db::posts::PostRow::create(
+                    &state_clone.db, user_id, &source_clone, None, None, &content_obj, "short",
+                    None, None, None, post.original_ts, true, Some(session.id), "public",
+                ).await {
+                    Ok(_) => imported += 1,
+                    Err(e) => {
+                        if errors.len() < 10 {
+                            send(serde_json::json!({"type":"error","message":format!("DB insert error: {}", e)}));
                         }
                     }
                 }
-                None => {
-                    error_count += 1;
-                    record_error(db, hub, session_id, error_count, uri, "missing media reference").await;
+            }
+
+            if imported > 0 {
+                db::imports::ImportRow::complete(&state_clone.db, session.id, imported as i32, 0).await.ok();
+            } else {
+                db::imports::ImportRow::fail(
+                    &state_clone.db, session.id, &format!("No posts imported. Errors: {}", errors.join("; "))).await.ok();
+            }
+
+            // ─── Store archive owner identity ─────────────────────────────────
+            if let Some(ref identity) = owner_identity {
+                let _ = db::archive_identities::ArchiveIdentityRow::create(
+                    &state_clone.db,
+                    &db::archive_identities::NewArchiveIdentity {
+                        user_id,
+                        platform: source_clone.clone(),
+                        handle: identity.handle.clone(),
+                        display_name: identity.display_name.clone(),
+                        profile_url: identity.profile_url.clone(),
+                        import_session_id: Some(session.id),
+                    },
+                ).await;
+                eprintln!("[import] Stored archive identity: handle={:?}, name={:?}", identity.handle, identity.display_name);
+            }
+
+            // ─── Store contacts ──────────────────────────────────────────────
+            if !contacts.is_empty() {
+                let contact_count = db::imported_contacts::ImportedContactRow::count_by_session_and_user(
+                    &state_clone.db, session.id, user_id,
+                ).await.unwrap_or(0);
+
+                if contact_count == 0 {
+                    let new_contacts: Vec<db::imported_contacts::NewContact> = contacts.iter().map(|c| {
+                        db::imported_contacts::NewContact {
+                            user_id,
+                            contact_name: c.contact_name.clone(),
+                            contact_handle: c.contact_handle.clone(),
+                            contact_platform_url: c.contact_platform_url.clone(),
+                            source: c.source.clone(),
+                            import_session_id: Some(session.id),
+                        }
+                    }).collect();
+                    let stored = db::imported_contacts::ImportedContactRow::create_batch(
+                        &state_clone.db, &new_contacts,
+                    ).await.unwrap_or(0);
+
+                    send(serde_json::json!({"type":"social","phase":"mapping_connections","total_contacts":stored}));
+
+                    // ─── Run matching ────────────────────────────────────────
+                    let mut handle_matched = 0i64;
+                    let mut name_matched = 0i64;
+
+                    // Handle-based matching (one-way, certain)
+                    // Match contact_handle against other users' archive_identities.handle
+                    let handle_matches = sqlx::query_as::<_, MatchResult>(
+                        r#"
+                        SELECT DISTINCT u.id as user_id, u.display_name, u.username, u.avatar_url,
+                                ai.handle as match_handle, 'handle_match' as match_type, 'certain' as confidence
+                        FROM imported_contacts ic
+                        JOIN archive_identities ai ON LOWER(ai.handle) = LOWER(ic.contact_handle)
+                        JOIN users u ON u.id = ai.user_id
+                        WHERE ic.user_id = $1 AND ic.import_session_id = $2
+                          AND ic.contact_handle IS NOT NULL
+                          AND u.id != $1
+                        "#,
+                    )
+                    .bind(user_id)
+                    .bind(session.id)
+                    .fetch_all(&state_clone.db)
+                    .await
+                    .unwrap_or_default();
+
+                    for m in &handle_matches {
+                        let _ = db::social_graph_matches::SocialGraphMatchRow::create(
+                            &state_clone.db, user_id, m.user_id, "handle_match", &source_clone, "certain",
+                        ).await;
+                        // Create reverse match so the other user sees it too
+                        let _ = db::social_graph_matches::SocialGraphMatchRow::create(
+                            &state_clone.db, m.user_id, user_id, "handle_match", &source_clone, "certain",
+                        ).await;
+
+                        // Auto-follow back: create a follow from the matched user TO the importing user
+                        // so both users end up following each other
+                        let matched_actor_url = format!("https://{}/@{}", state_clone.config.domain, m.username);
+                        let importer_username = sqlx::query_scalar::<_, String>(
+                            "SELECT username FROM users WHERE id = $1"
+                        )
+                        .bind(user_id)
+                        .fetch_one(&state_clone.db)
+                        .await
+                        .unwrap_or_default();
+                        let importer_actor_url = format!("https://{}/@{}", state_clone.config.domain, importer_username);
+
+                        // Follow from matched user → importing user
+                        let _ = db::follows::FollowRow::create(
+                            &state_clone.db, m.user_id, &importer_actor_url, "native", None,
+                        ).await;
+                        let _ = db::follows::FollowRow::set_accepted(
+                            &state_clone.db, m.user_id, &importer_actor_url,
+                        ).await;
+
+                        // Also follow from importing user → matched user
+                        let _ = db::follows::FollowRow::create(
+                            &state_clone.db, user_id, &matched_actor_url, "native", None,
+                        ).await;
+                        let _ = db::follows::FollowRow::set_accepted(
+                            &state_clone.db, user_id, &matched_actor_url,
+                        ).await;
+
+                        // Notify the matched user
+                        let _ = db::notifications::NotificationRow::create(
+                            &state_clone.db, m.user_id, "social_graph_match",
+                            "New friend from your archive!",
+                            Some("Someone who follows you just joined Bytescape."),
+                            Some(serde_json::json!({"matched_user_id": user_id, "match_type": "handle_match", "source": source_clone})),
+                        ).await;
+
+                        handle_matched += 1;
+                    }
+
+                    // Name-based matching (two-way, likely)
+                    // Match contact_name against other users' archive_identities.display_name
+                    let name_match_candidates = sqlx::query_as::<_, NameMatchCandidate>(
+                        r#"
+                        SELECT DISTINCT u.id, u.display_name, u.username, u.avatar_url, ic.contact_name
+                        FROM imported_contacts ic
+                        JOIN archive_identities ai ON (
+                            LOWER(ai.display_name) = LOWER(ic.contact_name)
+                            OR LOWER(ai.display_name) = LOWER(split_part(ic.contact_name, ' ', 1) || ' ' || split_part(ic.contact_name, ' ', 2))
+                            OR LOWER(ic.contact_name) LIKE '%' || LOWER(ai.display_name) || '%'
+                            OR LOWER(ai.display_name) LIKE '%' || LOWER(ic.contact_name) || '%'
+                        )
+                        JOIN users u ON u.id = ai.user_id
+                        WHERE ic.user_id = $1 AND ic.import_session_id = $2
+                        AND u.id != $1
+                        "#,
+                    )
+                    .bind(user_id)
+                    .bind(session.id)
+                    .fetch_all(&state_clone.db)
+                    .await
+                    .unwrap_or_default();
+
+                    for candidate in &name_match_candidates {
+                        // Check if the OTHER user ALSO has the importing user in their contacts (two-way)
+                        // Use the importing user's archive identity (handle and display_name)
+                        let our_identities = db::archive_identities::ArchiveIdentityRow::find_by_user(
+                            &state_clone.db, user_id,
+                        ).await;
+
+                        let mut reverse_found = false;
+                        for our_id in &our_identities {
+                            let check_name = our_id.display_name.as_deref().unwrap_or("");
+                            let check_handle = our_id.handle.as_deref().unwrap_or("");
+                            let reverse_match = sqlx::query_scalar::<_, i64>(
+                                r#"
+                                SELECT COUNT(*) FROM imported_contacts
+                                WHERE user_id = $1 AND (
+                                    LOWER(contact_name) = LOWER($2)
+                                    OR LOWER(contact_name) LIKE '%' || LOWER($2) || '%'
+                                    OR LOWER(contact_handle) = LOWER($3)
+                                )
+                                "#,
+                            )
+                            .bind(candidate.id)
+                            .bind(check_name)
+                            .bind(check_handle)
+                            .fetch_one(&state_clone.db)
+                            .await
+                            .unwrap_or(0);
+
+                            if reverse_match > 0 {
+                                reverse_found = true;
+                                break;
+                            }
+                        }
+
+                        if reverse_found {
+                            let _ = db::social_graph_matches::SocialGraphMatchRow::create(
+                                &state_clone.db, user_id, candidate.id,
+                                "name_match", &source_clone, "likely",
+                            ).await;
+                            // Create reverse match
+                            let _ = db::social_graph_matches::SocialGraphMatchRow::create(
+                                &state_clone.db, candidate.id, user_id,
+                                "name_match", &source_clone, "likely",
+                            ).await;
+                            // Notify the matched user
+                            let _ = db::notifications::NotificationRow::create(
+                                &state_clone.db, candidate.id, "social_graph_match",
+                                "New friend from your archive!",
+                                Some("Someone who follows you just joined Bytescape."),
+                                Some(serde_json::json!({"matched_user_id": user_id, "match_type": "name_match", "source": source_clone})),
+                            ).await;
+                            name_matched += 1;
+                        }
+                    }
+
+                    let total_matched = handle_matched + name_matched;
+
+                    // Categorize contacts (matched, rss_candidate, unreachable)
+                    if let Err(e) = db::imported_contacts::ImportedContactRow::categorize_contacts(
+                        &state_clone.db, session.id, user_id,
+                    ).await {
+                        eprintln!("[import] Warning: failed to categorize contacts: {}", e);
+                    }
+
+                    send(serde_json::json!({"type":"social","phase":"connections_mapped","matched":total_matched,"handle_matched":handle_matched,"name_matched":name_matched}));
+                    send(serde_json::json!({"type":"social","phase":"fediverse_check","friends_on_fediverse":total_matched}));
                 }
             }
-        }
 
-        let content_type = classify_content_type(&media_types);
-        let rkey = tid::generate_tid();
-        let record = build_record(platform, &post.text, &media_cids, &original_dt, session_id, &post.original_url);
-        batch.push(PendingPost {
-            rkey,
-            record,
-            content_hash,
-            original_ts: original_dt,
-            text: post.text,
-            media_cids,
-            content_type,
+            send(serde_json::json!({"type":"complete","imported":imported,"errors":errors,"session_id": session.id.to_string(),"source":source_clone}));
+
+            tokio::fs::remove_file(&temp_path_clone).await.ok();
         });
-
-        if batch.len() >= WRITE_BATCH {
-            let drained = std::mem::take(&mut batch);
-            write_batch(db, &client, &did, platform, session_id, &drained).await.map_err(|e| e.to_string())?;
-            imported += drained.len() as i32;
-            let _ = ImportSessionRow::update_stats(db, session_id, imported, total, skipped, media_count, error_count, contacts_count).await;
-            hub.publish(
-                session_id,
-                ImportEvent::progress(session_id, imported, total, skipped, media_count, contacts_count, error_count),
-            );
-        }
-    }
-
-    if !batch.is_empty() {
-        let drained = std::mem::take(&mut batch);
-        write_batch(db, &client, &did, platform, session_id, &drained).await.map_err(|e| e.to_string())?;
-        imported += drained.len() as i32;
-        let _ = ImportSessionRow::update_stats(db, session_id, imported, total, skipped, media_count, error_count, contacts_count).await;
-    }
-
-    Ok(ImportSummary {
-        imported,
-        total,
-        skipped,
-        media: media_count,
-        contacts: contacts_count,
-        error_count,
-    })
-}
-
-/// Build a `LocalPdsClient` for a native account, or `None` for accounts
-/// without a local PDS (e.g. Bluesky-hosted) — those fall back to direct
-/// index writes so the vault still works.
-pub(crate) async fn build_local_client(db: &DbPool, did: &str) -> Option<LocalPdsClient> {
-    use crate::db::pds::PdsAccountRow;
-    let account = PdsAccountRow::find_by_did(db, did).await.ok().flatten()?;
-    Some(LocalPdsClient::new(
-        did.to_string(),
-        account.signing_key_private,
-        SqlxPostgresStorage::new(db.clone()),
-        None, // S3 configured via AppState is not threaded through here (local dev path)
-        None,
-    ))
-}
-
-/// A post staged for a batch PDS write + fast-path index.
-struct PendingPost {
-    rkey: String,
-    record: serde_json::Value,
-    content_hash: String,
-    original_ts: chrono::DateTime<chrono::Utc>,
-    text: String,
-    media_cids: Vec<String>,
-    content_type: String,
-}
-
-/// Write a batch of archive posts to the PDS and fast-path index them into
-/// `archive_posts` for immediate vault visibility.
-async fn write_batch(
-    db: &DbPool,
-    client: &Option<LocalPdsClient>,
-    did: &str,
-    platform: &str,
-    session_id: Uuid,
-    batch: &[PendingPost],
-) -> AppResult<()> {
-    let cids: Vec<String> = match client {
-        Some(c) => {
-            let writes: Vec<WriteRequest> = batch
-                .iter()
-                .map(|p| WriteRequest {
-                    collection: ARCHIVE_POST_COLLECTION.to_string(),
-                    rkey: Some(p.rkey.clone()),
-                    action: WriteAction::Create,
-                    record: Some(p.record.clone()),
-                })
-                .collect();
-            c.apply_writes(writes)
-                .await?
-                .into_iter()
-                .map(|r| r.cid)
-                .collect()
-        }
-        None => batch
-            .iter()
-            .map(|p| {
-                let bytes = serde_json::to_vec(&p.record)
-                    .map_err(|e| AppError::Internal(format!("serialization error: {e}")))?;
-                Ok(Cid::new_dag_cbor_sha256(&bytes).to_string())
-            })
-            .collect::<AppResult<Vec<String>>>()?,
-    };
-
-    for (p, cid) in batch.iter().zip(cids) {
-        let uri = format!("at://{did}/{ARCHIVE_POST_COLLECTION}/{}", p.rkey);
-        ArchivePostRow::upsert(
-            db,
-            &NewArchivePost {
-                uri,
-                cid,
-                author_did: did.to_string(),
-                source_platform: platform.to_string(),
-                content_text: if p.text.is_empty() { None } else { Some(p.text.clone()) },
-                content_html: None,
-                media_urls: if p.media_cids.is_empty() { None } else { Some(p.media_cids.clone()) },
-                original_ts: Some(p.original_ts),
-                original_url: None,
-                import_batch_id: Some(session_id.to_string()),
-                content_hash: Some(p.content_hash.clone()),
-                content_type: Some(p.content_type.clone()),
-                created_at: p.original_ts,
-            },
-        )
-        .await
-        .map_err(AppError::Database)?;
-    }
-    Ok(())
-}
-
-/// Upload media bytes as a PDS blob and return the content CID.
-async fn store_blob(
-    db: &DbPool,
-    client: &Option<LocalPdsClient>,
-    did: &str,
-    data: Vec<u8>,
-    mime: &'static str,
-) -> AppResult<String> {
-    let cid = Cid::new_dag_cbor_sha256(&data).to_string();
-    match client {
-        Some(c) => {
-            c.upload_blob(data, mime).await?;
-        }
-        None => {
-            // No local PDS — store directly in the IPLD block store so the
-            // blob endpoint can still serve it.
-            PdsIpldBlockRow::put(db, &cid, did, &data, &tid::generate_tid())
-                .await
-                .map_err(AppError::Database)?;
-        }
-    }
-    Ok(cid)
-}
-
-fn build_record(
-    platform: &str,
-    text: &str,
-    media_cids: &[String],
-    original_dt: &chrono::DateTime<chrono::Utc>,
-    session_id: Uuid,
-    original_url: &Option<String>,
-) -> serde_json::Value {
-    let ts = original_dt.to_rfc3339_opts(chrono::SecondsFormat::Secs, true);
-    let mut record = serde_json::json!({
-        "$type": ARCHIVE_POST_COLLECTION,
-        "sourcePlatform": platform,
-        "text": text,
-        "media": media_cids,
-        "originalTs": ts,
-        "importBatchId": session_id.to_string(),
-        "createdAt": ts,
     });
-    if let Some(url) = original_url {
-        record["originalUrl"] = serde_json::Value::String(url.clone());
-    }
-    record
+
+    let stream = UnboundedReceiverStream::new(rx)
+        .map(|json| Ok::<Event, Infallible>(Event::default().data(json)));
+
+    Ok(Sse::new(stream).keep_alive(KeepAlive::default()))
 }
 
-fn content_hash(platform: &str, timestamp: i64, text: &str, media_uris: &[String]) -> String {
-    let mut uris: Vec<&str> = media_uris.iter().map(|s| s.as_str()).collect();
-    uris.sort_unstable();
-    let canonical = format!("{platform}\0{timestamp}\0{text}\0{}", uris.join(","));
-    blake3::hash(canonical.as_bytes()).to_hex().to_string()
+/// A contact entry parsed from an archive (friend, follower, following).
+#[derive(Debug, Clone)]
+pub struct ContactEntry {
+    pub contact_name: String,
+    pub contact_handle: Option<String>,
+    pub contact_platform_url: Option<String>,
+    pub source: String,
 }
 
-fn item_key(post: &ParsedArchivePost) -> String {
-    format!("post_{}", post.timestamp)
+// ─── Matching result types ──────────────────────────────────────────────────
+
+#[derive(Debug, Clone, sqlx::FromRow)]
+struct MatchResult {
+    user_id: uuid::Uuid,
+    display_name: String,
+    username: String,
+    avatar_url: Option<String>,
+    match_handle: String,
+    match_type: String,
+    confidence: String,
 }
 
-async fn record_error(
-    db: &DbPool,
-    hub: &Arc<ImportProgressHub>,
-    session_id: Uuid,
-    error_count: i32,
-    item_key: &str,
-    message: &str,
-) {
-    hub.publish(session_id, ImportEvent::error(session_id, item_key, message));
-    if error_count as usize <= MAX_PERSISTED_ERRORS {
-        let _ = ImportErrorRow::create(db, session_id, item_key, message).await;
-    }
+#[derive(Debug, Clone, sqlx::FromRow)]
+struct NameMatchCandidate {
+    id: uuid::Uuid,
+    display_name: String,
+    username: String,
+    avatar_url: Option<String>,
+    contact_name: String,
 }
 
-// ============================================================================
-// Archive parsing (ZIP + platform JSON)
-// ============================================================================
+/// Parse contacts from a downloaded archive ZIP.
+/// Opens the ZIP, reads the known contact file paths, and returns all ContactEntry items.
+/// Extract the archive owner's own identity (handle, name, profile_url) from the archive.
+/// Threads: threads/personal_information.json → string_map_data.Username
+/// Instagram: ZIP filename pattern "instagram-{handle}-..." 
+/// Facebook: personal_information/profile_information/profile_information.json → profile_v2
+fn parse_archive_owner_handle(temp_path: &str, source: &str, original_filename: &str) -> Option<OwnerIdentity> {
+    let file = std::fs::File::open(temp_path).ok()?;
+    let mut archive = zip::ZipArchive::new(file).ok()?;
 
-type SharedArchive = Arc<std::sync::Mutex<zip::ZipArchive<std::fs::File>>>;
-
-/// A post extracted from any supported archive, normalized to the shared
-/// shape consumed by the import pipeline.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct ParsedArchivePost {
-    /// Unix epoch seconds when the post was originally created.
-    pub timestamp: i64,
-    /// Post body text (empty when the post has no caption).
-    pub text: String,
-    /// Media URIs referenced by the post (relative paths inside the archive).
-    pub media_uris: Vec<String>,
-    /// Original external link, when the post shared a URL.
-    pub original_url: Option<String>,
-}
-
-impl From<ParsedFacebookPost> for ParsedArchivePost {
-    fn from(p: ParsedFacebookPost) -> Self {
-        Self {
-            timestamp: p.timestamp,
-            text: p.text,
-            media_uris: p.media_uris,
-            original_url: p.original_url,
-        }
-    }
-}
-
-impl From<ParsedInstagramPost> for ParsedArchivePost {
-    fn from(p: ParsedInstagramPost) -> Self {
-        Self {
-            timestamp: p.timestamp,
-            text: p.text,
-            media_uris: p.media_uris,
-            original_url: None,
-        }
-    }
-}
-
-impl From<ParsedThreadsPost> for ParsedArchivePost {
-    fn from(p: ParsedThreadsPost) -> Self {
-        Self {
-            timestamp: p.timestamp,
-            text: p.text,
-            media_uris: p.media_uris,
-            original_url: p.original_url,
-        }
-    }
-}
-
-/// A contact extracted from an imported archive (FR-2/FR-3 → FR-4).
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct ParsedArchiveContact {
-    /// The platform username.
-    pub username: String,
-    /// Unix epoch seconds when the relationship was recorded, when present.
-    pub timestamp: Option<i64>,
-    /// 'follower' or 'following'.
-    pub relationship: String,
-}
-
-/// Extract every post from the archive for the given platform.
-///
-/// Threads dispatch (FR-3): a Threads archive may use the Facebook-style
-/// `your_threads_*.json` layout or the Instagram-style `content/posts_*.json`
-/// layout — both are handled, whichever the archive contains.
-async fn parse_archive(zip_path: &PathBuf, platform: &str) -> Result<Vec<ParsedArchivePost>, String> {
-    let path = zip_path.clone();
-    let platform = platform.to_string();
-    tokio::task::spawn_blocking(move || parse_archive_blocking(&path, &platform))
-        .await
-        .map_err(|e| format!("parse task failed: {e}"))?
-}
-
-fn parse_archive_blocking(zip_path: &PathBuf, platform: &str) -> Result<Vec<ParsedArchivePost>, String> {
-    let file = std::fs::File::open(zip_path).map_err(|e| format!("failed to open archive: {e}"))?;
-    let mut archive = zip::ZipArchive::new(file).map_err(|e| format!("not a valid ZIP archive: {e}"))?;
-
-    let mut posts: Vec<ParsedArchivePost> = Vec::new();
-    let mut post_files: Vec<String> = Vec::new();
-
-    for name in archive.file_names() {
-        let lower = name.to_ascii_lowercase();
-        if !lower.ends_with(".json") {
-            continue;
-        }
-        let is_fb_style = lower.contains("your_facebook_activity/")
-            || lower.contains("posts_and_comments/")
-            || ((lower.starts_with("posts/") || lower.contains("/posts/"))
-                && (lower.contains("your_posts") || lower.contains("your_uncategorized_posts")));
-        let is_ig_style = lower.contains("your_instagram_activity/")
-            || (lower.contains("content/") && (lower.contains("posts_") || lower.contains("reels_") || lower.contains("stories_")))
-            || lower.contains("/media/");
-        let is_threads = lower.contains("your_threads_activity") || lower.contains("threads_activity/") || lower.contains("/threads_posts/") || lower.contains("your_threads");
-        if is_fb_style || is_ig_style || is_threads {
-            post_files.push(name.to_string());
-        }
-    }
-
-    for name in post_files {
-        let mut entry = archive.by_name(&name).map_err(|e| format!("failed to read {name}: {e}"))?;
-        let mut buf = String::new();
-        entry
-            .read_to_string(&mut buf)
-            .map_err(|e| format!("failed to read {name}: {e}"))?;
-
-        let lower = name.to_ascii_lowercase();
-        let parsed: Vec<ParsedArchivePost> = if lower.contains("your_threads") || lower.contains("threads_activity") || lower.contains("/threads_posts/") {
-            // Threads, Facebook-style layout.
-            parse_threads_fb_style(&buf).into_iter().map(Into::into).collect()
-        } else if lower.contains("content/") || lower.contains("your_instagram_activity/") {
-            if platform == "threads" {
-                // Threads, Instagram-style layout.
-                parse_threads_ig_style(&buf).into_iter().map(Into::into).collect()
-            } else {
-                // Instagram posts/reels/stories.
-                parse_ig_posts(&buf).into_iter().map(Into::into).collect()
+    match source {
+        "threads" => {
+            for i in 0..archive.len() {
+                let name = {
+                    let entry = match archive.by_index(i) { Ok(e) => e, Err(_) => continue };
+                    entry.name().to_string()
+                };
+                // JSON format
+                if name.ends_with("personal_information.json") && name.contains("threads") {
+                    let mut buf = Vec::new();
+                    if let Ok(mut entry) = archive.by_index(i) {
+                        entry.read_to_end(&mut buf).ok();
+                    }
+                    if let Ok(json_val) = serde_json::from_slice::<serde_json::Value>(&buf) {
+                        let profile = json_val.get("text_post_app_text_post_app_profile")
+                            .and_then(|v| v.as_array())
+                            .and_then(|arr| arr.first());
+                        if let Some(p) = profile {
+                            let handle = p.get("string_map_data")
+                                .and_then(|m| m.get("Username"))
+                                .and_then(|u| u.get("value"))
+                                .and_then(|v| v.as_str())
+                                .map(|s| s.to_string());
+                            let display_name = p.get("string_map_data")
+                                .and_then(|m| m.get("Name"))
+                                .and_then(|u| u.get("value"))
+                                .and_then(|v| v.as_str())
+                                .map(|s| s.to_string());
+                            return Some(OwnerIdentity { handle, display_name, profile_url: None });
+                        }
+                    }
+                }
+                // HTML format
+                if name.ends_with("personal_information.html") && name.contains("threads") {
+                    let mut buf = Vec::new();
+                    if let Ok(mut entry) = archive.by_index(i) {
+                        entry.read_to_end(&mut buf).ok();
+                    }
+                    let html = String::from_utf8_lossy(&buf);
+                    // Extract Username: "Username<div><div>handle</div></div>"
+                    let handle = extract_html_field(&html, "Username");
+                    let display_name = extract_html_field(&html, "Name");
+                    if handle.is_some() || display_name.is_some() {
+                        return Some(OwnerIdentity { handle, display_name, profile_url: None });
+                    }
+                }
             }
-        } else {
-            // Facebook posts.
-            parse_fb_posts(&buf).into_iter().map(Into::into).collect()
-        };
-        posts.extend(parsed);
+            None
+        }
+        "instagram" => {
+            // Extract handle from original filename: instagram-{handle}-{date}-{id}.zip
+            if let Some(start) = original_filename.find("instagram-") {
+                let rest = &original_filename[start + 10..]; // skip "instagram-"
+                // Handle is everything before the date pattern (YYYY-MM-DD)
+                if let Some(date_start) = rest.find(|c: char| c.is_ascii_digit()) {
+                    let handle = rest[..date_start].trim_end_matches('-').to_string();
+                    if !handle.is_empty() {
+                        return Some(OwnerIdentity { handle: Some(handle), display_name: None, profile_url: None });
+                    }
+                }
+            }
+            None
+        }
+        "facebook" => {
+            for i in 0..archive.len() {
+                let name = {
+                    let entry = match archive.by_index(i) { Ok(e) => e, Err(_) => continue };
+                    entry.name().to_string()
+                };
+                // JSON format
+                if name.ends_with("profile_information.json") && name.contains("personal_information") {
+                    let mut buf = Vec::new();
+                    if let Ok(mut entry) = archive.by_index(i) {
+                        entry.read_to_end(&mut buf).ok();
+                    }
+                    if let Ok(json_val) = serde_json::from_slice::<serde_json::Value>(&buf) {
+                        let profile = json_val.get("profile_v2");
+                        if let Some(p) = profile {
+                            let full_name = p.get("name")
+                                .and_then(|n| n.get("full_name"))
+                                .and_then(|v| v.as_str())
+                                .map(|s| s.to_string());
+                            let profile_uri = p.get("profile_uri")
+                                .and_then(|v| v.as_str())
+                                .map(|s| s.to_string());
+                            return Some(OwnerIdentity { handle: None, display_name: full_name, profile_url: profile_uri });
+                        }
+                    }
+                }
+                // HTML format — extract name from profile page
+                if name.ends_with("profile_information.html") && name.contains("personal_information") {
+                    let mut buf = Vec::new();
+                    if let Ok(mut entry) = archive.by_index(i) {
+                        entry.read_to_end(&mut buf).ok();
+                    }
+                    let html = String::from_utf8_lossy(&buf);
+                    let display_name = extract_html_field(&html, "Full Name");
+                    if display_name.is_some() {
+                        return Some(OwnerIdentity { handle: None, display_name, profile_url: None });
+                    }
+                }
+            }
+            None
+        }
+        _ => None,
     }
-
-    Ok(posts)
 }
 
-/// Extract contacts from the archive for the given platform.
-///
-/// Instagram and Threads archives carry `followers_*.json` / `following.json`
-/// with `relationships_followers` / `relationships_following` arrays.
-/// Facebook archives have no equivalent contact file (FR-1 scope is posts).
-async fn parse_contacts(zip_path: &PathBuf, platform: &str) -> Vec<ParsedArchiveContact> {
-    if platform != "instagram" && platform != "threads" {
-        return Vec::new();
-    }
-    let path = zip_path.clone();
-    tokio::task::spawn_blocking(move || parse_contacts_blocking(&path))
-        .await
-        .unwrap_or_default()
+#[derive(Clone, Debug)]
+struct OwnerIdentity {
+    handle: Option<String>,
+    display_name: Option<String>,
+    profile_url: Option<String>,
 }
 
-fn parse_contacts_blocking(zip_path: &PathBuf) -> Vec<ParsedArchiveContact> {
-    let Ok(file) = std::fs::File::open(zip_path) else {
-        return Vec::new();
-    };
-    let Ok(mut archive) = zip::ZipArchive::new(file) else {
-        return Vec::new();
-    };
-
-    let mut contacts: Vec<ParsedArchiveContact> = Vec::new();
-    let mut contact_files: Vec<String> = Vec::new();
-    for name in archive.file_names() {
-        let lower = name.to_ascii_lowercase();
-        if lower.ends_with(".json")
-            && (lower.contains("followers") || lower.contains("following"))
-            && !lower.contains("your_posts")
-        {
-            contact_files.push(name.to_string());
+/// Extract a field value from HTML like: "Username<div><div>xxlovingislivingxx</div></div>"
+fn extract_html_field(html: &str, field_name: &str) -> Option<String> {
+    let search = format!("{}<div><div>", field_name);
+    if let Some(idx) = html.find(&search) {
+        let rest = &html[idx + search.len()..];
+        if let Some(end) = rest.find("</div>") {
+            let value = rest[..end].trim().to_string();
+            if !value.is_empty() {
+                return Some(value);
+            }
         }
     }
+    None
+}
 
-    for name in contact_files {
-        let mut entry = match archive.by_name(&name) {
-            Ok(e) => e,
-            Err(_) => continue,
+fn parse_contacts_from_archive(temp_path: &str, source: &str) -> Vec<ContactEntry> {
+    let file = match std::fs::File::open(temp_path) {
+        Ok(f) => f,
+        Err(_) => return vec![],
+    };
+    let mut archive = match zip::ZipArchive::new(file) {
+        Ok(a) => a,
+        Err(_) => return vec![],
+    };
+
+    let mut contacts = Vec::new();
+
+    for i in 0..archive.len() {
+        let name = {
+            let entry = match archive.by_index(i) { Ok(e) => e, Err(_) => continue };
+            entry.name().to_string()
         };
-        let mut buf = String::new();
-        if entry.read_to_string(&mut buf).is_err() {
-            continue;
-        }
-        let relationship = if name.to_ascii_lowercase().contains("following") {
-            "following"
-        } else {
-            "follower"
-        };
-        for contact in parse_ig_contacts(&buf) {
-            let ParsedInstagramContact { username, timestamp } = contact;
-            contacts.push(ParsedArchiveContact {
-                username,
-                timestamp,
-                relationship: relationship.to_string(),
-            });
+
+        let mut buf = Vec::new();
+        let mut entry = match archive.by_index(i) { Ok(e) => e, Err(_) => continue };
+        if entry.read_to_end(&mut buf).is_err() { continue; }
+        if buf.is_empty() { continue; }
+
+        match source {
+            "facebook" => {
+                if name.ends_with("your_friends.json") && (name.contains("connections/friends/") || name.contains("friends/")) {
+                    contacts.extend(crate::api::import_facebook::parse_facebook_friends_json(&buf));
+                } else if name.ends_with("who_you've_followed.json") && name.contains("followers/") {
+                    contacts.extend(crate::api::import_facebook::parse_facebook_following_json(&buf));
+                } else if name.ends_with("your_friends.html") && (name.contains("connections/friends/") || name.contains("friends/")) {
+                    contacts.extend(crate::api::import_facebook::parse_facebook_friends_html(&buf));
+                }
+            }
+            "instagram" => {
+                if name.ends_with("following.json") && name.contains("followers_and_following") {
+                    contacts.extend(crate::api::import_instagram::parse_instagram_following_json(&buf));
+                } else if name.ends_with("followers_1.json") && name.contains("followers_and_following") {
+                    contacts.extend(crate::api::import_instagram::parse_instagram_followers_json(&buf));
+                } else if (name.ends_with("following.html") || name.ends_with("followers.html")) && name.contains("followers_and_following") {
+                    contacts.extend(crate::api::import_instagram::parse_threads_follow_html(&buf));
+                }
+            }
+            "threads" => {
+                if name.ends_with("following.json") && name.contains("threads") {
+                    contacts.extend(crate::api::import_instagram::parse_threads_following_json(&buf));
+                } else if name.ends_with("followers.json") && name.contains("threads") {
+                    contacts.extend(crate::api::import_instagram::parse_threads_followers_json(&buf));
+                } else if (name.ends_with("following.html") || name.ends_with("followers.html")) && name.contains("threads") {
+                    contacts.extend(crate::api::import_instagram::parse_threads_follow_html(&buf));
+                }
+            }
+            _ => {}
         }
     }
 
     contacts
 }
 
-/// Detect the archive's platform from its file layout (auto-detect).
-async fn detect_platform(zip_path: &PathBuf) -> AppResult<String> {
-    let path = zip_path.clone();
-    tokio::task::spawn_blocking(move || {
-        let file = std::fs::File::open(&path).map_err(|e| AppError::BadRequest(format!("failed to open archive: {e}")))?;
-        let archive = zip::ZipArchive::new(file).map_err(|e| AppError::BadRequest(format!("not a valid ZIP archive: {e}")))?;
+/// Adapter: tokio UnboundedSender can be used as a simple sync sender from std threads
+pub struct StdSyncSender(tokio::sync::mpsc::UnboundedSender<String>);
 
-        let mut has_fb_posts = false;
-        let mut has_ig_posts = false;
-        let mut has_threads = false;
-        for name in archive.file_names() {
-            let lower = name.to_ascii_lowercase();
-            // Threads: your_threads_activity/, threads_activity/, or threads_posts/
-            if lower.contains("your_threads_activity") || lower.contains("threads_activity/") || lower.contains("/threads_posts/") {
-                has_threads = true;
-            // Instagram: your_instagram_activity/, content/posts_, or /media/
-            } else if lower.contains("your_instagram_activity/") || (lower.contains("content/") && (lower.contains("posts_") || lower.contains("reels_") || lower.contains("stories_"))) || lower.contains("/media/") {
-                has_ig_posts = true;
-            // Facebook: your_facebook_activity/, posts/, posts_and_comments/
-            } else if lower.contains("your_facebook_activity/") || lower.contains("posts_and_comments/") || ((lower.starts_with("posts/") || lower.contains("/posts/")) && (lower.contains("your_posts") || lower.contains("your_uncategorized_posts"))) {
-                has_fb_posts = true;
-            }
-        }
-
-        if has_threads {
-            Ok("threads".to_string())
-        } else if has_ig_posts {
-            Ok("instagram".to_string())
-        } else if has_fb_posts {
-            Ok("facebook".to_string())
-        } else {
-            Err(AppError::BadRequest(
-                "could not detect the archive platform (expected a Facebook, Instagram, or Threads export)".into(),
-            ))
-        }
-    })
-    .await
-    .map_err(|e| AppError::Internal(format!("detect task failed: {e}")))?
-}
-
-/// Resolve a media URI to its bytes inside the archive (any platform).
-fn read_media(archive: &SharedArchive, uri: &str) -> Option<Vec<u8>> {
-    let mut archive = archive.lock().expect("archive mutex poisoned");
-    let normalized = normalize_uri(uri);
-
-    if let Some(bytes) = read_by_name(&mut archive, &normalized) {
-        return Some(bytes);
-    }
-
-    // Fallback: match by basename (Facebook URIs sometimes include an
-    // export-root prefix that differs from the archive's internal paths).
-    let base = normalized.rsplit('/').next().unwrap_or(&normalized);
-    if base.is_empty() {
-        return None;
-    }
-    let mut matches: Vec<String> = archive
-        .file_names()
-        .filter(|n| n.rsplit('/').next() == Some(base))
-        .map(|n| n.to_string())
-        .collect();
-    matches.sort();
-    matches.dedup();
-    for name in matches {
-        if let Some(bytes) = read_by_name(&mut archive, &name) {
-            return Some(bytes);
-        }
-    }
-    None
-}
-
-fn read_by_name(archive: &mut zip::ZipArchive<std::fs::File>, name: &str) -> Option<Vec<u8>> {
-    let mut entry = archive.by_name(name).ok()?;
-    if entry.is_dir() {
-        return None;
-    }
-    let mut buf = Vec::new();
-    entry.read_to_end(&mut buf).ok()?;
-    Some(buf)
-}
-
-fn normalize_uri(uri: &str) -> String {
-    let mut s = uri.replace('\\', "/");
-    // Strip a leading export root if present.
-    for root in [
-        "your_activity_across_facebook/",
-        "your_facebook_activity/",
-        "facebook-",
-        "your_instagram_activity/",
-        "instagram-",
-        "your_threads_activity/",
-        "threads-",
-    ] {
-        if let Some(stripped) = s.strip_prefix(root) {
-            s = stripped.to_string();
-            break;
-        }
-    }
-    s.trim_start_matches("./")
-        .trim_start_matches('/')
-        .to_string()
-}
-
-/// Sniff a media content type from magic bytes.
-fn mime_from_bytes(data: &[u8]) -> &'static str {
-    if data.starts_with(&[0xFF, 0xD8, 0xFF]) {
-        "image/jpeg"
-    } else if data.starts_with(b"\x89PNG\r\n\x1a\n") {
-        "image/png"
-    } else if data.starts_with(b"GIF8") {
-        "image/gif"
-    } else if data.len() >= 12 && &data[0..4] == b"RIFF" && &data[8..12] == b"WEBP" {
-        "image/webp"
-    } else if data.len() >= 12 && &data[4..8] == b"ftyp" {
-        "video/mp4"
-    } else {
-        "application/octet-stream"
+impl StdSyncSender {
+    pub fn send(&self, msg: String) {
+        let _ = self.0.send(msg);
     }
 }
 
-/// Classify a post's vault content type from its media MIME types (FR-5).
-/// Values: 'text' (no media), 'image', 'video', or 'mixed' (image + video).
-fn classify_content_type(media_types: &[&'static str]) -> String {
-    let mut has_image = false;
-    let mut has_video = false;
-    for mime in media_types {
-        if mime.starts_with("image/") {
-            has_image = true;
-        } else if mime.starts_with("video/") {
-            has_video = true;
-        }
-    }
-    match (has_image, has_video) {
-        (true, true) => "mixed".to_string(),
-        (true, false) => "image".to_string(),
-        (false, true) => "video".to_string(),
-        (false, false) => "text".to_string(),
-    }
+/// Wrap a tokio sender for use from sync code
+fn tokio_to_std_sender(tx: &tokio::sync::mpsc::UnboundedSender<String>) -> StdSyncSender {
+    StdSyncSender(tx.clone())
 }
 
-// ============================================================================
-// SSE progress endpoint
-// ============================================================================
+// ─── Social Graph API endpoint ──────────────────────────────────────────────
 
-#[derive(Debug, Deserialize)]
-pub struct ProgressQuery {
-    pub token: Option<String>,
+#[derive(Serialize)]
+struct SocialGraphResponse {
+    stats: SocialGraphStats,
+    matches: Vec<SocialMatchEntry>,
+    rss_candidates: Vec<RssCandidate>,
+    unmatched_with_handles: Vec<UnmatchedContact>,
 }
 
-/// Boxed SSE event stream (both branches of the progress handler share it).
-type SseEventStream =
-    Box<dyn tokio_stream::Stream<Item = Result<Event, std::convert::Infallible>> + Send + Unpin>;
-
-
-/// GET /api/import/progress/{session_id}
-///
-/// Streams import progress as server-sent events. Authentication uses a
-/// `?token=` query param (EventSource cannot set headers) validated against
-/// the session owner's DID.
-pub async fn import_progress(
-    State(state): State<AppState>,
-    Path(session_id): Path<String>,
-    Query(params): Query<ProgressQuery>,
-) -> Result<Sse<axum::response::sse::KeepAliveStream<SseEventStream>>, AppError> {
-    let id = Uuid::parse_str(&session_id).map_err(|_| AppError::BadRequest("invalid session id".into()))?;
-
-    let session = ImportSessionRow::find(&state.db, id)
-        .await
-        .map_err(AppError::Database)?
-        .ok_or_else(|| AppError::NotFound("import session not found".into()))?;
-
-    // Authorize: the token's DID must match the session owner.
-    let token = params
-        .token
-        .ok_or_else(|| AppError::Auth("missing token".into()))?;
-    let claims = crate::auth::jwt::validate_access_token(&state.config.jwt_secret, &token)
-        .map_err(|_| AppError::Auth("invalid or expired token".into()))?;
-    if claims.did.as_deref() != Some(session.user_did.as_str()) {
-        return Err(AppError::Forbidden("session belongs to another user".into()));
-    }
-
-    // Already settled → send a single terminal event and close.
-    if session.status == "completed" || session.status == "failed" {
-        let event = if session.status == "completed" {
-            ImportEvent::complete(
-                id,
-                session.imported_posts,
-                session.total_posts,
-                session.skipped_posts,
-                session.media_count,
-                session.contacts_count,
-                session.error_count,
-            )
-        } else {
-            ImportEvent::failed(id, session.error_message.as_deref().unwrap_or("import failed"))
-        };
-        let stream: SseEventStream =
-            Box::new(tokio_stream::iter(vec![Ok::<_, std::convert::Infallible>(to_sse_event(event))]));
-        return Ok(Sse::new(stream).keep_alive(KeepAlive::default()));
-    }
-
-    // Snapshot current progress, then stream live events.
-    let snapshot = ImportEvent::progress(
-        id,
-        session.imported_posts,
-        session.total_posts,
-        session.skipped_posts,
-        session.media_count,
-        session.contacts_count,
-        session.error_count,
-    );
-
-    let rx = state.import_hub.subscribe(id);
-    let snapshot_stream = tokio_stream::iter(vec![Ok::<_, std::convert::Infallible>(to_sse_event(snapshot))]);
-    let live_stream = tokio_stream::wrappers::BroadcastStream::new(rx)
-        .filter_map(|item| match item {
-            Ok(ev) => Some(Ok::<_, std::convert::Infallible>(to_sse_event(ev))),
-            Err(_) => None,
-        });
-
-    let stream: SseEventStream =
-        Box::new(snapshot_stream.chain(live_stream));
-    Ok(Sse::new(stream).keep_alive(KeepAlive::default()))
+#[derive(Serialize)]
+struct SocialGraphStats {
+    total_contacts: i64,
+    matched_count: i64,
+    handle_matched: i64,
+    name_matched: i64,
 }
 
-fn to_sse_event(ev: ImportEvent) -> Event {
-    let kind = ev.kind.clone();
-    Event::default()
-        .event(kind)
-        .json_data(ev)
-        .unwrap_or_else(|e| Event::default().event("error").data(format!("{{\"message\":\"{e}\"}}")))
+#[derive(Serialize)]
+struct SocialMatchEntry {
+    user_id: String,
+    display_name: String,
+    handle: String,
+    avatar: Option<String>,
+    match_type: String,
+    confidence: String,
+    source: String,
 }
 
-// ============================================================================
-// Sessions + Vault + Blobs
-// ============================================================================
-
-#[derive(Debug, Serialize)]
-pub struct SessionEntry {
-    pub id: String,
-    pub source: String,
-    pub status: String,
-    pub total_posts: i32,
-    pub imported_posts: i32,
-    pub skipped_posts: i32,
-    pub media_count: i32,
-    pub contacts_count: i32,
-    pub error_count: i32,
-    pub started_at: String,
-    pub completed_at: Option<String>,
+#[derive(Serialize)]
+struct UnmatchedContact {
+    contact_name: String,
+    contact_handle: Option<String>,
+    source: String,
 }
 
-/// GET /api/import/sessions — recent import sessions for the caller.
-pub async fn list_sessions(State(state): State<AppState>, headers: HeaderMap) -> AppResult<Json<Vec<SessionEntry>>> {
-    let user = authenticated_user(&state, &headers).await?;
-    let Some(did) = user.did else {
-        return Ok(Json(Vec::new()));
-    };
-    let rows = ImportSessionRow::list_by_did(&state.db, &did, 20)
-        .await
-        .map_err(AppError::Database)?;
-    let entries = rows
-        .into_iter()
-        .map(|r| SessionEntry {
-            id: r.id.to_string(),
-            source: r.source,
-            status: r.status,
-            total_posts: r.total_posts,
-            imported_posts: r.imported_posts,
-            skipped_posts: r.skipped_posts,
-            media_count: r.media_count,
-            contacts_count: r.contacts_count,
-            error_count: r.error_count,
-            started_at: r.started_at.to_rfc3339(),
-            completed_at: r.completed_at.map(|t| t.to_rfc3339()),
-        })
-        .collect();
-    Ok(Json(entries))
-}
-
-#[derive(Debug, Deserialize)]
-pub struct VaultParams {
-    pub platform: Option<String>,
-    /// Content type filter: 'text' | 'image' | 'video' | 'mixed'
-    pub content_type: Option<String>,
-    /// Date range (RFC3339, inclusive lower bound)
-    pub date_from: Option<String>,
-    /// Date range (RFC3339, inclusive upper bound)
-    pub date_to: Option<String>,
-    pub cursor: Option<String>,
-    pub limit: Option<i64>,
-}
-
-#[derive(Debug, Serialize)]
-pub struct VaultPost {
-    pub uri: String,
-    pub source_platform: String,
-    pub content_type: Option<String>,
-    pub content_text: Option<String>,
-    pub media: Vec<String>,
-    pub original_ts: Option<String>,
-    pub original_url: Option<String>,
-}
-
-#[derive(Debug, Serialize)]
-pub struct VaultResponse {
-    pub posts: Vec<VaultPost>,
-    pub cursor: Option<String>,
-}
-
-/// Parse a vault date-filter bound. Accepts RFC3339 (`2020-01-15T00:00:00Z`)
-/// or a bare `YYYY-MM-DD` (the frontend's `<input type="date">` value).
-/// `end_of_day=true` maps a bare date to 23:59:59 UTC so single-day ranges
-/// are inclusive; `end_of_day=false` maps it to midnight UTC.
-fn parse_date_bound(value: &str, end_of_day: bool) -> Option<chrono::DateTime<chrono::Utc>> {
-    if let Ok(dt) = chrono::DateTime::parse_from_rfc3339(value) {
-        return Some(dt.with_timezone(&chrono::Utc));
-    }
-    let date = chrono::NaiveDate::parse_from_str(value, "%Y-%m-%d").ok()?;
-    let naive = if end_of_day {
-        date.and_hms_opt(23, 59, 59)?
-    } else {
-        date.and_hms_opt(0, 0, 0)?
-    };
-    Some(chrono::DateTime::from_naive_utc_and_offset(naive, chrono::Utc))
-}
-
-/// GET /api/vault — imported archive posts for the caller (FR-5 vault).
-///
-/// Filters: platform, content type, and date range (original post date).
-/// Cursor pagination is by original_ts (descending), matching the sort.
-pub async fn vault(
+async fn social_graph_handler(
     State(state): State<AppState>,
     headers: HeaderMap,
-    Query(params): Query<VaultParams>,
-) -> AppResult<Json<VaultResponse>> {
-    let user = authenticated_user(&state, &headers).await?;
-    let Some(did) = user.did else {
-        return Ok(Json(VaultResponse { posts: Vec::new(), cursor: None }));
-    };
+    Path(session_id): Path<String>,
+) -> Result<Json<SocialGraphResponse>, AppError> {
+    let user_id = extract_user_id(&headers, &state.config.jwt_secret)?;
+    let session_uuid = Uuid::parse_str(&session_id)
+        .map_err(|_| AppError::BadRequest("Invalid session ID".into()))?;
 
-    let limit = params.limit.unwrap_or(50).clamp(1, 100);
-    let cursor_dt = params
-        .cursor
-        .as_deref()
-        .and_then(|c| chrono::DateTime::parse_from_rfc3339(c).ok())
-        .map(|dt| dt.with_timezone(&chrono::Utc));
-    // Date filters accept RFC3339 or a bare `YYYY-MM-DD` (the frontend's
-    // `<input type="date">` value). A bare date_from is midnight UTC; a bare
-    // date_to is end-of-day (23:59:59) so a single-day range is inclusive.
-    let date_from = params
-        .date_from
-        .as_deref()
-        .and_then(|c| parse_date_bound(c, false))
-        .map(|dt| dt.with_timezone(&chrono::Utc));
-    let date_to = params
-        .date_to
-        .as_deref()
-        .and_then(|c| parse_date_bound(c, true))
-        .map(|dt| dt.with_timezone(&chrono::Utc));
+    // Verify the session belongs to this user
+    let session = db::imports::ImportRow::find_by_id(&state.db, session_uuid)
+        .await
+        .map_err(AppError::Database)?
+        .ok_or_else(|| AppError::NotFound("Import session not found".into()))?;
 
-    // Content-type filter: firehose-indexed rows may lack content_type, so
-    // fall back to a media-presence heuristic for those rows.
-    let content_type = params.content_type.as_deref();
-    let type_filter = match content_type {
-        Some("text") => Some("AND (ap.content_type = 'text' OR (ap.content_type IS NULL AND ap.media_urls IS NULL))"),
-        Some("image") => Some("AND (ap.content_type = 'image' OR (ap.content_type IS NULL AND ap.media_urls IS NOT NULL))"),
-        Some("video") => Some("AND ap.content_type = 'video'"),
-        Some("mixed") => Some("AND ap.content_type = 'mixed'"),
-        _ => None,
-    };
+    if session.user_id != user_id {
+        return Err(AppError::Forbidden("This import session does not belong to you".into()));
+    }
 
-    let rows: Vec<(
-        String,
-        String,
-        Option<String>,
-        Option<String>,
-        Option<Vec<String>>,
-        Option<chrono::DateTime<chrono::Utc>>,
-        Option<String>,
-    )> = sqlx::query_as(
-        &format!(
-            "SELECT uri, source_platform, content_type, content_text, media_urls, original_ts, original_url
-             FROM archive_posts ap
-             WHERE author_did = $1
-               AND ($2::text IS NULL OR source_platform = $2)
-               AND ($3::timestamptz IS NULL OR original_ts < $3)
-               AND ($4::timestamptz IS NULL OR original_ts >= $4)
-               AND ($5::timestamptz IS NULL OR original_ts <= $5)
-               {type_clause}
-             ORDER BY original_ts DESC NULLS LAST, created_at DESC
-             LIMIT $6",
-            type_clause = type_filter.unwrap_or(""),
-        ),
+    // Count total contacts
+    let total_contacts = db::imported_contacts::ImportedContactRow::count_by_session_and_user(
+        &state.db, session_uuid, user_id,
+    ).await.map_err(AppError::Database)?;
+
+    // Get matches
+    let matches = db::social_graph_matches::SocialGraphMatchRow::find_by_session_user(
+        &state.db, session_uuid, user_id,
+    ).await.map_err(AppError::Database)?;
+
+    let mut handle_matched = 0i64;
+    let mut name_matched = 0i64;
+    let match_entries: Vec<SocialMatchEntry> = matches.iter().map(|m| {
+        let handle = format!("@{}", m.username);
+        match m.match_type.as_str() {
+            "handle_match" => handle_matched += 1,
+            "name_match" => name_matched += 1,
+            _ => {}
+        }
+        SocialMatchEntry {
+            user_id: m.matched_user_id.to_string(),
+            display_name: m.display_name.clone(),
+            handle,
+            avatar: m.avatar_url.clone(),
+            match_type: m.match_type.clone(),
+            confidence: m.confidence.clone(),
+            source: m.source.clone(),
+        }
+    }).collect();
+
+    // Get unmatched contacts that have handles
+    let unmatched = sqlx::query_as::<_, UnmatchedContactRow>(
+        r#"
+        SELECT contact_name, contact_handle, source
+        FROM imported_contacts
+        WHERE user_id = $1 AND import_session_id = $2
+          AND contact_handle IS NOT NULL
+          AND NOT EXISTS (
+            SELECT 1 FROM social_graph_matches
+            WHERE (user_a_id = $1 OR user_b_id = $1)
+              AND source = imported_contacts.source
+          )
+        "#,
     )
-    .bind(&did)
-    .bind(params.platform.as_deref())
-    .bind(cursor_dt)
-    .bind(date_from)
-    .bind(date_to)
-    .bind(limit + 1)
+    .bind(user_id)
+    .bind(session_uuid)
     .fetch_all(&state.db)
     .await
     .map_err(AppError::Database)?;
 
-    let has_more = rows.len() as i64 > limit;
-    let rows = &rows[..rows.len().min(limit as usize)];
-    let cursor = if has_more {
-        rows.last()
-            .and_then(|r| r.5)
-            .map(|dt| dt.to_rfc3339_opts(chrono::SecondsFormat::Secs, true))
-    } else {
-        None
-    };
+    let unmatched_with_handles: Vec<UnmatchedContact> = unmatched.into_iter().map(|u| {
+        UnmatchedContact {
+            contact_name: u.contact_name,
+            contact_handle: u.contact_handle,
+            source: u.source,
+        }
+    }).collect();
 
-    let posts = rows
-        .iter()
-        .map(|(uri, platform, ctype, text, media, ts, url)| VaultPost {
-            uri: uri.clone(),
-            source_platform: platform.clone(),
-            content_type: ctype.clone(),
-            content_text: text.clone(),
-            media: media.clone().unwrap_or_default(),
-            original_ts: ts.map(|t| t.to_rfc3339_opts(chrono::SecondsFormat::Secs, true)),
-            original_url: url.clone(),
-        })
-        .collect();
+    // Get RSS candidates
+    let rss_rows = sqlx::query_as::<_, (String, Option<String>, String)>(
+        r#"SELECT contact_name, contact_handle, source
+           FROM imported_contacts
+           WHERE user_id = $1 AND import_session_id = $2 AND category = 'rss_candidate'"#,
+    )
+    .bind(user_id)
+    .bind(session_uuid)
+    .fetch_all(&state.db)
+    .await
+    .map_err(AppError::Database)?;
 
-    Ok(Json(VaultResponse { posts, cursor }))
+    let rss_candidates: Vec<RssCandidate> = rss_rows.into_iter().map(|(name, handle, source)| {
+        let feed_url = derive_rss_url(&source, handle.as_deref());
+        RssCandidate {
+            contact_name: name,
+            contact_handle: handle,
+            source,
+            feed_url,
+        }
+    }).collect();
+
+    Ok(Json(SocialGraphResponse {
+        stats: SocialGraphStats {
+            total_contacts,
+            matched_count: matches.len() as i64,
+            handle_matched,
+            name_matched,
+        },
+        matches: match_entries,
+        rss_candidates,
+        unmatched_with_handles,
+    }))
 }
 
-/// GET /api/blobs/{cid} — serve an imported media blob from the IPLD store.
-pub async fn get_blob(
-    State(state): State<AppState>,
-    Path(cid): Path<String>,
-) -> Result<impl IntoResponse, AppError> {
-    let row = PdsIpldBlockRow::get(&state.db, &cid)
-        .await
-        .map_err(AppError::Database)?
-        .ok_or_else(|| AppError::NotFound("blob not found".into()))?;
-
-    let mime = mime_from_bytes(&row.data);
-    Ok((
-        [(axum::http::header::CONTENT_TYPE, mime.to_string())],
-        row.data,
-    ))
+#[derive(Debug, Clone, sqlx::FromRow)]
+struct UnmatchedContactRow {
+    contact_name: String,
+    contact_handle: Option<String>,
+    source: String,
 }
 
+#[derive(Serialize)]
+struct RssCandidate {
+    contact_name: String,
+    contact_handle: Option<String>,
+    source: String,
+    feed_url: String,
+}
+
+fn derive_rss_url(source: &str, handle: Option<&str>) -> String {
+    let h = handle.unwrap_or("");
+    match source {
+        "reddit" => format!(
+            "https://www.reddit.com/user/{}/submitted/.rss",
+            h.trim_start_matches('/')
+        ),
+        "mastodon" => {
+            // Handle is typically @user@instance
+            let parts: Vec<&str> = h.trim_start_matches('@').split('@').collect();
+            if parts.len() == 2 {
+                format!("https://{}/users/{}.atom", parts[1], parts[0])
+            } else {
+                String::new()
+            }
+        }
+        // Instagram/Threads/Facebook don't have public RSS — requires RSS-Bridge integration
+        _ => String::new(),
+    }
+}

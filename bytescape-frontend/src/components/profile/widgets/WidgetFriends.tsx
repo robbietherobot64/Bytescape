@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
-import { api, type FriendView } from '../../../utils/api';
+import type { FriendView } from '../../../utils/api';
+import { profileApi } from '../../../utils/api';
 import ProfileSidebarLeft from '../ProfileSidebarLeft';
 
 interface Props {
@@ -11,14 +12,7 @@ export default function WidgetFriends({ username, onViewProfile }: Props) {
   const [friends, setFriends] = useState<FriendView[]>([]);
 
   useEffect(() => {
-    api<{ did: string; handle: string; display_name: string | null; avatar: string | null; is_mutual: boolean }[]>('/api/feed/friends')
-      .then(entries => setFriends(entries.map(e => ({
-        username: e.handle.replace(/^@+/, ''),
-        handle: e.handle,
-        display_name: e.display_name || undefined,
-        avatar: e.avatar || undefined,
-      }))))
-      .catch(() => setFriends([]));
+    profileApi.friends(username).then(setFriends).catch(() => setFriends([]));
   }, [username]);
 
   return (

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import NotificationBell from './NotificationBell';
 
-export type TabName = 'Feed' | 'Forums' | 'Exchange' | 'Events' | 'Accounts' | 'Profile' | 'Chat' | 'Vault' | 'Following' | 'Games' | 'Media' | 'FindFriends' | 'Search';
+export type TabName = 'Feed' | 'Forums' | 'Exchange' | 'Events' | 'Accounts' | 'Profile' | 'Chat' | 'Vault' | 'Following';
 
 const TAB_ICONS: Record<TabName, string> = {
   'Feed': '📰',
@@ -13,13 +13,9 @@ const TAB_ICONS: Record<TabName, string> = {
   'Chat': '💬',
   'Vault': '🖼️',
   'Following': '👥',
-  'Games': '🎮',
-  'Media': '🖼️',
-  'FindFriends': '🤝',
-  'Search': '🔍',
 };
 
-const HAMBURGER_TABS: TabName[] = ['Events', 'Exchange', 'Forums', 'Profile', 'Accounts', 'Chat', 'Vault', 'Following', 'Games', 'Media', 'FindFriends', 'Search'];
+const HAMBURGER_TABS: TabName[] = ['Events', 'Exchange', 'Forums', 'Profile', 'Accounts', 'Chat', 'Vault', 'Following'];
 
 interface Props {
   openTabs: TabName[];
@@ -48,7 +44,7 @@ export default function TabBar({ openTabs, activeTab, onSelectTab, onCloseTab, o
           <span className="tab-icon">{TAB_ICONS[t]}</span>
           <span className="tab-label">{t === 'Profile' && viewedProfile ? `@${viewedProfile}` : t}</span>
           {t !== 'Feed' && (
-            <span className="tab-close" role="button" aria-label={`Close ${t} tab`} onClick={e => { e.stopPropagation(); onCloseTab(t); }}>×</span>
+            <span className="tab-close" onClick={e => { e.stopPropagation(); onCloseTab(t); }}>×</span>
           )}
         </button>
       ))}

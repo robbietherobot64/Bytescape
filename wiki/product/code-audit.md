@@ -18,9 +18,8 @@ consolidation and rewiring, not construction.**
 - Backend: `cargo check` exit 0, dead-code warnings only.
 - Tests: ~6 unit tests backend (3 `identity.rs`, 3 `import_facebook.rs`), **zero
   frontend tests**, zero integration tests.
-- **VCS risk: `_ref/` is gitignored — the entire ~50k-line codebase is NOT under
-  version control** (`.gitignore:20`; only docs are tracked, on branch
-  `rewrite/v2`). Highest-priority hygiene item.
+- **VCS risk — RESOLVED (2026-10-04):** the codebase was fully gitignored at audit time;
+  it is now under version control and the trees live at repo root. (Kept for history.)
 
 ## Per-step verdicts
 

@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { api } from '../utils/api';
+import { api, rssApi, type RssSubscription } from '../utils/api';
 
 interface FollowingItem {
   id: string;
@@ -9,24 +9,27 @@ interface FollowingItem {
   avatar?: string;
 }
 
-type SourceTab = 'all' | 'bluesky' | 'mastodon' | 'lemmy';
+type SourceTab = 'all' | 'bluesky' | 'mastodon' | 'lemmy' | 'rss';
 
 const SOURCE_TABS: { key: SourceTab; label: string }[] = [
   { key: 'all', label: 'All' },
   { key: 'bluesky', label: '🦋 Bluesky' },
   { key: 'mastodon', label: '🐘 Mastodon' },
   { key: 'lemmy', label: '🐹 Lemmy' },
+  { key: 'rss', label: '📡 RSS' },
 ];
 
 const SOURCE_EMOJI: Record<string, string> = {
   bluesky: '🦋',
   mastodon: '🐘',
   lemmy: '🐹',
+  rss: '📡',
   bytescape: '🏠',
 };
 
 export default function FollowingScreen() {
   const [following, setFollowing] = useState<FollowingItem[]>([]);
+  const [rssSubscriptions, setRssSubscriptions] = useState<RssSubscription[]>([]);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<SourceTab>('all');
   const [unfollowing, setUnfollowing] = useState<Set<string>>(new Set());
@@ -37,8 +40,12 @@ export default function FollowingScreen() {
 
   async function loadData() {
     try {
-      const followData = await api<FollowingItem[]>('/api/following');
-      setFollowing(followData);
+      const [followData, rssData] = await Promise.allSettled([
+        api<FollowingItem[]>('/api/following'),
+        rssApi.list(),
+      ]);
+      if (followData.status === 'fulfilled') setFollowing(followData.value);
+      if (rssData.status === 'fulfilled') setRssSubscriptions(rssData.value);
     } catch {
       // silent
     } finally {
@@ -50,7 +57,7 @@ export default function FollowingScreen() {
     if (unfollowing.has(item.id)) return;
     setUnfollowing(prev => new Set(prev).add(item.id));
     try {
-      await api(`/api/profile/${encodeURIComponent(item.handle)}/follow`, { method: 'DELETE' });
+      await api(`/api/profile/${encodeURIComponent(item.handle)}/unfollow`, { method: 'POST' });
       setFollowing(prev => prev.filter(f => f.id !== item.id));
     } catch {
       // silent
@@ -63,11 +70,24 @@ export default function FollowingScreen() {
     }
   }
 
+  async function handleUnsubscribe(rss: RssSubscription) {
+    try {
+      await rssApi.delete(rss.id);
+      setRssSubscriptions(prev => prev.filter(r => r.id !== rss.id));
+    } catch {
+      // silent
+    }
+  }
+
   const filteredFollowing = activeTab === 'all'
     ? following
     : following.filter(f => f.source.startsWith(activeTab));
 
-  const totalCount = filteredFollowing.length;
+  const filteredRss = activeTab === 'all' || activeTab === 'rss'
+    ? rssSubscriptions
+    : [];
+
+  const totalCount = filteredFollowing.length + filteredRss.length;
 
   if (loading) {
     return (
@@ -128,11 +148,32 @@ export default function FollowingScreen() {
           );
         })}
 
+        {filteredRss.map(rss => (
+          <div key={rss.id} className="following-card">
+            <div className="following-card-avatar">
+              <div className="following-card-avatar-placeholder following-card-avatar-rss">📡</div>
+            </div>
+            <div className="following-card-info">
+              <div className="following-card-name">{rss.label}</div>
+              <div className="following-card-handle">
+                <span className="following-card-source-badge">📡 RSS</span>
+                {rss.url}
+              </div>
+            </div>
+            <button
+              className="btn following-card-unfollow"
+              onClick={() => handleUnsubscribe(rss)}
+            >
+              Unsubscribe
+            </button>
+          </div>
+        ))}
+
         {totalCount === 0 && (
           <div className="following-empty">
             <p>No follows yet.</p>
             <p style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 8 }}>
-              Follow people to see them here.
+              Connect accounts or subscribe to RSS feeds to see them here.
             </p>
           </div>
         )}

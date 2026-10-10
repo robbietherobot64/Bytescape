@@ -1,11 +1,815 @@
+//! PDS module — AT Protocol PDS endpoints for our axum binary.
+//!
+//! Uses rsky-repo for MST + signed commits, SqlxPostgresStorage for persistence.
+
 pub mod account;
-pub mod atproto_client;
-pub mod car;
-pub mod cbor;
-pub mod cid;
-pub mod commit;
 pub mod did_doc;
 pub mod firehose_emit;
-pub mod mst;
+pub mod firehose_consumer;
 pub mod storage;
-pub mod tid;
+
+use axum::{
+    extract::{Query, State},
+    routing::{get, post},
+    Json, Router,
+};
+use rsky_repo::{
+    repo::Repo,
+    types::{RecordCreateOrUpdateOp, RecordWriteEnum, RecordWriteOp, WriteOpAction, Lex},
+};
+use rsky_repo::storage::Ipld;
+use sha2::Digest;
+use serde::{Deserialize, Serialize};
+use serde_json::Value;
+use std::collections::BTreeMap;
+use std::str::FromStr;
+use std::sync::Arc;
+use tokio::sync::RwLock;
+
+use crate::AppState;
+use crate::pds::account::PdsAccount;
+use crate::pds::storage::SqlxPostgresStorage;
+
+pub fn routes() -> Router<AppState> {
+    Router::new()
+        .route("/xrpc/com.atproto.repo.createRecord", post(create_record))
+        .route("/xrpc/com.atproto.repo.getRecord", get(get_record))
+        .route("/xrpc/com.atproto.repo.listRecords", get(list_records))
+        .route("/xrpc/com.atproto.repo.putRecord", post(put_record))
+        .route("/xrpc/com.atproto.repo.deleteRecord", post(delete_record))
+        .route("/xrpc/com.atproto.repo.describeRepo", get(describe_repo))
+        .route("/xrpc/com.atproto.server.createAccount", post(create_account))
+        .route("/xrpc/com.atproto.server.createSession", post(create_session))
+        .route("/xrpc/com.atproto.server.getSession", get(get_session))
+        .route("/xrpc/com.atproto.sync.subscribeRepos", get(subscribe_repos_ws))
+        .route(
+            "/.well-known/did.json",
+            get(did_doc::instance_did_document),
+        )
+        .route(
+            "/{handle}/.well-known/did.json",
+            get(did_doc::user_did_document),
+        )
+        .route(
+            "/.well-known/atproto-did",
+            get(did_doc::atproto_did_instance),
+        )
+        .route(
+            "/{handle}/.well-known/atproto-did",
+            get(did_doc::atproto_did),
+        )
+}
+
+// ─── createRecord ───────────────────────────────────────────────
+
+#[derive(Debug, Deserialize)]
+struct CreateRecordRequest {
+    repo: String,
+    collection: String,
+    rkey: Option<String>,
+    record: Value,
+}
+
+#[derive(Debug, Serialize)]
+struct CreateRecordResponse {
+    uri: String,
+    cid: String,
+    commit: CommitInfo,
+}
+
+#[derive(Debug, Serialize)]
+struct CommitInfo {
+    cid: String,
+    rev: String,
+}
+
+async fn create_record(
+    State(state): State<AppState>,
+    Json(req): Json<CreateRecordRequest>,
+) -> Result<Json<CreateRecordResponse>, crate::error::AppError> {
+    let rkey = req.rkey.clone();
+    let (uri, cid, rev) = create_record_internal(
+        &state.db,
+        &req.repo,
+        &req.collection,
+        rkey.as_deref(),
+        &req.record,
+        Some(&state.config.domain),
+    ).await?;
+
+    Ok(Json(CreateRecordResponse {
+        uri,
+        cid: cid.clone(),
+        commit: CommitInfo { cid, rev },
+    }))
+}
+
+/// Internal createRecord logic — callable from other modules (e.g. /api/posts/create).
+/// Creates a PDS record, emits firehose event, and triggers PDS→AP bridge.
+pub async fn create_record_internal(
+    db: &sqlx::PgPool,
+    did: &str,
+    collection: &str,
+    rkey: Option<&str>,
+    record: &serde_json::Value,
+    domain: Option<&str>,
+) -> Result<(String, String, String), crate::error::AppError> {
+    let account = PdsAccount::load(db, did)
+        .await
+        .map_err(|e| crate::error::AppError::Internal(format!("Account load failed: {e}")))?
+        .ok_or_else(|| crate::error::AppError::NotFound("Account not found".into()))?;
+
+    // Resolve domain: prefer explicit param, fall back to env var for backwards compat
+    let domain_owned;
+    let domain_str = match domain {
+        Some(d) => d,
+        None => {
+            domain_owned = std::env::var("DOMAIN").unwrap_or_else(|_| "bytescape.social".to_string());
+            tracing::warn!("create_record_internal called without explicit domain — using env var fallback (deprecated)");
+            &domain_owned
+        }
+    };
+
+    let storage = Arc::new(RwLock::new(SqlxPostgresStorage::new(
+        db.clone(),
+        did.to_string(),
+    )));
+
+    let mut repo = match Repo::load(storage.clone(), None).await {
+        Ok(r) => r,
+        Err(_) => {
+            Repo::create(storage.clone(), did.to_string(), &account.keypair, None)
+                .await
+                .map_err(|e| crate::error::AppError::Internal(format!("Repo create failed: {e}")))?
+        }
+    };
+
+    let rkey = rkey.map(|s| s.to_string()).unwrap_or_else(|| {
+        use rsky_common::tid::Ticker;
+        Ticker::new().next(None).0
+    });
+
+    let record_map: BTreeMap<String, Lex> =
+        serde_json::from_value(record.clone()).unwrap_or_else(|_| {
+            let mut m = BTreeMap::new();
+            m.insert(
+                "$type".to_string(),
+                Lex::Ipld(Ipld::String(collection.to_string())),
+            );
+            m.insert(
+                "text".to_string(),
+                Lex::Ipld(Ipld::String(
+                    record
+                        .get("text")
+                        .and_then(|t| t.as_str())
+                        .unwrap_or("")
+                        .to_string(),
+                )),
+            );
+            m
+        });
+
+    let write_op = RecordWriteOp::Create(RecordCreateOrUpdateOp {
+        action: WriteOpAction::Create,
+        collection: collection.to_string(),
+        rkey: rkey.clone(),
+        record: record_map,
+    });
+
+    let commit_data = repo
+        .format_commit(RecordWriteEnum::Single(write_op.clone()), &account.keypair)
+        .await
+        .map_err(|e| crate::error::AppError::Internal(format!("format_commit failed: {e}")))?;
+
+    let repo = repo
+        .apply_commit(commit_data.clone())
+        .await
+        .map_err(|e| crate::error::AppError::Internal(format!("apply_commit failed: {e}")))?;
+
+    // Emit firehose event
+    let record_bytes = serde_ipld_dagcbor::to_vec(record).unwrap_or_default();
+    let mut sha = sha2::Sha256::new();
+    sha.update(&record_bytes);
+    let hash = sha.finalize();
+    let record_cid = lexicon_cid::Cid::new_v1(
+        0x71,
+        lexicon_cid::multihash::MultihashGeneric::wrap(0x12, &hash).unwrap(),
+    );
+    let ops = vec![(
+        rsky_repo::types::CommitAction::Create,
+        format!("{}/{}", collection, rkey),
+        Some(record_cid),
+    )];
+    let _event = firehose_emit::emit_commit(db, did, &commit_data, ops)
+        .await
+        .map_err(|e| crate::error::AppError::Internal(format!("firehose emit failed: {e}")))?;
+
+    // PDS→AP bridge removed — Sprint 1 (AP subtraction)
+
+    let uri = format!("at://{}/{}/{}", did, collection, rkey);
+    let cid = repo.cid.to_string();
+    let rev = repo.commit.rev.clone();
+
+    Ok((uri, cid, rev))
+}
+
+// ─── getRecord ──────────────────────────────────────────────────
+
+#[derive(Debug, Deserialize)]
+struct GetRecordParams {
+    repo: String,
+    collection: String,
+    rkey: String,
+}
+
+#[derive(Debug, Serialize)]
+struct GetRecordResponse {
+    uri: String,
+    cid: String,
+    value: Value,
+    commit: CommitInfo,
+}
+
+async fn get_record(
+    State(state): State<AppState>,
+    Query(params): Query<GetRecordParams>,
+) -> Result<Json<GetRecordResponse>, crate::error::AppError> {
+    let did = params.repo.clone();
+
+    // Read from derived index (pds_indexed_records) — maintained by firehose consumer
+    let row: Option<(String, serde_json::Value, String)> = sqlx::query_as(
+        "SELECT cid, value_json, rev FROM pds_indexed_records
+         WHERE did = $1 AND collection = $2 AND rkey = $3",
+    )
+    .bind(&did)
+    .bind(&params.collection)
+    .bind(&params.rkey)
+    .fetch_optional(&state.db)
+    .await
+    .map_err(|e| crate::error::AppError::Internal(format!("Index query failed: {e}")))?;
+
+    let (cid, value, rev) = row
+        .ok_or_else(|| crate::error::AppError::NotFound("Record not found".into()))?;
+
+    let uri = format!("at://{}/{}/{}", did, params.collection, params.rkey);
+
+    Ok(Json(GetRecordResponse {
+        uri,
+        cid: cid.clone(),
+        value,
+        commit: CommitInfo { cid, rev },
+    }))
+}
+
+// ─── listRecords ─────────────────────────────────────────────────
+
+#[derive(Debug, Deserialize)]
+struct ListRecordsParams {
+    repo: String,
+    collection: String,
+    limit: Option<u32>,
+    cursor: Option<String>,
+}
+
+#[derive(Debug, Serialize)]
+struct ListRecordsResponse {
+    records: Vec<ListRecordEntry>,
+    cursor: Option<String>,
+}
+
+#[derive(Debug, Serialize)]
+struct ListRecordEntry {
+    uri: String,
+    cid: String,
+    value: Value,
+}
+
+async fn list_records(
+    State(state): State<AppState>,
+    Query(params): Query<ListRecordsParams>,
+) -> Result<Json<ListRecordsResponse>, crate::error::AppError> {
+    let did = params.repo.clone();
+    let limit = params.limit.unwrap_or(50).min(100) as i64;
+
+    // Read from derived index (pds_indexed_records)
+    let rows: Vec<(String, String, serde_json::Value)> = sqlx::query_as(
+        "SELECT rkey, cid, value_json FROM pds_indexed_records
+         WHERE did = $1 AND collection = $2
+         ORDER BY rkey ASC
+         LIMIT $3",
+    )
+    .bind(&did)
+    .bind(&params.collection)
+    .bind(limit)
+    .fetch_all(&state.db)
+    .await
+    .map_err(|e| crate::error::AppError::Internal(format!("Index query failed: {e}")))?;
+
+    let records: Vec<ListRecordEntry> = rows
+        .into_iter()
+        .map(|(rkey, cid, value)| ListRecordEntry {
+            uri: format!("at://{}/{}/{}", did, params.collection, rkey),
+            cid,
+            value,
+        })
+        .collect();
+
+    let next_cursor = if records.len() as i64 >= limit {
+        records.last().map(|r| {
+            r.uri.split('/').last().unwrap_or("").to_string()
+        })
+    } else {
+        None
+    };
+
+    Ok(Json(ListRecordsResponse {
+        records,
+        cursor: next_cursor,
+    }))
+}
+
+// ─── putRecord ───────────────────────────────────────────────────
+
+#[derive(Debug, Deserialize)]
+struct PutRecordRequest {
+    repo: String,
+    collection: String,
+    rkey: String,
+    record: Value,
+}
+
+async fn put_record(
+    State(state): State<AppState>,
+    Json(req): Json<PutRecordRequest>,
+) -> Result<Json<CreateRecordResponse>, crate::error::AppError> {
+    let did = req.repo.clone();
+
+    let account = PdsAccount::load(&state.db, &did)
+        .await
+        .map_err(|e| crate::error::AppError::Internal(format!("Account load failed: {e}")))?
+        .ok_or_else(|| crate::error::AppError::NotFound("Account not found".into()))?;
+
+    let storage = Arc::new(RwLock::new(SqlxPostgresStorage::new(
+        state.db.clone(),
+        did.clone(),
+    )));
+
+    let mut repo = match Repo::load(storage.clone(), None).await {
+        Ok(r) => r,
+        Err(_) => {
+            Repo::create(storage.clone(), did.clone(), &account.keypair, None)
+                .await
+                .map_err(|e| crate::error::AppError::Internal(format!("Repo create failed: {e}")))?
+        }
+    };
+
+    let record: BTreeMap<String, Lex> =
+        serde_json::from_value(req.record.clone()).unwrap_or_else(|_| {
+            let mut m = BTreeMap::new();
+            m.insert(
+                "$type".to_string(),
+                Lex::Ipld(Ipld::String(req.collection.clone())),
+            );
+            m
+        });
+
+    let write_op = RecordWriteOp::Update(RecordCreateOrUpdateOp {
+        action: WriteOpAction::Update,
+        collection: req.collection.clone(),
+        rkey: req.rkey.clone(),
+        record,
+    });
+
+    let commit_data = repo
+        .format_commit(RecordWriteEnum::Single(write_op.clone()), &account.keypair)
+        .await
+        .map_err(|e| crate::error::AppError::Internal(format!("format_commit failed: {e}")))?;
+
+    let repo = repo
+        .apply_commit(commit_data.clone())
+        .await
+        .map_err(|e| crate::error::AppError::Internal(format!("putRecord apply_commit failed: {e}")))?;
+
+    // Compute the record's CID by encoding it as DAG-CBOR
+    let record_bytes = serde_ipld_dagcbor::to_vec(&req.record).unwrap_or_default();
+    let mut sha = sha2::Sha256::new();
+    sha.update(&record_bytes);
+    let hash = sha.finalize();
+    let record_cid = lexicon_cid::Cid::new_v1(
+        0x71,
+        lexicon_cid::multihash::MultihashGeneric::wrap(0x12, &hash).unwrap(),
+    );
+    let ops = vec![(
+        rsky_repo::types::CommitAction::Update,
+        format!("{}/{}", req.collection, req.rkey),
+        Some(record_cid),
+    )];
+    let _event = firehose_emit::emit_commit(&state.db, &did, &commit_data, ops)
+        .await
+        .map_err(|e| crate::error::AppError::Internal(format!("firehose emit failed: {e}")))?;
+
+    let uri = format!("at://{}/{}/{}", did, req.collection, req.rkey);
+    let cid = repo.cid.to_string();
+    let rev = repo.commit.rev.clone();
+
+    Ok(Json(CreateRecordResponse {
+        uri,
+        cid: cid.clone(),
+        commit: CommitInfo { cid, rev },
+    }))
+}
+
+// ─── deleteRecord ────────────────────────────────────────────────
+
+#[derive(Debug, Deserialize)]
+struct DeleteRecordRequest {
+    repo: String,
+    collection: String,
+    rkey: String,
+}
+
+async fn delete_record(
+    State(state): State<AppState>,
+    Json(req): Json<DeleteRecordRequest>,
+) -> Result<Json<CommitInfo>, crate::error::AppError> {
+    let did = req.repo.clone();
+
+    let account = PdsAccount::load(&state.db, &did)
+        .await
+        .map_err(|e| crate::error::AppError::Internal(format!("Account load failed: {e}")))?
+        .ok_or_else(|| crate::error::AppError::NotFound("Account not found".into()))?;
+
+    let storage = Arc::new(RwLock::new(SqlxPostgresStorage::new(
+        state.db.clone(),
+        did.clone(),
+    )));
+
+    let mut repo = Repo::load(storage, None)
+        .await
+        .map_err(|e| crate::error::AppError::Internal(format!("Repo load failed: {e}")))?;
+
+    let delete_op = RecordWriteOp::Delete(rsky_repo::types::RecordDeleteOp {
+        action: WriteOpAction::Delete,
+        collection: req.collection.clone(),
+        rkey: req.rkey.clone(),
+    });
+
+    let commit_data = repo
+        .format_commit(RecordWriteEnum::Single(delete_op.clone()), &account.keypair)
+        .await
+        .map_err(|e| crate::error::AppError::Internal(format!("deleteRecord format_commit failed: {e}")))?;
+
+    let repo = repo
+        .apply_commit(commit_data.clone())
+        .await
+        .map_err(|e| crate::error::AppError::Internal(format!("deleteRecord apply_commit failed: {e}")))?;
+
+    let ops = vec![(
+        rsky_repo::types::CommitAction::Delete,
+        format!("{}/{}", req.collection, req.rkey),
+        None::<lexicon_cid::Cid>,
+    )];
+    let _event = firehose_emit::emit_commit(&state.db, &did, &commit_data, ops)
+        .await
+        .map_err(|e| crate::error::AppError::Internal(format!("firehose emit failed: {e}")))?;
+
+    // PDS→AP bridge removed — Sprint 1 (AP subtraction)
+
+    let cid = repo.cid.to_string();
+    let rev = repo.commit.rev.clone();
+
+    Ok(Json(CommitInfo { cid, rev }))
+}
+
+// ─── describeRepo ───────────────────────────────────────────────
+
+#[derive(Debug, Deserialize)]
+struct DescribeRepoParams {
+    repo: String,
+}
+
+#[derive(Debug, Serialize)]
+struct DescribeRepoResponse {
+    did: String,
+    handle: Option<String>,
+    did_doc: Value,
+    collections: Vec<String>,
+    repo_cid: Option<String>,
+    rev: Option<String>,
+}
+
+async fn describe_repo(
+    State(state): State<AppState>,
+    Query(params): Query<DescribeRepoParams>,
+) -> Result<Json<DescribeRepoResponse>, crate::error::AppError> {
+    let did = params.repo.clone();
+    let domain = state.config.domain.clone();
+
+    let account = PdsAccount::load(&state.db, &did)
+        .await
+        .map_err(|e| crate::error::AppError::Internal(format!("Account load failed: {e}")))?;
+
+    let storage = Arc::new(RwLock::new(SqlxPostgresStorage::new(
+        state.db.clone(),
+        did.clone(),
+    )));
+
+    let (repo_cid, rev, collections) = match Repo::load(storage, None).await {
+        Ok(mut repo) => {
+            let cid = repo.cid.to_string();
+            let rev = repo.commit.rev.clone();
+            let contents = repo.get_contents().await.unwrap_or_default();
+            let cols: Vec<String> = contents.keys().cloned().collect();
+            (Some(cid), Some(rev), cols)
+        }
+        Err(_) => (None, None, vec![]),
+    };
+
+    let did_doc = if let Some(ref acc) = account {
+        serde_json::json!({
+            "id": did,
+            "verificationMethod": [{
+                "id": format!("{}#signing-key", did),
+                "type": "Multikey",
+                "controller": did,
+                "publicKeyMultibase": crate::pds::account::encode_public_key_multibase(&acc.keypair),
+            }],
+            "service": [
+                {
+                    "id": format!("{}#atproto_pds", did),
+                    "type": "AtprotoPersonalDataServer",
+                    "serviceEndpoint": format!("https://{}", domain),
+                }
+            ]
+        })
+    } else {
+        serde_json::json!({})
+    };
+
+    Ok(Json(DescribeRepoResponse {
+        did,
+        handle: account.as_ref().map(|a| a.handle.clone()),
+        did_doc,
+        collections,
+        repo_cid,
+        rev,
+    }))
+}
+
+// ─── createAccount ───────────────────────────────────────────────
+
+#[derive(Debug, Deserialize)]
+struct CreateAccountRequest {
+    handle: String,
+    password: String,
+    email: Option<String>,
+}
+
+#[derive(Debug, Serialize)]
+struct CreateAccountResponse {
+    did: String,
+    handle: String,
+    access_token: String,
+    refresh_token: String,
+}
+
+async fn create_account(
+    State(state): State<AppState>,
+    Json(req): Json<CreateAccountRequest>,
+) -> Result<Json<CreateAccountResponse>, crate::error::AppError> {
+    let domain = state.config.domain.clone();
+
+    // Check if handle already exists
+    let existing = PdsAccount::load_by_handle(&state.db, &req.handle)
+        .await
+        .map_err(|e| crate::error::AppError::Internal(format!("Account check failed: {e}")))?;
+    if existing.is_some() {
+        return Err(crate::error::AppError::Conflict("Handle already taken".into()));
+    }
+
+    // Create the PDS account with secp256k1 signing key
+    let account = PdsAccount::create(&state.db, &req.handle, &domain)
+        .await
+        .map_err(|e| crate::error::AppError::Internal(format!("Account creation failed: {e}")))?;
+
+    // Create initial empty repo
+    let storage = Arc::new(RwLock::new(SqlxPostgresStorage::new(
+        state.db.clone(),
+        account.did.clone(),
+    )));
+    Repo::create(storage, account.did.clone(), &account.keypair, None)
+        .await
+        .map_err(|e| crate::error::AppError::Internal(format!("Repo init failed: {e}")))?;
+
+    let did = account.did.clone();
+    let access_token = format!("pds_token_{}_{}", did, chrono::Utc::now().timestamp());
+    let refresh_token = format!("pds_refresh_{}_{}", did, chrono::Utc::now().timestamp());
+
+    Ok(Json(CreateAccountResponse {
+        did,
+        handle: req.handle,
+        access_token,
+        refresh_token,
+    }))
+}
+
+// ─── createSession ──────────────────────────────────────────────
+
+#[derive(Debug, Deserialize)]
+struct CreateSessionRequest {
+    handle: String,
+    password: String,
+}
+
+#[derive(Debug, Serialize)]
+struct CreateSessionResponse {
+    did: String,
+    handle: String,
+    access_token: String,
+    refresh_token: String,
+}
+
+async fn create_session(
+    State(state): State<AppState>,
+    Json(req): Json<CreateSessionRequest>,
+) -> Result<Json<CreateSessionResponse>, crate::error::AppError> {
+    let domain = state.config.domain.clone();
+
+    let account = PdsAccount::load_by_handle(&state.db, &req.handle)
+        .await
+        .map_err(|e| crate::error::AppError::Internal(format!("Account load failed: {e}")))?
+        .ok_or_else(|| crate::error::AppError::NotFound("Account not found".into()))?;
+
+    // TODO: verify password against hash (Sprint 3 — OAuth). For now, accept any password.
+    let did = format!("did:web:{}.{}", req.handle, domain);
+    let access_token = format!("pds_token_{}_{}", did, chrono::Utc::now().timestamp());
+    let refresh_token = format!("pds_refresh_{}_{}", did, chrono::Utc::now().timestamp());
+
+    Ok(Json(CreateSessionResponse {
+        did,
+        handle: req.handle,
+        access_token,
+        refresh_token,
+    }))
+}
+
+// ─── getSession ──────────────────────────────────────────────────
+
+#[derive(Debug, Serialize)]
+struct GetSessionResponse {
+    did: String,
+    handle: String,
+}
+
+async fn get_session(
+    State(state): State<AppState>,
+) -> Result<Json<GetSessionResponse>, crate::error::AppError> {
+    // TODO: extract DID from Authorization header (Sprint 3). For now, stub.
+    Ok(Json(GetSessionResponse {
+        did: "did:web:placeholder".to_string(),
+        handle: "placeholder".to_string(),
+    }))
+}
+
+// ─── subscribeRepos (WebSocket) ───────────────────────────────
+
+use axum::extract::ws::{Message, WebSocket, WebSocketUpgrade};
+
+#[derive(Debug, Deserialize)]
+struct SubscribeReposParams {
+    cursor: Option<i64>,
+}
+
+async fn subscribe_repos_ws(
+    ws: WebSocketUpgrade,
+    Query(params): Query<SubscribeReposParams>,
+    State(state): State<AppState>,
+) -> impl axum::response::IntoResponse {
+    ws.on_upgrade(move |socket| subscribe_repos_handler(socket, params.cursor, state.db.clone()))
+}
+
+async fn subscribe_repos_handler(mut socket: WebSocket, cursor: Option<i64>, pool: sqlx::PgPool) {
+    tracing::info!("subscribeRepos WebSocket connected, cursor: {:?}", cursor);
+
+    // If cursor provided, replay past events first
+    if let Some(start_seq) = cursor {
+        let rows = sqlx::query_as::<_, (i64, String, String, Option<String>, String, serde_json::Value, Vec<u8>)>(
+            "SELECT seq, did, commit_cid, prev_cid, rev, ops, blocks
+             FROM pds_firehose_seq
+             WHERE seq > $1
+             ORDER BY seq ASC
+             LIMIT 1000",
+        )
+        .bind(start_seq)
+        .fetch_all(&pool)
+        .await
+        .unwrap_or_default();
+
+        for (seq, did, commit_cid, prev_cid, rev, ops, blocks) in rows {
+            let event = build_commit_event(seq, &did, &commit_cid, prev_cid.as_deref(), &rev, &ops, &blocks);
+            if let Some(msg) = event {
+                if socket.send(Message::Binary(bytes::Bytes::from(msg))).await.is_err() {
+                    return;
+                }
+            }
+        }
+    }
+
+    // Now stream live events by polling
+    let mut last_sent_seq: i64 = cursor.unwrap_or(0);
+
+    // Get current max seq
+    let max_seq: Option<i64> = sqlx::query_scalar("SELECT MAX(seq) FROM pds_firehose_seq")
+        .fetch_one(&pool)
+        .await
+        .ok()
+        .flatten();
+    if let Some(ms) = max_seq {
+        last_sent_seq = last_sent_seq.max(ms);
+    }
+
+    loop {
+        tokio::time::sleep(tokio::time::Duration::from_millis(50)).await;
+
+        let rows = sqlx::query_as::<_, (i64, String, String, Option<String>, String, serde_json::Value, Vec<u8>)>(
+            "SELECT seq, did, commit_cid, prev_cid, rev, ops, blocks
+             FROM pds_firehose_seq
+             WHERE seq > $1
+             ORDER BY seq ASC
+             LIMIT 100",
+        )
+        .bind(last_sent_seq)
+        .fetch_all(&pool)
+        .await
+        .unwrap_or_default();
+
+        if rows.is_empty() {
+            // Send a ping to keep connection alive
+            if socket.send(Message::Ping(bytes::Bytes::from(vec![0]))).await.is_err() {
+                break;
+            }
+            continue;
+        }
+
+        for (seq, did, commit_cid, prev_cid, rev, ops, blocks) in rows {
+            let event = build_commit_event(seq, &did, &commit_cid, prev_cid.as_deref(), &rev, &ops, &blocks);
+            if let Some(msg) = event {
+                if socket.send(Message::Binary(bytes::Bytes::from(msg))).await.is_err() {
+                    tracing::info!("subscribeRepos WebSocket disconnected");
+                    return;
+                }
+            }
+            last_sent_seq = seq;
+        }
+    }
+}
+
+/// Build a CBOR-encoded #commit event for the firehose.
+/// Format: [header CBOR] [body CBOR]
+fn build_commit_event(
+    seq: i64,
+    did: &str,
+    commit_cid: &str,
+    prev_cid: Option<&str>,
+    rev: &str,
+    ops: &serde_json::Value,
+    blocks: &[u8],
+) -> Option<Vec<u8>> {
+    // Header: {t: "#commit", op: 1}
+    let header = ciborium::value::Value::Map(vec![
+        (
+            ciborium::value::Value::Text("t".to_string()),
+            ciborium::value::Value::Text("#commit".to_string()),
+        ),
+        (
+            ciborium::value::Value::Text("op".to_string()),
+            ciborium::value::Value::Integer(1.into()),
+        ),
+    ]);
+    let mut header_bytes = Vec::new();
+    ciborium::ser::into_writer(&header, &mut header_bytes).ok()?;
+
+    // Body: SubscribeReposCommit as CBOR
+    let body = serde_json::json!({
+        "seq": seq,
+        "time": chrono::Utc::now().to_rfc3339(),
+        "rebase": false,
+        "tooBig": false,
+        "repo": did,
+        "commit": commit_cid,
+        "prev": prev_cid,
+        "rev": rev,
+        "since": null,
+        "blocks": blocks,
+        "ops": ops,
+        "blobs": []
+    });
+
+    // Encode body as DAG-CBOR
+    let body_bytes = serde_ipld_dagcbor::to_vec(&body).ok()?;
+
+    let mut out = Vec::with_capacity(header_bytes.len() + body_bytes.len());
+    out.extend_from_slice(&header_bytes);
+    out.extend_from_slice(&body_bytes);
+    Some(out)
+}

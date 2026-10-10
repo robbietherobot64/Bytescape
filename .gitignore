@@ -62,7 +62,7 @@ software-factory/plane.local.json
 .opencode/
 .claude/
 .github/
-archive/
+/archive/
 _bmad-output/
 _bmad/
 skills/

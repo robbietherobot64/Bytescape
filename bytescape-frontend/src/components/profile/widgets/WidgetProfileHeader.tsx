@@ -32,6 +32,7 @@ const DEFAULT_FIELDS: CustomProfileField[] = [
   { field_key: 'relationship_status', visible: false },
   { field_key: 'education',         visible: false },
   { field_key: 'occupation',        visible: false },
+  { field_key: 'interests',         visible: true  },
   { field_key: 'stats',             visible: true  },
 ];
 
@@ -524,7 +525,7 @@ export default function WidgetProfileHeader({ widget, profile, editing, editForm
 
   // === RENDER ===
   return (
-    <div className="widget-profile-header" style={{ position:'relative', width:'100%', height:'100%', display:'flex', flexDirection:'column', overflow:'hidden' }}>
+    <div className="widget-profile-header" style={{ position:'relative', width:'100%', height:'100%', display:'flex', flexDirection:'column' }}>
       {/* Banner image */}
       <div
         className="profile-header-banner"
@@ -556,8 +557,7 @@ export default function WidgetProfileHeader({ widget, profile, editing, editForm
       </div>
       <input ref={headerInputRef} type="file" accept="image/*" style={{ display:'none' }} onChange={handleHeaderUpload} />
 
-      {/* Content overlaid on bottom of banner — scrolls if it exceeds the
-          widget height (feedback 5.1: no overflow, dynamic fit) */}
+      {/* Content overlaid on bottom of banner */}
       <div
         className="profile-header-content"
         style={{
@@ -565,16 +565,14 @@ export default function WidgetProfileHeader({ widget, profile, editing, editForm
           padding:'60px 16px 16px',
           background:'linear-gradient(to top, rgba(0,0,0,0.85) 0%, rgba(0,0,0,0.4) 60%, transparent 100%)',
           color:'#fff',
-          overflowY:'auto',
-          maxHeight:'100%',
         }}
       >
-        <div style={{ display:'flex', gap:'20px', alignItems:'flex-start', flexWrap:'wrap' }}>
+        <div style={{ display:'flex', gap:'20px', alignItems:'flex-start' }}>
           {/* Avatar */}
           <div
             className="profile-avatar"
             onClick={() => { if (canEdit) avatarInputRef.current?.click(); }}
-            style={{ cursor:canEdit ? 'pointer':'default', width:'100px', height:'100px', flexShrink:0 }}
+            style={{ cursor:canEdit ? 'pointer':'default', width:'120px', height:'120px', flexShrink:0 }}
           >
             {avatarUrl ? (
               <img src={avatarUrl} alt="" className="profile-avatar-img" />

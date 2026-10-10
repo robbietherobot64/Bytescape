@@ -8,6 +8,16 @@ One line per decision, newest first. Rationale lives in the referenced doc.
 
 ## 2026-10-10
 
+- **Repo cleanup pass (~15 GB reclaimed):** stale v1 trees at root deleted (preserved at
+  `86c7be1`); live trees promoted from `_ref/` to root; software-factory 5 GB of data
+  purged (scripts kept); 46 retired bmad skills removed; `_bmad-output` archived to
+  `docs/archive/bmad-stage-artifacts` (now tracked).
+- **GitNexus removed** — stale index predating the tracked code, tools unmounted, rules
+  unheeded. Re-enter deliberately for the step-4 dead-weight cut if blast-radius mapping
+  is wanted there (`npx gitnexus analyze` fresh).
+- **CodeDebrief demoted to optional** — run on explanation/release, not per-commit.
+- Stale context-mode block removed from AGENTS (tools unmounted; "curl blocked" rules
+  false in this harness).
 - **Vision's four open forks resolved** (`docs/plans/2026-10-10-0935-feat-open-forks-resolution-plan.md`,
   ce-brainstorm): (a) classifieds = posting fee on priced posts (greater of $1 or 5% of
   declared price, cap $25, at posting; promotion never in feeds); (b) messaging = phased,

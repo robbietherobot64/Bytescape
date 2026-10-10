@@ -5,13 +5,12 @@ interface Props {
   profile: ProfileData;
 }
 
-/** Minimal visitor counter badge — not a centerpiece widget. */
 export default function WidgetStats({ widget, profile }: Props) {
-  const count = profile.visitor_count ?? 0;
   return (
-    <div className="visitor-badge">
-      <span className="visitor-badge-count">{String(count).padStart(6, '0')}</span>
-      <span className="visitor-badge-label">visitors</span>
+    <div className="profile-stats">
+      <span className="profile-stat"><strong>{profile.posts_count}</strong> posts</span>
+      <span className="profile-stat"><strong>{profile.followers_count}</strong> followers</span>
+      <span className="profile-stat"><strong>{profile.following_count}</strong> following</span>
     </div>
   );
 }

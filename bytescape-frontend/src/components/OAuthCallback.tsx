@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { oauthApi } from '../utils/api';
 
 interface Props {
   onDone: () => void;
@@ -17,13 +18,26 @@ export default function OAuthCallback({ onDone }: Props) {
       return;
     }
 
-    // The backend redirects back to the SPA root with tokens in the URL
-    // (?oauth_complete=true&access_token=…&refresh_token=…). If we're still
-    // on the callback screen, the tokens were already consumed by LoginFlow;
-    // just confirm and move on.
-    setStatus(`✅ ${provider} account linked!`);
-    window.history.replaceState({}, '', '/');
-    setTimeout(onDone, 1000);
+    const check = async () => {
+      // Poll briefly until the account is registered on server side
+      for (let i = 0; i < 10; i++) {
+        await new Promise(r => setTimeout(r, 500));
+        try {
+          const checkFn = provider === 'bluesky' ? oauthApi.blueskyCheck : oauthApi.mastodonCheck;
+          const result = await checkFn();
+          if (result.linked) {
+            setStatus(`✅ ${provider} account linked!`);
+            // Replace the URL to remove query params
+            window.history.replaceState({}, '', '/');
+            setTimeout(onDone, 1000);
+            return;
+          }
+        } catch {}
+      }
+      setStatus(`❌ Failed to link ${provider} account. Try again.`);
+    };
+
+    check();
   }, [onDone]);
 
   return (

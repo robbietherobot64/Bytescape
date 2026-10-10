@@ -5,7 +5,6 @@ import type { ProfileData, Widget, WidgetTheme } from '../../utils/api';
 import WidgetProfileHeader from './widgets/WidgetProfileHeader';
 import WidgetNavigation from './widgets/WidgetNavigation';
 import WidgetFriends from './widgets/WidgetFriends';
-import WidgetFollowers from './widgets/WidgetFollowers';
 import WidgetFollowing from './widgets/WidgetFollowing';
 import WidgetMusicPlayer from './widgets/WidgetMusicPlayer';
 import WidgetPhotoGallery from './widgets/WidgetPhotoGallery';
@@ -13,8 +12,6 @@ import WidgetCustomLinks from './widgets/WidgetCustomLinks';
 import WidgetStatus from './widgets/WidgetStatus';
 import WidgetInterests from './widgets/WidgetInterests';
 import WidgetPosts from './widgets/WidgetPosts';
-import WidgetStats from './widgets/WidgetStats';
-import WidgetWall from './widgets/WidgetWall';
 import type { NavItem } from './ProfileNav';
 
 const GridLayout = WidthProvider(Responsive);
@@ -36,8 +33,6 @@ interface Props {
   onNavSelect?: (id: string) => void;
   onAddPage?: (name: string, type: string) => void;
   onRemovePage?: (id: string) => void;
-  /** Content to render in place of non-nav widgets when activeNav != 'profile' */
-  navPageContent?: React.ReactNode;
 }
 
 function resolveTheme(themeId: string, themes: WidgetTheme[]): WidgetTheme | undefined {
@@ -61,46 +56,20 @@ export default function ProfileGrid({
   onNavSelect,
   onAddPage,
   onRemovePage,
-  navPageContent,
 }: Props) {
-  const showNavPage = activeNav && activeNav !== 'profile' && navPageContent;
-  const navWidget = widgets.find(w => w.widget_type === 'navigation');
-
-  // When showing a nav page, keep only the nav widget and add a synthetic
-  // content widget that fills the remaining grid space. The nav stays in
-  // place; only the content area swaps — old-school website navigation.
-  const contentWidget: Widget = {
-    id: '__nav_page__',
-    widget_type: 'nav_page' as Widget['widget_type'],
-    x: navWidget ? navWidget.x + navWidget.w : 4,
-    y: 0,
-    w: navWidget ? 20 - navWidget.x - navWidget.w : 16,
-    h: navWidget ? navWidget.h : 50,
-    data: {},
-    theme_id: 'default',
-  };
-  const displayWidgets = showNavPage
-    ? [navWidget!, contentWidget]
-    : widgets;
-
-  const mkLayout = (ws: Widget[], cols: number) =>
-    ws.map(w => {
-      const isStatic = w.widget_type === 'navigation' || w.id === '__nav_page__';
-      return cols === 1
-        ? { i: w.id, x: 0, y: w.y, w: 1, h: w.h, static: isStatic }
-        : { i: w.id, x: w.x, y: w.y, w: w.w, h: w.h, static: isStatic };
-    });
+  const mkLayout = (widgets: Widget[], cols: number) =>
+    widgets.map(w => cols === 1 ? { i: w.id, x: 0, y: w.y, w: 1, h: w.h } : { i: w.id, x: w.x, y: w.y, w: w.w, h: w.h });
   const layouts = {
-    lg: mkLayout(displayWidgets, 20),
-    md: mkLayout(displayWidgets, 20),
-    sm: displayWidgets.map(w => ({ i: w.id, x: 0, y: w.y, w: 1, h: w.h, static: w.widget_type === 'navigation' })),
-    xs: displayWidgets.map(w => ({ i: w.id, x: 0, y: w.y, w: 1, h: w.h, static: w.widget_type === 'navigation' })),
-    xxs: displayWidgets.map(w => ({ i: w.id, x: 0, y: w.y, w: 1, h: w.h, static: w.widget_type === 'navigation' })),
+    lg: mkLayout(widgets, 20),
+    md: mkLayout(widgets, 20),
+    sm: widgets.map(w => ({ i: w.id, x: 0, y: w.y, w: 1, h: w.h })),
+    xs: widgets.map(w => ({ i: w.id, x: 0, y: w.y, w: 1, h: w.h })),
+    xxs: widgets.map(w => ({ i: w.id, x: 0, y: w.y, w: 1, h: w.h })),
   };
 
   const handleLayoutChange = useCallback(
     (currentLayout: Layout) => {
-      if (!onLayoutChange || showNavPage) return;
+      if (!onLayoutChange) return;
       const updated = widgets.map(w => {
         const found = currentLayout.find(l => l.i === w.id);
         if (found) {
@@ -110,7 +79,7 @@ export default function ProfileGrid({
       });
       onLayoutChange(updated);
     },
-    [widgets, onLayoutChange, showNavPage]
+    [widgets, onLayoutChange]
   );
 
   return (
@@ -120,24 +89,14 @@ export default function ProfileGrid({
       breakpoints={{ lg: 1200, md: 996, sm: 768, xs: 480, xxs: 0 }}
       cols={{ lg: 20, md: 20, sm: 1, xs: 1, xxs: 1 }}
       rowHeight={10}
-      compactType="vertical"
-      preventCollision={false}
-      margin={[12, 12]}
-      containerPadding={[0, 0]}
-      isDraggable={editing && !showNavPage}
-      isResizable={editing && !showNavPage}
+      compactType={null}
+      preventCollision={true}
+      margin={[16, 16]}
+      isDraggable={editing}
+      isResizable={editing}
       onLayoutChange={handleLayoutChange}
     >
-      {displayWidgets.map((widget) => {
-        // Synthetic nav-page widget: render the nav page content directly
-        if (widget.id === '__nav_page__') {
-          return (
-            <div key="__nav_page__" className="widget-card nav-page-widget">
-              {navPageContent}
-            </div>
-          );
-        }
-
+      {widgets.map((widget, idx) => {
         const theme = resolveTheme(widget.theme_id, themes);
         const style: Record<string, string> = {};
         if (theme?.background) style['--widget-bg' as string] = theme.background;
@@ -153,7 +112,6 @@ export default function ProfileGrid({
             key={widget.id}
             className={`widget-card ${editing ? 'widget-editing' : ''}`}
             style={style}
-            data-widget-type={widget.widget_type}
             data-tour={widget.widget_type === 'interests' ? 'interests' : widget.widget_type === 'posts' ? 'import' : undefined}
           >
             {editing && (
@@ -166,16 +124,21 @@ export default function ProfileGrid({
                       window.dispatchEvent(new CustomEvent('profile:toggle-config', { detail: { widgetId: widget.id, btnRect: rect } }));
                     }}
                     title="Configure sections"
-                    aria-label="Configure profile sections"
                   >
                     📝
                   </button>
                 )}
                 <button
+                  className="widget-control-btn"
+                  onClick={() => onOpenThemeEditor?.(widget.id)}
+                  title="Theme settings"
+                >
+                  ⚙
+                </button>
+                <button
                   className="widget-control-btn widget-control-delete"
                   onClick={() => onDeleteWidget?.(widget.id)}
                   title="Delete widget"
-                  aria-label="Delete widget"
                 >
                   ×
                 </button>
@@ -232,26 +195,20 @@ export function renderWidget(
       );
     case 'friends':
       return <WidgetFriends username={profile.username} onViewProfile={opts.onViewProfile} />;
-    case 'followers':
-      return <WidgetFollowers username={profile.username} onViewProfile={opts.onViewProfile} />;
     case 'following':
       return <WidgetFollowing username={profile.username} onViewProfile={opts.onViewProfile} />;
     case 'music_player':
       return <WidgetMusicPlayer widget={widget} editing={editing} onDataChange={(data) => opts.onWidgetDataChange?.(widget.id, data)} />;
     case 'photo_gallery':
-      return <WidgetPhotoGallery widget={widget} username={profile.username} editing={editing} profile={profile} onDataChange={(data) => opts.onWidgetDataChange?.(widget.id, data)} />;
+      return <WidgetPhotoGallery widget={widget} editing={editing} onDataChange={(data) => opts.onWidgetDataChange?.(widget.id, data)} />;
     case 'custom_links':
       return <WidgetCustomLinks widget={widget} editing={editing} onDataChange={(data) => opts.onWidgetDataChange?.(widget.id, data)} />;
     case 'status':
       return <WidgetStatus widget={widget} editing={editing} onDataChange={(data) => opts.onWidgetDataChange?.(widget.id, data)} />;
     case 'interests':
       return <WidgetInterests profile={profile} isOwnProfile={profile.is_own_profile} />;
-    case 'stats':
-      return <WidgetStats widget={widget} profile={profile} />;
-    case 'wall':
-      return <WidgetWall username={profile.username} isOwn={profile.is_own_profile} isFollowing={profile.is_following} visitorCount={profile.visitor_count} />;
     case 'posts':
-      return <WidgetPosts username={profile.username} isOwnProfile={profile.is_own_profile} editing={editing} />;
+      return <WidgetPosts username={profile.username} />;
     default:
       return <div style={{ color: 'var(--text-muted)' }}>Unknown widget: {widget.widget_type}</div>;
   }

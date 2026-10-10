@@ -41,11 +41,7 @@ export default function LoginFlow({ onComplete }: Props) {
       if (accessToken && refreshToken) {
         import('../utils/api').then(({ setTokens }) => {
           setTokens(accessToken, refreshToken);
-          // Only mark onboarding incomplete on FIRST login — don't
-          // re-trigger the tour for returning users who already finished it.
-          if (localStorage.getItem('onboarding_complete') === null) {
-            localStorage.setItem('onboarding_complete', 'false');
-          }
+          localStorage.setItem('onboarding_complete', 'false');
           setPhase('boot');
         });
       } else {
