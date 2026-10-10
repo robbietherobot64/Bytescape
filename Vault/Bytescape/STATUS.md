@@ -29,7 +29,6 @@ updated: 2026-10-10
 
 ## Open forks
 
-- Payments (classifieds): leaning no-process initially.
-- DMs: protocol / off-protocol / external.
-- Labeler strategy: client-only vs. published.
-- Mobile vs. web first.
+**All forks resolved 2026-10-10** — see `plans/2026-10-10-0935-feat-open-forks-resolution-plan.md`:
+classifieds fee model, phased messaging, labeler posture, web-first platform.
+Remaining research item: Roomy lexicon model (gates the messaging spaces phase).

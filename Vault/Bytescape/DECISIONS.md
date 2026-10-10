@@ -8,6 +8,11 @@ One line per decision, newest first. Rationale lives in the referenced doc.
 
 ## 2026-10-10
 
+- **Vision's four open forks resolved** (`plans/2026-10-10-0935-feat-open-forks-resolution-plan.md`,
+  ce-brainstorm): (a) classifieds = posting fee on priced posts (greater of $1 or 5% of
+  declared price, cap $25, at posting; promotion never in feeds); (b) messaging = phased,
+  Bluesky chat now, Roomy-grade spaces after lexicon research; (c) labeler = consume now,
+  publish later; (d) platform = web-first, mobile-optimized responsive web.
 - **Compound Engineering adopted as the implementation-process layer** (OpenSpec stays
   the planning layer): ce-brainstorm → openspec-propose → **ce-plan enriches the change
   folder** (guardrails, U-IDs, test scenarios; grounded in `solutions/` + packs) →
