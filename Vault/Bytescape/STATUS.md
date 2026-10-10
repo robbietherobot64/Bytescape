@@ -14,8 +14,10 @@ updated: 2026-10-10
 - **Code:** Step-2 demo blockers shipped (`fa26b5d`, `247cae0`). Both trees build green.
   Remaining roadmap: step-3 landmines (security stubs, real migration tooling),
   step-4 dead-weight cut (~6.5k lines), step-5 feed consolidation + media-first.
-- **Process:** BMAD retired (no stages/checkpoints/memlogs). OpenSpec trialed for
-  per-change specs (`openspec/changes/<name>/`). This vault is the source-of-truth layer.
+- **Process:** BMAD retired (no stages/checkpoints/memlogs). OpenSpec = planning layer
+  (`openspec/changes/<name>/`); **Compound Engineering = implementation layer**
+  (v3.30.4; artifacts in vault via `docs_root`; `compound-packs/bytescape/` enforces
+  VISION principles). This vault is the source-of-truth layer.
 
 ## Next actions
 

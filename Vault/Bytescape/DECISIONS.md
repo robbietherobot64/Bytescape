@@ -8,6 +8,16 @@ One line per decision, newest first. Rationale lives in the referenced doc.
 
 ## 2026-10-10
 
+- **Compound Engineering adopted as the implementation-process layer** (OpenSpec stays
+  the planning layer): ce-brainstorm → openspec-propose → **ce-plan enriches the change
+  folder** (guardrails, U-IDs, test scenarios; grounded in `solutions/` + packs) →
+  design/tasks → ce-work/ce-simplify → ce-code-review → ce-compound → sync/archive.
+  `/lfg` held back (conflicts with explain-first comprehension).
+- **CE artifacts relocate into the vault**: `docs_root: Vault/Bytescape` — learnings land
+  in `Vault/Bytescape/solutions/`, browsable in Obsidian.
+- **Bytescape pack created** (`compound-packs/bytescape/`, 9 rules incl. 2 personas):
+  VISION/AGENTS principles become planning-grounded, review-enforced rules, each cited
+  `(pack: bytescape, <file>)`. Rule changes flow VISION-first.
 - **Phase-1 signup = existing ATProto credentials only.** No-account users are directed
   to Bluesky; native bytescape.social signups deferred to a later mass-market phase.
   (Resolves PRD-vs-brainstorm conflict; PRD's "no Bluesky required" promise deferred.)
