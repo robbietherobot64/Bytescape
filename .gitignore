@@ -17,6 +17,8 @@ build/
 
 # Bytescape specific
 bytescape-server/target/
+# Obsidian: track vault notes, ignore local app state
+Vault/**/.obsidian/
 # _ref: source trees are tracked (since 2026-10-04); build output, user data, and tooling stay out
 _ref/bytescape-frontend/node_modules/
 _ref/bytescape-frontend/dist/

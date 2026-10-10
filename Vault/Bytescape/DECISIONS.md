@@ -1,0 +1,34 @@
+---
+updated: 2026-10-10
+---
+
+# Decisions
+
+One line per decision, newest first. Rationale lives in the referenced doc.
+
+## 2026-10-10
+
+- **Phase-1 signup = existing ATProto credentials only.** No-account users are directed
+  to Bluesky; native bytescape.social signups deferred to a later mass-market phase.
+  (Resolves PRD-vs-brainstorm conflict; PRD's "no Bluesky required" promise deferred.)
+- **Feed direction = brainstorm's design** (blend-by-default Home, source chips,
+  ephemeral tabs, saved lenses, stars) — pending a dedicated design session against
+  the existing implementation.
+- **BMAD retired** in favor of: brainstorm/mvp-scope → VISION (consolidation pending),
+  OpenSpec per-change specs, this vault as source of truth. No stage gates, checkpoints,
+  or memlogs. `docs/brainstorm.md` = direction-setting input, explicitly not canon.
+- **Precedence (pending consolidation):** VISION > mvp-scope > PRD (archive/reference).
+
+## 2026-10-08
+
+- **Durable OAuth metadata**: client-metadata.json served statically by Caddy, independent
+  of app uptime (verified 200 with app stopped). `application_type` web → native
+  (Bluesky now rejects loopback redirect URIs for web clients). Commit `247cae0`.
+- **Server rebuilt**: Hetzner `46.62.132.214` (Ubuntu 26.04, 1 GB + 2 GB swap). Old VPS IP
+  had been reassigned to a third party.
+
+## 2026-10-04
+
+- **MVP scope + phase-2 shelf** with density-based unlock gates (`wiki/product/mvp-scope.md`);
+  PRD launch scope superseded for v1 sequencing. Success ladder L0/L1/L2 agreed.
+- **Code under version control**; `_ref/` source trees tracked, build/data dirs ignored.
