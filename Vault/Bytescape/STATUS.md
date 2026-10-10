@@ -4,7 +4,7 @@ updated: 2026-10-10
 
 # Status
 
-**Current phase:** Vision refocus — integrating `docs/brainstorm.md` into the canon layer.
+**Current phase:** Feed refocus — design session (chips/lenses/stars vs. existing implementation).
 
 ## Where things stand
 
@@ -19,11 +19,11 @@ updated: 2026-10-10
 
 ## Next actions
 
-1. **Consolidation pass** — distill `docs/brainstorm.md` + acquisition loops + success
-   ladder + precedence into `VISION.md`. PRD demoted to archive.
-2. **Feed design session** — chips/lenses/stars vs. current implementation; first
-   `/openspec-propose` gets the resulting spec.
-3. Spec → implement → verify (same style as step 2: build + real-browser proof).
+1. **Feed design session** — chips/lenses/stars vs. current implementation map; then
+   `/openspec-propose` with the resulting spec.
+2. Spec → implement → verify (same style as step 2: build + real-browser proof).
+3. Backlog: step-3 landmines (security stubs, real migration tooling), step-4 dead-weight
+   cut (~6.5k lines).
 
 ## Open forks
 

@@ -6,6 +6,9 @@ status: active — supersedes PRD §1 "Launch scope" for v1 sequencing
 
 # MVP Scope + Phase-2 Shelf
 
+**Precedence:** `Vault/Bytescape/VISION.md` (vision) > this document (ship gates) >
+`wiki/product/prd.md` (archived reference). Decisions: `Vault/Bytescape/DECISIONS.md`.
+
 This document is the scope police. The PRD remains the vision and the source for
 phase-2 feature specs; **nothing in the PRD ships before its shelf gate below.**
 When a feature is requested, check this page first.
