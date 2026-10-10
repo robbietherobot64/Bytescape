@@ -43,7 +43,7 @@ One line per decision, newest first. Rationale lives in the referenced doc.
   the existing implementation.
 - **BMAD retired** in favor of: brainstorm/mvp-scope → VISION (consolidation pending),
   OpenSpec per-change specs, this vault as source of truth. No stage gates, checkpoints,
-  or memlogs. `docs/brainstorm.md` = direction-setting input, explicitly not canon.
+  or memlogs. `docs/archive/brainstorm.md` = direction-setting input, explicitly not canon.
 - **Precedence (pending consolidation):** VISION > mvp-scope > PRD (archive/reference).
 
 ## 2026-10-08

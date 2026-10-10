@@ -7,7 +7,7 @@ status: canonical — highest-precedence product document
 # Bytescape — Vision
 
 **Precedence:** This document > `wiki/product/mvp-scope.md` (ship gates + shelf) >
-`wiki/product/prd.md` (archived reference). `docs/brainstorm.md` is the source material
+`wiki/product/prd.md` (archived reference). `docs/archive/brainstorm.md` is the source material
 this distills — direction-setting input, not canon. Decisions are logged one line at a
 time in `DECISIONS.md`; current phase and next actions live in `STATUS.md`.
 
@@ -127,7 +127,7 @@ Distribution must live in the product (the owner runs no marketing campaigns):
 4. Moderation layer — reports, labels, queues, appeals
 5. Classifieds infrastructure → 6. Find People > Musicians as first classified section → 7. Events → 8. Groups (dependent on Spaces-stable)
 
-Rejected/deferred inventory: `docs/brainstorm.md` §12. Open forks: `STATUS.md`.
+Rejected/deferred inventory: `docs/archive/brainstorm.md` §12. Open forks: `STATUS.md`.
 
 ## Design principles
 
