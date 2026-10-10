@@ -8,7 +8,7 @@ One line per decision, newest first. Rationale lives in the referenced doc.
 
 ## 2026-10-10
 
-- **Vision's four open forks resolved** (`plans/2026-10-10-0935-feat-open-forks-resolution-plan.md`,
+- **Vision's four open forks resolved** (`docs/plans/2026-10-10-0935-feat-open-forks-resolution-plan.md`,
   ce-brainstorm): (a) classifieds = posting fee on priced posts (greater of $1 or 5% of
   declared price, cap $25, at posting; promotion never in feeds); (b) messaging = phased,
   Bluesky chat now, Roomy-grade spaces after lexicon research; (c) labeler = consume now,
@@ -18,8 +18,10 @@ One line per decision, newest first. Rationale lives in the referenced doc.
   folder** (guardrails, U-IDs, test scenarios; grounded in `solutions/` + packs) →
   design/tasks → ce-work/ce-simplify → ce-code-review → ce-compound → sync/archive.
   `/lfg` held back (conflicts with explain-first comprehension).
-- **CE artifacts relocate into the vault**: `docs_root: Vault/Bytescape` — learnings land
-  in `Vault/Bytescape/solutions/`, browsable in Obsidian.
+- **Repo root is the Obsidian vault** (Option A); `Vault/Bytescape/` dissolved — canon
+  notes promoted to root, CE artifacts to `docs/` (CE `docs_root` unset → default `docs/`).
+- **CE artifacts live in the repo**: `docs/plans/` + `docs/solutions/` — browsable in
+  Obsidian along with everything else.
 - **Bytescape pack created** (`compound-packs/bytescape/`, 9 rules incl. 2 personas):
   VISION/AGENTS principles become planning-grounded, review-enforced rules, each cited
   `(pack: bytescape, <file>)`. Rule changes flow VISION-first.

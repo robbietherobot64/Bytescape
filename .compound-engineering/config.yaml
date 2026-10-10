@@ -1,6 +1,5 @@
 # Compound Engineering — repo defaults
-# docs_root: every CE artifact folder (solutions/, plans/, ...) lives in the vault.
-docs_root: Vault/Bytescape
+# Artifact folders (solutions/, plans/) use the default docs/ root.
 
 # Packs: prescriptive rules planning grounds in and review enforces.
 packs:

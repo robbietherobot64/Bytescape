@@ -17,8 +17,8 @@ build/
 
 # Bytescape specific
 bytescape-server/target/
-# Obsidian: track vault notes, ignore local app state
-Vault/**/.obsidian/
+# Obsidian: local app state anywhere (the repo root is the vault)
+.obsidian/
 # Compound Engineering: local-only overrides stay out of the repo
 .compound-engineering/*.local.yaml
 # _ref: source trees are tracked (since 2026-10-04); build output, user data, and tooling stay out

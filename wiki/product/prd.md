@@ -8,9 +8,9 @@ status: archived-reference
 # PRD: Bytescape
 
 > **Archived reference (2026-10-10).** Vision and precedence now live in
-> `Vault/Bytescape/VISION.md`; ship sequencing in `mvp-scope.md`. The §3.2 mass-market
+> `VISION.md`; ship sequencing in `mvp-scope.md`. The §3.2 mass-market
 > promise ("no Bluesky account required") is **deferred to a later phase** — Phase 1
-> uses existing ATProto credentials only (see `Vault/Bytescape/DECISIONS.md`, 2026-10-10).
+> uses existing ATProto credentials only (see `DECISIONS.md`, 2026-10-10).
 
 ## 1. Vision
 

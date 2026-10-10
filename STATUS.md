@@ -16,8 +16,8 @@ updated: 2026-10-10
   step-4 dead-weight cut (~6.5k lines), step-5 feed consolidation + media-first.
 - **Process:** BMAD retired (no stages/checkpoints/memlogs). OpenSpec = planning layer
   (`openspec/changes/<name>/`); **Compound Engineering = implementation layer**
-  (v3.30.4; artifacts in vault via `docs_root`; `compound-packs/bytescape/` enforces
-  VISION principles). This vault is the source-of-truth layer.
+  (v3.30.4; artifacts under `docs/`; `compound-packs/bytescape/` enforces VISION
+  principles). The **repo root is the Obsidian vault**; canon notes live at root.
 
 ## Next actions
 
@@ -29,6 +29,6 @@ updated: 2026-10-10
 
 ## Open forks
 
-**All forks resolved 2026-10-10** — see `plans/2026-10-10-0935-feat-open-forks-resolution-plan.md`:
+**All forks resolved 2026-10-10** — see `docs/plans/2026-10-10-0935-feat-open-forks-resolution-plan.md`:
 classifieds fee model, phased messaging, labeler posture, web-first platform.
 Remaining research item: Roomy lexicon model (gates the messaging spaces phase).

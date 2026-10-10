@@ -13,7 +13,7 @@ execution: code
 ## Goal Capsule
 
 - **Objective:** The product vision's four open forks — classifieds monetization, messaging strategy, labeler posture, and platform priority — are resolved into committed product behavior, so downstream planning proceeds without re-opening product direction.
-- **Product authority:** `Vault/Bytescape/VISION.md` (precedence: VISION > `wiki/product/mvp-scope.md` > `wiki/product/prd.md`).
+- **Product authority:** `VISION.md` (precedence: VISION > `wiki/product/mvp-scope.md` > `wiki/product/prd.md`).
 - **Open blockers:** None. All four forks are resolved; the Roomy lexicon research noted below gates a later phase, not this plan.
 
 ## Product Contract
@@ -129,14 +129,14 @@ This plan covers the four fork decisions only; features built under them are sep
 - Classifieds fee and listing build — *Depends on* this plan (R1–R5).
 - Messaging phase 1 (chat client surfaces) — *Depends on* this plan (R6, R7); can proceed independently of spaces.
 - Group spaces with channels and roles — *Depends on* this plan (R8) *and* Roomy lexicon research; *Shares* the portability axis with `compound-packs/bytescape/portability-first.md`.
-- Labeler flip — *Depends on* moderation validation (sequence step 4 in `Vault/Bytescape/VISION.md`).
+- Labeler flip — *Depends on* moderation validation (sequence step 4 in `VISION.md`).
 - Feed refocus (`openspec/changes/feed-refocus/`) — *Can proceed independently of* this plan.
 
 ## Appendix
 
 ### Sources / Research
 
-- `Vault/Bytescape/VISION.md` — canon; corrected classifieds definition (title, location, price, communication options, custom fields, self-expiring) and category list.
+- `VISION.md` — canon; corrected classifieds definition (title, location, price, communication options, custom fields, self-expiring) and category list.
 - `wiki/product/mvp-scope.md` — density gates behind the monetization posture.
 - Roomy (`roomy.space`) — gold-standard reference for group messaging; lexicon model research outstanding before the R8 phase.
 - Bluesky chat (`chat.bsky.*`) — the R6/R7 substrate.
