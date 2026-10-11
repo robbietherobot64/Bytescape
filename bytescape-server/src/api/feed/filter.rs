@@ -187,7 +187,7 @@ pub async fn get_interest_tags(
                             tags.push(tag);
                         }
                     }
-                    if let Some(ref search_term) = source.bluesky_search {
+                    if let Some(search_term) = &source.bluesky_search {
                         for word in search_term.split_whitespace() {
                             let w = word.to_lowercase();
                             if !tags.contains(&w) {
@@ -195,6 +195,26 @@ pub async fn get_interest_tags(
                             }
                         }
                     }
+                }
+            }
+        }
+        // Subscribed hashtags are first-class feed sources (not just saved
+        // interest ids): the user's 33-hashtag list must drive the feed.
+        if let Ok(subs) =
+            crate::db::subscriptions::SubscriptionRow::find_by_user(db, user_id).await
+        {
+            for s in subs {
+                if s.category != "hashtags" {
+                    continue;
+                }
+                let tag = s
+                    .source_id
+                    .trim_start_matches('#')
+                    .trim_start_matches("mastodon:")
+                    .trim_start_matches("bluesky:")
+                    .to_lowercase();
+                if !tag.is_empty() && !tags.contains(&tag) {
+                    tags.push(tag);
                 }
             }
         }

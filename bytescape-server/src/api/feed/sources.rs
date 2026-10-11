@@ -254,6 +254,83 @@ pub async fn fetch_bluesky_popular(
     Ok(posts)
 }
 
+/// Fetch any Bluesky feed generator's content by URI (the user's subscribed
+/// feeds). Same public API shape as hot-classic.
+pub async fn fetch_bluesky_feed_uri(
+    http: &reqwest::Client,
+    feed_uri: &str,
+    limit: i64,
+) -> Result<Vec<FeedPost>, crate::error::AppError> {
+    let url = format!(
+        "https://public.api.bsky.app/xrpc/app.bsky.feed.getFeed?feed={}&limit={}",
+        urlencoding::encode(feed_uri),
+        limit
+    );
+    let resp = http
+        .get(&url)
+        .timeout(std::time::Duration::from_secs(5))
+        .send()
+        .await
+        .map_err(|e| {
+            tracing::warn!("[FEED] Bluesky feed {} error: {}", feed_uri, e);
+            crate::error::AppError::Internal(format!("Bluesky API error: {}", e))
+        })?;
+    if !resp.status().is_success() {
+        tracing::warn!("[FEED] Bluesky feed {} status {}", feed_uri, resp.status());
+        return Ok(Vec::new());
+    }
+    let json: serde_json::Value = resp.json().await.map_err(|e| {
+        crate::error::AppError::Internal(format!("Bluesky JSON parse error: {}", e))
+    })?;
+    let mut posts = Vec::new();
+    if let Some(feed) = json.get("feed").and_then(|f| f.as_array()) {
+        for item in feed {
+            if let Some(post) = normalize::normalize_bluesky_api_post(item) {
+                posts.push(post);
+            }
+        }
+    }
+    Ok(posts)
+}
+
+/// Live hashtag search (the user's subscribed hashtags) — works even when the
+/// local appview index is empty.
+pub async fn fetch_bluesky_search_tags(
+    http: &reqwest::Client,
+    tag: &str,
+    limit: i64,
+) -> Result<Vec<FeedPost>, crate::error::AppError> {
+    let url = format!(
+        "https://public.api.bsky.app/xrpc/app.bsky.feed.searchPosts?q={}&limit={}",
+        urlencoding::encode(&format!("#{}", tag.trim_start_matches('#'))),
+        limit
+    );
+    let resp = http
+        .get(&url)
+        .timeout(std::time::Duration::from_secs(5))
+        .send()
+        .await
+        .map_err(|e| {
+            tracing::warn!("[FEED] Bluesky search #{} error: {}", tag, e);
+            crate::error::AppError::Internal(format!("Bluesky API error: {}", e))
+        })?;
+    if !resp.status().is_success() {
+        tracing::warn!("[FEED] Bluesky search #{} status {}", tag, resp.status());
+        return Ok(Vec::new());
+    }
+    let json: serde_json::Value = resp.json().await.map_err(|e| {
+        crate::error::AppError::Internal(format!("Bluesky JSON parse error: {}", e))
+    })?;
+    let mut posts = Vec::new();
+    if let Some(results) = json.get("posts").and_then(|f| f.as_array()) {
+        for item in results {
+            if let Some(post) = normalize::normalize_bluesky_api_post(item) {
+                posts.push(post);
+            }
+        }
+    }
+    Ok(posts)
+}
 /// Fetch Mastodon hashtag timeline (PUBLIC — no auth needed).
 /// Works regardless of whether the user has a linked Mastodon account.
 pub async fn fetch_mastodon_hashtags(

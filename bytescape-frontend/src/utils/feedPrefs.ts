@@ -134,8 +134,8 @@ export function orderByTiers<T extends { matched_sources?: ChipSource[]; is_foll
         continue;
       }
     }
-    const interest = chips.some((m) => m.kind === 'hashtag');
-    tiers[interest ? 2 : 3].push(item);
+    const subscribed = chips.some((m) => m.kind === 'hashtag' || m.kind === 'feed');
+    tiers[subscribed ? 2 : 3].push(item);
   }
   return [...tiers[0], ...tiers[1], ...tiers[2], ...tiers[3]];
 }

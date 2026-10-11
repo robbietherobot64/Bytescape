@@ -50,7 +50,9 @@ export default function FeedLayout({ onExpandChat }: Props) {
   const [sortMode, setSortMode] = useState<string>(() => {
     const stored = localStorage.getItem('bytescape_feed_sort') || 'new';
     // D1 (feed-refocus): chronological is the default — trust-building Home.
-    if (stored === 'chronological') {
+    // Legacy migration: 'popular' was the old auto-default; the decision
+    // reversed it, so migrate the stored default once (2026-10-11).
+    if (stored === 'chronological' || stored === 'popular') {
       localStorage.setItem('bytescape_feed_sort', 'new');
       return 'new';
     }

@@ -586,6 +586,83 @@ async fn combined_feed(
     if query.phase.as_deref() != Some("full") {
         let mut posts: Vec<FeedPost> = Vec::new();
 
+        // ── The personal tier runs for EVERY sort: people you follow and the
+        // feed generators you subscribe to are the platform's whole point.
+        if let Some(uid) = user_id {
+            if let Ok(accounts) =
+                crate::db::accounts::LinkedAccountRow::find_by_user(&state.db, uid).await
+            {
+                for acct in accounts.iter().take(3) {
+                    let fetched = match acct.provider.as_str() {
+                        "bluesky" => fetch_bluesky_timeline(&http, acct).await.unwrap_or_default(),
+                        "mastodon" => sources::fetch_mastodon_timeline(&http, acct, 30).await.unwrap_or_default(),
+                        _ => vec![],
+                    };
+                    let mut batch: Vec<FeedPost> = fetched.into_iter().take(30).collect();
+                    tag_sources(&mut batch, "following", "Following");
+                    posts.extend(batch);
+                }
+            }
+            if let Ok(subs) =
+                crate::db::subscriptions::SubscriptionRow::find_by_user(&state.db, uid).await
+            {
+                for s in subs.iter().filter(|s| s.category == "feeds" && s.enabled).take(12) {
+                    if let Ok(mut batch) = sources::fetch_bluesky_feed_uri(&http, &s.source_id, 10).await {
+                        tag_sources(&mut batch, "feed", &s.label);
+                        posts.extend(batch);
+                    }
+                }
+            }
+            // The user's hashtag subscriptions are real sources even when the
+            // local index is empty — search as their account (Bluesky gates
+            // searchPosts behind auth).
+            if !interest_tags.is_empty() {
+                if let Ok(accounts) =
+                    crate::db::accounts::LinkedAccountRow::find_by_user(&state.db, uid).await
+                {
+                    if let Some(acct) = accounts.iter().find(|a| a.provider == "bluesky") {
+                        if let Some(dpop_hex) = &acct.dpop_private_key {
+                            if let Ok(dpop_bytes) = hex::decode(dpop_hex) {
+                                if let Ok(client) = oauth::bluesky::BlueskyApiClient::new(
+                                    &acct.access_token,
+                                    &dpop_bytes,
+                                    &crate::oauth::bluesky::get_pds_url(&acct.metadata),
+                                ) {
+                                    let futs: Vec<_> = interest_tags.iter().take(33).map(|tag| {
+                                        let client = &client;
+                                        let tag = tag.clone();
+                                        async move {
+                                            let mut batch = match client
+                                                .search_posts(&format!("#{}", tag), 10)
+                                                .await
+                                            {
+                                                Ok(json) => json
+                                                    .get("posts")
+                                                    .and_then(|v| v.as_array())
+                                                    .map(|arr| {
+                                                        arr.iter()
+                                                            .filter_map(normalize_bluesky_api_post)
+                                                            .collect::<Vec<FeedPost>>()
+                                                    })
+                                                    .unwrap_or_default(),
+                                                Err(_) => Vec::new(),
+                                            };
+                                            tag_sources(&mut batch, "hashtag", &tag);
+                                            batch
+                                        }
+                                    })
+                                    .collect();
+                                    for batch in futures::future::join_all(futs).await {
+                                        posts.extend(batch);
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
         match sort {
             SortMode::Popular => {
                 // Popular: Bluesky hot-classic, filtered by user's interest hashtags
@@ -633,6 +710,13 @@ async fn combined_feed(
                                     per_tag,
                                 )
                                 .await;
+                                // Live fallback: the user's hashtag subscriptions
+                                // are real sources even when the local index is empty.
+                                if batch.is_empty() {
+                                    batch = sources::fetch_bluesky_search_tags(&http, tag, per_tag)
+                                        .await
+                                        .unwrap_or_default();
+                                }
                                 tag_sources(&mut batch, "hashtag", tag);
                                 tagged.extend(batch);
                             }
@@ -643,26 +727,6 @@ async fn combined_feed(
                 tag_sources(&mut appview_follows, "following", "Following");
                 posts.extend(appview_follows);
                 posts.extend(appview_hashtags);
-
-                // Linked-account timelines at seed time: the user's actual
-                // followed content (live Bluesky/Mastodon), tagged as Following —
-                // not only the local index, which is thin in dev.
-                if let Some(uid) = user_id {
-                    if let Ok(accounts) =
-                        crate::db::accounts::LinkedAccountRow::find_by_user(&state.db, uid).await
-                    {
-                        for acct in accounts.iter().take(3) {
-                            let fetched = match acct.provider.as_str() {
-                                "bluesky" => fetch_bluesky_timeline(&http, acct).await.unwrap_or_default(),
-                                "mastodon" => sources::fetch_mastodon_timeline(&http, acct, 30).await.unwrap_or_default(),
-                                _ => vec![],
-                            };
-                            let mut batch: Vec<FeedPost> = fetched.into_iter().take(30).collect();
-                            tag_sources(&mut batch, "following", "Following");
-                            posts.extend(batch);
-                        }
-                    }
-                }
 
                 // Last resort: if all other sources yielded very few posts, pull
                 // recent posts so the feed isn't empty. This replaces the old
