@@ -3,7 +3,6 @@ import type { Subscription } from '../utils/api';
 
 interface Props {
   subscriptions: Subscription[];
-  rssSubscriptions: Array<{ id?: string; source_id?: string; title?: string; url?: string }>;
   onOpenSource: (key: string, label: string) => void;
   onSearch: (query: string) => void;
   onAdd: (query: string) => void;
@@ -12,7 +11,7 @@ interface Props {
 // Followed-sources panel: the one-tap replacement for the removed category
 // sidebar (feed-refocus). Lists the user's subscribed sources; tapping one
 // opens its source view. Search/add relocated here.
-export default function SourcesPanel({ subscriptions, rssSubscriptions, onOpenSource, onSearch, onAdd }: Props) {
+export default function SourcesPanel({ subscriptions, onOpenSource, onSearch, onAdd }: Props) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
 
@@ -87,7 +86,7 @@ export default function SourcesPanel({ subscriptions, rssSubscriptions, onOpenSo
             🦋 Following
           </button>
 
-          {subscriptions.length === 0 && rssSubscriptions.length === 0 && (
+          {subscriptions.length === 0 && (
             <div style={{ color: 'var(--text-muted)', fontSize: 12, padding: '8px 4px' }}>
               No sources yet — add a #tag above, or pick interests from Home.
             </div>
@@ -95,17 +94,13 @@ export default function SourcesPanel({ subscriptions, rssSubscriptions, onOpenSo
 
           {subscriptions.map((s) => {
             const key = sourceKeyOf(s);
+            const label = s.source_id.replace(/^mastodon:/, '').replace(/^#/, '');
             return (
-              <button key={`${key}:${s.source_id}`} onClick={() => { onOpenSource(key, s.source_id); setOpen(false); }} style={rowStyle}>
-                {key.startsWith('hashtag:') ? '# ' : '🔹 '}{s.source_id}
+              <button key={`${key}:${s.source_id}`} onClick={() => { onOpenSource(key, label); setOpen(false); }} style={rowStyle}>
+                {key.startsWith('hashtag:') ? '# ' : '🔹 '}{label}
               </button>
             );
           })}
-          {rssSubscriptions.map((r, i) => (
-            <div key={`rss-${i}`} style={{ ...rowStyle, cursor: 'default', opacity: 0.6 }}>
-              📡 {r.title || r.url || 'RSS feed'}
-            </div>
-          ))}
         </div>
       )}
     </div>

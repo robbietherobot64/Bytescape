@@ -9,7 +9,7 @@ import { feedApi, subscriptionApi, rssApi, accountApi, api as authedFetch, type 
 const API = window.location.hostname === 'localhost' ? 'http://localhost:8080' : '';
 import { hasConfiguredInterests } from './FeedColumn';
 import {
-  getPrefs, pinLens, toggleStar, orderWithStars,
+  getPrefs, pinLens, toggleStar, orderByTiers,
   addSourceToLens, removeSourceFromLens, removeLens,
   type SavedLens, type ChipSource,
 } from '../utils/feedPrefs';
@@ -127,7 +127,7 @@ export default function FeedLayout({ onExpandChat }: Props) {
     toggleStar(key);
     setPrefsTick((t) => t + 1);
     setViewPosts((prev) => [...prev]);
-    setPosts((prev) => orderWithStars(prev));
+    setPosts((prev) => orderByTiers(prev));
   };
 
   const openLens = (l: SavedLens) => {
@@ -320,7 +320,9 @@ export default function FeedLayout({ onExpandChat }: Props) {
   const loadSubscriptions = useCallback(async () => {
     try {
       const subs = await subscriptionApi.list();
-      setSubscriptions(subs);
+      // Dead-platform purge: Mastodon/Lemmy-era subscriptions carry no content
+      // on this AT Protocol platform (AD-00) — hide them everywhere.
+      setSubscriptions(subs.filter(s => !s.source_id.startsWith('mastodon:') && !s.source_id.startsWith('lemmy:')));
     } catch {}
     try {
       const rssSubs = await rssApi.list();
@@ -350,7 +352,7 @@ export default function FeedLayout({ onExpandChat }: Props) {
         try {
           const savedIds = await loadSavedInterests();
           const seed = await feedApi.combined(savedIds, undefined, 'seed', undefined, sortMode, author, sourceCategories);
-          setPosts(orderWithStars(seed.items));
+          setPosts(orderByTiers(seed.items));
           setFeedMode('combined');
           setCursor(seed.cursor || undefined);
           setHasMore(seed.has_more);
@@ -417,7 +419,7 @@ export default function FeedLayout({ onExpandChat }: Props) {
     let seedCursor: string | undefined;
     try {
       const seed = await feedApi.combined(savedIds, undefined, 'seed', undefined, sortMode, undefined, sourceCategories);
-      setPosts(orderWithStars(seed.items));
+      setPosts(orderByTiers(seed.items));
       seedCursor = seed.cursor || undefined;
       setCursor(seedCursor);
       setHasMore(seed.has_more);
@@ -780,20 +782,6 @@ export default function FeedLayout({ onExpandChat }: Props) {
         source_id: buildSourceId(s),
       })),
     },
-    {
-      id: 'rss',
-      label: 'RSS Feeds',
-      icon: '📰',
-      searchPlaceholder: 'Enter URL',
-      expanded: !!expandedCats['rss'],
-      items: rssSubscriptions.map(s => ({
-        id: s.id as string,
-        label: s.label,
-        enabled: true,
-        source_type: 'rss',
-        source_id: `rss:${s.id}`,
-      })),
-    },
   ];
 
   return (
@@ -815,7 +803,6 @@ export default function FeedLayout({ onExpandChat }: Props) {
         <div className="feed-tabstrip" style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap', padding: '8px 2px' }}>
           <SourcesPanel
             subscriptions={subscriptions}
-            rssSubscriptions={rssSubscriptions}
             onOpenSource={(key, label) => openEphemeral(key, label)}
             onSearch={handleGlobalSearch}
             onAdd={handleGlobalAdd}

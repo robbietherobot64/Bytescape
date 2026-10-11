@@ -106,31 +106,36 @@ export function sourceKey(m: ChipSource): string {
       : 'follows:all';
 }
 
-/// Star-tier pass: posts touching a starred source rank first (stable within
-/// tiers); a starred source may not flood the initial page (flood guard).
-export function orderWithStars<T extends { matched_sources?: ChipSource[] }>(
+/// Tiered ordering — this is a personal platform: people you follow come
+/// first, then starred sources, then interest-matched, then everything else.
+/// Stable within tiers; the starred flood guard keeps one source from hogging.
+export function orderByTiers<T extends { matched_sources?: ChipSource[]; is_following?: boolean }>(
   list: T[],
   maxPerStarred: number = 9,
 ): T[] {
   const p = getPrefs();
-  if (p.stars.length === 0) return list;
   const counts: Record<string, number> = {};
-  const starred: T[] = [];
-  const rest: T[] = [];
+  const tiers: T[][] = [[], [], [], []];
   for (const item of list) {
-    const keys = (item.matched_sources || []).map(sourceKey);
-    const hit = keys.find((k) => p.stars.includes(k));
-    if (hit === undefined) {
-      rest.push(item);
+    const chips = item.matched_sources || [];
+    const following =
+      item.is_following === true ||
+      chips.some((m) => m.kind === 'following' || sourceKey(m) === 'follows:all');
+    if (following) {
+      tiers[0].push(item);
       continue;
     }
-    const n = counts[hit] || 0;
-    if (n < maxPerStarred) {
-      counts[hit] = n + 1;
-      starred.push(item);
-    } else {
-      rest.push(item);
+    const starredKey = chips.map(sourceKey).find((k) => p.stars.includes(k));
+    if (starredKey !== undefined) {
+      const n = counts[starredKey] || 0;
+      if (n < maxPerStarred) {
+        counts[starredKey] = n + 1;
+        tiers[1].push(item);
+        continue;
+      }
     }
+    const interest = chips.some((m) => m.kind === 'hashtag');
+    tiers[interest ? 2 : 3].push(item);
   }
-  return [...starred, ...rest];
+  return [...tiers[0], ...tiers[1], ...tiers[2], ...tiers[3]];
 }

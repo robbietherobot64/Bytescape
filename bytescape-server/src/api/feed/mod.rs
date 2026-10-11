@@ -182,6 +182,34 @@ pub fn tag_sources(posts: &mut [FeedPost], kind: &str, label: &str) {
     }
 }
 
+/// Provenance fill: every post answers "where did this come from". Followed
+/// authors get a Following chip; anything else unmatched is honestly marked
+/// Discover (it matched no subscription).
+pub fn fill_provenance(posts: &mut [FeedPost]) {
+    for p in posts.iter_mut() {
+        if !p.matched_sources.is_empty() {
+            continue;
+        }
+        let following = p.is_following == Some(true);
+        p.matched_sources.push(SourceMatch {
+            label: if following { "Following".to_string() } else { "Discover".to_string() },
+            kind: if following { "following".to_string() } else { "discover".to_string() },
+            rank: if following { 2 } else { 3 },
+        });
+    }
+}
+
+/// Followed authors first: this is a personal platform — people you follow
+/// outrank everything else in the initial feed (stable within tiers).
+pub fn prioritize_followed(posts: &mut Vec<FeedPost>) {
+    let (followed, rest): (Vec<FeedPost>, Vec<FeedPost>) = posts
+        .drain(..)
+        .partition(|p| p.is_following == Some(true)
+            || p.matched_sources.iter().any(|m| m.kind == "following"));
+    posts.extend(followed);
+    posts.extend(rest);
+}
+
 /// Initial-load fairness: no single subscribed source may dominate while other
 /// sources have content. Discovery posts (no matched source) pass through;
 /// deferred posts sort after the kept ones and reach later pagination.
@@ -204,7 +232,15 @@ pub fn apply_source_cap(posts: &mut Vec<FeedPost>, max_per_source: usize) {
     }
     for p in posts.drain(..) {
         let key = match p.matched_sources.first() {
-            Some(m) => format!("{}:{}", m.kind, m.label),
+            Some(m) => {
+                // Followed people and discovery are never capped: personal
+                // priority outranks source fairness (a friend is not a "source").
+                if m.kind == "following" || m.kind == "discover" {
+                    kept.push(p);
+                    continue;
+                }
+                format!("{}:{}", m.kind, m.label)
+            }
             None => {
                 kept.push(p);
                 continue;
@@ -783,11 +819,14 @@ async fn combined_feed(
         posts.truncate(30);
 
         // NSFW marking sweep (feed spec OQ-8): mark for blur-by-default; never drop.
+        // Provenance fill: every post names its source. Then followed-first.
         for p in posts.iter_mut() {
             if filter::is_nsfw_content(&p.content, &p.labels) {
                 p.nsfw = true;
             }
         }
+        fill_provenance(&mut posts);
+        prioritize_followed(&mut posts);
 
         // Initial-load fairness: cap any single subscribed source at ~30% of a
         // 30-post page while other sources have content (feed-refocus design).
@@ -1303,6 +1342,8 @@ async fn combined_feed(
             p.nsfw = true;
         }
     }
+    fill_provenance(&mut posts);
+    prioritize_followed(&mut posts);
 
     // Build cursor
     let response_cursor = Cursor::from_oldest(&posts).map(|c| c.encode()).flatten();
