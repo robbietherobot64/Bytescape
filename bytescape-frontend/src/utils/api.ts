@@ -311,6 +311,7 @@ export interface ProfileData {
   birthday: string | null;
   occupation: string | null;
   interests: string[];
+  show_nsfw: boolean;
   custom_profile_fields?: Array<{ field_key: string; label?: string; content?: string; visible: boolean }>;
   widget_layout: Widget[];
   widget_themes: WidgetTheme[];
@@ -330,6 +331,7 @@ export interface UpdateProfileRequest {
   birthday?: string | null;
   occupation?: string | null;
   interests?: string[];
+  show_nsfw?: boolean;
   custom_profile_fields?: { field_key: string; label?: string; content?: string; visible: boolean }[];
   widget_layout?: Widget[];
   widget_themes?: WidgetTheme[];

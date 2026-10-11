@@ -17,6 +17,18 @@ One line per decision, newest first. Rationale lives in the referenced doc.
 - **Subscriptions drive the feed** (fixes "written-never-read"): subscribed
   hashtags/feeds are first-class sources; feeds fetch via public getFeed,
   hashtags via authed searchPosts (Bluesky gates search behind auth).
+- **NSFW hidden by default, opt-in per user** (feed spec OQ-8 amended — "mark,
+  never drop" reversed): `users.show_nsfw` default false; feeds drop NSFW-marked
+  posts entirely unless the viewer opts in via the profile toolbar toggle
+  (🔞 NSFW); when shown, blur + click-to-reveal stays as the second layer.
+  Detection extended: `!warn`/`!hide`/`!no-unspecified` labels, image/external
+  alt-text folding, and DB-path posts now carry labels (were hardcoded `[]`).
+- **appview_posts schema completed** (`labels`, `has_media`): the firehose
+  consumer's INSERTs had been failing silently ("column does not exist") — the
+  appview stayed empty and every label filter was dead. Migrations 056/057.
+- **Production held** (owner call): bytescape.social serves (SPA/API/OAuth
+  verified from the box) but fails in the owner's browser; deferred. Working
+  surface = localhost:1420 + `cargo run`.
 
 ## 2026-10-10
 

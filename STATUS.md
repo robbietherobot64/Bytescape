@@ -1,12 +1,23 @@
 ---
-updated: 2026-10-10
+updated: 2026-10-11
 ---
 
 # Status
 
-**Current phase:** Feed refocus — design session (chips/lenses/stars vs. existing implementation).
+**Current phase:** Feed hardening — NSFW default-off + full ActivityPub purge; production on hold (localhost:1420 is the working surface).
 
 ## Where things stand
+
+- **NSFW default-off (2026-10-11):** feeds drop NSFW content unless the user opts in via
+  the 🔞 toggle in the profile toolbar; blur+reveal stays when shown. appview_posts
+  `labels`/`has_media` columns completed — the firehose consumer's inserts had been
+  failing silently, leaving the appview empty and label filters dead (migrations 056/057).
+- **ActivityPub fully purged (2026-10-11):** 8 backend routes + 4 modules, all frontend
+  API methods, live mastodon.social calls, UI surfaces. Importers and imported-history
+  rendering kept by design. Deferred: native AP integration (assessment in DECISIONS).
+- **Production:** bytescape.social serves SPA + API + OAuth metadata (verified from the
+  box) but fails in the owner's browser — held by call; resume with cache-header fix
+  (`Cache-Control` on index.html/assets) as the first hypothesis.
 
 - **Stack:** New Hetzner VPS (`46.62.132.214`) serving durable OAuth client metadata via
   Caddy static (proven 200 with app stopped); app active, schema complete. Bluesky OAuth

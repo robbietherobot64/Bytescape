@@ -81,6 +81,7 @@ struct ProfileResponse {
     birthday: Option<String>,
     occupation: Option<String>,
     interests: Vec<String>,
+    show_nsfw: bool,
     widget_layout: Vec<WidgetConfig>,
     widget_themes: Vec<WidgetTheme>,
     custom_profile_fields: Vec<CustomProfileField>,
@@ -108,6 +109,7 @@ struct UpdateProfileRequest {
     birthday: Option<String>,
     occupation: Option<String>,
     interests: Option<Vec<String>>,
+    show_nsfw: Option<bool>,
     widget_layout: Option<Vec<WidgetConfig>>,
     widget_themes: Option<Vec<WidgetTheme>>,
     custom_profile_fields: Option<Vec<CustomProfileField>>,
@@ -419,6 +421,7 @@ async fn build_profile_response(
         birthday: user.birthday.map(|d| d.to_string()),
         occupation: user.occupation.clone(),
         interests: user.interests.clone(),
+        show_nsfw: user.show_nsfw,
         widget_layout,
         widget_themes,
         custom_profile_fields,
@@ -742,6 +745,7 @@ async fn update_profile(
         widget_layout.as_ref(),
         widget_themes.as_ref(),
         custom_profile_fields.as_ref(),
+        body.show_nsfw,
     )
     .await?;
 

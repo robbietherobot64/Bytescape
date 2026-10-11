@@ -29,6 +29,7 @@ pub struct UserRow {
     pub widget_layout: serde_json::Value,
     pub widget_themes: serde_json::Value,
     pub custom_profile_fields: serde_json::Value,
+    pub show_nsfw: bool,
     pub created_at: chrono::DateTime<chrono::Utc>,
     pub updated_at: chrono::DateTime<chrono::Utc>,
     pub status: String,
@@ -148,6 +149,7 @@ impl UserRow {
         widget_layout: Option<&serde_json::Value>,
         widget_themes: Option<&serde_json::Value>,
         custom_profile_fields: Option<&serde_json::Value>,
+        show_nsfw: Option<bool>,
     ) -> Result<Self, sqlx::Error> {
         sqlx::query_as(
             r#"
@@ -168,8 +170,9 @@ impl UserRow {
                 widget_layout = COALESCE($14, widget_layout),
                 widget_themes = COALESCE($15, widget_themes),
                 custom_profile_fields = COALESCE($16, custom_profile_fields),
+                show_nsfw = COALESCE($17, show_nsfw),
                 updated_at = NOW()
-            WHERE id = $17
+            WHERE id = $18
             RETURNING *
             "#,
         )
@@ -189,6 +192,7 @@ impl UserRow {
         .bind(widget_layout)
         .bind(widget_themes)
         .bind(custom_profile_fields)
+        .bind(show_nsfw)
         .bind(id)
         .fetch_one(pool)
         .await

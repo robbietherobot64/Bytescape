@@ -18,6 +18,9 @@ const NSFW_LABELS: &[&str] = &[
     "nudity",
     "graphic-media",
     "adult",
+    "!warn",
+    "!hide",
+    "!no-unspecified",
 ];
 
 /// NSFW hashtag patterns (checked against post text).
@@ -226,10 +229,23 @@ pub async fn get_interest_tags(
     tags
 }
 
+/// NSFW policy (feed spec OQ-8 amended 2026-10-11): always mark suspect
+/// content, then hide it entirely unless the viewer opted into NSFW. When
+/// shown, the frontend keeps its blur + click-to-reveal layer.
+pub fn apply_nsfw_policy(posts: &mut Vec<FeedPost>, viewer_show_nsfw: bool) {
+    for p in posts.iter_mut() {
+        if !p.nsfw && is_nsfw_content(&p.content, &p.labels) {
+            p.nsfw = true;
+        }
+    }
+    if !viewer_show_nsfw {
+        posts.retain(|p| !p.nsfw);
+    }
+}
+
 /// Combined NSFW check for a fully-built post: moderation/self labels first,
 /// then text signals. Labels cover image-only posts that carry no text markers
-/// (the gap that put explicit media in feeds). Policy (feed spec OQ-8): NSFW is
-/// blurred by default in the UI — the flag marks, it does not drop.
+/// (the gap that put explicit media in feeds).
 pub fn is_nsfw_content(text: &str, labels: &[String]) -> bool {
     if labels.iter().any(|l| NSFW_LABELS.contains(&l.to_lowercase().as_str())) {
         return true;
@@ -313,4 +329,89 @@ fn merge_matched_sources(into: &mut FeedPost, from: &mut FeedPost) {
         }
     }
     into.matched_sources.sort_by_key(|m| m.rank);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::api::feed::AuthorInfo;
+
+    #[test]
+    fn nsfw_labels_mark_content() {
+        let porn = vec!["porn".to_string()];
+        assert!(is_nsfw_content("just text", &porn));
+        let warn = vec!["!warn".to_string()];
+        assert!(is_nsfw_content("just text", &warn));
+        let mixed = vec!["cooking".to_string(), "Nudity".to_string()];
+        assert!(is_nsfw_content("just text", &mixed));
+    }
+
+    #[test]
+    fn nsfw_text_hashtags_mark_content() {
+        assert!(is_nsfw_content("check this #nsfw drop", &[]));
+        assert!(is_nsfw_content("NEW #OnlyFans link in bio", &[]));
+    }
+
+    #[test]
+    fn clean_content_is_not_marked() {
+        assert!(!is_nsfw_content("my cat is adorable #cats", &[]));
+        assert!(!is_nsfw_content(
+            "the word snafu contains no tag markers",
+            &["cooking".to_string()]
+        ));
+    }
+
+    #[test]
+    fn policy_hides_by_default_and_keeps_when_opted_in() {
+        let post = FeedPost {
+            id: "at://did:plc:x/app.bsky.feed.post/1".to_string(),
+            source: "bluesky".to_string(),
+            author: AuthorInfo {
+                handle: "@smoke.bsky.social".to_string(),
+                display_name: None,
+                avatar: None,
+            },
+            content: "#nsfw drop".to_string(),
+            content_type: "short".to_string(),
+            media: vec![],
+            embeds: vec![],
+            likes_count: 0,
+            shares_count: 0,
+            replies_count: 0,
+            created_at: String::new(),
+            url: None,
+            thread_id: None,
+            start_time: None,
+            end_time: None,
+            location: None,
+            display_name: None,
+            action_text: None,
+            group_name: None,
+            reaction_counts: None,
+            user_reaction: None,
+            cid: None,
+            author_url: None,
+            reposted_by: None,
+            boosted_by: None,
+            quoted_post_uri: None,
+            is_reshare: None,
+            original_post: None,
+            is_own: None,
+            is_following: None,
+            follow_pending: None,
+            cross_posts: vec![],
+            matched_sources: vec![],
+            labels: vec![],
+            nsfw: false,
+            author_external_id: None,
+        };
+        let mut kept = vec![post.clone()];
+        apply_nsfw_policy(&mut kept, true);
+        assert_eq!(kept.len(), 1, "opted-in viewers keep the post");
+        assert!(kept[0].nsfw, "kept post is marked for blur");
+
+        let mut hidden = vec![post];
+        apply_nsfw_policy(&mut hidden, false);
+        assert!(hidden.is_empty(), "default policy hides NSFW entirely");
+    }
 }

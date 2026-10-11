@@ -296,6 +296,19 @@ pub fn routes() -> Router<AppState> {
 // ---------------------------------------------------------------------------
 // Auth helper
 // ---------------------------------------------------------------------------
+/// Viewer's NSFW opt-in from users.show_nsfw (default false = hide NSFW).
+async fn fetch_show_nsfw(db: &sqlx::PgPool, headers: &HeaderMap, secret: &str) -> bool {
+    match extract_user_id(headers, secret).ok() {
+        Some(uid) => crate::db::users::UserRow::find_by_id(db, uid)
+            .await
+            .ok()
+            .flatten()
+            .map(|u| u.show_nsfw)
+            .unwrap_or(false),
+        None => false,
+    }
+}
+
 fn extract_user_id(headers: &HeaderMap, secret: &str) -> Result<Uuid, AppError> {
     let auth_val = headers
         .get("Authorization")
@@ -486,6 +499,7 @@ async fn combined_feed(
 
     // Load user context (interests, muted accounts, followed DIDs)
     let user_id = extract_user_id(&headers, &state.config.jwt_secret).ok();
+    let viewer_show_nsfw = fetch_show_nsfw(&state.db, &headers, &state.config.jwt_secret).await;
 
     let mut interest_ids: Vec<String> = query
         .ids
@@ -916,13 +930,9 @@ async fn combined_feed(
         // Truncate to 30
         posts.truncate(30);
 
-        // NSFW marking sweep (feed spec OQ-8): mark for blur-by-default; never drop.
-        // Provenance fill: every post names its source. Then followed-first.
-        for p in posts.iter_mut() {
-            if filter::is_nsfw_content(&p.content, &p.labels) {
-                p.nsfw = true;
-            }
-        }
+        // NSFW policy (feed spec OQ-8 amended 2026-10-11): mark, then hide
+        // unless the viewer opted in. Runs before provenance/follow marking.
+        filter::apply_nsfw_policy(&mut posts, viewer_show_nsfw);
         // Follow state from the viewer's real follow graph — one deterministic
         // pass; must run before provenance so followed authors skip Discover.
         for p in posts.iter_mut() {
@@ -1451,12 +1461,9 @@ async fn combined_feed(
         }
     }
 
-    // NSFW marking sweep (feed spec OQ-8): mark for blur-by-default; never drop.
-    for p in posts.iter_mut() {
-        if filter::is_nsfw_content(&p.content, &p.labels) {
-            p.nsfw = true;
-        }
-    }
+    // NSFW policy (feed spec OQ-8 amended 2026-10-11): mark, then hide
+    // unless the viewer opted in.
+    filter::apply_nsfw_policy(&mut posts, viewer_show_nsfw);
     fill_provenance(&mut posts);
 
     // Build cursor
@@ -1987,9 +1994,10 @@ async fn interest_feed(
                 Option<chrono::DateTime<chrono::Utc>>,
                 Option<serde_json::Value>,
                 Option<String>,
+                Option<serde_json::Value>,
             ),
         >(
-            r#"SELECT uri, cid, author_did, text, created_at, embeds, author_handle
+            r#"SELECT uri, cid, author_did, text, created_at, embeds, author_handle, labels
                FROM appview_posts
                WHERE reply_parent IS NULL AND text IS NOT NULL AND text != ''
                  AND author_handle IS NOT NULL AND author_handle != ''
@@ -2003,12 +2011,21 @@ async fn interest_feed(
 
         match fallback_rows {
             Ok(rows) => {
-                for (uri, cid, did, text, created, _embeds, author_handle) in rows {
+                for (uri, cid, did, text, created, _embeds, author_handle, labels_json) in rows {
                     let display_handle = author_handle
                         .as_deref()
                         .filter(|s| !s.is_empty())
                         .map(|s| s.to_string())
                         .unwrap_or_else(|| "unknown".to_string());
+                    let label_list: Vec<String> = labels_json
+                        .as_ref()
+                        .and_then(|v| v.as_array())
+                        .map(|a| {
+                            a.iter()
+                                .filter_map(|x| x.as_str().map(|s| s.to_lowercase()))
+                                .collect()
+                        })
+                        .unwrap_or_default();
 
                     let post = FeedPost {
                         id: uri.clone(),
@@ -2048,7 +2065,7 @@ async fn interest_feed(
                         follow_pending: None,
                         cross_posts: vec![],
                         matched_sources: vec![],
-                        labels: vec![],
+                        labels: label_list,
                         nsfw: false,
                         author_external_id: Some(did),
                     };
@@ -2069,6 +2086,11 @@ async fn interest_feed(
     if let Ok(user_id) = extract_user_id(&headers, &state.config.jwt_secret) {
         enrich_with_reactions(&state.db, &mut all_posts, user_id).await;
     }
+
+    filter::apply_nsfw_policy(
+        &mut all_posts,
+        fetch_show_nsfw(&state.db, &headers, &state.config.jwt_secret).await,
+    );
 
     Ok(Json(FeedResponse {
         cursor: None,
@@ -2130,9 +2152,10 @@ async fn sources_feed(
                     Option<chrono::DateTime<chrono::Utc>>,
                     Option<serde_json::Value>,
                     Option<String>,
+                    Option<serde_json::Value>,
                 ),
             >(
-                r#"SELECT uri, cid, author_did, text, created_at, embeds, author_handle
+                r#"SELECT uri, cid, author_did, text, created_at, embeds, author_handle, labels
                    FROM appview_posts
                    WHERE text ~* $1 AND reply_parent IS NULL
                      AND author_handle IS NOT NULL AND author_handle != ''
@@ -2149,12 +2172,21 @@ async fn sources_feed(
             .await
             .unwrap_or_default();
 
-            for (uri, cid, did, text, created, embeds, author_handle) in rows {
+            for (uri, cid, did, text, created, embeds, author_handle, labels_json) in rows {
                 let display_handle = author_handle
                     .as_deref()
                     .filter(|s| !s.is_empty())
                     .map(|s| s.to_string())
                     .unwrap_or_else(|| "unknown".to_string());
+                let label_list: Vec<String> = labels_json
+                    .as_ref()
+                    .and_then(|v| v.as_array())
+                    .map(|a| {
+                        a.iter()
+                            .filter_map(|x| x.as_str().map(|s| s.to_lowercase()))
+                            .collect()
+                    })
+                    .unwrap_or_default();
                 let (media, embed_info) = match &embeds {
                     Some(emb) => normalize::parse_bluesky_embeds(emb, &did),
                     None => (vec![], vec![]),
@@ -2202,7 +2234,7 @@ async fn sources_feed(
                     follow_pending: None,
                     cross_posts: vec![],
                     matched_sources: vec![],
-                    labels: vec![],
+                    labels: label_list,
                     nsfw: false,
                     author_external_id: Some(did),
                 };
@@ -2271,6 +2303,11 @@ async fn sources_feed(
     if let Ok(user_id) = extract_user_id(&headers, &state.config.jwt_secret) {
         enrich_with_reactions(&state.db, &mut all_posts, user_id).await;
     }
+
+    filter::apply_nsfw_policy(
+        &mut all_posts,
+        fetch_show_nsfw(&state.db, &headers, &state.config.jwt_secret).await,
+    );
 
     Ok(Json(FeedResponse {
         cursor: None,

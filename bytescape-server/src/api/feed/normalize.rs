@@ -435,7 +435,31 @@ pub fn normalize_bluesky_api_post(item: &serde_json::Value) -> Option<FeedPost> 
         author_external_id: Some(author_did.to_string()),
     };
     built.labels = extract_post_labels(post);
-    built.nsfw = crate::api::feed::filter::is_nsfw_content(&built.content, &built.labels);
+    // Fold image/external alt text into the NSFW check — spam packs explicit
+    // descriptions there while keeping labels and tags clean.
+    let mut check_text = built.content.clone();
+    for ptr in ["/embed/images", "/record/embed/images"] {
+        if let Some(arr) = post.pointer(ptr).and_then(|v| v.as_array()) {
+            for img in arr {
+                if let Some(alt) = img.get("alt").and_then(|v| v.as_str()) {
+                    check_text.push(' ');
+                    check_text.push_str(alt);
+                }
+            }
+        }
+    }
+    if let Some(ext) = post
+        .pointer("/embed/external")
+        .or_else(|| post.pointer("/record/embed/external"))
+    {
+        for k in ["title", "description"] {
+            if let Some(s) = ext.get(k).and_then(|v| v.as_str()) {
+                check_text.push(' ');
+                check_text.push_str(s);
+            }
+        }
+    }
+    built.nsfw = crate::api::feed::filter::is_nsfw_content(&check_text, &built.labels);
     Some(built)
 }
 
