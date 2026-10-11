@@ -9,20 +9,16 @@ interface FollowingItem {
   avatar?: string;
 }
 
-type SourceTab = 'all' | 'bluesky' | 'mastodon' | 'lemmy' | 'rss';
+type SourceTab = 'all' | 'bluesky' | 'rss';
 
 const SOURCE_TABS: { key: SourceTab; label: string }[] = [
   { key: 'all', label: 'All' },
   { key: 'bluesky', label: '🦋 Bluesky' },
-  { key: 'mastodon', label: '🐘 Mastodon' },
-  { key: 'lemmy', label: '🐹 Lemmy' },
   { key: 'rss', label: '📡 RSS' },
 ];
 
 const SOURCE_EMOJI: Record<string, string> = {
   bluesky: '🦋',
-  mastodon: '🐘',
-  lemmy: '🐹',
   rss: '📡',
   bytescape: '🏠',
 };

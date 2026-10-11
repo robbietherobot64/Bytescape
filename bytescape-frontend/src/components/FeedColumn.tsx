@@ -81,7 +81,7 @@ export default function FeedColumn({ posts, loading, error, feedMode, viewMode, 
 
   // Mobile toolbar state
   const [openDropdown, setOpenDropdown] = useState<'platforms' | null>(null);
-  const [selectedPlatforms, setSelectedPlatforms] = useState<Set<string>>(new Set(['bytescape', 'bluesky', 'mastodon', 'lemmy']));
+  const [selectedPlatforms, setSelectedPlatforms] = useState<Set<string>>(new Set(['bytescape', 'bluesky']));
   const toolbarRef = useRef<HTMLDivElement>(null);
 
   // Close dropdown on click outside
@@ -330,19 +330,19 @@ export default function FeedColumn({ posts, loading, error, feedMode, viewMode, 
                   <label key="all" className="feed-dropdown-item feed-dropdown-all">
                     <input
                       type="checkbox"
-                      checked={selectedPlatforms.size === 4}
+                      checked={selectedPlatforms.size === 2}
                       onChange={() => {
-                        if (selectedPlatforms.size === 4) {
+                        if (selectedPlatforms.size === 2) {
                           setSelectedPlatforms(new Set());
                         } else {
-                          setSelectedPlatforms(new Set(['bytescape', 'bluesky', 'mastodon', 'lemmy']));
+                          setSelectedPlatforms(new Set(['bytescape', 'bluesky']));
                         }
                       }}
                     />
                     <span>All</span>
                   </label>
                   <div className="feed-dropdown-divider" />
-                  {['bytescape', 'bluesky', 'mastodon', 'lemmy'].map(key => (
+                  {['bytescape', 'bluesky'].map(key => (
                     <label key={key} className="feed-dropdown-item">
                       <input
                         type="checkbox"

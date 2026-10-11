@@ -417,58 +417,32 @@ export const feedApi = {
       `/api/feed/sources?sources=${encodeURIComponent(sources)}${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`
     ),
   searchPeople: (q: string) => {
-    // Search Bluesky actors + Mastodon accounts
-    return Promise.all([
-      fetch(`https://public.api.bsky.app/xrpc/app.bsky.actor.searchActors?q=${encodeURIComponent(q)}&limit=10`)
-        .then(r => r.json()).catch(() => ({ actors: [] })),
-      fetch(`https://mastodon.social/api/v2/search?q=${encodeURIComponent(q)}&type=accounts&limit=5`)
-        .then(r => r.json()).catch(() => ({ accounts: [] })),
-    ]).then(([bsky, mast]) => {
-      const bskyResults = (bsky.actors || []).map((a: any) => ({
+    // Bluesky actors only (AD-00: no fediverse API calls)
+    return fetch(`https://public.api.bsky.app/xrpc/app.bsky.actor.searchActors?q=${encodeURIComponent(q)}&limit=10`)
+      .then(r => r.json()).catch(() => ({ actors: [] }))
+      .then((bsky: any) => (bsky.actors || []).map((a: any) => ({
         label: a.handle,
         source_id: a.did,
         description: a.description,
         avatar: a.avatar,
-      }));
-      const mastResults = (mast.accounts || []).map((a: any) => ({
-        label: `@${a.acct}`,
-        source_id: a.acct,
-        description: a.display_name,
-        avatar: a.avatar,
-      }));
-      return [...bskyResults, ...mastResults];
-    });
+      })));
   },
   searchHashtags: (q: string) => {
-    // Search both Mastodon hashtags and Bluesky AppView posts with #q
-    return Promise.all([
-      fetch(`https://mastodon.social/api/v2/search?q=${encodeURIComponent(q)}&type=hashtags&limit=10`)
-        .then(r => r.json()).catch(() => ({ hashtags: [] })),
-      // Also search our local AppView for posts with this hashtag to verify content exists
-      fetch(`${API}/api/feed/sources?sources=hashtag:${encodeURIComponent(q)}&limit=1`)
-        .then(r => r.json()).catch(() => ({ items: [] })),
-    ]).then(([mast, appview]) => {
-      const mastResults = (mast.hashtags || []).map((t: any) => ({
-        label: `#${t.name}`,
-        source_id: t.name,
-        description: `${t.history?.[0]?.uses || 0} recent uses (Mastodon)`,
-        platform: 'mastodon',
-      }));
-      // If AppView has posts with this hashtag, add it as a Bluesky source
-      const appviewCount = (appview.items || []).length;
-      if (appviewCount > 0) {
-        // Check if already in mastResults
-        if (!mastResults.some((r: any) => r.source_id === q)) {
-          mastResults.unshift({
+    // Local AppView check only (AD-00: no fediverse API calls)
+    return fetch(`${API}/api/feed/sources?sources=hashtag:${encodeURIComponent(q)}&limit=1`)
+      .then(r => r.json()).catch(() => ({ items: [] }))
+      .then((appview: any) => {
+        const appviewCount = (appview.items || []).length;
+        if (appviewCount > 0) {
+          return [{
             label: `#${q}`,
             source_id: q,
             description: `${appviewCount}+ posts (Bluesky)`,
             platform: 'bluesky',
-          });
+          }];
         }
-      }
-      return mastResults;
-    });
+        return [];
+      });
   },
   searchFeeds: (q: string) => {
     // Search Bluesky feed generators by keyword + local AppView posts

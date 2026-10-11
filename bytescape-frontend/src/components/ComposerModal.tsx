@@ -11,7 +11,7 @@ interface ComposerModalProps {
 export default function ComposerModal({ onClose, onPost }: ComposerModalProps) {
   const [content, setContent] = useState('');
   const [visibility, setVisibility] = useState<'public' | 'followers' | 'friends'>('public');
-  const [selectedPlatforms, setSelectedPlatforms] = useState<string[]>(['bluesky', 'mastodon']);
+  const [selectedPlatforms, setSelectedPlatforms] = useState<string[]>(['bluesky']);
   const [mediaFiles, setMediaFiles] = useState<File[]>([]);
   const [charCount, setCharCount] = useState(0);
   const [submitting, setSubmitting] = useState(false);
@@ -127,7 +127,6 @@ export default function ComposerModal({ onClose, onPost }: ComposerModalProps) {
           <div className="platform-toggles">
             {[
               { id: 'bluesky', emoji: '\u{1F98B}', name: 'Bluesky' },
-              { id: 'mastodon', emoji: '\u{1F418}', name: 'Mastodon' },
             ].map(({ id, emoji, name }) => (
               <button
                 key={id}

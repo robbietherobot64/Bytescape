@@ -77,7 +77,6 @@ export const INTEREST_CATEGORIES: InterestCategory[] = [
       { id: 'devops', label: 'DevOps & Linux', emoji: '⚙️' },
       { id: 'ai', label: 'AI & Machine Learning', emoji: '🤖' },
       { id: 'cybersecurity', label: 'Cybersecurity', emoji: '🔒' },
-      { id: 'fediverse', label: 'Fediverse & ActivityPub', emoji: '🔄' },
     ],
   },
   {
