@@ -200,11 +200,15 @@ pub async fn get_interest_tags(
         }
         // Subscribed hashtags are first-class feed sources (not just saved
         // interest ids): the user's 33-hashtag list must drive the feed.
+        // Text-keyed "feeds" subscriptions (non-at:// slugs like `cats`) are
+        // search terms — they belong in the tag set too.
         if let Ok(subs) =
             crate::db::subscriptions::SubscriptionRow::find_by_user(db, user_id).await
         {
             for s in subs {
-                if s.category != "hashtags" {
+                let is_hashtag = s.category == "hashtags";
+                let is_text_feed = s.category == "feeds" && !s.source_id.starts_with("at://");
+                if !(is_hashtag || is_text_feed) {
                     continue;
                 }
                 let tag = s
@@ -213,7 +217,7 @@ pub async fn get_interest_tags(
                     .trim_start_matches("mastodon:")
                     .trim_start_matches("bluesky:")
                     .to_lowercase();
-                if !tag.is_empty() && !tags.contains(&tag) {
+                if !tag.is_empty() && !tag.contains('/') && !tags.contains(&tag) {
                     tags.push(tag);
                 }
             }

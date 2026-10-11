@@ -367,6 +367,31 @@ async fn enrich_with_reactions(
 // ---------------------------------------------------------------------------
 // Follow status enrichment
 // ---------------------------------------------------------------------------
+/// Refresh a linked account's OAuth token when expired or expiring. Access
+/// tokens are short-lived — without this, every tokened call fails silently
+/// and personal-tier content disappears (the "only discovery shows" bug).
+/// Returns the current-or-fresh token.
+async fn refresh_if_expired(
+    db: &crate::db::DbPool,
+    http: &reqwest::Client,
+    acct: &crate::db::accounts::LinkedAccountRow,
+) -> Option<String> {
+    let expiring = acct
+        .token_expires_at
+        .map(|t| t < chrono::Utc::now() + chrono::Duration::seconds(60))
+        .unwrap_or(true);
+    if !expiring {
+        return Some(acct.access_token.clone());
+    }
+    match oauth::bluesky::refresh_session(http, db, acct).await {
+        Ok(tok) => Some(tok),
+        Err(e) => {
+            tracing::error!("[FEED-DBG] token refresh failed for {}: {}", acct.external_username, e);
+            None
+        }
+    }
+}
+
 async fn enrich_with_follow_status(
     http: &reqwest::Client,
     db: &crate::db::DbPool,
@@ -604,18 +629,63 @@ async fn combined_feed(
     if query.phase.as_deref() != Some("full") {
         let mut posts: Vec<FeedPost> = Vec::new();
 
+        // Linked accounts with tokens refreshed up-front — one refresh point for
+    // every tokened call in this handler.
+    let mut linked_accounts: Vec<crate::db::accounts::LinkedAccountRow> = if let Some(uid) = user_id {
+        crate::db::accounts::LinkedAccountRow::find_by_user(&state.db, uid)
+            .await
+            .unwrap_or_default()
+    } else {
+        Vec::new()
+    };
+    for a in linked_accounts.iter_mut() {
+        if let Some(tok) = refresh_if_expired(&state.db, &http, a).await {
+            a.access_token = tok;
+        }
+    }
+
+    // The viewer's real follow graph — fetched ONCE, deterministic marks.
+    // (Per-author enrichment failed silently and left buttons/chips wrong.)
+    let viewer_follows: std::collections::HashSet<String> =
+        match linked_accounts.iter().find(|a| a.provider == "bluesky") {
+            Some(acct) => oauth::bluesky::get_viewer_follows(
+                &http,
+                &acct.access_token,
+                &crate::oauth::bluesky::get_pds_url(&acct.metadata),
+            )
+            .await
+            .map_err(|e| {
+                tracing::error!("[FEED-DBG] get_viewer_follows failed: {}", e);
+            })
+            .unwrap_or_default(),
+            None => Default::default(),
+        };
+
+    let follow_handles: std::collections::HashSet<String> = if let Some(uid) = user_id {
+        crate::db::follows::FollowRow::list_by_user(&state.db, uid)
+            .await
+            .unwrap_or_default()
+            .iter()
+            .map(|f| f.followed_actor.rsplit('/').next().unwrap_or("").to_lowercase())
+            .filter(|h: &String| !h.is_empty())
+            .collect()
+    } else {
+        Default::default()
+    };
+    tracing::error!(
+        "[FEED-DBG] follow context: {} viewer_follows, {} local follow handles",
+        viewer_follows.len(),
+        follow_handles.len()
+    );
+
         // ── The personal tier runs for EVERY sort: people you follow and the
         // feed generators you subscribe to are the platform's whole point.
         if let Some(uid) = user_id {
             if scope_follows {
-                if let Ok(accounts) =
-                    crate::db::accounts::LinkedAccountRow::find_by_user(&state.db, uid).await
-                {
-                    for acct in accounts.iter().filter(|a| a.provider == "bluesky").take(3) {
-                        let fetched = fetch_bluesky_timeline(&http, acct).await.unwrap_or_default();
-                        let mut batch: Vec<FeedPost> = fetched.into_iter().take(30).collect();
-                        posts.extend(batch);
-                    }
+                for acct in linked_accounts.iter().filter(|a| a.provider == "bluesky").take(3) {
+                    let fetched = fetch_bluesky_timeline(&http, acct).await.unwrap_or_default();
+                    let mut batch: Vec<FeedPost> = fetched.into_iter().take(30).collect();
+                    posts.extend(batch);
                 }
             }
             if !scoped || !scope_feeds.is_empty() {
@@ -626,7 +696,7 @@ async fn combined_feed(
                     // request crawl (the "only follows show" symptom).
                     let feed_futs: Vec<_> = subs
                         .iter()
-                        .filter(|s| s.category == "feeds" && s.enabled)
+                        .filter(|s| s.category == "feeds" && s.enabled && s.source_id.starts_with("at://"))
                         .filter(|s| !scoped || scope_feeds.iter().any(|f| f == &s.source_id))
                         .take(12)
                         .map(|s| {
@@ -650,10 +720,8 @@ async fn combined_feed(
             // local index is empty — search as their account (Bluesky gates
             // searchPosts behind auth).
             if !interest_tags.is_empty() {
-                if let Ok(accounts) =
-                    crate::db::accounts::LinkedAccountRow::find_by_user(&state.db, uid).await
                 {
-                    if let Some(acct) = accounts.iter().find(|a| a.provider == "bluesky") {
+                    if let Some(acct) = linked_accounts.iter().find(|a| a.provider == "bluesky") {
                         if let Some(dpop_hex) = &acct.dpop_private_key {
                             if let Ok(dpop_bytes) = hex::decode(dpop_hex) {
                                 if let Ok(client) = oauth::bluesky::BlueskyApiClient::new(
@@ -682,7 +750,10 @@ async fn combined_feed(
                                                                 .collect::<Vec<FeedPost>>()
                                                         })
                                                         .unwrap_or_default(),
-                                                    Err(_) => Vec::new(),
+                                                    Err(e) => {
+                                                        tracing::error!("[FEED-DBG] search #{} failed: {}", tag, e);
+                                                        Vec::new()
+                                                    }
                                                 };
                                                 tag_sources(&mut batch, "hashtag", &tag);
                                                 batch
@@ -908,10 +979,20 @@ async fn combined_feed(
                 p.nsfw = true;
             }
         }
-        // Follow state feeds the Follow/Following button at seed time too —
-        // and must run before provenance so followed authors skip Discover.
-        if let Some(uid) = user_id {
-            enrich_with_follow_status(&http, &state.db, &mut posts, uid, &state.config.domain).await;
+        // Follow state from the viewer's real follow graph — one deterministic
+        // pass; must run before provenance so followed authors skip Discover.
+        for p in posts.iter_mut() {
+            if let Some(did) = &p.author_external_id {
+                if viewer_follows.contains(did) {
+                    p.is_following = Some(true);
+                }
+            }
+            if p.is_following != Some(true) {
+                let h = p.author.handle.to_lowercase();
+                if follow_handles.contains(&h) {
+                    p.is_following = Some(true);
+                }
+            }
         }
         fill_provenance(&mut posts);
 
@@ -963,11 +1044,11 @@ async fn combined_feed(
                                     {
                                         Ok(Ok(posts)) => posts,
                                         Ok(Err(e)) => {
-                                            tracing::warn!("[FEED] Bluesky timeline error: {}", e);
+                                            tracing::error!("[FEED-DBG] timeline error: {}", e);
                                             vec![]
                                         }
                                         Err(_) => {
-                                            tracing::warn!("[FEED] Bluesky timeline timed out");
+                                            tracing::error!("[FEED-DBG] timeline timed out");
                                             vec![]
                                         }
                                     }
@@ -1418,9 +1499,30 @@ async fn combined_feed(
         posts.retain(|post| post.is_own != Some(true));
     }
 
-    // Enrich with follow status
+    // Follow state from the viewer's real follow graph — deterministic marks.
     if let Some(uid) = user_id {
-        enrich_with_follow_status(&http, &state.db, &mut posts, uid, &state.config.domain).await;
+        if let Ok(accounts) = crate::db::accounts::LinkedAccountRow::find_by_user(&state.db, uid).await {
+            if let Some(acct) = accounts.iter().find(|a| a.provider == "bluesky") {
+                let token = refresh_if_expired(&state.db, &http, acct).await.unwrap_or_default();
+                if !token.is_empty() {
+                if let Ok(followed) = oauth::bluesky::get_viewer_follows(
+                    &http,
+                    &token,
+                    &crate::oauth::bluesky::get_pds_url(&acct.metadata),
+                )
+                .await
+                {
+                    for p in posts.iter_mut() {
+                        if let Some(did) = &p.author_external_id {
+                            if followed.contains(did) {
+                                p.is_following = Some(true);
+                            }
+                        }
+                    }
+                }
+                }
+            }
+        }
     }
 
     // NSFW marking sweep (feed spec OQ-8): mark for blur-by-default; never drop.

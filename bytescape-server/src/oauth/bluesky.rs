@@ -30,6 +30,7 @@ pub const BSKY_OAUTH_SCOPES: &str = concat!(
     " rpc:app.bsky.feed.getFeed?aud=did:web:api.bsky.app%23bsky_appview",
     " rpc:app.bsky.feed.getFeedGenerator?aud=did:web:api.bsky.app%23bsky_appview",
     " rpc:app.bsky.feed.searchActors?aud=did:web:api.bsky.app%23bsky_appview",
+    " rpc:app.bsky.feed.searchPosts?aud=did:web:api.bsky.app%23bsky_appview",
     " rpc:app.bsky.feed.post?aud=did:web:api.bsky.app%23bsky_appview",
     // AppView — repo
     " rpc:com.atproto.repo.createRecord?aud=did:web:api.bsky.app%23bsky_appview",
