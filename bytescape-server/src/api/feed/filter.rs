@@ -248,6 +248,18 @@ pub fn prioritize_by_interests(posts: Vec<FeedPost>, interest_tags: &[String]) -
     matched
 }
 
+/// Combined NSFW check for a fully-built post: moderation/self labels first,
+/// then text signals. Labels cover image-only posts that carry no text markers
+/// (the gap that put explicit media in feeds). Policy (feed spec OQ-8): NSFW is
+/// blurred by default in the UI — the flag marks, it does not drop.
+pub fn is_nsfw_content(text: &str, labels: &[String]) -> bool {
+    if labels.iter().any(|l| NSFW_LABELS.contains(&l.to_lowercase().as_str())) {
+        return true;
+    }
+    let content_lower = text.to_lowercase();
+    NSFW_TAGS.iter().any(|tag| content_lower.contains(tag))
+}
+
 /// Deduplicate posts by URI, then by (author + normalized content). Duplicate
 /// copies contribute their source provenance to the kept post (feed chips).
 pub fn deduplicate(posts: Vec<FeedPost>) -> Vec<FeedPost> {
@@ -282,6 +294,34 @@ pub fn deduplicate(posts: Vec<FeedPost>) -> Vec<FeedPost> {
         kept.push(p);
     }
     kept
+}
+
+/// Tag posts with the interest tags they contain — without reordering. Used on
+/// full-phase batches where a later sort reorders anyway but matching must be
+/// reflected as chips.
+pub fn tag_matches(posts: &mut [FeedPost], interest_tags: &[String]) {
+    for p in posts.iter_mut() {
+        let content_lower = p.content.to_lowercase();
+        let words: Vec<&str> = content_lower
+            .split(|c: char| !c.is_alphanumeric())
+            .collect();
+        for tag in interest_tags {
+            let tag_lower = tag.to_lowercase();
+            if words.iter().any(|w| **w == tag_lower)
+                && !p
+                    .matched_sources
+                    .iter()
+                    .any(|m| m.kind == "hashtag" && m.label == *tag)
+            {
+                p.matched_sources.push(super::SourceMatch {
+                    label: tag.clone(),
+                    kind: "hashtag".to_string(),
+                    rank: 1,
+                });
+            }
+        }
+        p.matched_sources.sort_by_key(|m| m.rank);
+    }
 }
 
 fn merge_matched_sources(into: &mut FeedPost, from: &mut FeedPost) {

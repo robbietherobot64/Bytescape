@@ -341,6 +341,8 @@ async fn rss_feed(
                 follow_pending: None,
                 cross_posts: vec![],
     matched_sources: vec![],
+    labels: vec![],
+    nsfw: false,
         author_external_id: None,
             }
         })

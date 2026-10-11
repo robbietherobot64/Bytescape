@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import Hls from 'hls.js';
 import type { FeedPost } from '../utils/api';
 import { feedApi, muteApi } from '../utils/api';
+import PostChips from './PostChips';
 
 const API = window.location.hostname === 'localhost' ? 'http://localhost:8080' : '';
 
@@ -144,6 +145,7 @@ function FollowButton({ post }: { post: FeedPost }) {
 }
 
 export default function PostCard({ post, currentUserHandle }: { post: FeedPost; currentUserHandle?: string }) {
+  const [nsfwRevealed, setNsfwRevealed] = useState(false);
   const time = formatTime(post.created_at);
   const isLong = post.content_type === 'long';
   // Use backend is_own field if available, otherwise fall back to handle comparison
@@ -393,7 +395,21 @@ export default function PostCard({ post, currentUserHandle }: { post: FeedPost; 
   };
 
   return (
-    <article className={`post-card ${expanded ? 'post-card-expanded' : ''}`} onClick={handleExpand}>
+    <article className={`post-card ${expanded ? 'post-card-expanded' : ''}`} onClick={handleExpand} style={{ position: 'relative' }}>
+      {post.nsfw && !nsfwRevealed && (
+        <button
+          className="nsfw-reveal"
+          onClick={(e) => { e.stopPropagation(); setNsfwRevealed(true); }}
+          style={{
+            position: 'absolute', inset: 0, zIndex: 10, width: '100%',
+            background: 'rgba(0,0,0,0.55)', color: '#fff', border: 'none',
+            fontSize: 15, fontWeight: 700, cursor: 'pointer',
+          }}
+        >
+          ⚠️ NSFW — click to reveal
+        </button>
+      )}
+      <div style={{ filter: post.nsfw && !nsfwRevealed ? 'blur(22px)' : 'none' }}>
       {post.is_reshare && (
         <div className="repost-banner">🔁 Reshared from @{post.original_post?.author?.handle || 'unknown'}</div>
       )}
@@ -452,6 +468,12 @@ export default function PostCard({ post, currentUserHandle }: { post: FeedPost; 
               {post.display_name || post.author.display_name || post.author.handle}
             </span>
             <span className="post-author-handle">{post.author.handle}</span>
+            <PostChips
+              sources={post.matched_sources || []}
+              onOpenSource={(m) => {
+                window.dispatchEvent(new CustomEvent('bytescape:openSourceView', { detail: m }));
+              }}
+            />
             {post.action_text && (
               <span className="post-action-chip">{post.action_text}</span>
             )}
@@ -795,6 +817,7 @@ export default function PostCard({ post, currentUserHandle }: { post: FeedPost; 
           </div>
         </div>
       )}
+      </div>
     </article>
   );
 }

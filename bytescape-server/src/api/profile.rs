@@ -311,6 +311,8 @@ pub fn post_row_to_feed_post(row: &db::posts::PostRow, author_info: &AuthorInfo,
         follow_pending: None,
         cross_posts: vec![],
     matched_sources: vec![],
+    labels: vec![],
+    nsfw: false,
         author_external_id: None,
     }
 }

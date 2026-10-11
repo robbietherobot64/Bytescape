@@ -99,6 +99,10 @@ pub struct FeedPost {
     pub cross_posts: Vec<CrossPostBadge>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub matched_sources: Vec<SourceMatch>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub labels: Vec<String>,
+    #[serde(default)]
+    pub nsfw: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub author_external_id: Option<String>,
 }
@@ -604,6 +608,26 @@ async fn combined_feed(
                 posts.extend(appview_follows);
                 posts.extend(appview_hashtags);
 
+                // Linked-account timelines at seed time: the user's actual
+                // followed content (live Bluesky/Mastodon), tagged as Following —
+                // not only the local index, which is thin in dev.
+                if let Some(uid) = user_id {
+                    if let Ok(accounts) =
+                        crate::db::accounts::LinkedAccountRow::find_by_user(&state.db, uid).await
+                    {
+                        for acct in accounts.iter().take(3) {
+                            let fetched = match acct.provider.as_str() {
+                                "bluesky" => fetch_bluesky_timeline(&http, acct).await.unwrap_or_default(),
+                                "mastodon" => sources::fetch_mastodon_timeline(&http, acct, 30).await.unwrap_or_default(),
+                                _ => vec![],
+                            };
+                            let mut batch: Vec<FeedPost> = fetched.into_iter().take(30).collect();
+                            tag_sources(&mut batch, "following", "Following");
+                            posts.extend(batch);
+                        }
+                    }
+                }
+
                 // Last resort: if all other sources yielded very few posts, pull
                 // recent posts so the feed isn't empty. This replaces the old
                 // raw firehose that ran unconditionally when followed_dids was empty.
@@ -615,6 +639,16 @@ async fn combined_feed(
                     let recent_count = recent_posts.len();
                     posts.extend(recent_posts);
                     tracing::info!("[FEED] new: last-resort recent fallback added {} posts (total now {})", recent_count, posts.len());
+                }
+
+                // Discovery fallback (spec: Home populates rather than showing an
+                // empty surface) — live popular content, untagged by design: it
+                // matched no subscription. Runs when the index is thin or empty.
+                if posts.len() < 5 {
+                    let popular = sources::fetch_bluesky_popular(&http, 30).await.unwrap_or_default();
+                    let pop_count = popular.len();
+                    posts.extend(popular);
+                    tracing::info!("[FEED] new: discovery fallback added {} posts (total now {})", pop_count, posts.len());
                 }
 
                 // Filter by interest hashtags (same as Popular)
@@ -748,22 +782,12 @@ async fn combined_feed(
         // Truncate to 30
         posts.truncate(30);
 
-        // Final NSFW filter sweep — catch any posts that slipped through
-        posts.retain(|p| {
-            let text = p.content.as_str();
-            let text_lower = text.to_lowercase();
-            // Check text for NSFW hashtags
-            if filter::NSFW_TAGS.iter().any(|tag| text_lower.contains(tag)) {
-                tracing::debug!("[NSFW] Filtered by final sweep (text)");
-                return false;
+        // NSFW marking sweep (feed spec OQ-8): mark for blur-by-default; never drop.
+        for p in posts.iter_mut() {
+            if filter::is_nsfw_content(&p.content, &p.labels) {
+                p.nsfw = true;
             }
-            // Also run the full is_nsfw check
-            if crate::api::feed::filter::FeedFilters::is_nsfw(&Some(p.content.clone()), &None) {
-                tracing::debug!("[NSFW] Filtered by final sweep (is_nsfw)");
-                return false;
-            }
-            true
-        });
+        }
 
         // Initial-load fairness: cap any single subscribed source at ~30% of a
         // 30-post page while other sources have content (feed-refocus design).
@@ -963,6 +987,8 @@ async fn combined_feed(
                             follow_pending: None,
                             cross_posts: vec![],
                             matched_sources: vec![],
+                            labels: vec![],
+                            nsfw: false,
                             author_external_id: None,
                         });
                     }
@@ -1052,6 +1078,12 @@ async fn combined_feed(
                 posts = prioritize_by_interests(posts, &interest_tags);
             }
         }
+    }
+
+    // Tag interest matches on every full-phase batch (chips), no reordering —
+    // the unconditional pass; the conditional prioritize above covers search.
+    if !interest_tags.is_empty() {
+        filter::tag_matches(&mut posts, &interest_tags);
     }
 
     // Apply uniform filters
@@ -1265,22 +1297,12 @@ async fn combined_feed(
         enrich_with_follow_status(&http, &state.db, &mut posts, uid, &state.config.domain).await;
     }
 
-    // Final NSFW filter sweep — catch any posts that slipped through
-    posts.retain(|p| {
-        let text = p.content.as_str();
-        let text_lower = text.to_lowercase();
-        // Check text for NSFW hashtags
-        if filter::NSFW_TAGS.iter().any(|tag| text_lower.contains(tag)) {
-            tracing::debug!("[NSFW] Filtered by final sweep (text)");
-            return false;
+    // NSFW marking sweep (feed spec OQ-8): mark for blur-by-default; never drop.
+    for p in posts.iter_mut() {
+        if filter::is_nsfw_content(&p.content, &p.labels) {
+            p.nsfw = true;
         }
-        // Also run the full is_nsfw check
-        if crate::api::feed::filter::FeedFilters::is_nsfw(&Some(p.content.clone()), &None) {
-            tracing::debug!("[NSFW] Filtered by final sweep (is_nsfw)");
-            return false;
-        }
-        true
-    });
+    }
 
     // Build cursor
     let response_cursor = Cursor::from_oldest(&posts).map(|c| c.encode()).flatten();
@@ -1518,6 +1540,8 @@ async fn aggregated_feed(
                 follow_pending: None,
                 cross_posts: vec![],
                 matched_sources: vec![],
+                labels: vec![],
+                nsfw: false,
                 author_external_id: None,
             });
         }
@@ -2019,6 +2043,8 @@ async fn interest_feed(
                         follow_pending: None,
                         cross_posts: vec![],
                         matched_sources: vec![],
+                        labels: vec![],
+                        nsfw: false,
                         author_external_id: Some(did),
                     };
                     if seen_ids.insert(post.id.clone()) {
@@ -2193,6 +2219,8 @@ async fn sources_feed(
                     follow_pending: None,
                     cross_posts: vec![],
                     matched_sources: vec![],
+                    labels: vec![],
+                    nsfw: false,
                     author_external_id: Some(did),
                 };
                 posts.push(post);
@@ -2385,6 +2413,8 @@ async fn discover_feed_inner(
             follow_pending: None,
             cross_posts: vec![],
             matched_sources: vec![],
+            labels: vec![],
+            nsfw: false,
             author_external_id: Some(did),
         });
     }
@@ -2668,6 +2698,8 @@ async fn appview_search(
                     follow_pending: None,
                     cross_posts: vec![],
                     matched_sources: vec![],
+                    labels: vec![],
+                    nsfw: false,
                     author_external_id: Some(did),
                 })
             },
@@ -2755,6 +2787,8 @@ async fn appview_author_feed(pool: &sqlx::PgPool, did: &str, limit: i64) -> Vec<
                 follow_pending: None,
                 cross_posts: vec![],
                 matched_sources: vec![],
+                labels: vec![],
+                nsfw: false,
                 author_external_id: Some(did.to_string()),
             })
         })

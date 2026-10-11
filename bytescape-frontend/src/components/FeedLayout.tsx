@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import CategorySidebar, { type CategoryItem } from './CategorySidebar';
+import SourcesPanel from './SourcesPanel';
 import FeedColumn, { loadSavedInterests, loadCachedInterests, saveInterests } from './FeedColumn';
 import SocialPanel from './SocialPanel';
 import OAuthCallback from './OAuthCallback';
@@ -7,9 +8,25 @@ import { feedApi, subscriptionApi, rssApi, accountApi, api as authedFetch, type 
 
 const API = window.location.hostname === 'localhost' ? 'http://localhost:8080' : '';
 import { hasConfiguredInterests } from './FeedColumn';
+import {
+  getPrefs, pinLens, toggleStar, orderWithStars,
+  addSourceToLens, removeSourceFromLens, removeLens,
+  type SavedLens, type ChipSource,
+} from '../utils/feedPrefs';
 
 type FeedPhase = 'loading' | 'callback' | 'feed';
 type ViewMode = 'feed' | 'interests';
+type SourceView =
+  | { kind: 'home' }
+  | { kind: 'ephemeral'; key: string; label: string }
+  | { kind: 'lens'; id: string; name: string; sources: string[] };
+
+interface NativeFollow {
+  id: string;
+  label?: string;
+  actor?: string;
+  avatar?: string;
+}
 
 interface Props {
   onExpandChat?: () => void;
@@ -29,16 +46,117 @@ export default function FeedLayout({ onExpandChat }: Props) {
   const [viewMode, setViewMode] = useState<ViewMode>('feed');
   const [hasLinkedAccounts, setHasLinkedAccounts] = useState(false);
   const [activeFilters, setActiveFilters] = useState<Set<string>>(new Set());
+  const [selectedSources, setSelectedSources] = useState<Set<string>>(new Set(['follows', 'feeds', 'hashtags', 'subscriptions', 'rss']));
   const [sortMode, setSortMode] = useState<string>(() => {
-    const stored = localStorage.getItem('bytescape_feed_sort') || 'popular';
-    // "chronological" was removed — fall back to "popular"
+    const stored = localStorage.getItem('bytescape_feed_sort') || 'new';
+    // D1 (feed-refocus): chronological is the default — trust-building Home.
     if (stored === 'chronological') {
-      localStorage.setItem('bytescape_feed_sort', 'popular');
-      return 'popular';
+      localStorage.setItem('bytescape_feed_sort', 'new');
+      return 'new';
     }
     return stored;
   });
-  const [selectedSources, setSelectedSources] = useState<Set<string>>(new Set(['follows', 'feeds', 'hashtags', 'subscriptions', 'rss']));
+
+  // ── Feed-refocus views: Home / saved lenses / ephemeral source tabs ──
+  const [activeView, setActiveView] = useState<SourceView>({ kind: 'home' });
+  const [ephemeralTabs, setEphemeralTabs] = useState<Array<{ key: string; label: string }>>([]);
+  const [viewPosts, setViewPosts] = useState<FeedPost[]>([]);
+  const [viewLoading, setViewLoading] = useState(false);
+  const [lenses, setLenses] = useState<SavedLens[]>(getPrefs().lenses);
+  const [, setPrefsTick] = useState(0);
+
+  const loadSourceView = async (keys: string[]) => {
+    setViewLoading(true);
+    try {
+      // Source views are source-driven: fetch that source's own content
+      // (the New arm honors per-source categories), not the popular pool.
+      const ids = keys.filter((k) => k !== 'follows:all');
+      const cats = keys.includes('follows:all')
+        ? 'following'
+        : keys.some((k) => k.startsWith('feed:'))
+          ? 'feeds'
+          : 'hashtags';
+      const result = await feedApi.combined(ids, undefined, undefined, undefined, 'new', undefined, cats);
+      setViewPosts(result.items || []);
+    } catch {
+      setViewPosts([]);
+    } finally {
+      setViewLoading(false);
+    }
+  };
+
+  const openEphemeral = (key: string, label: string) => {
+    setEphemeralTabs((prev) => (prev.some((t) => t.key === key) ? prev : [...prev, { key, label }]));
+    setActiveView({ kind: 'ephemeral', key, label });
+    loadSourceView([key]);
+  };
+
+  // Chip taps open ephemeral source views
+  useEffect(() => {
+    const handler = (e: Event) => {
+      const m = (e as CustomEvent).detail as ChipSource;
+      const key = m.kind === 'hashtag' ? `hashtag:${m.label}` : m.kind === 'feed' ? `feed:${m.label}` : 'follows:all';
+      const label = m.kind === 'following' ? 'Following' : m.kind === 'hashtag' ? `#${m.label}` : m.label;
+      openEphemeral(key, label);
+    };
+    window.addEventListener('bytescape:openSourceView', handler);
+    return () => window.removeEventListener('bytescape:openSourceView', handler);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const goHome = () => setActiveView({ kind: 'home' });
+
+  const closeEphemeral = (key: string) => {
+    setEphemeralTabs((prev) => prev.filter((t) => t.key !== key));
+    if (activeView.kind === 'ephemeral' && activeView.key === key) setActiveView({ kind: 'home' });
+  };
+
+  const pinActiveView = () => {
+    if (activeView.kind !== 'ephemeral') return;
+    const lens = pinLens(activeView.label, [activeView.key]);
+    if (lens) {
+      setLenses(getPrefs().lenses);
+      setPrefsTick((t) => t + 1);
+      setActiveView({ kind: 'lens', id: lens.id, name: lens.name, sources: lens.sources });
+    }
+  };
+
+  const starActiveView = () => {
+    if (activeView.kind === 'home') return;
+    const key = activeView.kind === 'ephemeral' ? activeView.key : activeView.sources[0];
+    toggleStar(key);
+    setPrefsTick((t) => t + 1);
+    setViewPosts((prev) => [...prev]);
+    setPosts((prev) => orderWithStars(prev));
+  };
+
+  const openLens = (l: SavedLens) => {
+    setActiveView({ kind: 'lens', id: l.id, name: l.name, sources: l.sources });
+    loadSourceView(l.sources);
+  };
+
+  const addToActiveLens = (key: string) => {
+    if (activeView.kind !== 'lens' || !key) return;
+    addSourceToLens(activeView.id, key);
+    const updated = getPrefs().lenses.find((l) => l.id === activeView.id);
+    setLenses(getPrefs().lenses);
+    setPrefsTick((t) => t + 1);
+    if (updated) openLens(updated);
+  };
+
+  const removeFromActiveLens = (key: string) => {
+    if (activeView.kind !== 'lens') return;
+    removeSourceFromLens(activeView.id, key);
+    const updated = getPrefs().lenses.find((l) => l.id === activeView.id);
+    setLenses(getPrefs().lenses);
+    setPrefsTick((t) => t + 1);
+    if (updated && updated.sources.length > 0) openLens(updated);
+    else if (updated) {
+      removeLens(updated.id);
+      setLenses(getPrefs().lenses);
+      setActiveView({ kind: 'home' });
+    }
+  };
 
   // Map sidebar category IDs to backend source_categories values
   const sourceCategories = useMemo(() => {
@@ -186,7 +304,7 @@ export default function FeedLayout({ onExpandChat }: Props) {
     }).catch(() => {});
   }, []);
 
-  const [nativeFollows, setNativeFollows] = useState<any[]>([])
+  const [nativeFollows, setNativeFollows] = useState<NativeFollow[]>([])
 
   const [toast, setToast] = useState<{ message: string; type: string } | null>(null);
   useEffect(() => {
@@ -210,7 +328,7 @@ export default function FeedLayout({ onExpandChat }: Props) {
     } catch {}
     // Load native follows
     try {
-      const data = await authedFetch<{ follows: any[] }>('/api/feed/follows');
+      const data = await authedFetch<{ follows: NativeFollow[] }>('/api/feed/follows');
       setNativeFollows(data.follows || []);
     } catch {}
   }, []);
@@ -232,7 +350,7 @@ export default function FeedLayout({ onExpandChat }: Props) {
         try {
           const savedIds = await loadSavedInterests();
           const seed = await feedApi.combined(savedIds, undefined, 'seed', undefined, sortMode, author, sourceCategories);
-          setPosts(seed.items);
+          setPosts(orderWithStars(seed.items));
           setFeedMode('combined');
           setCursor(seed.cursor || undefined);
           setHasMore(seed.has_more);
@@ -299,7 +417,7 @@ export default function FeedLayout({ onExpandChat }: Props) {
     let seedCursor: string | undefined;
     try {
       const seed = await feedApi.combined(savedIds, undefined, 'seed', undefined, sortMode, undefined, sourceCategories);
-      setPosts(seed.items);
+      setPosts(orderWithStars(seed.items));
       seedCursor = seed.cursor || undefined;
       setCursor(seedCursor);
       setHasMore(seed.has_more);
@@ -443,7 +561,7 @@ export default function FeedLayout({ onExpandChat }: Props) {
       return;
     }
     // Check native follows
-    const follow = nativeFollows.find((f: any) => f.id === itemId);
+    const follow = nativeFollows.find((f) => f.id === itemId);
     if (follow) {
       const sourceId = `follows:${follow.actor}`;
       setActiveFilters(prev => {
@@ -473,19 +591,6 @@ export default function FeedLayout({ onExpandChat }: Props) {
         next.delete(sourceId);
         return next;
       });
-      // Also remove from localStorage interests if it's an interest-based subscription
-      try {
-        const raw = localStorage.getItem('bytescape_interests');
-        if (raw) {
-          const ids = JSON.parse(raw) as string[];
-          // Check if this subscription's source_id matches an interest ID
-          const interestId = sub.source_id.replace(/^mastodon:/, '').replace(/^#/, '');
-          const updated = ids.filter((id) => id !== interestId && id !== sub.source_id);
-          if (updated.length !== ids.length) {
-            localStorage.setItem('bytescape_interests', JSON.stringify(updated));
-          }
-        }
-      } catch {}
     }
   };
 
@@ -620,16 +725,16 @@ export default function FeedLayout({ onExpandChat }: Props) {
     setSearchTexts_state(prev => ({ ...prev, [catId]: '' }));
   };
 
-  // Build categories for sidebar
+  // Build categories for the source-selection sidebar (AP-era categories —
+  // Communities/Lemmy — removed with AD-00; platform select removed 2026-10-11).
   const categories = [
     {
       id: 'follows',
       label: 'Following',
       icon: '👤',
-      searchPlaceholder: 'people/actors on Bluesky + Mastodon',
+      searchPlaceholder: 'people/actors on Bluesky',
       expanded: !!expandedCats['follows'],
       items: [
-        // Native follows from the follows table
         ...nativeFollows.map(f => ({
           id: f.id,
           label: f.label || f.actor?.split('/').pop() || 'Unknown',
@@ -638,7 +743,6 @@ export default function FeedLayout({ onExpandChat }: Props) {
           source_id: `follows:${f.actor}`,
           avatar: f.avatar,
         })),
-        // Subscription-based follows
         ...subscriptions.filter(s => s.category === 'follows').map(s => ({
           id: s.id,
           label: s.label,
@@ -666,7 +770,7 @@ export default function FeedLayout({ onExpandChat }: Props) {
       id: 'hashtags',
       label: 'Hashtags',
       icon: '#',
-      searchPlaceholder: 'hashtags on Mastodon + Bluesky',
+      searchPlaceholder: 'hashtags',
       expanded: !!expandedCats['hashtags'],
       items: subscriptions.filter(s => s.category === 'hashtags').map(s => ({
         id: s.id,
@@ -677,27 +781,13 @@ export default function FeedLayout({ onExpandChat }: Props) {
       })),
     },
     {
-      id: 'subscriptions',
-      label: 'Communities',
-      icon: '🔔',
-      searchPlaceholder: 'Lemmy/PieFed communities',
-      expanded: !!expandedCats['subscriptions'],
-      items: subscriptions.filter(s => s.category === 'subscriptions').map(s => ({
-        id: s.id,
-        label: s.label,
-        enabled: true,
-        source_type: 'follows',
-        source_id: buildSourceId(s),
-      })),
-    },
-    {
       id: 'rss',
       label: 'RSS Feeds',
       icon: '📰',
       searchPlaceholder: 'Enter URL',
       expanded: !!expandedCats['rss'],
       items: rssSubscriptions.map(s => ({
-        id: s.id,
+        id: s.id as string,
         label: s.label,
         enabled: true,
         source_type: 'rss',
@@ -720,15 +810,132 @@ export default function FeedLayout({ onExpandChat }: Props) {
         onToggleSource={toggleSource}
       />
 
+      <div className="feed-main" style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', minHeight: 0, overflow: 'hidden' }}>
+        {/* Feed-refocus tab strip: Home (always first) / saved lenses / ephemeral tabs */}
+        <div className="feed-tabstrip" style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap', padding: '8px 2px' }}>
+          <SourcesPanel
+            subscriptions={subscriptions}
+            rssSubscriptions={rssSubscriptions}
+            onOpenSource={(key, label) => openEphemeral(key, label)}
+            onSearch={handleGlobalSearch}
+            onAdd={handleGlobalAdd}
+          />
+          <button
+            className="btn feed-tab"
+            onClick={goHome}
+            style={{
+              background: activeView.kind === 'home' ? 'var(--accent)' : 'transparent',
+              color: activeView.kind === 'home' ? '#000' : 'var(--text-muted)',
+              border: '1px solid var(--border-color)', borderRadius: 999,
+              padding: '3px 12px', fontSize: 12, cursor: 'pointer',
+            }}
+          >
+            🏠 Home
+          </button>
+          {lenses.map((l) => (
+            <span key={l.id} style={{ display: 'inline-flex', alignItems: 'center', gap: 2 }}>
+              <button
+                className="btn feed-tab feed-tab-lens"
+                onClick={() => openLens(l)}
+                style={{
+                  background: activeView.kind === 'lens' && activeView.id === l.id ? 'var(--accent)' : 'transparent',
+                  color: activeView.kind === 'lens' && activeView.id === l.id ? '#000' : 'var(--text-muted)',
+                  border: '1px solid var(--border-color)', borderRadius: 999,
+                  padding: '3px 12px', fontSize: 12, cursor: 'pointer',
+                }}
+                title={`Saved lens: ${l.sources.join(', ')}`}
+              >
+                🔍 {l.name}
+              </button>
+              <button
+                title="Remove lens"
+                onClick={() => {
+                  removeLens(l.id);
+                  setLenses(getPrefs().lenses);
+                  if (activeView.kind === 'lens' && activeView.id === l.id) setActiveView({ kind: 'home' });
+                }}
+                style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', fontSize: 12 }}
+              >
+                ×
+              </button>
+            </span>
+          ))}
+          {ephemeralTabs.map((t) => (
+            <button
+              key={t.key}
+              className="btn feed-tab feed-tab-ephemeral"
+              onClick={() => openEphemeral(t.key, t.label)}
+              style={{
+                background: activeView.kind === 'ephemeral' && activeView.key === t.key ? 'var(--surface-secondary, rgba(255,255,255,0.08))' : 'transparent',
+                color: 'var(--text-muted)',
+                border: '1px dashed var(--border-color)', borderRadius: 999,
+                padding: '3px 12px', fontSize: 12, cursor: 'pointer',
+              }}
+            >
+              {t.label}
+              <span
+                onClick={(e) => { e.stopPropagation(); closeEphemeral(t.key); }}
+                style={{ marginLeft: 6, cursor: 'pointer', opacity: 0.7 }}
+                title="Close"
+              >
+                ×
+              </span>
+            </button>
+          ))}
+          {activeView.kind !== 'home' && (
+            <span style={{ marginLeft: 'auto', display: 'flex', gap: 6, alignItems: 'center' }}>
+              {activeView.kind === 'ephemeral' && (
+                <button className="btn" onClick={pinActiveView} title="Save this source view as a lens"
+                  style={{ fontSize: 11, padding: '2px 10px' }}>
+                  📌 Pin
+                </button>
+              )}
+              <button className="btn" onClick={starActiveView} title="Star this source — its posts jump the queue"
+                style={{ fontSize: 11, padding: '2px 10px' }}>
+                ★ Star
+              </button>
+              {activeView.kind === 'lens' && (
+                <>
+                  <select
+                    className="btn"
+                    value=""
+                    onChange={(e) => addToActiveLens(e.target.value)}
+                    title="Add a source to this lens"
+                    style={{ fontSize: 11, padding: '2px 6px' }}
+                  >
+                    <option value="">+ source</option>
+                    {subscriptions.map((s) => {
+                      const k = buildSourceId(s);
+                      return !activeView.sources.includes(k) ? (
+                        <option key={k} value={k}>{s.source_id}</option>
+                      ) : null;
+                    })}
+                  </select>
+                  {activeView.sources.map((s) => (
+                    <button
+                      key={s}
+                      onClick={() => removeFromActiveLens(s)}
+                      title="Remove from lens"
+                      style={{ fontSize: 10, padding: '2px 8px', color: 'var(--text-muted)' }}
+                    >
+                      − {s.replace(/^(hashtag|feed|follows):/, '')}
+                    </button>
+                  ))}
+                </>
+              )}
+            </span>
+          )}
+        </div>
+
       <FeedColumn
-        posts={posts}
-        loading={loading}
+        posts={activeView.kind === 'home' ? posts : viewPosts}
+        loading={activeView.kind === 'home' ? loading : viewLoading}
         error={error}
         feedMode={feedMode}
         viewMode={viewMode}
         hasLinkedAccounts={hasLinkedAccounts}
-        loadingMore={loadingMore}
-        hasMore={hasMore}
+        loadingMore={activeView.kind === 'home' ? loadingMore : false}
+        hasMore={activeView.kind === 'home' ? hasMore : false}
         sentinelRef={sentinelRef}
         onRetry={loadFeed}
         onInterestsSelected={handleInterestsSelected}
@@ -745,6 +952,7 @@ export default function FeedLayout({ onExpandChat }: Props) {
           setSortMode(newSort);
         }}
       />
+      </div>
       <SocialPanel onExpandChat={onExpandChat} />
       <button
         className="btn feed-compose-btn"

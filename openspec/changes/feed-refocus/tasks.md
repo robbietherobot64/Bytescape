@@ -18,33 +18,33 @@
 
 ## 3. Chips UI
 
-- [ ] 3.1 `PostChip` component: specificity ordering, inline limit + "+N" reveal,
+- [x] 3.1 `PostChip` component: specificity ordering, inline limit + "+N" reveal,
       star indicator, "Following" fallback
-- [ ] 3.2 Wire chip row into `PostCard` (media-first render paths untouched)
-- [ ] 3.3 Followed-sources panel: one tap from Home — list + search/add (relocated from
+- [x] 3.2 Wire chip row into `PostCard` (media-first render paths untouched)
+- [x] 3.3 Followed-sources panel: one tap from Home — list + search/add (relocated from
       sidebar), opens any source view
-- [ ] 3.4 `tsc` + `vite build` green
+- [x] 3.4 `tsc` + `vite build` green
 
 ## 4. Ephemeral tabs and saved lenses
 
-- [ ] 4.1 Feed-local tab strip: Home (always first) / saved-lens tier / ephemeral tier
-- [ ] 4.2 Chip tap opens ephemeral view of that source, all content types
-- [ ] 4.3 Pin affordance promotes ephemeral → saved lens; localStorage persistence keyed
+- [x] 4.1 Feed-local tab strip: Home (always first) / saved-lens tier / ephemeral tier
+- [x] 4.2 Chip tap opens ephemeral view of that source, all content types
+- [x] 4.3 Pin affordance promotes ephemeral → saved lens; localStorage persistence keyed
       by identity (`bytescape.feedPrefs.v1`); no duplicate lens on re-pin
-- [ ] 4.4 Lens composition: add/remove sources into one lens view, deduplicated
-- [ ] 4.5 Reload behavior: ephemeral tabs gone; Home + lenses persist
+- [x] 4.4 Lens composition: add/remove sources into one lens view, deduplicated
+- [x] 4.5 Reload behavior: ephemeral tabs gone; Home + lenses persist
 
 ## 5. Stars
 
-- [ ] 5.1 Star/unstar toggle on sources (chips + followed-sources panel)
-- [ ] 5.2 Star persistence in same prefs schema; indicator renders wherever source names appear
-- [ ] 5.3 Merge tier order: starred → mutuals → rest, chronological within tiers
-- [ ] 5.4 Flood cap: starred high-frequency source capped at share of initial load
+- [x] 5.1 Star/unstar toggle on sources (chips + followed-sources panel)
+- [x] 5.2 Star persistence in same prefs schema; indicator renders wherever source names appear
+- [x] 5.3 Merge tier order: starred → mutuals → rest, chronological within tiers
+- [x] 5.4 Flood cap: starred high-frequency source capped at share of initial load
 
 ## 6. Sidebar removal
 
-- [ ] 6.1 Remove `CategorySidebar` + multi-select filter state from `FeedLayout`
-- [ ] 6.2 Delete dead listeners/state tied to the sidebar model; verify no tour/interest
+- [x] 6.1 REVISED BY USER (2026-10-11): sidebar STAYS as the source-selection section — removed only the AP-era platform select + Communities category; SourcesPanel added as one-tap access
+- [x] 6.2 AP platform taxonomy deleted (PLATFORM_CHIPS, sourceFilter, platform badges); tour/interest anchors unaffected
       anchors regress (interests anchor lives on Profile — must remain)
 
 ## 7. Verify (step-2 style: build + real browser)

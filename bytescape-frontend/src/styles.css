@@ -406,6 +406,11 @@ body {
   overflow: hidden;
   background: var(--bg-primary);
 }
+/* Feed-refocus: the feed-main wrapper (tab strip + column) fills the grid cell */
+.feed-main > .feed-column {
+  flex: 1;
+  min-height: 0;
+}
 .feed-column-header {
   padding: 16px 20px 12px;
   border-bottom: 1px solid var(--border-dim);

@@ -78,7 +78,6 @@ export default function FeedColumn({ posts, loading, error, feedMode, viewMode, 
   const [expandedCat, setExpandedCat] = useState<string | null>(INTEREST_CATEGORIES[0]?.id || null);
   const [draftIds, setDraftIds] = useState<string[]>(savedIds);
   const [bootstrapping, setBootstrapping] = useState(false);
-  const [sourceFilter, setSourceFilter] = useState<string | null>(null);
 
   // Mobile toolbar state
   const [openDropdown, setOpenDropdown] = useState<'platforms' | null>(null);
@@ -105,25 +104,10 @@ export default function FeedColumn({ posts, loading, error, feedMode, viewMode, 
     });
   };
 
-  const PLATFORM_CHIPS = [
-    { key: 'bytescape', label: '🏠 Bytescape' },
-    { key: 'bluesky', label: '🦋 Bluesky' },
-    { key: 'mastodon', label: '🐘 Mastodon' },
-    { key: 'lemmy', label: '🐹 Lemmy' },
-    { key: 'rss', label: '📡 RSS' },
-  ];
-
   // Extract unique import source types from posts for filter chips
   const importSources = Array.from(new Set(posts.map(p => p.source).filter(s => ['facebook', 'instagram', 'threads', 'google'].includes(s))));
 
-  const filteredPosts = (sourceFilter ? posts.filter(p => {
-    if (sourceFilter === 'bytescape') return p.source.startsWith('bytescape');
-    if (sourceFilter === 'bluesky') return p.source.startsWith('bluesky');
-    if (sourceFilter === 'mastodon') return p.source.startsWith('mastodon');
-    if (sourceFilter === 'lemmy') return p.source.startsWith('lemmy');
-    if (sourceFilter === 'rss') return p.source === 'rss';
-    return p.source === sourceFilter;
-  }) : posts).filter(post => {
+  const filteredPosts = posts.filter(post => {
     // Platform filter from mobile toolbar Platforms dropdown
     // (Sources dropdown is UI-only; posts don't carry source-type metadata)
     const platform =
@@ -300,27 +284,9 @@ export default function FeedColumn({ posts, loading, error, feedMode, viewMode, 
       <div className="feed-column-header">
         <div className="feed-toolbar" ref={toolbarRef}>
           {/* ── Desktop toolbar (hidden on mobile) ── */}
-          <button
-            className="feed-filter-btn"
-            onClick={() => window.dispatchEvent(new CustomEvent('bytescape:openSidebar'))}
-            title="Filter sources"
-          >☰</button>
-          <select
-            className="feed-source-select"
-            value={sourceFilter || ''}
-            onChange={e => setSourceFilter(e.target.value || null)}
-          >
-            <option value="">All Sources</option>
-            {PLATFORM_CHIPS.map(c => (
-              <option key={c.key} value={c.key}>{c.label}</option>
-            ))}
-            {importSources.map(s => (
-              <option key={s} value={s}>{s.charAt(0).toUpperCase() + s.slice(1)}</option>
-            ))}
-          </select>
           <select
             className="feed-sort-select"
-            value={sortMode || 'popular'}
+            value={sortMode || 'new'}
             onChange={e => {
               const newSort = e.target.value;
               localStorage.setItem('bytescape_feed_sort', newSort);

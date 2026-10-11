@@ -155,6 +155,9 @@ export interface FeedPost {
   is_following?: boolean;
   follow_pending?: boolean;
   cross_posts?: Array<{ platform: string; external_url: string; ok: boolean }>;
+  matched_sources?: Array<{ label: string; kind: string; rank: number }>;
+  labels?: string[];
+  nsfw?: boolean;
   author_external_id?: string;
 }
 

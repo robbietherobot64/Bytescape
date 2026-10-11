@@ -116,6 +116,24 @@ pub fn parse_bluesky_embeds(
 ///
 /// Handles embeds, media, handles, engagement counts.
 /// **Requires author_handle** — posts with NULL handle are skipped (no @unknown).
+/// Collect moderation and self labels from a Bluesky API post item
+/// (record self-labels, applied labels, author labels).
+pub fn extract_post_labels(post: &serde_json::Value) -> Vec<String> {
+    let mut out = Vec::new();
+    if let Some(vals) = post.pointer("/record/labels/values").and_then(|v| v.as_array()) {
+        out.extend(vals.iter().filter_map(|v| v.as_str()).map(|s| s.to_lowercase()));
+    }
+    if let Some(labels) = post.get("labels").and_then(|v| v.as_array()) {
+        out.extend(labels.iter().filter_map(|l| l.get("val")).filter_map(|v| v.as_str()).map(|s| s.to_lowercase()));
+    }
+    if let Some(author_labels) = post.pointer("/author/labels").and_then(|v| v.as_array()) {
+        out.extend(author_labels.iter().filter_map(|l| l.get("val")).filter_map(|v| v.as_str()).map(|s| s.to_lowercase()));
+    }
+    out.sort();
+    out.dedup();
+    out
+}
+
 pub fn normalize_appview_post(
     uri: String,
     cid: String,
@@ -182,6 +200,8 @@ pub fn normalize_appview_post(
         follow_pending: None,
         cross_posts: vec![],
         matched_sources: vec![],
+        labels: vec![],
+        nsfw: false,
         author_external_id: Some(author_did),
     })
 }
@@ -372,7 +392,7 @@ pub fn normalize_bluesky_api_post(item: &serde_json::Value) -> Option<FeedPost> 
 
     let author_url = format!("https://bsky.app/profile/{}", raw_handle);
 
-    Some(FeedPost {
+    let mut built = FeedPost {
         id: uri.unwrap_or(cid).to_string(),
         source: "bluesky".to_string(),
         author: AuthorInfo {
@@ -410,8 +430,13 @@ pub fn normalize_bluesky_api_post(item: &serde_json::Value) -> Option<FeedPost> 
         follow_pending: None,
         cross_posts: vec![],
         matched_sources: vec![],
+        labels: vec![],
+        nsfw: false,
         author_external_id: Some(author_did.to_string()),
-    })
+    };
+    built.labels = extract_post_labels(post);
+    built.nsfw = crate::api::feed::filter::is_nsfw_content(&built.content, &built.labels);
+    Some(built)
 }
 
 /// Normalize a Mastodon post from the API (timeline, trending).
@@ -433,26 +458,8 @@ pub fn normalize_mastodon_api_post(raw: &serde_json::Value) -> Option<FeedPost> 
             (None, raw)
         };
 
-    // NSFW filtering: skip posts with sensitive content flags or NSFW hashtags
+    // NSFW: Mastodon's sensitive flag feeds the nsfw mark (blur-by-default).
     let sensitive = status["sensitive"].as_bool().unwrap_or(false);
-    if sensitive {
-        return None;
-    }
-    let content_html = status["content"].as_str().unwrap_or("");
-    let content_lower = content_html.to_lowercase();
-    let nsfw_tags = [
-        "#nsfw", "#porn", "#adultcontent", "#sexual", "#nude", "#lewd", "#18plus", "#xxx",
-        "#boobs", "#nipples", "#pussy", "#dick", "#anal", "#cum", "#gayporn", "#furrynsfw",
-        "#rule34", "#onlyfans",
-        "#gay", "#sex", "#erotica", "#mature", "#explicit", "#horny", "#fetish", "#kink",
-        "#nsfwcontent", "#adult", "#xxxcontent", "#hardcore", "#nsfwart", "#bdsm",
-        "#sexy", "#nsfwpost", "#nsfwpic", "#afterdark", "#pornhub",
-    "#naked", "#nudist",
-    ];
-    if nsfw_tags.iter().any(|tag| content_lower.contains(tag)) {
-        return None;
-    }
-
     let id = status["id"]
         .as_str()
         .or_else(|| status["uri"].as_str())?;
@@ -559,7 +566,7 @@ pub fn normalize_mastodon_api_post(raw: &serde_json::Value) -> Option<FeedPost> 
 
     let author_url = account["url"].as_str().map(|s| s.to_string());
 
-    Some(FeedPost {
+    let mut built = FeedPost {
         id: id.to_string(),
         source: "mastodon".to_string(),
         author: AuthorInfo {
@@ -597,8 +604,15 @@ pub fn normalize_mastodon_api_post(raw: &serde_json::Value) -> Option<FeedPost> 
         follow_pending: None,
         cross_posts: vec![],
         matched_sources: vec![],
+        labels: vec![],
+        nsfw: false,
         author_external_id: account["id"].as_str().map(|s| s.to_string()),
-    })
+    };
+    if sensitive {
+        built.labels.push("nsfw".to_string());
+    }
+    built.nsfw = crate::api::feed::filter::is_nsfw_content(&built.content, &built.labels);
+    Some(built)
 }
 
 /// Format a raw handle with platform-specific prefix.
