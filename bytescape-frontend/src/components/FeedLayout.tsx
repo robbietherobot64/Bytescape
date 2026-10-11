@@ -746,6 +746,19 @@ export default function FeedLayout({ onExpandChat }: Props) {
         }}
       />
       <SocialPanel onExpandChat={onExpandChat} />
+      <button
+        className="btn feed-compose-btn"
+        style={{
+          position: 'fixed', right: 24, bottom: 24, zIndex: 500,
+          background: 'var(--accent)', color: '#000', fontWeight: 700,
+          borderRadius: 999, padding: '12px 20px', border: 'none',
+          boxShadow: '0 2px 12px rgba(0,0,0,0.4)', cursor: 'pointer',
+        }}
+        onClick={() => window.dispatchEvent(new Event('bytescape:openComposer'))}
+        title="New post"
+      >
+        ✎ New post
+      </button>
       {toast && (
           <div className={`toast toast-${toast.type}`}>
               {toast.message}

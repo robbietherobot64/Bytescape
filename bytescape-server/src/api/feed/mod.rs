@@ -39,7 +39,7 @@ use uuid::Uuid;
 use crate::api::interest_sources;
 use crate::{auth, db, error::AppError, oauth, AppState};
 
-use filter::{deduplicate, filter_by_interests, FeedFilters};
+use filter::{deduplicate, prioritize_by_interests, FeedFilters};
 use normalize::{normalize_bluesky_api_post, normalize_mastodon_api_post, strip_html};
 use paginate::Cursor;
 use sort::SortMode;
@@ -185,6 +185,19 @@ pub fn apply_source_cap(posts: &mut Vec<FeedPost>, max_per_source: usize) {
     let mut counts: std::collections::HashMap<String, usize> = std::collections::HashMap::new();
     let mut kept: Vec<FeedPost> = Vec::with_capacity(posts.len());
     let mut deferred: Vec<FeedPost> = Vec::new();
+    // Spec: the cap applies only when other subscribed sources have content —
+    // with a single source there is nothing to balance against.
+    let distinct: std::collections::HashSet<String> = posts
+        .iter()
+        .filter_map(|p| {
+            p.matched_sources
+                .first()
+                .map(|m| format!("{}:{}", m.kind, m.label))
+        })
+        .collect();
+    if distinct.len() < 2 {
+        return;
+    }
     for p in posts.drain(..) {
         let key = match p.matched_sources.first() {
             Some(m) => format!("{}:{}", m.kind, m.label),
@@ -545,7 +558,7 @@ async fn combined_feed(
 
                 // STRICT hashtag filter — only posts matching user's subscribed hashtags
                 if !interest_tags.is_empty() {
-                    posts = filter_by_interests(posts, &interest_tags);
+                    posts = prioritize_by_interests(posts, &interest_tags);
                     tracing::info!("[FEED] popular: after strict hashtag filter, {} posts from {} tags", posts.len(), interest_tags.len());
                 }
             }
@@ -606,7 +619,7 @@ async fn combined_feed(
 
                 // Filter by interest hashtags (same as Popular)
                 if !interest_tags.is_empty() {
-                    posts = filter_by_interests(posts, &interest_tags);
+                    posts = prioritize_by_interests(posts, &interest_tags);
                     tracing::info!("[FEED] new: after strict hashtag filter, {} posts from {} tags", posts.len(), interest_tags.len());
                 }
             }
@@ -1036,7 +1049,7 @@ async fn combined_feed(
             // Apply strict interest hashtag filter (same as seed phase)
             if !all_tags.is_empty() {
                 let interest_tags: Vec<String> = all_tags.iter().cloned().collect();
-                posts = filter_by_interests(posts, &interest_tags);
+                posts = prioritize_by_interests(posts, &interest_tags);
             }
         }
     }

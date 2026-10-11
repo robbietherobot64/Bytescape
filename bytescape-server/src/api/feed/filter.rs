@@ -202,18 +202,17 @@ pub async fn get_interest_tags(
     tags
 }
 
-/// Filter posts by interest tags with word-boundary-safe matching, tagging each
-/// kept post with the tags that matched (feed chips = exactly why it appeared).
-/// Note: matching is word-equality at boundaries (the word `ska` matches tag
-/// `ska`, `#ska` does too since `#` is a splitter) — the recorded facets-only
-/// decision (2026-08-14 OQ-3) is stricter than this; see the feed-refocus notes.
-/// Falls back to unfiltered if zero posts match (popular content often doesn't
-/// use hashtags, so strict filtering would leave the feed empty).
-pub fn filter_by_interests(posts: Vec<FeedPost>, interest_tags: &[String]) -> Vec<FeedPost> {
+/// Prioritize posts by interest tags with word-boundary-safe matching.
+/// Matched posts come first and carry their matching tags as provenance chips;
+/// unmatched posts fill out the page after them — blend-by-default: the feed is
+/// narrowed only by explicit filters, never by this priority pass.
+/// (Note: matching is word-equality at boundaries — the recorded facets-only
+/// decision (2026-08-14 OQ-3) is stricter; see the feed-refocus notes.)
+pub fn prioritize_by_interests(posts: Vec<FeedPost>, interest_tags: &[String]) -> Vec<FeedPost> {
     if interest_tags.is_empty() {
         return posts;
     }
-    let mut filtered: Vec<FeedPost> = Vec::new();
+    let mut matched: Vec<FeedPost> = Vec::new();
     let mut unmatched: Vec<FeedPost> = Vec::new();
     for mut p in posts {
         let content_lower = p.content.to_lowercase();
@@ -240,21 +239,13 @@ pub fn filter_by_interests(posts: Vec<FeedPost>, interest_tags: &[String]) -> Ve
         }
         if matched_any {
             p.matched_sources.sort_by_key(|m| m.rank);
-            filtered.push(p);
+            matched.push(p);
         } else {
             unmatched.push(p);
         }
     }
-
-    // Fall back to ALL posts (unfiltered) only when zero posts match
-    if filtered.is_empty() {
-        tracing::info!(
-            "[FEED] interest filter returned 0 posts, using ALL posts as fallback"
-        );
-        unmatched
-    } else {
-        filtered
-    }
+    matched.extend(unmatched);
+    matched
 }
 
 /// Deduplicate posts by URI, then by (author + normalized content). Duplicate
