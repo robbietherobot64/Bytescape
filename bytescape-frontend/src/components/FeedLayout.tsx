@@ -9,7 +9,7 @@ import { feedApi, subscriptionApi, rssApi, accountApi, api as authedFetch, type 
 const API = window.location.hostname === 'localhost' ? 'http://localhost:8080' : '';
 import { hasConfiguredInterests } from './FeedColumn';
 import {
-  getPrefs, pinLens, toggleStar, orderByTiers,
+  getPrefs, pinLens, toggleStar,
   addSourceToLens, removeSourceFromLens, removeLens,
   type SavedLens, type ChipSource,
 } from '../utils/feedPrefs';
@@ -128,8 +128,6 @@ export default function FeedLayout({ onExpandChat }: Props) {
     const key = activeView.kind === 'ephemeral' ? activeView.key : activeView.sources[0];
     toggleStar(key);
     setPrefsTick((t) => t + 1);
-    setViewPosts((prev) => [...prev]);
-    setPosts((prev) => orderByTiers(prev));
   };
 
   const openLens = (l: SavedLens) => {
@@ -354,7 +352,7 @@ export default function FeedLayout({ onExpandChat }: Props) {
         try {
           const savedIds = await loadSavedInterests();
           const seed = await feedApi.combined(savedIds, undefined, 'seed', undefined, sortMode, author, sourceCategories);
-          setPosts(orderByTiers(seed.items));
+          setPosts(seed.items);
           setFeedMode('combined');
           setCursor(seed.cursor || undefined);
           setHasMore(seed.has_more);
@@ -421,7 +419,7 @@ export default function FeedLayout({ onExpandChat }: Props) {
     let seedCursor: string | undefined;
     try {
       const seed = await feedApi.combined(savedIds, undefined, 'seed', undefined, sortMode, undefined, sourceCategories);
-      setPosts(orderByTiers(seed.items));
+      setPosts(seed.items);
       seedCursor = seed.cursor || undefined;
       setCursor(seedCursor);
       setHasMore(seed.has_more);

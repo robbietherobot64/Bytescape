@@ -39,7 +39,7 @@ use uuid::Uuid;
 use crate::api::interest_sources;
 use crate::{auth, db, error::AppError, oauth, AppState};
 
-use filter::{deduplicate, prioritize_by_interests, FeedFilters};
+use filter::{deduplicate, FeedFilters};
 use normalize::{normalize_bluesky_api_post, normalize_mastodon_api_post, strip_html};
 use paginate::Cursor;
 use sort::SortMode;
@@ -197,17 +197,6 @@ pub fn fill_provenance(posts: &mut [FeedPost]) {
             rank: if following { 2 } else { 3 },
         });
     }
-}
-
-/// Followed authors first: this is a personal platform — people you follow
-/// outrank everything else in the initial feed (stable within tiers).
-pub fn prioritize_followed(posts: &mut Vec<FeedPost>) {
-    let (followed, rest): (Vec<FeedPost>, Vec<FeedPost>) = posts
-        .drain(..)
-        .partition(|p| p.is_following == Some(true)
-            || p.matched_sources.iter().any(|m| m.kind == "following"));
-    posts.extend(followed);
-    posts.extend(rest);
 }
 
 /// Initial-load fairness: no single subscribed source may dominate while other
@@ -663,25 +652,10 @@ async fn combined_feed(
             }
         }
 
-        match sort {
-            SortMode::Popular => {
-                // Popular: Bluesky hot-classic, filtered by user's interest hashtags
-                let bluesky_result = if cat_allowed("feeds") || cat_allowed("following") {
-                    sources::fetch_bluesky_popular(&http, 100).await.unwrap_or_default()
-                } else {
-                    Vec::new()
-                };
-                posts.extend(bluesky_result);
-
-                // STRICT hashtag filter — only posts matching user's subscribed hashtags
-                if !interest_tags.is_empty() {
-                    posts = prioritize_by_interests(posts, &interest_tags);
-                    tracing::info!("[FEED] popular: after strict hashtag filter, {} posts from {} tags", posts.len(), interest_tags.len());
-                }
-            }
-            _ => {
-                // New: followed accounts + hashtag-matched posts
-                // All in parallel, all filtered by user's follows/interests
+        // One integrated pool: index follows + per-tag hashtag content (with
+        // live fallback) — sort mode ALONE decides the order (user direction
+        // 2026-10-11: simple, unbiased; New = recency, Popular = engagement).
+        {
                 let (mut appview_follows, appview_hashtags) = tokio::join!(
                     // Followed accounts' posts from AppView DB
                     async {
@@ -751,12 +725,6 @@ async fn combined_feed(
                     tracing::info!("[FEED] new: discovery fallback added {} posts (total now {})", pop_count, posts.len());
                 }
 
-                // Filter by interest hashtags (same as Popular)
-                if !interest_tags.is_empty() {
-                    posts = prioritize_by_interests(posts, &interest_tags);
-                    tracing::info!("[FEED] new: after strict hashtag filter, {} posts from {} tags", posts.len(), interest_tags.len());
-                }
-            }
         }
 
         // Apply uniform filters
@@ -879,6 +847,9 @@ async fn combined_feed(
             posts = all_author_posts;
         }
 
+        // Sort — the ONLY ordering force: New = recency, Popular = engagement.
+        sort.sort_posts(&mut posts);
+
         // Truncate to 30
         posts.truncate(30);
 
@@ -890,7 +861,6 @@ async fn combined_feed(
             }
         }
         fill_provenance(&mut posts);
-        prioritize_followed(&mut posts);
 
         // Initial-load fairness: cap any single subscribed source at ~30% of a
         // 30-post page while other sources have content (feed-refocus design).
@@ -1178,7 +1148,7 @@ async fn combined_feed(
             // Apply strict interest hashtag filter (same as seed phase)
             if !all_tags.is_empty() {
                 let interest_tags: Vec<String> = all_tags.iter().cloned().collect();
-                posts = prioritize_by_interests(posts, &interest_tags);
+                filter::tag_matches(&mut posts, &interest_tags);
             }
         }
     }
@@ -1407,7 +1377,6 @@ async fn combined_feed(
         }
     }
     fill_provenance(&mut posts);
-    prioritize_followed(&mut posts);
 
     // Build cursor
     let response_cursor = Cursor::from_oldest(&posts).map(|c| c.encode()).flatten();

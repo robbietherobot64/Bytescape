@@ -6,6 +6,18 @@ updated: 2026-10-10
 
 One line per decision, newest first. Rationale lives in the referenced doc.
 
+## 2026-10-11
+
+- **Feed ordering is unbiased (user reversal of the same day's priority work):**
+  one integrated pool of follows + feeds + hashtags, ordered solely by sort mode
+  (New = recency, Popular = engagement). No followed-first/starred-first tiers —
+  "we are not trying to control the algorithm"; personalization is a user
+  setting. Provenance chips, NSFW blur, subscription-driven sources, and the
+  sort migration all stand. Spec `feed/home` amended in place.
+- **Subscriptions drive the feed** (fixes "written-never-read"): subscribed
+  hashtags/feeds are first-class sources; feeds fetch via public getFeed,
+  hashtags via authed searchPosts (Bluesky gates search behind auth).
+
 ## 2026-10-10
 
 - **Repo cleanup pass (~15 GB reclaimed):** stale v1 trees at root deleted (preserved at

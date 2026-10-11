@@ -222,52 +222,6 @@ pub async fn get_interest_tags(
     tags
 }
 
-/// Prioritize posts by interest tags with word-boundary-safe matching.
-/// Matched posts come first and carry their matching tags as provenance chips;
-/// unmatched posts fill out the page after them — blend-by-default: the feed is
-/// narrowed only by explicit filters, never by this priority pass.
-/// (Note: matching is word-equality at boundaries — the recorded facets-only
-/// decision (2026-08-14 OQ-3) is stricter; see the feed-refocus notes.)
-pub fn prioritize_by_interests(posts: Vec<FeedPost>, interest_tags: &[String]) -> Vec<FeedPost> {
-    if interest_tags.is_empty() {
-        return posts;
-    }
-    let mut matched: Vec<FeedPost> = Vec::new();
-    let mut unmatched: Vec<FeedPost> = Vec::new();
-    for mut p in posts {
-        let content_lower = p.content.to_lowercase();
-        let words: Vec<&str> = content_lower
-            .split(|c: char| !c.is_alphanumeric())
-            .collect();
-        let mut matched_any = false;
-        for tag in interest_tags {
-            let tag_lower = tag.to_lowercase();
-            if words.iter().any(|w| **w == tag_lower) {
-                matched_any = true;
-                if !p
-                    .matched_sources
-                    .iter()
-                    .any(|m| m.kind == "hashtag" && m.label == *tag)
-                {
-                    p.matched_sources.push(super::SourceMatch {
-                        label: tag.clone(),
-                        kind: "hashtag".to_string(),
-                        rank: 1,
-                    });
-                }
-            }
-        }
-        if matched_any {
-            p.matched_sources.sort_by_key(|m| m.rank);
-            matched.push(p);
-        } else {
-            unmatched.push(p);
-        }
-    }
-    matched.extend(unmatched);
-    matched
-}
-
 /// Combined NSFW check for a fully-built post: moderation/self labels first,
 /// then text signals. Labels cover image-only posts that carry no text markers
 /// (the gap that put explicit media in feeds). Policy (feed spec OQ-8): NSFW is

@@ -18,13 +18,16 @@ feeds, and interest-bootstrapped subscriptions.
 - **THEN** they see one continuous feed — no persistent category tabs and no
   format-based partitioning
 
-### Requirement: Mutuals prioritized within the blend
-Mutual follows SHALL be prioritized ahead of non-mutual content while preserving
-recency ordering within each tier.
+### Requirement: Single unbiased ordering (revised 2026-10-11)
+The feed is one integrated pool of all subscribed content — follows, feeds, and
+hashtags — ordered solely by the active sort mode: New is pure recency, Popular
+is pure engagement. No source class or relationship is prioritized by default;
+personalization is a user setting, never an editorial force.
 
-- **WHEN** the feed contains posts from both mutual follows and non-mutual sources
-- **THEN** mutual posts appear before non-mutual posts of older timestamps, and
-  within the mutual tier (and within the non-mutual tier) ordering remains chronological
+- **WHEN** the user selects New
+- **THEN** the merged feed is ordered by timestamp across every source
+- **WHEN** the user selects Popular
+- **THEN** the merged feed is ordered by engagement score across every source
 
 ### Requirement: Per-source cap on the initial load
 No single subscribed source SHALL occupy more than a configurable share of the initial
@@ -49,9 +52,10 @@ interest bootstrap and public discovery content.
 - **THEN** Home populates from their interest selections and discovery fallback rather
   than showing an empty surface
 
-### Requirement: Starred sources rank above the rest
-Content from starred sources SHALL be ordered ahead of non-starred content (mechanics
-and caps in `feed/source-priority`).
+### Requirement: Stars mark favorites; prioritization is opt-in (revised 2026-10-11)
+Starring a source marks it as a favorite and persists across sessions. Starred
+content is NOT reordered into the feed by default — priority becomes an opt-in
+user setting later; the default feed stays unbiased.
 
-- **WHEN** the user has starred sources with recent posts
-- **THEN** those posts load before non-starred posts of older timestamps
+- **WHEN** the user stars a source
+- **THEN** the star state persists and renders wherever the source's name appears

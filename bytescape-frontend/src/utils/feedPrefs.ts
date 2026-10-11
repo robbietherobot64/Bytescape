@@ -106,36 +106,3 @@ export function sourceKey(m: ChipSource): string {
       : 'follows:all';
 }
 
-/// Tiered ordering — this is a personal platform: people you follow come
-/// first, then starred sources, then interest-matched, then everything else.
-/// Stable within tiers; the starred flood guard keeps one source from hogging.
-export function orderByTiers<T extends { matched_sources?: ChipSource[]; is_following?: boolean }>(
-  list: T[],
-  maxPerStarred: number = 9,
-): T[] {
-  const p = getPrefs();
-  const counts: Record<string, number> = {};
-  const tiers: T[][] = [[], [], [], []];
-  for (const item of list) {
-    const chips = item.matched_sources || [];
-    const following =
-      item.is_following === true ||
-      chips.some((m) => m.kind === 'following' || sourceKey(m) === 'follows:all');
-    if (following) {
-      tiers[0].push(item);
-      continue;
-    }
-    const starredKey = chips.map(sourceKey).find((k) => p.stars.includes(k));
-    if (starredKey !== undefined) {
-      const n = counts[starredKey] || 0;
-      if (n < maxPerStarred) {
-        counts[starredKey] = n + 1;
-        tiers[1].push(item);
-        continue;
-      }
-    }
-    const subscribed = chips.some((m) => m.kind === 'hashtag' || m.kind === 'feed');
-    tiers[subscribed ? 2 : 3].push(item);
-  }
-  return [...tiers[0], ...tiers[1], ...tiers[2], ...tiers[3]];
-}
