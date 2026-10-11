@@ -401,7 +401,7 @@ export const feedApi = {
   interests: (ids: string[]) => api<FeedResponse>(`/api/feed/interests?ids=${ids.map(encodeURIComponent).join(',')}`),
   combined: (interestIds: string[], cursor?: string, phase?: 'seed' | 'full', since?: string, sort?: string, author?: string, sourceCategories?: string) => {
     const params = new URLSearchParams();
-    if (interestIds.length > 0) params.set('ids', interestIds.map(encodeURIComponent).join(','));
+    if (interestIds.length > 0) params.set('ids', interestIds.join(','));
     if (cursor) params.set('cursor', cursor);
     if (phase) params.set('phase', phase);
     if (since) params.set('since', since);

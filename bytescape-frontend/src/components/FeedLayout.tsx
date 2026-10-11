@@ -1,6 +1,5 @@
 import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import CategorySidebar, { type CategoryItem } from './CategorySidebar';
-import SourcesPanel from './SourcesPanel';
 import FeedColumn, { loadSavedInterests, loadCachedInterests, saveInterests } from './FeedColumn';
 import SocialPanel from './SocialPanel';
 import OAuthCallback from './OAuthCallback';
@@ -70,15 +69,26 @@ export default function FeedLayout({ onExpandChat }: Props) {
   const loadSourceView = async (keys: string[]) => {
     setViewLoading(true);
     try {
-      // Source views are source-driven: fetch that source's own content
-      // (the New arm honors per-source categories), not the popular pool.
-      const ids = keys.filter((k) => k !== 'follows:all');
+      // Source-scoped fetch: exactly this source — author keys use the author
+      // filter (that person's posts), source keys scope the source pool.
+      const authorKey = keys.find((k) => k.startsWith('author:'));
+      const ids = keys.filter((k) => k !== 'follows:all' && !k.startsWith('author:'));
       const cats = keys.includes('follows:all')
         ? 'following'
         : keys.some((k) => k.startsWith('feed:'))
           ? 'feeds'
-          : 'hashtags';
-      const result = await feedApi.combined(ids, undefined, undefined, undefined, 'new', undefined, cats);
+          : keys.some((k) => k.startsWith('hashtag:'))
+            ? 'hashtags'
+            : undefined;
+      const result = await feedApi.combined(
+        ids,
+        undefined,
+        undefined,
+        undefined,
+        'new',
+        authorKey ? authorKey.slice('author:'.length) : undefined,
+        cats,
+      );
       setViewPosts(result.items || []);
     } catch {
       setViewPosts([]);
@@ -546,38 +556,6 @@ export default function FeedLayout({ onExpandChat }: Props) {
     return sub.source_id;
   };
 
-  const handleToggleItem = (categoryId: string, itemId: string) => {
-    // Check subscriptions first
-    const sub = subscriptions.find(s => s.id === itemId);
-    if (sub) {
-      const sourceId = buildSourceId(sub);
-      setActiveFilters(prev => {
-        const next = new Set(prev);
-        if (next.has(sourceId)) {
-          next.delete(sourceId);
-        } else {
-          next.add(sourceId);
-        }
-        return next;
-      });
-      return;
-    }
-    // Check native follows
-    const follow = nativeFollows.find((f) => f.id === itemId);
-    if (follow) {
-      const sourceId = `follows:${follow.actor}`;
-      setActiveFilters(prev => {
-        const next = new Set(prev);
-        if (next.has(sourceId)) {
-          next.delete(sourceId);
-        } else {
-          next.add(sourceId);
-        }
-        return next;
-      });
-    }
-  };
-
   const handleDeleteItem = async (categoryId: string, itemId: string) => {
     // Delete from subscriptions
     try {
@@ -593,6 +571,25 @@ export default function FeedLayout({ onExpandChat }: Props) {
         next.delete(sourceId);
         return next;
       });
+    }
+  };
+
+  const openFromMenu = (categoryId: string, itemId: string) => {
+    // Left menu = browse & build: opening a source spawns a top tab
+    // (ephemeral, pinnable) — it is never a silent filter change.
+    for (const cat of categories) {
+      const item = cat.items.find((i) => i.id === itemId);
+      if (item) {
+        const key = item.source_id as string;
+        if (key.startsWith('follows:')) {
+          const actor = key.slice('follows:'.length);
+          const handle = actor.split('/').pop() || actor;
+          openEphemeral(`author:@${handle.replace(/^@/, '')}`, item.label as string);
+        } else {
+          openEphemeral(key, item.label as string);
+        }
+        return;
+      }
     }
   };
 
@@ -789,7 +786,7 @@ export default function FeedLayout({ onExpandChat }: Props) {
       <CategorySidebar
         categories={categories}
         onToggleExpand={toggleExpand}
-        onToggleItem={handleToggleItem}
+        onToggleItem={openFromMenu}
         onDelete={handleDeleteItem}
         activeFilters={activeFilters}
         onGlobalSearch={handleGlobalSearch}
@@ -801,12 +798,6 @@ export default function FeedLayout({ onExpandChat }: Props) {
       <div className="feed-main" style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', minHeight: 0, overflow: 'hidden' }}>
         {/* Feed-refocus tab strip: Home (always first) / saved lenses / ephemeral tabs */}
         <div className="feed-tabstrip" style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap', padding: '8px 2px' }}>
-          <SourcesPanel
-            subscriptions={subscriptions}
-            onOpenSource={(key, label) => openEphemeral(key, label)}
-            onSearch={handleGlobalSearch}
-            onAdd={handleGlobalAdd}
-          />
           <button
             className="btn feed-tab"
             onClick={goHome}

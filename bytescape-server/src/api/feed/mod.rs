@@ -182,19 +182,22 @@ pub fn tag_sources(posts: &mut [FeedPost], kind: &str, label: &str) {
     }
 }
 
-/// Provenance fill: every post answers "where did this come from". Followed
-/// authors get a Following chip; anything else unmatched is honestly marked
-/// Discover (it matched no subscription).
+/// Provenance fill: every post answers "where did this come from". Unmatched
+/// non-followed content is honestly marked Discover (it matched no
+/// subscription). Followed authors carry no chip — their follow state is the
+/// provenance, shown by the Following button (user direction 2026-10-11).
 pub fn fill_provenance(posts: &mut [FeedPost]) {
     for p in posts.iter_mut() {
         if !p.matched_sources.is_empty() {
             continue;
         }
-        let following = p.is_following == Some(true);
+        if p.is_following == Some(true) {
+            continue;
+        }
         p.matched_sources.push(SourceMatch {
-            label: if following { "Following".to_string() } else { "Discover".to_string() },
-            kind: if following { "following".to_string() } else { "discover".to_string() },
-            rank: if following { 2 } else { 3 },
+            label: "Discover".to_string(),
+            kind: "discover".to_string(),
+            rank: 3,
         });
     }
 }
@@ -539,7 +542,33 @@ async fn combined_feed(
         Vec::new()
     };
 
-    let interest_tags = filter::get_interest_tags(&state.db, &headers, &state.config.jwt_secret).await;
+    // Source-scoped views (chips / left menu): ids of the form kind:key ask
+    // for exactly that source — no other sources, no discovery fallback.
+    let source_keys: Vec<String> = interest_ids
+        .iter()
+        .filter(|s| {
+            s.starts_with("hashtag:")
+                || s.starts_with("feed:")
+                || s.starts_with("follows:")
+                || s.starts_with("author:")
+        })
+        .cloned()
+        .collect();
+    let scoped = !source_keys.is_empty();
+    let interest_tags: Vec<String> = if scoped {
+        source_keys
+            .iter()
+            .filter_map(|k| k.strip_prefix("hashtag:"))
+            .map(|t| t.to_lowercase())
+            .collect()
+    } else {
+        filter::get_interest_tags(&state.db, &headers, &state.config.jwt_secret).await
+    };
+    let scope_follows = !scoped || source_keys.iter().any(|k| k.starts_with("follows:"));
+    let scope_feeds: Vec<String> = source_keys
+        .iter()
+        .filter_map(|k| k.strip_prefix("feed:").map(|f| f.to_string()))
+        .collect();
 
     // Parse source_categories (comma-separated, e.g. "following,hashtags")
     // When absent or empty, all categories are enabled (default)
@@ -578,26 +607,41 @@ async fn combined_feed(
         // ── The personal tier runs for EVERY sort: people you follow and the
         // feed generators you subscribe to are the platform's whole point.
         if let Some(uid) = user_id {
-            if let Ok(accounts) =
-                crate::db::accounts::LinkedAccountRow::find_by_user(&state.db, uid).await
-            {
-                for acct in accounts.iter().take(3) {
-                    let fetched = match acct.provider.as_str() {
-                        "bluesky" => fetch_bluesky_timeline(&http, acct).await.unwrap_or_default(),
-                        "mastodon" => sources::fetch_mastodon_timeline(&http, acct, 30).await.unwrap_or_default(),
-                        _ => vec![],
-                    };
-                    let mut batch: Vec<FeedPost> = fetched.into_iter().take(30).collect();
-                    tag_sources(&mut batch, "following", "Following");
-                    posts.extend(batch);
+            if scope_follows {
+                if let Ok(accounts) =
+                    crate::db::accounts::LinkedAccountRow::find_by_user(&state.db, uid).await
+                {
+                    for acct in accounts.iter().filter(|a| a.provider == "bluesky").take(3) {
+                        let fetched = fetch_bluesky_timeline(&http, acct).await.unwrap_or_default();
+                        let mut batch: Vec<FeedPost> = fetched.into_iter().take(30).collect();
+                        posts.extend(batch);
+                    }
                 }
             }
-            if let Ok(subs) =
-                crate::db::subscriptions::SubscriptionRow::find_by_user(&state.db, uid).await
-            {
-                for s in subs.iter().filter(|s| s.category == "feeds" && s.enabled).take(12) {
-                    if let Ok(mut batch) = sources::fetch_bluesky_feed_uri(&http, &s.source_id, 10).await {
-                        tag_sources(&mut batch, "feed", &s.label);
+            if !scoped || !scope_feeds.is_empty() {
+                if let Ok(subs) =
+                    crate::db::subscriptions::SubscriptionRow::find_by_user(&state.db, uid).await
+                {
+                    // Parallel: a serial loop over 15 feeds made the seed
+                    // request crawl (the "only follows show" symptom).
+                    let feed_futs: Vec<_> = subs
+                        .iter()
+                        .filter(|s| s.category == "feeds" && s.enabled)
+                        .filter(|s| !scoped || scope_feeds.iter().any(|f| f == &s.source_id))
+                        .take(12)
+                        .map(|s| {
+                            let http = &http;
+                            async move {
+                                let mut batch =
+                                    sources::fetch_bluesky_feed_uri(http, &s.source_id, 10)
+                                        .await
+                                        .unwrap_or_default();
+                                tag_sources(&mut batch, "feed", &s.label);
+                                batch
+                            }
+                        })
+                        .collect();
+                    for batch in futures::future::join_all(feed_futs).await {
                         posts.extend(batch);
                     }
                 }
@@ -617,32 +661,37 @@ async fn combined_feed(
                                     &dpop_bytes,
                                     &crate::oauth::bluesky::get_pds_url(&acct.metadata),
                                 ) {
-                                    let futs: Vec<_> = interest_tags.iter().take(33).map(|tag| {
-                                        let client = &client;
-                                        let tag = tag.clone();
-                                        async move {
-                                            let mut batch = match client
-                                                .search_posts(&format!("#{}", tag), 10)
-                                                .await
-                                            {
-                                                Ok(json) => json
-                                                    .get("posts")
-                                                    .and_then(|v| v.as_array())
-                                                    .map(|arr| {
-                                                        arr.iter()
-                                                            .filter_map(normalize_bluesky_api_post)
-                                                            .collect::<Vec<FeedPost>>()
-                                                    })
-                                                    .unwrap_or_default(),
-                                                Err(_) => Vec::new(),
-                                            };
-                                            tag_sources(&mut batch, "hashtag", &tag);
-                                            batch
+                                    // Chunked parallelism: firing all 40
+                                    // searches at once trips rate limits and
+                                    // yields empty results — batches of 8.
+                                    for chunk in interest_tags.chunks(8) {
+                                        let futs: Vec<_> = chunk.iter().map(|tag| {
+                                            let client = &client;
+                                            let tag = tag.clone();
+                                            async move {
+                                                let mut batch = match client
+                                                    .search_posts(&format!("#{}", tag), 10)
+                                                    .await
+                                                {
+                                                    Ok(json) => json
+                                                        .get("posts")
+                                                        .and_then(|v| v.as_array())
+                                                        .map(|arr| {
+                                                            arr.iter()
+                                                                .filter_map(normalize_bluesky_api_post)
+                                                                .collect::<Vec<FeedPost>>()
+                                                        })
+                                                        .unwrap_or_default(),
+                                                    Err(_) => Vec::new(),
+                                                };
+                                                tag_sources(&mut batch, "hashtag", &tag);
+                                                batch
+                                            }
+                                        })
+                                        .collect();
+                                        for batch in futures::future::join_all(futs).await {
+                                            posts.extend(batch);
                                         }
-                                    })
-                                    .collect();
-                                    for batch in futures::future::join_all(futs).await {
-                                        posts.extend(batch);
                                     }
                                 }
                             }
@@ -702,10 +751,9 @@ async fn combined_feed(
                 posts.extend(appview_follows);
                 posts.extend(appview_hashtags);
 
-                // Last resort: if all other sources yielded very few posts, pull
-                // recent posts so the feed isn't empty. This replaces the old
-                // raw firehose that ran unconditionally when followed_dids was empty.
-                if posts.len() < 5 {
+                // Last resort fallbacks — home feed only; a scoped source view
+                // shows its source and nothing else.
+                if !scoped && posts.len() < 5 {
                     let recent_posts = tokio::time::timeout(
                         std::time::Duration::from_secs(3),
                         sources::fetch_appview_recent(&state.db, sort, &cursor, 30)
@@ -718,7 +766,7 @@ async fn combined_feed(
                 // Discovery fallback (spec: Home populates rather than showing an
                 // empty surface) — live popular content, untagged by design: it
                 // matched no subscription. Runs when the index is thin or empty.
-                if posts.len() < 5 {
+                if !scoped && posts.len() < 5 {
                     let popular = sources::fetch_bluesky_popular(&http, 30).await.unwrap_or_default();
                     let pop_count = popular.len();
                     posts.extend(popular);
@@ -860,6 +908,11 @@ async fn combined_feed(
                 p.nsfw = true;
             }
         }
+        // Follow state feeds the Follow/Following button at seed time too —
+        // and must run before provenance so followed authors skip Discover.
+        if let Some(uid) = user_id {
+            enrich_with_follow_status(&http, &state.db, &mut posts, uid, &state.config.domain).await;
+        }
         fill_provenance(&mut posts);
 
         // Initial-load fairness: cap any single subscribed source at ~30% of a
@@ -896,6 +949,7 @@ async fn combined_feed(
             {
                 let timeline_futs: Vec<_> = accounts
                     .iter()
+                    .filter(|a| a.provider == "bluesky")
                     .map(|acct| {
                         let http = &http;
                         async move {
@@ -946,7 +1000,6 @@ async fn combined_feed(
                 let timeline_results: Vec<Vec<FeedPost>> =
                     futures::future::join_all(timeline_futs).await;
                 for mut timeline_posts in timeline_results {
-                    tag_sources(&mut timeline_posts, "following", "Following");
                     for post in timeline_posts {
                         if seen_ids.insert(post.id.clone()) {
                             posts.push(post);
