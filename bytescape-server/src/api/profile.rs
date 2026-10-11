@@ -12,7 +12,7 @@ use uuid::Uuid;
 
 use std::collections::HashSet;
 
-use crate::api::feed::{normalize_bluesky_post, normalize_mastodon_post, AuthorInfo, EmbedInfo, FeedPost, FeedResponse, MediaAttachment};
+use crate::api::feed::{normalize_bluesky_post, AuthorInfo, EmbedInfo, FeedPost, FeedResponse, MediaAttachment};
 use crate::db;
 use crate::error::AppError;
 use crate::AppState;
@@ -925,38 +925,6 @@ async fn public_feed(
                 }
                 all_posts.extend(bsky_posts);
             }
-            "mastodon" => {
-                let instance = acct.metadata["instance"].as_str().unwrap_or("mastodon.social");
-                let client = crate::oauth::mastodon::MastodonApiClient::new(&acct.access_token, instance);
-                let mut mdn_posts: Vec<FeedPost> = Vec::new();
-                if let Ok(result) = client.get_account_statuses(&acct.external_id, fetch_limit as u32).await
-                    && let Some(arr) = result.as_array() {
-                        for item in arr {
-                            if let Some(post) = normalize_mastodon_post(item) {
-                                mdn_posts.push(post);
-                            }
-                        }
-                    }
-                // Filter by source and date range
-                if source_filter.map(|s| s != "mastodon").unwrap_or(false) {
-                    mdn_posts.clear();
-                }
-                if date_from.is_some() || date_to.is_some() {
-                    mdn_posts.retain(|p| {
-                        let created = p.created_at.parse::<chrono::DateTime<chrono::Utc>>();
-                        match created {
-                            Ok(ts) => {
-                                let mut keep = true;
-                                if let Some(df) = date_from && ts < df { keep = false; }
-                                if let Some(dt) = date_to && ts > dt { keep = false; }
-                                keep
-                            }
-                            Err(_) => true,
-                        }
-                    });
-                }
-                all_posts.extend(mdn_posts);
-            }
             _ => {}
         }
     }
@@ -1176,7 +1144,7 @@ async fn list_following(
         }
     }
 
-    // 2. Linked external accounts (Bluesky, Mastodon)
+    // 2. Linked external accounts (Bluesky)
     let accounts = crate::db::accounts::LinkedAccountRow::find_by_user(&state.db, user.id)
         .await
         .map_err(AppError::Database)?;
@@ -1197,23 +1165,6 @@ async fn list_following(
                                 handle: did.clone(),
                                 display_name: Some(display.clone()).filter(|d| !d.is_empty()),
                                 avatar: None,
-                                is_local: false,
-                            });
-                        }
-                    }
-                }
-            }
-            "mastodon" => {
-                let instance = acct.metadata["instance"].as_str().unwrap_or("mastodon.social");
-                let client = crate::oauth::mastodon::MastodonApiClient::new(&acct.access_token, instance);
-                if let Ok(masto_follows) = client.get_follows(&acct.external_id, 0).await {
-                    for (fid, acct_handle, fdisplay, favatar) in &masto_follows {
-                        if seen.insert(acct_handle.clone()) {
-                            result.push(FollowingView {
-                                username: acct_handle.clone(),
-                                handle: fid.clone(),
-                                display_name: Some(fdisplay.clone()).filter(|d| !d.is_empty()),
-                                avatar: favatar.clone(),
                                 is_local: false,
                             });
                         }

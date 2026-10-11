@@ -2,7 +2,6 @@
 //!
 //! GET /api/feed                 — Aggregated feed from all linked sources
 //! GET /api/feed/bluesky         — Bluesky home timeline
-//! GET /api/feed/mastodon        — Mastodon home timeline
 //! GET /api/feed/hashtag?tag=X   — Search hashtag across platforms
 //! GET /api/feed/search?q=X      — Search across platforms
 //! GET /api/feed/combined        — Combined feed (clean rewrite)
@@ -40,7 +39,7 @@ use crate::api::interest_sources;
 use crate::{auth, db, error::AppError, oauth, AppState};
 
 use filter::{deduplicate, FeedFilters};
-use normalize::{normalize_bluesky_api_post, normalize_mastodon_api_post, strip_html};
+use normalize::normalize_bluesky_api_post;
 use paginate::Cursor;
 use sort::SortMode;
 
@@ -253,10 +252,7 @@ pub fn apply_source_cap(posts: &mut Vec<FeedPost>, max_per_source: usize) {
 // ---------------------------------------------------------------------------
 // Re-export public normalizers for use by other modules (profile.rs, rss.rs)
 // ---------------------------------------------------------------------------
-pub use normalize::{
-    normalize_bluesky_api_post as normalize_bluesky_post,
-    normalize_mastodon_api_post as normalize_mastodon_post,
-};
+pub use normalize::normalize_bluesky_api_post as normalize_bluesky_post;
 
 // ---------------------------------------------------------------------------
 // CombinedQuery
@@ -279,7 +275,6 @@ pub fn routes() -> Router<AppState> {
     Router::new()
         .route("/api/feed", get(aggregated_feed))
         .route("/api/feed/bluesky", get(bluesky_feed))
-        .route("/api/feed/mastodon", get(mastodon_feed))
         .route("/api/feed/hashtag", get(hashtag_feed))
         .route("/api/feed/search", get(search_feed))
         .route("/api/feed/interests", get(interest_feed))
@@ -408,65 +403,14 @@ async fn enrich_with_follow_status(
         Err(_) => return,
     };
 
-    let mut mastodon_posts: Vec<(usize, String)> = Vec::new();
     let mut bluesky_posts: Vec<(usize, String)> = Vec::new();
     let mut bytescape_posts: Vec<(usize, String)> = Vec::new();
 
     for (i, post) in posts.iter().enumerate() {
-        if post.source == "mastodon" {
-            if let Some(ref acct_id) = post.author_external_id {
-                mastodon_posts.push((i, acct_id.clone()));
-            }
-        } else if post.source == "bluesky" {
+        if post.source == "bluesky" {
             bluesky_posts.push((i, post.author.handle.clone()));
         } else if post.source == "bytescape" {
             bytescape_posts.push((i, post.author.handle.clone()));
-        }
-    }
-
-    // --- Mastodon: batch relationship query ---
-    if let Some(mastodon_acct) = accounts.iter().find(|a| a.provider == "mastodon") {
-        let instance = mastodon_acct.metadata["instance"]
-            .as_str()
-            .unwrap_or("https://mastodon.social");
-        let instance = if instance.starts_with("http") {
-            instance.to_string()
-        } else {
-            format!("https://{}", instance)
-        };
-
-        let account_ids: Vec<String> = mastodon_posts.iter().map(|(_, id)| id.clone()).collect();
-        if !account_ids.is_empty() {
-            let id_str = account_ids.join(",");
-            let rel_url = format!(
-                "{}/api/v1/accounts/relationships?id={}",
-                instance, id_str
-            );
-            if let Ok(rel_resp) = http
-                .get(&rel_url)
-                .header(
-                    "Authorization",
-                    format!("Bearer {}", mastodon_acct.access_token),
-                )
-                .send()
-                .await
-            {
-                if let Ok(rel_json) = rel_resp.json::<serde_json::Value>().await {
-                    if let Some(relations) = rel_json.as_array() {
-                        for (idx, account_id) in &mastodon_posts {
-                            if let Some(rel) = relations
-                                .iter()
-                                .find(|r| r["id"].as_str() == Some(account_id.as_str()))
-                            {
-                                let following = rel["following"].as_bool().unwrap_or(false);
-                                let requested = rel["requested"].as_bool().unwrap_or(false);
-                                posts[*idx].is_following = Some(following || requested);
-                                posts[*idx].follow_pending = Some(requested && !following);
-                            }
-                        }
-                    }
-                }
-            }
         }
     }
 
@@ -1053,24 +997,6 @@ async fn combined_feed(
                                         }
                                     }
                                 }
-                                "mastodon" => {
-                                    match tokio::time::timeout(
-                                        Duration::from_secs(3),
-                                        sources::fetch_mastodon_timeline(http, acct, 100),
-                                    )
-                                    .await
-                                    {
-                                        Ok(Ok(posts)) => posts,
-                                        Ok(Err(e)) => {
-                                            tracing::warn!("[FEED] Mastodon timeline error: {}", e);
-                                            vec![]
-                                        }
-                                        Err(_) => {
-                                            tracing::warn!("[FEED] Mastodon timeline timed out");
-                                            vec![]
-                                        }
-                                    }
-                                }
                                 // Lemmy timeline removed — Sprint 1 (Lemmy deletion)
                                 _ => vec![],
                             }
@@ -1577,13 +1503,6 @@ async fn aggregated_feed(
                     all_posts.extend(posts);
                 }
             }
-            "mastodon" => {
-                if let Ok(posts) =
-                    sources::fetch_mastodon_timeline(&http, acct, 100).await
-                {
-                    all_posts.extend(posts);
-                }
-            }
             _ => {}
         }
     }
@@ -1640,29 +1559,6 @@ async fn aggregated_feed(
                             for item in feed_items {
                                 if let Some(post) = normalize_bluesky_api_post(item) {
                                     all_posts.push(post);
-                                }
-                            }
-                        }
-                    }
-                }
-                for hashtag in &source.mastodon_hashtags {
-                    let tag = hashtag.trim_start_matches('#');
-                    let url = format!(
-                        "https://mastodon.social/api/v1/timelines/tag/{}?limit=10",
-                        tag
-                    );
-                    if let Ok(resp) = http
-                        .get(&url)
-                        .header("Accept", "application/json")
-                        .send()
-                        .await
-                    {
-                        if let Ok(statuses) = resp.json::<serde_json::Value>().await {
-                            if let Some(arr) = statuses.as_array() {
-                                for item in arr {
-                                    if let Some(post) = normalize_mastodon_api_post(item) {
-                                        all_posts.push(post);
-                                    }
                                 }
                             }
                         }
@@ -1777,7 +1673,7 @@ async fn aggregated_feed(
     }
 
     // Discover content
-    if let Ok(discover) = discover_feed_inner(&http, &state.db).await {
+    if let Ok(discover) = discover_feed_inner(&state.db).await {
         all_posts.extend(discover.0.items);
     }
 
@@ -1929,64 +1825,6 @@ async fn bluesky_feed(
     }))
 }
 
-/// GET /api/feed/mastodon — Mastodon home timeline
-async fn mastodon_feed(
-    State(state): State<AppState>,
-    headers: HeaderMap,
-) -> Result<Json<FeedResponse>, AppError> {
-    let user_id = extract_user_id(&headers, &state.config.jwt_secret)?;
-
-    let accounts =
-        crate::db::accounts::LinkedAccountRow::find_by_provider(&state.db, user_id, "mastodon")
-            .await
-            .map_err(AppError::Database)?;
-
-    if accounts.is_empty() {
-        return Err(AppError::NotFound(
-            "No Mastodon account linked. Connect one in Settings.".into(),
-        ));
-    }
-
-    let http = reqwest::Client::new();
-    let mut posts = sources::fetch_mastodon_timeline(&http, &accounts[0], 100)
-        .await
-        .map_err(|e| AppError::Internal(format!("Failed to fetch Mastodon timeline: {}", e)))?;
-
-    enrich_with_reactions(&state.db, &mut posts, user_id).await;
-
-    let all_accounts = crate::db::accounts::LinkedAccountRow::find_by_user(&state.db, user_id)
-        .await
-        .unwrap_or_default();
-    for post in &mut posts {
-        for acct in &all_accounts {
-            if acct.provider == "mastodon" {
-                let post_handle = post.author.handle.trim_start_matches('@').to_lowercase();
-                let external_handle = acct.external_id.trim_start_matches('@').to_lowercase();
-                if post_handle == external_handle
-                    || post_handle.starts_with(&format!("{}@", external_handle))
-                {
-                    post.is_own = Some(true);
-                }
-                let ext_user = acct.external_username.trim_start_matches('@').to_lowercase();
-                if post_handle == ext_user
-                    || post_handle.starts_with(&format!("{}@", ext_user))
-                {
-                    post.is_own = Some(true);
-                }
-            }
-        }
-    }
-
-    enrich_with_follow_status(&http, &state.db, &mut posts, user_id, &state.config.domain).await;
-
-    Ok(Json(FeedResponse {
-        cursor: None,
-        has_more: false,
-        items: posts,
-        phase: None,
-    }))
-}
-
 #[derive(Deserialize)]
 struct HashtagQuery {
     tag: String,
@@ -1998,7 +1836,6 @@ async fn hashtag_feed(
     State(_state): State<AppState>,
     Query(query): Query<HashtagQuery>,
 ) -> Result<Json<FeedResponse>, AppError> {
-    let http = reqwest::Client::new();
     let mut all_posts: Vec<FeedPost> = Vec::new();
 
     if query.provider.as_deref().is_none_or(|p| p == "bluesky") {
@@ -2007,29 +1844,6 @@ async fn hashtag_feed(
                 for item in feed {
                     if let Some(post) = normalize_bluesky_api_post(item) {
                         all_posts.push(post);
-                    }
-                }
-            }
-        }
-    }
-
-    if query.provider.as_deref().is_none_or(|p| p == "mastodon") {
-        let mastodon_url = format!(
-            "https://mastodon.social/api/v1/timelines/tag/{}?limit=20",
-            query.tag
-        );
-        if let Ok(resp) = http
-            .get(&mastodon_url)
-            .header("Accept", "application/json")
-            .send()
-            .await
-        {
-            if let Ok(statuses) = resp.json::<serde_json::Value>().await {
-                if let Some(arr) = statuses.as_array() {
-                    for item in arr {
-                        if let Some(post) = normalize_mastodon_api_post(item) {
-                            all_posts.push(post);
-                        }
                     }
                 }
             }
@@ -2079,8 +1893,7 @@ async fn search_feed(Query(query): Query<SearchQuery>) -> Result<Json<FeedRespon
 
 /// GET /api/discover — Trending/discover content
 async fn discover_feed(State(state): State<AppState>) -> Result<Json<FeedResponse>, AppError> {
-    let http = reqwest::Client::new();
-    discover_feed_inner(&http, &state.db).await
+    discover_feed_inner(&state.db).await
 }
 
 #[derive(Deserialize)]
@@ -2124,32 +1937,6 @@ async fn interest_feed(
             }
         }
 
-        for hashtag in &source.mastodon_hashtags {
-            let tag = hashtag.trim_start_matches('#');
-            let url = format!(
-                "https://mastodon.social/api/v1/timelines/tag/{}?limit=10",
-                tag
-            );
-            if let Ok(resp) = http
-                .get(&url)
-                .header("Accept", "application/json")
-                .send()
-                .await
-            {
-                if let Ok(statuses) = resp.json::<serde_json::Value>().await {
-                    if let Some(arr) = statuses.as_array() {
-                        for item in arr {
-                            if let Some(post) = normalize_mastodon_api_post(item) {
-                                if seen_ids.insert(post.id.clone()) {
-                                    all_posts.push(post);
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-
         if let Some(feed_uri) = &source.bluesky_feed {
             if let Ok(result) = oauth::bluesky::BlueskyPublicApi::get_feed(feed_uri, 10).await {
                 if let Some(feed_items) = result["feed"].as_array() {
@@ -2174,17 +1961,6 @@ async fn interest_feed(
                 match acct.provider.as_str() {
                     "bluesky" => {
                         if let Ok(posts) = fetch_bluesky_timeline(&http, acct).await {
-                            for post in posts {
-                                if seen_ids.insert(post.id.clone()) {
-                                    all_posts.push(post);
-                                }
-                            }
-                        }
-                    }
-                    "mastodon" => {
-                        if let Ok(posts) =
-                            sources::fetch_mastodon_timeline(&http, acct, 100).await
-                        {
                             for post in posts {
                                 if seen_ids.insert(post.id.clone()) {
                                     all_posts.push(post);
@@ -2313,7 +2089,6 @@ async fn sources_feed(
     headers: HeaderMap,
     Query(query): Query<SourcesQuery>,
 ) -> Result<Json<FeedResponse>, AppError> {
-    let http = reqwest::Client::new();
     let mut all_posts: Vec<FeedPost> = Vec::new();
     let mut seen_ids: HashSet<String> = HashSet::new();
 
@@ -2340,30 +2115,9 @@ async fn sources_feed(
     for source in hashtag_sources.iter() {
         let (_, tag) = source.split_once(':').unwrap_or(("hashtag", "unknown"));
         let tag = tag.trim_start_matches('#').to_string();
-        let http = http.clone();
         let db = state.db.clone();
         hashtag_futures.push(async move {
             let mut posts = vec![];
-            let mastodon_url = format!(
-                "https://mastodon.social/api/v1/timelines/tag/{}?limit=20",
-                tag
-            );
-            if let Ok(resp) = http
-                .get(&mastodon_url)
-                .header("Accept", "application/json")
-                .send()
-                .await
-            {
-                if let Ok(statuses) = resp.json::<serde_json::Value>().await {
-                    if let Some(arr) = statuses.as_array() {
-                        for item in arr {
-                            if let Some(post) = normalize_mastodon_api_post(item) {
-                                posts.push(post);
-                            }
-                        }
-                    }
-                }
-            }
             let escaped = tag.replace('\\', "\\\\").replace('\'', "''");
             let hashtag_pattern = format!("(^|\\s)#{}(\\s|$)", escaped);
             let rows = sqlx::query_as::<
@@ -2553,10 +2307,7 @@ async fn get_bluesky_post(
 // ---------------------------------------------------------------------------
 // Discover inner
 // ---------------------------------------------------------------------------
-async fn discover_feed_inner(
-    http: &reqwest::Client,
-    pool: &sqlx::PgPool,
-) -> Result<Json<FeedResponse>, AppError> {
+async fn discover_feed_inner(pool: &sqlx::PgPool) -> Result<Json<FeedResponse>, AppError> {
     let mut all_posts: Vec<FeedPost> = Vec::new();
 
     let rows = sqlx::query_as::<
@@ -2646,30 +2397,6 @@ async fn discover_feed_inner(
             nsfw: false,
             author_external_id: Some(did),
         });
-    }
-
-    // Mastodon public timeline
-    let mastodon_url = "https://mastodon.social/api/v1/timelines/public?limit=20&local=false";
-    let mastodon_result = tokio::time::timeout(
-        Duration::from_secs(5),
-        http.get(mastodon_url)
-            .header("Accept", "application/json")
-            .send(),
-    )
-    .await;
-    match mastodon_result {
-        Ok(Ok(resp)) => {
-            if let Ok(statuses) = resp.json::<serde_json::Value>().await {
-                if let Some(arr) = statuses.as_array() {
-                    for item in arr {
-                        if let Some(post) = normalize_mastodon_api_post(item) {
-                            all_posts.push(post);
-                        }
-                    }
-                }
-            }
-        }
-        _ => tracing::warn!("[DISCOVER] Mastodon public timeline timed out or failed"),
     }
 
     all_posts.sort_by(|a, b| b.created_at.cmp(&a.created_at));
@@ -3045,15 +2772,9 @@ struct CommentItem {
 }
 
 async fn post_comments(
-    State(state): State<AppState>,
-    headers: HeaderMap,
+    State(_state): State<AppState>,
     Query(query): Query<CommentsQuery>,
 ) -> Result<Json<Vec<CommentItem>>, AppError> {
-    let user_id = extract_user_id(&headers, &state.config.jwt_secret)?;
-    let accounts = crate::db::accounts::LinkedAccountRow::find_by_user(&state.db, user_id)
-        .await
-        .map_err(AppError::Database)?;
-
     match query.source.as_str() {
         "bluesky" => {
             let at_uri = query.post_id.trim_start_matches("bluesky:");
@@ -3111,72 +2832,6 @@ async fn post_comments(
                             .to_string(),
                         parent_id: None,
                         likes_count: post["likeCount"].as_u64().unwrap_or(0) as u32,
-                    });
-                }
-            }
-            Ok(Json(comments))
-        }
-        "mastodon" => {
-            let mastodon_acct = match accounts.iter().find(|a| a.provider == "mastodon") {
-                Some(a) => a,
-                None => return Ok(Json(vec![])),
-            };
-            let instance = mastodon_acct.metadata["instance"]
-                .as_str()
-                .unwrap_or("mastodon.social");
-            let status_id = query.post_id.trim_start_matches("mastodon:");
-            let url = format!(
-                "https://{}/api/v1/statuses/{}/context",
-                instance, status_id
-            );
-
-            let http = reqwest::Client::new();
-            let resp = http
-                .get(&url)
-                .send()
-                .await
-                .map_err(|e| {
-                    AppError::Internal(format!("Failed to fetch Mastodon comments: {}", e))
-                })?;
-            let status = resp.status();
-            let text = resp.text().await.map_err(|e| {
-                AppError::Internal(format!("Failed to read response: {}", e))
-            })?;
-            if !status.is_success() {
-                return Err(AppError::Internal(format!(
-                    "Mastodon API error ({}): {}",
-                    status.as_u16(),
-                    &text[..text.len().min(300)]
-                )));
-            }
-            let result: serde_json::Value = serde_json::from_str(&text)
-                .map_err(|e| AppError::Internal(format!("JSON parse failed: {}", e)))?;
-
-            let mut comments = Vec::new();
-            if let Some(descendants) = result["descendants"].as_array() {
-                for c in descendants {
-                    let id = c["id"].as_str().unwrap_or("").to_string();
-                    if id.is_empty() {
-                        continue;
-                    }
-                    comments.push(CommentItem {
-                        id,
-                        author_handle: c["account"]["acct"]
-                            .as_str()
-                            .unwrap_or("unknown")
-                            .to_string(),
-                        author_avatar: c["account"]["avatar"]
-                            .as_str()
-                            .map(|s| s.to_string()),
-                        content: strip_html(c["content"].as_str().unwrap_or("")),
-                        created_at: c["created_at"]
-                            .as_str()
-                            .unwrap_or("")
-                            .to_string(),
-                        parent_id: c["in_reply_to_id"]
-                            .as_str()
-                            .map(|s| s.to_string()),
-                        likes_count: c["favourites_count"].as_u64().unwrap_or(0) as u32,
                     });
                 }
             }
@@ -3268,37 +2923,6 @@ async fn create_reply(
                 Ok(uri) => Ok(Json(serde_json::json!({ "ok": true, "source": "bluesky", "uri": uri }))),
                 Err(e) => Err(AppError::Internal(format!("Bluesky reply failed: {}", e))),
             }
-        }
-        "mastodon" => {
-            let acct = accounts
-                .iter()
-                .find(|a| a.provider == "mastodon")
-                .ok_or_else(|| AppError::NotFound("No Mastodon account linked".into()))?;
-            let instance = acct.metadata["instance"]
-                .as_str()
-                .unwrap_or("mastodon.social");
-            let client =
-                oauth::mastodon::MastodonApiClient::new(&acct.access_token, instance);
-
-            let status_id = req.post_id.trim_start_matches("mastodon:");
-            let in_reply_to_id = req.parent_reply_id.as_deref().unwrap_or(status_id);
-
-            let body = serde_json::json!({
-                "status": req.content,
-                "in_reply_to_id": in_reply_to_id,
-                "visibility": "public",
-            });
-
-            let result = client
-                .post_json("/api/v1/statuses", &body)
-                .await
-                .map_err(|e| {
-                    AppError::Internal(format!("Failed to post Mastodon reply: {}", e))
-                })?;
-
-            Ok(Json(
-                serde_json::json!({ "ok": true, "source": "mastodon", "id": result["id"] }),
-            ))
         }
         _ => Err(AppError::BadRequest(format!(
             "Unsupported source: {}",
@@ -3453,7 +3077,7 @@ async fn perform_platform_react(
     accounts: &[crate::db::accounts::LinkedAccountRow],
     post_id: &str,
     is_negative: bool,
-    status_url: Option<&str>,
+    _status_url: Option<&str>,
     _user_id: Uuid,
     cid: Option<&str>,
 ) -> Option<String> {
@@ -3474,39 +3098,6 @@ async fn perform_platform_react(
                             return Some(rkey);
                         }
                         Err(e) => tracing::warn!("Bluesky like FAILED: {} — {}", post_id, e),
-                    }
-                }
-            }
-        }
-        "mastodon" | "pixelfed" => {
-            if let Some(acct) = accounts.iter().find(|a| a.provider == "mastodon") {
-                let instance = acct.metadata["instance"]
-                    .as_str()
-                    .unwrap_or("mastodon.social");
-                let client =
-                    oauth::mastodon::MastodonApiClient::new(&acct.access_token, instance);
-                let status_id = post_id.trim_start_matches("mastodon:");
-                let result = if is_negative {
-                    client.unfavourite(status_id).await
-                } else {
-                    client.favourite(status_id).await
-                };
-                match result {
-                    Ok(_) => tracing::info!("Mastodon like OK: {status_id}"),
-                    Err(e) => {
-                        tracing::warn!("Mastodon like FAILED ({e}), trying to resolve via URL");
-                        if let Some(url) = status_url {
-                            match client.resolve_status_id(url).await {
-                                Ok(local_id) => {
-                                    let _ = if is_negative {
-                                        client.unfavourite(&local_id).await
-                                    } else {
-                                        client.favourite(&local_id).await
-                                    };
-                                }
-                                Err(e2) => tracing::warn!("Status resolve failed: {e2}"),
-                            }
-                        }
                     }
                 }
             }
@@ -3551,19 +3142,6 @@ async fn perform_platform_unreact(
                 }
             }
         }
-        "mastodon" | "pixelfed" => {
-            if let Some(acct) = accounts.iter().find(|a| a.provider == "mastodon") {
-                let instance = acct.metadata["instance"]
-                    .as_str()
-                    .unwrap_or("mastodon.social");
-                let client =
-                    oauth::mastodon::MastodonApiClient::new(&acct.access_token, instance);
-                let status_id = post_id.trim_start_matches("mastodon:");
-                if let Err(e) = client.unfavourite(status_id).await {
-                    tracing::warn!("Mastodon unlike FAILED: {}", e);
-                }
-            }
-        }
         // Lemmy removed — Sprint 1
         _ => {}
     }
@@ -3595,53 +3173,7 @@ async fn feed_follow(
     let handle = req.handle.trim_start_matches('@');
     let source = req.source.to_lowercase();
 
-    if source.starts_with("mastodon") {
-        let accounts =
-            crate::db::accounts::LinkedAccountRow::find_by_provider(&state.db, user_id, "mastodon")
-                .await
-                .map_err(AppError::Database)?;
-        let account = accounts
-            .first()
-            .ok_or_else(|| AppError::NotFound("No Mastodon account linked".into()))?;
-        let instance = account
-            .metadata
-            .get("instance")
-            .and_then(|v| v.as_str())
-            .unwrap_or("https://mastodon.social");
-        let instance = if instance.starts_with("http") {
-            instance.to_string()
-        } else {
-            format!("https://{}", instance)
-        };
-
-        let client = oauth::mastodon::MastodonApiClient::new(&account.access_token, &instance);
-
-        let search_result = client
-            .search_accounts(handle, 1)
-            .await
-            .map_err(|e| AppError::Internal(format!("Mastodon search failed: {}", e)))?;
-        let target_id = search_result
-            .as_array()
-            .and_then(|arr| arr.first())
-            .and_then(|a| a["id"].as_str())
-            .ok_or_else(|| {
-                AppError::NotFound(format!("Could not find Mastodon user: {}", handle))
-            })?;
-
-        let (following, requested) = client
-            .follow_account(target_id)
-            .await
-            .map_err(|e| AppError::Internal(format!("Mastodon follow failed: {}", e)))?;
-
-        let status = if requested {
-            "pending"
-        } else if following {
-            "following"
-        } else {
-            "none"
-        };
-        Ok(Json(serde_json::json!({ "status": status })))
-    } else if source.starts_with("bluesky") {
+    if source.starts_with("bluesky") {
         let accounts =
             crate::db::accounts::LinkedAccountRow::find_by_provider(&state.db, user_id, "bluesky")
                 .await
@@ -3701,46 +3233,7 @@ async fn feed_unfollow(
     let handle = req.handle.trim_start_matches('@');
     let source = req.source.to_lowercase();
 
-    if source.starts_with("mastodon") {
-        let accounts =
-            crate::db::accounts::LinkedAccountRow::find_by_provider(&state.db, user_id, "mastodon")
-                .await
-                .map_err(AppError::Database)?;
-        let account = accounts
-            .first()
-            .ok_or_else(|| AppError::NotFound("No Mastodon account linked".into()))?;
-        let instance = account
-            .metadata
-            .get("instance")
-            .and_then(|v| v.as_str())
-            .unwrap_or("https://mastodon.social");
-        let instance = if instance.starts_with("http") {
-            instance.to_string()
-        } else {
-            format!("https://{}", instance)
-        };
-
-        let client = oauth::mastodon::MastodonApiClient::new(&account.access_token, &instance);
-
-        let search_result = client
-            .search_accounts(handle, 1)
-            .await
-            .map_err(|e| AppError::Internal(format!("Mastodon search failed: {}", e)))?;
-        let target_id = search_result
-            .as_array()
-            .and_then(|arr| arr.first())
-            .and_then(|a| a["id"].as_str())
-            .ok_or_else(|| {
-                AppError::NotFound(format!("Could not find Mastodon user: {}", handle))
-            })?;
-
-        client
-            .unfollow_account(target_id)
-            .await
-            .map_err(|e| AppError::Internal(format!("Mastodon unfollow failed: {}", e)))?;
-
-        Ok(Json(serde_json::json!({ "status": "none" })))
-    } else if source.starts_with("bluesky") {
+    if source.starts_with("bluesky") {
         let accounts =
             crate::db::accounts::LinkedAccountRow::find_by_provider(&state.db, user_id, "bluesky")
                 .await

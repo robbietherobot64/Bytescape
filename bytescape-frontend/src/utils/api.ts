@@ -394,7 +394,6 @@ export interface EventsFeedResponse {
 export const feedApi = {
   aggregated: () => api<FeedResponse>('/api/feed'),
   bluesky: () => api<FeedResponse>('/api/feed/bluesky'),
-  mastodon: () => api<FeedResponse>('/api/feed/mastodon'),
   hashtag: (tag: string) => api<FeedResponse>(`/api/feed/hashtag?tag=${encodeURIComponent(tag)}`),
   search: (q: string) => api<FeedResponse>(`/api/feed/search?q=${encodeURIComponent(q)}`),
   discover: () => api<FeedResponse>('/api/discover'),
@@ -487,15 +486,7 @@ export const feedApi = {
 export const oauthApi = {
   blueskyAuthorize: () => api<{ url: string }>('/api/auth/bluesky/authorize'),
   blueskyCheck: () => api<{ linked: boolean; accounts: LinkedAccount[] }>('/api/oauth/bluesky/check'),
-  mastodonAuthorize: (instance: string) =>
-    api<{ url: string }>(`/api/auth/mastodon/authorize?instance=${encodeURIComponent(instance)}`),
-  mastodonCheck: () => api<{ linked: boolean; accounts: LinkedAccount[] }>('/api/oauth/mastodon/check'),
   blueskySignup: () => api<{ url: string }>('/api/auth/oauth-signup/bluesky', { method: 'POST' }),
-  mastodonSignup: (instance: string) =>
-    api<{ url: string }>('/api/auth/oauth-signup/mastodon', {
-      method: 'POST',
-      body: JSON.stringify({ instance }),
-    }),
   completeSignup: (tempToken: string, username: string) =>
     api<{ access_token: string; refresh_token: string }>('/api/auth/oauth-complete', {
       method: 'POST',
@@ -510,7 +501,6 @@ const ERROR_MESSAGES: Record<string, string> = {
   TOO_MANY_ATTEMPTS: 'Too many attempts. Please try again later.',
   ACCOUNT_ALREADY_EXISTS: 'An account with this email already exists. Please log in.',
   BLUESKY_TOKEN_EXPIRED: 'Your Bluesky session has expired. Please try again.',
-  INVALID_INSTANCE_URL: 'Not a valid Mastodon instance. Check the URL.',
   INVALID_CREDENTIALS: 'Invalid email or password.',
 };
 
@@ -530,16 +520,8 @@ export function apiErrorDisplay(error: unknown): string {
 export const accountApi = {
   list: () => api<LinkedAccount[]>('/api/accounts'),
   unlink: (id: string) => apiRaw(`/api/accounts/${id}`, { method: 'DELETE' }),
-  linkWithCredentials: (req: { provider: string; identifier: string; password: string; instance?: string }) =>
-    api<{ id: string; provider: string; external_username: string; display_name: string; external_id: string; access_token?: string; refresh_token?: string; is_new_user?: boolean }>(
-      '/api/accounts/link', { method: 'POST', body: JSON.stringify(req) }
-    ),
   stats: () => api<AccountStats>('/api/accounts/stats'),
   refreshFollows: () => api<{ count: number }>('/api/accounts/refresh-follows', { method: 'POST' }),
-  fediverseAuthorize: (instance: string) =>
-    api<{ auth_url: string | null; platform: string; requires_credentials: boolean }>(
-      '/api/auth/fediverse/authorize', { method: 'POST', body: JSON.stringify({ instance }) }
-    ),
   deleteAccount: (immediate: boolean) =>
     api<{ status: string; deleted_at?: string }>('/api/account/delete', {
       method: 'POST',

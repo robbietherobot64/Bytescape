@@ -21,9 +21,6 @@ pub struct AppConfig {
     pub bluesky_client_id: String,
     pub bluesky_redirect_uri: String,
 
-    // Mastodon OAuth (fallback instance for app registration)
-    pub mastodon_redirect_uri: String,
-
     // Frontend URL for OAuth callback redirects
     pub frontend_url: String,
 
@@ -66,8 +63,6 @@ impl AppConfig {
             bluesky_redirect_uri: env::var("BLUESKY_REDIRECT_URI")
                 .unwrap_or_else(|_| "http://127.0.0.1:8080/api/auth/bluesky/callback".to_string()),
 
-            mastodon_redirect_uri: env::var("MASTODON_REDIRECT_URI")
-                .unwrap_or_else(|_| "http://localhost:8080/api/auth/mastodon/callback".to_string()),
             frontend_url: env::var("FRONTEND_URL")
                 .unwrap_or_else(|_| "http://localhost:1420".to_string()),
 

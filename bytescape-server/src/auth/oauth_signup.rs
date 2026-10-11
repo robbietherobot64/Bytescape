@@ -13,7 +13,7 @@ use crate::error::AppError;
 pub struct TempTokenClaims {
     /// Random token ID for revocation
     pub jti: String,
-    /// OAuth provider name ("bluesky" | "mastodon")
+    /// OAuth provider name ("bluesky")
     pub provider: String,
     /// External user ID from the provider
     pub external_id: String,
@@ -21,8 +21,6 @@ pub struct TempTokenClaims {
     pub access_token: String,
     /// Refresh token from the provider (optional)
     pub refresh_token: Option<String>,
-    /// Instance URL (for Mastodon)
-    pub instance: Option<String>,
     /// Metadata JSON
     pub metadata: serde_json::Value,
     pub iat: i64,
@@ -36,7 +34,6 @@ pub fn create_temp_token(
     external_id: &str,
     access_token: &str,
     refresh_token: Option<String>,
-    instance: Option<String>,
     metadata: serde_json::Value,
 ) -> Result<String, AppError> {
     let now = Utc::now().timestamp();
@@ -46,7 +43,6 @@ pub fn create_temp_token(
         external_id: external_id.to_string(),
         access_token: access_token.to_string(),
         refresh_token,
-        instance,
         metadata,
         iat: now,
         exp: now + 300, // 5 minutes

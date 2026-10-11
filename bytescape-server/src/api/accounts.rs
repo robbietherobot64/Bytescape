@@ -105,10 +105,9 @@ async fn unlink_account(
         &state.db, user_id, &account.provider,
     )
     .await;
-    // Clean up imported feeds from this provider (bluesky_saved_feed / mastodon_saved_feed)
+    // Clean up imported feeds from this provider (bluesky_saved_feed)
     let import_source = match account.provider.as_str() {
         "bluesky" => "bluesky_saved_feed",
-        "mastodon" => "mastodon_saved_feed",
         _ => "",
     };
     if !import_source.is_empty() {
@@ -117,20 +116,11 @@ async fn unlink_account(
         )
         .await;
     }
-    // Clean up Mastodon followed hashtags
-    if account.provider == "mastodon" {
-        let _ = crate::db::subscriptions::SubscriptionRow::delete_mastodon_hashtags(
-            &state.db, user_id,
-        ).await;
-    }
     // Lemmy community cleanup removed — Sprint 1 (Lemmy deletion)
 
     // Clean up imported follows from this provider
-    if account.provider == "bluesky" || account.provider == "mastodon" {
-        let follow_type = match account.provider.as_str() {
-            "bluesky" => "bluesky_import",
-            other => other,
-        };
+    if account.provider == "bluesky" {
+        let follow_type = "bluesky_import";
         match sqlx::query("DELETE FROM follows WHERE follower_id = $1 AND follow_type = $2")
             .bind(user_id)
             .bind(follow_type)
@@ -151,11 +141,11 @@ async fn unlink_account(
 
 #[derive(Deserialize)]
 struct LinkCredentialsReq {
-    provider: String,           // "bluesky" or "mastodon"
-    identifier: String,         // Bluesky handle/email, Mastodon email
+    provider: String,           // "bluesky"
+    identifier: String,         // Bluesky handle/email
     password: String,
     #[serde(default)]
-    instance: Option<String>,   // Mastodon instance URL (required for mastodon)
+    instance: Option<String>,   // Bluesky PDS URL (optional; defaults to bsky.social)
 }
 
 #[derive(Serialize)]
@@ -361,135 +351,8 @@ async fn link_account_credentials(
             Ok((StatusCode::CREATED, Json(resp)))
         }
 
-        "fediverse" | "auto" => {
-            let instance = req
-                .instance
-                .as_deref()
-                .ok_or_else(|| AppError::BadRequest("Instance URL required".into()))?;
-
-            let platform = oauth::nodeinfo::detect_platform(&http, instance).await
-                .map_err(AppError::BadRequest)?;
-
-            match platform {
-                oauth::nodeinfo::FediversePlatform::Mastodon |
-                oauth::nodeinfo::FediversePlatform::Pixelfed |
-                oauth::nodeinfo::FediversePlatform::PieFed => {
-                    Err(AppError::BadRequest(
-                        "This instance requires OAuth authorization. Please use the 'Authorize' button instead of credential login.".into()
-                    ))
-                }
-                oauth::nodeinfo::FediversePlatform::Lemmy => {
-                    // Lemmy login removed — Sprint 1 (Lemmy deletion)
-                    Err(AppError::BadRequest(
-                        "Lemmy is not supported. Please use a Mastodon instance instead.".into()
-                    ))
-                }
-                _ => {
-                    Err(AppError::BadRequest("Unsupported Fediverse platform. Try a different instance.".into()))
-                }
-            }
-        }
-
-        "mastodon" => {
-            let instance = req
-                .instance
-                .as_deref()
-                .ok_or_else(|| AppError::BadRequest("Instance URL required for Mastodon".into()))?;
-
-            let (access_token, handle, display_name, external_id, followers, following, posts_count) =
-                oauth::mastodon::login_with_password(
-                    &http, instance, &req.identifier, &req.password,
-                    &state.config.mastodon_redirect_uri,
-                )
-                .await
-                .map_err(|e| AppError::Internal(format!("Mastodon login failed: {}", e)))?;
-
-            let row = crate::db::accounts::LinkedAccountRow::create(
-                &state.db,
-                user_id,
-                "mastodon",
-                &external_id,
-                &handle,
-                &access_token,
-                None,
-                None,
-                None,
-                &serde_json::json!({"instance": instance, "external_id": external_id, "followers": followers, "following": following, "posts_count": posts_count}),
-            )
-            .await
-            .map_err(AppError::Database)?;
-
-            // Populate follow subscriptions from linked Mastodon account
-            let masto_client = oauth::mastodon::MastodonApiClient::new(&access_token, instance);
-            match masto_client.get_follows(&external_id, 0).await {
-                Ok(follows) => {
-                    let mut count = 0usize;
-                    for (fid, fhandle, fdisplay, _favatar) in &follows {
-                        let label = if fdisplay.is_empty() { fhandle } else { fdisplay };
-                        if let Err(e) = crate::db::subscriptions::SubscriptionRow::create(
-                            &state.db,
-                            user_id,
-                            "mastodon",
-                            fid,
-                            label,
-                            "👤",
-                            "follows",
-                        )
-                        .await
-                        {
-                            tracing::warn!("Failed to create follow subscription for {}: {}", fhandle, e);
-                        } else {
-                            count += 1;
-                        }
-                    }
-                    tracing::info!("Populated {} follow subscriptions from linked Mastodon account", count);
-                }
-                Err(e) => {
-                    tracing::warn!("Failed to fetch Mastodon follows after link (non-fatal): {}", e);
-                }
-            }
-
-            // Import followed hashtags
-            match masto_client.get_followed_hashtags().await {
-                Ok(tags) => {
-                    for tag in &tags {
-                        let _ = crate::db::subscriptions::SubscriptionRow::create(
-                            &state.db, user_id,
-                            "hashtag",
-                            &format!("mastodon:{}", tag),
-                            &format!("#{}", tag),
-                            "#",
-                            "hashtags",
-                        ).await;
-                    }
-                    tracing::info!("Imported {} followed mastodon hashtags", tags.len());
-                }
-                Err(e) => {
-                    tracing::warn!("Failed to fetch mastodon followed tags: {}", e);
-                }
-            }
-
-            let mut resp = serde_json::json!({
-                "id": row.id.to_string(),
-                "provider": "mastodon",
-                "external_username": row.external_username,
-                "display_name": display_name,
-                "external_id": row.external_id,
-            });
-            if is_login_flow {
-                let (uid, uname) = login_user.as_ref().ok_or_else(|| AppError::Auth("Login session missing".into()))?;
-                let access_token = crate::auth::create_token(*uid, uname, &state.config.jwt_secret)?;
-                let manager = crate::auth::RefreshTokenManager { db: state.db.clone() };
-                let (refresh_token, _) = manager.create(*uid).await?;
-                resp["access_token"] = serde_json::Value::String(access_token);
-                resp["refresh_token"] = serde_json::Value::String(refresh_token);
-                resp["is_new_user"] = serde_json::Value::Bool(true);
-            }
-            Ok((StatusCode::CREATED, Json(resp)))
-        }
-
         _ => Err(AppError::BadRequest(format!(
-            "Unsupported provider: {}. Use 'bluesky' or 'mastodon'.",
+            "Unsupported provider: {}. Use 'bluesky'.",
             req.provider
         ))),
     }
@@ -590,24 +453,6 @@ async fn mutual_friends(
                     });
                 }
             }
-        } else if acct.provider == "mastodon" {
-            let instance = acct.metadata["instance"].as_str().unwrap_or("mastodon.social");
-            let client = oauth::mastodon::MastodonApiClient::new(&acct.access_token, instance);
-            let account_id = &acct.external_id;
-
-            let follows = client.get_follows(account_id, 80).await.unwrap_or_default();
-            let followers = client.get_followers(account_id, 80).await.unwrap_or_default();
-
-            let follows_set: std::collections::HashSet<String> = follows.iter().map(|(id, _, _, _)| id.clone()).collect();
-            for (id, handle, display, avatar) in &followers {
-                if follows_set.contains(id) {
-                    all_mutual.push(MutualFriend {
-                        handle: handle.clone(),
-                        display_name: display.clone(),
-                        avatar: avatar.clone(),
-                    });
-                }
-            }
         }
     }
 
@@ -669,37 +514,6 @@ async fn refresh_follows(
                         }
                     }
                     Err(e) => { tracing::warn!("Failed to refresh saved Bluesky feeds: {}", e); }
-                }
-            }
-            "mastodon" => {
-                let instance = acct.metadata["instance"].as_str().unwrap_or("mastodon.social");
-                let client = oauth::mastodon::MastodonApiClient::new(&acct.access_token, instance);
-                match client.get_follows(&acct.external_id, 0).await {
-                    Ok(follows) => {
-                        for (fid, fhandle, fdisplay, _favatar) in &follows {
-                            let label = if fdisplay.is_empty() { fhandle } else { fdisplay };
-                            let _ = crate::db::subscriptions::SubscriptionRow::create(
-                                &state.db, user_id, "mastodon", fid, label, "👤", "follows",
-                            ).await;
-                            total += 1;
-                        }
-                    }
-                    Err(e) => { tracing::warn!("Failed to refresh mastodon follows: {}", e); }
-                }
-                match client.get_followed_hashtags().await {
-                    Ok(tags) => {
-                        for tag in &tags {
-                            let _ = crate::db::subscriptions::SubscriptionRow::create(
-                                &state.db, user_id,
-                                "hashtag",
-                                &format!("mastodon:{}", tag),
-                                &format!("#{}", tag),
-                                "#",
-                                "hashtags",
-                            ).await;
-                        }
-                    }
-                    Err(e) => { tracing::warn!("Failed to refresh mastodon hashtags: {}", e); }
                 }
             }
             _ => {}

@@ -10,7 +10,7 @@ use super::CrossPostResult;
 use super::extract_user_id;
 
 // ---------------------------------------------------------------------------
-// POST /api/posts/repost — Reshare an imported post as a new live fediverse post
+// POST /api/posts/repost — Reshare an imported post as a new Bytescape post
 // ---------------------------------------------------------------------------
 
 #[derive(Deserialize)]
@@ -261,50 +261,12 @@ pub(super) async fn repost_handler(
         }
     }
 
-    // ── Load linked accounts (used for Mastodon reblog) ──
-    let accounts = db::accounts::LinkedAccountRow::find_by_user(&state.db, user_id)
-        .await
-        .map_err(AppError::Database)?;
-
     // AP federation repost removed — Sprint 1 (AP subtraction)
-
-    // ── Mastodon reblog via REST API ──
-    if let Some(acct) = accounts.iter().find(|a| a.provider == "mastodon") {
-            let instance = acct.metadata["instance"]
-                .as_str()
-                .unwrap_or("mastodon.social");
-            let client = oauth::mastodon::MastodonApiClient::new(&acct.access_token, instance);
-
-            // Try to reblog the original post if it has a Mastodon external_id
-            if let Some(orig_post) = sqlx::query_as::<_, db::posts::PostRow>(
-                "SELECT * FROM posts WHERE id = $1"
-            )
-            .bind(uuid::Uuid::parse_str(&req.post_id).unwrap_or_default())
-            .fetch_optional(&state.db)
-            .await
-            .ok()
-            .flatten()
-            {
-                // Check cross_posts for the original post's Mastodon ID
-                if let Ok(cross_posts) = db::cross_posts::CrossPostRow::find_by_post(&state.db, orig_post.id).await {
-                    for cp in &cross_posts {
-                        if cp.platform == "mastodon" {
-                            if let Some(ref status_id) = cp.external_id {
-                                match client.reblog(status_id).await {
-                                    Ok(_) => tracing::info!("[mastodon_reblog] Reblogged {} on Mastodon", status_id),
-                                    Err(e) => tracing::warn!("[mastodon_reblog] Failed to reblog {}: {}", status_id, e),
-                                }
-                            }
-                        }
-                    }
-            }
-        }
-    }
 
     Ok(Json(RepostResponse {
         ok: true,
         post_id: post.id.to_string(),
-        message: "Reshared to the fediverse!".to_string(),
+        message: "Reshared!".to_string(),
     }))
 }
 

@@ -23,7 +23,7 @@ export default function OAuthCallback({ onDone }: Props) {
       for (let i = 0; i < 10; i++) {
         await new Promise(r => setTimeout(r, 500));
         try {
-          const checkFn = provider === 'bluesky' ? oauthApi.blueskyCheck : oauthApi.mastodonCheck;
+          const checkFn = oauthApi.blueskyCheck;
           const result = await checkFn();
           if (result.linked) {
             setStatus(`✅ ${provider} account linked!`);

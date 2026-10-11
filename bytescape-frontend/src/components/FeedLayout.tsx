@@ -596,13 +596,13 @@ export default function FeedLayout({ onExpandChat }: Props) {
   // Search handler — searches per category
   const handleSearch = async (categoryId: string, query: string): Promise<any[]> => {
     if (categoryId === 'follows') {
-      // Search for people on Bluesky + Mastodon
+      // Search Bluesky actors
       try {
         const results = await feedApi.searchPeople(query);
         return results;
       } catch { return []; }
     } else if (categoryId === 'hashtags') {
-      // Search Mastodon hashtags + Bluesky AppView hashtags
+      // Search Bluesky AppView hashtags
       try {
         const results = await feedApi.searchHashtags(query);
         return results;
@@ -612,13 +612,6 @@ export default function FeedLayout({ onExpandChat }: Props) {
       try {
         const results = await feedApi.searchFeeds(query);
         return results;
-      } catch { return []; }
-    } else if (categoryId === 'subscriptions') {
-      // Search Lemmy communities
-      try {
-        const resp = await fetch(`${API}/api/feed/search-communities?q=${encodeURIComponent(query)}`);
-        const data = await resp.json();
-        return data.communities || [];
       } catch { return []; }
     } else if (categoryId === 'rss') {
       // RSS — just return the URL as a searchable result if it looks like a URL
@@ -646,13 +639,6 @@ export default function FeedLayout({ onExpandChat }: Props) {
     if (mode === 'all' || mode === 'feeds') {
       try { results.push(...await feedApi.searchFeeds(query)); } catch {}
     }
-    if (mode === 'all' || mode === 'communities') {
-      try {
-        const resp = await fetch(`${API}/api/feed/search-communities?q=${encodeURIComponent(query)}`);
-        const data = await resp.json();
-        results.push(...(data.communities || []));
-      } catch {}
-    }
     // Deduplicate by source_id
     const seen = new Set();
     return results.filter(item => {
@@ -669,14 +655,6 @@ export default function FeedLayout({ onExpandChat }: Props) {
       if (categoryId === 'rss') {
         // RSS — subscribe via rssApi
         await rssApi.create(source.source_id || source.label);
-      } else if (categoryId === 'subscriptions') {
-        // Lemmy community
-        await subscriptionApi.create({
-          category: categoryId,
-          source_id: source.source_id,
-          label: source.label,
-          source: 'lemmy_community',
-        });
       } else {
         await subscriptionApi.create({
           category: categoryId,

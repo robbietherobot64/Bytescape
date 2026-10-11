@@ -150,16 +150,6 @@ impl SubscriptionRow {
         Ok(result.rows_affected())
     }
 
-    pub async fn delete_mastodon_hashtags(pool: &PgPool, user_id: Uuid) -> Result<u64, sqlx::Error> {
-        let result = sqlx::query(
-            "DELETE FROM subscriptions WHERE user_id = $1 AND source = 'hashtag' AND source_id LIKE 'mastodon:%'"
-        )
-        .bind(user_id)
-        .execute(pool)
-        .await?;
-        Ok(result.rows_affected())
-    }
-
     pub async fn delete_bootstrap_subscriptions(pool: &PgPool, user_id: Uuid) -> Result<u64, sqlx::Error> {
         let result = sqlx::query(
             r#"DELETE FROM subscriptions

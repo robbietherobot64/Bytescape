@@ -103,31 +103,6 @@ pub(super) async fn delete_post_handler(
             // A4-T13: Match cross_posts to the correct linked account by platform + external_handle
             for cp in &cross_posts {
                 match cp.platform.as_str() {
-                    "mastodon" => {
-                        // Match by provider + external_handle (e.g., @user@instance)
-                        let acct = accounts.iter().find(|a| {
-                            if a.provider != "mastodon" { return false; }
-                            let instance = a.metadata["instance"].as_str().unwrap_or("mastodon.social");
-                            let expected_handle = format!("@{}@{}", a.external_username, instance);
-                            cp.external_handle.as_deref() == Some(&expected_handle)
-                        }).or_else(|| accounts.iter().find(|a| a.provider == "mastodon")); // fallback to first mastodon account
-                        if let Some(acct) = acct {
-                            let instance = acct.metadata["instance"].as_str().unwrap_or("mastodon.social");
-                            let status_id = cp.external_id.as_deref()
-                                .or_else(|| cp.external_url.rsplit('/').next())
-                                .unwrap_or("");
-                            tracing::info!("[mastodon_delete] status_id='{}' instance='{}' external_url='{}'", status_id, instance, cp.external_url);
-                            if status_id.is_empty() {
-                                tracing::error!("[mastodon_delete] Empty status_id for cross_post external_url={}", cp.external_url);
-                            } else {
-                                let client = oauth::mastodon::MastodonApiClient::new(&acct.access_token, instance);
-                                if let Err(e) = client.delete_status(status_id).await {
-                                    tracing::error!("[mastodon_delete] Failed to delete Mastodon post {}: {}", cp.external_url, e);
-                                    errors.push(format!("Mastodon: {}", e));
-                                }
-                            }
-                        }
-                    }
                     "bluesky" => {
                         // Match by provider + external_handle (e.g., @username)
                         let acct = accounts.iter().find(|a| {
@@ -175,7 +150,6 @@ pub(super) async fn delete_post_handler(
             }
 
             // AP Delete delivery removed — Sprint 1 (AP subtraction)
-            // Mastodon REST API delete is handled above (lines 108-131)
 
             let _ = db::cross_posts::CrossPostRow::delete_by_post(&state.db, uuid).await;
 
@@ -230,34 +204,6 @@ pub(super) async fn delete_post_handler(
             tracing::error!("[delete] Bluesky delete skipped: rkey={} did={}", rkey, did);
         } else {
             tracing::error!("[delete] No Bluesky linked account found for user {}", user_id);
-        }
-    }
-
-    // ── 3. Mastodon cached post (numeric ID) ─────────────────────────────
-    if post_id.chars().all(|c| c.is_ascii_digit()) && !post_id.is_empty() {
-        tracing::info!("[delete] Attempting Mastodon cached post delete: {}", post_id);
-        let accounts = db::accounts::LinkedAccountRow::find_by_user(&state.db, user_id).await.unwrap_or_default();
-        if let Some(acct) = accounts.iter().find(|a| a.provider == "mastodon") {
-            let instance = acct.metadata["instance"].as_str().unwrap_or("mastodon.social");
-            tracing::info!("[delete] Mastodon instance={}, status_id={}", instance, post_id);
-            let client = oauth::mastodon::MastodonApiClient::new(&acct.access_token, instance);
-            if let Err(e) = client.delete_status(&post_id).await {
-                tracing::error!("[delete] Mastodon delete_status failed for {}: {}", post_id, e);
-                return Ok(Json(serde_json::json!({
-                    "deleted": false,
-                    "errors": [format!("Mastodon: {}", e)],
-                })));
-            }
-            tracing::info!("[delete] Mastodon delete_status succeeded for {}", post_id);
-            // Delete from cached_posts
-            let _ = sqlx::query("DELETE FROM cached_posts WHERE user_id = $1 AND source = 'mastodon' AND external_id = $2")
-                .bind(user_id)
-                .bind(&post_id)
-                .execute(&state.db)
-                .await;
-            return Ok(Json(serde_json::json!({"deleted": true, "id": post_id})));
-        } else {
-            tracing::error!("[delete] No Mastodon linked account found for user {}", user_id);
         }
     }
 

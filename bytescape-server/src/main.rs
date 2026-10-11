@@ -55,11 +55,6 @@ async fn main() {
     };
 
     {
-        let db2 = db.clone();
-        let cfg = config.clone();
-        tokio::spawn(async move { bootstrap_event_follows(&db2, &cfg).await; });
-    }
-    {
         let db3 = db.clone();
         tokio::spawn(async move { clear_seed_events(&db3).await; });
     }
@@ -133,11 +128,6 @@ async fn main() {
     axum::serve(listener, app)
         .await
         .expect("Server failed");
-}
-
-async fn bootstrap_event_follows(_pool: &DbPool, _config: &AppConfig) {
-    // AP removed — event follows via ActivityPub are no longer supported
-    tracing::info!("event_bootstrap: AP removed, skipping");
 }
 
 async fn clear_seed_events(pool: &DbPool) {
