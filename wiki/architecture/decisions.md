@@ -2,6 +2,12 @@
 
 These decisions were made before writing any code. They guide all implementation choices.
 
+> **Note (2026-10-10):** this is the original decision record. Where implementation has
+> diverged from a decision (PDS-first storage for imports/community is partial; AD-02's
+> module tree and AD-05/AD-06's tooling lists drifted), the current truth is summarized
+> in [`README.md`](./README.md) and the code itself. Specs elsewhere citing **AD-07,
+> AD-12, AD-13** refer to decisions that were never recorded here — treat as TBD.
+
 ---
 
 ## AD-00: AT Protocol Only — No Mastodon/ActivityPub

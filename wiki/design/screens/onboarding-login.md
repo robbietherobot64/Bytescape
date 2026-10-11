@@ -1,5 +1,9 @@
 # Screen Spec: Onboarding / Login (v2)
 
+> **Status note (2026-10-10):** acceptance criterion 1 (dual-path landing with native
+> invite-gated signup) is **superseded** by `DECISIONS.md` — phase 1 is existing ATProto
+> credentials only; native signups are deferred to the mass-market phase.
+
 **Status:** Draft — complete
 **Date:** 2026-08-12
 **Route:** `/login` (unauthenticated landing); `/oauth/callback` (Bluesky OAuth return); `/signup` (native signup, invite-gated)

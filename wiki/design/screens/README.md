@@ -1,6 +1,16 @@
 # Bytescape v2 — Screen-by-Screen UI Planning Index
 
-**Status:** Complete — 13 screens specced (2 carried forward from 2026-08-09, 11 written in this sprint)
+> **Status note (2026-10-10):** these are **v2 design specs** — target-state designs, not
+> descriptions of shipped code. Implementation status varies per screen (Profile and
+> Feed are largely built; Settings and Notifications screens do not exist yet), and the
+> nav model described below is not what ships today (the code still uses the v1 9-tab
+> shell). Where a spec conflicts with `DECISIONS.md`/`VISION.md` (phase-1 signup, feed
+> direction), the canon wins; the feed spec is superseded in direction by
+> `openspec/changes/feed-refocus/`. Citations of AD-07/AD-12/AD-13 refer to decisions
+> that were never recorded in `wiki/architecture/decisions.md`.
+
+**Status:** 12 screen specs exist (the index below lists 13 — `groups-forums.md` was
+never written). See the status note above.
 **Date:** 2026-08-12
 **Epic:** Plane `[Epic] v2 UI Planning — Screen-by-Screen Design`
 
@@ -54,3 +64,22 @@ The v1 TabBar (`Feed · Forums · Exchange · Events · Accounts · Profile · C
 - **Mobile:** bottom nav `Feed · Profile · ＋ · Chat · More` (v1 `MobileNav` pattern carried forward).
 
 Each spec states its own tab placement; the shell is documented inline (there is no separate shell screen in scope).
+
+---
+
+## Where the code lives (verified 2026-10-10)
+
+The specs above are designs; this is where each area is actually implemented today.
+
+| Area | Frontend | Backend |
+|---|---|---|
+| Profile & widgets | `bytescape-frontend/src/screens/ProfileScreen.tsx`, `src/components/profile/ProfileGrid.tsx`, `widgetTypes.ts`, `WidgetThemeEditor.tsx` | `bytescape-server/src/api/profile.rs` |
+| Feed | `src/components/FeedLayout.tsx`, `FeedColumn.tsx`, `PostCard.tsx` | `src/api/feed/mod.rs` + `feed/{sources,filter,normalize,sort,paginate}.rs`, `src/api/posts/` |
+| Import | `src/components/ImportStep.tsx`, `ImportResults.tsx` | `src/api/import.rs`, `import_facebook.rs`, `import_instagram.rs`, `src/db/imports.rs` |
+| Events | `src/components/EventsLayout.tsx`, `EventsColumn.tsx`, `EventsSidebar.tsx` | `src/api/events.rs`, `src/db/events.rs` |
+| Vault | `src/screens/VaultScreen.tsx` (media grid only) | `src/api/vault.rs` |
+| Accounts | `src/screens/AccountsScreen.tsx`, `src/components/OAuthCallback.tsx` | `src/api/accounts.rs`, `src/api/oauth.rs`, `src/oauth/bluesky.rs` |
+| Notifications | `src/components/NotificationBell.tsx` (bell + polling) | `src/api/notifications.rs`, `src/db/notifications.rs` |
+| Following | `src/screens/FollowingScreen.tsx` | `src/api/follow.rs`, `src/db/follows.rs` |
+| Settings | *(no screen — appearance lives in ProfileScreen/ProfileToolbar)* | `src/api/settings.rs` (posting identities only) |
+| Database | — | `bytescape-server/migrations/`, `src/db/` (see `wiki/backend/database.md`) |

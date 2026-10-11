@@ -1,56 +1,35 @@
 # Bytescape Wiki
 
-**Import your history, find your friends.** An AT Protocol social platform for walled-garden refugees — people leaving Facebook/Instagram who want a feature-rich open web social experience.
+**Import your history, find your friends, own your presence.** An AT Protocol social
+platform for walled-garden refugees — people leaving Facebook and Instagram who want a
+feature-rich home on the open web.
 
-## Quick Links
+This wiki is the public-facing reference for how the project works. Product truth and
+current status live in the repo root: [`VISION.md`](../VISION.md) (what we're building),
+[`STATUS.md`](../STATUS.md) (current phase), [`DECISIONS.md`](../DECISIONS.md) (decision
+log).
 
-| Topic | Page |
-|-------|------|
-| What is Bytescape? | [Overview](getting-started/overview.md) |
-| Database schema | [Database](backend/database.md) |
+## Browse
 
-## Architecture
+| Topic | Page | What it covers |
+|---|---|---|
+| Product overview | [Getting started](getting-started/overview.md) | What Bytescape is, who it's for |
+| Architecture | [Architecture](architecture/README.md) | System design, components, decisions summary |
+| Decision record | [Architecture decisions](architecture/decisions.md) | Full AD-00…AD-06 detail with rationale |
+| Ship gates | [MVP scope & shelf](product/mvp-scope.md) | What ships next, density-based unlock gates |
+| Screen designs | [Design screens](design/screens/README.md) | Per-screen specs (profile, feed, import, …) |
+| Database | [Backend/database](backend/database.md) | Schema reference |
+| Project guide | [`docs/README.md`](../docs/README.md) | Where everything lives, tools, how to run |
 
-Bytescape is a **PDS-first** AT Protocol application. The user's PDS repo is the source of truth for all natively-authored content. Postgres is a derived index populated by the firehose consumer.
+## The product in one paragraph
 
-```
-┌─────────────────────────────────────┐
-│  bytescape-frontend (React/Vite)    │  Port 1420
-└──────────────┬──────────────────────┘
-               │ HTTP
-┌──────────────▼──────────────────────┐
-│  bytescape-server (Rust/Axum)       │  Port 8080
-│                                     │
-│  ┌─────────┐  ┌─────────┐  ┌──────┐│
-│  │ PDS     │  │ AppView │  │ API  ││
-│  │ (truth) │  │ (index) │  │(REST)││
-│  └────┬────┘  └────▲────┘  └──────┘│
-│       │            │                │
-│       │  firehose  │                │
-│       └────────────┘                │
-│                                     │
-│  ┌──────────────────────────────────┐│
-│  │ PostgreSQL (derived index)      ││
-│  └──────────────────────────────────┘│
-└─────────────────────────────────────┘
-               │
-               ▼
-    Bluesky / ATProto network
-```
+Bytescape lets you **import** your Facebook/Instagram archive, **reconnect** with friends
+through two-way archive matching, and **customize** a profile worth showing — on a feed
+you control, with truthful provenance and no engagement-maximizing algorithm. It runs on
+AT Protocol: your content lives in your own PDS repository and federates with the wider
+network. Design principles and the success ladder: `VISION.md`.
 
-## Tech Stack
+## How to run it
 
-| Layer | Technology |
-|-------|-----------|
-| Backend | Rust, Axum 0.8, Tokio |
-| Database | PostgreSQL 16, sqlx 0.8 |
-| PDS core | rsky library crates (vendored) |
-| Frontend | React 19, TypeScript 5.8, Vite 7 |
-| Auth | JWT (HS256), Argon2id, refresh token rotation, Bluesky OAuth |
-| Federation | AT Protocol (secp256k1, firehose, XRPC) |
-| Storage | S3-compatible (MinIO locally, AWS in prod) |
-
-## Wiki Structure
-
-- **[Getting Started](getting-started/)** — Overview
-- **[Backend](backend/)** — Database schema
+Local: Postgres + `cargo run` (server, :8080) + `npm run dev` (frontend, :1420).
+Details and production deployment: [`docs/README.md`](../docs/README.md).

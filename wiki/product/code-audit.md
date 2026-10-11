@@ -32,7 +32,7 @@ consolidation and rewiring, not construction.**
 | 5 | Customization | real drag/resize (`react-grid-layout/legacy`), `ProfileToolbar` palette, `WidgetThemeEditor`, music embeds (Bandcamp/SoundCloud/Spotify), custom links; GIF upload via gallery; **3 preset themes = dead CSS** (`styles.css` ~2745-3164) wired only to orphaned `ProfileEditForm`/`ProfileLayout`; no linked-GIF (Tenor/Giphy) widget | done — generic JSONB store: `users.widget_layout/widget_themes/theme/custom_css` (migrations 001/014/025); no widget catalog (frontend owns semantics) | **polish** — decide preset-theme story: rewire or delete ~600 lines |
 | 6 | Feed | done UI — `FeedColumn.tsx` interest picker (min 3) → `saveInterests` → `subscriptionApi.bootstrap`; `FeedLayout.tsx` (756) two-phase seed/full; `PostCard.tsx` (1276) media-first render (HLS, carousel, grids); zero-friends → discover fallback | **rough** — `api/feed/mod.rs` **3578-line monolith**, ~10 overlapping endpoints; **media-first ordering unimplemented** (`has_media` populated but never queried); dual interest mechanisms (`users.interests` read vs `bootstrap_hashtag` rows written-never-read); `feed_follow_status` unrouted | **rewrite/consolidate `mod.rs`**; keep clean submodules (`sources/filter/normalize/sort/paginate`) + `interest_sources.rs` + `subscriptions.rs` |
 
-## Demo blockers (small, ordered)
+## Demo blockers (small, ordered) — **SHIPPED 2026-10-07** (commits `fa26b5d`, `247cae0`) — kept for history
 
 1. **Orphaned `ImportResults`** — the "find your friends" moment never displays.
    Fix: pass `session_id` from `ImportStep.onComplete` and mount the screen.

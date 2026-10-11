@@ -1,5 +1,11 @@
 # Screen Spec: Feed (v2)
 
+> **Status note (2026-10-10):** the mutuals-first / category-sidebar thesis in this spec
+> is **superseded in direction** by `DECISIONS.md` (blend-by-default Home, source chips,
+> ephemeral tabs, saved lenses, stars) and the open change
+> `openspec/changes/feed-refocus/`. Its data-layer tables largely don't exist yet —
+> treat as target-state design.
+
 **Status:** Draft — complete, pending user decisions on 8 open questions (section 9; OQ-2 Subscriptions model is the gating one)
 **Date:** 2026-08-09
 **Route:** `/` (Feed is the pinned default tab — the only tab that cannot be closed in the TabBar)

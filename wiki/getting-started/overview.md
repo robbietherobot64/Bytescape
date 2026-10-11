@@ -1,55 +1,49 @@
 # What is Bytescape?
 
-Bytescape is an **AT Protocol social platform** for people leaving Facebook and Instagram who want a feature-rich open web social experience.
+**Import your history, find your friends, own your presence.** Bytescape is an AT
+Protocol social platform for people leaving Facebook and Instagram who want a
+feature-rich home on the open web — explicitly designed *not* to be addictive. Utility
+over habit; a feed you control; a profile worth showing.
 
-## The Problem
+## How it works
 
-Billions of people are trapped in walled-garden social networks. They want to leave, but:
-- There's nowhere feature-rich enough to go
-- They'd lose their entire social history
-- They can't find their friends on the open web
+Your content lives in your own **PDS repository** as AT Protocol records — portable and
+federated with the wider network (Bluesky included). Bytescape runs as a single Rust
+binary (PDS + AppView + REST API) with a React frontend; its database is a derived
+index, not a cage. Architecture: [`architecture/README.md`](../architecture/README.md).
 
-## The Solution
+## Features
 
-**Import your history, find your friends.**
+**Shipped today**
 
-1. Sign in with your existing Bluesky account via OAuth, or create a new Bytescape account
-2. Upload your Facebook/Instagram/Threads GDPR archive ZIP
-3. Bytescape imports your posts, photos, and contacts into your AT Protocol repo
-4. Your contacts are matched against existing Bytescape/Bluesky users
-5. Discover events, join group chats, and build your community on the open web
+- **Bluesky sign-in** — bring your existing AT Protocol identity (phase 1: existing
+  credentials only; native Bytescape accounts are a later phase).
+- **Archive import** — upload a Facebook/Instagram GDPR export; posts, photos, and
+  contacts stream in, and matched friends are suggested with one-click follow.
+- **Customizable profiles** — drag-and-drop widget grid, preset themes (Terminal, 1999,
+  XP), per-widget styling, music embeds (Bandcamp/SoundCloud/Spotify), photo galleries.
+- **Media-first feed** — chronological content from your follows, hashtags, and
+  interests; works even before anyone you know has joined.
 
-## Core Features
+**In active development** (see `STATUS.md`)
 
-- **AT Protocol native** — Built entirely on AT Protocol. Your content federates with the Bluesky network (44M+ users). No ActivityPub, no Mastodon.
-- **Bluesky OAuth** — Sign in with your existing Bluesky account. Bytescape requests permission to create posts, likes, and follows on your behalf via the AT Protocol XRPC API.
-- **Dual identity model** — Bluesky-hosted users (PDS on bsky.social) and Bytescape-hosted users (PDS on bytescape.social) both supported.
-- **Import pipeline** — Facebook, Instagram, and Threads GDPR archive import. Your imported posts are stored as AT Protocol records (`com.bytescape.archive.post`) in your PDS repo.
-- **Feed aggregation** — Your feed aggregates content from Bluesky and Bytescape native posts.
-- **Customizable profiles** — MySpace-inspired widget grid with 10+ widget types, themes, and custom CSS.
-- **Events** — Create and discover events using the `community.lexicon.calendar.event` standard (interoperable with atmo.rsvp and Smoke Signal).
-- **Marketplace** — Buy, sell, and trade with other users.
-- **Group chat** — Roomy-style spaces with rooms, channels, and threads (`space.bytescape.*` lexicons).
-- **Direct messages** — Bluesky DMs via the `chat.bsky.convo.*` API.
+- Feed refocus: blended Home with source chips, saved lenses, and stars
+  (`openspec/changes/feed-refocus/`).
 
-## How It Works
+**Roadmap, gated by the shelf** (`wiki/product/mvp-scope.md`)
 
-Bytescape runs as a single Rust binary that serves three roles:
+- Events (indexing the network's events first), Classifieds with the posting-fee model,
+  group spaces with channels and roles, and a published moderation labeler.
 
-1. **PDS (Personal Data Server)** — Hosts your AT Protocol repo with signed records. This is the source of truth for your content.
-2. **AppView** — Indexes content from the AT Protocol firehose and provides query APIs.
-3. **REST API** — Serves the React frontend with auth, feed aggregation, import, and feature endpoints.
+## Who it's for
 
-```
-Your browser → React SPA → REST API → PDS (writes) + AppView (reads)
-                                        ↓
-                                   Firehose → Postgres (derived index)
-                                        ↓
-                                   ATProto network (Bluesky, other PDSes)
-```
+- **Big-tech refugees** who don't want to lose years of photos and connections.
+- **Bluesky users** who want richer profiles, feed control, and community surfaces than
+  the default client offers.
 
-## Who Is This For?
+## Getting started
 
-- **Users:** People leaving Facebook/Instagram who want feature-rich social on the open web
-- **Bluesky users:** Existing Bluesky users who want additional features (import, events, marketplace, group chat)
-- **Developers:** Contributors who want to build on AT Protocol with a real-world application
+- Run it locally: [`docs/README.md`](../../docs/README.md) (Postgres + `cargo run` +
+  `npm run dev`).
+- Vision, principles, and success ladder: [`VISION.md`](../../VISION.md).
+- Per-screen designs: [`../design/screens/README.md`](../design/screens/README.md).
