@@ -97,6 +97,8 @@ pub struct FeedPost {
     pub follow_pending: Option<bool>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub cross_posts: Vec<CrossPostBadge>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub matched_sources: Vec<SourceMatch>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub author_external_id: Option<String>,
 }
@@ -141,6 +143,66 @@ pub struct FeedResponse {
     pub has_more: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub phase: Option<String>,
+}
+
+// ---------------------------------------------------------------------------
+// Source provenance (feed chips): which subscribed source produced each post
+// ---------------------------------------------------------------------------
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct SourceMatch {
+    pub label: String,
+    pub kind: String, // 'feed' | 'hashtag' | 'following'
+    pub rank: u8,     // specificity order: feed(0) → hashtag(1) → following(2)
+}
+
+/// Tag posts with the subscribed source that produced them (feed chips).
+pub fn tag_sources(posts: &mut [FeedPost], kind: &str, label: &str) {
+    let rank: u8 = match kind {
+        "feed" => 0,
+        "hashtag" => 1,
+        _ => 2,
+    };
+    for p in posts.iter_mut() {
+        if !p
+            .matched_sources
+            .iter()
+            .any(|m| m.kind == kind && m.label == label)
+        {
+            p.matched_sources.push(SourceMatch {
+                label: label.to_string(),
+                kind: kind.to_string(),
+                rank,
+            });
+        }
+        p.matched_sources.sort_by_key(|m| m.rank);
+    }
+}
+
+/// Initial-load fairness: no single subscribed source may dominate while other
+/// sources have content. Discovery posts (no matched source) pass through;
+/// deferred posts sort after the kept ones and reach later pagination.
+pub fn apply_source_cap(posts: &mut Vec<FeedPost>, max_per_source: usize) {
+    let mut counts: std::collections::HashMap<String, usize> = std::collections::HashMap::new();
+    let mut kept: Vec<FeedPost> = Vec::with_capacity(posts.len());
+    let mut deferred: Vec<FeedPost> = Vec::new();
+    for p in posts.drain(..) {
+        let key = match p.matched_sources.first() {
+            Some(m) => format!("{}:{}", m.kind, m.label),
+            None => {
+                kept.push(p);
+                continue;
+            }
+        };
+        let c = counts.entry(key).or_insert(0);
+        if *c < max_per_source {
+            *c += 1;
+            kept.push(p);
+        } else {
+            deferred.push(p);
+        }
+    }
+    kept.append(&mut deferred);
+    *posts = kept;
 }
 
 // ---------------------------------------------------------------------------
@@ -490,7 +552,7 @@ async fn combined_feed(
             _ => {
                 // New: followed accounts + hashtag-matched posts
                 // All in parallel, all filtered by user's follows/interests
-                let (appview_follows, appview_hashtags) = tokio::join!(
+                let (mut appview_follows, appview_hashtags) = tokio::join!(
                     // Followed accounts' posts from AppView DB
                     async {
                         if cat_allowed("following") && !followed_dids.is_empty() {
@@ -505,15 +567,27 @@ async fn combined_feed(
                             Vec::new()
                         }
                     },
-                    // AppView DB hashtag-matched posts (primary discovery source)
+                    // AppView DB hashtag-matched posts (primary discovery source),
+                    // fetched per tag so each post carries its provenance chip
                     async {
+                        let mut tagged: Vec<FeedPost> = Vec::new();
                         if cat_allowed("hashtags") && !interest_tags.is_empty() {
-                            sources::fetch_appview_hashtags(&state.db, &interest_tags, 30).await
-                        } else {
-                            Vec::new()
+                            let per_tag = (30 / interest_tags.len().max(1) + 1) as i64;
+                            for tag in &interest_tags {
+                                let mut batch = sources::fetch_appview_hashtags(
+                                    &state.db,
+                                    std::slice::from_ref(tag),
+                                    per_tag,
+                                )
+                                .await;
+                                tag_sources(&mut batch, "hashtag", tag);
+                                tagged.extend(batch);
+                            }
                         }
+                        tagged
                     }
                 );
+                tag_sources(&mut appview_follows, "following", "Following");
                 posts.extend(appview_follows);
                 posts.extend(appview_hashtags);
 
@@ -678,6 +752,10 @@ async fn combined_feed(
             true
         });
 
+        // Initial-load fairness: cap any single subscribed source at ~30% of a
+        // 30-post page while other sources have content (feed-refocus design).
+        apply_source_cap(&mut posts, 9);
+
         let seed_cursor = Cursor::from_oldest(&posts).map(|c| c.encode()).flatten();
 
         tracing::info!("[FEED] seed phase returning {} posts", posts.len());
@@ -757,7 +835,8 @@ async fn combined_feed(
 
                 let timeline_results: Vec<Vec<FeedPost>> =
                     futures::future::join_all(timeline_futs).await;
-                for timeline_posts in timeline_results {
+                for mut timeline_posts in timeline_results {
+                    tag_sources(&mut timeline_posts, "following", "Following");
                     for post in timeline_posts {
                         if seen_ids.insert(post.id.clone()) {
                             posts.push(post);
@@ -870,6 +949,7 @@ async fn combined_feed(
                             is_following: None,
                             follow_pending: None,
                             cross_posts: vec![],
+                            matched_sources: vec![],
                             author_external_id: None,
                         });
                     }
@@ -1424,6 +1504,7 @@ async fn aggregated_feed(
                 is_following: None,
                 follow_pending: None,
                 cross_posts: vec![],
+                matched_sources: vec![],
                 author_external_id: None,
             });
         }
@@ -1924,6 +2005,7 @@ async fn interest_feed(
                         is_following: None,
                         follow_pending: None,
                         cross_posts: vec![],
+                        matched_sources: vec![],
                         author_external_id: Some(did),
                     };
                     if seen_ids.insert(post.id.clone()) {
@@ -2097,6 +2179,7 @@ async fn sources_feed(
                     is_following: None,
                     follow_pending: None,
                     cross_posts: vec![],
+                    matched_sources: vec![],
                     author_external_id: Some(did),
                 };
                 posts.push(post);
@@ -2288,6 +2371,7 @@ async fn discover_feed_inner(
             is_following: None,
             follow_pending: None,
             cross_posts: vec![],
+            matched_sources: vec![],
             author_external_id: Some(did),
         });
     }
@@ -2570,6 +2654,7 @@ async fn appview_search(
                     is_following: None,
                     follow_pending: None,
                     cross_posts: vec![],
+                    matched_sources: vec![],
                     author_external_id: Some(did),
                 })
             },
@@ -2656,6 +2741,7 @@ async fn appview_author_feed(pool: &sqlx::PgPool, did: &str, limit: i64) -> Vec<
                 is_following: None,
                 follow_pending: None,
                 cross_posts: vec![],
+                matched_sources: vec![],
                 author_external_id: Some(did.to_string()),
             })
         })

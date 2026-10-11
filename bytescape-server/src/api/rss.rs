@@ -340,6 +340,7 @@ async fn rss_feed(
                 is_following: None,
                 follow_pending: None,
                 cross_posts: vec![],
+    matched_sources: vec![],
         author_external_id: None,
             }
         })

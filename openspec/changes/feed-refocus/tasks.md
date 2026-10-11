@@ -2,18 +2,18 @@
 
 ## 1. Decision gates (before apply)
 
-- [ ] 1.1 Confirm D1 (chronological default), D2 (mutuals kept as ordering-within),
+- [x] 1.1 Confirm D1 (chronological default), D2 (mutuals kept as ordering-within),
       D3 (feed-internal scope) with the user — recommendations in proposal.md are
       assumed until overridden
 
 ## 2. Backend — provenance and caps
 
-- [ ] 2.1 Add `matched_sources[]` (label, kind, rank) to the combined-feed response struct
-- [ ] 2.2 Tag origin at existing fetch points: hashtag matches, following fetch, feed
+- [x] 2.1 Add `matched_sources[]` (label, kind, rank) to the combined-feed response struct
+- [x] 2.2 Tag origin at existing fetch points: hashtag matches, following fetch, feed
       generator fetches, starred sources (no new queries)
-- [ ] 2.3 Implement per-source initial-load cap in seed assembly (configurable constant,
+- [x] 2.3 Implement per-source initial-load cap in seed assembly (configurable constant,
       30% initial page default, only when other sources have content)
-- [ ] 2.4 `cargo check` green + endpoint smoke: seed feed returns `matched_sources`
+- [x] 2.4 `cargo check` green + endpoint smoke: seed feed returns `matched_sources`
       for multi-source posts
 
 ## 3. Chips UI

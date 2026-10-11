@@ -181,6 +181,7 @@ pub fn normalize_appview_post(
         is_following: None,
         follow_pending: None,
         cross_posts: vec![],
+        matched_sources: vec![],
         author_external_id: Some(author_did),
     })
 }
@@ -408,6 +409,7 @@ pub fn normalize_bluesky_api_post(item: &serde_json::Value) -> Option<FeedPost> 
         is_following: None,
         follow_pending: None,
         cross_posts: vec![],
+        matched_sources: vec![],
         author_external_id: Some(author_did.to_string()),
     })
 }
@@ -594,6 +596,7 @@ pub fn normalize_mastodon_api_post(raw: &serde_json::Value) -> Option<FeedPost> 
         is_following: None,
         follow_pending: None,
         cross_posts: vec![],
+        matched_sources: vec![],
         author_external_id: account["id"].as_str().map(|s| s.to_string()),
     })
 }

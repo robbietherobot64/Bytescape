@@ -202,65 +202,106 @@ pub async fn get_interest_tags(
     tags
 }
 
-/// Filter posts by interest tags with word-boundary-safe matching.
-/// Falls back to unfiltered if fewer than 10 posts match (popular content
-/// often doesn't use hashtags, so strict filtering would leave the feed empty).
+/// Filter posts by interest tags with word-boundary-safe matching, tagging each
+/// kept post with the tags that matched (feed chips = exactly why it appeared).
+/// Note: matching is word-equality at boundaries (the word `ska` matches tag
+/// `ska`, `#ska` does too since `#` is a splitter) — the recorded facets-only
+/// decision (2026-08-14 OQ-3) is stricter than this; see the feed-refocus notes.
+/// Falls back to unfiltered if zero posts match (popular content often doesn't
+/// use hashtags, so strict filtering would leave the feed empty).
 pub fn filter_by_interests(posts: Vec<FeedPost>, interest_tags: &[String]) -> Vec<FeedPost> {
     if interest_tags.is_empty() {
         return posts;
     }
-    let filtered: Vec<FeedPost> = posts
-        .iter()
-        .filter(|p| {
-            let content_lower = p.content.to_lowercase();
-            interest_tags.iter().any(|tag| {
-                let tag_lower = tag.to_lowercase();
-                // Word-boundary matching: split on non-alphanumeric chars so
-                // #ska matches #ska but not #skandal, ska, or skandal
-                content_lower
-                    .split(|c: char| !c.is_alphanumeric())
-                    .any(|word| word == tag_lower)
-            })
-        })
-        .cloned()
-        .collect();
+    let mut filtered: Vec<FeedPost> = Vec::new();
+    let mut unmatched: Vec<FeedPost> = Vec::new();
+    for mut p in posts {
+        let content_lower = p.content.to_lowercase();
+        let words: Vec<&str> = content_lower
+            .split(|c: char| !c.is_alphanumeric())
+            .collect();
+        let mut matched_any = false;
+        for tag in interest_tags {
+            let tag_lower = tag.to_lowercase();
+            if words.iter().any(|w| **w == tag_lower) {
+                matched_any = true;
+                if !p
+                    .matched_sources
+                    .iter()
+                    .any(|m| m.kind == "hashtag" && m.label == *tag)
+                {
+                    p.matched_sources.push(super::SourceMatch {
+                        label: tag.clone(),
+                        kind: "hashtag".to_string(),
+                        rank: 1,
+                    });
+                }
+            }
+        }
+        if matched_any {
+            p.matched_sources.sort_by_key(|m| m.rank);
+            filtered.push(p);
+        } else {
+            unmatched.push(p);
+        }
+    }
 
     // Fall back to ALL posts (unfiltered) only when zero posts match
     if filtered.is_empty() {
         tracing::info!(
             "[FEED] interest filter returned 0 posts, using ALL posts as fallback"
         );
-        posts
+        unmatched
     } else {
         filtered
     }
 }
 
-/// Deduplicate posts by URI, then by (author + normalized content).
+/// Deduplicate posts by URI, then by (author + normalized content). Duplicate
+/// copies contribute their source provenance to the kept post (feed chips).
 pub fn deduplicate(posts: Vec<FeedPost>) -> Vec<FeedPost> {
-    let mut seen_ids: HashSet<String> = HashSet::new();
-    let mut seen_content: HashSet<(String, String)> = HashSet::new();
+    use std::collections::HashMap;
+    let mut seen_ids: HashMap<String, usize> = HashMap::new();
+    let mut seen_content: HashMap<(String, String), usize> = HashMap::new();
+    let mut kept: Vec<FeedPost> = Vec::new();
 
-    posts
-        .into_iter()
-        .filter(|p| {
-            // Deduplicate by URI
-            if !seen_ids.insert(p.id.clone()) {
-                return false;
-            }
-            // Deduplicate by (author_external_id + normalized content)
-            let author_key = p
-                .author_external_id
-                .clone()
-                .unwrap_or_else(|| p.author.handle.clone());
-            let text_key = p.content.to_lowercase();
-            let normalized = text_key
-                .split_whitespace()
-                .filter(|w| !w.starts_with("http"))
-                .collect::<Vec<_>>()
-                .join(" ");
-            let key = (author_key, normalized);
-            seen_content.insert(key)
-        })
-        .collect()
+    for mut p in posts {
+        if let Some(&i) = seen_ids.get(&p.id) {
+            merge_matched_sources(&mut kept[i], &mut p);
+            continue;
+        }
+        // Content dedup key: (author_external_id + normalized content)
+        let author_key = p
+            .author_external_id
+            .clone()
+            .unwrap_or_else(|| p.author.handle.clone());
+        let text_key = p.content.to_lowercase();
+        let normalized = text_key
+            .split_whitespace()
+            .filter(|w| !w.starts_with("http"))
+            .collect::<Vec<_>>()
+            .join(" ");
+        let key = (author_key, normalized);
+        if let Some(&i) = seen_content.get(&key) {
+            merge_matched_sources(&mut kept[i], &mut p);
+            continue;
+        }
+        seen_ids.insert(p.id.clone(), kept.len());
+        seen_content.insert(key, kept.len());
+        kept.push(p);
+    }
+    kept
+}
+
+fn merge_matched_sources(into: &mut FeedPost, from: &mut FeedPost) {
+    for m in from.matched_sources.drain(..) {
+        if !into
+            .matched_sources
+            .iter()
+            .any(|x| x.kind == m.kind && x.label == m.label)
+        {
+            into.matched_sources.push(m);
+        }
+    }
+    into.matched_sources.sort_by_key(|m| m.rank);
 }
