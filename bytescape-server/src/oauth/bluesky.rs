@@ -361,6 +361,12 @@ pub async fn refresh_token(
         .map_err(|e| format!("Failed to parse refresh response: {} — body: {}", e, text))
 }
 
+/// Serializes token refresh across all callers. Without this, concurrent
+/// refreshes (feed seed + full phases) both consume the same refresh token;
+/// Bluesky rotates on every use, so the losing save leaves a stored token the
+/// server has already invalidated ("invalid_grant" until re-link).
+static REFRESH_LOCK: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+
 /// Refresh a Bluesky OAuth session. Updates the account tokens in the database.
 /// Returns the new access token on success.
 pub async fn refresh_session(
@@ -368,14 +374,25 @@ pub async fn refresh_session(
     pool: &crate::db::DbPool,
     account: &crate::db::accounts::LinkedAccountRow,
 ) -> Result<String, String> {
-    // Lock the row to prevent concurrent refresh races
+    let _guard = REFRESH_LOCK.lock().await;
+
+    // Re-read the row inside the lock — double-check: another caller may have
+    // just rotated the tokens while we waited.
     let _lock: crate::db::accounts::LinkedAccountRow = sqlx::query_as(
-        "SELECT * FROM linked_accounts WHERE id = $1 FOR UPDATE"
+        "SELECT * FROM linked_accounts WHERE id = $1"
     )
     .bind(account.id)
     .fetch_one(pool)
     .await
-    .map_err(|e| format!("Failed to lock account row: {}", e))?;
+    .map_err(|e| format!("Failed to read account row: {}", e))?;
+
+    let expiring = _lock
+        .token_expires_at
+        .map(|t| t < chrono::Utc::now() + chrono::Duration::seconds(60))
+        .unwrap_or(true);
+    if !expiring {
+        return Ok(_lock.access_token.clone());
+    }
 
     let refresh = _lock
         .refresh_token
@@ -406,12 +423,18 @@ pub async fn refresh_session(
     let new_refresh = resp
         .refresh_token
         .unwrap_or_else(|| refresh.clone());
+    // Persist the new expiry too — without it every call re-enters refresh
+    // (each rotation is another invalid_grant risk window) and the
+    // double-check above never short-circuits.
+    let expires_in = resp.expires_in.unwrap_or(3600);
+    let token_expires_at = chrono::Utc::now() + chrono::Duration::seconds(expires_in);
 
     sqlx::query(
-        "UPDATE linked_accounts SET access_token = $1, refresh_token = $2, updated_at = NOW() WHERE id = $3",
+        "UPDATE linked_accounts SET access_token = $1, refresh_token = $2, token_expires_at = $3, updated_at = NOW() WHERE id = $4",
     )
     .bind(&new_access)
     .bind(&new_refresh)
+    .bind(token_expires_at)
     .bind(account.id)
     .execute(pool)
     .await
