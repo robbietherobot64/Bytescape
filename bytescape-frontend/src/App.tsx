@@ -249,7 +249,15 @@ export default function App() {
       />
       <div className="tab-content">
         <Suspense fallback={<LoadingSpinner />}>
-          {activeTab === 'Feed' && <FeedScreen onExpandChat={expandChat} />}
+          {activeTab === 'Feed' && (
+            <FeedScreen
+              onExpandChat={expandChat}
+              onNavigate={(t) => { if (!openTabs.includes(t as TabName)) openTab(t as TabName); selectTab(t as TabName); }}
+              onLogout={handleLogout}
+              onInterests={handleInterests}
+              activeTab={activeTab}
+            />
+          )}
           {activeTab === 'Accounts' && <AccountsScreen />}
           {activeTab === 'Profile' && (
             viewedProfile

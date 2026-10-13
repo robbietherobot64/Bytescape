@@ -1,5 +1,7 @@
 import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
-import CategorySidebar, { type CategoryItem } from './CategorySidebar';
+import SidebarNav from './SidebarNav';
+import FeedSearchDropdown from './FeedSearchDropdown';
+import { type CategoryItem } from './CategorySidebar';
 import FeedColumn, { loadSavedInterests, loadCachedInterests, saveInterests } from './FeedColumn';
 import SocialPanel from './SocialPanel';
 import OAuthCallback from './OAuthCallback';
@@ -27,11 +29,26 @@ interface NativeFollow {
   avatar?: string;
 }
 
+const CATEGORY_TABS: { id: 'following' | 'feeds' | 'hashtags'; icon: string; label: string }[] = [
+  { id: 'following', icon: '👥', label: 'Following' },
+  { id: 'feeds', icon: '📡', label: 'Feeds' },
+  { id: 'hashtags', icon: '#️⃣', label: 'Hashtags' },
+];
+const CATEGORY_KINDS: Record<string, string[]> = {
+  following: ['following', 'follows'],
+  feeds: ['feed', 'feeds'],
+  hashtags: ['hashtag', 'hashtags'],
+};
+
 interface Props {
   onExpandChat?: () => void;
+  onNavigate?: (tab: string) => void;
+  onLogout?: () => void;
+  onInterests?: () => void;
+  activeTab?: string;
 }
 
-export default function FeedLayout({ onExpandChat }: Props) {
+export default function FeedLayout({ onExpandChat, onNavigate, onLogout, onInterests, activeTab }: Props) {
   const [phase, setPhase] = useState<FeedPhase>('loading');
   const [posts, setPosts] = useState<FeedPost[]>([]);
   const [subscriptions, setSubscriptions] = useState<Subscription[]>([]);
@@ -60,6 +77,7 @@ export default function FeedLayout({ onExpandChat }: Props) {
 
   // ── Feed-refocus views: Home / saved lenses / ephemeral source tabs ──
   const [activeView, setActiveView] = useState<SourceView>({ kind: 'home' });
+  const [categoryTab, setCategoryTab] = useState<'home' | 'following' | 'feeds' | 'hashtags'>('home');
   const [ephemeralTabs, setEphemeralTabs] = useState<Array<{ key: string; label: string }>>([]);
   const [viewPosts, setViewPosts] = useState<FeedPost[]>([]);
   const [viewLoading, setViewLoading] = useState(false);
@@ -759,18 +777,22 @@ export default function FeedLayout({ onExpandChat }: Props) {
     },
   ];
 
+  const changeSort = (newSort: string) => {
+    localStorage.setItem('bytescape_feed_sort', newSort);
+    setPosts([]);
+    setHasMore(false);
+    setPrefetchedPage(null);
+    setCursor(undefined);
+    setSortMode(newSort);
+  };
+
   return (
     <div className="feed-layout">
-      <CategorySidebar
-        categories={categories}
-        onToggleExpand={toggleExpand}
-        onToggleItem={openFromMenu}
-        onDelete={handleDeleteItem}
-        activeFilters={activeFilters}
-        onGlobalSearch={handleGlobalSearch}
-        onGlobalAdd={handleGlobalAdd}
-        selectedSources={selectedSources}
-        onToggleSource={toggleSource}
+      <SidebarNav
+        activeTab={(activeTab as any) || 'Feed'}
+        onNavigate={(t) => onNavigate?.(t)}
+        onLogout={onLogout}
+        onInterests={onInterests}
       />
 
       <div className="feed-main" style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', minHeight: 0, overflow: 'hidden' }}>
@@ -778,7 +800,7 @@ export default function FeedLayout({ onExpandChat }: Props) {
         <div className="feed-tabstrip" style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap', padding: '8px 2px' }}>
           <button
             className="btn feed-tab"
-            onClick={goHome}
+            onClick={() => { setCategoryTab('home'); goHome(); }}
             style={{
               background: activeView.kind === 'home' ? 'var(--accent)' : 'transparent',
               color: activeView.kind === 'home' ? '#000' : 'var(--text-muted)',
@@ -788,6 +810,24 @@ export default function FeedLayout({ onExpandChat }: Props) {
           >
             🏠 Home
           </button>
+          {CATEGORY_TABS.map((ct) => (
+            <button
+              key={ct.id}
+              className="btn feed-tab"
+              onClick={() => {
+                if (activeView.kind !== 'home') goHome();
+                setCategoryTab(categoryTab === ct.id ? 'home' : ct.id);
+              }}
+              style={{
+                background: categoryTab === ct.id ? 'var(--accent)' : 'transparent',
+                color: categoryTab === ct.id ? '#000' : 'var(--text-muted)',
+                border: '1px solid var(--border-color)', borderRadius: 999,
+                padding: '3px 12px', fontSize: 12, cursor: 'pointer',
+              }}
+            >
+              {ct.icon} {ct.label}
+            </button>
+          ))}
           {lenses.map((l) => (
             <span key={l.id} style={{ display: 'inline-flex', alignItems: 'center', gap: 2 }}>
               <button
@@ -881,10 +921,52 @@ export default function FeedLayout({ onExpandChat }: Props) {
               )}
             </span>
           )}
+          <span style={{ marginLeft: 'auto', display: 'inline-flex', gap: 8, alignItems: 'center' }}>
+            <FeedSearchDropdown
+              categories={categories}
+              activeCategory={categoryTab === 'home' ? undefined : categoryTab}
+              onScope={(item, categoryId) => openFromMenu(categoryId, item.id)}
+              onGlobalSearch={handleGlobalSearch}
+              onGlobalAdd={handleGlobalAdd}
+            />
+            <span className="feed-sort-toggle tabstrip-sort">
+              <button
+                className={`feed-sort-btn${(sortMode || 'popular') === 'popular' ? ' active' : ''}`}
+                onClick={() => changeSort('popular')}
+              >Popular</button>
+              <button
+                className={`feed-sort-btn${(sortMode || 'popular') === 'new' ? ' active' : ''}`}
+                onClick={() => changeSort('new')}
+              >New</button>
+            </span>
+          </span>
         </div>
 
+      <button
+        className="btn feed-compose-btn"
+        style={{
+          alignSelf: 'flex-start', margin: '2px 0 8px 6px',
+          background: 'var(--accent)', color: '#000', fontWeight: 700,
+          borderRadius: 999, padding: '8px 16px', border: 'none',
+          boxShadow: '0 2px 12px rgba(0,0,0,0.4)', cursor: 'pointer',
+        }}
+        onClick={() => window.dispatchEvent(new Event('bytescape:openComposer'))}
+        title="New post"
+      >
+        ✎ New post
+      </button>
       <FeedColumn
-        posts={activeView.kind === 'home' ? posts : viewPosts}
+        posts={
+          categoryTab === 'home'
+            ? (activeView.kind === 'home' ? posts : viewPosts)
+            : (activeView.kind === 'home' ? posts : viewPosts).filter((p) =>
+                (CATEGORY_KINDS[categoryTab] || []).some(
+                  (k) =>
+                    p.matched_sources?.some((m) => m.kind === k) ||
+                    (categoryTab === 'following' && p.is_following)
+                )
+              )
+        }
         loading={activeView.kind === 'home' ? loading : viewLoading}
         error={error}
         feedMode={feedMode}
@@ -900,29 +982,10 @@ export default function FeedLayout({ onExpandChat }: Props) {
         activeFilters={activeFilters}
         onClearFilters={() => setActiveFilters(new Set())}
         sortMode={sortMode}
-        onSortChange={(newSort) => {
-          setPosts([]);
-          setHasMore(false);
-          setPrefetchedPage(null);
-          setCursor(undefined);
-          setSortMode(newSort);
-        }}
+        onSortChange={changeSort}
       />
       </div>
       <SocialPanel onExpandChat={onExpandChat} />
-      <button
-        className="btn feed-compose-btn"
-        style={{
-          position: 'fixed', right: 24, bottom: 24, zIndex: 500,
-          background: 'var(--accent)', color: '#000', fontWeight: 700,
-          borderRadius: 999, padding: '12px 20px', border: 'none',
-          boxShadow: '0 2px 12px rgba(0,0,0,0.4)', cursor: 'pointer',
-        }}
-        onClick={() => window.dispatchEvent(new Event('bytescape:openComposer'))}
-        title="New post"
-      >
-        ✎ New post
-      </button>
       {toast && (
           <div className={`toast toast-${toast.type}`}>
               {toast.message}

@@ -430,9 +430,15 @@ async fn enrich_with_follow_status(
     // --- Bluesky: get viewer's follows list and match ---
     if let Some(bluesky_acct) = accounts.iter().find(|a| a.provider == "bluesky") {
         let pds_url = crate::oauth::bluesky::get_pds_url(&bluesky_acct.metadata);
+        let blueacct_dpop = bluesky_acct.dpop_private_key.clone();
 
-        if let Ok(followed_dids) =
-            oauth::bluesky::get_viewer_follows(http, &bluesky_acct.access_token, &pds_url).await
+        if let Ok(followed_dids) = oauth::bluesky::get_viewer_follows(
+            http,
+            &bluesky_acct.access_token,
+            &bluesky_acct.external_id,
+            blueacct_dpop.as_deref(),
+        )
+        .await
         {
             for (idx, handle) in &bluesky_posts {
                 let raw_handle = handle.trim_start_matches('@');
@@ -609,7 +615,8 @@ async fn combined_feed(
             Some(acct) => oauth::bluesky::get_viewer_follows(
                 &http,
                 &acct.access_token,
-                &crate::oauth::bluesky::get_pds_url(&acct.metadata),
+                &acct.external_id,
+                acct.dpop_private_key.as_deref(),
             )
             .await
             .map_err(|e| {
@@ -784,7 +791,7 @@ async fn combined_feed(
                 // shows its source and nothing else.
                 if !scoped && posts.len() < 5 {
                     let recent_posts = tokio::time::timeout(
-                        std::time::Duration::from_secs(3),
+                        std::time::Duration::from_secs(12),
                         sources::fetch_appview_recent(&state.db, sort, &cursor, 30)
                     ).await.unwrap_or(Ok(Vec::new())).unwrap_or_default();
                     let recent_count = recent_posts.len();
@@ -942,7 +949,16 @@ async fn combined_feed(
                 }
             }
             if p.is_following != Some(true) {
-                let h = p.author.handle.to_lowercase();
+                // Timeline handles arrive PDS-suffixed (@user.bsky.social@bsky.social);
+                // the follows table stores bare handles — normalize before matching.
+                let h = p
+                    .author
+                    .handle
+                    .trim_start_matches('@')
+                    .split('@')
+                    .next()
+                    .unwrap_or("")
+                    .to_lowercase();
                 if follow_handles.contains(&h) {
                     p.is_following = Some(true);
                 }
@@ -979,9 +995,18 @@ async fn combined_feed(
     // 1. Linked-account timelines — fetch all in parallel
     if cat_allowed("following") {
         if let Some(uid) = user_id {
-            if let Ok(accounts) =
-                crate::db::accounts::LinkedAccountRow::find_by_user(&state.db, uid).await
-            {
+            let accounts =
+                match crate::db::accounts::LinkedAccountRow::find_by_user(&state.db, uid).await {
+                    Ok(a) => a,
+                    Err(e) => {
+                        tracing::error!("[FEED-DBG] full-phase find_by_user failed: {}", e);
+                        Vec::new()
+                    }
+                };
+            tracing::error!(
+                "[FEED-DBG] full-phase timeline tier: {} linked accounts",
+                accounts.iter().filter(|a| a.provider == "bluesky").count()
+            );
                 let timeline_futs: Vec<_> = accounts
                     .iter()
                     .filter(|a| a.provider == "bluesky")
@@ -991,7 +1016,7 @@ async fn combined_feed(
                             match acct.provider.as_str() {
                                 "bluesky" => {
                                     match tokio::time::timeout(
-                                        Duration::from_secs(3),
+                                        Duration::from_secs(12),
                                         fetch_bluesky_timeline(http, acct),
                                     )
                                     .await
@@ -1016,14 +1041,20 @@ async fn combined_feed(
 
                 let timeline_results: Vec<Vec<FeedPost>> =
                     futures::future::join_all(timeline_futs).await;
+                let mut timeline_total = 0usize;
                 for mut timeline_posts in timeline_results {
+                    timeline_total += timeline_posts.len();
                     for post in timeline_posts {
                         if seen_ids.insert(post.id.clone()) {
                             posts.push(post);
                         }
                     }
                 }
-            }
+                tracing::error!(
+                    "[FEED-DBG] full-phase timeline merged: {} fetched, pool={}",
+                    timeline_total,
+                    posts.len()
+                );
         }
     }
 
@@ -1134,6 +1165,41 @@ async fn combined_feed(
                             nsfw: false,
                             author_external_id: None,
                         });
+                    }
+                }
+            }
+        }
+    }
+
+    // 3b. Subscribed feed generators (at:// URIs — the formal AT Protocol
+    // feeds; the full phase previously had no feeds tier at all).
+    if cat_allowed("feeds") && (!scoped || !scope_feeds.is_empty()) {
+        if let Some(uid) = user_id {
+            if let Ok(subs) =
+                crate::db::subscriptions::SubscriptionRow::find_by_user(&state.db, uid).await
+            {
+                let feed_futs: Vec<_> = subs
+                    .iter()
+                    .filter(|s| s.category == "feeds" && s.enabled && s.source_id.starts_with("at://"))
+                    .filter(|s| !scoped || scope_feeds.iter().any(|f| f == &s.source_id))
+                    .take(12)
+                    .map(|s| {
+                        let http = &http;
+                        async move {
+                            let mut batch =
+                                sources::fetch_bluesky_feed_uri(http, &s.source_id, 15)
+                                    .await
+                                    .unwrap_or_default();
+                            tag_sources(&mut batch, "feed", &s.label);
+                            batch
+                        }
+                    })
+                    .collect();
+                for batch in futures::future::join_all(feed_futs).await {
+                    for post in batch {
+                        if seen_ids.insert(post.id.clone()) {
+                            posts.push(post);
+                        }
                     }
                 }
             }
@@ -1444,7 +1510,8 @@ async fn combined_feed(
                 if let Ok(followed) = oauth::bluesky::get_viewer_follows(
                     &http,
                     &token,
-                    &crate::oauth::bluesky::get_pds_url(&acct.metadata),
+                    &acct.external_id,
+                    acct.dpop_private_key.as_deref(),
                 )
                 .await
                 {
@@ -3286,9 +3353,13 @@ async fn feed_unfollow(
             .await
             .map_err(|e| AppError::Internal(format!("Bluesky resolve failed: {}", e)))?;
 
-        let followed_dids =
-            oauth::bluesky::get_viewer_follows(&http, &account.access_token, &pds_url)
-                .await
+        let followed_dids = oauth::bluesky::get_viewer_follows(
+            &http,
+            &account.access_token,
+            &account.external_id,
+            account.dpop_private_key.as_deref(),
+        )
+        .await
                 .map_err(|e| {
                     AppError::Internal(format!("Bluesky getFollows failed: {}", e))
                 })?;

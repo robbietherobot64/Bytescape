@@ -3,7 +3,7 @@ import NotificationBell from './NotificationBell';
 
 export type TabName = 'Feed' | 'Forums' | 'Exchange' | 'Events' | 'Accounts' | 'Profile' | 'Chat' | 'Vault' | 'Following';
 
-const TAB_ICONS: Record<TabName, string> = {
+export const TAB_ICONS: Record<TabName, string> = {
   'Feed': '📰',
   'Forums': '💬',
   'Exchange': '🔁',
@@ -15,7 +15,7 @@ const TAB_ICONS: Record<TabName, string> = {
   'Following': '👥',
 };
 
-const HAMBURGER_TABS: TabName[] = ['Events', 'Exchange', 'Forums', 'Profile', 'Accounts', 'Chat', 'Vault', 'Following'];
+export const HAMBURGER_TABS: TabName[] = ['Events', 'Exchange', 'Forums', 'Profile', 'Accounts', 'Chat', 'Vault', 'Following'];
 
 interface Props {
   openTabs: TabName[];

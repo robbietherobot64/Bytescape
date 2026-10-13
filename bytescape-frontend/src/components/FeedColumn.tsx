@@ -283,36 +283,7 @@ export default function FeedColumn({ posts, loading, error, feedMode, viewMode, 
     <div className="feed-column">
       <div className="feed-column-header">
         <div className="feed-toolbar" ref={toolbarRef}>
-          {/* ── Desktop toolbar (hidden on mobile) ── */}
-          <select
-            className="feed-sort-select"
-            value={sortMode || 'new'}
-            onChange={e => {
-              const newSort = e.target.value;
-              localStorage.setItem('bytescape_feed_sort', newSort);
-              onSortChange?.(newSort);
-            }}
-            title="Sort feed"
-          >
-            <option value="popular">Popular</option>
-            <option value="new">New</option>
-          </select>
-          <div className="feed-sort-toggle">
-            <button
-              className={`feed-sort-btn${(sortMode || 'popular') === 'popular' ? ' active' : ''}`}
-              onClick={() => {
-                localStorage.setItem('bytescape_feed_sort', 'popular');
-                onSortChange?.('popular');
-              }}
-            >Popular</button>
-            <button
-              className={`feed-sort-btn${(sortMode || 'popular') === 'new' ? ' active' : ''}`}
-              onClick={() => {
-                localStorage.setItem('bytescape_feed_sort', 'new');
-                onSortChange?.('new');
-              }}
-            >New</button>
-          </div>
+          {/* Sort relocated to the feed tab strip (2026-10-12 layout rework) */}
           <button className="feed-gear-btn" onClick={onOpenInterests} title="Edit Interests">⚙</button>
 
           {/* ── Mobile toolbar (shown only at ≤550px) ── */}

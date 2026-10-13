@@ -4,9 +4,13 @@ import ComposerModal from '../components/ComposerModal';
 
 interface Props {
   onExpandChat?: () => void;
+  onNavigate?: (tab: string) => void;
+  onLogout?: () => void;
+  onInterests?: () => void;
+  activeTab?: string;
 }
 
-export default function FeedScreen({ onExpandChat }: Props) {
+export default function FeedScreen({ onExpandChat, onNavigate, onLogout, onInterests, activeTab }: Props) {
   const [composerOpen, setComposerOpen] = useState(false);
 
   useEffect(() => {
@@ -21,7 +25,13 @@ export default function FeedScreen({ onExpandChat }: Props) {
 
   return (
     <>
-      <FeedLayout onExpandChat={onExpandChat} />
+      <FeedLayout
+        onExpandChat={onExpandChat}
+        onNavigate={onNavigate}
+        onLogout={onLogout}
+        onInterests={onInterests}
+        activeTab={activeTab}
+      />
       {composerOpen && (
         <ComposerModal
           onClose={() => setComposerOpen(false)}

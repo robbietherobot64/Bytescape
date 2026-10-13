@@ -1644,18 +1644,28 @@ pub async fn resolve_handle(http: &reqwest::Client, handle: &str) -> Result<Stri
 pub async fn get_viewer_follows(
     http: &reqwest::Client,
     access_token: &str,
-    pds_url: &str,
+    actor: &str,
+    _dpop_hex: Option<&str>,
 ) -> Result<std::collections::HashSet<String>, String> {
+    // getFollows MUST go to the AppView, not the user's PDS: the OAuth token's
+    // scopes carry aud=api.bsky.app#bsky_appview, and the PDS rejects them
+    // ("Bad token scope"/"Malformed token"). The public AppView accepts the
+    // same token with plain Bearer (verified live).
     let mut followed_dids = std::collections::HashSet::new();
     let mut cursor: Option<String> = None;
     loop {
-        let mut url = format!("{}/xrpc/app.bsky.graph.getFollows?limit=100", pds_url);
+        let mut url = format!(
+            "https://public.api.bsky.app/xrpc/app.bsky.graph.getFollows?actor={}&limit=100",
+            urlencoding::encode(actor)
+        );
         if let Some(ref c) = cursor {
             url.push_str(&format!("&cursor={}", c));
         }
-        let resp = http.get(&url)
+        let resp = http
+            .get(&url)
             .header("Authorization", format!("Bearer {}", access_token))
-            .send().await
+            .send()
+            .await
             .map_err(|e| format!("Bluesky getFollows failed: {}", e))?;
         let status = resp.status();
         if !status.is_success() {
