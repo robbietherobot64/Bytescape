@@ -566,6 +566,39 @@ export const subscriptionApi = {
   delete: (id: string) => apiRaw(`/api/subscriptions/${id}`, { method: 'DELETE' }),
 };
 
+// ── Feed Generator API (generated topic feeds + combos) ──
+export interface FeedgenTopic {
+  rkey: string;
+  name: string;
+  description: string;
+  tags: string[];
+}
+
+export interface FeedgenPublishResult {
+  at_uri: string;
+  rkey: string;
+}
+
+export interface FeedgenComboResult {
+  at_uri: string;
+  rkey: string;
+  name: string;
+}
+
+export const feedgenApi = {
+  topics: () => api<{ topics: FeedgenTopic[] }>('/api/feedgen/topics'),
+  publish: (rkey: string) =>
+    api<FeedgenPublishResult>('/api/feedgen/publish', {
+      method: 'POST',
+      body: JSON.stringify({ rkey }),
+    }),
+  createCombo: (name: string, topics: string[]) =>
+    api<FeedgenComboResult>('/api/feedgen/combos', {
+      method: 'POST',
+      body: JSON.stringify({ name, topics }),
+    }),
+};
+
 // ── RSS API ──
 export const rssApi = {
   list: () => api<RssSubscription[]>('/api/rss/subscriptions'),

@@ -309,7 +309,7 @@ async fn fetch_show_nsfw(db: &sqlx::PgPool, headers: &HeaderMap, secret: &str) -
     }
 }
 
-fn extract_user_id(headers: &HeaderMap, secret: &str) -> Result<Uuid, AppError> {
+pub(crate) fn extract_user_id(headers: &HeaderMap, secret: &str) -> Result<Uuid, AppError> {
     let auth_val = headers
         .get("Authorization")
         .and_then(|v| v.to_str().ok())
@@ -666,11 +666,10 @@ async fn combined_feed(
                         .take(12)
                         .map(|s| {
                             let http = &http;
+                            let db = &state.db;
                             async move {
                                 let mut batch =
-                                    sources::fetch_bluesky_feed_uri(http, &s.source_id, 10)
-                                        .await
-                                        .unwrap_or_default();
+                                    sources::fetch_feed_posts(db, http, &s.source_id, 10).await;
                                 tag_sources(&mut batch, "feed", &s.label);
                                 batch
                             }
@@ -1192,17 +1191,9 @@ async fn combined_feed(
                     .take(12)
                     .map(|s| {
                         let http = &http;
+                        let db = &state.db;
                         async move {
-                            tracing::debug!("[FEED-DBG] 3b fetching: {}", s.source_id);
-                            let mut batch = match sources::fetch_bluesky_feed_uri(http, &s.source_id, 15)
-                                .await
-                            {
-                                Ok(b) => b,
-                                Err(e) => {
-                                    tracing::error!("[FEED-DBG] 3b fetch err {} : {}", s.source_id, e);
-                                    Vec::new()
-                                }
-                            };
+                            let mut batch = sources::fetch_feed_posts(db, http, &s.source_id, 15).await;
                             tracing::debug!("[FEED-DBG] 3b fetched {} posts from {}", batch.len(), s.source_id);
                             tag_sources(&mut batch, "feed", &s.label);
                             batch
@@ -2125,7 +2116,7 @@ async fn interest_feed(
                         id: uri.clone(),
                         source: "bluesky".to_string(),
                         author: AuthorInfo {
-                            handle: format!("@{}", display_handle),
+                            handle: normalize::format_handle(&display_handle),
                             display_name: None,
                             avatar: None,
                         },
@@ -2289,7 +2280,7 @@ async fn sources_feed(
                     id: uri.clone(),
                     source: "bluesky".to_string(),
                     author: AuthorInfo {
-                        handle: format!("@{}", display_handle),
+                        handle: normalize::format_handle(&display_handle),
                         display_name: None,
                         avatar: None,
                     },
@@ -2485,7 +2476,7 @@ async fn discover_feed_inner(pool: &sqlx::PgPool) -> Result<Json<FeedResponse>, 
             id: uri.clone(),
             source: "bluesky".to_string(),
             author: AuthorInfo {
-                handle: format!("@{}", display_handle),
+                handle: normalize::format_handle(&display_handle),
                 display_name: None,
                 avatar: None,
             },
@@ -2746,7 +2737,7 @@ async fn appview_search(
                     id: uri.clone(),
                     source: "bluesky".to_string(),
                     author: AuthorInfo {
-                        handle: format!("@{}", display_handle),
+                        handle: normalize::format_handle(&display_handle),
                         display_name: None,
                         avatar: None,
                     },
@@ -2835,7 +2826,7 @@ async fn appview_author_feed(pool: &sqlx::PgPool, did: &str, limit: i64) -> Vec<
                 id: uri.clone(),
                 source: "bluesky".to_string(),
                 author: AuthorInfo {
-                    handle: format!("@{}", display_handle),
+                    handle: normalize::format_handle(&display_handle),
                     display_name: None,
                     avatar: None,
                 },

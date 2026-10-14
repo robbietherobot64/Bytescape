@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Category, CategoryItem } from './CategorySidebar';
+import { feedgenApi, subscriptionApi, type FeedgenTopic } from '../utils/api';
 
 interface Props {
   categories: Category[];
@@ -7,6 +8,8 @@ interface Props {
   onScope: (item: CategoryItem, categoryId: string) => void;
   onGlobalSearch: (query: string, mode?: string) => Promise<any[]>;
   onGlobalAdd: (source: any) => Promise<void> | void;
+  /** Refresh subscriptions + feed after a generated-feed subscribe succeeds. */
+  onFeedgenSubscribed?: () => void | Promise<void>;
 }
 
 const GROUP_KIND: Record<string, string[]> = {
@@ -20,12 +23,14 @@ const GROUP_KIND: Record<string, string[]> = {
  * the open tab's group leads and pre-filters; Home searches everything. Also
  * adds new subscriptions (the old "Search/add" bar's other job).
  */
-export default function FeedSearchDropdown({ categories, activeCategory, onScope, onGlobalSearch, onGlobalAdd }: Props) {
+export default function FeedSearchDropdown({ categories, activeCategory, onScope, onGlobalSearch, onGlobalAdd, onFeedgenSubscribed }: Props) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [scope, setScope] = useState<string>(activeCategory || 'all');
   const [addResults, setAddResults] = useState<any[]>([]);
   const [searching, setSearching] = useState(false);
+  const [genTopics, setGenTopics] = useState<FeedgenTopic[] | null>(null);
+  const [subscribingRkey, setSubscribingRkey] = useState<string | null>(null);
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -39,6 +44,16 @@ export default function FeedSearchDropdown({ categories, activeCategory, onScope
     };
     document.addEventListener('mousedown', onDoc);
     return () => document.removeEventListener('mousedown', onDoc);
+  }, [open]);
+
+  // Generated feeds: fetch topic generators whenever the dropdown opens
+  useEffect(() => {
+    if (!open) return;
+    let cancelled = false;
+    feedgenApi.topics()
+      .then(r => { if (!cancelled) setGenTopics(r.topics); })
+      .catch(() => { if (!cancelled) setGenTopics(prev => prev ?? []); });
+    return () => { cancelled = true; };
   }, [open]);
 
   useEffect(() => {
@@ -67,6 +82,15 @@ export default function FeedSearchDropdown({ categories, activeCategory, onScope
   const matches = (item: CategoryItem) =>
     !query.trim() ||
     item.label.toLowerCase().includes(query.trim().toLowerCase());
+
+  const genQuery = query.trim().toLowerCase();
+  const matchedTopics = (genTopics ?? []).filter((t) =>
+    !genQuery ||
+    t.name.toLowerCase().includes(genQuery) ||
+    t.description.toLowerCase().includes(genQuery) ||
+    t.tags.some((tag) => tag.toLowerCase().includes(genQuery))
+  );
+  const showGenGroup = (scope === 'all' || scope === 'feeds') && genTopics !== null && matchedTopics.length > 0;
 
   const visibleGroups = categories
     .filter((c) => {
@@ -144,6 +168,48 @@ export default function FeedSearchDropdown({ categories, activeCategory, onScope
                 )}
               </div>
             ))}
+            {showGenGroup && (
+              <div className="feed-search-group">
+                <div className="feed-search-group-title">✨ Generated feeds</div>
+                {matchedTopics.slice(0, 8).map((t) => (
+                  <div key={t.rkey} className="feed-search-item feed-search-add-row">
+                    <span className="feed-search-item-label" title={t.description}>{t.name}</span>
+                    <button
+                      className="btn feed-search-add-btn"
+                      disabled={subscribingRkey === t.rkey}
+                      onClick={async () => {
+                        setSubscribingRkey(t.rkey);
+                        try {
+                          const { at_uri } = await feedgenApi.publish(t.rkey);
+                          await subscriptionApi.create({
+                            source: 'bytescape_feed',
+                            source_id: at_uri,
+                            label: t.name,
+                            icon: '✨',
+                            category: 'feeds',
+                          });
+                          window.dispatchEvent(new CustomEvent('bytescape:toast', { detail: { message: `Subscribed to ${t.name}!`, type: 'success' } }));
+                          await onFeedgenSubscribed?.();
+                          setOpen(false);
+                          setQuery('');
+                        } catch (e) {
+                          window.dispatchEvent(new CustomEvent('bytescape:toast', {
+                            detail: { message: e instanceof Error ? e.message : 'Failed to subscribe', type: 'error' },
+                          }));
+                        } finally {
+                          setSubscribingRkey(null);
+                        }
+                      }}
+                    >
+                      {subscribingRkey === t.rkey ? '…' : '＋ Subscribe'}
+                    </button>
+                  </div>
+                ))}
+                {matchedTopics.length > 8 && (
+                  <div className="feed-search-more">+{matchedTopics.length - 8} more…</div>
+                )}
+              </div>
+            )}
             {query.trim().length >= 2 && (
               <div className="feed-search-group">
                 <div className="feed-search-group-title">

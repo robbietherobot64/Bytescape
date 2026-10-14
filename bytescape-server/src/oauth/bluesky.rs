@@ -33,9 +33,12 @@ pub const BSKY_OAUTH_SCOPES: &str = concat!(
     " rpc:app.bsky.feed.searchPosts?aud=did:web:api.bsky.app%23bsky_appview",
     " rpc:app.bsky.feed.post?aud=did:web:api.bsky.app%23bsky_appview",
     // AppView — repo
-    " rpc:com.atproto.repo.createRecord?aud=did:web:api.bsky.app%23bsky_appview",
-    " rpc:com.atproto.repo.deleteRecord?aud=did:web:api.bsky.app%23bsky_appview",
-    " rpc:com.atproto.repo.putRecord?aud=did:web:api.bsky.app%23bsky_appview",
+    " repo:app.bsky.feed.post",
+    " repo:app.bsky.feed.like",
+    " repo:app.bsky.feed.repost",
+    " repo:app.bsky.graph.follow",
+    " repo:app.bsky.feed.generator",
+    " blob:*/*",
     // Identity
     " rpc:com.atproto.identity.resolveHandle?aud=did:web:api.bsky.app%23bsky_appview",
     // Chat

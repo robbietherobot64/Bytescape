@@ -468,3 +468,24 @@ pub async fn get_followed_handles(
     .collect()
 }
 
+
+/// Fetch a feed's posts — our own generated feeds (topic/combo rkeys) resolve
+/// in-process against the local index; anything else goes to the network.
+pub async fn fetch_feed_posts(
+    db: &sqlx::PgPool,
+    http: &reqwest::Client,
+    feed_uri: &str,
+    limit: i64,
+) -> Vec<FeedPost> {
+    if let Some(rkey) = feed_uri.rsplit('/').next() {
+        if crate::api::feedgen::is_our_feed(db, rkey).await {
+            if let Some(topics) = crate::api::feedgen::topics_for_rkey(db, rkey).await {
+                let regex = crate::api::feedgen::combined_regex(&topics);
+                if let Ok(rows) = crate::api::feedgen::query_feed_rows(db, &regex, limit, 0).await {
+                    return crate::api::feedgen::rows_to_feed_posts(rows);
+                }
+            }
+        }
+    }
+    fetch_bluesky_feed_uri(http, feed_uri, limit).await.unwrap_or_default()
+}

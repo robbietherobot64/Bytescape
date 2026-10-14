@@ -159,7 +159,7 @@ pub fn normalize_appview_post(
         id: uri.clone(),
         source: "bluesky".to_string(),
         author: AuthorInfo {
-            handle: format!("@{}", handle),
+            handle: format_handle(&handle),
             display_name: None,
             avatar: None,
         },
@@ -224,7 +224,7 @@ pub fn normalize_bluesky_api_post(item: &serde_json::Value) -> Option<FeedPost> 
         .filter(|t| *t == "app.bsky.feed.defs#reasonRepost")
         .and_then(|_| item.pointer("/reason/by/handle"))
         .and_then(|h| h.as_str())
-        .map(|h| format!("@{}", h));
+        .map(format_handle);
 
     // Extract quote post URI from embed
     let quoted_post_uri = post.get("embed").and_then(|e| {

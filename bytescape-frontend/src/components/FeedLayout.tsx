@@ -3,6 +3,7 @@ import SidebarNav from './SidebarNav';
 import FeedSearchDropdown from './FeedSearchDropdown';
 import { type CategoryItem } from './CategorySidebar';
 import FeedColumn, { loadSavedInterests, loadCachedInterests, saveInterests } from './FeedColumn';
+import FeedCatalog from './FeedCatalog';
 import SocialPanel from './SocialPanel';
 import OAuthCallback from './OAuthCallback';
 import { feedApi, subscriptionApi, rssApi, accountApi, api as authedFetch, type FeedPost, type Subscription, type RssSubscription } from '../utils/api';
@@ -490,6 +491,12 @@ export default function FeedLayout({ onExpandChat, onNavigate, onLogout, onInter
     }
   }, [activeFilters, sortMode, sourceCategories]);
 
+  // After a generated feed / combo subscribe: refresh sidebar subs + the feed
+  const refreshFeedgen = useCallback(async () => {
+    await loadSubscriptions();
+    loadFeed();
+  }, [loadSubscriptions, loadFeed]);
+
   useEffect(() => {
     const handler = () => {
       loadSubscriptions();
@@ -790,6 +797,26 @@ export default function FeedLayout({ onExpandChat, onNavigate, onLogout, onInter
     setSortMode(newSort);
   };
 
+  // Posts for the current category tab — hoisted so the empty feeds tab can
+  // swap in the generated feeds catalog.
+  const tabPosts = categoryTab === 'home'
+    ? (activeView.kind === 'home' ? posts : viewPosts)
+    : (activeView.kind === 'home' ? posts : viewPosts).filter((p) =>
+        (CATEGORY_KINDS[categoryTab] || []).some(
+          (k) =>
+            p.matched_sources?.some((m) => m.kind === k) ||
+            (categoryTab === 'following' && p.is_following)
+        )
+      );
+  const tabLoading = activeView.kind === 'home' ? loading : viewLoading;
+  const showFeedCatalog =
+    categoryTab === 'feeds' &&
+    activeView.kind === 'home' &&
+    viewMode === 'feed' &&
+    !tabLoading &&
+    !error &&
+    tabPosts.length === 0;
+
   return (
     <div className="feed-layout">
       <SidebarNav
@@ -932,6 +959,7 @@ export default function FeedLayout({ onExpandChat, onNavigate, onLogout, onInter
               onScope={(item, categoryId) => openFromMenu(categoryId, item.id)}
               onGlobalSearch={handleGlobalSearch}
               onGlobalAdd={handleGlobalAdd}
+              onFeedgenSubscribed={refreshFeedgen}
             />
             <span className="feed-sort-toggle tabstrip-sort">
               <button
@@ -959,35 +987,29 @@ export default function FeedLayout({ onExpandChat, onNavigate, onLogout, onInter
       >
         ✎ New post
       </button>
-      <FeedColumn
-        posts={
-          categoryTab === 'home'
-            ? (activeView.kind === 'home' ? posts : viewPosts)
-            : (activeView.kind === 'home' ? posts : viewPosts).filter((p) =>
-                (CATEGORY_KINDS[categoryTab] || []).some(
-                  (k) =>
-                    p.matched_sources?.some((m) => m.kind === k) ||
-                    (categoryTab === 'following' && p.is_following)
-                )
-              )
-        }
-        loading={activeView.kind === 'home' ? loading : viewLoading}
-        error={error}
-        feedMode={feedMode}
-        viewMode={viewMode}
-        hasLinkedAccounts={hasLinkedAccounts}
-        loadingMore={activeView.kind === 'home' ? loadingMore : false}
-        hasMore={activeView.kind === 'home' ? hasMore : false}
-        sentinelRef={sentinelRef}
-        onRetry={loadFeed}
-        onInterestsSelected={handleInterestsSelected}
-        onOpenInterests={() => setViewMode('interests')}
-        onCloseInterests={() => setViewMode('feed')}
-        activeFilters={activeFilters}
-        onClearFilters={() => setActiveFilters(new Set())}
-        sortMode={sortMode}
-        onSortChange={changeSort}
-      />
+      {showFeedCatalog ? (
+        <FeedCatalog onSubscribed={refreshFeedgen} />
+      ) : (
+        <FeedColumn
+          posts={tabPosts}
+          loading={tabLoading}
+          error={error}
+          feedMode={feedMode}
+          viewMode={viewMode}
+          hasLinkedAccounts={hasLinkedAccounts}
+          loadingMore={activeView.kind === 'home' ? loadingMore : false}
+          hasMore={activeView.kind === 'home' ? hasMore : false}
+          sentinelRef={sentinelRef}
+          onRetry={loadFeed}
+          onInterestsSelected={handleInterestsSelected}
+          onOpenInterests={() => setViewMode('interests')}
+          onCloseInterests={() => setViewMode('feed')}
+          activeFilters={activeFilters}
+          onClearFilters={() => setActiveFilters(new Set())}
+          sortMode={sortMode}
+          onSortChange={changeSort}
+        />
+      )}
       </div>
       <SocialPanel onExpandChat={onExpandChat} />
       {toast && (

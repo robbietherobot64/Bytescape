@@ -11,7 +11,8 @@
 
 use axum::{
     extract::{Query, State},
-    routing::get,
+    http::HeaderMap,
+    routing::{get, post},
     Json, Router,
 };
 use serde::Deserialize;
@@ -127,6 +128,32 @@ pub static TOPICS: &[TopicDef] = &[
     TopicDef { rkey: "speedrunning", name: "Speedrunning", description: "Speedrunning and going fast", tags: &["speedrunning", "speedrun", "gdq"], keywords: &["speedrunning"] },
     TopicDef { rkey: "chess", name: "Chess", description: "Chess — over the board and online", tags: &["chess", "chesstwitter", "chesspunks"], keywords: &["chess"] },
     TopicDef { rkey: "poker", name: "Poker", description: "Poker and the felt", tags: &["poker", "pokerlife", "wsop"], keywords: &["poker"] },
+    // ── Interests & culture ──
+    TopicDef { rkey: "photography", name: "Photography", description: "Photography — cameras, craft, and the image", tags: &["photography", "photo", "photographer", "believeinfilm"], keywords: &["photography", "photos"] },
+    TopicDef { rkey: "cats", name: "Cats", description: "Cats, always", tags: &["cats", "catsofmastodon", "caturday", "catsky"], keywords: &["cats", "kitten"] },
+    TopicDef { rkey: "wildlife", name: "Wildlife", description: "Wildlife, nature, and the wild world", tags: &["wildlife", "nature", "naturephotography", "wildlifephotography"], keywords: &["wildlife"] },
+    TopicDef { rkey: "science", name: "Science", description: "Science, research, and scicomm", tags: &["science", "research", "scicomm", "sciencetwitter"], keywords: &["science", "research"] },
+    TopicDef { rkey: "climate", name: "Climate", description: "Climate, environment, and sustainability", tags: &["climate", "climatechange", "environment", "sustainability"], keywords: &["climate"] },
+    TopicDef { rkey: "tech-news", name: "Tech News", description: "Technology news and discourse", tags: &["technews", "tech", "technology", "techtwitter"], keywords: &["technology"] },
+    TopicDef { rkey: "open-source", name: "Open Source", description: "Open source, FOSS, and software freedom", tags: &["opensource", "foss", "github", "open"], keywords: &["open source"] },
+    TopicDef { rkey: "programming", name: "Programming", description: "Programming and software craft", tags: &["programming", "coding", "dev", "software"], keywords: &["programming", "coding"] },
+    TopicDef { rkey: "devops", name: "DevOps", description: "DevOps, Linux, and infrastructure", tags: &["devops", "linux", "sysadmin", "kubernetes"], keywords: &["devops", "linux"] },
+    TopicDef { rkey: "ai", name: "AI", description: "AI, machine learning, and LLMs", tags: &["ai", "machinelearning", "llm", "genai"], keywords: &["artificial intelligence"] },
+    TopicDef { rkey: "webdev", name: "Web Dev", description: "Web development and frontend", tags: &["webdev", "webdevelopment", "javascript", "frontend"], keywords: &["webdev"] },
+    TopicDef { rkey: "gaming", name: "Gaming", description: "Video games and gaming culture", tags: &["gaming", "videogames", "games", "gamedev"], keywords: &["gaming"] },
+    TopicDef { rkey: "retro-gaming", name: "Retro Gaming", description: "Retro games and emulation", tags: &["retrogaming", "retro", "emulation", "retrogames"], keywords: &["retro gaming"] },
+    TopicDef { rkey: "tabletop", name: "Tabletop", description: "Board games and tabletop", tags: &["tabletop", "boardgames", "board", "boardgaming"], keywords: &["board games"] },
+    TopicDef { rkey: "rpgs", name: "TTRPGs", description: "D&D, TTRPGs, and tabletop roleplaying", tags: &["ttrpg", "dnd", "rpg", "dungeonsanddragons"], keywords: &["dungeons"] },
+    TopicDef { rkey: "mental-health", name: "Mental Health", description: "Mental health, wellness, and care", tags: &["mentalhealth", "selfcare", "therapy", "wellness"], keywords: &["mental health"] },
+    TopicDef { rkey: "neurodiversity", name: "Neurodiversity", description: "Neurodiversity, ADHD, and autism", tags: &["neurodiversity", "adhd", "autism", "actuallyautistic"], keywords: &["neurodivergent"] },
+    TopicDef { rkey: "gardening", name: "Gardening", description: "Gardens, plants, and growing things", tags: &["gardening", "plants", "garden", "bloomscrolling"], keywords: &["gardening"] },
+    TopicDef { rkey: "diy", name: "DIY", description: "DIY, crafts, and making", tags: &["diy", "crafts", "woodworking", "maker"], keywords: &["diy"] },
+    TopicDef { rkey: "memes", name: "Memes", description: "Memes, humor, and the internet's best", tags: &["memes", "humor", "funny"], keywords: &["memes"] },
+    TopicDef { rkey: "comics", name: "Comics", description: "Comics and webcomics", tags: &["comics", "webcomics", "comicstrips"], keywords: &["comics"] },
+    TopicDef { rkey: "books", name: "Books", description: "Books, reading, and literature", tags: &["books", "reading", "literature", "bookstodon"], keywords: &["books"] },
+    TopicDef { rkey: "movies", name: "Movies", description: "Movies, film, and cinema", tags: &["movies", "film", "cinema", "letterboxd"], keywords: &["movies"] },
+    TopicDef { rkey: "history", name: "History", description: "History and the past", tags: &["history", "histodons", "todayinhistory"], keywords: &["history"] },
+    TopicDef { rkey: "fediverse", name: "Fediverse", description: "Fediverse and decentralized social discourse", tags: &["fediverse", "activitypub", "atproto", "decentralized"], keywords: &["fediverse"] },
 ];
 
 /// Find a topic by generator record rkey.
@@ -134,25 +161,31 @@ pub fn find_topic(rkey: &str) -> Option<&'static TopicDef> {
     TOPICS.iter().find(|t| t.rkey == rkey)
 }
 
-/// Case-insensitive text-match regex for a topic's tag family + keywords.
-/// Tags match as `#tag` tokens; keywords as whole words. Boundaries use
-/// POSIX classes, not `\b` — Postgres ARE treats `\b` as backspace.
+/// Case-insensitive text-match regex for one topic. See `combined_regex`.
 pub fn topic_regex(t: &TopicDef) -> String {
-    let tags: Vec<String> = t
-        .tags
-        .iter()
-        .map(|x| format!("#{}([^[:alnum:]]|$)", x))
-        .collect();
-    let kws: Vec<String> = t
-        .keywords
-        .iter()
-        .map(|x| format!("(^|[^[:alnum:]]){}([^[:alnum:]]|$)", x))
-        .collect();
+    combined_regex(&[t])
+}
+
+/// Case-insensitive text-match regex for several topics (combo feeds):
+/// tags match as `#tag` tokens, keywords as whole words. Boundaries use
+/// POSIX classes, not `\b` — Postgres ARE treats `\b` as backspace.
+pub fn combined_regex(topics: &[&TopicDef]) -> String {
+    let mut tags: Vec<String> = Vec::new();
+    let mut kws: Vec<String> = Vec::new();
+    for t in topics {
+        tags.extend(t.tags.iter().map(|x| format!("#{}([^[:alnum:]]|$)", x)));
+        kws.extend(t.keywords.iter().map(|x| format!("(^|[^[:alnum:]]){}([^[:alnum:]]|$)", x)));
+    }
     format!("(?i)({}|{})", tags.join("|"), kws.join("|"))
 }
 
-fn service_did(state: &AppState) -> String {
-    format!("did:web:feeds.{}", state.config.domain)
+/// The published identity of this feed service — ALWAYS the production did:web,
+/// even in dev: generator records must claim the endpoint the network can
+/// actually reach.
+const SERVICE_DID: &str = "did:web:feeds.bytescape.social";
+
+fn service_did(_state: &AppState) -> &'static str {
+    SERVICE_DID
 }
 
 #[derive(Deserialize)]
@@ -238,7 +271,7 @@ fn bluesky_embed(embeds: &Value) -> Option<Value> {
 }
 
 #[derive(sqlx::FromRow)]
-struct AppviewRow {
+pub struct AppviewRow {
     uri: String,
     cid: String,
     author_did: String,
@@ -271,7 +304,7 @@ async fn get_feed(
     Query(q): Query<FeedQuery>,
 ) -> Result<Json<Value>, (axum::http::StatusCode, Json<Value>)> {
     let rkey = parse_rkey(&q.feed).unwrap_or("");
-    let topic = find_topic(rkey).ok_or_else(|| {
+    let topics = topics_for_rkey(&state.db, rkey).await.ok_or_else(|| {
         (
             axum::http::StatusCode::NOT_FOUND,
             Json(json!({ "error": "UnknownFeed", "message": format!("Unknown feed: {}", rkey) })),
@@ -280,34 +313,16 @@ async fn get_feed(
 
     let limit = q.limit.unwrap_or(50).clamp(1, 100) as i64;
     let offset = decode_cursor(q.cursor.as_deref().unwrap_or("")) as i64;
-    let regex = topic_regex(topic);
+    let regex = combined_regex(&topics);
 
-    let rows = sqlx::query_as::<_, AppviewRow>(
-        r#"SELECT uri, cid, author_did, author_handle, text, created_at, embeds,
-                  like_count::bigint, repost_count::bigint, reply_count::bigint
-           FROM appview_posts
-           WHERE reply_parent IS NULL AND text IS NOT NULL AND text != ''
-             AND author_handle IS NOT NULL AND author_handle != ''
-             AND created_at <= now()
-             AND (labels IS NULL OR (labels::text NOT LIKE '%porn%'
-                  AND labels::text NOT LIKE '%nsfw%'
-                  AND labels::text NOT LIKE '%sexual%'
-                  AND labels::text NOT LIKE '%!warn%'))
-             AND text ~* $1
-           ORDER BY created_at DESC NULLS LAST
-           LIMIT $2 OFFSET $3"#,
-    )
-    .bind(&regex)
-    .bind(limit)
-    .bind(offset)
-    .fetch_all(&state.db)
-    .await
-    .map_err(|e| {
-        (
-            axum::http::StatusCode::INTERNAL_SERVER_ERROR,
-            Json(json!({ "error": "InternalError", "message": e.to_string() })),
-        )
-    })?;
+    let rows = query_feed_rows(&state.db, &regex, limit, offset)
+        .await
+        .map_err(|e| {
+            (
+                axum::http::StatusCode::INTERNAL_SERVER_ERROR,
+                Json(json!({ "error": "InternalError", "message": e.to_string() })),
+            )
+        })?;
 
     let feed: Vec<Value> = rows.iter().map(|r| json!({ "post": post_view(r) })).collect();
     let cursor = if rows.len() as i64 == limit {
@@ -322,12 +337,315 @@ async fn get_feed(
     })))
 }
 
+// ── Generated feed registry: combos + publication ─────────────────────────
+
+#[derive(sqlx::FromRow, serde::Serialize)]
+pub struct ComboRow {
+    pub rkey: String,
+    pub name: String,
+    pub topics: Vec<String>,
+}
+
+pub async fn combo_by_rkey(db: &sqlx::PgPool, rkey: &str) -> Option<ComboRow> {
+    sqlx::query_as::<_, ComboRow>("SELECT rkey, name, topics FROM feed_combos WHERE rkey = $1")
+        .bind(rkey)
+        .fetch_optional(db)
+        .await
+        .ok()
+        .flatten()
+}
+
+/// True when the rkey names one of our generated feeds (topic or combo).
+pub async fn is_our_feed(db: &sqlx::PgPool, rkey: &str) -> bool {
+    find_topic(rkey).is_some() || combo_by_rkey(db, rkey).await.is_some()
+}
+
+/// Resolve a feed rkey to its topic rule sets (single topic, or a combo's).
+pub async fn topics_for_rkey(db: &sqlx::PgPool, rkey: &str) -> Option<Vec<&'static TopicDef>> {
+    if let Some(t) = find_topic(rkey) {
+        return Some(vec![t]);
+    }
+    let combo = combo_by_rkey(db, rkey).await?;
+    let list: Vec<&'static TopicDef> = combo.topics.iter().filter_map(|k| find_topic(k)).collect();
+    if list.is_empty() {
+        None
+    } else {
+        Some(list)
+    }
+}
+
+/// Shared feed query: newest-first topic-matched rows, NSFW excluded.
+pub async fn query_feed_rows(
+    db: &sqlx::PgPool,
+    regex: &str,
+    limit: i64,
+    offset: i64,
+) -> Result<Vec<AppviewRow>, sqlx::Error> {
+    sqlx::query_as::<_, AppviewRow>(
+        r#"SELECT uri, cid, author_did, author_handle, text, created_at, embeds,
+                  like_count::bigint, repost_count::bigint, reply_count::bigint
+           FROM appview_posts
+           WHERE reply_parent IS NULL AND text IS NOT NULL AND text != ''
+             AND author_handle IS NOT NULL AND author_handle != ''
+             AND created_at <= now()
+             AND (labels IS NULL OR (labels::text NOT LIKE '%porn%'
+                  AND labels::text NOT LIKE '%nsfw%'
+                  AND labels::text NOT LIKE '%sexual%'
+                  AND labels::text NOT LIKE '%!warn%'))
+             AND text ~* $1
+           ORDER BY created_at DESC NULLS LAST
+           LIMIT $2 OFFSET $3"#,
+    )
+    .bind(regex)
+    .bind(limit)
+    .bind(offset)
+    .fetch_all(db)
+    .await
+}
+
+/// Feed rows as internal FeedPosts (for the in-process feeds tier).
+pub fn rows_to_feed_posts(rows: Vec<AppviewRow>) -> Vec<crate::api::feed::FeedPost> {
+    rows.into_iter()
+        .filter_map(|r| {
+            crate::api::feed::normalize::normalize_appview_post(
+                r.uri,
+                r.cid,
+                r.author_did,
+                r.author_handle,
+                r.text,
+                r.created_at,
+                r.embeds,
+                r.like_count.unwrap_or(0) as i32,
+                r.repost_count.unwrap_or(0) as i32,
+                r.reply_count.unwrap_or(0) as i32,
+            )
+        })
+        .collect()
+}
+
+fn slugify(name: &str) -> String {
+    let mut s: String = name
+        .to_lowercase()
+        .chars()
+        .map(|c| if c.is_alphanumeric() { c } else { '-' })
+        .collect();
+    while s.contains("--") {
+        s = s.replace("--", "-");
+    }
+    s.trim_matches('-').chars().take(24).collect()
+}
+
+/// Publish (idempotently) an `app.bsky.feed.generator` record into the
+/// user's own repo via their linked account — "easiest for the user": no new
+/// accounts, no client-side record writing. Returns the followable AT URI.
+async fn publish_record(
+    db: &sqlx::PgPool,
+    user_id: uuid::Uuid,
+    rkey: &str,
+    display_name: &str,
+    description: &str,
+) -> Result<String, String> {
+    use crate::db::accounts::LinkedAccountRow;
+    use crate::oauth::bluesky;
+    use base64::Engine;
+
+    let accounts = LinkedAccountRow::find_by_provider(db, user_id, "bluesky")
+        .await
+        .map_err(|e| e.to_string())?;
+    let acct = accounts.first().ok_or("Link a Bluesky account to publish feeds")?;
+
+    let token = if acct
+        .token_expires_at
+        .map(|t| t < chrono::Utc::now() + chrono::Duration::seconds(60))
+        .unwrap_or(true)
+    {
+        let http = reqwest::Client::new();
+        bluesky::refresh_session(&http, db, acct).await?
+    } else {
+        acct.access_token.clone()
+    };
+
+    let dpop_hex = acct.dpop_private_key.as_deref().unwrap_or("");
+    let seed = hex::decode(dpop_hex).map_err(|e| format!("Bad DPoP key: {}", e))?;
+    let arr: [u8; 32] = seed.try_into().map_err(|_| "Invalid DPoP key length".to_string())?;
+    let sk = ed25519_dalek::SigningKey::from_bytes(&arr);
+
+    let pds = bluesky::get_pds_url(&acct.metadata);
+    let at_uri = format!("at://{}/app.bsky.feed.generator/{}", acct.external_id, rkey);
+    let record = json!({
+        "$type": "app.bsky.feed.generator",
+        "did": SERVICE_DID,
+        "displayName": display_name,
+        "description": description,
+        "createdAt": chrono::Utc::now().to_rfc3339(),
+        "acceptsInteractions": false,
+    });
+    let body = json!({
+        "repo": acct.external_id,
+        "collection": "app.bsky.feed.generator",
+        "rkey": rkey,
+        "record": record,
+    })
+    .to_string();
+
+    let url = format!("{}/xrpc/com.atproto.repo.createRecord", pds);
+    let http = reqwest::Client::new();
+    let resp = crate::oauth::send_dpop_request(&sk, "POST", &url, None, |dpop| {
+        http.post(&url)
+            .header("Authorization", format!("Bearer {}", token))
+            .header("DPoP", dpop)
+            .header("Content-Type", "application/json")
+            .body(body.clone())
+    })
+    .await
+    .map_err(|e| format!("Publish failed: {}", e))?;
+
+    let status = resp.status();
+    let text = resp.text().await.map_err(|e| e.to_string())?;
+    if status.is_success() || text.contains("RecordAlreadyExists") {
+        Ok(at_uri)
+    } else {
+        Err(format!("Publish failed ({}): {}", status.as_u16(), &text[..text.len().min(200)]))
+    }
+}
+
+#[derive(Deserialize)]
+struct PublishReq {
+    rkey: String,
+}
+
+#[derive(Deserialize)]
+struct ComboReq {
+    name: String,
+    topics: Vec<String>,
+}
+
+/// GET /api/feedgen/topics — the generated feed catalog.
+async fn list_topics(State(_state): State<AppState>) -> Json<Value> {
+    let topics: Vec<Value> = TOPICS
+        .iter()
+        .map(|t| {
+            json!({
+                "rkey": t.rkey,
+                "name": t.name,
+                "description": t.description,
+                "tags": t.tags,
+            })
+        })
+        .collect();
+    Json(json!({ "topics": topics }))
+}
+
+/// POST /api/feedgen/publish — publish one topic's generator record.
+async fn publish_topic(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Json(req): Json<PublishReq>,
+) -> Result<Json<Value>, (axum::http::StatusCode, Json<Value>)> {
+    let user_id =
+        crate::api::feed::extract_user_id(&headers, &state.config.jwt_secret).map_err(|e| {
+            (
+                axum::http::StatusCode::UNAUTHORIZED,
+                Json(json!({ "error": "AuthRequired", "message": e.to_string() })),
+            )
+        })?;
+    let topic = find_topic(&req.rkey).ok_or_else(|| {
+        (
+            axum::http::StatusCode::NOT_FOUND,
+            Json(json!({ "error": "UnknownFeed", "message": format!("Unknown topic: {}", req.rkey) })),
+        )
+    })?;
+    let at_uri = publish_record(&state.db, user_id, topic.rkey, topic.name, topic.description)
+        .await
+        .map_err(|e| {
+            (
+                axum::http::StatusCode::BAD_GATEWAY,
+                Json(json!({ "error": "PublishFailed", "message": e })),
+            )
+        })?;
+    Ok(Json(json!({ "at_uri": at_uri, "rkey": topic.rkey })))
+}
+
+/// POST /api/feedgen/combos — create + publish a combined topic feed.
+async fn create_combo(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Json(req): Json<ComboReq>,
+) -> Result<Json<Value>, (axum::http::StatusCode, Json<Value>)> {
+    let user_id =
+        crate::api::feed::extract_user_id(&headers, &state.config.jwt_secret).map_err(|e| {
+            (
+                axum::http::StatusCode::UNAUTHORIZED,
+                Json(json!({ "error": "AuthRequired", "message": e.to_string() })),
+            )
+        })?;
+    if !(2..=20).contains(&req.topics.len()) {
+        return Err((
+            axum::http::StatusCode::BAD_REQUEST,
+            Json(json!({ "error": "BadCombo", "message": "Pick between 2 and 20 topics" })),
+        ));
+    }
+    if req.topics.iter().any(|t| find_topic(t).is_none()) {
+        return Err((
+            axum::http::StatusCode::BAD_REQUEST,
+            Json(json!({ "error": "BadCombo", "message": "Unknown topic in selection" })),
+        ));
+    }
+    let name = req.name.trim().chars().take(60).collect::<String>();
+    if name.is_empty() {
+        return Err((
+            axum::http::StatusCode::BAD_REQUEST,
+            Json(json!({ "error": "BadCombo", "message": "Name required" })),
+        ));
+    }
+
+    let suffix = uuid::Uuid::new_v4().simple().to_string()[..6].to_string();
+    let rkey = format!("{}-{}", slugify(&name), suffix);
+    let topic_names: Vec<&str> = req
+        .topics
+        .iter()
+        .filter_map(|k| find_topic(k).map(|t| t.name))
+        .collect();
+    let description = format!("A combined Bytescape feed: {}", topic_names.join(", "));
+
+    let at_uri = publish_record(&state.db, user_id, &rkey, &name, &description)
+        .await
+        .map_err(|e| {
+            (
+                axum::http::StatusCode::BAD_GATEWAY,
+                Json(json!({ "error": "PublishFailed", "message": e })),
+            )
+        })?;
+
+    sqlx::query(
+        "INSERT INTO feed_combos (user_id, rkey, name, topics, at_uri) VALUES ($1, $2, $3, $4, $5)",
+    )
+    .bind(user_id)
+    .bind(&rkey)
+    .bind(&name)
+    .bind(&req.topics)
+    .bind(&at_uri)
+    .execute(&state.db)
+    .await
+    .map_err(|e| {
+        (
+            axum::http::StatusCode::INTERNAL_SERVER_ERROR,
+            Json(json!({ "error": "DbError", "message": e.to_string() })),
+        )
+    })?;
+
+    Ok(Json(json!({ "at_uri": at_uri, "rkey": rkey, "name": name })))
+}
+
 /// The public feedgen surface (unauthenticated by design — feeds are for
-/// everyone).
+/// everyone; catalog reads too, so clients can browse before signing in).
 pub fn routes() -> Router<AppState> {
     Router::new()
         .route("/xrpc/app.bsky.feed.getFeedGenerator", get(get_feed_generator))
         .route("/xrpc/app.bsky.feed.getFeed", get(get_feed))
+        .route("/api/feedgen/topics", get(list_topics))
+        .route("/api/feedgen/publish", post(publish_topic))
+        .route("/api/feedgen/combos", post(create_combo))
 }
 
 #[cfg(test)]
