@@ -186,12 +186,16 @@ export default function FeedLayout({ onExpandChat, onNavigate, onLogout, onInter
     }
   };
 
-  // Map sidebar category IDs to backend source_categories values
+  // Source-category scoping for the active tab (Home = everything).
   const sourceCategories = useMemo(() => {
-    if (selectedSources.size === 5 || selectedSources.size === 0) return '';
-    const backendMap: Record<string, string> = { follows: 'following' };
-    return Array.from(selectedSources).map(s => backendMap[s] || s).join(',');
-  }, [selectedSources]);
+    if (categoryTab === 'home') return '';
+    const backendMap: Record<string, string> = {
+      following: 'following',
+      feeds: 'feeds',
+      hashtags: 'hashtags',
+    };
+    return backendMap[categoryTab] || '';
+  }, [categoryTab]);
 
   const toggleSource = useCallback((categoryId: string) => {
     setSelectedSources(prev => {

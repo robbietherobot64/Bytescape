@@ -87,6 +87,22 @@ async fn create_subscription(
 ) -> Result<(StatusCode, Json<SubscriptionView>), AppError> {
     let user_id = extract_user_id(&headers, &state.config.jwt_secret)?;
 
+    // Feed sources that look like AT URIs must be real feed generator records
+    // (`at://did:…/app.bsky.feed.generator/<rkey>`) — malformed URIs are dead
+    // on arrival and just produce an empty Feeds tab.
+    if req.category.as_deref() == Some("feeds") && req.source_id.starts_with("at://") {
+        let parts: Vec<&str> = req.source_id.trim_start_matches("at://").split('/').collect();
+        let valid = parts.len() == 3
+            && parts[0].starts_with("did:")
+            && parts[1] == "app.bsky.feed.generator"
+            && !parts[2].is_empty();
+        if !valid {
+            return Err(AppError::BadRequest(
+                "Not a feed generator URI (expected at://did:…/app.bsky.feed.generator/<name>)".into(),
+            ));
+        }
+    }
+
     let row = crate::db::subscriptions::SubscriptionRow::create(
         &state.db,
         user_id,

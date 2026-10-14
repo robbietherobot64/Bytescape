@@ -29,6 +29,11 @@ One line per decision, newest first. Rationale lives in the referenced doc.
 - **Production held** (owner call): bytescape.social serves (SPA/API/OAuth
   verified from the box) but fails in the owner's browser; deferred. Working
   surface = localhost:1420 + `cargo run`.
+- **Feeds are real AT Protocol feed generators** (2026-10-13/14): feedgen
+  service at feeds.bytescape.social (did:web) with a ~90-topic taxonomy;
+  category tabs server-scope via `source_categories`; malformed generator
+  URIs rejected at subscribe time; handle display normalized (`@name`, no
+  PDS suffix; `handle.invalid` dropped per the no-@unknown policy).
 
 ## 2026-10-10
 

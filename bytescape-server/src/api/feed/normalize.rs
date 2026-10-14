@@ -463,13 +463,14 @@ pub fn normalize_bluesky_api_post(item: &serde_json::Value) -> Option<FeedPost> 
     Some(built)
 }
 
-/// Format a raw handle as a Bluesky handle.
+/// Display handle: plain `@name` with no PDS suffix. Unresolvable sentinels
+/// (`handle.invalid`) map to "unknown" — FeedFilters drops those posts per the
+/// long-standing "no @unknown" policy.
 pub fn format_handle(raw_handle: &str) -> String {
-    if raw_handle.starts_with('@') {
-        raw_handle.to_string()
-    } else if raw_handle.contains('@') {
-        format!("@{}", raw_handle)
+    let bare = raw_handle.trim_start_matches('@').split('@').next().unwrap_or("");
+    if bare.is_empty() || bare == "handle.invalid" {
+        "@unknown".to_string()
     } else {
-        format!("@{}@bsky.social", raw_handle)
+        format!("@{}", bare)
     }
 }

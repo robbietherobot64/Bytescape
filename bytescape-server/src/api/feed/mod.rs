@@ -637,7 +637,7 @@ async fn combined_feed(
     } else {
         Default::default()
     };
-    tracing::error!(
+    tracing::debug!(
         "[FEED-DBG] follow context: {} viewer_follows, {} local follow handles",
         viewer_follows.len(),
         follow_handles.len()
@@ -646,14 +646,14 @@ async fn combined_feed(
         // ── The personal tier runs for EVERY sort: people you follow and the
         // feed generators you subscribe to are the platform's whole point.
         if let Some(uid) = user_id {
-            if scope_follows {
+            if scope_follows && cat_allowed("following") {
                 for acct in linked_accounts.iter().filter(|a| a.provider == "bluesky").take(3) {
                     let fetched = fetch_bluesky_timeline(&http, acct).await.unwrap_or_default();
                     let mut batch: Vec<FeedPost> = fetched.into_iter().take(30).collect();
                     posts.extend(batch);
                 }
             }
-            if !scoped || !scope_feeds.is_empty() {
+            if cat_allowed("feeds") && (!scoped || !scope_feeds.is_empty()) {
                 if let Ok(subs) =
                     crate::db::subscriptions::SubscriptionRow::find_by_user(&state.db, uid).await
                 {
@@ -684,7 +684,7 @@ async fn combined_feed(
             // The user's hashtag subscriptions are real sources even when the
             // local index is empty — search as their account (Bluesky gates
             // searchPosts behind auth).
-            if !interest_tags.is_empty() {
+            if !interest_tags.is_empty() && cat_allowed("hashtags") {
                 {
                     if let Some(acct) = linked_accounts.iter().find(|a| a.provider == "bluesky") {
                         if let Some(dpop_hex) = &acct.dpop_private_key {
@@ -1003,7 +1003,7 @@ async fn combined_feed(
                         Vec::new()
                     }
                 };
-            tracing::error!(
+            tracing::debug!(
                 "[FEED-DBG] full-phase timeline tier: {} linked accounts",
                 accounts.iter().filter(|a| a.provider == "bluesky").count()
             );
@@ -1050,7 +1050,7 @@ async fn combined_feed(
                         }
                     }
                 }
-                tracing::error!(
+                tracing::debug!(
                     "[FEED-DBG] full-phase timeline merged: {} fetched, pool={}",
                     timeline_total,
                     posts.len()
@@ -1175,9 +1175,16 @@ async fn combined_feed(
     // feeds; the full phase previously had no feeds tier at all).
     if cat_allowed("feeds") && (!scoped || !scope_feeds.is_empty()) {
         if let Some(uid) = user_id {
-            if let Ok(subs) =
-                crate::db::subscriptions::SubscriptionRow::find_by_user(&state.db, uid).await
-            {
+            match crate::db::subscriptions::SubscriptionRow::find_by_user(&state.db, uid).await {
+                Ok(subs) => {
+                    tracing::debug!(
+                        "[FEED-DBG] 3b feeds: {} subs ({} at-enabled), scoped={}",
+                        subs.len(),
+                        subs.iter()
+                            .filter(|s| s.category == "feeds" && s.enabled && s.source_id.starts_with("at://"))
+                            .count(),
+                        scoped
+                    );
                 let feed_futs: Vec<_> = subs
                     .iter()
                     .filter(|s| s.category == "feeds" && s.enabled && s.source_id.starts_with("at://"))
@@ -1186,21 +1193,39 @@ async fn combined_feed(
                     .map(|s| {
                         let http = &http;
                         async move {
-                            let mut batch =
-                                sources::fetch_bluesky_feed_uri(http, &s.source_id, 15)
-                                    .await
-                                    .unwrap_or_default();
+                            tracing::debug!("[FEED-DBG] 3b fetching: {}", s.source_id);
+                            let mut batch = match sources::fetch_bluesky_feed_uri(http, &s.source_id, 15)
+                                .await
+                            {
+                                Ok(b) => b,
+                                Err(e) => {
+                                    tracing::error!("[FEED-DBG] 3b fetch err {} : {}", s.source_id, e);
+                                    Vec::new()
+                                }
+                            };
+                            tracing::debug!("[FEED-DBG] 3b fetched {} posts from {}", batch.len(), s.source_id);
                             tag_sources(&mut batch, "feed", &s.label);
                             batch
                         }
                     })
                     .collect();
+                let mut fetched_total = 0usize;
                 for batch in futures::future::join_all(feed_futs).await {
+                    fetched_total += batch.len();
                     for post in batch {
                         if seen_ids.insert(post.id.clone()) {
                             posts.push(post);
                         }
                     }
+                }
+                tracing::error!(
+                    "[FEED-DBG] 3b feeds: fetched={}, pool={}",
+                    fetched_total,
+                    posts.len()
+                );
+                }
+                Err(e) => {
+                    tracing::error!("[FEED-DBG] 3b feeds: find_by_user failed: {}", e);
                 }
             }
         }
@@ -1298,9 +1323,11 @@ async fn combined_feed(
     // Apply uniform filters
     let filters = FeedFilters::from_user(&state.db, &headers, &state.config.jwt_secret).await?;
     posts.retain(|p| filters.should_keep(p));
+    tracing::debug!("[FEED-DBG] pipeline: after_should_keep={}", posts.len());
 
     // Deduplicate
     posts = deduplicate(posts);
+    tracing::debug!("[FEED-DBG] pipeline: after_dedupe={}", posts.len());
 
     // Sort
     sort.sort_posts(&mut posts);
