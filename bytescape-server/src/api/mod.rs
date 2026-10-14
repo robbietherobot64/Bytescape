@@ -16,6 +16,7 @@ pub mod bluesky_chat;
 pub mod auth;
 pub mod profile;
 pub mod feed;
+pub mod feedgen;
 pub mod vault;
 pub mod identity;
 pub mod oauth;
@@ -45,6 +46,7 @@ pub fn routes() -> Router<AppState> {
         .merge(auth::routes())
         .merge(profile::routes())
         .merge(feed::routes())
+        .merge(feedgen::routes())
         .merge(vault::routes())
         .merge(identity::routes())
         .merge(oauth::routes())

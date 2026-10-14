@@ -26,3 +26,18 @@ bytescape.social {
 		file_server
 	}
 }
+
+# Feed generator service (did:web) — publishes topic feeds anyone can follow.
+# The DID document is served static-first so feed lookups survive app downtime.
+feeds.bytescape.social {
+	@feedgen_did path /.well-known/did.json
+	handle @feedgen_did {
+		rewrite * /did.json
+		root * /srv/bytescape/static
+		file_server
+	}
+
+	handle {
+		reverse_proxy 127.0.0.1:8080
+	}
+}
