@@ -686,49 +686,62 @@ async fn combined_feed(
             if !interest_tags.is_empty() && cat_allowed("hashtags") {
                 {
                     if let Some(acct) = linked_accounts.iter().find(|a| a.provider == "bluesky") {
-                        if let Some(dpop_hex) = &acct.dpop_private_key {
-                            if let Ok(dpop_bytes) = hex::decode(dpop_hex) {
-                                if let Ok(client) = oauth::bluesky::BlueskyApiClient::new(
-                                    &acct.access_token,
-                                    &dpop_bytes,
-                                    &crate::oauth::bluesky::get_pds_url(&acct.metadata),
-                                ) {
-                                    // Chunked parallelism: firing all 40
-                                    // searches at once trips rate limits and
-                                    // yields empty results — batches of 8.
-                                    for chunk in interest_tags.chunks(8) {
-                                        let futs: Vec<_> = chunk.iter().map(|tag| {
-                                            let client = &client;
-                                            let tag = tag.clone();
-                                            async move {
-                                                let mut batch = match client
-                                                    .search_posts(&format!("#{}", tag), 10)
-                                                    .await
-                                                {
-                                                    Ok(json) => json
-                                                        .get("posts")
-                                                        .and_then(|v| v.as_array())
-                                                        .map(|arr| {
-                                                            arr.iter()
-                                                                .filter_map(normalize_bluesky_api_post)
-                                                                .collect::<Vec<FeedPost>>()
-                                                        })
-                                                        .unwrap_or_default(),
-                                                    Err(e) => {
-                                                        tracing::error!("[FEED-DBG] search #{} failed: {}", tag, e);
-                                                        Vec::new()
-                                                    }
-                                                };
-                                                tag_sources(&mut batch, "hashtag", &tag);
-                                                batch
+                        let token = &acct.access_token;
+                        // Plain parallel AppView search (the granted scope is
+                        // searchPosts@api.bsky.app): the DPoP client serialized
+                        // these calls and stalled the seed ~20s.
+                        // Chunked parallelism: batches of 14.
+                        for chunk in interest_tags.chunks(14) {
+                            let futs: Vec<_> = chunk.iter().map(|tag| {
+                                let http = &http;
+                                let token = token;
+                                let tag = tag.clone();
+                                async move {
+                                    let url = format!(
+                                        "https://public.api.bsky.app/xrpc/app.bsky.feed.searchPosts?q={}&limit=10",
+                                        urlencoding::encode(&format!("#{}", tag))
+                                    );
+                                    let mut batch = match http
+                                        .get(&url)
+                                        .header("Authorization", format!("Bearer {}", token))
+                                        .timeout(std::time::Duration::from_secs(5))
+                                        .send()
+                                        .await
+                                    {
+                                        Ok(resp) if resp.status().is_success() => {
+                                            match resp.json::<serde_json::Value>().await {
+                                                Ok(json) => json
+                                                    .get("posts")
+                                                    .and_then(|v| v.as_array())
+                                                    .map(|arr| {
+                                                        arr.iter()
+                                                            .filter_map(normalize_bluesky_api_post)
+                                                            .collect::<Vec<FeedPost>>()
+                                                    })
+                                                    .unwrap_or_default(),
+                                                Err(_) => Vec::new(),
                                             }
-                                        })
-                                        .collect();
-                                        for batch in futures::future::join_all(futs).await {
-                                            posts.extend(batch);
                                         }
-                                    }
+                                        Ok(resp) => {
+                                            tracing::error!(
+                                                "[FEED-DBG] search #{} failed: {}",
+                                                tag,
+                                                resp.status()
+                                            );
+                                            Vec::new()
+                                        }
+                                        Err(e) => {
+                                            tracing::error!("[FEED-DBG] search #{} failed: {}", tag, e);
+                                            Vec::new()
+                                        }
+                                    };
+                                    tag_sources(&mut batch, "hashtag", &tag);
+                                    batch
                                 }
+                            })
+                            .collect();
+                            for batch in futures::future::join_all(futs).await {
+                                posts.extend(batch);
                             }
                         }
                     }
@@ -762,19 +775,17 @@ async fn combined_feed(
                         if cat_allowed("hashtags") && !interest_tags.is_empty() {
                             let per_tag = (30 / interest_tags.len().max(1) + 1) as i64;
                             for tag in &interest_tags {
+                                // Local index only: live search runs once,
+                                // parallel and authed, in the tier above —
+                                // the old serial per-tag live fallback here
+                                // stalled the seed ~20s on throttled unauth
+                                // searchPosts calls.
                                 let mut batch = sources::fetch_appview_hashtags(
                                     &state.db,
                                     std::slice::from_ref(tag),
                                     per_tag,
                                 )
                                 .await;
-                                // Live fallback: the user's hashtag subscriptions
-                                // are real sources even when the local index is empty.
-                                if batch.is_empty() {
-                                    batch = sources::fetch_bluesky_search_tags(&http, tag, per_tag)
-                                        .await
-                                        .unwrap_or_default();
-                                }
                                 tag_sources(&mut batch, "hashtag", tag);
                                 tagged.extend(batch);
                             }

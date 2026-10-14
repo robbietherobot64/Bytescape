@@ -368,54 +368,64 @@ pub async fn resolve_followed_dids(
 
     let mut all_dids = local_dids;
     if !unresolved.is_empty() {
-        for chunk in unresolved.chunks(25) {
-            let actors_query = chunk
-                .iter()
-                .map(|h| format!("actors={}", h))
-                .collect::<Vec<_>>()
-                .join("&");
-            let url = format!(
-                "https://public.api.bsky.app/xrpc/app.bsky.actor.getProfiles?{}",
-                actors_query
-            );
-            match reqwest::Client::new()
-                .get(&url)
-                .timeout(std::time::Duration::from_secs(3))
-                .send()
-                .await
-            {
-                Ok(resp) if resp.status().is_success() => {
-                    if let Ok(json) = resp.json::<serde_json::Value>().await {
-                        if let Some(profiles) = json.get("profiles").and_then(|p| p.as_array()) {
-                            for profile in profiles {
-                                if let (Some(handle), Some(did)) = (
-                                    profile.get("handle").and_then(|h| h.as_str()),
-                                    profile.get("did").and_then(|d| d.as_str()),
-                                ) {
-                                    let _ = sqlx::query(
-                                        "INSERT INTO appview_did_handle (did, handle) VALUES ($1, $2)
-                                         ON CONFLICT (did) DO UPDATE SET handle = $2",
-                                    )
-                                    .bind(did)
-                                    .bind(handle)
-                                    .execute(db)
-                                    .await;
-                                    all_dids.push(did.to_string());
-                                    did_to_handle.insert(did.to_string(), handle.to_string());
-                                }
-                            }
-                        }
-                    }
+        // Budget + parallel: resolving 200+ cold-cache handles serially
+        // stalled every feed request (~20s of chunked getProfiles calls).
+        // Resolutions persist to appview_did_handle, so later requests fill
+        // from the local table — the budget just bounds the worst case.
+        let http = reqwest::Client::new();
+        let budget: Vec<String> = unresolved.into_iter().take(75).collect();
+        let futs: Vec<_> = budget
+            .chunks(25)
+            .map(|chunk| {
+                let http = &http;
+                let actors_query = chunk
+                    .iter()
+                    .map(|h| format!("actors={}", h))
+                    .collect::<Vec<_>>()
+                    .join("&");
+                let url = format!(
+                    "https://public.api.bsky.app/xrpc/app.bsky.actor.getProfiles?{}",
+                    actors_query
+                );
+                async move {
+                    http.get(&url)
+                        .timeout(std::time::Duration::from_secs(3))
+                        .send()
+                        .await
                 }
-                Ok(resp) => {
-                    tracing::warn!(
-                        "[FEED] getProfiles returned {} for {} handles",
-                        resp.status(),
-                        chunk.len()
-                    );
+            })
+            .collect();
+        for result in futures::future::join_all(futs).await {
+            let resp = match result {
+                Ok(r) if r.status().is_success() => r,
+                Ok(r) => {
+                    tracing::warn!("[FEED] getProfiles returned {}", r.status());
+                    continue;
                 }
                 Err(e) => {
                     tracing::warn!("[FEED] getProfiles failed: {}", e);
+                    continue;
+                }
+            };
+            if let Ok(json) = resp.json::<serde_json::Value>().await {
+                if let Some(profiles) = json.get("profiles").and_then(|p| p.as_array()) {
+                    for profile in profiles {
+                        if let (Some(handle), Some(did)) = (
+                            profile.get("handle").and_then(|h| h.as_str()),
+                            profile.get("did").and_then(|d| d.as_str()),
+                        ) {
+                            let _ = sqlx::query(
+                                "INSERT INTO appview_did_handle (did, handle) VALUES ($1, $2)
+                                 ON CONFLICT (did) DO UPDATE SET handle = $2",
+                            )
+                            .bind(did)
+                            .bind(handle)
+                            .execute(db)
+                            .await;
+                            all_dids.push(did.to_string());
+                            did_to_handle.insert(did.to_string(), handle.to_string());
+                        }
+                    }
                 }
             }
         }
