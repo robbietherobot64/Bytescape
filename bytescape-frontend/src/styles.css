@@ -6224,13 +6224,8 @@ button.action-btn {
 
 /* ═══ Feed source search dropdown (relocated Search/add) ═══ */
 .feed-search-dropdown { position: relative; }
-.feed-search-trigger {
-  padding: 3px 12px;
-  font-size: 12px;
-  border: 1px solid var(--border-color);
-  border-radius: 999;
-  cursor: pointer;
-}
+.feed-search-bar { width: 260px; padding: 6px 12px; }
+.feed-search-dropdown .feed-search-panel { left: 0; right: auto; width: 340px; }
 .feed-search-panel {
   position: absolute;
   top: calc(100% + 6px);

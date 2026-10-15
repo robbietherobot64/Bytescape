@@ -111,22 +111,15 @@ export default function FeedSearchDropdown({ categories, activeCategory, onScope
 
   return (
     <div className="feed-search-dropdown" ref={ref}>
-      <button
-        className="btn feed-search-trigger"
-        onClick={() => setOpen(!open)}
-        title="Browse and search your sources"
-      >
-        🔍 Search ▾
-      </button>
+      <input
+        className="input-field feed-search-bar"
+        placeholder="🔍 Search…"
+        value={query}
+        onChange={(e) => { setQuery(e.target.value); setOpen(true); }}
+        onFocus={() => setOpen(true)}
+      />
       {open && (
         <div className="feed-search-panel">
-          <input
-            className="input-field feed-search-input"
-            placeholder="Search your follows, feeds, hashtags…"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            autoFocus
-          />
           <div className="feed-search-scopes">
             {[
               { id: 'all', label: 'All' },

@@ -283,8 +283,7 @@ export default function FeedColumn({ posts, loading, error, feedMode, viewMode, 
     <div className="feed-column">
       <div className="feed-column-header">
         <div className="feed-toolbar" ref={toolbarRef}>
-          {/* Sort relocated to the feed tab strip (2026-10-12 layout rework) */}
-          <button className="feed-gear-btn" onClick={onOpenInterests} title="Edit Interests">⚙</button>
+          {/* Interests gear and sort moved to the action bar (2026-10-14) */}
 
           {/* ── Mobile toolbar (shown only at ≤550px) ── */}
           <div className="feed-mobile-toolbar">

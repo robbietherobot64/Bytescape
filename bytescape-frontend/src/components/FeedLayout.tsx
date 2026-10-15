@@ -952,41 +952,49 @@ export default function FeedLayout({ onExpandChat, onNavigate, onLogout, onInter
               )}
             </span>
           )}
-          <span style={{ marginLeft: 'auto', display: 'inline-flex', gap: 8, alignItems: 'center' }}>
-            <FeedSearchDropdown
-              categories={categories}
-              activeCategory={categoryTab === 'home' ? undefined : categoryTab}
-              onScope={(item, categoryId) => openFromMenu(categoryId, item.id)}
-              onGlobalSearch={handleGlobalSearch}
-              onGlobalAdd={handleGlobalAdd}
-              onFeedgenSubscribed={refreshFeedgen}
-            />
-            <span className="feed-sort-toggle tabstrip-sort">
-              <button
-                className={`feed-sort-btn${(sortMode || 'popular') === 'popular' ? ' active' : ''}`}
-                onClick={() => changeSort('popular')}
-              >Popular</button>
-              <button
-                className={`feed-sort-btn${(sortMode || 'popular') === 'new' ? ' active' : ''}`}
-                onClick={() => changeSort('new')}
-              >New</button>
-            </span>
-          </span>
         </div>
 
-      <button
-        className="btn feed-compose-btn"
-        style={{
-          alignSelf: 'flex-start', margin: '2px 0 8px 6px',
-          background: 'var(--accent)', color: '#000', fontWeight: 700,
-          borderRadius: 999, padding: '8px 16px', border: 'none',
-          boxShadow: '0 2px 12px rgba(0,0,0,0.4)', cursor: 'pointer',
-        }}
-        onClick={() => window.dispatchEvent(new Event('bytescape:openComposer'))}
-        title="New post"
-      >
-        ✎ New post
-      </button>
+        {/* Action bar — spec 2026-10-14: interests gear, sort dropdown
+            (New default), search bar, compose pinned right. */}
+        <div className="feed-actionbar" style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '2px 2px 8px' }}>
+          <button
+            className="btn feed-gear-btn"
+            onClick={() => setViewMode('interests')}
+            title="Edit Interests"
+          >
+            ⚙
+          </button>
+          <select
+            className="feed-sort-select"
+            value={sortMode || 'new'}
+            onChange={(e) => changeSort(e.target.value)}
+            title="Sort feed"
+          >
+            <option value="new">New</option>
+            <option value="popular">Popular</option>
+          </select>
+          <FeedSearchDropdown
+            categories={categories}
+            activeCategory={categoryTab === 'home' ? undefined : categoryTab}
+            onScope={(item, categoryId) => openFromMenu(categoryId, item.id)}
+            onGlobalSearch={handleGlobalSearch}
+            onGlobalAdd={handleGlobalAdd}
+            onFeedgenSubscribed={refreshFeedgen}
+          />
+          <button
+            className="btn feed-compose-btn"
+            style={{
+              marginLeft: 'auto',
+              background: 'var(--accent)', color: '#000', fontWeight: 700,
+              borderRadius: 999, padding: '8px 16px', border: 'none',
+              boxShadow: '0 2px 12px rgba(0,0,0,0.4)', cursor: 'pointer',
+            }}
+            onClick={() => window.dispatchEvent(new Event('bytescape:openComposer'))}
+            title="New post"
+          >
+            ✎ New post
+          </button>
+        </div>
       {showFeedCatalog ? (
         <FeedCatalog onSubscribed={refreshFeedgen} />
       ) : (
