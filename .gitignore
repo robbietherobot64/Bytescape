@@ -43,15 +43,6 @@ fix_summary.md
 .gitnexus/
 bytescape-server/uploads/
 
-# SQLite transient files (WAL/SHM must never be committed — breaks live ingester)
-software-factory/db/trace.db
-software-factory/db/trace.db-shm
-software-factory/db/trace.db-wal
-software-factory/logs/
-
-# Plane API credentials (never commit the key)
-software-factory/plane.local.json
-
 # Codebase index (52MB+ SQLite DB, regeneratable)
 .opencode/index/
 

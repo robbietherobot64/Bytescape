@@ -6,6 +6,13 @@ updated: 2026-10-10
 
 One line per decision, newest first. Rationale lives in the referenced doc.
 
+## 2026-10-16
+
+- **Software Factory decommissioned** (owner call): the `software-factory/` tool
+  (OMP session trace store, best-of-3 sprints, Plane sync) is retired; all
+  remnants deleted. It never coupled to Bytescape code — this resolves review
+  finding #1 (schema.sql deletion) by full removal, not restore.
+
 ## 2026-10-11
 
 - **Feed ordering is unbiased (user reversal of the same day's priority work):**
