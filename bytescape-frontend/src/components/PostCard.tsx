@@ -3,6 +3,7 @@ import Hls from 'hls.js';
 import type { FeedPost } from '../utils/api';
 import { feedApi, muteApi } from '../utils/api';
 import PostChips from './PostChips';
+import AuthorHoverCard from './AuthorHoverCard';
 
 const API = window.location.hostname === 'localhost' ? 'http://localhost:8080' : '';
 
@@ -238,49 +239,46 @@ export default function PostCard({ post, currentUserHandle }: { post: FeedPost; 
       const token = localStorage.getItem('bytescape_token');
       const source = isLemmy ? 'lemmy' : post.source;
 
-      // Toggle off if already selected
-      if (selectedEmoji === emoji) {
-        const res = await fetch(`${API}/api/feed/reaction`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-          body: JSON.stringify({ post_id: post.id, source, reaction: emoji, url: post.url, cid: post.cid }),
-        });
-        if (res.ok) {
-          setSelectedEmoji('');
-          setLocalCounts(prev => {
-            const next = { ...prev };
-            next[emoji] = (next[emoji] || 1) - 1;
-            if (next[emoji] <= 0) delete next[emoji];
-            return next;
-          });
-        }
-        return;
-      }
-
       const res = await fetch(`${API}/api/feed/reaction`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify({ post_id: post.id, source, reaction: emoji, url: post.url, cid: post.cid }),
       });
-      if (res.ok) {
-        const data = await res.json();
-        setSelectedEmoji(emoji);
-        if (data.reaction_counts) {
-          setLocalCounts(data.reaction_counts);
-        } else {
-          // Optimistic update
-          setLocalCounts(prev => {
-            const next = { ...prev };
-            if (selectedEmoji && next[selectedEmoji]) {
-              next[selectedEmoji] -= 1;
-              if (next[selectedEmoji] <= 0) delete next[selectedEmoji];
-            }
-            next[emoji] = (next[emoji] || 0) + 1;
-            return next;
-          });
-        }
+      if (!res.ok) throw new Error(`reaction failed (${res.status})`);
+
+      // Toggle off if already selected
+      if (selectedEmoji === emoji) {
+        setSelectedEmoji('');
+        setLocalCounts(prev => {
+          const next = { ...prev };
+          next[emoji] = (next[emoji] || 1) - 1;
+          if (next[emoji] <= 0) delete next[emoji];
+          return next;
+        });
+        return;
       }
-    } catch { /* silent */ }
+
+      const data = await res.json();
+      setSelectedEmoji(emoji);
+      if (data.reaction_counts) {
+        setLocalCounts(data.reaction_counts);
+      } else {
+        // Optimistic update
+        setLocalCounts(prev => {
+          const next = { ...prev };
+          if (selectedEmoji && next[selectedEmoji]) {
+            next[selectedEmoji] -= 1;
+            if (next[selectedEmoji] <= 0) delete next[selectedEmoji];
+          }
+          next[emoji] = (next[emoji] || 0) + 1;
+          return next;
+        });
+      }
+    } catch {
+      window.dispatchEvent(new CustomEvent('bytescape:toast', {
+        detail: { type: 'error', message: 'Interaction failed — try re-linking your account' },
+      }));
+    }
     finally { setReacting(false); }
   };
 
@@ -319,15 +317,20 @@ export default function PostCard({ post, currentUserHandle }: { post: FeedPost; 
     setShareSuccess(false);
     try {
       const token = localStorage.getItem('bytescape_token');
-      await fetch(`${API}/api/posts/repost`, {
+      const res = await fetch(`${API}/api/posts/repost`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify({ post_id: post.id, source: post.source, url: post.url, comment: shareComment.trim() || undefined }),
       });
+      if (!res.ok) throw new Error(`repost failed (${res.status})`);
       setShareSuccess(true);
       setTimeout(() => { setShareOpen(false); setShareComment(''); setShareSuccess(false); }, 1200);
       window.dispatchEvent(new CustomEvent('bytescape:refreshFeed'));
-    } catch { /* silent */ }
+    } catch {
+      window.dispatchEvent(new CustomEvent('bytescape:toast', {
+        detail: { type: 'error', message: 'Interaction failed — try re-linking your account' },
+      }));
+    }
     finally { setResharing(false); }
   };
 
@@ -365,7 +368,11 @@ export default function PostCard({ post, currentUserHandle }: { post: FeedPost; 
       await feedApi.reply(postId, source, replyContent.trim());
       setReplyContent('');
       await fetchComments();
-    } catch { /* silent */ }
+    } catch {
+      window.dispatchEvent(new CustomEvent('bytescape:toast', {
+        detail: { type: 'error', message: 'Interaction failed — try re-linking your account' },
+      }));
+    }
     finally { setReplySubmitting(false); }
   };
 
@@ -411,13 +418,40 @@ export default function PostCard({ post, currentUserHandle }: { post: FeedPost; 
       )}
       <div style={{ filter: post.nsfw && !nsfwRevealed ? 'blur(22px)' : 'none' }}>
       {post.is_reshare && (
-        <div className="repost-banner">🔁 Reshared from @{post.original_post?.author?.handle || 'unknown'}</div>
+        <div className="repost-banner">
+          🔁 Reshared from{' '}
+          <AuthorHoverCard
+            handle={post.original_post?.author?.handle || 'unknown'}
+            source={post.source}
+            displayName={post.original_post?.author?.display_name}
+            avatarUrl={post.original_post?.author?.avatar}
+            isFollowing={post.original_post?.is_following}
+          >
+            <span style={{ textDecoration: 'underline', textUnderlineOffset: 2 }}>
+              {(() => { const h = post.original_post?.author?.handle || 'unknown'; return h.startsWith('@') ? h : `@${h}`; })()}
+            </span>
+          </AuthorHoverCard>
+        </div>
       )}
       {post.reposted_by && (
-        <div className="repost-banner">🔁 Reposted by {post.reposted_by}</div>
+        <div className="repost-banner">
+          🔁 Reposted by{' '}
+          <AuthorHoverCard handle={post.reposted_by} source={post.source}>
+            <span style={{ textDecoration: 'underline', textUnderlineOffset: 2 }}>
+              {post.reposted_by.startsWith('@') ? post.reposted_by : `@${post.reposted_by}`}
+            </span>
+          </AuthorHoverCard>
+        </div>
       )}
       {post.boosted_by && (
-        <div className="boost-banner">🔄 Boosted by {post.boosted_by}</div>
+        <div className="boost-banner">
+          🔄 Boosted by{' '}
+          <AuthorHoverCard handle={post.boosted_by} source={post.source}>
+            <span style={{ textDecoration: 'underline', textUnderlineOffset: 2 }}>
+              {post.boosted_by.startsWith('@') ? post.boosted_by : `@${post.boosted_by}`}
+            </span>
+          </AuthorHoverCard>
+        </div>
       )}
 
       {/* Delete button for own posts */}
@@ -547,7 +581,15 @@ export default function PostCard({ post, currentUserHandle }: { post: FeedPost; 
           <div className="repost-embed">
             <div className="repost-embed-header">
               <span className="repost-icon">🔁</span>
-              <span className="repost-author">@{post.original_post.author?.handle || 'unknown'}</span>
+              <AuthorHoverCard
+                handle={post.original_post.author?.handle || 'unknown'}
+                source={post.source}
+                displayName={post.original_post.author?.display_name}
+                avatarUrl={post.original_post.author?.avatar}
+                isFollowing={post.original_post.is_following}
+              >
+                <span className="repost-author">{(() => { const h = post.original_post.author?.handle || 'unknown'; return h.startsWith('@') ? h : `@${h}`; })()}</span>
+              </AuthorHoverCard>
             </div>
             <div className="repost-embed-content">{post.original_post.content}</div>
             {post.original_post.media && post.original_post.media.length > 0 && (
@@ -676,27 +718,33 @@ export default function PostCard({ post, currentUserHandle }: { post: FeedPost; 
       <div className="post-actions">
         <div className="reaction-picker" style={{ position: 'relative' }} onClick={e => e.stopPropagation()}>
           <button
-            className={`action-btn reaction-main ${selectedEmoji ? 'has-reaction' : ''}`}
+            className={`action-btn reaction-main ${selectedEmoji === '❤️' ? 'has-reaction' : ''}`}
+            onClick={() => handleReaction('❤️')}
+            disabled={reacting}
+            title={selectedEmoji === '❤️' ? 'Unlike' : 'Like'}
+          >
+            ❤️
+            <span className="action-count">{post.likes_count + (localCounts['❤️'] || 0)}</span>
+          </button>
+          {/* Small affordance for the full reaction picker */}
+          <button
+            className="action-btn reaction-badge"
             onClick={() => setPickerOpen(!pickerOpen)}
             disabled={reacting}
-            title="React"
+            title="Add reaction"
+            style={{ fontSize: 12 }}
           >
-            {selectedEmoji || '❤️'}
-            {selectedEmoji && localCounts[selectedEmoji] ? (
-              <span className="action-count">{localCounts[selectedEmoji]}</span>
-            ) : (
-              <span className="action-count">{post.likes_count}</span>
-            )}
+            😊+
           </button>
-          {/* Show other reacted emojis inline next to the main button */}
+          {/* Show other reacted emojis inline next to the heart */}
           {Object.entries(localCounts)
-            .filter(([emoji]) => emoji !== selectedEmoji)
+            .filter(([emoji]) => emoji !== '❤️')
             .sort((a, b) => b[1] - a[1])
             .map(([emoji, count]) => (
               <button
                 key={emoji}
                 className="action-btn reaction-badge"
-                onClick={() => setPickerOpen(!pickerOpen)}
+                onClick={() => handleReaction(emoji)}
                 disabled={reacting}
                 title={`${emoji} reactions`}
               >
