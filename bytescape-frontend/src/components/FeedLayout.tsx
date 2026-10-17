@@ -339,17 +339,6 @@ export default function FeedLayout({ onExpandChat, onNavigate, onLogout, onInter
 
   const [nativeFollows, setNativeFollows] = useState<NativeFollow[]>([])
 
-  const [toast, setToast] = useState<{ message: string; type: string } | null>(null);
-  useEffect(() => {
-      const handler = (e: Event) => {
-          const detail = (e as CustomEvent).detail;
-          setToast(detail);
-          setTimeout(() => setToast(null), 3000);
-      };
-      window.addEventListener('bytescape:toast', handler);
-      return () => window.removeEventListener('bytescape:toast', handler);
-  }, []);
-
   const loadSubscriptions = useCallback(async () => {
     try {
       const subs = await subscriptionApi.list();
@@ -1020,11 +1009,6 @@ export default function FeedLayout({ onExpandChat, onNavigate, onLogout, onInter
       )}
       </div>
       <SocialPanel onExpandChat={onExpandChat} />
-      {toast && (
-          <div className={`toast toast-${toast.type}`}>
-              {toast.message}
-          </div>
-      )}
     </div>
   );
 }

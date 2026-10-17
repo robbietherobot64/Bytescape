@@ -53,6 +53,7 @@ export default function App() {
   const [openTabs, setOpenTabs] = React.useState<TabName[]>(['Feed']);
   const [activeTab, setActiveTab] = React.useState<TabName>('Feed');
   const [notification, setNotification] = useState<string | null>(null);
+  const [toast, setToast] = useState<{ message: string; type: string } | null>(null);
   const [viewedProfile, setViewedProfile] = useState<string | null>(null);
   const [mobileMoreOpen, setMobileMoreOpen] = useState(false);
 
@@ -136,6 +137,19 @@ export default function App() {
     const handler = () => setViewedProfile(null);
     window.addEventListener('bytescape:viewOwnProfile', handler);
     return () => window.removeEventListener('bytescape:viewOwnProfile', handler);
+  }, []);
+
+  // Interaction-failure toasts must work on every tab — this listener lives
+  // on the always-mounted App root (it was FeedLayout-only, which unmounts
+  // away from the Feed tab and silently dropped the errors).
+  useEffect(() => {
+    const handler = (e: Event) => {
+      const detail = (e as CustomEvent).detail;
+      setToast(detail);
+      setTimeout(() => setToast(null), 3000);
+    };
+    window.addEventListener('bytescape:toast', handler);
+    return () => window.removeEventListener('bytescape:toast', handler);
   }, []);
 
   // Handle tour navigation to feed
@@ -235,6 +249,11 @@ export default function App() {
           zIndex: 1000, fontSize: 14,
         }}>
           {notification}
+        </div>
+      )}
+      {toast && (
+        <div className={`toast toast-${toast.type}`}>
+          {toast.message}
         </div>
       )}
       <TabBar

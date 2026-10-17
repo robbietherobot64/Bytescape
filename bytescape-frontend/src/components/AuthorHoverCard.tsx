@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import type { ProfileData } from '../utils/api';
-import { profileApi } from '../utils/api';
+import { profileApi, interactionFailedToast } from '../utils/api';
 
 const API = window.location.hostname === 'localhost' ? 'http://localhost:8080' : '';
 
@@ -40,6 +40,7 @@ export default function AuthorHoverCard({ handle, source, displayName, avatarUrl
   const touchedRef = useRef(false);
   const openTimer = useRef<number | null>(null);
   const closeTimer = useRef<number | null>(null);
+  const wrapperRef = useRef<HTMLSpanElement>(null);
   const username = handle.replace(/^@+/, '').trim();
 
   useEffect(() => {
@@ -129,9 +130,7 @@ export default function AuthorHoverCard({ handle, source, displayName, avatarUrl
       else if (data.status === 'none') setFollowState('none');
     } catch {
       setFollowState(prev);
-      window.dispatchEvent(new CustomEvent('bytescape:toast', {
-        detail: { type: 'error', message: 'Interaction failed — try re-linking your account' },
-      }));
+      interactionFailedToast();
     } finally {
       setFollowPending(false);
     }
@@ -144,6 +143,7 @@ export default function AuthorHoverCard({ handle, source, displayName, avatarUrl
 
   return (
     <span
+      ref={wrapperRef}
       onMouseEnter={enter}
       onMouseLeave={leave}
       onClick={(e) => {
@@ -158,7 +158,14 @@ export default function AuthorHoverCard({ handle, source, displayName, avatarUrl
       {open && (
         <div
           onMouseEnter={enter}
-          onMouseLeave={leave}
+          onMouseLeave={(e) => {
+            // A card -> username move stays inside the wrapper but fires only
+            // the card's mouseleave; without this guard the card would close
+            // under the resting pointer (enter() never re-fires intra-span).
+            const next = e.relatedTarget as Node | null;
+            if (next && wrapperRef.current?.contains(next)) return;
+            leave();
+          }}
           onClick={e => e.stopPropagation()}
           style={{
             position: 'absolute', top: 'calc(100% + 6px)', left: 0, zIndex: 400,

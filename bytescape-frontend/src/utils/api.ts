@@ -506,6 +506,13 @@ const ERROR_MESSAGES: Record<string, string> = {
   INVALID_CREDENTIALS: 'Invalid email or password.',
 };
 
+/** Single toast contract for interaction failures (one user-facing literal). */
+export function interactionFailedToast(): void {
+  window.dispatchEvent(new CustomEvent('bytescape:toast', {
+    detail: { type: 'error', message: 'Interaction failed — try re-linking your account' },
+  }));
+}
+
 export function apiErrorDisplay(error: unknown): string {
   if (typeof error === 'string') {
     const known = ERROR_MESSAGES[error];

@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import Hls from 'hls.js';
 import type { FeedPost } from '../utils/api';
-import { feedApi, muteApi } from '../utils/api';
+import { api, feedApi, muteApi, interactionFailedToast } from '../utils/api';
 import PostChips from './PostChips';
 import AuthorHoverCard from './AuthorHoverCard';
 
@@ -172,6 +172,7 @@ export default function PostCard({ post, currentUserHandle }: { post: FeedPost; 
   const [loadingComments, setLoadingComments] = useState(false);
   const [reacting, setReacting] = useState(false);
   const [selectedEmoji, setSelectedEmoji] = useState(post.user_reaction || '');
+  const [likeDelta, setLikeDelta] = useState(0);
   const [localCounts, setLocalCounts] = useState<Record<string, number>>(post.reaction_counts || {});
   const [pickerOpen, setPickerOpen] = useState(false);
   const [resharing, setResharing] = useState(false);
@@ -236,48 +237,21 @@ export default function PostCard({ post, currentUserHandle }: { post: FeedPost; 
     if (reacting) return;
     setReacting(true);
     try {
-      const token = localStorage.getItem('bytescape_token');
       const source = isLemmy ? 'lemmy' : post.source;
-
-      const res = await fetch(`${API}/api/feed/reaction`, {
+      // api() auto-refreshes an expired token, so a refreshable 401 recovers
+      // instead of surfacing a misleading "re-link" error.
+      const data = await api<{ reaction_counts?: Record<string, number> }>(`/api/feed/reaction`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify({ post_id: post.id, source, reaction: emoji, url: post.url, cid: post.cid }),
       });
-      if (!res.ok) throw new Error(`reaction failed (${res.status})`);
-
-      // Toggle off if already selected
-      if (selectedEmoji === emoji) {
-        setSelectedEmoji('');
-        setLocalCounts(prev => {
-          const next = { ...prev };
-          next[emoji] = (next[emoji] || 1) - 1;
-          if (next[emoji] <= 0) delete next[emoji];
-          return next;
-        });
-        return;
-      }
-
-      const data = await res.json();
-      setSelectedEmoji(emoji);
-      if (data.reaction_counts) {
-        setLocalCounts(data.reaction_counts);
-      } else {
-        // Optimistic update
-        setLocalCounts(prev => {
-          const next = { ...prev };
-          if (selectedEmoji && next[selectedEmoji]) {
-            next[selectedEmoji] -= 1;
-            if (next[selectedEmoji] <= 0) delete next[selectedEmoji];
-          }
-          next[emoji] = (next[emoji] || 0) + 1;
-          return next;
-        });
-      }
+      const wasHeart = selectedEmoji === '❤️';
+      const nowSelected = selectedEmoji === emoji ? '' : emoji;
+      setSelectedEmoji(nowSelected);
+      const nowHeart = nowSelected === '❤️';
+      setLikeDelta(d => d + (nowHeart ? 1 : 0) - (wasHeart ? 1 : 0));
+      if (data.reaction_counts) setLocalCounts(data.reaction_counts);
     } catch {
-      window.dispatchEvent(new CustomEvent('bytescape:toast', {
-        detail: { type: 'error', message: 'Interaction failed — try re-linking your account' },
-      }));
+      interactionFailedToast();
     }
     finally { setReacting(false); }
   };
@@ -316,20 +290,15 @@ export default function PostCard({ post, currentUserHandle }: { post: FeedPost; 
     setResharing(true);
     setShareSuccess(false);
     try {
-      const token = localStorage.getItem('bytescape_token');
-      const res = await fetch(`${API}/api/posts/repost`, {
+      await api(`/api/posts/repost`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify({ post_id: post.id, source: post.source, url: post.url, comment: shareComment.trim() || undefined }),
       });
-      if (!res.ok) throw new Error(`repost failed (${res.status})`);
       setShareSuccess(true);
       setTimeout(() => { setShareOpen(false); setShareComment(''); setShareSuccess(false); }, 1200);
       window.dispatchEvent(new CustomEvent('bytescape:refreshFeed'));
     } catch {
-      window.dispatchEvent(new CustomEvent('bytescape:toast', {
-        detail: { type: 'error', message: 'Interaction failed — try re-linking your account' },
-      }));
+      interactionFailedToast();
     }
     finally { setResharing(false); }
   };
@@ -369,9 +338,7 @@ export default function PostCard({ post, currentUserHandle }: { post: FeedPost; 
       setReplyContent('');
       await fetchComments();
     } catch {
-      window.dispatchEvent(new CustomEvent('bytescape:toast', {
-        detail: { type: 'error', message: 'Interaction failed — try re-linking your account' },
-      }));
+      interactionFailedToast();
     }
     finally { setReplySubmitting(false); }
   };
@@ -724,7 +691,7 @@ export default function PostCard({ post, currentUserHandle }: { post: FeedPost; 
             title={selectedEmoji === '❤️' ? 'Unlike' : 'Like'}
           >
             ❤️
-            <span className="action-count">{post.likes_count + (localCounts['❤️'] || 0)}</span>
+            <span className="action-count">{post.likes_count + likeDelta}</span>
           </button>
           {/* Small affordance for the full reaction picker */}
           <button
