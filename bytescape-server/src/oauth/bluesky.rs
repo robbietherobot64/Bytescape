@@ -610,7 +610,7 @@ impl BlueskyApiClient {
     }
 
     /// Make an authenticated AT Protocol XRPC POST call.
-    async fn xrpc_post(&self, nsid: &str, body: &Value) -> Result<Value, String> {
+    pub(crate) async fn xrpc_post(&self, nsid: &str, body: &Value) -> Result<Value, String> {
         let url = format!("{}/xrpc/{}", self.pds_url, nsid);
 
         let resp = match &self.dpop_sk {
@@ -1515,19 +1515,50 @@ fn truncate(s: &str) -> String {
     s[..end].to_string()
 }
 
+/// The one write path for PDS record operations. The OAuth access token is
+/// DPoP-bound: plain-Bearer writes are rejected ("Bad token scope"/"Malformed
+/// token") and a nonce-less proof fails too — only BlueskyApiClient, which
+/// performs the DPoP nonce challenge, succeeds. Also refreshes an expired
+/// session first (the refresh rotates and persists the tokens).
+pub async fn repo_write(
+    db: &crate::db::DbPool,
+    acct: &crate::db::accounts::LinkedAccountRow,
+    nsid: &str,
+    body: &serde_json::Value,
+) -> Result<serde_json::Value, String> {
+    let token = fresh_token(db, acct).await?;
+    let seed = hex::decode(acct.dpop_private_key.as_deref().unwrap_or(""))
+        .map_err(|e| format!("Bad DPoP key: {}", e))?;
+    let client = BlueskyApiClient::new(&token, &seed, &get_pds_url(&acct.metadata))?;
+    client.xrpc_post(nsid, body).await
+}
+
+async fn fresh_token(
+    db: &crate::db::DbPool,
+    acct: &crate::db::accounts::LinkedAccountRow,
+) -> Result<String, String> {
+    let expiring = acct
+        .token_expires_at
+        .map(|t| t < chrono::Utc::now() + chrono::Duration::seconds(60))
+        .unwrap_or(true);
+    if expiring {
+        let http = reqwest::Client::new();
+        refresh_session(&http, db, acct).await
+    } else {
+        Ok(acct.access_token.clone())
+    }
+}
+
 /// Like a Bluesky post. `post_uri` should be the AT-URI (e.g., at://did:plc:.../app.bsky.feed.post/...).
 /// Returns the rkey of the created like record.
 pub async fn like_post(
-    http: &reqwest::Client,
-    pds_url: &str,
-    access_token: &str,
-    did: &str,
+    db: &crate::db::DbPool,
+    acct: &crate::db::accounts::LinkedAccountRow,
     post_uri: &str,
     post_cid: &str,
 ) -> Result<String, String> {
-    let url = format!("{}/xrpc/com.atproto.repo.createRecord", pds_url);
     let body = serde_json::json!({
-        "repo": did,
+        "repo": acct.external_id,
         "collection": "app.bsky.feed.like",
         "record": {
             "subject": {
@@ -1537,18 +1568,7 @@ pub async fn like_post(
             "createdAt": chrono::Utc::now().to_rfc3339(),
         }
     });
-    let resp = http.post(&url)
-        .header("Authorization", format!("Bearer {}", access_token))
-        .json(&body)
-        .send().await
-        .map_err(|e| format!("Bluesky like failed: {}", e))?;
-    let status = resp.status();
-    if !status.is_success() {
-        let text = resp.text().await.unwrap_or_default();
-        return Err(format!("Like failed ({}): {}", status.as_u16(), &text[..text.len().min(200)]));
-    }
-    let json: serde_json::Value = resp.json().await
-        .map_err(|e| format!("Like response parse failed: {}", e))?;
+    let json = repo_write(db, acct, "com.atproto.repo.createRecord", &body).await?;
     let rkey = json["uri"].as_str()
         .and_then(|uri| uri.rsplit('/').next())
         .unwrap_or("")
@@ -1558,61 +1578,35 @@ pub async fn like_post(
 
 /// Delete a Bluesky like record by rkey.
 pub async fn delete_like(
-    http: &reqwest::Client,
-    pds_url: &str,
-    access_token: &str,
-    did: &str,
+    db: &crate::db::DbPool,
+    acct: &crate::db::accounts::LinkedAccountRow,
     rkey: &str,
 ) -> Result<(), String> {
-    let url = format!("{}/xrpc/com.atproto.repo.deleteRecord", pds_url);
     let body = serde_json::json!({
-        "repo": did,
+        "repo": acct.external_id,
         "collection": "app.bsky.feed.like",
         "rkey": rkey,
     });
-    let resp = http.post(&url)
-        .header("Authorization", format!("Bearer {}", access_token))
-        .json(&body)
-        .send().await
-        .map_err(|e| format!("Bluesky unlike failed: {}", e))?;
-    let status = resp.status();
-    if !status.is_success() {
-        let text = resp.text().await.unwrap_or_default();
-        return Err(format!("Unlike failed ({}): {}", status.as_u16(), &text[..text.len().min(200)]));
-    }
+    repo_write(db, acct, "com.atproto.repo.deleteRecord", &body).await?;
     Ok(())
 }
 
 /// Follow a Bluesky user via createRecord (app.bsky.graph.follow).
 /// Returns the rkey of the created follow record.
 pub async fn follow_user(
-    http: &reqwest::Client,
-    pds_url: &str,
-    access_token: &str,
-    did: &str,
+    db: &crate::db::DbPool,
+    acct: &crate::db::accounts::LinkedAccountRow,
     subject_did: &str,
 ) -> Result<String, String> {
-    let url = format!("{}/xrpc/com.atproto.repo.createRecord", pds_url);
     let body = serde_json::json!({
-        "repo": did,
+        "repo": acct.external_id,
         "collection": "app.bsky.graph.follow",
         "record": {
             "subject": subject_did,
             "createdAt": chrono::Utc::now().to_rfc3339(),
         }
     });
-    let resp = http.post(&url)
-        .header("Authorization", format!("Bearer {}", access_token))
-        .json(&body)
-        .send().await
-        .map_err(|e| format!("Bluesky follow failed: {}", e))?;
-    let status = resp.status();
-    if !status.is_success() {
-        let text = resp.text().await.unwrap_or_default();
-        return Err(format!("Follow failed ({}): {}", status.as_u16(), &text[..text.len().min(200)]));
-    }
-    let json: serde_json::Value = resp.json().await
-        .map_err(|e| format!("Follow response parse failed: {}", e))?;
+    let json = repo_write(db, acct, "com.atproto.repo.createRecord", &body).await?;
     let rkey = json["uri"].as_str()
         .and_then(|uri| uri.rsplit('/').next())
         .unwrap_or("")
@@ -1622,13 +1616,11 @@ pub async fn follow_user(
 
 /// Unfollow a Bluesky user by deleting the follow record.
 pub async fn unfollow_user(
-    http: &reqwest::Client,
-    pds_url: &str,
-    access_token: &str,
-    did: &str,
+    db: &crate::db::DbPool,
+    acct: &crate::db::accounts::LinkedAccountRow,
     follow_rkey: &str,
 ) -> Result<(), String> {
-    delete_record(http, pds_url, access_token, did, "app.bsky.graph.follow", follow_rkey).await
+    delete_record(db, acct, "app.bsky.graph.follow", follow_rkey).await
 }
 
 /// Resolve a Bluesky handle to a DID using the public API.
@@ -1967,20 +1959,30 @@ fn build_bluesky_facets(text: &str) -> Vec<serde_json::Value> {
 
 /// Create a Bluesky post (app.bsky.feed.post). Returns the AT URI.
 pub async fn create_post(
-    http: &reqwest::Client,
-    pds_url: &str,
-    access_token: &str,
-    did: &str,
+    db: &crate::db::DbPool,
+    acct: &crate::db::accounts::LinkedAccountRow,
     text: &str,
     media_urls: &[String],
     link_url: Option<&str>,
 ) -> Result<String, String> {
-    let url = format!("{}/xrpc/com.atproto.repo.createRecord", pds_url);
+    // Locals derived from the account so the record/embed construction below
+    // (incl. blob upload) is unchanged.
+    let client = reqwest::Client::new();
+    let http = &client;
+    let pds_url = get_pds_url(&acct.metadata);
+    let token = fresh_token(db, acct).await?;
+    let access_token = token.as_str();
+    let did_owned = acct
+        .metadata["did"]
+        .as_str()
+        .unwrap_or(&acct.external_id)
+        .to_string();
+    let did = did_owned.as_str();
 
     let facets = build_bluesky_facets(text);
 
     let embed = if !media_urls.is_empty() {
-        Some(build_image_embed(http, pds_url, access_token, media_urls).await?)
+        Some(build_image_embed(http, &pds_url, access_token, media_urls).await?)
     } else if let Some(link) = link_url {
         let link_embed = build_link_embed(link).await?;
         Some(link_embed)
@@ -2008,20 +2010,7 @@ pub async fn create_post(
         "record": record,
     });
 
-    let resp = http.post(&url)
-        .header("Authorization", format!("Bearer {}", access_token))
-        .json(&body)
-        .send().await
-        .map_err(|e| format!("Bluesky post failed: {}", e))?;
-
-    let status = resp.status();
-    if !status.is_success() {
-        let text = resp.text().await.unwrap_or_default();
-        return Err(format!("Post failed ({}): {}", status.as_u16(), &text[..text.len().min(200)]));
-    }
-
-    let json: serde_json::Value = resp.json().await
-        .map_err(|e| format!("Post response parse failed: {}", e))?;
+    let json = repo_write(db, acct, "com.atproto.repo.createRecord", &body).await?;
 
     Ok(json["uri"].as_str().unwrap_or("").to_string())
 }
@@ -2054,32 +2043,17 @@ pub fn get_pds_url(metadata: &serde_json::Value) -> String {
 
 /// Delete a Bluesky record (com.atproto.repo.deleteRecord).
 pub async fn delete_record(
-    http: &reqwest::Client,
-    pds_url: &str,
-    access_token: &str,
-    did: &str,
+    db: &crate::db::DbPool,
+    acct: &crate::db::accounts::LinkedAccountRow,
     collection: &str,
     rkey: &str,
 ) -> Result<(), String> {
-    let url = format!("{}/xrpc/com.atproto.repo.deleteRecord", pds_url);
     let body = serde_json::json!({
-        "repo": did,
+        "repo": acct.external_id,
         "collection": collection,
         "rkey": rkey,
     });
-    let resp = http.post(&url)
-        .header("Authorization", format!("Bearer {}", access_token))
-        .json(&body)
-        .send()
-        .await
-        .map_err(|e| format!("Bluesky deleteRecord failed: {}", e))?;
-
-    if !resp.status().is_success() {
-        let status = resp.status().as_u16();
-        let text = resp.text().await.unwrap_or_default();
-        return Err(format!("Bluesky deleteRecord failed ({}): {}", status, &text[..text.len().min(200)]));
-    }
-
+    repo_write(db, acct, "com.atproto.repo.deleteRecord", &body).await?;
     Ok(())
 }
 

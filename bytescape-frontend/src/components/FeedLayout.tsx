@@ -417,7 +417,14 @@ export default function FeedLayout({ onExpandChat, onNavigate, onLogout, onInter
     // No filters — two-phase combined feed from interests
     const savedIds = await loadSavedInterests();
     const hasSidebarSources = subscriptions.length > 0 || rssSubscriptions.length > 0;
-    if (savedIds.length === 0 && !hasSidebarSources && !hasConfiguredInterests()) {
+    // Existing users never need the picker or the tour: self-heal the local
+    // flags so a cleared/new origin can't re-trigger onboarding for a
+    // configured account (this was the "pick your feeds" screen appearing).
+    if (savedIds.length > 0 || hasSidebarSources) {
+      localStorage.setItem('bytescape_interests_configured', 'true');
+      localStorage.setItem('onboarding_complete', 'true');
+    }
+    if (savedIds.length === 0 && !hasSidebarSources && !hasConfiguredInterests() && !hasLinkedAccounts) {
       window.dispatchEvent(new CustomEvent('bytescape:openInterests'));
       setLoading(false);
       return;

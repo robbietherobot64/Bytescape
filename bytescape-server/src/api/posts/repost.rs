@@ -224,10 +224,10 @@ pub(super) async fn repost_handler(
                                 Err(e) => Err(format!("Failed to decode DPoP key: {}", e)),
                             }
                         } else {
-                            oauth::bluesky::create_post(&http, &pds, &access_token, did, &repost_text, &media_urls, None).await
+                            oauth::bluesky::create_post(&state.db, &acct, &repost_text, &media_urls, None).await
                         }
                     } else {
-                        oauth::bluesky::create_post(&http, &pds, &access_token, did, &repost_text, &media_urls, None).await
+                        oauth::bluesky::create_post(&state.db, &acct, &repost_text, &media_urls, None).await
                     };
 
                     match create_result {

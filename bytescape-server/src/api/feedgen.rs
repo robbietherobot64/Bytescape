@@ -446,31 +446,12 @@ async fn publish_record(
     description: &str,
 ) -> Result<String, String> {
     use crate::db::accounts::LinkedAccountRow;
-    use crate::oauth::bluesky;
-    use base64::Engine;
 
     let accounts = LinkedAccountRow::find_by_provider(db, user_id, "bluesky")
         .await
         .map_err(|e| e.to_string())?;
     let acct = accounts.first().ok_or("Link a Bluesky account to publish feeds")?;
 
-    let token = if acct
-        .token_expires_at
-        .map(|t| t < chrono::Utc::now() + chrono::Duration::seconds(60))
-        .unwrap_or(true)
-    {
-        let http = reqwest::Client::new();
-        bluesky::refresh_session(&http, db, acct).await?
-    } else {
-        acct.access_token.clone()
-    };
-
-    let dpop_hex = acct.dpop_private_key.as_deref().unwrap_or("");
-    let seed = hex::decode(dpop_hex).map_err(|e| format!("Bad DPoP key: {}", e))?;
-    let arr: [u8; 32] = seed.try_into().map_err(|_| "Invalid DPoP key length".to_string())?;
-    let sk = ed25519_dalek::SigningKey::from_bytes(&arr);
-
-    let pds = bluesky::get_pds_url(&acct.metadata);
     let at_uri = format!("at://{}/app.bsky.feed.generator/{}", acct.external_id, rkey);
     let record = json!({
         "$type": "app.bsky.feed.generator",
@@ -485,27 +466,12 @@ async fn publish_record(
         "collection": "app.bsky.feed.generator",
         "rkey": rkey,
         "record": record,
-    })
-    .to_string();
+    });
 
-    let url = format!("{}/xrpc/com.atproto.repo.createRecord", pds);
-    let http = reqwest::Client::new();
-    let resp = crate::oauth::send_dpop_request(&sk, "POST", &url, None, |dpop| {
-        http.post(&url)
-            .header("Authorization", format!("Bearer {}", token))
-            .header("DPoP", dpop)
-            .header("Content-Type", "application/json")
-            .body(body.clone())
-    })
-    .await
-    .map_err(|e| format!("Publish failed: {}", e))?;
-
-    let status = resp.status();
-    let text = resp.text().await.map_err(|e| e.to_string())?;
-    if status.is_success() || text.contains("RecordAlreadyExists") {
-        Ok(at_uri)
-    } else {
-        Err(format!("Publish failed ({}): {}", status.as_u16(), &text[..text.len().min(200)]))
+    match crate::oauth::bluesky::repo_write(db, acct, "com.atproto.repo.createRecord", &body).await {
+        Ok(_) => Ok(at_uri),
+        Err(e) if e.contains("RecordAlreadyExists") => Ok(at_uri),
+        Err(e) => Err(format!("Publish failed: {}", e)),
     }
 }
 

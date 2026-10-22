@@ -130,7 +130,7 @@ pub(super) async fn delete_post_handler(
                             };
 
                             if !rkey.is_empty() {
-                                if let Err(e) = oauth::bluesky::delete_record(&http, &pds_url, &acct.access_token, did, "app.bsky.feed.post", rkey).await {
+                                if let Err(e) = oauth::bluesky::delete_record(&state.db, acct, "app.bsky.feed.post", rkey).await {
                                     tracing::error!("Failed to delete Bluesky post {}: {}", cp.external_url, e);
                                     errors.push(format!("Bluesky: {}", e));
                                 }
@@ -185,7 +185,7 @@ pub(super) async fn delete_post_handler(
             };
 
             if !rkey.is_empty() && !did.is_empty() {
-                if let Err(e) = oauth::bluesky::delete_record(&http, &pds_url, &acct.access_token, did, "app.bsky.feed.post", rkey).await {
+                if let Err(e) = oauth::bluesky::delete_record(&state.db, acct, "app.bsky.feed.post", rkey).await {
                     tracing::error!("[delete] Bluesky deleteRecord failed for {}: {}", post_id, e);
                     return Ok(Json(serde_json::json!({
                         "deleted": false,

@@ -3206,7 +3206,7 @@ async fn post_reaction(
 
 async fn perform_platform_react(
     source: &str,
-    _db: &crate::db::DbPool,
+    db: &crate::db::DbPool,
     accounts: &[crate::db::accounts::LinkedAccountRow],
     post_id: &str,
     is_negative: bool,
@@ -3221,9 +3221,7 @@ async fn perform_platform_react(
                 let did = acct.metadata["did"].as_str().unwrap_or(&acct.external_id);
                 let http = reqwest::Client::new();
                 if !is_negative {
-                    match oauth::bluesky::like_post(
-                        &http, &pds, &acct.access_token, did, post_id, cid.unwrap_or(""),
-                    )
+                    match oauth::bluesky::like_post(db, acct, post_id, cid.unwrap_or(""))
                     .await
                     {
                         Ok(rkey) => {
@@ -3264,7 +3262,7 @@ async fn perform_platform_unreact(
                     if let Some(rkey) = reaction.metadata["bluesky_like_rkey"].as_str() {
                         let http = reqwest::Client::new();
                         if let Err(e) =
-                            oauth::bluesky::delete_like(&http, &pds, &acct.access_token, did, rkey)
+                            oauth::bluesky::delete_like(db, acct, rkey)
                                 .await
                         {
                             tracing::warn!("Bluesky unlike FAILED: {} — {}", post_id, e);
@@ -3322,13 +3320,7 @@ async fn feed_follow(
             .await
             .map_err(|e| AppError::Internal(format!("Bluesky resolve failed: {}", e)))?;
 
-        let rkey = oauth::bluesky::follow_user(
-            &http,
-            &pds_url,
-            &account.access_token,
-            did,
-            &subject_did,
-        )
+        let rkey = oauth::bluesky::follow_user(&state.db, account, &subject_did)
         .await
         .map_err(|e| AppError::Internal(format!("Bluesky follow failed: {}", e)))?;
 
@@ -3434,13 +3426,7 @@ async fn feed_unfollow(
             })
             .ok_or_else(|| AppError::NotFound("Follow record not found".into()))?;
 
-        oauth::bluesky::unfollow_user(
-            &http,
-            &pds_url,
-            &account.access_token,
-            did,
-            &follow_rkey,
-        )
+        oauth::bluesky::unfollow_user(&state.db, account, &follow_rkey)
         .await
         .map_err(|e| AppError::Internal(format!("Bluesky unfollow failed: {}", e)))?;
 

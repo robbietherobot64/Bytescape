@@ -207,10 +207,10 @@ pub(super) async fn create_post_handler(
                             Err(e) => Err(format!("Failed to decode DPoP key: {}", e)),
                         }
                     } else {
-                        oauth::bluesky::create_post(&http, &pds, &access_token, did, &req.content, &req.media_urls, req.link_url.as_deref()).await
+                        oauth::bluesky::create_post(&state.db, &acct, &req.content, &req.media_urls, req.link_url.as_deref()).await
                     }
                 } else {
-                    oauth::bluesky::create_post(&http, &pds, &access_token, did, &req.content, &req.media_urls, req.link_url.as_deref()).await
+                    oauth::bluesky::create_post(&state.db, &acct, &req.content, &req.media_urls, req.link_url.as_deref()).await
                 };
 
                 match create_result {
@@ -272,17 +272,11 @@ pub(super) async fn create_post_handler(
                     }
                 } else {
                     tracing::info!("[bluesky_crosspost] empty dpop key, falling back to Bearer");
-                    oauth::bluesky::create_post(
-                        &http, &pds, &acct.access_token, did,
-                        &req.content, &req.media_urls, req.link_url.as_deref(),
-                    ).await
+                    oauth::bluesky::create_post(&state.db, &acct, &req.content, &req.media_urls, req.link_url.as_deref()).await
                 }
             } else {
                 tracing::info!("[bluesky_crosspost] no dpop key, falling back to Bearer");
-                oauth::bluesky::create_post(
-                    &http, &pds, &acct.access_token, did,
-                    &req.content, &req.media_urls, req.link_url.as_deref(),
-                ).await
+                oauth::bluesky::create_post(&state.db, &acct, &req.content, &req.media_urls, req.link_url.as_deref()).await
             };
 
             match create_result {
