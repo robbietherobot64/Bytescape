@@ -43,11 +43,9 @@ export default function InterestWidget({ interests: initialInterests, isOwnProfi
     setSaving(true);
     try {
       const limited = newInterests.slice(0, MAX_INTERESTS);
-      await profileApi.update({ interests: limited });
-      // Bootstrap subscriptions
-      if (limited.length > 0) {
-        await subscriptionApi.bootstrap(limited);
-      }
+      // bootstrap() is the single write (sets interests + reconciles sources);
+      // it must run even for an empty selection so deselection unsubscribes.
+      await subscriptionApi.bootstrap(limited);
       setInterests(limited);
       localStorage.setItem('bytescape_interests', JSON.stringify(limited));
       window.dispatchEvent(new Event('bytescape:interestsUpdated'));

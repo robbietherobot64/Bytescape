@@ -90,7 +90,9 @@ export default function InterestStep({ onComplete, onSkip }: Props) {
                       <span
                         key={interest.id}
                         onClick={() => setSelectedInterests(prev =>
-                          isSelected ? prev.filter(id => id !== interest.id) : [...prev, interest.id]
+                          prev.includes(interest.id)
+                            ? prev.filter(id => id !== interest.id)
+                            : [...prev, interest.id]
                         )}
                         className={`chip ${isSelected ? 'selected' : ''}`}
                         style={{ cursor: 'pointer' }}

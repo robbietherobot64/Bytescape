@@ -191,6 +191,35 @@ async fn delete_subscription(
     Ok(Json(serde_json::json!({ "deleted": true })))
 }
 
+/// Remove one interest's source grouping: its topic feed rows (ANY row kind —
+/// including a manually-picked feed with the same rkey) and its hashtag rows.
+async fn remove_interest_grouping(
+    db: &crate::db::DbPool,
+    user_id: Uuid,
+    interest_id: &str,
+) -> Result<(), sqlx::Error> {
+    let Some(topic) = crate::api::feedgen::topic_for_interest(interest_id) else {
+        return Ok(());
+    };
+    let rows = crate::db::subscriptions::SubscriptionRow::find_by_user(db, user_id).await?;
+    for row in rows {
+        let rkey = row.source_id.rsplit('/').next().unwrap_or("");
+        let tag = row
+            .source_id
+            .trim_start_matches("mastodon:")
+            .trim_start_matches('#')
+            .to_lowercase();
+        let is_topic_feed =
+            row.source_id.contains("app.bsky.feed.generator") && rkey == topic.rkey;
+        let is_topic_tag = topic.tags.iter().any(|t| t.eq_ignore_ascii_case(&tag));
+        if is_topic_feed || is_topic_tag {
+            let _ =
+                crate::db::subscriptions::SubscriptionRow::delete(db, row.id, user_id).await;
+        }
+    }
+    Ok(())
+}
+
 /// Expand interest ids into subscriptions: one topic feed + its hashtags per
 /// interest. Shared by the bootstrap endpoint and the prefs import.
 pub(crate) async fn expand_interests(
@@ -199,6 +228,12 @@ pub(crate) async fn expand_interests(
     interest_ids: &[String],
 ) -> Result<Vec<crate::db::subscriptions::SubscriptionRow>, sqlx::Error> {
     let mut rows = Vec::new();
+    let existing: std::collections::HashSet<String> =
+        crate::db::subscriptions::SubscriptionRow::find_by_user(db, user_id)
+            .await?
+            .into_iter()
+            .map(|r| r.source_id)
+            .collect();
     let mut seen = std::collections::HashSet::new();
     let unique: Vec<String> = interest_ids
         .iter()
@@ -210,6 +245,9 @@ pub(crate) async fn expand_interests(
     {
         for hashtag in &source.mastodon_hashtags {
             let tag = hashtag.trim_start_matches('#');
+            if existing.contains(&format!("mastodon:{}", tag)) || existing.contains(tag) {
+                continue;
+            }
             rows.push(
                 crate::db::subscriptions::SubscriptionRow::create(
                     db,
@@ -234,6 +272,12 @@ pub(crate) async fn expand_interests(
             let uri = crate::api::feedgen::published_uri(db, rkey)
                 .await
                 .unwrap_or_else(|| feed_uri.clone());
+            let same_rkey = existing.iter().any(|e| {
+                e.contains("app.bsky.feed.generator") && e.rsplit('/').next() == Some(rkey)
+            });
+            if existing.contains(&uri) || existing.contains(feed_uri) || same_rkey {
+                continue;
+            }
             rows.push(
                 crate::db::subscriptions::SubscriptionRow::create(
                     db,
@@ -263,15 +307,43 @@ async fn bootstrap_subscriptions(
 ) -> Result<(StatusCode, Json<Vec<SubscriptionView>>), AppError> {
     let user_id = extract_user_id(&headers, &state.config.jwt_secret)?;
 
-    // Delete ALL existing bootstrap subscriptions (hashtags, bluesky_search, bluesky_feed)
-    // so removed interests are fully cleaned up
+    // ONE state setter: the request is the complete interest list. Deselected
+    // interests lose their whole source grouping (topic feed + hashtags, any
+    // row kind) — "deselect an interest unsubscribes the grouping".
+    let mut seen = std::collections::HashSet::new();
+    let new_ids: Vec<String> = req
+        .interest_ids
+        .iter()
+        .filter(|id| seen.insert((*id).clone()))
+        .cloned()
+        .collect();
+    let old_ids = crate::db::users::UserRow::find_by_id(&state.db, user_id)
+        .await
+        .map_err(AppError::Database)?
+        .map(|u| u.interests)
+        .unwrap_or_default();
+    for id in &old_ids {
+        if !new_ids.contains(id) {
+            remove_interest_grouping(&state.db, user_id, id)
+                .await
+                .map_err(AppError::Database)?;
+        }
+    }
+
+    // Delete remaining bootstrap rows (stale kinds), then re-expand below.
     crate::db::subscriptions::SubscriptionRow::delete_bootstrap_subscriptions(&state.db, user_id)
         .await
         .map_err(AppError::Database)?;
 
     // One interest = one topic feed + its hashtags (the topic catalog in
     // feedgen is the single vocabulary).
-    let rows = expand_interests(&state.db, user_id, &req.interest_ids)
+    let rows = expand_interests(&state.db, user_id, &new_ids)
+        .await
+        .map_err(AppError::Database)?;
+
+    // Interests are set here — the client does not need a separate profile
+    // write, and doing one first would hide the deselection delta above.
+    crate::db::users::UserRow::set_interests(&state.db, user_id, &new_ids)
         .await
         .map_err(AppError::Database)?;
     let created: Vec<SubscriptionView> = rows

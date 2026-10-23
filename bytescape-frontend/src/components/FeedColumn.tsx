@@ -53,24 +53,15 @@ export function hasConfiguredInterests(): boolean {
 }
 
 /**
- * Single batch write for an interest selection: cache locally, PUT the
- * profile interests, then bootstrap subscriptions from the same ids.
+ * Single batch write for an interest selection. bootstrap() is the ONE write:
+ * the server sets the interests and reconciles the source groupings (removed
+ * interests lose their feeds + hashtags). A separate profile PUT would run
+ * first and hide the deselection delta — the server does both atomically.
  */
 export async function saveInterests(ids: string[]) {
   localStorage.setItem('bytescape_interests', JSON.stringify(ids));
   localStorage.setItem('bytescape_interests_configured', 'true');
-  // Persist to backend — the DB is the authoritative source of truth
   try {
-    const token = localStorage.getItem('bytescape_token') || '';
-    const res = await fetch('/api/profile/me', {
-      method: 'PUT',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${token}`,
-      },
-      body: JSON.stringify({ interests: ids }),
-    });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
     await subscriptionApi.bootstrap(ids);
   } catch (e) {
     console.warn('Failed to persist interests to backend:', e);
@@ -199,10 +190,12 @@ export default function FeedColumn({ posts, loading, error, feedMode, viewMode, 
                       const sel = draftIds.includes(interest.id);
                       return (
                         <span
-                          key={`${interest.id}-${sel ? 'on' : 'off'}`}
+                          key={interest.id}
                           className={`chip ${sel ? 'selected' : ''}`}
                           onClick={() => setDraftIds(prev =>
-                            sel ? prev.filter(id => id !== interest.id) : [...prev, interest.id]
+                            prev.includes(interest.id)
+                              ? prev.filter(id => id !== interest.id)
+                              : [...prev, interest.id]
                           )}
                         >
                           {interest.emoji} {interest.label}
