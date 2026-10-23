@@ -1,45 +1,94 @@
 ---
-updated: 2026-10-11
+updated: 2026-10-16
 ---
 
 # Status
 
-**Current phase:** Feed hardening — NSFW default-off + full ActivityPub purge; production on hold (localhost:1420 is the working surface).
+**In one line:** Bytescape works — sign in with Bluesky, see your feed, like and share,
+follow people, and browse a growing catalog of real topic feeds. The basics are solid;
+testing is the biggest gap.
 
-## Where things stand
+## What Bytescape is
 
-- **NSFW default-off (2026-10-11):** feeds drop NSFW content unless the user opts in via
-  the 🔞 toggle in the profile toolbar; blur+reveal stays when shown. appview_posts
-  `labels`/`has_media` columns completed — the firehose consumer's inserts had been
-  failing silently, leaving the appview empty and label filters dead (migrations 056/057).
-- **ActivityPub fully purged (2026-10-11):** 8 backend routes + 4 modules, all frontend
-  API methods, live mastodon.social calls, UI surfaces. Importers and imported-history
-  rendering kept by design. Deferred: native AP integration (assessment in DECISIONS).
-- **Production:** bytescape.social serves SPA + API + OAuth metadata (verified from the
-  box) but fails in the owner's browser — held by call; resume with cache-header fix
-  (`Cache-Control` on index.html/assets) as the first hypothesis.
+An open social app built on the AT Protocol (the tech behind Bluesky). The idea: people
+leaving Facebook and Instagram get a home where they keep their history, find their
+friends, and control their feed. It connects to the whole Bluesky network — over 40
+million people.
 
-- **Stack:** New Hetzner VPS (`46.62.132.214`) serving durable OAuth client metadata via
-  Caddy static (proven 200 with app stopped); app active, schema complete. Bluesky OAuth
-  works end-to-end from the local demo. Local dev stack: `cargo run` + `npm run dev`.
-- **Code:** Step-2 demo blockers shipped (`fa26b5d`, `247cae0`). Both trees build green.
-  Remaining roadmap: step-3 landmines (security stubs, real migration tooling),
-  step-4 dead-weight cut (~6.5k lines), step-5 feed consolidation + media-first.
-- **Process:** BMAD retired (no stages/checkpoints/memlogs). OpenSpec = planning layer
-  (`openspec/changes/<name>/`); **Compound Engineering = implementation layer**
-  (v3.30.4; artifacts under `docs/`; `compound-packs/bytescape/` enforces VISION
-  principles). The **repo root is the Obsidian vault**; canon notes live at root.
+## Where it runs
+
+- **Live site:** bytescape.social (a rented server in Germany). It works and is up to
+  date with the latest code.
+- **Topic feed service:** feeds.bytescape.social — publishes real, followable feeds.
+- **Local development:** run the Rust backend (`cargo run`) and the React frontend
+  (`npm run dev`), then open localhost:1420.
+
+## What works today
+
+- **Sign in with Bluesky** (OAuth). Your account is linked securely; we never see your
+  password.
+- **Home feed** — a mix of posts from people you follow, your topic feeds, hashtags you
+  subscribed to, and discovery. Loads in a few seconds (was 23 seconds a week ago).
+- **Topic feeds done right.** "Feeds" are now real AT Protocol feeds — anything from
+  punk and ska to hockey and curling to photography and cats (about 113 topics). Anyone
+  on any Bluesky app can look them up and follow them. You can also combine topics into
+  your own custom feed and share it.
+- **Interactions** — likes (the heart), emoji reactions, reposts/shares, comments, and
+  follow/unfollow, including a hover card on shared posts with a follow button.
+- **NSFW content hidden by default** — there's an opt-in toggle in the profile toolbar.
+- **Import your history** from Facebook / Instagram / Threads GDPR exports.
+- **Feed layout, redesigned** — permanent tabs (Home / Following / Feeds / Hashtags),
+  a proper search bar, sort control, and navigation on the left.
+
+## What we just changed (2026-10-23)
+
+Interests and feeds are now **one mechanism**: picking an interest
+subscribes its real topic feed plus its hashtags, the Home feed shows
+those sources with provenance chips, and removing the interest removes them
+immediately. The old "pick your feeds" screen no longer hijacks the feed —
+"Discover feeds" is a button you press, not a wall you hit. Picked feeds and
+interests also sync to your Bluesky account's saved feeds/preferences (a
+one-time account re-link is needed to enable that sync and live search
+enrichment; old tokens lack the new permissions).
+
+## What we just fixed (2026-10-14 to 16)
+
+A code review found 18 real problems in the interaction code. All the important ones are
+fixed: toasts that failed silently on the Profile tab, a heart counter that double-counted
+likes, a follow button that couldn't handle Bluesky users, expired-token errors that
+asked you to re-link unnecessarily, and a hover card that closed under your cursor. Two
+were rejected as false alarms.
+
+## What's missing (honest gaps)
+
+- **No automated tests for the interface.** Nothing catches regressions in the like /
+  share / hover logic. Standing up a test setup is the top quality task.
+- **Topic feed records aren't published yet.** The service works and serves the feeds,
+  but the "business card" records that make feeds discoverable in Bluesky's own UI are
+  one step away — the plumbing is built and waiting (your account is now authorized for
+  it after the last re-link).
+- Small cleanups remain from the review (a shared emoji constant, a couple of
+  duplicated code spots). None affect users.
+
+## Retired
+
+- **Software Factory** (session-tracking tooling) — decommissioned 2026-10-16. It never
+  touched the Bytescape app itself.
+- **ActivityPub / Mastodon support** — removed 2026-10-11 on purpose. The app is
+  AT-Protocol only. (Posts from Mastodon users can still appear via the official
+  bridge — that's normal AT Protocol traffic.)
 
 ## Next actions
 
-1. **Feed design session** — chips/lenses/stars vs. current implementation map; then
-   `/openspec-propose` with the resulting spec.
-2. Spec → implement → verify (same style as step 2: build + real-browser proof).
-3. Backlog: step-3 landmines (security stubs, real migration tooling), step-4 dead-weight
-   cut (~6.5k lines).
+1. Publish the topic feed records so the feeds are findable inside Bluesky itself.
+2. Stand up the test setup; add tests for likes, shares, and the hover card.
+3. Test the full "import your history" path end to end with a real Facebook export.
+4. Backlog from earlier planning: cut dead code (~6.5k lines), tighten security stubs,
+   real migration tooling.
 
 ## Open forks
 
-**All forks resolved 2026-10-10** — see `docs/plans/2026-10-10-0935-feat-open-forks-resolution-plan.md`:
-classifieds fee model, phased messaging, labeler posture, web-first platform.
-Remaining research item: Roomy lexicon model (gates the messaging spaces phase).
+All product forks were resolved on 2026-10-10 (see
+`docs/plans/2026-10-10-0935-feat-open-forks-resolution-plan.md`): no listing fees,
+messaging rolled out in phases, community-run moderation, web first. One research item
+remains open: the "Roomy" lexicon model, which the messaging spaces phase depends on.

@@ -1,10 +1,26 @@
 ---
-updated: 2026-10-10
+updated: 2026-10-23
 ---
 
 # Decisions
 
 One line per decision, newest first. Rationale lives in the referenced doc.
+
+## 2026-10-23
+
+- **Sources model locked — the pending feed design session** (fulfils VISION axis 3 and
+  the 2026-10-11 "subscriptions drive the feed" direction): one subscription list
+  (feed | hashtag | user); interests are batch-subscribes (topic generator feed + its
+  hashtags — "interests" and "feeds" are one mechanism); Home = subscribed sources +
+  follows, chronological, provenance chips (niche → hashtag → following), chip tap =
+  ephemeral tab, pin = pinned `savedFeedsPrefV2` item (curated Bluesky-style pinned
+  feeds that travel with the DID). Dual-layer storage: network-native
+  `app.bsky.actor.getPreferences`/`putPreferences` (`savedFeedsPrefV2`, `interestsPref.tags`)
+  + app-DB mirror; Bytescape extras in `space.bytescape.*` records. The auto picker
+  gates (FeedCatalog-as-feed, interests overlay, localStorage-as-truth) are deleted.
+  Phases: (1) sources + feed transparency, (2) sources window UI + search-on-top +
+  pinnable source tabs, (3) dual-lexicon reactions (positive = `app.bsky.feed.like` +
+  `space.bytescape.feed.reaction`; negative = emoji record only, no Bluesky write).
 
 ## 2026-10-16
 
