@@ -20,6 +20,8 @@ pub const BSKY_OAUTH_SCOPES: &str = concat!(
     "atproto transition:generic:basic",
     // AppView — actor
     " rpc:app.bsky.actor.getProfile?aud=did:web:api.bsky.app%23bsky_appview",
+    " rpc:app.bsky.actor.getPreferences?aud=did:web:api.bsky.app%23bsky_appview",
+    " rpc:app.bsky.actor.putPreferences?aud=did:web:api.bsky.app%23bsky_appview",
     " rpc:app.bsky.actor.getProfiles?aud=did:web:api.bsky.app%23bsky_appview",
     // AppView — graph
     " rpc:app.bsky.graph.getFollows?aud=did:web:api.bsky.app%23bsky_appview",
@@ -607,6 +609,19 @@ impl BlueskyApiClient {
         }
 
         serde_json::from_str(&text).map_err(|e| format!("JSON parse failed: {} — body: {}", e, text))
+    }
+
+    /// Replace the account's private preferences (app.bsky.actor.putPreferences).
+    /// Read-modify-write is the caller's job — this sends the full array.
+    pub(crate) async fn put_preferences(
+        &self,
+        preferences: &serde_json::Value,
+    ) -> Result<serde_json::Value, String> {
+        self.xrpc_post(
+            "app.bsky.actor.putPreferences",
+            &serde_json::json!({ "preferences": preferences }),
+        )
+        .await
     }
 
     /// Make an authenticated AT Protocol XRPC POST call.
@@ -1617,7 +1632,7 @@ pub async fn repo_write(
     client.xrpc_post(nsid, body).await
 }
 
-async fn fresh_token(
+pub(crate) async fn fresh_token(
     db: &crate::db::DbPool,
     acct: &crate::db::accounts::LinkedAccountRow,
 ) -> Result<String, String> {

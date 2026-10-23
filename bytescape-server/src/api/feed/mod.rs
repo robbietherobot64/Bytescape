@@ -204,6 +204,56 @@ pub fn fill_provenance(posts: &mut [FeedPost]) {
 /// Initial-load fairness: no single subscribed source may dominate while other
 /// sources have content. Discovery posts (no matched source) pass through;
 /// deferred posts sort after the kept ones and reach later pagination.
+/// Anti-starvation twin of apply_source_cap. After sorting, a recency flood
+/// from other sources can squeeze a low-frequency subscribed source out of the
+/// initial page entirely ("picked interests get ignored"). Selection gives
+/// every subscribed source with content `floor_per_source` slots; the ORDER
+/// stays purely sort-driven (2026-10-11: no source class is prioritized —
+/// this is representation, not ranking). Following/discover are not sources.
+pub fn truncate_with_source_floor(
+    posts: Vec<FeedPost>,
+    page: usize,
+    floor_per_source: usize,
+) -> Vec<FeedPost> {
+    let mut per_key: std::collections::HashMap<String, usize> =
+        std::collections::HashMap::new();
+    let mut picked = vec![false; posts.len()];
+    let mut n = 0;
+    for (i, p) in posts.iter().enumerate() {
+        if n >= page {
+            break;
+        }
+        let Some(m) = p.matched_sources.first() else {
+            continue;
+        };
+        if m.kind == "following" || m.kind == "discover" {
+            continue;
+        }
+        let key = format!("{}:{}", m.kind, m.label);
+        let c = per_key.entry(key).or_insert(0);
+        if *c < floor_per_source {
+            *c += 1;
+            picked[i] = true;
+            n += 1;
+        }
+    }
+    for (i, _) in posts.iter().enumerate() {
+        if n >= page {
+            break;
+        }
+        if !picked[i] {
+            picked[i] = true;
+            n += 1;
+        }
+    }
+    posts
+        .into_iter()
+        .zip(picked)
+        .filter(|(_, keep)| *keep)
+        .map(|(p, _)| p)
+        .collect()
+}
+
 pub fn apply_source_cap(posts: &mut Vec<FeedPost>, max_per_source: usize) {
     let mut counts: std::collections::HashMap<String, usize> = std::collections::HashMap::new();
     let mut kept: Vec<FeedPost> = Vec::with_capacity(posts.len());
@@ -768,12 +818,24 @@ async fn combined_feed(
                             Vec::new()
                         }
                     },
-                    // Hashtag content comes from the live search tier above
-                    // (parallel, authed, chip-tagged). The old per-tag AppView
-                    // scan here was 26 sequential regex queries — minutes on
-                    // the 4.5M-row firehose index and fully redundant with
-                    // that tier.
-                    async { Vec::new() }
+                    // Local index hashtag match — ONE batched regex query
+                    // (trigram-indexed, fast). The live search tier above is
+                    // scope-gated (403 on tokens without searchPosts) and must
+                    // not be the only hashtag source. The old shape here was
+                    // 26 sequential per-tag scans; this is one query.
+                    async {
+                        let mut tagged: Vec<FeedPost> = Vec::new();
+                        if cat_allowed("hashtags") && !interest_tags.is_empty() {
+                            let mut batch =
+                                sources::fetch_appview_hashtags(&state.db, &interest_tags, 30)
+                                    .await;
+                            for tag in &interest_tags {
+                                tag_sources(&mut batch, "hashtag", tag);
+                            }
+                            tagged = batch;
+                        }
+                        tagged
+                    }
                 );
                 tag_sources(&mut appview_follows, "following", "Following");
                 posts.extend(appview_follows);
@@ -927,7 +989,7 @@ async fn combined_feed(
         sort.sort_posts(&mut posts);
 
         // Truncate to 30
-        posts.truncate(30);
+        posts = truncate_with_source_floor(posts, 30, 2);
 
         // NSFW policy (feed spec OQ-8 amended 2026-10-11): mark, then hide
         // unless the viewer opted in. Runs before provenance/follow marking.

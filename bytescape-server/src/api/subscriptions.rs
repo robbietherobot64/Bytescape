@@ -13,7 +13,6 @@ use axum::{
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
-use crate::api::interest_sources;
 use crate::{auth, error::AppError, AppState};
 
 pub fn routes() -> Router<AppState> {
@@ -63,6 +62,16 @@ async fn list_subscriptions(
     let rows = crate::db::subscriptions::SubscriptionRow::find_by_user(&state.db, user_id)
         .await
         .map_err(AppError::Database)?;
+    let rows = if rows.is_empty() {
+        // First load over an existing Bluesky account: bring the network's
+        // saved feeds and interest tags in as sources (one-time).
+        let _ = crate::api::prefs::pull_if_empty(&state.db, user_id).await;
+        crate::db::subscriptions::SubscriptionRow::find_by_user(&state.db, user_id)
+            .await
+            .map_err(AppError::Database)?
+    } else {
+        rows
+    };
 
     let subs: Vec<SubscriptionView> = rows
         .into_iter()
@@ -115,6 +124,8 @@ async fn create_subscription(
     .await
     .map_err(AppError::Database)?;
 
+    crate::api::prefs::push_async(state.db.clone(), user_id);
+
     Ok((
         StatusCode::CREATED,
         Json(SubscriptionView {
@@ -147,6 +158,8 @@ async fn toggle_subscription(
         .map_err(AppError::Database)?
         .ok_or_else(|| AppError::NotFound("Subscription not found".into()))?;
 
+    crate::api::prefs::push_async(state.db.clone(), user_id);
+
     Ok(Json(SubscriptionView {
         id: row.id.to_string(),
         source: row.source,
@@ -173,7 +186,69 @@ async fn delete_subscription(
         return Err(AppError::NotFound("Subscription not found".into()));
     }
 
+    crate::api::prefs::push_async(state.db.clone(), user_id);
+
     Ok(Json(serde_json::json!({ "deleted": true })))
+}
+
+/// Expand interest ids into subscriptions: one topic feed + its hashtags per
+/// interest. Shared by the bootstrap endpoint and the prefs import.
+pub(crate) async fn expand_interests(
+    db: &crate::db::DbPool,
+    user_id: Uuid,
+    interest_ids: &[String],
+) -> Result<Vec<crate::db::subscriptions::SubscriptionRow>, sqlx::Error> {
+    let mut rows = Vec::new();
+    let mut seen = std::collections::HashSet::new();
+    let unique: Vec<String> = interest_ids
+        .iter()
+        .filter(|id| seen.insert((*id).clone()))
+        .cloned()
+        .collect();
+    for (interest_id, source) in
+        crate::api::interest_sources::get_all_sources_for_interests(&unique)
+    {
+        for hashtag in &source.mastodon_hashtags {
+            let tag = hashtag.trim_start_matches('#');
+            rows.push(
+                crate::db::subscriptions::SubscriptionRow::create(
+                    db,
+                    user_id,
+                    "bootstrap_hashtag",
+                    &format!("mastodon:{}", tag),
+                    &format!("#{}", tag),
+                    "#",
+                    "hashtags",
+                )
+                .await?,
+            );
+        }
+        if let Some(feed_uri) = &source.bluesky_feed {
+            let label = crate::api::feedgen::topic_for_interest(&interest_id)
+                .map(|t| t.name.to_string())
+                .unwrap_or_else(|| interest_id.clone());
+            // Prefer the real record URI (publisher repo) so the row exports
+            // into savedFeedsPrefV2 as a resolvable feed; the service form is
+            // the fallback (content resolution is rkey-based either way).
+            let rkey = feed_uri.rsplit('/').next().unwrap_or("");
+            let uri = crate::api::feedgen::published_uri(db, rkey)
+                .await
+                .unwrap_or_else(|| feed_uri.clone());
+            rows.push(
+                crate::db::subscriptions::SubscriptionRow::create(
+                    db,
+                    user_id,
+                    "bootstrap_feed",
+                    &uri,
+                    &label,
+                    "📡",
+                    "feeds",
+                )
+                .await?,
+            );
+        }
+    }
+    Ok(rows)
 }
 
 #[derive(Deserialize)]
@@ -194,87 +269,24 @@ async fn bootstrap_subscriptions(
         .await
         .map_err(AppError::Database)?;
 
-    // Now create subscriptions for the selected interests
-    let sources = interest_sources::get_all_sources_for_interests(&req.interest_ids);
-    let mut created = Vec::new();
+    // One interest = one topic feed + its hashtags (the topic catalog in
+    // feedgen is the single vocabulary).
+    let rows = expand_interests(&state.db, user_id, &req.interest_ids)
+        .await
+        .map_err(AppError::Database)?;
+    let created: Vec<SubscriptionView> = rows
+        .into_iter()
+        .map(|row| SubscriptionView {
+            id: row.id.to_string(),
+            source: row.source,
+            source_id: row.source_id,
+            label: row.label,
+            icon: row.icon,
+            category: row.category,
+            enabled: row.enabled,
+        })
+        .collect();
 
-    for (_interest_id, source) in &sources {
-        for hashtag in &source.mastodon_hashtags {
-            let tag = hashtag.trim_start_matches('#');
-            let row = crate::db::subscriptions::SubscriptionRow::create(
-                &state.db,
-                user_id,
-                "bootstrap_hashtag",
-                &format!("mastodon:{}", tag),
-                &format!("#{}", tag),
-                "#",
-                "hashtags",
-            )
-            .await
-            .map_err(AppError::Database)?;
-
-            created.push(SubscriptionView {
-                id: row.id.to_string(),
-                source: row.source,
-                source_id: row.source_id,
-                label: row.label,
-                icon: row.icon,
-                category: row.category,
-                enabled: row.enabled,
-            });
-        }
-
-        // Bluesky search queries → category: "feeds"
-        if let Some(search_term) = &source.bluesky_search {
-            let row = crate::db::subscriptions::SubscriptionRow::create(
-                &state.db,
-                user_id,
-                "bluesky_search",
-                search_term,
-                search_term,
-                "🔍",
-                "feeds",
-            )
-            .await
-            .map_err(AppError::Database)?;
-
-            created.push(SubscriptionView {
-                id: row.id.to_string(),
-                source: row.source,
-                source_id: row.source_id,
-                label: row.label,
-                icon: row.icon,
-                category: row.category,
-                enabled: row.enabled,
-            });
-        }
-
-        // Bluesky feed generators → category: "feeds"
-        if let Some(feed_uri) = &source.bluesky_feed {
-            let feed_label = format!("Feed: {}", _interest_id);
-            let row = crate::db::subscriptions::SubscriptionRow::create(
-                &state.db,
-                user_id,
-                "bluesky_feed",
-                feed_uri,
-                &feed_label,
-                "📡",
-                "feeds",
-            )
-            .await
-            .map_err(AppError::Database)?;
-
-            created.push(SubscriptionView {
-                id: row.id.to_string(),
-                source: row.source,
-                source_id: row.source_id,
-                label: row.label,
-                icon: row.icon,
-                category: row.category,
-                enabled: row.enabled,
-            });
-        }
-    }
-
+    crate::api::prefs::push_async(state.db.clone(), user_id);
     Ok((StatusCode::OK, Json(created)))
 }

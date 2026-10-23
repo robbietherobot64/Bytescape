@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import PostCard from './PostCard';
 import { INTEREST_CATEGORIES, getTotalInterestCount } from '../utils/interests';
-import { currentUserHandle, type FeedPost } from '../utils/api';
+import { currentUserHandle, subscriptionApi, type FeedPost } from '../utils/api';
 
 interface Props {
   posts: FeedPost[];
@@ -9,7 +9,6 @@ interface Props {
   error: string;
   feedMode: 'aggregated' | 'discover' | 'interests' | 'combined' | 'sources' | 'rss';
   viewMode?: 'feed' | 'interests';
-  hasLinkedAccounts?: boolean;
   loadingMore?: boolean;
   hasMore?: boolean;
   sentinelRef?: React.RefObject<HTMLDivElement | null>;
@@ -53,13 +52,17 @@ export function hasConfiguredInterests(): boolean {
   return localStorage.getItem('bytescape_interests_configured') === 'true';
 }
 
+/**
+ * Single batch write for an interest selection: cache locally, PUT the
+ * profile interests, then bootstrap subscriptions from the same ids.
+ */
 export async function saveInterests(ids: string[]) {
   localStorage.setItem('bytescape_interests', JSON.stringify(ids));
   localStorage.setItem('bytescape_interests_configured', 'true');
   // Persist to backend — the DB is the authoritative source of truth
   try {
     const token = localStorage.getItem('bytescape_token') || '';
-    await fetch('/api/profile/me', {
+    const res = await fetch('/api/profile/me', {
       method: 'PUT',
       headers: {
         'Content-Type': 'application/json',
@@ -67,12 +70,14 @@ export async function saveInterests(ids: string[]) {
       },
       body: JSON.stringify({ interests: ids }),
     });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    await subscriptionApi.bootstrap(ids);
   } catch (e) {
     console.warn('Failed to persist interests to backend:', e);
   }
 }
 
-export default function FeedColumn({ posts, loading, error, feedMode, viewMode, hasLinkedAccounts, loadingMore, hasMore, sentinelRef, onRetry, onInterestsSelected, onOpenInterests, onCloseInterests, activeFilters, onClearFilters, sortMode, onSortChange }: Props) {
+export default function FeedColumn({ posts, loading, error, feedMode, viewMode, loadingMore, hasMore, sentinelRef, onRetry, onInterestsSelected, onOpenInterests, onCloseInterests, activeFilters, onClearFilters, sortMode, onSortChange }: Props) {
   const [configured] = useState(hasConfiguredInterests);
   const [savedIds, setSavedIds] = useState<string[]>(loadCachedInterests);
   const [expandedCat, setExpandedCat] = useState<string | null>(INTEREST_CATEGORIES[0]?.id || null);
@@ -122,11 +127,9 @@ export default function FeedColumn({ posts, loading, error, feedMode, viewMode, 
     return includePlatform;
   });
 
-  // Show picker only if:
-  // - User explicitly opened it (gear icon), OR
-  // - User has no interests AND no linked accounts AND no posts loaded yet
-  // Posts always take priority over the picker (prevents flash for returning users)
-  const showInterestsPicker = viewMode === 'interests' || (!configured && !hasLinkedAccounts && posts.length === 0);
+  // The picker opens only from explicit user actions (gear / nav) — never
+  // automatically on load, regardless of cached interests or linked accounts.
+  const showInterestsPicker = viewMode === 'interests';
 
   if (bootstrapping) {
     return (
@@ -221,12 +224,12 @@ export default function FeedColumn({ posts, loading, error, feedMode, viewMode, 
               onClick={async () => {
                 if (!onInterestsSelected) return;
                 setBootstrapping(true);
+                // Batch write: PUT /api/profile/me {interests} → bootstrap subscriptions
                 await saveInterests(draftIds);
                 setSavedIds(draftIds);
                 try {
+                  // Refresh feed + subscriptions, then close the picker
                   await onInterestsSelected(draftIds);
-                  window.dispatchEvent(new Event('bytescape:refreshFeed'));
-                  window.dispatchEvent(new Event('bytescape:profileUpdated'));
                   setBootstrapping(false);
                 } catch {
                   setBootstrapping(false);

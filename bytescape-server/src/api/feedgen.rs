@@ -154,11 +154,56 @@ pub static TOPICS: &[TopicDef] = &[
     TopicDef { rkey: "movies", name: "Movies", description: "Movies, film, and cinema", tags: &["movies", "film", "cinema", "letterboxd"], keywords: &["movies"] },
     TopicDef { rkey: "history", name: "History", description: "History and the past", tags: &["history", "histodons", "todayinhistory"], keywords: &["history"] },
     TopicDef { rkey: "fediverse", name: "Fediverse", description: "Fediverse and decentralized social discourse", tags: &["fediverse", "activitypub", "atproto", "decentralized"], keywords: &["fediverse"] },
+    // ── Picker interests (every picker interest is a topic) ──
+    TopicDef { rkey: "dogs", name: "Dogs", description: "Dogs, good dogs", tags: &["dogs", "dogsofmastodon", "dogsky"], keywords: &["dogs"] },
+    TopicDef { rkey: "birds", name: "Birds", description: "Birds, birding, and bird photography", tags: &["birds", "birding", "birdphotography"], keywords: &["birds", "birding"] },
+    TopicDef { rkey: "art", name: "Art & Illustration", description: "Art, illustration, and the making of it", tags: &["art", "illustration", "mastoart", "digitalart"], keywords: &["art", "illustration"] },
+    TopicDef { rkey: "writing", name: "Writing & Poetry", description: "Writing, poetry, and the writing life", tags: &["writing", "poetry", "writingcommunity", "amwriting"], keywords: &["writing", "poetry"] },
+    TopicDef { rkey: "music", name: "General Music", description: "Music, all of it", tags: &["music", "nowplaying", "musicians"], keywords: &["music"] },
+    TopicDef { rkey: "electronic", name: "Electronic", description: "Electronic music, synths, and ambient", tags: &["electronicmusic", "synth", "ambient"], keywords: &["electronic", "synth"] },
+    TopicDef { rkey: "news", name: "General News", description: "News and headlines", tags: &["news", "headlines", "currentevents"], keywords: &["news"] },
+    TopicDef { rkey: "worldnews", name: "World News", description: "World news and geopolitics", tags: &["worldnews", "international", "geopolitics"], keywords: &["world news", "geopolitics"] },
+    TopicDef { rkey: "cybersecurity", name: "Cybersecurity", description: "Security, infosec, and hacking", tags: &["cybersecurity", "infosec", "hacking"], keywords: &["cybersecurity", "infosec"] },
+    TopicDef { rkey: "sports", name: "General Sports", description: "Sports, all of them", tags: &["sports", "athletics"], keywords: &["sports"] },
+    TopicDef { rkey: "football", name: "Football (Soccer)", description: "Football — the beautiful game", tags: &["football", "soccer", "premierleague"], keywords: &["football", "soccer"] },
+    TopicDef { rkey: "food", name: "Food & Cooking", description: "Food, cooking, and recipes", tags: &["food", "cooking", "recipes", "foodie"], keywords: &["cooking", "recipes"] },
+    TopicDef { rkey: "travel", name: "Travel", description: "Travel and wanderlust", tags: &["travel", "wanderlust", "travelphotography"], keywords: &["travel"] },
+    TopicDef { rkey: "fashion", name: "Fashion", description: "Fashion, style, and ootd", tags: &["fashion", "style", "ootd"], keywords: &["fashion"] },
+    TopicDef { rkey: "parenting", name: "Parenting", description: "Parenting and family life", tags: &["parenting", "momlife", "dadlife"], keywords: &["parenting"] },
+    TopicDef { rkey: "lgbtq", name: "LGBTQ+", description: "LGBTQ+ life and community", tags: &["lgbtq", "lgbt", "queer", "trans"], keywords: &["lgbtq", "queer"] },
+    TopicDef { rkey: "disability", name: "Disability & Accessibility", description: "Disability and accessibility advocacy", tags: &["accessibility", "disability"], keywords: &["accessibility", "disability"] },
+    TopicDef { rkey: "animalsfunny", name: "Funny Animals", description: "Funny animals and animal memes", tags: &["funnyanimals", "animalmemes"], keywords: &["funny animals"] },
 ];
 
 /// Find a topic by generator record rkey.
 pub fn find_topic(rkey: &str) -> Option<&'static TopicDef> {
     TOPICS.iter().find(|t| t.rkey == rkey)
+}
+
+/// Interest-picker ids that alias to an existing topic rkey. Topic rkeys are
+/// the published generator names — they are never renamed once followed.
+const INTEREST_ALIASES: &[(&str, &str)] = &[
+    ("retrogaming", "retro-gaming"),
+    ("hiphop", "hip-hop"),
+    ("technews", "tech-news"),
+    ("opensource", "open-source"),
+    ("mentalhealth", "mental-health"),
+];
+
+/// Resolve an interest-picker id to its topic: every interest IS a topic.
+/// Picking an interest subscribes this topic's feed plus its hashtags.
+pub fn topic_for_interest(id: &str) -> Option<&'static TopicDef> {
+    let rkey = INTEREST_ALIASES
+        .iter()
+        .find(|(i, _)| *i == id)
+        .map(|(_, r)| *r)
+        .unwrap_or(id);
+    find_topic(rkey)
+}
+
+/// at-URI of the published generator for a topic.
+pub fn topic_feed_uri(t: &TopicDef) -> String {
+    format!("at://{}/app.bsky.feed.generator/{}", SERVICE_DID, t.rkey)
 }
 
 /// Case-insensitive text-match regex for one topic. See `combined_regex`.
@@ -468,11 +513,38 @@ async fn publish_record(
         "record": record,
     });
 
-    match crate::oauth::bluesky::repo_write(db, acct, "com.atproto.repo.createRecord", &body).await {
+    let recorded = at_uri.clone();
+    let result = match crate::oauth::bluesky::repo_write(db, acct, "com.atproto.repo.createRecord", &body).await {
         Ok(_) => Ok(at_uri),
         Err(e) if e.contains("RecordAlreadyExists") => Ok(at_uri),
         Err(e) => Err(format!("Publish failed: {}", e)),
+    };
+
+    // Record the real record URI (publisher repo) — the resolvable form for
+    // savedFeedsPrefV2 exports. Re-publishing is idempotent and backfills.
+    if result.is_ok() {
+        let _ = sqlx::query(
+            "INSERT INTO published_feeds (rkey, at_uri) VALUES ($1, $2) \
+             ON CONFLICT (rkey) DO UPDATE SET at_uri = EXCLUDED.at_uri, published_at = now()",
+        )
+        .bind(rkey)
+        .bind(&recorded)
+        .execute(db)
+        .await;
     }
+
+    result
+}
+
+/// The real record URI of a published topic feed (from the publisher's repo),
+/// captured at publish time.
+pub async fn published_uri(db: &sqlx::PgPool, rkey: &str) -> Option<String> {
+    sqlx::query_scalar::<_, String>("SELECT at_uri FROM published_feeds WHERE rkey = $1")
+        .bind(rkey)
+        .fetch_optional(db)
+        .await
+        .ok()
+        .flatten()
 }
 
 #[derive(Deserialize)]

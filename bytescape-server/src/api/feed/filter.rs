@@ -171,56 +171,22 @@ pub async fn get_interest_tags(
     headers: &HeaderMap,
     secret: &str,
 ) -> Vec<String> {
+    // Subscription rows are the truth: interests expand into hashtag
+    // subscriptions at bootstrap time. The old path resolved user.interests
+    // through a hand-maintained side map — the "picked interests get ignored"
+    // bug.
     let mut tags = Vec::new();
     if let Ok(user_id) = extract_user_id(headers, secret) {
-        if let Ok(Some(user)) = crate::db::users::UserRow::find_by_id(db, user_id).await {
-            let interest_ids: Vec<String> = user
-                .interests
-                .iter()
-                .map(|s| s.trim().to_string())
-                .filter(|s| !s.is_empty())
-                .collect();
-            if !interest_ids.is_empty() {
-                let sources =
-                    crate::api::interest_sources::get_all_sources_for_interests(&interest_ids);
-                for (_, source) in &sources {
-                    for hashtag in &source.mastodon_hashtags {
-                        let tag = hashtag.trim_start_matches('#').to_lowercase();
-                        if !tags.contains(&tag) {
-                            tags.push(tag);
-                        }
-                    }
-                    if let Some(search_term) = &source.bluesky_search {
-                        for word in search_term.split_whitespace() {
-                            let w = word.to_lowercase();
-                            if !tags.contains(&w) {
-                                tags.push(w);
-                            }
-                        }
-                    }
-                }
-            }
-        }
-        // Subscribed hashtags are first-class feed sources (not just saved
-        // interest ids): the user's 33-hashtag list must drive the feed.
-        // Text-keyed "feeds" subscriptions (non-at:// slugs like `cats`) are
-        // search terms — they belong in the tag set too.
-        if let Ok(subs) =
+        if let Ok(rows) =
             crate::db::subscriptions::SubscriptionRow::find_by_user(db, user_id).await
         {
-            for s in subs {
-                let is_hashtag = s.category == "hashtags";
-                let is_text_feed = s.category == "feeds" && !s.source_id.starts_with("at://");
-                if !(is_hashtag || is_text_feed) {
-                    continue;
-                }
-                let tag = s
+            for row in rows.iter().filter(|r| r.enabled && r.category == "hashtags") {
+                let tag = row
                     .source_id
-                    .trim_start_matches('#')
                     .trim_start_matches("mastodon:")
-                    .trim_start_matches("bluesky:")
+                    .trim_start_matches('#')
                     .to_lowercase();
-                if !tag.is_empty() && !tag.contains('/') && !tags.contains(&tag) {
+                if !tag.is_empty() && !tags.contains(&tag) {
                     tags.push(tag);
                 }
             }

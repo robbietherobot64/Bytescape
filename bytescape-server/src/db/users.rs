@@ -38,6 +38,19 @@ pub struct UserRow {
 }
 
 impl UserRow {
+    pub async fn set_interests(
+        db: &sqlx::PgPool,
+        user_id: uuid::Uuid,
+        interests: &[String],
+    ) -> Result<(), sqlx::Error> {
+        sqlx::query("UPDATE users SET interests = $1 WHERE id = $2")
+            .bind(interests)
+            .bind(user_id)
+            .execute(db)
+            .await
+            .map(|_| ())
+    }
+
     /// Create a new user (status = 'pending' if email verification required).
     pub async fn create(
         pool: &PgPool,

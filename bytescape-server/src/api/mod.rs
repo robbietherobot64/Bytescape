@@ -23,6 +23,7 @@ pub mod oauth;
 pub mod accounts;
 pub mod subscriptions;
 pub mod interest_sources;
+pub mod prefs;
 pub mod events;
 pub mod posts;
 pub mod rss;

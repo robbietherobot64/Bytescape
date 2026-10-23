@@ -154,7 +154,7 @@ impl SubscriptionRow {
         let result = sqlx::query(
             r#"DELETE FROM subscriptions
                WHERE user_id = $1
-                 AND source IN ('bootstrap_hashtag', 'bluesky_search', 'bluesky_feed')"#
+                 AND source IN ('bootstrap_hashtag', 'bluesky_search', 'bootstrap_feed')"#
         )
         .bind(user_id)
         .execute(pool)

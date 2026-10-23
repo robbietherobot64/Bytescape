@@ -6,10 +6,9 @@ import FeedColumn, { loadSavedInterests, loadCachedInterests, saveInterests } fr
 import FeedCatalog from './FeedCatalog';
 import SocialPanel from './SocialPanel';
 import OAuthCallback from './OAuthCallback';
-import { feedApi, subscriptionApi, rssApi, accountApi, api as authedFetch, type FeedPost, type Subscription, type RssSubscription } from '../utils/api';
+import { feedApi, subscriptionApi, rssApi, profileApi, api as authedFetch, type FeedPost, type Subscription, type RssSubscription } from '../utils/api';
 
 const API = window.location.hostname === 'localhost' ? 'http://localhost:8080' : '';
-import { hasConfiguredInterests } from './FeedColumn';
 import {
   getPrefs, pinLens, toggleStar,
   addSourceToLens, removeSourceFromLens, removeLens,
@@ -61,7 +60,8 @@ export default function FeedLayout({ onExpandChat, onNavigate, onLogout, onInter
     follows: false, feeds: false, hashtags: false, subscriptions: false, rss: false,
   });
   const [viewMode, setViewMode] = useState<ViewMode>('feed');
-  const [hasLinkedAccounts, setHasLinkedAccounts] = useState(false);
+  // Opt-in FeedCatalog toggle — only ever set true by the "Discover feeds" button.
+  const [showFeedCatalog, setShowFeedCatalog] = useState(false);
   const [activeFilters, setActiveFilters] = useState<Set<string>>(new Set());
   const [selectedSources, setSelectedSources] = useState<Set<string>>(new Set(['follows', 'feeds', 'hashtags', 'subscriptions', 'rss']));
   const [sortMode, setSortMode] = useState<string>(() => {
@@ -331,11 +331,11 @@ export default function FeedLayout({ onExpandChat, onNavigate, onLogout, onInter
     return () => window.removeEventListener('bytescape:openInterests', handler);
   }, []);
 
+  // The catalog is strictly opt-in: leaving the feeds view (or opening the
+  // picker) resets the toggle so it can never re-open without a fresh click.
   useEffect(() => {
-    accountApi.list().then(accts => {
-      if (accts.length > 0) setHasLinkedAccounts(true);
-    }).catch(() => {});
-  }, []);
+    setShowFeedCatalog(false);
+  }, [categoryTab, viewMode, activeView.kind]);
 
   const [nativeFollows, setNativeFollows] = useState<NativeFollow[]>([])
 
@@ -423,11 +423,6 @@ export default function FeedLayout({ onExpandChat, onNavigate, onLogout, onInter
     if (savedIds.length > 0 || hasSidebarSources) {
       localStorage.setItem('bytescape_interests_configured', 'true');
       localStorage.setItem('onboarding_complete', 'true');
-    }
-    if (savedIds.length === 0 && !hasSidebarSources && !hasConfiguredInterests() && !hasLinkedAccounts) {
-      window.dispatchEvent(new CustomEvent('bytescape:openInterests'));
-      setLoading(false);
-      return;
     }
 
     if (savedIds.length === 0 && hasSidebarSources) {
@@ -520,20 +515,26 @@ export default function FeedLayout({ onExpandChat, onNavigate, onLogout, onInter
 
   useEffect(() => {
     loadSubscriptions();
-    subscriptionApi.list().then(subs => {
+    subscriptionApi.list().then(async subs => {
       setSubscriptions(subs);
-      const hasBootstrapSubs = subs.some(s => s.source === 'bluesky_search' || s.source === 'bluesky_feed' || s.source === 'hashtag' || s.source === 'bootstrap_hashtag');
-      // Use cached interests for this synchronous bootstrap check;
-      // the authoritative fetch happens inside loadFeed → loadSavedInterests()
+      const hasBootstrapSubs = subs.some(s => s.source === 'bluesky_search' || s.source === 'bluesky_feed' || s.source === 'bootstrap_feed' || s.source === 'hashtag' || s.source === 'bootstrap_hashtag');
+      // One-time migration: cached interests that never reached the backend —
+      // write them once (profile PUT → bootstrap) when the profile is empty,
+      // then load the feed normally.
       const savedIds = loadCachedInterests();
       if (savedIds.length > 0 && !hasBootstrapSubs) {
-        subscriptionApi.bootstrap(savedIds).then(() => {
-          subscriptionApi.list().then(setSubscriptions);
-        }).catch(() => {});
+        const profile = await profileApi.me();
+        if ((profile.interests || []).length === 0) {
+          await saveInterests(savedIds);
+          setSubscriptions(await subscriptionApi.list());
+        }
       }
+    }).catch(() => {
+      // Migration is best-effort — any API failure falls through to a normal load
+    }).finally(() => {
+      loadFeed();
     });
     rssApi.list().then(rssSubs => setRssSubscriptions(rssSubs)).catch(() => {});
-    loadFeed();
   }, [loadFeed]);
 
   const handleOAuthDone = useCallback(() => {
@@ -541,16 +542,12 @@ export default function FeedLayout({ onExpandChat, onNavigate, onLogout, onInter
     loadFeed();
   }, [loadFeed]);
 
-  const handleInterestsSelected = useCallback(async (ids: string[]) => {
-    try {
-      await subscriptionApi.bootstrap(ids);
-      await loadSubscriptions();
-      await loadFeed();
-      setViewMode('feed');
-    } catch (e: any) {
-      setError(e.message || 'Failed to set up interests');
-      throw e;
-    }
+  // The picker batch-wrote the selection already (PUT + bootstrap via
+  // saveInterests) — just refresh subscriptions + feed and close the picker.
+  const handleInterestsSelected = useCallback(async (_ids: string[]) => {
+    await loadSubscriptions();
+    await loadFeed();
+    setViewMode('feed');
   }, [loadSubscriptions, loadFeed]);
 
   if (phase === 'callback') {
@@ -805,13 +802,8 @@ export default function FeedLayout({ onExpandChat, onNavigate, onLogout, onInter
         )
       );
   const tabLoading = activeView.kind === 'home' ? loading : viewLoading;
-  const showFeedCatalog =
-    categoryTab === 'feeds' &&
-    activeView.kind === 'home' &&
-    viewMode === 'feed' &&
-    !tabLoading &&
-    !error &&
-    tabPosts.length === 0;
+  const inFeedsView = categoryTab === 'feeds' && activeView.kind === 'home' && viewMode === 'feed';
+  const showDiscoverButton = inFeedsView && !tabLoading && !error && tabPosts.length === 0;
 
   return (
     <div className="feed-layout">
@@ -960,6 +952,15 @@ export default function FeedLayout({ onExpandChat, onNavigate, onLogout, onInter
           >
             ⚙
           </button>
+          {showDiscoverButton && (
+            <button
+              className="btn"
+              onClick={() => setShowFeedCatalog(v => !v)}
+              title={showFeedCatalog ? 'Back to your feed' : 'Browse generated topic feeds'}
+            >
+              {showFeedCatalog ? '< Back to feed' : 'Discover feeds'}
+            </button>
+          )}
           <select
             className="feed-sort-select"
             value={sortMode || 'new'}
@@ -991,7 +992,7 @@ export default function FeedLayout({ onExpandChat, onNavigate, onLogout, onInter
             ✎ New post
           </button>
         </div>
-      {showFeedCatalog ? (
+      {showFeedCatalog && inFeedsView && !error && tabPosts.length === 0 ? (
         <FeedCatalog onSubscribed={refreshFeedgen} />
       ) : (
         <FeedColumn
@@ -1000,7 +1001,6 @@ export default function FeedLayout({ onExpandChat, onNavigate, onLogout, onInter
           error={error}
           feedMode={feedMode}
           viewMode={viewMode}
-          hasLinkedAccounts={hasLinkedAccounts}
           loadingMore={activeView.kind === 'home' ? loadingMore : false}
           hasMore={activeView.kind === 'home' ? hasMore : false}
           sentinelRef={sentinelRef}
