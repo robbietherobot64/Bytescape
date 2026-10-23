@@ -768,30 +768,12 @@ async fn combined_feed(
                             Vec::new()
                         }
                     },
-                    // AppView DB hashtag-matched posts (primary discovery source),
-                    // fetched per tag so each post carries its provenance chip
-                    async {
-                        let mut tagged: Vec<FeedPost> = Vec::new();
-                        if cat_allowed("hashtags") && !interest_tags.is_empty() {
-                            let per_tag = (30 / interest_tags.len().max(1) + 1) as i64;
-                            for tag in &interest_tags {
-                                // Local index only: live search runs once,
-                                // parallel and authed, in the tier above —
-                                // the old serial per-tag live fallback here
-                                // stalled the seed ~20s on throttled unauth
-                                // searchPosts calls.
-                                let mut batch = sources::fetch_appview_hashtags(
-                                    &state.db,
-                                    std::slice::from_ref(tag),
-                                    per_tag,
-                                )
-                                .await;
-                                tag_sources(&mut batch, "hashtag", tag);
-                                tagged.extend(batch);
-                            }
-                        }
-                        tagged
-                    }
+                    // Hashtag content comes from the live search tier above
+                    // (parallel, authed, chip-tagged). The old per-tag AppView
+                    // scan here was 26 sequential regex queries — minutes on
+                    // the 4.5M-row firehose index and fully redundant with
+                    // that tier.
+                    async { Vec::new() }
                 );
                 tag_sources(&mut appview_follows, "following", "Following");
                 posts.extend(appview_follows);
@@ -3214,6 +3196,14 @@ async fn perform_platform_react(
     _user_id: Uuid,
     cid: Option<&str>,
 ) -> Option<String> {
+    // Likes/reposts need a real base32 CID. Legacy firehose rows stored the
+    // CID as hex bytes and older rows may lack one entirely — convert what we
+    // can and resolve the true CID from the AppView otherwise.
+    let cid_resolved = match crate::oauth::bluesky::canonical_cid(cid.unwrap_or("")) {
+        Some(c) => Some(c),
+        None => crate::oauth::bluesky::resolve_record_cid(post_id).await,
+    };
+    let cid = cid_resolved.as_deref();
     match source {
         "bluesky" | "bsky" => {
             if let Some(acct) = accounts.iter().find(|a| a.provider == "bluesky") {

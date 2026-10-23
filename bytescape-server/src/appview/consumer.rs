@@ -176,7 +176,13 @@ async fn process_frame(pool: &PgPool, data: &[u8], cursor: &mut i64) -> Result<(
                         CborValue::Map(map) => map.get(&CborValue::Text("cid".to_string())).and_then(|v| if let CborValue::Bytes(b) = v { Some(b.clone()) } else { None }),
                         _ => None,
                     };
-                    let cid_str = cid_bytes.as_deref().map(hex::encode).unwrap_or_default();
+                    // Store the canonical base32 CID — the op carries raw CID
+                    // bytes and a hex dump here poisoned every like/repost
+                    // ("Invalid CID string").
+                    let cid_str = cid_bytes
+                        .as_deref()
+                        .and_then(crate::oauth::bluesky::cid_from_bytes)
+                        .unwrap_or_default();
 
                     if let Some(ref blocks_data) = blocks_bytes {
                         if let Some(record) = extract_record_from_car(blocks_data) {

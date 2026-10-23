@@ -1515,6 +1515,90 @@ fn truncate(s: &str) -> String {
     s[..end].to_string()
 }
 
+/// Canonical base32 CID string ("bafy..."). Accepts an already-canonical
+/// value or the hex-encoded CID bytes the firehose consumer stored ("000171...",
+/// optionally with a leading 0x00 tag byte). Likes/reposts need this — a hex
+/// value in the record's subject.cid gets "Invalid CID string" from the PDS.
+pub fn canonical_cid(raw: &str) -> Option<String> {
+    let raw = raw.trim();
+    if raw.is_empty() {
+        return None;
+    }
+    if raw.starts_with("baf") {
+        return Some(raw.to_string());
+    }
+    let bytes = hex::decode(raw).ok()?;
+    cid_from_bytes(&bytes)
+}
+
+/// Convert raw CID bytes (0x01 0x71 0x12 0x20 <sha2-256 digest>, optionally
+/// 0x00-tagged) to the canonical base32 string.
+pub fn cid_from_bytes(raw: &[u8]) -> Option<String> {
+    let bytes = raw.strip_prefix(&[0u8]).unwrap_or(raw);
+    if bytes.len() != 36 || bytes[0] != 0x01 || bytes[2] != 0x12 || bytes[3] != 0x20 {
+        return None;
+    }
+    Some(base32_cid_v1(bytes))
+}
+
+fn base32_cid_v1(bytes: &[u8]) -> String {
+    const ALPHA: &[u8; 32] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+    let mut out = String::with_capacity(1 + bytes.len() * 8 / 5 + 1);
+    out.push('b');
+    let mut acc: u32 = 0;
+    let mut nbits = 0u32;
+    for &b in bytes {
+        acc = (acc << 8) | u32::from(b);
+        nbits += 8;
+        while nbits >= 5 {
+            nbits -= 5;
+            out.push(ALPHA[((acc >> nbits) & 31) as usize] as char);
+        }
+    }
+    if nbits > 0 {
+        out.push(ALPHA[((acc << (5 - nbits)) & 31) as usize] as char);
+    }
+    out.make_ascii_lowercase();
+    out
+}
+
+/// Resolve a record's CID from the public AppView (no auth needed) — fallback
+/// when the stored value is missing or unconvertible.
+pub async fn resolve_record_cid(uri: &str) -> Option<String> {
+    if !uri.starts_with("at://") {
+        return None;
+    }
+    let url = format!(
+        "https://api.bsky.app/xrpc/app.bsky.feed.getPosts?uris={}",
+        uri
+    );
+    let json: serde_json::Value = reqwest::Client::new()
+        .get(&url)
+        .send()
+        .await
+        .ok()?
+        .json()
+        .await
+        .ok()?;
+    Some(json["posts"][0]["cid"].as_str()?.to_string())
+}
+
+#[cfg(test)]
+mod cid_tests {
+    use super::*;
+
+    /// Ground truth fetched via com.atproto.repo.getRecord for
+    /// at://did:plc:24d4cy44cmgbukyq2g2fl7j5/app.bsky.feed.post/3mybddmuohc2m
+    #[test]
+    fn hex_cid_bytes_collapse_to_the_real_network_cid() {
+        let stored = "0001711220d560754a72ee0aab3cd388016f85c989ff9280784e13db166e18d2fd3e17091e";
+        assert_eq!(
+            canonical_cid(stored).as_deref(),
+            Some("bafyreigvmb2uu4xobkvtzu4iafxylsmj76jia6cocpnrm3qy2l6t4fyjdy")
+        );
+    }
+}
+
 /// The one write path for PDS record operations. The OAuth access token is
 /// DPoP-bound: plain-Bearer writes are rejected ("Bad token scope"/"Malformed
 /// token") and a nonce-less proof fails too — only BlueskyApiClient, which
