@@ -6281,6 +6281,10 @@ button.action-btn {
 .feed-search-add-row { justify-content: space-between; }
 .feed-search-add-btn { padding: 2px 10px; font-size: 11px; }
 .feed-search-more { font-size: 11px; color: var(--text-muted); padding: 4px 8px; }
+/* Source removal (chip-x, mirrors CategorySidebar) + subscribed state */
+.feed-search-item .chip-x { margin-left: auto; cursor: pointer; opacity: 0.6; }
+.feed-search-item .chip-x:hover { color: var(--danger); opacity: 1; }
+.feed-search-subscribed { color: var(--accent); border-color: var(--accent); }
 
 @media (max-width: 900px) {
   .sidebar-nav { display: none; }

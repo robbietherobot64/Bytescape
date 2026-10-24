@@ -10,6 +10,8 @@ interface Props {
   onGlobalAdd: (source: any) => Promise<void> | void;
   /** Refresh subscriptions + feed after a generated-feed subscribe succeeds. */
   onFeedgenSubscribed?: () => void | Promise<void>;
+  /** Remove a subscription — the same handler CategorySidebar's chips use. */
+  onDelete: (categoryId: string, itemId: string) => void | Promise<void>;
 }
 
 const GROUP_KIND: Record<string, string[]> = {
@@ -23,7 +25,7 @@ const GROUP_KIND: Record<string, string[]> = {
  * the open tab's group leads and pre-filters; Home searches everything. Also
  * adds new subscriptions (the old "Search/add" bar's other job).
  */
-export default function FeedSearchDropdown({ categories, activeCategory, onScope, onGlobalSearch, onGlobalAdd, onFeedgenSubscribed }: Props) {
+export default function FeedSearchDropdown({ categories, activeCategory, onScope, onGlobalSearch, onGlobalAdd, onFeedgenSubscribed, onDelete }: Props) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [scope, setScope] = useState<string>(activeCategory || 'all');
@@ -31,6 +33,8 @@ export default function FeedSearchDropdown({ categories, activeCategory, onScope
   const [searching, setSearching] = useState(false);
   const [genTopics, setGenTopics] = useState<FeedgenTopic[] | null>(null);
   const [subscribingRkey, setSubscribingRkey] = useState<string | null>(null);
+  // Delete-confirmation popup, mirroring CategorySidebar's chip-x flow.
+  const [deleteTarget, setDeleteTarget] = useState<{ groupId: string; item: CategoryItem } | null>(null);
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -83,6 +87,17 @@ export default function FeedSearchDropdown({ categories, activeCategory, onScope
     !query.trim() ||
     item.label.toLowerCase().includes(query.trim().toLowerCase());
 
+  // Confirm-then-delete, mirroring CategorySidebar's chip-x flow: routes
+  // through FeedLayout's sidebar handler (no duplicated API logic), then
+  // refreshes subscriptions + feed via the existing hook.
+  const confirmDelete = async () => {
+    if (!deleteTarget) return;
+    const { groupId, item } = deleteTarget;
+    setDeleteTarget(null);
+    await onDelete(groupId, item.id);
+    await onFeedgenSubscribed?.();
+  };
+
   const genQuery = query.trim().toLowerCase();
   const matchedTopics = (genTopics ?? []).filter((t) =>
     !genQuery ||
@@ -91,6 +106,15 @@ export default function FeedSearchDropdown({ categories, activeCategory, onScope
     t.tags.some((tag) => tag.toLowerCase().includes(genQuery))
   );
   const showGenGroup = (scope === 'all' || scope === 'feeds') && genTopics !== null && matchedTopics.length > 0;
+
+  // Generated topics already subscribed: topic rkey vs the feeds group's
+  // source_id tail ("feed:at://<did>/<rkey>" → "<rkey>").
+  const feedsGroup = categories.find((c) => GROUP_KIND['feeds']?.some((k) => c.id.toLowerCase().includes(k)));
+  const subscribedFeedByRkey: Record<string, CategoryItem> = {};
+  feedsGroup?.items.forEach((it) => {
+    const tail = it.source_id.split('/').pop();
+    if (tail) subscribedFeedByRkey[tail] = it;
+  });
 
   const visibleGroups = categories
     .filter((c) => {
@@ -154,6 +178,14 @@ export default function FeedSearchDropdown({ categories, activeCategory, onScope
                   >
                     {item.avatar ? <img src={item.avatar} alt="" className="feed-search-avatar" /> : null}
                     <span className="feed-search-item-label">{item.label}</span>
+                    <span
+                      className="chip-x"
+                      title={`Remove ${item.label}`}
+                      onClick={(e) => {
+                        e.stopPropagation(); // remove must never trigger onScope
+                        setDeleteTarget({ groupId: group.id, item });
+                      }}
+                    >×</span>
                   </button>
                 ))}
                 {group.items.length > 8 && (
@@ -164,40 +196,49 @@ export default function FeedSearchDropdown({ categories, activeCategory, onScope
             {showGenGroup && (
               <div className="feed-search-group">
                 <div className="feed-search-group-title">✨ Generated feeds</div>
-                {matchedTopics.slice(0, 8).map((t) => (
-                  <div key={t.rkey} className="feed-search-item feed-search-add-row">
-                    <span className="feed-search-item-label" title={t.description}>{t.name}</span>
-                    <button
-                      className="btn feed-search-add-btn"
-                      disabled={subscribingRkey === t.rkey}
-                      onClick={async () => {
-                        setSubscribingRkey(t.rkey);
-                        try {
-                          const { at_uri } = await feedgenApi.publish(t.rkey);
-                          await subscriptionApi.create({
-                            source: 'bytescape_feed',
-                            source_id: at_uri,
-                            label: t.name,
-                            icon: '✨',
-                            category: 'feeds',
-                          });
-                          window.dispatchEvent(new CustomEvent('bytescape:toast', { detail: { message: `Subscribed to ${t.name}!`, type: 'success' } }));
-                          await onFeedgenSubscribed?.();
-                          setOpen(false);
-                          setQuery('');
-                        } catch (e) {
-                          window.dispatchEvent(new CustomEvent('bytescape:toast', {
-                            detail: { message: e instanceof Error ? e.message : 'Failed to subscribe', type: 'error' },
-                          }));
-                        } finally {
-                          setSubscribingRkey(null);
-                        }
-                      }}
-                    >
-                      {subscribingRkey === t.rkey ? '…' : '＋ Subscribe'}
-                    </button>
-                  </div>
-                ))}
+                {matchedTopics.slice(0, 8).map((t) => {
+                  const subscribedFeed = subscribedFeedByRkey[t.rkey];
+                  return (
+                    <div key={t.rkey} className="feed-search-item feed-search-add-row">
+                      <span className="feed-search-item-label" title={t.description}>{t.name}</span>
+                      <button
+                        className={`btn feed-search-add-btn${subscribedFeed ? ' feed-search-subscribed' : ''}`}
+                        disabled={subscribingRkey === t.rkey}
+                        onClick={async () => {
+                          if (subscribedFeed && feedsGroup) {
+                            // Already subscribed → same confirm/delete path as chip-x,
+                            // resolving the subscription from the feeds group items.
+                            setDeleteTarget({ groupId: feedsGroup.id, item: subscribedFeed });
+                            return;
+                          }
+                          setSubscribingRkey(t.rkey);
+                          try {
+                            const { at_uri } = await feedgenApi.publish(t.rkey);
+                            await subscriptionApi.create({
+                              source: 'bytescape_feed',
+                              source_id: at_uri,
+                              label: t.name,
+                              icon: '✨',
+                              category: 'feeds',
+                            });
+                            window.dispatchEvent(new CustomEvent('bytescape:toast', { detail: { message: `Subscribed to ${t.name}!`, type: 'success' } }));
+                            await onFeedgenSubscribed?.();
+                            setOpen(false);
+                            setQuery('');
+                          } catch (e) {
+                            window.dispatchEvent(new CustomEvent('bytescape:toast', {
+                              detail: { message: e instanceof Error ? e.message : 'Failed to subscribe', type: 'error' },
+                            }));
+                          } finally {
+                            setSubscribingRkey(null);
+                          }
+                        }}
+                      >
+                        {subscribingRkey === t.rkey ? '…' : subscribedFeed ? '✓ Subscribed' : '＋ Subscribe'}
+                      </button>
+                    </div>
+                  );
+                })}
                 {matchedTopics.length > 8 && (
                   <div className="feed-search-more">+{matchedTopics.length - 8} more…</div>
                 )}
@@ -225,6 +266,27 @@ export default function FeedSearchDropdown({ categories, activeCategory, onScope
                 ))}
               </div>
             )}
+          </div>
+        </div>
+      )}
+      {/* Delete confirmation popup — same markup/classes as CategorySidebar */}
+      {deleteTarget && (
+        <div className="delete-confirm-overlay" onClick={() => setDeleteTarget(null)}>
+          <div className="delete-confirm-popup" onClick={(e) => e.stopPropagation()}>
+            <h3 className="delete-confirm-title">Delete this source?</h3>
+            <p className="delete-confirm-name">"{deleteTarget.item.label}"</p>
+            <p className="delete-confirm-warning">This will remove it from your feed. You can always add it again later.</p>
+            <div className="delete-confirm-buttons">
+              <button
+                className="btn delete-confirm-cancel"
+                onClick={() => setDeleteTarget(null)}
+                autoFocus
+              >Cancel</button>
+              <button
+                className="btn delete-confirm-delete"
+                onClick={confirmDelete}
+              >🔴 DELETE</button>
+            </div>
           </div>
         </div>
       )}

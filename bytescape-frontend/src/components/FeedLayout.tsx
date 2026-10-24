@@ -977,6 +977,7 @@ export default function FeedLayout({ onExpandChat, onNavigate, onLogout, onInter
             onGlobalSearch={handleGlobalSearch}
             onGlobalAdd={handleGlobalAdd}
             onFeedgenSubscribed={refreshFeedgen}
+            onDelete={handleDeleteItem}
           />
           <button
             className="btn feed-compose-btn"
