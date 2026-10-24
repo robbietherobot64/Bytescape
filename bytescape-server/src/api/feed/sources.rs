@@ -187,6 +187,12 @@ async fn fetch_appview_hashtags_uncached(
     if interest_tags.is_empty() {
         return Vec::new();
     }
+    // Same scan gate as query_feed_rows: long scans must not hold pool
+    // connections in parallel — that starved login ("pool timed out").
+    let _permit = crate::api::feedgen::SCAN_SLOTS
+        .acquire()
+        .await
+        .expect("semaphore closed");
 
     let patterns: Vec<String> = interest_tags.iter().map(|t| format!("%#{}%", t)).collect();
 
@@ -450,8 +456,23 @@ pub async fn resolve_followed_dids(
         }
     }
 
+    // Backfill at most once per 5 minutes: this UPDATE touches the 4.5M-row
+    // index on every request otherwise, holding connections and writing WAL.
+    static LAST_BACKFILL: std::sync::LazyLock<std::sync::Mutex<Option<Instant>>> =
+        std::sync::LazyLock::new(|| std::sync::Mutex::new(None));
+    let run_backfill = {
+        let mut last = LAST_BACKFILL.lock().unwrap();
+        match *last {
+            Some(at) if at.elapsed() < std::time::Duration::from_secs(300) => false,
+            _ => {
+                *last = Some(Instant::now());
+                true
+            }
+        }
+    };
+
     // Backfill: UPDATE appview_posts.author_handle for all posts by these DIDs.
-    if !did_to_handle.is_empty() {
+    if run_backfill && !did_to_handle.is_empty() {
         let dids: Vec<String> = did_to_handle.keys().cloned().collect();
         let _ = sqlx::query(
             "UPDATE appview_posts p SET author_handle = h.handle
@@ -513,9 +534,36 @@ pub fn spawn_cache_warmer(pool: sqlx::PgPool) {
                 Ok(users) => tracing::info!("[warmup] primed caches for {} users", users),
                 Err(e) => tracing::warn!("[warmup] failed: {}", e),
             }
+            match prune_old_posts(&pool).await {
+                Ok(n) if n > 0 => tracing::info!("[retention] pruned {} stale posts", n),
+                Ok(_) => {}
+                Err(e) => tracing::warn!("[retention] failed: {}", e),
+            }
             tokio::time::sleep(std::time::Duration::from_secs(240)).await;
         }
     });
+}
+
+/// Keep the firehose cache to 7 days. It grew to 9.2M rows / 13G and filled
+/// the disk (Postgres died with "No space left on device"); older content is
+/// served from the AT Protocol network anyway. Small batches keep WAL short
+/// so pruning works even on a nearly-full disk.
+async fn prune_old_posts(pool: &sqlx::PgPool) -> Result<u64, sqlx::Error> {
+    let mut total = 0u64;
+    for _ in 0..50 {
+        let r = sqlx::query(
+            "WITH gone AS (SELECT uri FROM appview_posts WHERE created_at < now() - interval '7 days' LIMIT 20000)
+             DELETE FROM appview_posts p USING gone WHERE p.uri = gone.uri",
+        )
+        .execute(pool)
+        .await?;
+        total += r.rows_affected();
+        if r.rows_affected() < 20000 {
+            break;
+        }
+        tokio::time::sleep(std::time::Duration::from_secs(2)).await;
+    }
+    Ok(total)
 }
 
 async fn warm_once(pool: &sqlx::PgPool, http: &reqwest::Client) -> Result<usize, sqlx::Error> {

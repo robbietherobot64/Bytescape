@@ -423,7 +423,7 @@ pub async fn topics_for_rkey(db: &sqlx::PgPool, rkey: &str) -> Option<Vec<&'stat
 /// One or two scans at a time: parallel full-table regex scans on the
 /// 4.5M-row firehose index thrash the 1GB box (each concurrent scan made the
 /// next slower — 2.8s escalating to 27.9s under two concurrent feeds loads).
-static SCAN_SLOTS: std::sync::LazyLock<tokio::sync::Semaphore> =
+pub(crate) static SCAN_SLOTS: std::sync::LazyLock<tokio::sync::Semaphore> =
     std::sync::LazyLock::new(|| tokio::sync::Semaphore::new(2));
 
 pub async fn query_feed_rows(

@@ -2707,6 +2707,10 @@ async fn appview_search_uncached(
     limit: i64,
     cursor: Option<(&str, &str)>,
 ) -> Vec<FeedPost> {
+    let _permit = crate::api::feedgen::SCAN_SLOTS
+        .acquire()
+        .await
+        .expect("semaphore closed");
     let escaped = query.replace('\\', "\\\\").replace('\'', "''").replace('%', "\\%").replace('_', "\\_");
     let hashtag_pattern = format!("(^|\\s)#{}(\\s|$)", escaped);
 
