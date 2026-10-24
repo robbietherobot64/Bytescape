@@ -168,15 +168,15 @@ pub async fn fetch_appview_hashtags(
     if interest_tags.is_empty() {
         return Vec::new();
     }
-    let cache_key = format!("{}|{}", interest_tags.join(","), limit);
+    let cache_key = interest_tags.join(",");
     if let Some(hit) = cache_get(&TAG_CACHE, &cache_key) {
-        return hit;
+        return hit.into_iter().take(limit.max(0) as usize).collect();
     }
-    let result = fetch_appview_hashtags_uncached(db, interest_tags, limit).await;
+    let result = fetch_appview_hashtags_uncached(db, interest_tags, 60).await;
     if !result.is_empty() {
         cache_put(&TAG_CACHE, cache_key, result.clone());
     }
-    result
+    result.into_iter().take(limit.max(0) as usize).collect()
 }
 
 async fn fetch_appview_hashtags_uncached(
@@ -500,29 +500,99 @@ pub async fn get_followed_handles(
 
 /// Fetch a feed's posts — our own generated feeds (topic/combo rkeys) resolve
 /// in-process against the local index; anything else goes to the network.
+/// Boot-time + periodic cache warmer. The first feed request after a restart
+/// otherwise pays ~70s of cold scans; TTL expiry drops users back to multi-
+/// second scans. Priming every active user's sources on a 240s loop (< the
+/// 300s TTL) keeps the common path warm for everyone.
+pub fn spawn_cache_warmer(pool: sqlx::PgPool) {
+    tokio::spawn(async move {
+        let http = reqwest::Client::new();
+        loop {
+            tokio::time::sleep(std::time::Duration::from_secs(2)).await;
+            match warm_once(&pool, &http).await {
+                Ok(users) => tracing::info!("[warmup] primed caches for {} users", users),
+                Err(e) => tracing::warn!("[warmup] failed: {}", e),
+            }
+            tokio::time::sleep(std::time::Duration::from_secs(240)).await;
+        }
+    });
+}
+
+async fn warm_once(pool: &sqlx::PgPool, http: &reqwest::Client) -> Result<usize, sqlx::Error> {
+    let users: Vec<(uuid::Uuid,)> = sqlx::query_as(
+        "SELECT DISTINCT user_id FROM subscriptions LIMIT 100",
+    )
+    .fetch_all(pool)
+    .await?;
+    let mut warmed = 0;
+    for (uid,) in users {
+        let Ok(rows) = crate::db::subscriptions::SubscriptionRow::find_by_user(pool, uid).await
+        else {
+            continue;
+        };
+        let mut tags: Vec<String> = Vec::new();
+        for r in rows.iter().filter(|r| r.enabled && r.category == "hashtags") {
+            let tag = r
+                .source_id
+                .trim_start_matches("mastodon:")
+                .trim_start_matches('#')
+                .to_lowercase();
+            if !tag.is_empty() && !tags.contains(&tag) {
+                tags.push(tag);
+            }
+        }
+        if !tags.is_empty() {
+            let _ = fetch_appview_hashtags(pool, &tags, 60).await;
+            for t in &tags {
+                let _ = super::appview_search(pool, t, 60, None).await;
+            }
+        }
+        for f in rows
+            .iter()
+            .filter(|r| r.enabled && r.category == "feeds" && r.source_id.starts_with("at://"))
+        {
+            let _ = fetch_feed_posts(pool, http, &f.source_id, 30).await;
+        }
+        warmed += 1;
+    }
+    Ok(warmed)
+}
+
 /// Short-lived result cache for the heavy content fetchers. Feed content is
 /// recent-first and re-requested on every tab switch — 60s of staleness buys
 /// instant repeat loads instead of repeated multi-second scans.
 use std::sync::LazyLock;
 use std::time::Instant;
-type FeedCache = std::sync::Mutex<std::collections::HashMap<String, (Instant, Vec<FeedPost>)>>;
-static FEED_CACHE: LazyLock<FeedCache> =
+pub(crate) type FeedCache = std::sync::Mutex<std::collections::HashMap<String, (Instant, Vec<FeedPost>)>>;
+pub(crate) static FEED_CACHE: LazyLock<FeedCache> =
     LazyLock::new(|| std::sync::Mutex::new(std::collections::HashMap::new()));
-static TAG_CACHE: LazyLock<FeedCache> =
+pub(crate) static TAG_CACHE: LazyLock<FeedCache> =
     LazyLock::new(|| std::sync::Mutex::new(std::collections::HashMap::new()));
-const CACHE_TTL: std::time::Duration = std::time::Duration::from_secs(180);
+pub(crate) static SEARCH_CACHE: LazyLock<FeedCache> =
+    LazyLock::new(|| std::sync::Mutex::new(std::collections::HashMap::new()));
+pub(crate) const CACHE_TTL: std::time::Duration = std::time::Duration::from_secs(300);
 
-fn cache_get(cache: &FeedCache, key: &str) -> Option<Vec<FeedPost>> {
+pub(crate) fn cache_get(cache: &FeedCache, key: &str) -> Option<Vec<FeedPost>> {
     let map = cache.lock().unwrap();
     map.get(key)
         .filter(|(at, _)| at.elapsed() < CACHE_TTL)
         .map(|(_, v)| v.clone())
 }
 
-fn cache_put(cache: &FeedCache, key: String, value: Vec<FeedPost>) {
+pub(crate) fn cache_put(cache: &FeedCache, key: String, value: Vec<FeedPost>) {
     let mut map = cache.lock().unwrap();
-    if map.len() > 256 {
-        map.clear(); // bounded, boring eviction
+    map.retain(|_, (at, _)| at.elapsed() < CACHE_TTL);
+    if map.len() > 512 {
+        // Drop the oldest half — never the whole cache (browsing many topics
+        // must not evict everything the user just loaded).
+        let mut entries: Vec<(String, Instant)> = map
+            .iter()
+            .map(|(k, (at, _))| (k.clone(), *at))
+            .collect();
+        entries.sort_by_key(|(_, at)| *at);
+        for (k, _) in entries.into_iter().take(map.len() / 2) {
+            map.remove(&k);
+        }
     }
     map.insert(key, (Instant::now(), value));
 }
@@ -533,15 +603,17 @@ pub async fn fetch_feed_posts(
     feed_uri: &str,
     limit: i64,
 ) -> Vec<FeedPost> {
-    let cache_key = format!("{}|{}", feed_uri, limit);
+    let cache_key = feed_uri.to_string();
     if let Some(hit) = cache_get(&FEED_CACHE, &cache_key) {
-        return hit;
+        return hit.into_iter().take(limit.max(0) as usize).collect();
     }
-    let result = fetch_feed_posts_uncached(db, http, feed_uri, limit).await;
+    // One batch covers the seed (10) and full (15) phases — limit-independent
+    // key, slice to need.
+    let result = fetch_feed_posts_uncached(db, http, feed_uri, 30).await;
     if !result.is_empty() {
         cache_put(&FEED_CACHE, cache_key, result.clone());
     }
-    result
+    result.into_iter().take(limit.max(0) as usize).collect()
 }
 
 async fn fetch_feed_posts_uncached(

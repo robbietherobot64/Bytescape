@@ -2670,7 +2670,38 @@ async fn fetch_bluesky_timeline(
 // ---------------------------------------------------------------------------
 // AppView search
 // ---------------------------------------------------------------------------
+/// Full-phase tag searches re-run on every view — cache by (term, limit, cursor).
 async fn appview_search(
+    pool: &sqlx::PgPool,
+    query: &str,
+    limit: i64,
+    cursor: Option<(&str, &str)>,
+) -> Vec<FeedPost> {
+    // One cached batch per term; cursor pages slice from it. Per-cursor keys
+    // defeated the cache on every scroll page (each page = a fresh scan set).
+    let batch_limit = limit.max(60);
+    let cache_key = format!("{}|{}", query, batch_limit);
+    let batch = match sources::cache_get(&sources::SEARCH_CACHE, &cache_key) {
+        Some(hit) => hit,
+        None => {
+            let r = appview_search_uncached(pool, query, batch_limit, None).await;
+            if !r.is_empty() {
+                sources::cache_put(&sources::SEARCH_CACHE, cache_key, r.clone());
+            }
+            r
+        }
+    };
+    match cursor {
+        Some((ca, uri)) => batch
+            .into_iter()
+            .filter(|p| (p.created_at.as_str(), p.id.as_str()) < (ca, uri))
+            .take(limit.max(0) as usize)
+            .collect(),
+        None => batch.into_iter().take(limit.max(0) as usize).collect(),
+    }
+}
+
+async fn appview_search_uncached(
     pool: &sqlx::PgPool,
     query: &str,
     limit: i64,

@@ -849,7 +849,7 @@ export default function FeedLayout({ onExpandChat, onNavigate, onLogout, onInter
         {/* Feed-refocus tab strip: Home (always first) / saved lenses / ephemeral tabs */}
         <div className="feed-tabstrip">
           <button
-            className={`btn feed-tab${activeView.kind === 'home' ? ' active' : ''}`}
+            className={`btn feed-tab${activeView.kind === 'home' && categoryTab === 'home' ? ' active' : ''}`}
             onClick={() => { setCategoryTab('home'); goHome(); }}
           >
             🏠 Home
@@ -857,7 +857,7 @@ export default function FeedLayout({ onExpandChat, onNavigate, onLogout, onInter
           {CATEGORY_TABS.map((ct) => (
             <button
               key={ct.id}
-              className={`btn feed-tab${categoryTab === ct.id ? ' active' : ''}`}
+              className={`btn feed-tab${activeView.kind === 'home' && categoryTab === ct.id ? ' active' : ''}`}
               onClick={() => {
                 if (activeView.kind !== 'home') goHome();
                 setCategoryTab(categoryTab === ct.id ? 'home' : ct.id);
