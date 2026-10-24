@@ -420,12 +420,19 @@ pub async fn topics_for_rkey(db: &sqlx::PgPool, rkey: &str) -> Option<Vec<&'stat
 }
 
 /// Shared feed query: newest-first topic-matched rows, NSFW excluded.
+/// One or two scans at a time: parallel full-table regex scans on the
+/// 4.5M-row firehose index thrash the 1GB box (each concurrent scan made the
+/// next slower — 2.8s escalating to 27.9s under two concurrent feeds loads).
+static SCAN_SLOTS: std::sync::LazyLock<tokio::sync::Semaphore> =
+    std::sync::LazyLock::new(|| tokio::sync::Semaphore::new(2));
+
 pub async fn query_feed_rows(
     db: &sqlx::PgPool,
     regex: &str,
     limit: i64,
     offset: i64,
 ) -> Result<Vec<AppviewRow>, sqlx::Error> {
+    let _permit = SCAN_SLOTS.acquire().await.expect("semaphore closed");
     sqlx::query_as::<_, AppviewRow>(
         r#"SELECT uri, cid, author_did, author_handle, text, created_at, embeds,
                   like_count::bigint, repost_count::bigint, reply_count::bigint

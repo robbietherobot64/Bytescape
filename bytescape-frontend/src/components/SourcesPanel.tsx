@@ -33,6 +33,12 @@ const SECTIONS: { id: string; icon: string; label: string }[] = [
 export default function SourcesPanel({ categories, onScope, onDelete, onFeedgenSubscribed, onExpandChat }: Props) {
   // Delete-confirmation popup state, mirroring the search dropdown's flow.
   const [deleteTarget, setDeleteTarget] = useState<{ groupId: string; item: CategoryItem } | null>(null);
+  // Sections render collapsed by default; the header count keeps them informative.
+  const [openSections, setOpenSections] = useState<Record<string, boolean>>({});
+
+  const toggleSection = (id: string) => {
+    setOpenSections((prev) => ({ ...prev, [id]: !prev[id] }));
+  };
 
   const confirmDelete = async () => {
     if (!deleteTarget) return;
@@ -51,10 +57,20 @@ export default function SourcesPanel({ categories, onScope, onDelete, onFeedgenS
             GROUP_KIND[sec.id]?.some((k) => c.id.toLowerCase().includes(k))
           );
           const items = group?.items ?? [];
+          const open = !!openSections[sec.id];
           return (
             <div key={sec.id} className="sources-section">
-              <div className="sources-section-title">{sec.icon} {sec.label}</div>
-              {items.length === 0 ? (
+              <div
+                className="sources-section-title"
+                onClick={() => toggleSection(sec.id)}
+                role="button"
+                tabIndex={0}
+                onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleSection(sec.id); } }}
+              >
+                <span className={`sources-chevron${open ? ' open' : ''}`}>v</span>
+                {sec.icon} {sec.label} ({items.length})
+              </div>
+              {!open ? null : items.length === 0 ? (
                 <div className="category-empty sources-empty">Nothing yet.</div>
               ) : (
                 items.map((item) => (

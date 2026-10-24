@@ -168,6 +168,25 @@ pub async fn fetch_appview_hashtags(
     if interest_tags.is_empty() {
         return Vec::new();
     }
+    let cache_key = format!("{}|{}", interest_tags.join(","), limit);
+    if let Some(hit) = cache_get(&TAG_CACHE, &cache_key) {
+        return hit;
+    }
+    let result = fetch_appview_hashtags_uncached(db, interest_tags, limit).await;
+    if !result.is_empty() {
+        cache_put(&TAG_CACHE, cache_key, result.clone());
+    }
+    result
+}
+
+async fn fetch_appview_hashtags_uncached(
+    db: &sqlx::PgPool,
+    interest_tags: &[String],
+    limit: i64,
+) -> Vec<FeedPost> {
+    if interest_tags.is_empty() {
+        return Vec::new();
+    }
 
     let patterns: Vec<String> = interest_tags.iter().map(|t| format!("%#{}%", t)).collect();
 
@@ -481,7 +500,51 @@ pub async fn get_followed_handles(
 
 /// Fetch a feed's posts — our own generated feeds (topic/combo rkeys) resolve
 /// in-process against the local index; anything else goes to the network.
+/// Short-lived result cache for the heavy content fetchers. Feed content is
+/// recent-first and re-requested on every tab switch — 60s of staleness buys
+/// instant repeat loads instead of repeated multi-second scans.
+use std::sync::LazyLock;
+use std::time::Instant;
+type FeedCache = std::sync::Mutex<std::collections::HashMap<String, (Instant, Vec<FeedPost>)>>;
+static FEED_CACHE: LazyLock<FeedCache> =
+    LazyLock::new(|| std::sync::Mutex::new(std::collections::HashMap::new()));
+static TAG_CACHE: LazyLock<FeedCache> =
+    LazyLock::new(|| std::sync::Mutex::new(std::collections::HashMap::new()));
+const CACHE_TTL: std::time::Duration = std::time::Duration::from_secs(180);
+
+fn cache_get(cache: &FeedCache, key: &str) -> Option<Vec<FeedPost>> {
+    let map = cache.lock().unwrap();
+    map.get(key)
+        .filter(|(at, _)| at.elapsed() < CACHE_TTL)
+        .map(|(_, v)| v.clone())
+}
+
+fn cache_put(cache: &FeedCache, key: String, value: Vec<FeedPost>) {
+    let mut map = cache.lock().unwrap();
+    if map.len() > 256 {
+        map.clear(); // bounded, boring eviction
+    }
+    map.insert(key, (Instant::now(), value));
+}
+
 pub async fn fetch_feed_posts(
+    db: &sqlx::PgPool,
+    http: &reqwest::Client,
+    feed_uri: &str,
+    limit: i64,
+) -> Vec<FeedPost> {
+    let cache_key = format!("{}|{}", feed_uri, limit);
+    if let Some(hit) = cache_get(&FEED_CACHE, &cache_key) {
+        return hit;
+    }
+    let result = fetch_feed_posts_uncached(db, http, feed_uri, limit).await;
+    if !result.is_empty() {
+        cache_put(&FEED_CACHE, cache_key, result.clone());
+    }
+    result
+}
+
+async fn fetch_feed_posts_uncached(
     db: &sqlx::PgPool,
     http: &reqwest::Client,
     feed_uri: &str,

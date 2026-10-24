@@ -6355,12 +6355,24 @@ button.action-btn {
 .sources-panel-content { flex: 1; overflow-y: auto; }
 .sources-section { border-bottom: 1px solid var(--border-dim); padding-bottom: 4px; }
 .sources-section-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
   padding: 10px 14px 4px;
   font-size: 11px;
   color: var(--text-muted);
   text-transform: uppercase;
   letter-spacing: 0.5px;
+  cursor: pointer;
+  user-select: none;
 }
+.sources-section-title:hover { color: var(--text-primary); }
+.sources-chevron {
+  display: inline-block;
+  font-size: 10px;
+  transition: transform var(--transition);
+}
+.sources-chevron.open { transform: rotate(180deg); }
 .sources-item {
   display: flex;
   align-items: center;
