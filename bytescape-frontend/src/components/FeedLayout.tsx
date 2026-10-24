@@ -4,7 +4,7 @@ import FeedSearchDropdown from './FeedSearchDropdown';
 import { type CategoryItem } from './CategorySidebar';
 import FeedColumn, { loadSavedInterests, loadCachedInterests, saveInterests } from './FeedColumn';
 import FeedCatalog from './FeedCatalog';
-import SocialPanel from './SocialPanel';
+import SourcesPanel from './SourcesPanel';
 import OAuthCallback from './OAuthCallback';
 import { feedApi, subscriptionApi, rssApi, profileApi, api as authedFetch, type FeedPost, type Subscription, type RssSubscription } from '../utils/api';
 
@@ -142,14 +142,45 @@ export default function FeedLayout({ onExpandChat, onNavigate, onLogout, onInter
     if (activeView.kind === 'ephemeral' && activeView.key === key) setActiveView({ kind: 'home' });
   };
 
-  const pinActiveView = () => {
-    if (activeView.kind !== 'ephemeral') return;
-    const lens = pinLens(activeView.label, [activeView.key]);
+  // Pin persistence (Phase 2): the tab's source key resolves to its backing
+  // subscription the same way the search dropdown's delete flow does — the
+  // category item whose source_id matches the key carries the subscription id.
+  // Non-fatal on failure: the local lens pin is the source of truth.
+  const resolveSubscriptionIdForKey = (key: string): string | null => {
+    // Only feeds/hashtags are subscription-backed rows; follows items carry
+    // synthetic ids and pinned people don't map to savedFeedsPrefV2 anyway.
+    for (const cat of categories) {
+      if (cat.id !== 'feeds' && cat.id !== 'hashtags') continue;
+      for (const item of cat.items) {
+        if (item.source_id === key) return item.id;
+      }
+    }
+    return null;
+  };
+
+  const persistPin = (key: string, pinned: boolean) => {
+    const subId = resolveSubscriptionIdForKey(key);
+    if (!subId) return;
+    subscriptionApi.pin(subId, pinned).catch((e) => {
+      console.warn(`[sources] failed to ${pinned ? 'pin' : 'unpin'} subscription ${subId}:`, e);
+    });
+  };
+
+  // Pin an ephemeral tab: it becomes a saved lens (the ephemeral tab is
+  // consumed — the lens tab takes its place) and the backing subscription is
+  // marked pinned server-side.
+  const pinEphemeral = (key: string, label: string) => {
+    const lens = pinLens(label, [key]);
     if (lens) {
       setLenses(getPrefs().lenses);
       setPrefsTick((t) => t + 1);
+    }
+    const wasActive = activeView.kind === 'ephemeral' && activeView.key === key;
+    closeEphemeral(key);
+    if (wasActive && lens) {
       setActiveView({ kind: 'lens', id: lens.id, name: lens.name, sources: lens.sources });
     }
+    persistPin(key, true);
   };
 
   const starActiveView = () => {
@@ -816,95 +847,75 @@ export default function FeedLayout({ onExpandChat, onNavigate, onLogout, onInter
 
       <div className="feed-main" style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', minHeight: 0, overflow: 'hidden' }}>
         {/* Feed-refocus tab strip: Home (always first) / saved lenses / ephemeral tabs */}
-        <div className="feed-tabstrip" style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap', padding: '8px 2px' }}>
+        <div className="feed-tabstrip">
           <button
-            className="btn feed-tab"
+            className={`btn feed-tab${activeView.kind === 'home' ? ' active' : ''}`}
             onClick={() => { setCategoryTab('home'); goHome(); }}
-            style={{
-              background: activeView.kind === 'home' ? 'var(--accent)' : 'transparent',
-              color: activeView.kind === 'home' ? '#000' : 'var(--text-muted)',
-              border: '1px solid var(--border-color)', borderRadius: 999,
-              padding: '3px 12px', fontSize: 12, cursor: 'pointer',
-            }}
           >
             🏠 Home
           </button>
           {CATEGORY_TABS.map((ct) => (
             <button
               key={ct.id}
-              className="btn feed-tab"
+              className={`btn feed-tab${categoryTab === ct.id ? ' active' : ''}`}
               onClick={() => {
                 if (activeView.kind !== 'home') goHome();
                 setCategoryTab(categoryTab === ct.id ? 'home' : ct.id);
-              }}
-              style={{
-                background: categoryTab === ct.id ? 'var(--accent)' : 'transparent',
-                color: categoryTab === ct.id ? '#000' : 'var(--text-muted)',
-                border: '1px solid var(--border-color)', borderRadius: 999,
-                padding: '3px 12px', fontSize: 12, cursor: 'pointer',
               }}
             >
               {ct.icon} {ct.label}
             </button>
           ))}
           {lenses.map((l) => (
-            <span key={l.id} style={{ display: 'inline-flex', alignItems: 'center', gap: 2 }}>
+            <span key={l.id} className="feed-tab-group">
               <button
-                className="btn feed-tab feed-tab-lens"
+                className={`btn feed-tab feed-tab-lens${activeView.kind === 'lens' && activeView.id === l.id ? ' active' : ''}`}
                 onClick={() => openLens(l)}
-                style={{
-                  background: activeView.kind === 'lens' && activeView.id === l.id ? 'var(--accent)' : 'transparent',
-                  color: activeView.kind === 'lens' && activeView.id === l.id ? '#000' : 'var(--text-muted)',
-                  border: '1px solid var(--border-color)', borderRadius: 999,
-                  padding: '3px 12px', fontSize: 12, cursor: 'pointer',
-                }}
                 title={`Saved lens: ${l.sources.join(', ')}`}
               >
                 🔍 {l.name}
               </button>
               <button
+                className="feed-tab-close"
                 title="Remove lens"
                 onClick={() => {
+                  // Unpin: the lens's backing subscriptions lose their pinned flag.
+                  l.sources.forEach((k) => persistPin(k, false));
                   removeLens(l.id);
                   setLenses(getPrefs().lenses);
                   if (activeView.kind === 'lens' && activeView.id === l.id) setActiveView({ kind: 'home' });
                 }}
-                style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', fontSize: 12 }}
               >
                 ×
               </button>
             </span>
           ))}
           {ephemeralTabs.map((t) => (
-            <button
-              key={t.key}
-              className="btn feed-tab feed-tab-ephemeral"
-              onClick={() => openEphemeral(t.key, t.label)}
-              style={{
-                background: activeView.kind === 'ephemeral' && activeView.key === t.key ? 'var(--surface-secondary, rgba(255,255,255,0.08))' : 'transparent',
-                color: 'var(--text-muted)',
-                border: '1px dashed var(--border-color)', borderRadius: 999,
-                padding: '3px 12px', fontSize: 12, cursor: 'pointer',
-              }}
-            >
-              {t.label}
-              <span
-                onClick={(e) => { e.stopPropagation(); closeEphemeral(t.key); }}
-                style={{ marginLeft: 6, cursor: 'pointer', opacity: 0.7 }}
+            <span key={t.key} className="feed-tab-group">
+              <button
+                className={`btn feed-tab feed-tab-ephemeral${activeView.kind === 'ephemeral' && activeView.key === t.key ? ' active' : ''}`}
+                onClick={() => openEphemeral(t.key, t.label)}
+              >
+                {t.label}
+              </button>
+              <button
+                className="feed-tab-pin"
+                title="Pin as saved lens"
+                onClick={() => pinEphemeral(t.key, t.label)}
+              >
+                📌
+              </button>
+              <button
+                className="feed-tab-close"
                 title="Close"
+                onClick={() => closeEphemeral(t.key)}
               >
                 ×
-              </span>
-            </button>
+              </button>
+            </span>
           ))}
           {activeView.kind !== 'home' && (
-            <span style={{ marginLeft: 'auto', display: 'flex', gap: 6, alignItems: 'center' }}>
-              {activeView.kind === 'ephemeral' && (
-                <button className="btn" onClick={pinActiveView} title="Save this source view as a lens"
-                  style={{ fontSize: 11, padding: '2px 10px' }}>
-                  📌 Pin
-                </button>
-              )}
+            <span className="feed-tab-controls">
               <button className="btn" onClick={starActiveView} title="Star this source — its posts jump the queue"
                 style={{ fontSize: 11, padding: '2px 10px' }}>
                 ★ Star
@@ -943,7 +954,8 @@ export default function FeedLayout({ onExpandChat, onNavigate, onLogout, onInter
         </div>
 
         {/* Action bar — spec 2026-10-14: interests gear, sort dropdown
-            (New default), search bar, compose pinned right. */}
+            (New default), compose pinned right. Search lives above the
+            sources panel in the right column (Phase 2). */}
         <div className="feed-actionbar" style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '2px 2px 8px' }}>
           <button
             className="btn feed-gear-btn"
@@ -970,15 +982,6 @@ export default function FeedLayout({ onExpandChat, onNavigate, onLogout, onInter
             <option value="new">New</option>
             <option value="popular">Popular</option>
           </select>
-          <FeedSearchDropdown
-            categories={categories}
-            activeCategory={categoryTab === 'home' ? undefined : categoryTab}
-            onScope={(item, categoryId) => openFromMenu(categoryId, item.id)}
-            onGlobalSearch={handleGlobalSearch}
-            onGlobalAdd={handleGlobalAdd}
-            onFeedgenSubscribed={refreshFeedgen}
-            onDelete={handleDeleteItem}
-          />
           <button
             className="btn feed-compose-btn"
             style={{
@@ -1016,7 +1019,29 @@ export default function FeedLayout({ onExpandChat, onNavigate, onLogout, onInter
         />
       )}
       </div>
-      <SocialPanel onExpandChat={onExpandChat} />
+      {/* Right column (Phase 2): search + "Your sources" panel — replaces the
+          old friends/chat SocialPanel. Search stays above the panel so add
+          and browse live together. */}
+      <div className="sources-column">
+        <div className="sources-search">
+          <FeedSearchDropdown
+            categories={categories}
+            activeCategory={categoryTab === 'home' ? undefined : categoryTab}
+            onScope={(item, categoryId) => openFromMenu(categoryId, item.id)}
+            onGlobalSearch={handleGlobalSearch}
+            onGlobalAdd={handleGlobalAdd}
+            onFeedgenSubscribed={refreshFeedgen}
+            onDelete={handleDeleteItem}
+          />
+        </div>
+        <SourcesPanel
+          categories={categories}
+          onScope={(item, categoryId) => openFromMenu(categoryId, item.id)}
+          onDelete={handleDeleteItem}
+          onFeedgenSubscribed={refreshFeedgen}
+          onExpandChat={onExpandChat}
+        />
+      </div>
     </div>
   );
 }

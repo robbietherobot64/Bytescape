@@ -11,6 +11,7 @@ pub struct SubscriptionRow {
     pub icon: String,
     pub category: String,
     pub enabled: bool,
+    pub pinned: bool,
     #[allow(dead_code)]
     pub created_at: chrono::DateTime<chrono::Utc>,
 }
@@ -100,6 +101,34 @@ impl SubscriptionRow {
         .bind(user_id)
         .bind(category)
         .fetch_all(pool)
+        .await
+    }
+
+    pub async fn find_by_id(
+        pool: &PgPool,
+        id: Uuid,
+        user_id: Uuid,
+    ) -> Result<Option<Self>, sqlx::Error> {
+        sqlx::query_as("SELECT * FROM subscriptions WHERE id = $1 AND user_id = $2")
+            .bind(id)
+            .bind(user_id)
+            .fetch_optional(pool)
+            .await
+    }
+
+    pub async fn set_pinned(
+        pool: &PgPool,
+        id: Uuid,
+        user_id: Uuid,
+        pinned: bool,
+    ) -> Result<Option<Self>, sqlx::Error> {
+        sqlx::query_as(
+            "UPDATE subscriptions SET pinned = $1 WHERE id = $2 AND user_id = $3 RETURNING *",
+        )
+        .bind(pinned)
+        .bind(id)
+        .bind(user_id)
+        .fetch_optional(pool)
         .await
     }
 

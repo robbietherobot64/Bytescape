@@ -62,7 +62,7 @@ pub async fn push(db: &sqlx::PgPool, user_id: Uuid) -> Result<(), String> {
 
     let ours: Vec<Value> = feed_uris
         .iter()
-        .map(|uri| json!({ "id": uri, "type": "feed", "value": uri, "pinned": false }))
+        .map(|(uri, pinned)| json!({ "id": uri, "type": "feed", "value": uri, "pinned": pinned }))
         .collect();
 
     let mut out: Vec<Value> = Vec::new();
@@ -99,7 +99,14 @@ pub async fn push(db: &sqlx::PgPool, user_id: Uuid) -> Result<(), String> {
                         .unwrap_or_default();
                     let mut all = kept;
                     if key == "saved" {
-                        all.extend(feed_uris.iter().map(|u| Value::String(u.clone())));
+                        all.extend(feed_uris.iter().map(|(u, _)| Value::String(u.clone())));
+                    } else {
+                        all.extend(
+                            feed_uris
+                                .iter()
+                                .filter(|(_, p)| *p)
+                                .map(|(u, _)| Value::String(u.clone())),
+                        );
                     }
                     item[key] = Value::Array(all);
                 }
@@ -156,7 +163,7 @@ pub async fn pull_if_empty(db: &sqlx::PgPool, user_id: Uuid) -> Result<bool, Str
     let prefs = client.get_preferences().await.unwrap_or(json!({}));
     let items = prefs["preferences"].as_array().cloned().unwrap_or_default();
 
-    let mut feed_uris: Vec<String> = Vec::new();
+    let mut feed_uris: Vec<(String, bool)> = Vec::new();
     let mut tags: Vec<String> = Vec::new();
     for item in &items {
         match item["$type"].as_str().unwrap_or("") {
@@ -165,18 +172,23 @@ pub async fn pull_if_empty(db: &sqlx::PgPool, user_id: Uuid) -> Result<bool, Str
                     for it in arr {
                         if it["type"].as_str() == Some("feed") {
                             if let Some(v) = it["value"].as_str() {
-                                feed_uris.push(v.to_string());
+                                feed_uris
+                                    .push((v.to_string(), it["pinned"].as_bool().unwrap_or(false)));
                             }
                         }
                     }
                 }
             }
             T_SAVED_V1 => {
+                let pinned_set: std::collections::HashSet<&str> = item["pinned"]
+                    .as_array()
+                    .map(|a| a.iter().filter_map(|v| v.as_str()).collect())
+                    .unwrap_or_default();
                 let arr = item["saved"].as_array().or_else(|| item["pinned"].as_array());
                 if let Some(arr) = arr {
                     for v in arr.iter().filter_map(|v| v.as_str()) {
                         if v.contains("app.bsky.feed.generator") {
-                            feed_uris.push(v.to_string());
+                            feed_uris.push((v.to_string(), pinned_set.contains(v)));
                         }
                     }
                 }
@@ -213,9 +225,9 @@ pub async fn pull_if_empty(db: &sqlx::PgPool, user_id: Uuid) -> Result<bool, Str
             .await;
         }
     }
-    for uri in feed_uris {
+    for (uri, pinned) in feed_uris {
         let label = uri.rsplit('/').next().unwrap_or("feed").to_string();
-        let _ = SubscriptionRow::create(
+        if let Ok(row) = SubscriptionRow::create(
             db,
             user_id,
             "bluesky_feed",
@@ -224,7 +236,12 @@ pub async fn pull_if_empty(db: &sqlx::PgPool, user_id: Uuid) -> Result<bool, Str
             "📡",
             "feeds",
         )
-        .await;
+        .await
+        {
+            if pinned {
+                let _ = SubscriptionRow::set_pinned(db, row.id, user_id, true).await;
+            }
+        }
     }
     if !interests.is_empty() {
         UserRow::set_interests(db, user_id, &interests)
@@ -237,14 +254,14 @@ pub async fn pull_if_empty(db: &sqlx::PgPool, user_id: Uuid) -> Result<bool, Str
     Ok(true)
 }
 
-async fn active_feed_uris(db: &sqlx::PgPool, user_id: Uuid) -> Result<Vec<String>, String> {
+async fn active_feed_uris(db: &sqlx::PgPool, user_id: Uuid) -> Result<Vec<(String, bool)>, String> {
     let rows = SubscriptionRow::find_by_user(db, user_id)
         .await
         .map_err(|e| e.to_string())?;
     Ok(rows
         .iter()
         .filter(|r| r.enabled && r.category == "feeds" && r.source_id.starts_with("at://"))
-        .map(|r| r.source_id.clone())
+        .map(|r| (r.source_id.clone(), r.pinned))
         .collect())
 }
 

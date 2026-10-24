@@ -77,6 +77,7 @@ const MIGRATIONS_053: &str = include_str!("../../migrations/053_drop_ap_tables.s
 const MIGRATIONS_054: &str = include_str!("../../migrations/054_identity_fk_constraints.sql");
 const MIGRATIONS_055: &str = include_str!("../../migrations/055_posts_v1_columns.sql");
 const MIGRATIONS_059: &str = include_str!("../../migrations/059_published_feeds.sql");
+const MIGRATIONS_060: &str = include_str!("../../migrations/060_subscriptions_pinned.sql");
 
 /// Connect to Postgres and run migrations.
 pub async fn connect(database_url: &str) -> DbPool {
@@ -308,6 +309,11 @@ pub async fn run_migrations(pool: &DbPool) {
         .execute(pool)
         .await
         .expect("Migration 059 failed");
+
+    sqlx::raw_sql(MIGRATIONS_060)
+        .execute(pool)
+        .await
+        .expect("Migration 060 failed");
 
     tracing::info!("Migrations applied successfully");
 }

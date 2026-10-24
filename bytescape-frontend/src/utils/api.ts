@@ -175,6 +175,7 @@ export interface Subscription {
   icon: string;
   category: string;
   enabled: boolean;
+  pinned?: boolean;
 }
 
 export interface RssSubscription {
@@ -570,6 +571,9 @@ export const subscriptionApi = {
     api<Subscription[]>('/api/subscriptions/bootstrap', { method: 'POST', body: JSON.stringify({ interest_ids }) }),
   toggle: (id: string, enabled: boolean) =>
     api<Subscription>(`/api/subscriptions/${id}`, { method: 'PATCH', body: JSON.stringify({ enabled }) }),
+  // Phase 2: pinned source tabs persist server-side (PATCH /api/subscriptions/:id).
+  pin: (id: string, pinned: boolean) =>
+    api<Subscription>(`/api/subscriptions/${id}`, { method: 'PATCH', body: JSON.stringify({ pinned }) }),
   delete: (id: string) => apiRaw(`/api/subscriptions/${id}`, { method: 'DELETE' }),
 };
 

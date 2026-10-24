@@ -42,6 +42,7 @@ struct SubscriptionView {
     icon: String,
     category: String,
     enabled: bool,
+    pinned: bool,
 }
 
 #[derive(Deserialize)]
@@ -83,6 +84,7 @@ async fn list_subscriptions(
             icon: r.icon,
             category: r.category,
             enabled: r.enabled,
+            pinned: r.pinned,
         })
         .collect();
 
@@ -136,27 +138,41 @@ async fn create_subscription(
             icon: row.icon,
             category: row.category,
             enabled: row.enabled,
+            pinned: row.pinned,
         }),
     ))
 }
 
 #[derive(Deserialize)]
-struct ToggleSubscriptionReq {
-    enabled: bool,
+struct UpdateSubscriptionReq {
+    enabled: Option<bool>,
+    pinned: Option<bool>,
 }
 
 async fn toggle_subscription(
     State(state): State<AppState>,
     headers: HeaderMap,
     Path(id): Path<Uuid>,
-    Json(req): Json<ToggleSubscriptionReq>,
+    Json(req): Json<UpdateSubscriptionReq>,
 ) -> Result<Json<SubscriptionView>, AppError> {
     let user_id = extract_user_id(&headers, &state.config.jwt_secret)?;
 
-    let row = crate::db::subscriptions::SubscriptionRow::toggle(&state.db, id, user_id, req.enabled)
+    let mut row = crate::db::subscriptions::SubscriptionRow::find_by_id(&state.db, id, user_id)
         .await
         .map_err(AppError::Database)?
         .ok_or_else(|| AppError::NotFound("Subscription not found".into()))?;
+    if let Some(enabled) = req.enabled {
+        row = crate::db::subscriptions::SubscriptionRow::toggle(&state.db, id, user_id, enabled)
+            .await
+            .map_err(AppError::Database)?
+            .ok_or_else(|| AppError::NotFound("Subscription not found".into()))?;
+    }
+    if let Some(pinned) = req.pinned {
+        row = crate::db::subscriptions::SubscriptionRow::set_pinned(&state.db, id, user_id, pinned)
+            .await
+            .map_err(AppError::Database)?
+            .ok_or_else(|| AppError::NotFound("Subscription not found".into()))?;
+    }
 
     crate::api::prefs::push_async(state.db.clone(), user_id);
 
@@ -168,6 +184,7 @@ async fn toggle_subscription(
         icon: row.icon,
         category: row.category,
         enabled: row.enabled,
+        pinned: row.pinned,
     }))
 }
 
@@ -356,6 +373,7 @@ async fn bootstrap_subscriptions(
             icon: row.icon,
             category: row.category,
             enabled: row.enabled,
+            pinned: row.pinned,
         })
         .collect();
 
