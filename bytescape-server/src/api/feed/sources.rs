@@ -528,8 +528,16 @@ pub async fn get_followed_handles(
 pub fn spawn_cache_warmer(pool: sqlx::PgPool) {
     tokio::spawn(async move {
         let http = reqwest::Client::new();
+        let mut first_pass = true;
         loop {
             tokio::time::sleep(std::time::Duration::from_secs(2)).await;
+            if first_pass {
+                first_pass = false;
+                match backfill_sources_from_network(&pool).await {
+                    Ok(n) => tracing::info!("[backfill] imported {} source posts from network", n),
+                    Err(e) => tracing::warn!("[backfill] failed: {}", e),
+                }
+            }
             match warm_once(&pool, &http).await {
                 Ok(users) => tracing::info!("[warmup] primed caches for {} users", users),
                 Err(e) => tracing::warn!("[warmup] failed: {}", e),
@@ -552,7 +560,7 @@ async fn prune_old_posts(pool: &sqlx::PgPool) -> Result<u64, sqlx::Error> {
     let mut total = 0u64;
     for _ in 0..50 {
         let r = sqlx::query(
-            "WITH gone AS (SELECT uri FROM appview_posts WHERE created_at < now() - interval '7 days' LIMIT 20000)
+            "WITH gone AS (SELECT uri FROM appview_posts WHERE created_at < now() - interval '5 days' LIMIT 20000)
              DELETE FROM appview_posts p USING gone WHERE p.uri = gone.uri",
         )
         .execute(pool)
@@ -564,6 +572,138 @@ async fn prune_old_posts(pool: &sqlx::PgPool) -> Result<u64, sqlx::Error> {
         tokio::time::sleep(std::time::Duration::from_secs(2)).await;
     }
     Ok(total)
+}
+
+/// One-shot gap fill: the disk-full era froze the firehose cursor, leaving a
+/// multi-day hole the relay won't replay. Pull each subscribed source's recent
+/// posts from the public AppView straight into the local index.
+async fn backfill_sources_from_network(pool: &sqlx::PgPool) -> Result<usize, sqlx::Error> {
+    use crate::oauth::bluesky::BlueskyPublicApi;
+    // searchPosts is auth-gated on the public AppView — use the user's OAuth
+    // token (plain Bearer to api.bsky.app, the established pattern).
+    let users: Vec<(uuid::Uuid,)> =
+        sqlx::query_as("SELECT DISTINCT user_id FROM subscriptions LIMIT 100")
+            .fetch_all(pool)
+            .await?;
+    let mut inserted = 0usize;
+    for (uid,) in users {
+        // The OAuth token is DPoP-bound: searchPosts must be called with a
+        // DPoP proof against the audience its scope names (bsky_appview).
+        let acct: Option<crate::db::accounts::LinkedAccountRow> =
+            match crate::db::accounts::LinkedAccountRow::find_by_user(pool, uid).await {
+                Ok(accts) => accts.into_iter().find(|a| a.provider == "bluesky"),
+                Err(_) => None,
+            };
+        let Ok(rows) = crate::db::subscriptions::SubscriptionRow::find_by_user(pool, uid).await
+        else {
+            continue;
+        };
+        for r in rows.iter().filter(|r| r.enabled && r.category == "hashtags") {
+            let tag = r
+                .source_id
+                .trim_start_matches("mastodon:")
+                .trim_start_matches('#')
+                .to_lowercase();
+            if tag.is_empty() {
+                continue;
+            }
+            if let Some(v) = search_posts_network(pool, acct.as_ref(), &tag, 50).await {
+                for item in v["posts"].as_array().into_iter().flatten() {
+                    if upsert_network_item(pool, item).await.is_ok() {
+                        inserted += 1;
+                    }
+                }
+            }
+        }
+        for r in rows
+            .iter()
+            .filter(|r| r.enabled && r.category == "feeds" && r.source_id.starts_with("at://"))
+        {
+            if let Ok(v) = BlueskyPublicApi::get_feed(&r.source_id, 50).await {
+                for entry in v["feed"].as_array().into_iter().flatten() {
+                    if let Some(post) = entry.get("post") {
+                        if upsert_network_item(pool, post).await.is_ok() {
+                            inserted += 1;
+                        }
+                    }
+                }
+            }
+        }
+    }
+    Ok(inserted)
+}
+
+/// searchPosts via the DPoP client against the AppView audience the token's
+/// scope names — plain-Bearer variants are rejected ("DPoP not supported" /
+/// scope 403s).
+async fn search_posts_network(
+    pool: &sqlx::PgPool,
+    acct: Option<&crate::db::accounts::LinkedAccountRow>,
+    tag: &str,
+    limit: u32,
+) -> Option<serde_json::Value> {
+    use crate::oauth::bluesky::{fresh_token, BlueskyApiClient};
+    let acct = acct?;
+    let token = fresh_token(pool, acct).await.ok()?;
+    let seed = hex::decode(acct.dpop_private_key.as_deref().unwrap_or("")).unwrap_or_default();
+    let client = if seed.len() == 32 {
+        BlueskyApiClient::new(&token, &seed, "https://api.bsky.app").ok()?
+    } else {
+        BlueskyApiClient::new_bearer(&token, "https://api.bsky.app")
+    };
+    let q = format!("#{}", tag);
+    let limit_s = limit.to_string();
+    match client
+        .xrpc_call("app.bsky.feed.searchPosts", vec![("q", q.as_str()), ("limit", limit_s.as_str())])
+        .await
+    {
+        Ok(v) => Some(v),
+        Err(e) => {
+            tracing::warn!("[backfill] searchPosts '{}' failed: {}", tag, e);
+            None
+        }
+    }
+}
+
+/// Upsert one AppView PostView into the local index.
+async fn upsert_network_item(
+    pool: &sqlx::PgPool,
+    item: &serde_json::Value,
+) -> Result<(), sqlx::Error> {
+    let Some(uri) = item["uri"].as_str() else {
+        return Ok(());
+    };
+    let cid = item["cid"].as_str().unwrap_or("");
+    let did = item["author"]["did"].as_str().unwrap_or("");
+    let handle = item["author"]["handle"].as_str();
+    let text = item["record"]["text"].as_str().unwrap_or("");
+    let parent = item["record"]["reply"]["parent"]["uri"].as_str();
+    let root = item["record"]["reply"]["root"]["uri"].as_str();
+    let has_media = item.get("embed").map(|e| !e.is_null()).unwrap_or(false);
+    let ts = item["record"]["createdAt"]
+        .as_str()
+        .and_then(|c| chrono::DateTime::parse_from_rfc3339(c).ok())
+        .map(|d| d.with_timezone(&chrono::Utc));
+    sqlx::query(
+        r#"INSERT INTO appview_posts (uri, cid, author_did, author_handle, text, reply_parent, reply_root, created_at, has_media)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+           ON CONFLICT (uri) DO UPDATE SET
+             text = EXCLUDED.text,
+             author_handle = COALESCE(EXCLUDED.author_handle, appview_posts.author_handle),
+             indexed_at = now()"#,
+    )
+    .bind(uri)
+    .bind(cid)
+    .bind(did)
+    .bind(handle)
+    .bind(text)
+    .bind(parent)
+    .bind(root)
+    .bind(ts)
+    .bind(has_media)
+    .execute(pool)
+    .await
+    .map(|_| ())
 }
 
 async fn warm_once(pool: &sqlx::PgPool, http: &reqwest::Client) -> Result<usize, sqlx::Error> {

@@ -13,15 +13,34 @@ const RELAY_URL: &str = "wss://bsky.network/xrpc/com.atproto.sync.subscribeRepos
 pub fn start_consumer(pool: PgPool) {
     tokio::spawn(async move {
         let mut backoff = 1u64;
+        let mut failures = 0u64;
         loop {
             info!("[AppView] Connecting to relay firehose: {}", RELAY_URL);
             match connect_consumer(&pool).await {
                 Ok(()) => {
                     info!("[AppView] Firehose consumer ended normally");
                     backoff = 1;
+                    failures = 0;
                 }
                 Err(e) => {
                     error!("[AppView] Firehose consumer error: {}", e);
+                    failures += 1;
+                    if failures >= 3 {
+                        // The relay refuses multi-day backlogs over
+                        // subscribeRepos: a cursor stuck in the past loops
+                        // through reset -> replay -> reset forever and never
+                        // reaches the present (the "feeds start 3 days ago"
+                        // bug). Jump to the live head — retention keeps only
+                        // days of history anyway.
+                        warn!("[AppView] cursor appears stuck — jumping to live head");
+                        let _ = sqlx::query(
+                            "UPDATE appview_cursor SET cursor = 0, updated_at = now() WHERE id = 1",
+                        )
+                        .execute(&pool)
+                        .await;
+                        failures = 0;
+                        backoff = 1;
+                    }
                     if backoff < 60 {
                         warn!("[AppView] Reconnecting in {}s", backoff);
                     }
@@ -54,16 +73,27 @@ async fn connect_consumer(pool: &PgPool) -> Result<(), String> {
     let (mut _write, mut read) = ws_stream.split();
     let mut last_cursor = cursor;
     let mut count = 0u64;
+    let mut processed = 0u64;
+    let mut parse_fails = 0u64;
 
     while let Some(msg) = read.next().await {
         match msg {
             Ok(Message::Binary(data)) => {
                 count += 1;
                 if let Err(e) = process_frame(pool, &data, &mut last_cursor).await {
-                    if !e.contains("skip") && count <= 20 {
+                    if !e.contains("skip") {
+                        parse_fails += 1;
+                        if parse_fails <= 5 {
+                            warn!("[AppView] frame failed: {}", e);
+                        }
                     }
+                } else {
+                    processed += 1;
                 }
-                if count % 1000 == 0 {
+                if count % 100 == 0 {
+                    // Periodic progress: frames seen vs frames fully processed
+                    // tells us where the ingest goes missing.
+                    info!("[AppView] frames={} processed={} parse_fails={}", count, processed, parse_fails);
                     if let Err(e) = sqlx::query("UPDATE appview_cursor SET cursor = $1, updated_at = now() WHERE id = 1")
                         .bind(last_cursor)
                         .execute(pool)
@@ -77,6 +107,14 @@ async fn connect_consumer(pool: &PgPool) -> Result<(), String> {
                 break;
             }
             Err(e) => {
+                // Persist progress before surfacing the error — losing the
+                // cursor on every reset made reconnects replay stale frames.
+                if let Err(u) = sqlx::query("UPDATE appview_cursor SET cursor = $1, updated_at = now() WHERE id = 1")
+                    .bind(last_cursor)
+                    .execute(pool)
+                    .await {
+                    warn!("[AppView] Failed to save cursor on error: {}", u);
+                }
                 return Err(format!("WebSocket error: {}", e));
             }
             _ => {}

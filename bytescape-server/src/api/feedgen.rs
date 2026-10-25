@@ -521,7 +521,9 @@ async fn publish_record(
     });
 
     let recorded = at_uri.clone();
-    let result = match crate::oauth::bluesky::repo_write(db, acct, "com.atproto.repo.createRecord", &body).await {
+    // putRecord: re-publishing a topic updates its record in place (and the
+    // #update event makes the AppView re-resolve the feed service details).
+    let result = match crate::oauth::bluesky::repo_write(db, acct, "com.atproto.repo.putRecord", &body).await {
         Ok(_) => Ok(at_uri),
         Err(e) if e.contains("RecordAlreadyExists") => Ok(at_uri),
         Err(e) => Err(format!("Publish failed: {}", e)),

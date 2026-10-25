@@ -567,7 +567,7 @@ impl BlueskyApiClient {
     }
 
     /// Make an authenticated AT Protocol XRPC GET call.
-    async fn xrpc_call(&self,
+    pub(crate) async fn xrpc_call(&self,
         nsid: &str,
         params: Vec<(&str, &str)>,
     ) -> Result<Value, String> {
