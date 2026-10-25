@@ -302,6 +302,8 @@ pub struct CombinedQuery {
     pub sort: Option<String>,
     pub author: Option<String>,
     pub source_categories: Option<String>,
+    /// Content-type filter (comma-separated buckets, e.g. "video,market").
+    pub types: Option<String>,
 }
 
 // ---------------------------------------------------------------------------
@@ -595,6 +597,11 @@ async fn combined_feed(
         .filter_map(|k| k.strip_prefix("feed:").map(|f| f.to_string()))
         .collect();
 
+    // Hoisted before the tier closures: `async move` futures would each try
+    // to move `query.types` out of the shared query value.
+    let type_filter = filter::parse_types(query.types.as_deref());
+    let type_boost = filter::type_boost(query.types.as_deref());
+
     // Parse source_categories (comma-separated, e.g. "following,hashtags")
     // When absent or empty, all categories are enabled (default)
     let source_categories: Option<HashSet<String>> = query.source_categories.as_ref().map(|s| {
@@ -685,7 +692,7 @@ async fn combined_feed(
             if scope_follows && cat_allowed("following") {
                 for acct in linked_accounts.iter().filter(|a| a.provider == "bluesky").take(3) {
                     let fetched = fetch_bluesky_timeline(&http, acct).await.unwrap_or_default();
-                    let mut batch: Vec<FeedPost> = fetched.into_iter().take(30).collect();
+                    let mut batch: Vec<FeedPost> = fetched.into_iter().take(30 * type_boost as usize).collect();
                     tag_sources(&mut batch, "following", "Following");
                     posts.extend(batch);
                 }
@@ -706,7 +713,7 @@ async fn combined_feed(
                             let db = &state.db;
                             async move {
                                 let mut batch =
-                                    sources::fetch_feed_posts(db, http, &s.source_id, 10).await;
+                                    sources::fetch_feed_posts(db, http, &s.source_id, 10 * type_boost).await;
                                 tag_sources(&mut batch, "feed", &s.label);
                                 batch
                             }
@@ -799,7 +806,7 @@ async fn combined_feed(
                                 &followed_dids,
                                 sort,
                                 &cursor,
-                                100,
+                                100 * type_boost,
                             ).await.unwrap_or_default();
                             // Display handles come from the resolution map —
                             // the query keys on did and must not require the
@@ -829,7 +836,7 @@ async fn combined_feed(
                         let mut tagged: Vec<FeedPost> = Vec::new();
                         if cat_allowed("hashtags") && !interest_tags.is_empty() {
                             let mut batch =
-                                sources::fetch_appview_hashtags(&state.db, &interest_tags, 30)
+                                sources::fetch_appview_hashtags(&state.db, &interest_tags, 30 * type_boost, sort)
                                     .await;
                             // Stamp each post ONLY with tags it actually
                             // contains — this is a combined ILIKE batch, so
@@ -886,6 +893,7 @@ async fn combined_feed(
         posts = deduplicate(posts);
 
         // Sort
+        filter::filter_by_types(&mut posts, &type_filter);
         sort.sort_posts(&mut posts);
 
         // Filter by author if specified — supports multiple comma-separated authors
@@ -1028,6 +1036,7 @@ async fn combined_feed(
             }
         }
 
+        filter::filter_by_types(&mut posts, &type_filter);
         sort.sort_posts(&mut posts);
 
         // Truncate to 30 — following gets a floor here.
@@ -1260,7 +1269,7 @@ async fn combined_feed(
                         let http = &http;
                         let db = &state.db;
                         async move {
-                            let mut batch = sources::fetch_feed_posts(db, http, &s.source_id, 15).await;
+                            let mut batch = sources::fetch_feed_posts(db, http, &s.source_id, 15 * type_boost).await;
                             tracing::debug!("[FEED-DBG] 3b fetched {} posts from {}", batch.len(), s.source_id);
                             tag_sources(&mut batch, "feed", &s.label);
                             batch
@@ -1388,6 +1397,7 @@ async fn combined_feed(
     tracing::debug!("[FEED-DBG] pipeline: after_dedupe={}", posts.len());
 
     // Sort
+    filter::filter_by_types(&mut posts, &type_filter);
     sort.sort_posts(&mut posts);
 
     // Filter by author if specified — supports multiple comma-separated authors

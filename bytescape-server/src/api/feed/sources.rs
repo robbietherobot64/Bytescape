@@ -163,15 +163,16 @@ pub async fn fetch_appview_hashtags(
     db: &sqlx::PgPool,
     interest_tags: &[String],
     limit: i64,
+    sort: super::sort::SortMode,
 ) -> Vec<FeedPost> {
     if interest_tags.is_empty() {
         return Vec::new();
     }
-    let cache_key = interest_tags.join(",");
+    let cache_key = format!("{}|{:?}", interest_tags.join(","), sort);
     if let Some(hit) = cache_get(&TAG_CACHE, &cache_key) {
         return hit.into_iter().take(limit.max(0) as usize).collect();
     }
-    let result = fetch_appview_hashtags_uncached(db, interest_tags, 60).await;
+    let result = fetch_appview_hashtags_uncached(db, interest_tags, 60, sort).await;
     if !result.is_empty() {
         cache_put(&TAG_CACHE, cache_key, result.clone());
     }
@@ -182,6 +183,7 @@ async fn fetch_appview_hashtags_uncached(
     db: &sqlx::PgPool,
     interest_tags: &[String],
     limit: i64,
+    sort: super::sort::SortMode,
 ) -> Vec<FeedPost> {
     if interest_tags.is_empty() {
         return Vec::new();
@@ -195,10 +197,10 @@ async fn fetch_appview_hashtags_uncached(
 
     let patterns: Vec<String> = interest_tags.iter().map(|t| format!("%#{}%", t)).collect();
 
-    let rows = sqlx::query_as::<
-        _,
-        (String, String, String, Option<String>, Option<String>, Option<chrono::DateTime<chrono::Utc>>, Option<serde_json::Value>, Option<i32>, Option<i32>, Option<i32>),
-    >(
+    // Sort mode drives SELECTION, not just ordering: Popular picks the
+    // highest-engagement posts in the window (24h), New picks the newest —
+    // otherwise "popular" can only reshuffle the newest, lowest-scoring rows.
+    let sql = format!(
         r#"SELECT uri, cid, author_did, author_handle, text, created_at, embeds, like_count, repost_count, reply_count
            FROM appview_posts
            WHERE text ILIKE ANY($1::text[])
@@ -209,9 +211,16 @@ async fn fetch_appview_hashtags_uncached(
                   AND labels::text NOT LIKE '%porn%'
                   AND labels::text NOT LIKE '%sexual%'
                   AND labels::text NOT LIKE '%!warn%')
-           ORDER BY created_at DESC
+             {}
+           ORDER BY {}
            LIMIT $2"#,
-    )
+        sort.time_filter(),
+        sort.order_by(),
+    );
+    let rows = sqlx::query_as::<
+        _,
+        (String, String, String, Option<String>, Option<String>, Option<chrono::DateTime<chrono::Utc>>, Option<serde_json::Value>, Option<i32>, Option<i32>, Option<i32>),
+    >(&sql)
     .bind(&patterns)
     .bind(limit)
     .fetch_all(db)
@@ -729,7 +738,7 @@ async fn warm_once(pool: &sqlx::PgPool, http: &reqwest::Client) -> Result<usize,
             }
         }
         if !tags.is_empty() {
-            let _ = fetch_appview_hashtags(pool, &tags, 60).await;
+            let _ = fetch_appview_hashtags(pool, &tags, 60, super::sort::SortMode::New).await;
             for t in &tags {
                 let _ = super::appview_search(pool, t, 60, None).await;
             }

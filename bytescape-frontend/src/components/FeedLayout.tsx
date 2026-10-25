@@ -64,6 +64,13 @@ export default function FeedLayout({ onExpandChat, onNavigate, onLogout, onInter
   const [showFeedCatalog, setShowFeedCatalog] = useState(false);
   const [activeFilters, setActiveFilters] = useState<Set<string>>(new Set());
   const [selectedSources, setSelectedSources] = useState<Set<string>>(new Set(['follows', 'feeds', 'hashtags', 'subscriptions', 'rss']));
+  const [contentTypes, setContentTypes] = useState<string[]>(() => {
+    try {
+      return JSON.parse(localStorage.getItem('bytescape_feed_types') || '[]');
+    } catch {
+      return [];
+    }
+  });
   const [sortMode, setSortMode] = useState<string>(() => {
     const stored = localStorage.getItem('bytescape_feed_sort') || 'new';
     // D1 (feed-refocus): chronological is the default — trust-building Home.
@@ -280,7 +287,7 @@ export default function FeedLayout({ onExpandChat, onNavigate, onLogout, onInter
         const savedIds = await loadSavedInterests();
         const latestCursor = cursorRef.current;
         console.log('[loadMore] pre-fetching next page with cursor:', latestCursor);
-        feedApi.combined(savedIds, latestCursor, undefined, latestCursor, sortMode, undefined, sourceCategories).then(result => {
+        feedApi.combined(savedIds, latestCursor, undefined, latestCursor, sortMode, undefined, sourceCategories, contentTypes.join(',') || undefined).then(result => {
           setPrefetchedPage(result.items);
           setCursor(result.cursor || undefined);
           setHasMore(result.has_more);
@@ -297,7 +304,7 @@ export default function FeedLayout({ onExpandChat, onNavigate, onLogout, onInter
           ).join(',');
           console.log('[loadMore] fetching author-filtered combined with cursor:', cursor, { author });
           const savedIds = await loadSavedInterests();
-          const result = await feedApi.combined(savedIds, cursor, undefined, cursor, sortMode, author, sourceCategories);
+          const result = await feedApi.combined(savedIds, cursor, undefined, cursor, sortMode, author, sourceCategories, contentTypes.join(',') || undefined);
           const seen = new Set(posts.map(p => p.id));
           const newPosts = result.items.filter(p => !seen.has(p.id));
           if (newPosts.length === 0) {
@@ -323,7 +330,7 @@ export default function FeedLayout({ onExpandChat, onNavigate, onLogout, onInter
         console.log('[loadMore] fetching normal combined with cursor:', cursor);
         const savedIds = await loadSavedInterests();
         // Pass cursor as both cursor and since to paginate past already-shown posts
-        const result = await feedApi.combined(savedIds, cursor, undefined, cursor, sortMode, undefined, sourceCategories);
+        const result = await feedApi.combined(savedIds, cursor, undefined, cursor, sortMode, undefined, sourceCategories, contentTypes.join(',') || undefined);
         // Deduplicate against existing posts to avoid showing duplicates
         const seen = new Set(posts.map(p => p.id));
         const newPosts = result.items.filter(p => !seen.has(p.id));
@@ -343,7 +350,7 @@ export default function FeedLayout({ onExpandChat, onNavigate, onLogout, onInter
     } finally {
       setLoadingMore(false);
     }
-  }, [loadingMore, hasMore, cursor, activeFilters, prefetchedPage, posts, sortMode, sourceCategories]);
+  }, [loadingMore, hasMore, cursor, activeFilters, prefetchedPage, posts, sortMode, sourceCategories, contentTypes]);
 
   // Keep the ref pointing at the latest loadMore on every render
   loadMoreRef.current = loadMore;
@@ -404,7 +411,7 @@ export default function FeedLayout({ onExpandChat, onNavigate, onLogout, onInter
         ).join(',');
         try {
           const savedIds = await loadSavedInterests();
-          const seed = await feedApi.combined(savedIds, undefined, 'seed', undefined, sortMode, author, sourceCategories);
+          const seed = await feedApi.combined(savedIds, undefined, 'seed', undefined, sortMode, author, sourceCategories, contentTypes.join(',') || undefined);
           setPosts(seed.items);
           setFeedMode('combined');
           setCursor(seed.cursor || undefined);
@@ -412,7 +419,7 @@ export default function FeedLayout({ onExpandChat, onNavigate, onLogout, onInter
           setLoading(false);
           // Phase 2 pre-fetch in background
           try {
-            const full = await feedApi.combined(savedIds, undefined, 'full', seed.cursor || undefined, sortMode, author, sourceCategories);
+            const full = await feedApi.combined(savedIds, undefined, 'full', seed.cursor || undefined, sortMode, author, sourceCategories, contentTypes.join(',') || undefined);
             setPrefetchedPage(full.items);
             setCursor(full.cursor || seed.cursor || undefined);
             setHasMore(full.has_more);
@@ -473,7 +480,7 @@ export default function FeedLayout({ onExpandChat, onNavigate, onLogout, onInter
     // PHASE 1 — seed (block UI, must be <500ms)
     let seedCursor: string | undefined;
     try {
-      const seed = await feedApi.combined(savedIds, undefined, 'seed', undefined, sortMode, undefined, sourceCategories);
+      const seed = await feedApi.combined(savedIds, undefined, 'seed', undefined, sortMode, undefined, sourceCategories, contentTypes.join(',') || undefined);
       setPosts(seed.items);
       seedCursor = seed.cursor || undefined;
       setCursor(seedCursor);
@@ -500,7 +507,7 @@ export default function FeedLayout({ onExpandChat, onNavigate, onLogout, onInter
     // The full results are stored as a pre-fetched "next page" that loads seamlessly
     // when the user scrolls to the bottom, instead of jarringly replacing the feed.
     try {
-      const full = await feedApi.combined(savedIds, undefined, 'full', seedCursor, sortMode, undefined, sourceCategories);
+      const full = await feedApi.combined(savedIds, undefined, 'full', seedCursor, sortMode, undefined, sourceCategories, contentTypes.join(',') || undefined);
       // Store as pre-fetched next page — don't merge into visible posts
       setPrefetchedPage(full.items);
       setCursor(full.cursor || seedCursor);
@@ -511,7 +518,7 @@ export default function FeedLayout({ onExpandChat, onNavigate, onLogout, onInter
       setCursor(seedCursor);
       setHasMore(true);
     }
-  }, [activeFilters, sortMode, sourceCategories]);
+  }, [activeFilters, sortMode, sourceCategories, contentTypes]);
 
   // After a generated feed / combo subscribe: refresh sidebar subs + the feed
   const refreshFeedgen = useCallback(async () => {
@@ -821,6 +828,18 @@ export default function FeedLayout({ onExpandChat, onNavigate, onLogout, onInter
     setSortMode(newSort);
   };
 
+  // Type filter (emoji chips): multi-select buckets; All clears the selection.
+  const changeTypes = (t: string) => {
+    const next = t === 'all'
+      ? []
+      : contentTypes.includes(t)
+        ? contentTypes.filter(x => x !== t)
+        : [...contentTypes, t];
+    localStorage.setItem('bytescape_feed_types', JSON.stringify(next));
+    setCursor(undefined);
+    setContentTypes(next);
+  };
+
   // Posts for the current category tab — hoisted so the empty feeds tab can
   // swap in the generated feeds catalog.
   const tabPosts = categoryTab === 'home'
@@ -995,6 +1014,45 @@ export default function FeedLayout({ onExpandChat, onNavigate, onLogout, onInter
           >
             ✎ New post
           </button>
+        </div>
+        <div
+          style={{ display: 'flex', gap: 6, overflowX: 'auto', padding: '4px 0 8px', alignItems: 'center' }}
+          aria-label="Content type filter"
+        >
+          {([
+            ['all', '✨', 'All'],
+            ['text', '📝', 'Text'],
+            ['blog', '✏️', 'Blog'],
+            ['image', '📷', 'Images'],
+            ['video', '▶️', 'Videos'],
+            ['link', '🔗', 'Links'],
+            ['event', '📅', 'Events'],
+            ['market', '🛒', 'Market'],
+            ['live', '📡', 'Live'],
+            ['audio', '🎙️', 'Audio'],
+            ['poll', '🗳️', 'Polls'],
+            ['list', '📋', 'Lists'],
+            ['other', '⚙️', 'Other'],
+          ] as const).map(([id, emoji, label]) => {
+            const active = id === 'all' ? contentTypes.length === 0 : contentTypes.includes(id);
+            return (
+              <button
+                key={id}
+                onClick={() => changeTypes(id)}
+                title={label}
+                aria-pressed={active}
+                style={{
+                  padding: '4px 10px', borderRadius: 999, cursor: 'pointer', fontSize: 14,
+                  border: '1px solid ' + (active ? 'var(--accent)' : 'rgba(255,255,255,0.12)'),
+                  background: active ? 'var(--accent)' : 'rgba(255,255,255,0.06)',
+                  color: active ? '#000' : 'inherit',
+                  whiteSpace: 'nowrap', flexShrink: 0,
+                }}
+              >
+                {emoji}
+              </button>
+            );
+          })}
         </div>
       {showFeedCatalog && inFeedsView && !error && tabPosts.length === 0 ? (
         <FeedCatalog onSubscribed={refreshFeedgen} />

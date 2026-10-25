@@ -134,6 +134,59 @@ pub fn extract_post_labels(post: &serde_json::Value) -> Vec<String> {
     out
 }
 
+/// Content-type bucket for the feed type filter (the FE emoji selector).
+/// Posts classify by embed shape; any other record type classifies by NSID
+/// keywords so custom lexicons (events, marketplace, streams, lists) surface
+/// in the feed before we build dedicated modules. `uri` is at://did/collection/rkey.
+pub fn classify_content(
+    uri: &str,
+    content: &str,
+    media: &[MediaAttachment],
+    embeds: &[EmbedInfo],
+) -> &'static str {
+    // Segment 3 of the at:// URI is the collection NSID.
+    let collection = uri.split('/').nth(3).unwrap_or("app.bsky.feed.post");
+    if collection != "app.bsky.feed.post" {
+        let c = collection.to_ascii_lowercase();
+        return if c.contains("calendar") || c.contains("event") || c.contains("rsvp") {
+            "event"
+        } else if c.contains("market") || c.contains("listing") || c.contains("classified")
+            || c.contains("forsale") || c.contains("sale") || c.contains("offer")
+            || c.contains("shop") || c.contains("trade") || c.contains("store") {
+            "market"
+        } else if c.contains("stream") || c.contains("live") || c.contains("broadcast") {
+            "live"
+        } else if c.contains("article") || c.contains("blog") || c.contains("longform")
+            || c.contains("essay") || c.contains("newsletter") {
+            "blog"
+        } else if c.contains("audio") || c.contains("podcast") || c.contains("song")
+            || c.contains("track") || c.contains("music") || c.contains("album") {
+            "audio"
+        } else if c.contains("poll") || c.contains("vote") {
+            "poll"
+        } else if c.contains("generator") || c.contains("list") || c.contains("starterpack") {
+            "list"
+        } else {
+            "other"
+        };
+    }
+    // app.bsky.feed.post: embed shape wins over text length.
+    if media.iter().any(|m| m.mime_type.as_deref().map_or(false, |mt| mt.starts_with("video/")))
+        || embeds.iter().any(|e| e.kind == "video" || e.kind == "youtube") {
+        "video"
+    } else if embeds.iter().any(|e| e.kind == "soundcloud" || e.kind == "bandcamp" || e.kind == "audio") {
+        "audio"
+    } else if !media.is_empty() {
+        "image"
+    } else if embeds.iter().any(|e| e.kind == "link") {
+        "link"
+    } else if content.len() > 500 {
+        "long"
+    } else {
+        "short"
+    }
+}
+
 pub fn normalize_appview_post(
     uri: String,
     cid: String,
@@ -155,6 +208,7 @@ pub fn normalize_appview_post(
         None => (Vec::new(), Vec::new()),
     };
 
+    let ct = classify_content(&uri, &content, &media, &embed_info).to_string();
     Some(FeedPost {
         id: uri.clone(),
         source: "bluesky".to_string(),
@@ -164,12 +218,7 @@ pub fn normalize_appview_post(
             avatar: None,
         },
         content,
-        content_type: if !media.is_empty() {
-            "image"
-        } else {
-            "short"
-        }
-        .to_string(),
+        content_type: ct,
         media,
         embeds: embed_info,
         likes_count: like_count.max(0) as u32,
@@ -256,8 +305,6 @@ pub fn normalize_bluesky_api_post(item: &serde_json::Value) -> Option<FeedPost> 
     let uri = post["uri"].as_str();
     let cid = post["cid"].as_str().unwrap_or("");
     let author_did = author["did"].as_str().unwrap_or("");
-
-    let content_type = if text.len() > 500 { "long" } else { "short" };
 
     // Extract embeds using the API format
     let mut media = Vec::new();
@@ -401,7 +448,7 @@ pub fn normalize_bluesky_api_post(item: &serde_json::Value) -> Option<FeedPost> 
             avatar: avatar.map(|s| s.to_string()),
         },
         content: text.to_string(),
-        content_type: content_type.to_string(),
+        content_type: classify_content(uri.unwrap_or(cid), &text, &media, &embeds).to_string(),
         media,
         embeds,
         likes_count: like_val,

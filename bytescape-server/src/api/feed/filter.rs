@@ -222,6 +222,56 @@ pub fn is_nsfw_content(text: &str, labels: &[String]) -> bool {
 
 /// Deduplicate posts by URI, then by (author + normalized content). Duplicate
 /// copies contribute their source provenance to the kept post (feed chips).
+/// Parse the `types=` query parameter into canonical filter buckets.
+/// Empty/`all` selections mean no filter.
+pub fn parse_types(raw: Option<&str>) -> Option<Vec<String>> {
+    let v: Vec<String> = raw?
+        .split(',')
+        .map(|s| s.trim().to_lowercase())
+        .filter(|s| !s.is_empty() && s != "all")
+        .collect();
+    if v.is_empty() {
+        None
+    } else {
+        Some(v)
+    }
+}
+
+/// Tier-fetch multiplier when a type filter is active: sparse buckets need
+/// a wider upstream net to still fill a page after filtering.
+pub fn type_boost(raw: Option<&str>) -> i64 {
+    if parse_types(raw).is_some() {
+        3
+    } else {
+        1
+    }
+}
+
+/// Keep only posts matching one of the selected type buckets.
+pub fn filter_by_types(posts: &mut Vec<FeedPost>, types: &Option<Vec<String>>) {
+    let Some(sel) = types else { return };
+    posts.retain(|p| sel.iter().any(|t| bucket_matches(t, &p.content_type)));
+}
+
+/// `types=` bucket -> the concrete `content_type` values it covers.
+fn bucket_matches(bucket: &str, content_type: &str) -> bool {
+    match bucket {
+        "text" => content_type == "short",
+        "blog" => content_type == "long",
+        "image" => content_type == "image",
+        "video" => content_type == "video",
+        "link" => content_type == "link",
+        "event" => content_type == "event",
+        "market" => content_type == "market",
+        "live" => content_type == "live",
+        "audio" => content_type == "audio",
+        "poll" => content_type == "poll",
+        "list" => content_type == "list",
+        "other" => content_type == "other",
+        _ => false,
+    }
+}
+
 pub fn deduplicate(posts: Vec<FeedPost>) -> Vec<FeedPost> {
     use std::collections::HashMap;
     let mut seen_ids: HashMap<String, usize> = HashMap::new();
