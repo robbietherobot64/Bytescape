@@ -159,6 +159,20 @@ pub struct SourceMatch {
 }
 
 /// Tag posts with the subscribed source that produced them (feed chips).
+/// Boundary-checked `#tag` presence. The local fetch is substring-based
+/// (ILIKE), so chip assignment must verify the token end — `#cats` must not
+/// claim `#catsky` posts.
+fn post_contains_tag(p: &FeedPost, tag: &str) -> bool {
+    let lower = p.content.to_lowercase();
+    let needle = format!("#{}", tag.to_lowercase());
+    lower.match_indices(&needle).any(|(i, _)| {
+        lower
+            .as_bytes()
+            .get(i + needle.len())
+            .map_or(true, |c| !c.is_ascii_alphanumeric())
+    })
+}
+
 pub fn tag_sources(posts: &mut [FeedPost], kind: &str, label: &str) {
     let rank: u8 = match kind {
         "feed" => 0,
@@ -219,20 +233,37 @@ pub fn truncate_with_source_floor(
         std::collections::HashMap::new();
     let mut picked = vec![false; posts.len()];
     let mut n = 0;
+    let mut following_taken = 0;
     for (i, p) in posts.iter().enumerate() {
         if n >= page {
             break;
         }
-        let Some(m) = p.matched_sources.first() else {
-            continue;
-        };
-        if m.kind == "following" || m.kind == "discover" {
-            continue;
+        // Following gets its OWN floor: followed posts almost always match a
+        // subscribed hashtag too, and the chip ordering ranks hashtags first —
+        // keying on the first chip starved following off the page entirely.
+        let mut floored = false;
+        if following_taken < floor_per_source
+            && (p.is_following == Some(true)
+                || p.matched_sources.iter().any(|m| m.kind == "following"))
+        {
+            following_taken += 1;
+            floored = true;
         }
-        let key = format!("{}:{}", m.kind, m.label);
-        let c = per_key.entry(key).or_insert(0);
-        if *c < floor_per_source {
-            *c += 1;
+        if !floored {
+            let Some(m) = p.matched_sources.first() else {
+                continue;
+            };
+            if m.kind == "discover" {
+                continue;
+            }
+            let key = format!("{}:{}", m.kind, m.label);
+            let c = per_key.entry(key).or_insert(0);
+            if *c < floor_per_source {
+                *c += 1;
+                floored = true;
+            }
+        }
+        if floored {
             picked[i] = true;
             n += 1;
         }
@@ -252,51 +283,6 @@ pub fn truncate_with_source_floor(
         .filter(|(_, keep)| *keep)
         .map(|(p, _)| p)
         .collect()
-}
-
-pub fn apply_source_cap(posts: &mut Vec<FeedPost>, max_per_source: usize) {
-    let mut counts: std::collections::HashMap<String, usize> = std::collections::HashMap::new();
-    let mut kept: Vec<FeedPost> = Vec::with_capacity(posts.len());
-    let mut deferred: Vec<FeedPost> = Vec::new();
-    // Spec: the cap applies only when other subscribed sources have content —
-    // with a single source there is nothing to balance against.
-    let distinct: std::collections::HashSet<String> = posts
-        .iter()
-        .filter_map(|p| {
-            p.matched_sources
-                .first()
-                .map(|m| format!("{}:{}", m.kind, m.label))
-        })
-        .collect();
-    if distinct.len() < 2 {
-        return;
-    }
-    for p in posts.drain(..) {
-        let key = match p.matched_sources.first() {
-            Some(m) => {
-                // Followed people and discovery are never capped: personal
-                // priority outranks source fairness (a friend is not a "source").
-                if m.kind == "following" || m.kind == "discover" {
-                    kept.push(p);
-                    continue;
-                }
-                format!("{}:{}", m.kind, m.label)
-            }
-            None => {
-                kept.push(p);
-                continue;
-            }
-        };
-        let c = counts.entry(key).or_insert(0);
-        if *c < max_per_source {
-            *c += 1;
-            kept.push(p);
-        } else {
-            deferred.push(p);
-        }
-    }
-    kept.append(&mut deferred);
-    *posts = kept;
 }
 
 // ---------------------------------------------------------------------------
@@ -623,7 +609,7 @@ async fn combined_feed(
     let muted_did_set: HashSet<String> = muted_dids.iter().cloned().collect();
 
     // Load followed DIDs (for seed phase)
-    let (followed_dids, _did_to_handle) = if let Some(uid) = user_id {
+    let (followed_dids, did_to_handle) = if let Some(uid) = user_id {
         let handles = sources::get_followed_handles(&state.db, uid).await;
         let mut resolved = sources::resolve_followed_dids(&state.db, &handles).await;
         // Filter muted DIDs from followed list
@@ -700,6 +686,7 @@ async fn combined_feed(
                 for acct in linked_accounts.iter().filter(|a| a.provider == "bluesky").take(3) {
                     let fetched = fetch_bluesky_timeline(&http, acct).await.unwrap_or_default();
                     let mut batch: Vec<FeedPost> = fetched.into_iter().take(30).collect();
+                    tag_sources(&mut batch, "following", "Following");
                     posts.extend(batch);
                 }
             }
@@ -807,13 +794,28 @@ async fn combined_feed(
                     // Followed accounts' posts from AppView DB
                     async {
                         if cat_allowed("following") && !followed_dids.is_empty() {
-                            sources::fetch_appview_follows(
+                            let mut got = sources::fetch_appview_follows(
                                 &state.db,
                                 &followed_dids,
                                 sort,
                                 &cursor,
-                                30,
-                            ).await.unwrap_or_default()
+                                100,
+                            ).await.unwrap_or_default();
+                            // Display handles come from the resolution map —
+                            // the query keys on did and must not require the
+                            // (slowly backfilled) author_handle column.
+                            for p in got.iter_mut() {
+                                if p.author.handle.is_empty() {
+                                    if let Some(h) = p
+                                        .author_external_id
+                                        .as_deref()
+                                        .and_then(|d| did_to_handle.get(d))
+                                    {
+                                        p.author.handle = h.clone();
+                                    }
+                                }
+                            }
+                            got
                         } else {
                             Vec::new()
                         }
@@ -829,9 +831,20 @@ async fn combined_feed(
                             let mut batch =
                                 sources::fetch_appview_hashtags(&state.db, &interest_tags, 30)
                                     .await;
-                            for tag in &interest_tags {
-                                tag_sources(&mut batch, "hashtag", tag);
+                            // Stamp each post ONLY with tags it actually
+                            // contains — this is a combined ILIKE batch, so
+                            // blanket stamping chipped every post with every
+                            // subscribed tag (the "#bloomscrolling on random
+                            // posts" bug). Also drops substring false
+                            // positives (#catsky under a #cats match).
+                            for p in batch.iter_mut() {
+                                for tag in &interest_tags {
+                                    if post_contains_tag(p, tag) {
+                                        tag_sources(std::slice::from_mut(p), "hashtag", tag);
+                                    }
+                                }
                             }
+                            batch.retain(|p| !p.matched_sources.is_empty());
                             tagged = batch;
                         }
                         tagged
@@ -986,16 +999,12 @@ async fn combined_feed(
         }
 
         // Sort — the ONLY ordering force: New = recency, Popular = engagement.
-        sort.sort_posts(&mut posts);
-
-        // Truncate to 30
-        posts = truncate_with_source_floor(posts, 30, 2);
-
         // NSFW policy (feed spec OQ-8 amended 2026-10-11): mark, then hide
-        // unless the viewer opted in. Runs before provenance/follow marking.
+        // unless the viewer opted in. Before the floor — hidden posts must not
+        // consume floored slots.
         filter::apply_nsfw_policy(&mut posts, viewer_show_nsfw);
-        // Follow state from the viewer's real follow graph — one deterministic
-        // pass; must run before provenance so followed authors skip Discover.
+        // Follow state from the viewer's real follow graph — before the floor,
+        // which guarantees followed posts a place on the page.
         for p in posts.iter_mut() {
             if let Some(did) = &p.author_external_id {
                 if viewer_follows.contains(did) {
@@ -1018,11 +1027,14 @@ async fn combined_feed(
                 }
             }
         }
+
+        sort.sort_posts(&mut posts);
+
+        // Truncate to 30 — following gets a floor here.
+        posts = truncate_with_source_floor(posts, 30, 2);
+
         fill_provenance(&mut posts);
 
-        // Initial-load fairness: cap any single subscribed source at ~30% of a
-        // 30-post page while other sources have content (feed-refocus design).
-        apply_source_cap(&mut posts, 9);
 
         let seed_cursor = Cursor::from_oldest(&posts).map(|c| c.encode()).flatten();
 

@@ -30,7 +30,6 @@ pub async fn fetch_appview_follows(
             WHERE author_did = ANY($1::text[])
               AND reply_parent IS NULL
               AND text IS NOT NULL AND text != ''
-              AND author_handle IS NOT NULL AND author_handle != ''
               AND created_at <= now()
               {}
               {}
