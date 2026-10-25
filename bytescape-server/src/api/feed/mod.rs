@@ -894,6 +894,7 @@ async fn combined_feed(
 
         // Sort
         filter::filter_by_types(&mut posts, &type_filter);
+        sources::refresh_engagement_counts(&http, &mut posts, sort).await;
         sort.sort_posts(&mut posts);
 
         // Filter by author if specified — supports multiple comma-separated authors
@@ -1037,10 +1038,17 @@ async fn combined_feed(
         }
 
         filter::filter_by_types(&mut posts, &type_filter);
+        sources::refresh_engagement_counts(&http, &mut posts, sort).await;
         sort.sort_posts(&mut posts);
 
         // Truncate to 30 — following gets a floor here.
         posts = truncate_with_source_floor(posts, 30, 2);
+
+        // The floor can surface posts beyond the pre-sort refresh cap, and
+        // Popular order must agree with the numbers shown — so give the
+        // final page one more authoritative pass and re-rank it.
+        sources::refresh_engagement_counts(&http, &mut posts, sort).await;
+        sort.sort_posts(&mut posts);
 
         fill_provenance(&mut posts);
 
@@ -1398,6 +1406,7 @@ async fn combined_feed(
 
     // Sort
     filter::filter_by_types(&mut posts, &type_filter);
+    sources::refresh_engagement_counts(&http, &mut posts, sort).await;
     sort.sort_posts(&mut posts);
 
     // Filter by author if specified — supports multiple comma-separated authors
@@ -1524,6 +1533,11 @@ async fn combined_feed(
 
     // Truncate
     posts.truncate(200);
+
+    // Displayed counts must be network-true and Popular order must agree
+    // with them — one more authoritative pass over the page head.
+    sources::refresh_engagement_counts(&http, &mut posts, sort).await;
+    sort.sort_posts(&mut posts);
 
     if let Some(uid) = user_id {
         enrich_with_reactions(&state.db, &mut posts, uid).await;

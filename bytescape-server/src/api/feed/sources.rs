@@ -241,6 +241,90 @@ async fn fetch_appview_hashtags_uncached(
     posts
 }
 
+/// Refresh engagement counts from the public AppView (batched getPosts).
+/// Local-index counters only increment on events seen since indexing, so
+/// posts arrive missing historical likes/reposts/replies — which both
+/// misdisplays and mis-sorts, since Popular scores these same fields.
+/// Best-effort: on failure the counts stay as they are.
+pub async fn refresh_engagement_counts(
+    http: &reqwest::Client,
+    posts: &mut [FeedPost],
+    sort: super::sort::SortMode,
+) {
+    // Refresh the posts most likely to reach the page FIRST, in the active
+    // sort's own order — the floor selects from the head of that same order,
+    // so every displayed item is guaranteed covered within the cap.
+    let mut candidates: Vec<&FeedPost> = posts
+        .iter()
+        .filter(|p| p.id.starts_with("at://"))
+        .collect();
+    match sort {
+        super::sort::SortMode::Popular => candidates.sort_by_key(|p| {
+            std::cmp::Reverse(p.likes_count * 3 + p.shares_count * 2 + p.replies_count)
+        }),
+        _ => candidates.sort_by(|a, b| b.created_at.cmp(&a.created_at)),
+    }
+    let uris: Vec<String> = candidates
+        .into_iter()
+        .map(|p| p.id.clone())
+        .take(150)
+        .collect();
+    if uris.is_empty() {
+        return;
+    }
+    let futs: Vec<_> = uris
+        .chunks(25)
+        .map(|chunk| {
+            let http = http;
+            let qs = chunk
+                .iter()
+                .map(|u| format!("uris={}", urlencoding::encode(u)))
+                .collect::<Vec<_>>()
+                .join("&");
+            let url = format!("https://public.api.bsky.app/xrpc/app.bsky.feed.getPosts?{}", qs);
+            async move {
+                http.get(&url)
+                    .timeout(std::time::Duration::from_secs(5))
+                    .send()
+                    .await
+                    .ok()?
+                    .json::<serde_json::Value>()
+                    .await
+                    .ok()
+            }
+        })
+        .collect();
+    let mut by_uri: std::collections::HashMap<String, (u32, u32, u32)> =
+        std::collections::HashMap::new();
+    for json in futures::future::join_all(futs).await.into_iter().flatten() {
+        if let Some(arr) = json.get("posts").and_then(|p| p.as_array()) {
+            for p in arr {
+                let Some(uri) = p.get("uri").and_then(|v| v.as_str()) else { continue };
+                by_uri.insert(
+                    uri.to_string(),
+                    (
+                        p.get("likeCount").and_then(|v| v.as_u64()).unwrap_or(0) as u32,
+                        p.get("repostCount").and_then(|v| v.as_u64()).unwrap_or(0) as u32,
+                        p.get("replyCount").and_then(|v| v.as_u64()).unwrap_or(0) as u32,
+                    ),
+                );
+            }
+        }
+    }
+    if by_uri.is_empty() {
+        return;
+    }
+    for p in posts.iter_mut() {
+        if let Some(&(likes, reposts, replies)) = by_uri.get(&p.id) {
+            // Network numbers are authoritative — plain set, not max: an
+            // un-like must disappear from the count too.
+            p.likes_count = likes;
+            p.shares_count = reposts;
+            p.replies_count = replies;
+        }
+    }
+}
+
 /// Fetch Bluesky hot-classic feed (for sort=popular).
 /// Public API, no auth required.
 pub async fn fetch_bluesky_popular(

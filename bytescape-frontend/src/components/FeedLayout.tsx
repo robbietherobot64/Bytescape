@@ -828,13 +828,9 @@ export default function FeedLayout({ onExpandChat, onNavigate, onLogout, onInter
     setSortMode(newSort);
   };
 
-  // Type filter (emoji chips): multi-select buckets; All clears the selection.
-  const changeTypes = (t: string) => {
-    const next = t === 'all'
-      ? []
-      : contentTypes.includes(t)
-        ? contentTypes.filter(x => x !== t)
-        : [...contentTypes, t];
+  // Type filter (dropdown next to sort): one bucket or all content.
+  const changeType = (v: string) => {
+    const next = v === 'all' ? [] : [v];
     localStorage.setItem('bytescape_feed_types', JSON.stringify(next));
     setCursor(undefined);
     setContentTypes(next);
@@ -1001,6 +997,26 @@ export default function FeedLayout({ onExpandChat, onNavigate, onLogout, onInter
             <option value="new">New</option>
             <option value="popular">Popular</option>
           </select>
+          <select
+            className="feed-sort-select"
+            value={contentTypes[0] || 'all'}
+            onChange={(e) => changeType(e.target.value)}
+            title="Filter by content type"
+          >
+            <option value="all">✨ All content</option>
+            <option value="text">📝 Text posts</option>
+            <option value="blog">✏️ Blog posts</option>
+            <option value="image">📷 Images</option>
+            <option value="video">▶️ Videos</option>
+            <option value="link">🔗 Links</option>
+            <option value="event">📅 Events</option>
+            <option value="market">🛒 Marketplace</option>
+            <option value="live">📡 Live streams</option>
+            <option value="audio">🎙️ Audio</option>
+            <option value="poll">🗳️ Polls</option>
+            <option value="list">📋 Lists</option>
+            <option value="other">⚙️ Other</option>
+          </select>
           <button
             className="btn feed-compose-btn"
             style={{
@@ -1015,45 +1031,7 @@ export default function FeedLayout({ onExpandChat, onNavigate, onLogout, onInter
             ✎ New post
           </button>
         </div>
-        <div
-          style={{ display: 'flex', gap: 6, overflowX: 'auto', padding: '4px 0 8px', alignItems: 'center' }}
-          aria-label="Content type filter"
-        >
-          {([
-            ['all', '✨', 'All'],
-            ['text', '📝', 'Text'],
-            ['blog', '✏️', 'Blog'],
-            ['image', '📷', 'Images'],
-            ['video', '▶️', 'Videos'],
-            ['link', '🔗', 'Links'],
-            ['event', '📅', 'Events'],
-            ['market', '🛒', 'Market'],
-            ['live', '📡', 'Live'],
-            ['audio', '🎙️', 'Audio'],
-            ['poll', '🗳️', 'Polls'],
-            ['list', '📋', 'Lists'],
-            ['other', '⚙️', 'Other'],
-          ] as const).map(([id, emoji, label]) => {
-            const active = id === 'all' ? contentTypes.length === 0 : contentTypes.includes(id);
-            return (
-              <button
-                key={id}
-                onClick={() => changeTypes(id)}
-                title={label}
-                aria-pressed={active}
-                style={{
-                  padding: '4px 10px', borderRadius: 999, cursor: 'pointer', fontSize: 14,
-                  border: '1px solid ' + (active ? 'var(--accent)' : 'rgba(255,255,255,0.12)'),
-                  background: active ? 'var(--accent)' : 'rgba(255,255,255,0.06)',
-                  color: active ? '#000' : 'inherit',
-                  whiteSpace: 'nowrap', flexShrink: 0,
-                }}
-              >
-                {emoji}
-              </button>
-            );
-          })}
-        </div>
+
       {showFeedCatalog && inFeedsView && !error && tabPosts.length === 0 ? (
         <FeedCatalog onSubscribed={refreshFeedgen} />
       ) : (

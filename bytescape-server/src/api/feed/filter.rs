@@ -345,6 +345,12 @@ fn merge_matched_sources(into: &mut FeedPost, from: &mut FeedPost) {
         }
     }
     into.matched_sources.sort_by_key(|m| m.rank);
+    // Counts too: the local index under-counts (incremental counters only
+    // see events since indexing), so a stale copy must not clobber an
+    // authoritative one during dedup.
+    into.likes_count = into.likes_count.max(from.likes_count);
+    into.shares_count = into.shares_count.max(from.shares_count);
+    into.replies_count = into.replies_count.max(from.replies_count);
 }
 
 #[cfg(test)]
