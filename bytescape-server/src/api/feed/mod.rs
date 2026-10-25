@@ -724,73 +724,6 @@ async fn combined_feed(
                     }
                 }
             }
-            // The user's hashtag subscriptions are real sources even when the
-            // local index is empty — search as their account (Bluesky gates
-            // searchPosts behind auth).
-            if !interest_tags.is_empty() && cat_allowed("hashtags") {
-                {
-                    if let Some(acct) = linked_accounts.iter().find(|a| a.provider == "bluesky") {
-                        let token = &acct.access_token;
-                        // Plain parallel AppView search (the granted scope is
-                        // searchPosts@api.bsky.app): the DPoP client serialized
-                        // these calls and stalled the seed ~20s.
-                        // Chunked parallelism: batches of 14.
-                        for chunk in interest_tags.chunks(14) {
-                            let futs: Vec<_> = chunk.iter().map(|tag| {
-                                let http = &http;
-                                let token = token;
-                                let tag = tag.clone();
-                                async move {
-                                    let url = format!(
-                                        "https://public.api.bsky.app/xrpc/app.bsky.feed.searchPosts?q={}&limit=10",
-                                        urlencoding::encode(&format!("#{}", tag))
-                                    );
-                                    let mut batch = match http
-                                        .get(&url)
-                                        .header("Authorization", format!("Bearer {}", token))
-                                        .timeout(std::time::Duration::from_secs(5))
-                                        .send()
-                                        .await
-                                    {
-                                        Ok(resp) if resp.status().is_success() => {
-                                            match resp.json::<serde_json::Value>().await {
-                                                Ok(json) => json
-                                                    .get("posts")
-                                                    .and_then(|v| v.as_array())
-                                                    .map(|arr| {
-                                                        arr.iter()
-                                                            .filter_map(normalize_bluesky_api_post)
-                                                            .collect::<Vec<FeedPost>>()
-                                                    })
-                                                    .unwrap_or_default(),
-                                                Err(_) => Vec::new(),
-                                            }
-                                        }
-                                        Ok(resp) => {
-                                            tracing::error!(
-                                                "[FEED-DBG] search #{} failed: {}",
-                                                tag,
-                                                resp.status()
-                                            );
-                                            Vec::new()
-                                        }
-                                        Err(e) => {
-                                            tracing::error!("[FEED-DBG] search #{} failed: {}", tag, e);
-                                            Vec::new()
-                                        }
-                                    };
-                                    tag_sources(&mut batch, "hashtag", &tag);
-                                    batch
-                                }
-                            })
-                            .collect();
-                            for batch in futures::future::join_all(futs).await {
-                                posts.extend(batch);
-                            }
-                        }
-                    }
-                }
-            }
         }
 
         // One integrated pool: index follows + per-tag hashtag content (with
@@ -894,7 +827,11 @@ async fn combined_feed(
 
         // Sort
         filter::filter_by_types(&mut posts, &type_filter);
-        sources::refresh_engagement_counts(&http, &mut posts, sort).await;
+        // Counts matter pre-sort only for Popular's ranking; recency sorts
+        // skip this network pass entirely.
+        if sort == SortMode::Popular {
+            sources::refresh_engagement_counts(&http, &mut posts, sort, 75).await;
+        }
         sort.sort_posts(&mut posts);
 
         // Filter by author if specified — supports multiple comma-separated authors
@@ -1038,7 +975,11 @@ async fn combined_feed(
         }
 
         filter::filter_by_types(&mut posts, &type_filter);
-        sources::refresh_engagement_counts(&http, &mut posts, sort).await;
+        // Counts matter pre-sort only for Popular's ranking; recency sorts
+        // skip this network pass entirely.
+        if sort == SortMode::Popular {
+            sources::refresh_engagement_counts(&http, &mut posts, sort, 75).await;
+        }
         sort.sort_posts(&mut posts);
 
         // Truncate to 30 — following gets a floor here.
@@ -1047,7 +988,7 @@ async fn combined_feed(
         // The floor can surface posts beyond the pre-sort refresh cap, and
         // Popular order must agree with the numbers shown — so give the
         // final page one more authoritative pass and re-rank it.
-        sources::refresh_engagement_counts(&http, &mut posts, sort).await;
+        sources::refresh_engagement_counts(&http, &mut posts, sort, 100).await;
         sort.sort_posts(&mut posts);
 
         fill_provenance(&mut posts);
@@ -1346,38 +1287,24 @@ async fn combined_feed(
                 .as_ref()
                 .map(|c| (c.created_at.as_str(), c.uri.as_str()));
 
-            let sem = std::sync::Arc::new(tokio::sync::Semaphore::new(8));
-            let search_futs: Vec<_> = all_tags
-                .iter()
-                .map(|tag| {
-                    let tag = tag.clone();
-                    let pool = state.db.clone();
-                    let sem = sem.clone();
-                    async move {
-                        let _permit = sem.acquire().await.unwrap();
-                        let posts = appview_search(&pool, &tag, 15, cursor_ref).await;
-                        (tag, posts)
+            // One batched scan for all tags — the per-tag loop ran up to 64
+            // SCAN_SLOTS-serialized table scans per request (28s+ warm).
+            let tags_vec: Vec<String> = all_tags.iter().cloned().collect();
+            let search_posts = appview_search_multi(&state.db, &tags_vec, 120, cursor_ref).await;
+            tracing::debug!(
+                "[FEED] appview_search_multi({} tags) returned {} posts",
+                tags_vec.len(),
+                search_posts.len()
+            );
+            for post in search_posts {
+                // Skip posts already returned in seed phase
+                if let Some(ref since) = since_ca {
+                    if post.created_at.as_str() >= since.as_str() {
+                        continue;
                     }
-                })
-                .collect();
-
-            let results = futures::future::join_all(search_futs).await;
-            for (tag, search_posts) in results {
-                tracing::debug!(
-                    "[FEED] appview_search('{}') returned {} posts",
-                    tag,
-                    search_posts.len()
-                );
-                for post in search_posts {
-                    // Skip posts already returned in seed phase
-                    if let Some(ref since) = since_ca {
-                        if post.created_at.as_str() >= since.as_str() {
-                            continue;
-                        }
-                    }
-                    if seen_ids.insert(post.id.clone()) {
-                        posts.push(post);
-                    }
+                }
+                if seen_ids.insert(post.id.clone()) {
+                    posts.push(post);
                 }
             }
 
@@ -1406,7 +1333,11 @@ async fn combined_feed(
 
     // Sort
     filter::filter_by_types(&mut posts, &type_filter);
-    sources::refresh_engagement_counts(&http, &mut posts, sort).await;
+    // Counts matter pre-sort only for Popular's ranking; recency sorts skip
+    // this network pass entirely.
+    if sort == SortMode::Popular {
+        sources::refresh_engagement_counts(&http, &mut posts, sort, 75).await;
+    }
     sort.sort_posts(&mut posts);
 
     // Filter by author if specified — supports multiple comma-separated authors
@@ -1536,7 +1467,7 @@ async fn combined_feed(
 
     // Displayed counts must be network-true and Popular order must agree
     // with them — one more authoritative pass over the page head.
-    sources::refresh_engagement_counts(&http, &mut posts, sort).await;
+    sources::refresh_engagement_counts(&http, &mut posts, sort, 100).await;
     sort.sort_posts(&mut posts);
 
     if let Some(uid) = user_id {
@@ -2735,6 +2666,115 @@ async fn appview_search(
             .collect(),
         None => batch.into_iter().take(limit.max(0) as usize).collect(),
     }
+}
+
+/// Batched variant of `appview_search`: all tags in ONE regex-any scan
+/// instead of one SCAN_SLOTS-serialized table scan per tag. Cursor pages
+/// slice from the cached batch, same as `appview_search`.
+async fn appview_search_multi(
+    pool: &sqlx::PgPool,
+    queries: &[String],
+    limit: i64,
+    cursor: Option<(&str, &str)>,
+) -> Vec<FeedPost> {
+    if queries.is_empty() {
+        return Vec::new();
+    }
+    let batch_limit = limit.max(60);
+    let mut sorted = queries.to_vec();
+    sorted.sort();
+    let cache_key = format!("multi|{}|{}", sorted.join(","), batch_limit);
+    let batch = match sources::cache_get(&sources::SEARCH_CACHE, &cache_key) {
+        Some(hit) => hit,
+        None => {
+            let r = appview_search_multi_uncached(pool, queries, batch_limit).await;
+            if !r.is_empty() {
+                sources::cache_put(&sources::SEARCH_CACHE, cache_key, r.clone());
+            }
+            r
+        }
+    };
+    match cursor {
+        Some((ca, uri)) => batch
+            .into_iter()
+            .filter(|p| (p.created_at.as_str(), p.id.as_str()) < (ca, uri))
+            .take(limit.max(0) as usize)
+            .collect(),
+        None => batch.into_iter().take(limit.max(0) as usize).collect(),
+    }
+}
+
+async fn appview_search_multi_uncached(
+    pool: &sqlx::PgPool,
+    queries: &[String],
+    limit: i64,
+) -> Vec<FeedPost> {
+    let _permit = crate::api::feedgen::SCAN_SLOTS
+        .acquire()
+        .await
+        .expect("semaphore closed");
+    let patterns: Vec<String> = queries
+        .iter()
+        .map(|q| {
+            let escaped = q
+                .replace('\\', "\\\\")
+                .replace('\'', "''")
+                .replace('%', "\\%")
+                .replace('_', "\\_");
+            format!("(^|\\s)#{}(\\s|$)", escaped)
+        })
+        .collect();
+
+    let rows = sqlx::query_as::<
+        _,
+        (
+            String,
+            String,
+            String,
+            Option<String>,
+            Option<String>,
+            Option<chrono::DateTime<chrono::Utc>>,
+            Option<serde_json::Value>,
+            Option<i32>,
+            Option<i32>,
+            Option<i32>,
+        ),
+    >(
+        r#"SELECT uri, cid, author_did, author_handle, text, created_at, embeds, like_count, repost_count, reply_count
+           FROM appview_posts
+           WHERE text ~* ANY($1::text[]) AND text IS NOT NULL AND text != ''
+             AND reply_parent IS NULL
+             AND author_handle IS NOT NULL AND author_handle != ''
+             AND created_at <= now()
+             AND (labels IS NULL OR labels::text NOT LIKE '%nsfw%'
+                  AND labels::text NOT LIKE '%porn%'
+                  AND labels::text NOT LIKE '%sexual%'
+                  AND labels::text NOT LIKE '%!warn%')
+           ORDER BY created_at DESC NULLS LAST
+           LIMIT $2"#,
+    )
+    .bind(&patterns)
+    .bind(limit)
+    .fetch_all(pool)
+    .await
+    .unwrap_or_default();
+
+    rows.into_iter()
+        .filter_map(|(uri, cid, did, handle, text, created, embeds, likes, reposts, replies)| {
+            normalize::normalize_appview_post(
+                uri,
+                cid,
+                did,
+                handle,
+                text,
+                created,
+                embeds,
+                likes.unwrap_or(0),
+                reposts.unwrap_or(0),
+                replies.unwrap_or(0),
+            )
+        })
+        .collect()
 }
 
 async fn appview_search_uncached(

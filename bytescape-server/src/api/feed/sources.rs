@@ -200,6 +200,12 @@ async fn fetch_appview_hashtags_uncached(
     // Sort mode drives SELECTION, not just ordering: Popular picks the
     // highest-engagement posts in the window (24h), New picks the newest —
     // otherwise "popular" can only reshuffle the newest, lowest-scoring rows.
+    // New/Chronological must keep the fast created_at plan over the ILIKE
+    // scan — ordering by indexed_at/score forces a full sort of every match.
+    let (time_window, order_by) = match sort {
+        super::sort::SortMode::Popular => (sort.time_filter(), sort.order_by()),
+        _ => ("", "created_at DESC NULLS LAST"),
+    };
     let sql = format!(
         r#"SELECT uri, cid, author_did, author_handle, text, created_at, embeds, like_count, repost_count, reply_count
            FROM appview_posts
@@ -214,8 +220,8 @@ async fn fetch_appview_hashtags_uncached(
              {}
            ORDER BY {}
            LIMIT $2"#,
-        sort.time_filter(),
-        sort.order_by(),
+        time_window,
+        order_by,
     );
     let rows = sqlx::query_as::<
         _,
@@ -250,6 +256,7 @@ pub async fn refresh_engagement_counts(
     http: &reqwest::Client,
     posts: &mut [FeedPost],
     sort: super::sort::SortMode,
+    cap: usize,
 ) {
     // Refresh the posts most likely to reach the page FIRST, in the active
     // sort's own order — the floor selects from the head of that same order,
@@ -267,7 +274,7 @@ pub async fn refresh_engagement_counts(
     let uris: Vec<String> = candidates
         .into_iter()
         .map(|p| p.id.clone())
-        .take(150)
+        .take(cap)
         .collect();
     if uris.is_empty() {
         return;
@@ -284,7 +291,7 @@ pub async fn refresh_engagement_counts(
             let url = format!("https://public.api.bsky.app/xrpc/app.bsky.feed.getPosts?{}", qs);
             async move {
                 http.get(&url)
-                    .timeout(std::time::Duration::from_secs(5))
+                    .timeout(std::time::Duration::from_secs(3))
                     .send()
                     .await
                     .ok()?
@@ -623,16 +630,16 @@ pub fn spawn_cache_warmer(pool: sqlx::PgPool) {
         let mut first_pass = true;
         loop {
             tokio::time::sleep(std::time::Duration::from_secs(2)).await;
+            match warm_once(&pool, &http).await {
+                Ok(users) => tracing::info!("[warmup] primed caches for {} users", users),
+                Err(e) => tracing::warn!("[warmup] failed: {}", e),
+            }
             if first_pass {
                 first_pass = false;
                 match backfill_sources_from_network(&pool).await {
                     Ok(n) => tracing::info!("[backfill] imported {} source posts from network", n),
                     Err(e) => tracing::warn!("[backfill] failed: {}", e),
                 }
-            }
-            match warm_once(&pool, &http).await {
-                Ok(users) => tracing::info!("[warmup] primed caches for {} users", users),
-                Err(e) => tracing::warn!("[warmup] failed: {}", e),
             }
             match prune_old_posts(&pool).await {
                 Ok(n) if n > 0 => tracing::info!("[retention] pruned {} stale posts", n),
@@ -823,9 +830,7 @@ async fn warm_once(pool: &sqlx::PgPool, http: &reqwest::Client) -> Result<usize,
         }
         if !tags.is_empty() {
             let _ = fetch_appview_hashtags(pool, &tags, 60, super::sort::SortMode::New).await;
-            for t in &tags {
-                let _ = super::appview_search(pool, t, 60, None).await;
-            }
+            let _ = super::appview_search_multi(pool, &tags, 120, None).await;
         }
         for f in rows
             .iter()
