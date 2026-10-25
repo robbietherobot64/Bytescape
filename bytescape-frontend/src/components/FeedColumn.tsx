@@ -20,6 +20,7 @@ interface Props {
   onClearFilters?: () => void;
   sortMode?: string;
   onSortChange?: (sort: string) => void;
+  typeFilter?: string[];
 }
 
 /** Synchronous read from localStorage cache (for initial render / fallback). */
@@ -68,7 +69,7 @@ export async function saveInterests(ids: string[]) {
   }
 }
 
-export default function FeedColumn({ posts, loading, error, feedMode, viewMode, loadingMore, hasMore, sentinelRef, onRetry, onInterestsSelected, onOpenInterests, onCloseInterests, activeFilters, onClearFilters, sortMode, onSortChange }: Props) {
+export default function FeedColumn({ posts, loading, error, feedMode, viewMode, loadingMore, hasMore, sentinelRef, onRetry, onInterestsSelected, onOpenInterests, onCloseInterests, activeFilters, onClearFilters, sortMode, onSortChange, typeFilter }: Props) {
   const [configured] = useState(hasConfiguredInterests);
   const [savedIds, setSavedIds] = useState<string[]>(loadCachedInterests);
   const [expandedCat, setExpandedCat] = useState<string | null>(INTEREST_CATEGORIES[0]?.id || null);
@@ -249,7 +250,11 @@ export default function FeedColumn({ posts, loading, error, feedMode, viewMode, 
 
   // Has interests but no posts yet
   if (posts.length === 0) {
-    const emptyMsg = feedMode === 'rss'
+    // A type filter with no matches is not a sources problem — say so
+    // instead of pointing at accounts/interests.
+    const emptyMsg = typeFilter && typeFilter.length > 0
+      ? 'No content of the selected type in your feed yet \u{2014} try \u{2728} All content.'
+      : feedMode === 'rss'
       ? 'No RSS items yet. Add RSS feeds from Accounts.'
       : feedMode === 'combined'
       ? 'Connect more accounts or add interests to populate your feed.'

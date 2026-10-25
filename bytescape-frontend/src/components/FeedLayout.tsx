@@ -1052,6 +1052,7 @@ export default function FeedLayout({ onExpandChat, onNavigate, onLogout, onInter
           onClearFilters={() => setActiveFilters(new Set())}
           sortMode={sortMode}
           onSortChange={changeSort}
+          typeFilter={contentTypes}
         />
       )}
       </div>
