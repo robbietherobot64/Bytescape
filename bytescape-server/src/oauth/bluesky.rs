@@ -62,13 +62,14 @@ pub struct PendingAuth {
     pub code_verifier: String,
     pub dpop_private_key: Vec<u8>, // seed bytes
     pub created_at: chrono::DateTime<chrono::Utc>,
+    pub invite_code: String,
 }
 
 static PENDING_AUTHS: LazyLock<Mutex<HashMap<String, PendingAuth>>> =
     LazyLock::new(|| Mutex::new(HashMap::new()));
 
 /// Register a pending OAuth session, return the state token.
-pub fn register_pending(user_id: uuid::Uuid) -> (String, SigningKey, String) {
+pub fn register_pending(user_id: uuid::Uuid, invite_code: String) -> (String, SigningKey, String) {
     let state = uuid::Uuid::new_v4().to_string();
     let code_verifier = uuid::Uuid::new_v4().to_string().replace('-', "") + uuid::Uuid::new_v4().to_string().replace('-', "").as_str();
     let (sk, _) = oauth::generate_dpop_keypair();
@@ -77,6 +78,7 @@ pub fn register_pending(user_id: uuid::Uuid) -> (String, SigningKey, String) {
         user_id,
         code_verifier: code_verifier.clone(),
         dpop_private_key: sk.to_bytes().to_vec(),
+        invite_code,
         created_at: chrono::Utc::now(),
     };
 

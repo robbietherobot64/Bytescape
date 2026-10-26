@@ -80,7 +80,7 @@ async fn bluesky_authorize(
 ) -> Result<Json<AuthorizeResponse>, AppError> {
     let user_id = get_or_temp_user_id(&headers, &state.config.jwt_secret);
 
-    let (state_token, dpop_sk, code_verifier) = oauth::bluesky::register_pending(user_id);
+    let (state_token, dpop_sk, code_verifier) = oauth::bluesky::register_pending(user_id, String::new());
 
     let code_challenge = {
         use sha2::{Digest, Sha256};
@@ -365,6 +365,8 @@ async fn bluesky_callback(
             &username,
             &public_key_hex,
             &state.config.jwt_secret,
+            state.config.require_invite_code,
+            &pending.invite_code,
         ).await?;
 
         // Fetch and import Bluesky profile data (avatar, banner, bio, display_name, stats)
@@ -436,11 +438,23 @@ async fn bluesky_check(
 /// POST /api/auth/oauth-signup/bluesky — Start Bluesky OAuth flow for new signup.
 async fn oauth_signup_bluesky(
     State(state): State<AppState>,
+    Query(params): Query<std::collections::HashMap<String, String>>,
 ) -> Result<Json<serde_json::Value>, AppError> {
+    // Validate the invite at the door; it is consumed when the account is
+    // actually created (the callback funnels through consume_temp_token).
+    let invite_code = params.get("invite_code").cloned().unwrap_or_default();
+    if state.config.require_invite_code {
+        if invite_code.is_empty() {
+            return Err(AppError::BadRequest("Invite code required".into()));
+        }
+        if !crate::db::invite_codes::InviteCodeRow::is_valid(&state.db, &invite_code).await? {
+            return Err(AppError::BadRequest("Invalid or expired invite code".into()));
+        }
+    }
     let http = reqwest::Client::new();
     let temp_user_id = uuid::Uuid::new_v4(); // Temporary — real user created at oauth-complete
 
-    let (state_token, dpop_sk, code_verifier) = oauth::bluesky::register_pending(temp_user_id);
+    let (state_token, dpop_sk, code_verifier) = oauth::bluesky::register_pending(temp_user_id, invite_code);
 
     let code_challenge = {
         use sha2::{Digest, Sha256};
@@ -476,6 +490,8 @@ struct OauthCompleteReq {
     temp_token: String,
     username: String,
     public_key: String,
+    #[serde(default)]
+    invite_code: Option<String>,
 }
 
 async fn oauth_complete(
@@ -492,6 +508,8 @@ async fn oauth_complete(
         &req.username,
         &req.public_key,
         &state.config.jwt_secret,
+        state.config.require_invite_code,
+        req.invite_code.as_deref().unwrap_or(""),
     )
     .await?;
 

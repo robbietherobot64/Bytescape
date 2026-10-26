@@ -8,15 +8,20 @@ interface Props {
 export default function BlueskyLanding({ loading: externalLoading }: Props) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [invite, setInvite] = useState('');
 
   const handleSignIn = async () => {
     setLoading(true);
     setError('');
     try {
+      const code = invite.trim();
+      if (!code) {
+        throw new Error('Invite code required');
+      }
       sessionStorage.setItem('oauth_signup_pending', 'true');
       sessionStorage.setItem('oauth_method', 'bluesky');
       // Use the signup flow (not the linking flow) — this is the sole auth method
-      const result = await oauthApi.blueskySignup();
+      const result = await oauthApi.blueskySignup(code);
       window.location.href = result.url;
     } catch (e: any) {
       setError(apiErrorDisplay(e));
@@ -37,6 +42,24 @@ export default function BlueskyLanding({ loading: externalLoading }: Props) {
       }}>
         your home on the open web
       </p>
+
+      <input
+        value={invite}
+        onChange={(e) => setInvite(e.target.value)}
+        placeholder="invite code"
+        aria-label="Invite code"
+        style={{
+          background: 'rgba(0,0,0,0.4)',
+          border: '1px solid var(--accent)',
+          color: 'var(--text)',
+          padding: '12px 16px',
+          marginBottom: 16,
+          fontFamily: 'var(--font-mono)',
+          fontSize: 15,
+          width: 260,
+          textAlign: 'center',
+        }}
+      />
 
       <button
         className="btn"

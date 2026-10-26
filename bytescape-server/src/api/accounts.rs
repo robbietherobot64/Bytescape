@@ -170,6 +170,11 @@ async fn link_account_credentials(
     // The real username will be set during the setup phase.
     let mut login_user: Option<(Uuid, String)> = None;
     if is_login_flow {
+        // Unauthenticated "login flow" provisions a new account — that is a
+        // signup and must respect the invite gate.
+        if state.config.require_invite_code {
+            return Err(AppError::Auth("Invite code required to create an account".into()));
+        }
         let temp_username = format!("user_{}", uuid::Uuid::new_v4().to_string().replace('-', "").get(..12).unwrap_or("temp"));
         let temp_password = uuid::Uuid::new_v4().to_string();
         let password_hash = crate::auth::hash_password(&temp_password)

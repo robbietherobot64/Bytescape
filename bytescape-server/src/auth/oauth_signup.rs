@@ -75,6 +75,8 @@ pub async fn consume_temp_token(
     username: &str,
     public_key: &str,
     secret: &str,
+    require_invite: bool,
+    invite_code: &str,
 ) -> Result<(crate::db::users::UserRow, crate::db::accounts::LinkedAccountRow), AppError> {
     let claims = validate_temp_token(token, secret)?;
 
@@ -95,7 +97,20 @@ pub async fn consume_temp_token(
     let random_password = Uuid::new_v4().to_string();
     let password_hash = crate::auth::hash_password(&random_password)?;
 
+    // Invite gate at the creation chokepoint — every OAuth signup path
+    // funnels through here (callback + oauth-complete).
+    if require_invite {
+        if invite_code.is_empty() {
+            return Err(AppError::BadRequest("Invite code required".into()));
+        }
+        if !crate::db::invite_codes::InviteCodeRow::is_valid(pool, invite_code).await? {
+            return Err(AppError::BadRequest("Invalid or expired invite code".into()));
+        }
+    }
     let user = crate::db::users::UserRow::create_active(pool, username, "", &password_hash, public_key).await?;
+    if require_invite && !invite_code.is_empty() {
+        let _ = crate::db::invite_codes::InviteCodeRow::validate_and_consume(pool, invite_code, user.id).await;
+    }
 
     // Link the OAuth provider
     let display_name = claims.metadata.get("display_name")

@@ -490,11 +490,15 @@ export const feedApi = {
 export const oauthApi = {
   blueskyAuthorize: () => api<{ url: string }>('/api/auth/bluesky/authorize'),
   blueskyCheck: () => api<{ linked: boolean; accounts: LinkedAccount[] }>('/api/oauth/bluesky/check'),
-  blueskySignup: () => api<{ url: string }>('/api/auth/oauth-signup/bluesky', { method: 'POST' }),
-  completeSignup: (tempToken: string, username: string) =>
+  blueskySignup: (inviteCode?: string) =>
+    api<{ url: string }>(
+      `/api/auth/oauth-signup/bluesky${inviteCode ? `?invite_code=${encodeURIComponent(inviteCode)}` : ''}`,
+      { method: 'POST' },
+    ),
+  completeSignup: (tempToken: string, username: string, inviteCode?: string) =>
     api<{ access_token: string; refresh_token: string }>('/api/auth/oauth-complete', {
       method: 'POST',
-      body: JSON.stringify({ temp_token: tempToken, username }),
+      body: JSON.stringify({ temp_token: tempToken, username, invite_code: inviteCode }),
     }),
 };
 

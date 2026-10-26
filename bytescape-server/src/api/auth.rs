@@ -330,6 +330,8 @@ async fn login(
 pub struct GoogleAuthRequest {
     /// Google ID token from the client-side Google Sign-In flow
     pub id_token: String,
+    #[serde(default)]
+    pub invite_code: String,
 }
 
 #[derive(Serialize)]
@@ -409,7 +411,18 @@ async fn google_auth(
     let random_password = uuid::Uuid::new_v4().to_string();
     let password_hash = auth::hash_password(&random_password)?;
 
+    if state.config.require_invite_code {
+        if req.invite_code.is_empty() {
+            return Err(AppError::BadRequest("Invite code required".into()));
+        }
+        if !crate::db::invite_codes::InviteCodeRow::is_valid(&state.db, &req.invite_code).await? {
+            return Err(AppError::BadRequest("Invalid or expired invite code".into()));
+        }
+    }
     let user = crate::db::users::UserRow::create(&state.db, &username, email, &password_hash, &public_key_hex).await?;
+    if state.config.require_invite_code && !req.invite_code.is_empty() {
+        let _ = crate::db::invite_codes::InviteCodeRow::validate_and_consume(&state.db, &req.invite_code, user.id).await;
+    }
 
     let access_token = auth::create_token(user.id, &user.username, &state.config.jwt_secret)?;
     let (refresh_token, _family) = manager.create(user.id).await?;
