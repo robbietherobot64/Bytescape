@@ -191,82 +191,6 @@ pub fn classify_content(
     }
 }
 
-/// Native Bytescape event -> feed post. Events live in their own module
-/// (events/rsvps tables) but are first-class feed content (the bucket).
-pub fn event_row_to_feed_post(row: crate::db::events::EventRow) -> FeedPost {
-    let when = row.start_time.format("%a %b %d, %H:%M UTC").to_string();
-    let place = row.location.as_ref().and_then(|l| {
-        l.get("name")
-            .or_else(|| l.get("address"))
-            .and_then(|v| v.as_str())
-            .map(|s| s.to_string())
-    });
-    let mut content = format!("{}\n\n\u{1F4C5} {}", row.name, when);
-    if let Some(ref w) = place {
-        content.push_str(&format!(" \u{00B7} \u{1F4CD} {}", w));
-    }
-    if let Some(ref c) = row.content {
-        if !c.is_empty() {
-            content.push_str("\n\n");
-            content.push_str(c);
-        }
-    }
-    let media = row
-        .picture_url
-        .iter()
-        .map(|url| MediaAttachment {
-            url: url.clone(),
-            thumbnail_url: Some(url.clone()),
-            mime_type: Some("image/*".to_string()),
-            width: None,
-            height: None,
-            alt_text: Some(row.name.clone()),
-        })
-        .collect();
-    FeedPost {
-        id: format!("bytescape:event:{}", row.id),
-        source: "bytescape".to_string(),
-        author: AuthorInfo {
-            handle: row.attributed_to.clone(),
-            display_name: None,
-            avatar: None,
-        },
-        content,
-        content_type: "event".to_string(),
-        media,
-        embeds: vec![],
-        likes_count: 0,
-        shares_count: 0,
-        replies_count: 0,
-        created_at: row.created_at.to_rfc3339(),
-        url: row.source_url.clone(),
-        thread_id: None,
-        start_time: Some(row.start_time.to_rfc3339()),
-        end_time: row.end_time.map(|t| t.to_rfc3339()),
-        location: place,
-        display_name: Some(row.name.clone()),
-        action_text: None,
-        group_name: None,
-        reaction_counts: None,
-        user_reaction: None,
-        cid: None,
-        author_url: None,
-        reposted_by: None,
-        boosted_by: None,
-        quoted_post_uri: None,
-        is_reshare: Some(false),
-        original_post: None,
-        is_own: None,
-        is_following: None,
-        follow_pending: None,
-        cross_posts: vec![],
-        matched_sources: vec![],
-        labels: vec![],
-        nsfw: false,
-        author_external_id: None,
-    }
-}
-
 pub fn normalize_appview_post(
     uri: String,
     cid: String,
@@ -279,16 +203,8 @@ pub fn normalize_appview_post(
     repost_count: i32,
     reply_count: i32,
 ) -> Option<FeedPost> {
-    // Posts require a handle (skip junk). Generic records (events, listings,
-    // custom lexicons) surface with the DID as handle — their authors have no
-    // handle in the index and must not be dropped.
-    let handle = author_handle.filter(|s| !s.is_empty()).or_else(|| {
-        if uri.split('/').nth(3) != Some("app.bsky.feed.post") {
-            Some(author_did.clone())
-        } else {
-            None
-        }
-    })?;
+    // Require author_handle — skip posts with NULL handles
+    let handle = author_handle.filter(|s| !s.is_empty())?;
 
     let content = text.unwrap_or_default();
     let (media, embed_info) = match embeds {

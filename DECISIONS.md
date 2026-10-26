@@ -111,3 +111,12 @@ One line per decision, newest first. Rationale lives in the referenced doc.
 - **MVP scope + phase-2 shelf** with density-based unlock gates (`wiki/product/mvp-scope.md`);
   PRD launch scope superseded for v1 sequencing. Success ladder L0/L1/L2 agreed.
 - **Code under version control**; `_ref/` source trees tracked, build/data dirs ignored.
+
+## 2026-10-26
+
+- **Revert the ATProto events/custom-content feed integration** — side track, too much
+  scaffolding; feed returns to regular Bluesky posts. Events get a proper standalone
+  build later; the investigation (lexicons, matching design, pitfalls) is preserved in
+  `docs/events-integration-notes.md` and the ingested record data stays in the index.
+- **Content-type filter, popular-sort selection, network-true counts** land as
+  permanent feed features (filter = named dropdown beside New/Popular).

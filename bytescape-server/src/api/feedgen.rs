@@ -438,8 +438,7 @@ pub async fn query_feed_rows(
                   like_count::bigint, repost_count::bigint, reply_count::bigint
            FROM appview_posts
            WHERE reply_parent IS NULL AND text IS NOT NULL AND text != ''
-             AND (uri NOT LIKE '%/app.bsky.feed.post/%'
-                  OR (author_handle IS NOT NULL AND author_handle != ''))''
+             AND author_handle IS NOT NULL AND author_handle != ''''
              AND created_at <= now()
              AND (labels IS NULL OR (labels::text NOT LIKE '%porn%'
                   AND labels::text NOT LIKE '%nsfw%'

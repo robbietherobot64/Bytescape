@@ -233,20 +233,6 @@ pub fn truncate_with_source_floor(
         std::collections::HashMap::new();
     let mut picked = vec![false; posts.len()];
     let mut n = 0;
-    // Events floor: sparse and old relative to the recency stream — without
-    // a dedicated lane the scan head fills up before reaching them and they
-    // drop off every page (the "no events ever" bug).
-    let mut events_taken = 0;
-    for (i, p) in posts.iter().enumerate() {
-        if n >= page || events_taken >= floor_per_source {
-            break;
-        }
-        if p.content_type == "event" {
-            picked[i] = true;
-            n += 1;
-            events_taken += 1;
-        }
-    }
     let mut following_taken = 0;
     for (i, p) in posts.iter().enumerate() {
         if n >= page {
@@ -618,28 +604,7 @@ async fn combined_feed(
     // to move `query.types` out of the shared query value.
     let type_filter = filter::parse_types(query.types.as_deref());
     let type_boost = filter::type_boost(query.types.as_deref());
-    // Native events are first-class feed content (the bucket) — the
-    // events module's table sits outside the firehose index, so merge them
-    // into the pool like any other source.
-    let mut native_events: Vec<FeedPost> = match db::events::EventRow::feed(
-        &state.db,
-        "all",
-        30,
-        0,
-        None,
-        None,
-        None,
-        None,
-    )
-    .await
-    {
-        Ok(rows) => rows
-            .into_iter()
-            .map(normalize::event_row_to_feed_post)
-            .collect(),
-        Err(_) => Vec::new(),
-    };
-    tag_sources(&mut native_events, "event", "Events");
+
 
     // Parse source_categories (comma-separated, e.g. "following,hashtags")
     // When absent or empty, all categories are enabled (default)
@@ -822,21 +787,8 @@ async fn combined_feed(
                                         tag_sources(std::slice::from_mut(p), "hashtag", tag);
                                     }
                                 }
-                                // Events get their own floor lane (and an
-                                // honest chip) — recency otherwise pushes
-                                // sparse event records out of every page.
-                                if p.content_type == "event" {
-                                    tag_sources(std::slice::from_mut(p), "event", "Events");
-                                }
                             }
-                            // Keep word/topic-matched generic records even
-                            // without #tag chips — Q2 matched them by topic
-                            // words (events express topics in prose). Posts
-                            // still require a real hashtag match.
-                            batch.retain(|p| {
-                                !p.matched_sources.is_empty()
-                                    || p.id.split('/').nth(3) != Some("app.bsky.feed.post")
-                            });
+                            batch.retain(|p| !p.matched_sources.is_empty());
                             tagged = batch;
                         }
                         tagged
@@ -878,11 +830,6 @@ async fn combined_feed(
         posts = deduplicate(posts);
 
         // Sort
-        for ev in &native_events {
-            if !posts.iter().any(|p| p.id == ev.id) {
-                posts.push(ev.clone());
-            }
-        }
         filter::filter_by_types(&mut posts, &type_filter);
         // Counts matter pre-sort only for Popular's ranking; recency sorts
         // skip this network pass entirely.
@@ -1031,11 +978,6 @@ async fn combined_feed(
             }
         }
 
-        for ev in &native_events {
-            if !posts.iter().any(|p| p.id == ev.id) {
-                posts.push(ev.clone());
-            }
-        }
         filter::filter_by_types(&mut posts, &type_filter);
         // Counts matter pre-sort only for Popular's ranking; recency sorts
         // skip this network pass entirely.
@@ -1394,11 +1336,6 @@ async fn combined_feed(
     tracing::debug!("[FEED-DBG] pipeline: after_dedupe={}", posts.len());
 
     // Sort
-    for ev in &native_events {
-        if !posts.iter().any(|p| p.id == ev.id) {
-            posts.push(ev.clone());
-        }
-    }
     filter::filter_by_types(&mut posts, &type_filter);
     // Counts matter pre-sort only for Popular's ranking; recency sorts skip
     // this network pass entirely.
