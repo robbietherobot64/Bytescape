@@ -233,10 +233,27 @@ pub fn truncate_with_source_floor(
         std::collections::HashMap::new();
     let mut picked = vec![false; posts.len()];
     let mut n = 0;
+    // Events floor: sparse and old relative to the recency stream — without
+    // a dedicated lane the scan head fills up before reaching them and they
+    // drop off every page (the "no events ever" bug).
+    let mut events_taken = 0;
+    for (i, p) in posts.iter().enumerate() {
+        if n >= page || events_taken >= floor_per_source {
+            break;
+        }
+        if p.content_type == "event" {
+            picked[i] = true;
+            n += 1;
+            events_taken += 1;
+        }
+    }
     let mut following_taken = 0;
     for (i, p) in posts.iter().enumerate() {
         if n >= page {
             break;
+        }
+        if picked[i] {
+            continue;
         }
         // Following gets its OWN floor: followed posts almost always match a
         // subscribed hashtag too, and the chip ordering ranks hashtags first —
@@ -805,8 +822,21 @@ async fn combined_feed(
                                         tag_sources(std::slice::from_mut(p), "hashtag", tag);
                                     }
                                 }
+                                // Events get their own floor lane (and an
+                                // honest chip) — recency otherwise pushes
+                                // sparse event records out of every page.
+                                if p.content_type == "event" {
+                                    tag_sources(std::slice::from_mut(p), "event", "Events");
+                                }
                             }
-                            batch.retain(|p| !p.matched_sources.is_empty());
+                            // Keep word/topic-matched generic records even
+                            // without #tag chips — Q2 matched them by topic
+                            // words (events express topics in prose). Posts
+                            // still require a real hashtag match.
+                            batch.retain(|p| {
+                                !p.matched_sources.is_empty()
+                                    || p.id.split('/').nth(3) != Some("app.bsky.feed.post")
+                            });
                             tagged = batch;
                         }
                         tagged

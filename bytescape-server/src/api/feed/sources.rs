@@ -196,6 +196,15 @@ async fn fetch_appview_hashtags_uncached(
         .expect("semaphore closed");
 
     let patterns: Vec<String> = interest_tags.iter().map(|t| format!("%#{}%", t)).collect();
+    // Generic records (events, listings, custom lexicons) express topics in
+    // prose, not #hashtags — match interest WORDS via the tsvector GIN index
+    // (word stems, index-backed: "climate" finds "Climate book club").
+    let word_query: String = interest_tags
+        .iter()
+        .map(|t| t.chars().filter(|c| c.is_alphanumeric()).collect::<String>())
+        .filter(|t| !t.is_empty())
+        .collect::<Vec<_>>()
+        .join(" | ");
 
     // Sort mode drives SELECTION, not just ordering: Popular picks the
     // highest-engagement posts in the window (24h), New picks the newest —
@@ -206,6 +215,20 @@ async fn fetch_appview_hashtags_uncached(
         super::sort::SortMode::Popular => (sort.time_filter(), sort.order_by()),
         _ => ("", "created_at DESC NULLS LAST"),
     };
+    type Row = (
+        String,
+        String,
+        String,
+        Option<String>,
+        Option<String>,
+        Option<chrono::DateTime<chrono::Utc>>,
+        Option<serde_json::Value>,
+        Option<i32>,
+        Option<i32>,
+        Option<i32>,
+    );
+    // Q1: literal #hashtag matches — pure indexed shape (a top-level OR makes
+    // the planner drop the trigram bitmap and seq-scan 4.7M rows).
     let sql = format!(
         r#"SELECT uri, cid, author_did, author_handle, text, created_at, embeds, like_count, repost_count, reply_count
            FROM appview_posts
@@ -223,15 +246,69 @@ async fn fetch_appview_hashtags_uncached(
         time_window,
         order_by,
     );
-    let rows = sqlx::query_as::<
-        _,
-        (String, String, String, Option<String>, Option<String>, Option<chrono::DateTime<chrono::Utc>>, Option<serde_json::Value>, Option<i32>, Option<i32>, Option<i32>),
-    >(&sql)
-    .bind(&patterns)
-    .bind(limit)
-    .fetch_all(db)
-    .await
-    .unwrap_or_default();
+    let rows1: Vec<Row> = sqlx::query_as::<_, Row>(&sql)
+        .bind(&patterns)
+        .bind(limit)
+        .fetch_all(db)
+        .await
+        .unwrap_or_default();
+    let mut lanes: Vec<Vec<Row>> = vec![rows1];
+    // Q2: generic records (events, listings, custom lexicons) matched by
+    // interest WORDS — their topics are prose, not hashtags. Two lanes:
+    // structured records (events, market, live, lists) would be crowded out
+    // of LIMIT by the doc/article flood and never reach the page.
+    if !word_query.is_empty() {
+        const STRUCTURED: &str =
+            "calendar|event|rsvp|market|listing|classified|stream|live|shop|store|auction";
+        for lane in [
+            format!(" AND uri ~* '{}'", STRUCTURED),
+            format!(" AND NOT (uri ~* '{}')", STRUCTURED),
+        ] {
+            let sql2 = format!(
+                r#"SELECT uri, cid, author_did, author_handle, text, created_at, embeds, like_count, repost_count, reply_count
+           FROM appview_posts
+           WHERE uri NOT LIKE '%/app.bsky.feed.post/%'
+             AND to_tsvector('english', text) @@ to_tsquery('english', $1)
+             AND reply_parent IS NULL
+             AND created_at <= now()
+             AND (labels IS NULL OR labels::text NOT LIKE '%nsfw%'
+                  AND labels::text NOT LIKE '%porn%'
+                  AND labels::text NOT LIKE '%sexual%'
+                  AND labels::text NOT LIKE '%!warn%')
+             {}{}
+           ORDER BY {}
+           LIMIT $2"#,
+                time_window,
+                lane,
+                order_by,
+            );
+            lanes.push(
+                sqlx::query_as::<_, Row>(&sql2)
+                    .bind(&word_query)
+                    .bind(limit)
+                    .fetch_all(db)
+                    .await
+                    .unwrap_or_default(),
+            );
+        }
+    }
+    // Interleave the lanes so a small take() still sees every class —
+    // concatenation let Q1's flood own the first `limit` rows.
+    let mut rows: Vec<Row> = Vec::new();
+    let mut its: Vec<std::vec::IntoIter<Row>> =
+        lanes.into_iter().map(|v| v.into_iter()).collect();
+    loop {
+        let mut any = false;
+        for it in its.iter_mut() {
+            if let Some(r) = it.next() {
+                rows.push(r);
+                any = true;
+            }
+        }
+        if !any {
+            break;
+        }
+    }
 
     let posts: Vec<FeedPost> = rows
         .into_iter()

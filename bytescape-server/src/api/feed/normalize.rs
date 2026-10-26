@@ -157,15 +157,19 @@ pub fn classify_content(
         } else if c.contains("stream") || c.contains("live") || c.contains("broadcast") {
             "live"
         } else if c.contains("article") || c.contains("blog") || c.contains("longform")
-            || c.contains("essay") || c.contains("newsletter") {
+            || c.contains("essay") || c.contains("newsletter") || c.contains("document") {
             "blog"
         } else if c.contains("audio") || c.contains("podcast") || c.contains("song")
-            || c.contains("track") || c.contains("music") || c.contains("album") {
+            || c.contains("track") || c.contains("music") || c.contains("album")
+            || c.contains("scrobble") || c.contains("sound") || c.contains("play") {
             "audio"
         } else if c.contains("poll") || c.contains("vote") {
             "poll"
         } else if c.contains("generator") || c.contains("list") || c.contains("starterpack") {
             "list"
+        } else if c.contains("feed.post") || c.contains("microblog") || c.contains("note")
+            || c.contains("content") {
+            "text"
         } else {
             "other"
         };
@@ -275,8 +279,16 @@ pub fn normalize_appview_post(
     repost_count: i32,
     reply_count: i32,
 ) -> Option<FeedPost> {
-    // Require author_handle — skip posts with NULL handles
-    let handle = author_handle.filter(|s| !s.is_empty())?;
+    // Posts require a handle (skip junk). Generic records (events, listings,
+    // custom lexicons) surface with the DID as handle — their authors have no
+    // handle in the index and must not be dropped.
+    let handle = author_handle.filter(|s| !s.is_empty()).or_else(|| {
+        if uri.split('/').nth(3) != Some("app.bsky.feed.post") {
+            Some(author_did.clone())
+        } else {
+            None
+        }
+    })?;
 
     let content = text.unwrap_or_default();
     let (media, embed_info) = match embeds {

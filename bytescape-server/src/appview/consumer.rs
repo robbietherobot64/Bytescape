@@ -224,7 +224,9 @@ async fn process_frame(pool: &PgPool, data: &[u8], cursor: &mut i64) -> Result<(
 
                     if let Some(ref blocks_data) = blocks_bytes {
                         if let Some(record) = extract_record_from_car(blocks_data) {
-                            let text = cbor_text(&record, "text").unwrap_or("");
+                            // Postgres UTF8 rejects NUL bytes — some network
+                            // posts carry them in text.
+                            let text = cbor_text(&record, "text").unwrap_or("").replace('\u{0}', "");
                             let created_at = cbor_text(&record, "createdAt");
                             let reply_parent = cbor_text_cborecord(&record, "reply", "parent", "uri");
                             let reply_root = cbor_text_cborecord(&record, "reply", "root", "uri");
@@ -315,7 +317,11 @@ async fn process_frame(pool: &PgPool, data: &[u8], cursor: &mut i64) -> Result<(
             // dedicated modules. Repos are public by protocol, but private and
             // graph/moderation namespaces are dropped explicitly: chat and
             // social-graph data must never become feed content.
-            let generic_skip = path.starts_with("app.bsky.feed.")
+            // Chat in ANY namespace is private — never feed content
+            // (place.stream.chat.message proved custom NSIDs need this too).
+            let generic_skip = path.contains(".chat.")
+                || path.starts_with("chat.")
+                || path.starts_with("app.bsky.feed.")
                 || path.starts_with("app.bsky.graph.follow/")
                 || path.starts_with("app.bsky.graph.block/")
                 || path.starts_with("app.bsky.graph.mute/")
@@ -344,6 +350,14 @@ async fn process_frame(pool: &PgPool, data: &[u8], cursor: &mut i64) -> Result<(
                             let text = generic_text(&record);
                             let created_ts = generic_created_at(&record).unwrap_or_else(chrono::Utc::now);
                             let (embeds_json, has_media) = extract_embeds(&record, did);
+                            // Records with no text and no media can neither
+                            // render in a card nor match interests — pure
+                            // signals (pings, likes, streaks, sync records)
+                            // are not feed content. Keeps the generic index
+                            // content-dense so topic scans stop early.
+                            if text.is_empty() && !has_media {
+                                continue;
+                            }
                             if let Err(e) = sqlx::query(
                                 r#"INSERT INTO appview_posts (uri, cid, author_did, author_handle, text, created_at, embeds, has_media)
                                    VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
@@ -426,6 +440,7 @@ fn extract_record_from_car_generic(data: &[u8]) -> Option<CborValue> {
 /// Best-effort display text for non-post records (events, listings, …).
 fn generic_text(record: &CborValue) -> String {
     let mut parts: Vec<String> = Vec::new();
+    let _ = &parts;
     for field in ["title", "name", "text", "description", "caption", "summary", "message", "body"] {
         if let Some(s) = cbor_text(record, field) {
             if !s.is_empty() && !parts.iter().any(|p| p.as_str() == s) {
@@ -433,7 +448,7 @@ fn generic_text(record: &CborValue) -> String {
             }
         }
     }
-    parts.join("\n")
+    parts.join("\n").replace('\u{0}', "")
 }
 
 /// Creation time for non-post records. Event dates ("startsAt") are
