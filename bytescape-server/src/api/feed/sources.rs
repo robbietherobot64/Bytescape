@@ -787,16 +787,19 @@ async fn upsert_network_item(
     let parent = item["record"]["reply"]["parent"]["uri"].as_str();
     let root = item["record"]["reply"]["root"]["uri"].as_str();
     let has_media = item.get("embed").map(|e| !e.is_null()).unwrap_or(false);
+    let embeds_json = item.get("embed").and_then(view_embed_to_db_json);
     let ts = item["record"]["createdAt"]
         .as_str()
         .and_then(|c| chrono::DateTime::parse_from_rfc3339(c).ok())
         .map(|d| d.with_timezone(&chrono::Utc));
     sqlx::query(
-        r#"INSERT INTO appview_posts (uri, cid, author_did, author_handle, text, reply_parent, reply_root, created_at, has_media)
-           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+        r#"INSERT INTO appview_posts (uri, cid, author_did, author_handle, text, reply_parent, reply_root, created_at, has_media, embeds)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
            ON CONFLICT (uri) DO UPDATE SET
              text = EXCLUDED.text,
              author_handle = COALESCE(EXCLUDED.author_handle, appview_posts.author_handle),
+             embeds = COALESCE(EXCLUDED.embeds, appview_posts.embeds),
+             has_media = appview_posts.has_media OR EXCLUDED.has_media,
              indexed_at = now()"#,
     )
     .bind(uri)
@@ -808,9 +811,100 @@ async fn upsert_network_item(
     .bind(root)
     .bind(ts)
     .bind(has_media)
+    .bind(embeds_json.as_ref())
     .execute(pool)
     .await
     .map(|_| ())
+}
+
+/// Convert an AppView view-shaped embed (app.bsky.embed.*#view) into the
+/// compact array shape stored in appview_posts.embeds (parsed by
+/// feed::normalize::parse_bluesky_embeds). Image/video blob CIDs are
+/// recovered from the CDN URLs the view embed carries.
+fn view_embed_to_db_json(embed: &serde_json::Value) -> Option<serde_json::Value> {
+    let etype = embed.get("$type").and_then(|v| v.as_str()).unwrap_or("");
+    let mut out: Vec<serde_json::Value> = Vec::new();
+
+    if etype.contains("images") {
+        for img in embed.get("images").and_then(|v| v.as_array()).into_iter().flatten() {
+            // fullsize: https://cdn.bsky.app/img/feed_fullsize/plain/{did}/{cid}@jpeg
+            let cid = img
+                .get("fullsize")
+                .and_then(|v| v.as_str())
+                .and_then(|u| u.rsplit('/').next())
+                .and_then(|s| s.split('@').next())
+                .filter(|s| !s.is_empty());
+            if let Some(cid) = cid {
+                out.push(serde_json::json!({
+                    "type": "image",
+                    "cid": cid,
+                    "mime_type": "image/jpeg",
+                    "alt": img.get("alt").and_then(|v| v.as_str()).unwrap_or(""),
+                }));
+            }
+        }
+    } else if etype.contains("video") {
+        // playlist: https://video.bsky.app/watch/{did}/{cid}/playlist.m3u8
+        let cid = embed
+            .get("playlist")
+            .and_then(|v| v.as_str())
+            .and_then(|u| u.strip_suffix("/playlist.m3u8"))
+            .and_then(|u| u.rsplit('/').next())
+            .filter(|s| !s.is_empty());
+        if let Some(cid) = cid {
+            let thumb_cid = embed
+                .get("thumbnail")
+                .and_then(|v| v.as_str())
+                .and_then(|u| u.rsplit('/').next())
+                .and_then(|s| s.split('@').next())
+                .filter(|s| !s.is_empty());
+            let mut entry = serde_json::json!({ "type": "video", "cid": cid });
+            if let Some(t) = thumb_cid {
+                entry["thumbnail_cid"] = serde_json::json!(t);
+            }
+            out.push(entry);
+        }
+    } else if etype.contains("external") {
+        if let Some(ext) = embed.get("external") {
+            let uri = ext.get("uri").and_then(|v| v.as_str()).unwrap_or("");
+            if !uri.is_empty() {
+                out.push(serde_json::json!({
+                    "type": "link",
+                    "url": uri,
+                    "title": ext.get("title").and_then(|v| v.as_str()).unwrap_or(""),
+                    "description": ext.get("description").and_then(|v| v.as_str()).unwrap_or(""),
+                    "thumbnail": ext.get("thumb").and_then(|v| v.as_str()).unwrap_or(""),
+                }));
+            }
+        }
+    } else if etype.contains("recordWithMedia") {
+        if let Some(rec) = embed.get("record").and_then(|r| r.get("record")) {
+            if let Some(uri) = rec.get("uri").and_then(|v| v.as_str()) {
+                out.push(serde_json::json!({ "type": "quote", "uri": uri }));
+            }
+        }
+        if let Some(med) = embed.get("media") {
+            if let Some(mut m) = view_embed_to_db_json(med) {
+                if let Some(arr) = m.as_array_mut() {
+                    out.append(arr);
+                }
+            }
+        }
+    } else if etype.contains("record") {
+        if let Some(uri) = embed
+            .get("record")
+            .and_then(|r| r.get("uri"))
+            .and_then(|v| v.as_str())
+        {
+            out.push(serde_json::json!({ "type": "quote", "uri": uri }));
+        }
+    }
+
+    if out.is_empty() {
+        None
+    } else {
+        Some(serde_json::Value::Array(out))
+    }
 }
 
 async fn warm_once(pool: &sqlx::PgPool, http: &reqwest::Client) -> Result<usize, sqlx::Error> {
