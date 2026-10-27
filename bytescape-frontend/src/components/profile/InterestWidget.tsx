@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { profileApi, subscriptionApi } from '../../utils/api';
+import { cacheInterests } from '../FeedColumn';
 import { INTEREST_CATEGORIES } from '../../utils/interests';
 import InterestStep from '../InterestStep';
 
@@ -47,7 +48,7 @@ export default function InterestWidget({ interests: initialInterests, isOwnProfi
       // it must run even for an empty selection so deselection unsubscribes.
       await subscriptionApi.bootstrap(limited);
       setInterests(limited);
-      localStorage.setItem('bytescape_interests', JSON.stringify(limited));
+      cacheInterests(limited);
       window.dispatchEvent(new Event('bytescape:interestsUpdated'));
       window.dispatchEvent(new Event('bytescape:refreshFeed'));
       onInterestsChange?.(limited);

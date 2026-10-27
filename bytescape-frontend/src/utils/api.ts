@@ -421,7 +421,7 @@ export const feedApi = {
     ),
   searchPeople: (q: string) => {
     // Bluesky actors only (AD-00: no fediverse API calls)
-    return fetch(`https://public.api.bsky.app/xrpc/app.bsky.actor.searchActors?q=${encodeURIComponent(q)}&limit=10`)
+    return fetch(`https://api.bsky.app/xrpc/app.bsky.actor.searchActors?q=${encodeURIComponent(q)}&limit=10`)
       .then(r => r.json()).catch(() => ({ actors: [] }))
       .then((bsky: any) => (bsky.actors || []).map((a: any) => ({
         label: a.handle,
@@ -450,7 +450,7 @@ export const feedApi = {
   searchFeeds: (q: string) => {
     // Search Bluesky feed generators by keyword + local AppView posts
     return Promise.all([
-      fetch(`https://public.api.bsky.app/xrpc/app.bsky.unspecced.getPopularFeedGenerators?limit=25`)
+      fetch(`https://api.bsky.app/xrpc/app.bsky.unspecced.getPopularFeedGenerators?limit=25`)
         .then(r => r.json()).catch(() => ({ feeds: [] })),
       fetch(`${API}/api/feed/search?q=${encodeURIComponent(q)}&limit=5`)
         .then(r => r.json()).catch(() => ({ items: [] })),

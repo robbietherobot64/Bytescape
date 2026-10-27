@@ -10,7 +10,7 @@ use std::sync::Mutex;
 // Bluesky AT Protocol URLs
 // ---------------------------------------------------------------------------
 pub const BSKY_AUTH: &str = "https://bsky.social";
-const BSKY_PUBLIC_API: &str = "https://public.api.bsky.app";
+const BSKY_PUBLIC_API: &str = "https://api.bsky.app";
 const BSKY_CHAT: &str = "https://api.bsky.chat";
 
 /// Base scopes plus all RPC scopes needed for our XRPC calls.
@@ -1146,7 +1146,7 @@ impl BlueskyApiClient {
 
 // ---------------------------------------------------------------------------
 // Public (unauthorized) Bluesky API — no DPoP needed
-// Uses the public API gateway at public.api.bsky.app
+// Uses the public API gateway at api.bsky.app
 // ---------------------------------------------------------------------------
 pub struct BlueskyPublicApi;
 
@@ -1726,7 +1726,7 @@ pub async fn unfollow_user(
 
 /// Resolve a Bluesky handle to a DID using the public API.
 pub async fn resolve_handle(http: &reqwest::Client, handle: &str) -> Result<String, String> {
-    let url = format!("https://public.api.bsky.app/xrpc/com.atproto.identity.resolveHandle?handle={}", urlencoding(handle));
+    let url = format!("https://api.bsky.app/xrpc/com.atproto.identity.resolveHandle?handle={}", urlencoding(handle));
     let resp = http.get(&url).send().await
         .map_err(|e| format!("Bluesky resolve failed: {}", e))?;
     let json: serde_json::Value = resp.json().await
@@ -1751,7 +1751,7 @@ pub async fn get_viewer_follows(
     let mut cursor: Option<String> = None;
     loop {
         let mut url = format!(
-            "https://public.api.bsky.app/xrpc/app.bsky.graph.getFollows?actor={}&limit=100",
+            "https://api.bsky.app/xrpc/app.bsky.graph.getFollows?actor={}&limit=100",
             urlencoding::encode(actor)
         );
         if let Some(ref c) = cursor {

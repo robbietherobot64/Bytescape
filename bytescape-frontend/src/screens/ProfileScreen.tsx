@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
+import { cacheInterests } from '../components/FeedColumn';
 import {
   profileApi,
   type ProfileData,
@@ -334,7 +335,7 @@ export default function ProfileScreen({ username, onViewProfile }: Props) {
       setShowInfoForm(false);
       setInfoForm({});
       if (updated.interests) {
-        localStorage.setItem('bytescape_interests', JSON.stringify(updated.interests));
+        cacheInterests(updated.interests);
       }
       window.dispatchEvent(new Event('bytescape:refreshFeed'));
       window.dispatchEvent(new Event('bytescape:profileUpdated'));

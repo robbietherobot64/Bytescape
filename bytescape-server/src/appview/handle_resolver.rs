@@ -40,7 +40,7 @@ pub fn start_handle_resolver(db: PgPool) {
                 .collect::<Vec<_>>()
                 .join("&");
             let url = format!(
-                "https://public.api.bsky.app/xrpc/app.bsky.actor.getProfiles?{}",
+                "https://api.bsky.app/xrpc/app.bsky.actor.getProfiles?{}",
                 actors_query
             );
 

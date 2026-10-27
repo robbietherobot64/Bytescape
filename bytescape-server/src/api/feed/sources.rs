@@ -296,7 +296,7 @@ pub async fn refresh_engagement_counts(
                 .map(|u| format!("uris={}", urlencoding::encode(u)))
                 .collect::<Vec<_>>()
                 .join("&");
-            let url = format!("https://public.api.bsky.app/xrpc/app.bsky.feed.getPosts?{}", qs);
+            let url = format!("https://api.bsky.app/xrpc/app.bsky.feed.getPosts?{}", qs);
             async move {
                 http.get(&url)
                     .timeout(std::time::Duration::from_secs(3))
@@ -347,7 +347,7 @@ pub async fn fetch_bluesky_popular(
     limit: i64,
 ) -> Result<Vec<FeedPost>, crate::error::AppError> {
     let hot_url = format!(
-        "https://public.api.bsky.app/xrpc/app.bsky.feed.getFeed?feed=at://did:plc:z72i7hdynmk6r22z27h6tvur/app.bsky.feed.generator/hot-classic&limit={}",
+        "https://api.bsky.app/xrpc/app.bsky.feed.getFeed?feed=at://did:plc:z72i7hdynmk6r22z27h6tvur/app.bsky.feed.generator/hot-classic&limit={}",
         limit
     );
 
@@ -394,7 +394,7 @@ pub async fn fetch_bluesky_feed_uri(
     limit: i64,
 ) -> Result<Vec<FeedPost>, crate::error::AppError> {
     let url = format!(
-        "https://public.api.bsky.app/xrpc/app.bsky.feed.getFeed?feed={}&limit={}",
+        "https://api.bsky.app/xrpc/app.bsky.feed.getFeed?feed={}&limit={}",
         urlencoding::encode(feed_uri),
         limit
     );
@@ -433,7 +433,7 @@ pub async fn fetch_bluesky_search_tags(
     limit: i64,
 ) -> Result<Vec<FeedPost>, crate::error::AppError> {
     let url = format!(
-        "https://public.api.bsky.app/xrpc/app.bsky.feed.searchPosts?q={}&limit={}",
+        "https://api.bsky.app/xrpc/app.bsky.feed.searchPosts?q={}&limit={}",
         urlencoding::encode(&format!("#{}", tag.trim_start_matches('#'))),
         limit
     );
@@ -516,7 +516,7 @@ pub async fn resolve_followed_dids(
                     .collect::<Vec<_>>()
                     .join("&");
                 let url = format!(
-                    "https://public.api.bsky.app/xrpc/app.bsky.actor.getProfiles?{}",
+                    "https://api.bsky.app/xrpc/app.bsky.actor.getProfiles?{}",
                     actors_query
                 );
                 async move {

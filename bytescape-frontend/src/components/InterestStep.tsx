@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { INTEREST_CATEGORIES, getTotalInterestCount } from '../utils/interests';
+import { saveInterests } from './FeedColumn';
 
 const TOTAL_INTERESTS = getTotalInterestCount();
 
@@ -12,9 +13,9 @@ export default function InterestStep({ onComplete, onSkip }: Props) {
   const [selectedInterests, setSelectedInterests] = useState<string[]>([]);
   const [expandedCat, setExpandedCat] = useState<string | null>(INTEREST_CATEGORIES[0]?.id || null);
 
-  const handleSave = () => {
+  const handleSave = async () => {
     if (selectedInterests.length < 3) return;
-    localStorage.setItem('bytescape_interests', JSON.stringify(selectedInterests));
+    await saveInterests(selectedInterests);
     onComplete();
   };
 

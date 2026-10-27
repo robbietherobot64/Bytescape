@@ -895,7 +895,7 @@ async fn combined_feed(
                 if author_posts.is_empty() {
                     let bsky_handle = author_clean.trim().trim_start_matches('@');
                     let feed_url = format!(
-                        "https://public.api.bsky.app/xrpc/app.bsky.feed.getAuthorFeed?actor={}&limit=50",
+                        "https://api.bsky.app/xrpc/app.bsky.feed.getAuthorFeed?actor={}&limit=50",
                         urlencoding::encode(bsky_handle)
                     );
                     match http.get(&feed_url).timeout(std::time::Duration::from_secs(5)).send().await {
@@ -1413,7 +1413,7 @@ async fn combined_feed(
             if author_posts.is_empty() {
                 let bsky_handle = author_clean.trim().trim_start_matches('@');
                 let feed_url = format!(
-                    "https://public.api.bsky.app/xrpc/app.bsky.feed.getAuthorFeed?actor={}&limit=50",
+                    "https://api.bsky.app/xrpc/app.bsky.feed.getAuthorFeed?actor={}&limit=50",
                     urlencoding::encode(bsky_handle)
                 );
                 match http.get(&feed_url).timeout(std::time::Duration::from_secs(5)).send().await {
@@ -2016,6 +2016,7 @@ async fn discover_feed(State(state): State<AppState>) -> Result<Json<FeedRespons
 
 #[derive(Deserialize)]
 struct InterestQuery {
+    #[serde(default)]
     ids: String,
 }
 
@@ -2025,12 +2026,21 @@ async fn interest_feed(
     headers: HeaderMap,
     Query(query): Query<InterestQuery>,
 ) -> Result<Json<FeedResponse>, AppError> {
-    let interest_ids: Vec<String> = query
+    let mut interest_ids: Vec<String> = query
         .ids
         .split(',')
         .map(|s| s.trim().to_string())
         .filter(|s| !s.is_empty())
         .collect();
+
+    // If no interest IDs passed, load from user profile (mirrors combined_feed)
+    if interest_ids.is_empty() {
+        if let Ok(uid) = extract_user_id(&headers, &state.config.jwt_secret) {
+            if let Ok(Some(user)) = crate::db::users::UserRow::find_by_id(&state.db, uid).await {
+                interest_ids = user.interests;
+            }
+        }
+    }
 
     let sources = interest_sources::get_all_sources_for_interests(&interest_ids);
 
@@ -2447,7 +2457,7 @@ async fn get_bluesky_post(
         .get("uri")
         .ok_or_else(|| AppError::BadRequest("Missing uri parameter".into()))?;
     let url = format!(
-        "https://public.api.bsky.app/xrpc/app.bsky.feed.getPosts?uris={}",
+        "https://api.bsky.app/xrpc/app.bsky.feed.getPosts?uris={}",
         urlencoding::encode(uri)
     );
     let http = reqwest::Client::new();
@@ -3086,7 +3096,7 @@ async fn post_comments(
             let encoded: String =
                 url::form_urlencoded::byte_serialize(at_uri.as_bytes()).collect();
             let url = format!(
-                "https://public.api.bsky.app/xrpc/app.bsky.feed.getPostThread?uri={}",
+                "https://api.bsky.app/xrpc/app.bsky.feed.getPostThread?uri={}",
                 encoded
             );
 
@@ -3689,7 +3699,7 @@ async fn list_follows(
         std::collections::HashMap::new();
     for chunk in bsky_handles.chunks(25) {
         let url = format!(
-            "https://public.api.bsky.app/xrpc/app.bsky.actor.getProfiles?{}",
+            "https://api.bsky.app/xrpc/app.bsky.actor.getProfiles?{}",
             chunk
                 .iter()
                 .map(|h| format!("actors={}", h))

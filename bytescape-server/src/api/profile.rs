@@ -508,7 +508,7 @@ fn stats_from_metadata(metadata: &serde_json::Value) -> LinkedStats {
 /// no auth needed, works even when the stored DPoP token is stale.
 async fn fetch_public_bsky_stats(did: &str) -> Result<(i32, i32, i32), String> {
     let url = format!(
-        "https://public.api.bsky.app/xrpc/app.bsky.actor.getProfile?actor={}",
+        "https://api.bsky.app/xrpc/app.bsky.actor.getProfile?actor={}",
         urlencoding::encode(did)
     );
     let resp = reqwest::Client::new()

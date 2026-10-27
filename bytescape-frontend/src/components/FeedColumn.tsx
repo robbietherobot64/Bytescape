@@ -31,6 +31,12 @@ export function loadCachedInterests(): string[] {
   } catch { return []; }
 }
 
+/** Mirror the authoritative interest selection into the localStorage cache. */
+export function cacheInterests(ids: string[]) {
+  localStorage.setItem('bytescape_interests', JSON.stringify(ids));
+  localStorage.setItem('bytescape_interests_configured', 'true');
+}
+
 /** Authoritative fetch from backend DB. Caches in localStorage. Falls back to cache on error. */
 export async function loadSavedInterests(): Promise<string[]> {
   try {
@@ -41,8 +47,16 @@ export async function loadSavedInterests(): Promise<string[]> {
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const profile = await res.json();
     const interests: string[] = profile.interests || [];
-    localStorage.setItem('bytescape_interests', JSON.stringify(interests));
-    localStorage.setItem('bytescape_interests_configured', 'true');
+    if (interests.length === 0) {
+      // Auto-migrate: selections made before server persistence existed live
+      // only in this browser — upload them to the account once.
+      const local = loadCachedInterests();
+      if (local.length > 0) {
+        await saveInterests(local);
+        return local;
+      }
+    }
+    cacheInterests(interests);
     return interests;
   } catch {
     return loadCachedInterests();
@@ -60,8 +74,7 @@ export function hasConfiguredInterests(): boolean {
  * first and hide the deselection delta — the server does both atomically.
  */
 export async function saveInterests(ids: string[]) {
-  localStorage.setItem('bytescape_interests', JSON.stringify(ids));
-  localStorage.setItem('bytescape_interests_configured', 'true');
+  cacheInterests(ids);
   try {
     await subscriptionApi.bootstrap(ids);
   } catch (e) {
