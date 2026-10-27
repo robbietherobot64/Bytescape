@@ -112,6 +112,109 @@ pub fn parse_bluesky_embeds(
     (media, embed_info)
 }
 
+/// Parse an AppView "view"-shaped embed (app.bsky.embed.*#view) — the shape
+/// returned by app.bsky.feed.getPostThread — into media attachments and
+/// embed infos. Handles images, video, external link cards, quote records,
+/// and recordWithMedia (quote + media).
+pub fn parse_bluesky_view_embed(embed: &serde_json::Value) -> (Vec<MediaAttachment>, Vec<EmbedInfo>) {
+    let mut media = Vec::new();
+    let mut embed_info = Vec::new();
+    let etype = embed.get("$type").and_then(|v| v.as_str()).unwrap_or("");
+
+    let aspect = |v: &serde_json::Value| -> (Option<u32>, Option<u32>) {
+        v.get("aspectRatio")
+            .map(|ar| {
+                (
+                    ar.get("width").and_then(|x| x.as_u64()).map(|x| x as u32),
+                    ar.get("height").and_then(|x| x.as_u64()).map(|x| x as u32),
+                )
+            })
+            .unwrap_or((None, None))
+    };
+
+    if etype.contains("images") {
+        if let Some(imgs) = embed.get("images").and_then(|v| v.as_array()) {
+            for img in imgs {
+                let url = img.get("fullsize").and_then(|v| v.as_str()).unwrap_or("");
+                if url.is_empty() {
+                    continue;
+                }
+                let (width, height) = aspect(img);
+                media.push(MediaAttachment {
+                    url: url.to_string(),
+                    thumbnail_url: img.get("thumb").and_then(|v| v.as_str()).map(|s| s.to_string()),
+                    mime_type: Some("image/jpeg".to_string()),
+                    width,
+                    height,
+                    alt_text: img.get("alt").and_then(|v| v.as_str()).filter(|s| !s.is_empty()).map(|s| s.to_string()),
+                });
+            }
+        }
+    } else if etype.contains("video") {
+        let playlist = embed.get("playlist").and_then(|v| v.as_str()).unwrap_or("");
+        if !playlist.is_empty() {
+            let (width, height) = aspect(embed);
+            media.push(MediaAttachment {
+                url: playlist.to_string(),
+                thumbnail_url: embed.get("thumbnail").and_then(|v| v.as_str()).map(|s| s.to_string()),
+                mime_type: Some("video/mp4".to_string()),
+                width,
+                height,
+                alt_text: embed.get("alt").and_then(|v| v.as_str()).filter(|s| !s.is_empty()).map(|s| s.to_string()),
+            });
+        }
+    } else if etype.contains("external") {
+        if let Some(ext) = embed.get("external") {
+            let uri = ext.get("uri").and_then(|v| v.as_str()).unwrap_or("");
+            if !uri.is_empty() {
+                embed_info.push(EmbedInfo {
+                    kind: "link".to_string(),
+                    url: uri.to_string(),
+                    title: ext.get("title").and_then(|v| v.as_str()).map(|s| s.to_string()),
+                    description: ext.get("description").and_then(|v| v.as_str()).map(|s| s.to_string()),
+                    thumbnail: ext.get("thumb").and_then(|v| v.as_str()).map(|s| s.to_string()),
+                });
+            }
+        }
+    } else if etype.contains("recordWithMedia") {
+        if let Some(rec) = embed.get("record") {
+            let (_, q) = parse_bluesky_view_embed(rec);
+            embed_info.extend(q);
+        }
+        if let Some(med) = embed.get("media") {
+            let (m, e) = parse_bluesky_view_embed(med);
+            media.extend(m);
+            embed_info.extend(e);
+        }
+    } else if etype.contains("record") {
+        let rec = embed.get("record");
+        let uri = rec.and_then(|r| r.get("uri")).and_then(|v| v.as_str()).unwrap_or("");
+        if !uri.is_empty() {
+            let text = rec
+                .and_then(|r| r.get("value"))
+                .and_then(|v| v.get("text"))
+                .and_then(|v| v.as_str());
+            let handle = rec
+                .and_then(|r| r.get("author"))
+                .and_then(|a| a.get("handle"))
+                .and_then(|v| v.as_str());
+            embed_info.push(EmbedInfo {
+                kind: "quote".to_string(),
+                url: uri.to_string(),
+                title: handle.map(|s| s.to_string()),
+                description: text.map(|s| s.to_string()),
+                thumbnail: rec
+                    .and_then(|r| r.get("author"))
+                    .and_then(|a| a.get("avatar"))
+                    .and_then(|v| v.as_str())
+                    .map(|s| s.to_string()),
+            });
+        }
+    }
+
+    (media, embed_info)
+}
+
 /// Normalize a Bluesky post from the AppView DB into a FeedPost.
 ///
 /// Handles embeds, media, handles, engagement counts.

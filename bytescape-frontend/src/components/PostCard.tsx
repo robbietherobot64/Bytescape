@@ -14,6 +14,8 @@ interface CommentItem {
   content: string;
   created_at: string;
   parent_id: string | null;
+  media?: any[];
+  embeds?: any[];
   likes_count: number;
 }
 
@@ -814,6 +816,56 @@ export default function PostCard({ post, currentUserHandle }: { post: FeedPost; 
                   <span className="comment-likes">♡ {c.likes_count}</span>
                 </div>
                 <div className="comment-body">{c.content}</div>
+                {(() => {
+                  // Comment embeds (images, link cards, quotes) — the API
+                  // previously dropped these, leaving comments text-only.
+                  const cMedia = c.media ?? [];
+                  const cEmbeds = c.embeds ?? [];
+                  const videoItems = cMedia.filter((m: any) => m.mime_type?.startsWith('video'));
+                  const imageItems = cMedia.filter((m: any) => !m.mime_type?.startsWith('video'));
+                  const linkEmbeds = cEmbeds.filter((e: any) => e.kind === 'link');
+                  const quoteEmbeds = cEmbeds.filter((e: any) => e.kind === 'quote');
+                  return (
+                    <>
+                      {videoItems.map((m: any, i: number) => (
+                        <div key={`cv-${i}`} style={{ marginTop: 8 }}>
+                          <HlsVideo src={m.url} poster={m.thumbnail_url} />
+                        </div>
+                      ))}
+                      {imageItems.length > 0 && (
+                        <div style={{ display: 'flex', gap: 4, marginTop: 8, flexWrap: 'wrap' }}>
+                          {imageItems.slice(0, 4).map((m: any, i: number) => (
+                            <img
+                              key={`ci-${i}`}
+                              src={m.thumbnail_url || m.url}
+                              alt={m.alt_text || ''}
+                              loading="lazy"
+                              style={{
+                                width: imageItems.length === 1 ? '100%' : '48%',
+                                height: 'auto',
+                                borderRadius: 6,
+                                cursor: 'pointer',
+                                objectFit: 'cover',
+                                maxHeight: 260,
+                              }}
+                              onClick={() => window.open(m.url, '_blank', 'noopener')}
+                            />
+                          ))}
+                        </div>
+                      )}
+                      {linkEmbeds.map((e: any, i: number) => (
+                        <div key={`cl-${i}`} style={{ marginTop: 8 }}>
+                          <LinkPreview url={e.url} title={e.title} description={e.description} thumbnail={e.thumbnail} />
+                        </div>
+                      ))}
+                      {quoteEmbeds.map((e: any, i: number) => (
+                        <div key={`cq-${i}`} style={{ marginTop: 8 }}>
+                          <QuotePostEmbed uri={e.url} />
+                        </div>
+                      ))}
+                    </>
+                  );
+                })()}
               </div>
             ))
           ) : (

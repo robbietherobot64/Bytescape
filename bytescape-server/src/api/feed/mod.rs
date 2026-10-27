@@ -2106,9 +2106,13 @@ async fn interest_feed(
                 Option<serde_json::Value>,
                 Option<String>,
                 Option<serde_json::Value>,
+                Option<i64>,
+                Option<i64>,
+                Option<i64>,
             ),
         >(
-            r#"SELECT uri, cid, author_did, text, created_at, embeds, author_handle, labels
+            r#"SELECT uri, cid, author_did, text, created_at, embeds, author_handle, labels,
+                      like_count::bigint, repost_count::bigint, reply_count::bigint
                FROM appview_posts
                WHERE reply_parent IS NULL AND text IS NOT NULL AND text != ''
                  AND author_handle IS NOT NULL AND author_handle != ''
@@ -2122,7 +2126,14 @@ async fn interest_feed(
 
         match fallback_rows {
             Ok(rows) => {
-                for (uri, cid, did, text, created, _embeds, author_handle, labels_json) in rows {
+                for (uri, cid, did, text, created, embeds, author_handle, labels_json, likes, reposts, replies) in rows {
+                    // The embeds column was previously ignored here — these
+                    // fallback posts rendered text-only.
+                    let (media, embed_info) = match &embeds {
+                        Some(emb) => normalize::parse_bluesky_embeds(emb, &did),
+                        None => (vec![], vec![]),
+                    };
+                    let content = text.unwrap_or_default();
                     let display_handle = author_handle
                         .as_deref()
                         .filter(|s| !s.is_empty())
@@ -2146,13 +2157,13 @@ async fn interest_feed(
                             display_name: None,
                             avatar: None,
                         },
-                        content: text.unwrap_or_default(),
-                        content_type: "short".to_string(),
-                        media: vec![],
-                        embeds: vec![],
-                        likes_count: 0,
-                        shares_count: 0,
-                        replies_count: 0,
+                        content_type: normalize::classify_content(&uri, &content, &media, &embed_info).to_string(),
+                        content: content.clone(),
+                        media,
+                        embeds: embed_info,
+                        likes_count: likes.unwrap_or(0) as u32,
+                        shares_count: reposts.unwrap_or(0) as u32,
+                        replies_count: replies.unwrap_or(0) as u32,
                         created_at: created.map(|c| c.to_rfc3339()).unwrap_or_default(),
                         url: Some(uri.clone()),
                         thread_id: Some(format!("bluesky:{}", uri)),
@@ -3061,6 +3072,8 @@ struct CommentItem {
     created_at: String,
     parent_id: Option<String>,
     likes_count: u32,
+    media: Vec<MediaAttachment>,
+    embeds: Vec<EmbedInfo>,
 }
 
 async fn post_comments(
@@ -3105,6 +3118,9 @@ async fn post_comments(
                     if uri.is_empty() {
                         continue;
                     }
+                    // AppView "view"-shaped embeds (images, link cards,
+                    // videos, quotes) — previously discarded entirely.
+                    let (media, embeds) = normalize::parse_bluesky_view_embed(&post["embed"]);
                     comments.push(CommentItem {
                         id: uri,
                         author_handle: post["author"]["handle"]
@@ -3124,6 +3140,8 @@ async fn post_comments(
                             .to_string(),
                         parent_id: None,
                         likes_count: post["likeCount"].as_u64().unwrap_or(0) as u32,
+                        media,
+                        embeds,
                     });
                 }
             }
