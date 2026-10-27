@@ -5292,9 +5292,11 @@ button.action-btn {
 }
 .quote-media-img {
   width: 100%;
-  max-height: 200px;
-  object-fit: cover;
-  border-radius: 4px;
+  max-height: 420px;
+  object-fit: contain;
+  background: rgba(0, 0, 0, 0.25);
+  border-radius: 6px;
+  cursor: zoom-in;
 }
 
 /* ═══ Gallery Grid (multiple images) ═══ */
@@ -5472,9 +5474,11 @@ button.action-btn {
 }
 .quote-media-img {
   width: 100%;
-  max-height: 300px;
-  object-fit: cover;
+  max-height: 420px;
+  object-fit: contain;
+  background: rgba(0, 0, 0, 0.25);
   border-radius: 6px;
+  cursor: zoom-in;
 }
 
 /* ═══ Mobile Feed Layout Fix ═══ */

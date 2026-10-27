@@ -1285,6 +1285,7 @@ function QuotePostEmbed({ uri }: { uri: string }) {
   const [quotedPost, setQuotedPost] = useState<QuotedPostView | null>(null);
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
+  const [enlarged, setEnlarged] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -1363,6 +1364,7 @@ function QuotePostEmbed({ uri }: { uri: string }) {
   const bskyProfileUrl = `https://bsky.app/profile/${author.handle || author.did}`;
 
   return (
+    <>
     <div className="quote-embed" onClick={e => e.stopPropagation()}>
       <a href={bskyProfileUrl} target="_blank" rel="noopener noreferrer" style={{ textDecoration: 'none', color: 'inherit' }}>
         <div className="quote-header">
@@ -1386,11 +1388,24 @@ function QuotePostEmbed({ uri }: { uri: string }) {
       {quoteImages.length > 0 && (
         <div className="quote-media">
           {quoteImages.length === 1 ? (
-            <img src={quoteImages[0]} alt="" className="quote-media-img" loading="lazy" />
+            <img
+              src={quoteImages[0]}
+              alt=""
+              className="quote-media-img"
+              loading="lazy"
+              onClick={() => setEnlarged(quoteImages[0])}
+            />
           ) : (
             <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
               {quoteImages.map((url, i) => (
-                <img key={i} src={url} alt="" style={{ width: 'calc(50% - 2px)', height: 'auto', borderRadius: 6, objectFit: 'cover' }} loading="lazy" />
+                <img
+                  key={i}
+                  src={url}
+                  alt=""
+                  style={{ width: 'calc(50% - 2px)', height: 'auto', borderRadius: 6, objectFit: 'cover', cursor: 'zoom-in' }}
+                  loading="lazy"
+                  onClick={() => setEnlarged(url)}
+                />
               ))}
             </div>
           )}
@@ -1402,5 +1417,23 @@ function QuotePostEmbed({ uri }: { uri: string }) {
         </div>
       )}
     </div>
+    {enlarged && (
+      <div
+        onClick={() => setEnlarged(null)}
+        style={{
+          position: 'fixed',
+          inset: 0,
+          background: 'rgba(0, 0, 0, 0.88)',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          zIndex: 1000,
+          cursor: 'zoom-out',
+        }}
+      >
+        <img src={enlarged} alt="" style={{ maxWidth: '92vw', maxHeight: '92vh', objectFit: 'contain' }} />
+      </div>
+    )}
+    </>
   );
 }
