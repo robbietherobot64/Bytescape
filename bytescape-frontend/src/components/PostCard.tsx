@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import Hls from 'hls.js';
-import type { FeedPost } from '../utils/api';
+import type { EmbedInfo, FeedPost, MediaAttachment } from '../utils/api';
 import { api, feedApi, muteApi, interactionFailedToast } from '../utils/api';
 import PostChips from './PostChips';
 import AuthorHoverCard from './AuthorHoverCard';
@@ -14,8 +14,8 @@ interface CommentItem {
   content: string;
   created_at: string;
   parent_id: string | null;
-  media?: any[];
-  embeds?: any[];
+  media?: MediaAttachment[];
+  embeds?: EmbedInfo[];
   likes_count: number;
 }
 
@@ -821,20 +821,20 @@ export default function PostCard({ post, currentUserHandle }: { post: FeedPost; 
                   // previously dropped these, leaving comments text-only.
                   const cMedia = c.media ?? [];
                   const cEmbeds = c.embeds ?? [];
-                  const videoItems = cMedia.filter((m: any) => m.mime_type?.startsWith('video'));
-                  const imageItems = cMedia.filter((m: any) => !m.mime_type?.startsWith('video'));
-                  const linkEmbeds = cEmbeds.filter((e: any) => e.kind === 'link');
-                  const quoteEmbeds = cEmbeds.filter((e: any) => e.kind === 'quote');
+                  const videoItems = cMedia.filter((m) => m.mime_type?.startsWith('video'));
+                  const imageItems = cMedia.filter((m) => !m.mime_type?.startsWith('video'));
+                  const linkEmbeds = cEmbeds.filter((e) => e.kind === 'link');
+                  const quoteEmbeds = cEmbeds.filter((e) => e.kind === 'quote');
                   return (
                     <>
-                      {videoItems.map((m: any, i: number) => (
+                      {videoItems.map((m, i) => (
                         <div key={`cv-${i}`} style={{ marginTop: 8 }}>
                           <HlsVideo src={m.url} poster={m.thumbnail_url} />
                         </div>
                       ))}
                       {imageItems.length > 0 && (
                         <div style={{ display: 'flex', gap: 4, marginTop: 8, flexWrap: 'wrap' }}>
-                          {imageItems.slice(0, 4).map((m: any, i: number) => (
+                          {imageItems.slice(0, 4).map((m, i) => (
                             <img
                               key={`ci-${i}`}
                               src={m.thumbnail_url || m.url}
@@ -853,12 +853,12 @@ export default function PostCard({ post, currentUserHandle }: { post: FeedPost; 
                           ))}
                         </div>
                       )}
-                      {linkEmbeds.map((e: any, i: number) => (
+                      {linkEmbeds.map((e, i) => (
                         <div key={`cl-${i}`} style={{ marginTop: 8 }}>
                           <LinkPreview url={e.url} title={e.title} description={e.description} thumbnail={e.thumbnail} />
                         </div>
                       ))}
-                      {quoteEmbeds.map((e: any, i: number) => (
+                      {quoteEmbeds.map((e, i) => (
                         <div key={`cq-${i}`} style={{ marginTop: 8 }}>
                           <QuotePostEmbed uri={e.url} />
                         </div>
@@ -1252,8 +1252,37 @@ function ImageCarousel({ images, onExpand }: { images: any[]; onExpand: (idx: nu
 }
 
 // ── Quote Post Embed ──
+/** AppView view-shape of a fetched quoted post — only the fields we render. */
+interface QuoteAuthor {
+  did?: string;
+  handle?: string;
+  displayName?: string;
+  avatar?: string;
+}
+interface QuoteImage {
+  fullsize?: string;
+  thumb?: string;
+  image?: { ref?: { $link?: string } };
+}
+interface QuoteEmbed {
+  $type?: string;
+  images?: QuoteImage[];
+  video?: { ref?: { $link?: string } };
+  playlist?: string;
+  external?: { uri?: string; title?: string; description?: string };
+}
+interface QuotedPostView {
+  author?: QuoteAuthor;
+  record?: { text?: string };
+  embed?: QuoteEmbed;
+}
+
+function isQuotedPostView(v: unknown): v is QuotedPostView {
+  return typeof v === 'object' && v !== null;
+}
+
 function QuotePostEmbed({ uri }: { uri: string }) {
-  const [quotedPost, setQuotedPost] = useState<any>(null);
+  const [quotedPost, setQuotedPost] = useState<QuotedPostView | null>(null);
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
 
@@ -1270,11 +1299,13 @@ function QuotePostEmbed({ uri }: { uri: string }) {
     const url = `${API}/api/bluesky/post?uri=${encodeURIComponent(uri)}`;
 
     fetch(url)
-      .then(r => r.ok ? r.json() : Promise.reject())
-      .then(d => {
+      .then((r) => (r.ok ? r.json() : Promise.reject()))
+      .then((d: unknown) => {
         if (cancelled) return;
-        const post = d.posts?.[0];
-        if (post) {
+        const posts: unknown =
+          d && typeof d === 'object' && 'posts' in d ? d.posts : undefined;
+        const post: unknown = Array.isArray(posts) ? posts[0] : undefined;
+        if (isQuotedPostView(post)) {
           setQuotedPost(post);
         } else {
           setFailed(true);
@@ -1299,24 +1330,35 @@ function QuotePostEmbed({ uri }: { uri: string }) {
     );
   }
 
-  const author = quotedPost.author || {};
-  const record = quotedPost.record || {};
-  const embed = quotedPost.embed || {};
+  const author: QuoteAuthor = quotedPost.author ?? {};
+  const record: { text?: string } = quotedPost.record ?? {};
+  const embed: QuoteEmbed = quotedPost.embed ?? {};
 
-  // Extract all images from the quoted post
+  // Extract all images from the quoted post. AppView returns view-form
+  // embeds (direct fullsize/thumb URLs); record-form only carries blob refs.
   let quoteImages: string[] = [];
   if (embed?.$type?.includes('images') && embed?.images) {
-    quoteImages = embed.images.map((img: any) => {
-      const imgRef = img.image?.ref?.$link || img.image?.ref?.['$link'];
+    quoteImages = embed.images.map((img) => {
+      if (img.fullsize) return img.fullsize;
+      if (img.thumb) return img.thumb;
+      const imgRef = img.image?.ref?.$link;
       return imgRef ? `https://cdn.bsky.app/img/feed_fullsize/plain/${author.did}/${imgRef}@jpeg` : null;
-    }).filter((url: string | null) => url !== null);
+    }).filter((url): url is string => url !== null);
   }
 
-  // Extract video thumbnail
+  // Video: view-form carries the HLS playlist directly; record-form only the
+  // blob ref from which the watch URL is built.
   let quoteVideoUrl: string | null = null;
-  if (embed?.$type?.includes('video') && embed?.video?.ref?.$link) {
-    quoteVideoUrl = `https://video.bsky.app/watch/${author.did}/${embed.video.ref.$link}/playlist.m3u8`;
+  if (embed?.$type?.includes('video')) {
+    quoteVideoUrl =
+      embed.playlist ||
+      (embed.video?.ref?.$link
+        ? `https://video.bsky.app/watch/${author.did}/${embed.video.ref.$link}/playlist.m3u8`
+        : null);
   }
+
+  // External link card embedded in the quoted post
+  const quoteExternal = embed?.$type?.includes('external') ? embed.external : null;
 
   const bskyProfileUrl = `https://bsky.app/profile/${author.handle || author.did}`;
 
@@ -1330,6 +1372,17 @@ function QuotePostEmbed({ uri }: { uri: string }) {
         </div>
       </a>
       <div className="quote-content">{record.text || ''}</div>
+      {quoteExternal?.uri && (
+        <a
+          href={quoteExternal.uri}
+          target="_blank"
+          rel="noopener noreferrer"
+          onClick={(e) => e.stopPropagation()}
+          style={{ display: 'block', marginTop: 6, fontSize: 12, color: 'var(--accent)' }}
+        >
+          {quoteExternal.title || quoteExternal.uri}
+        </a>
+      )}
       {quoteImages.length > 0 && (
         <div className="quote-media">
           {quoteImages.length === 1 ? (
