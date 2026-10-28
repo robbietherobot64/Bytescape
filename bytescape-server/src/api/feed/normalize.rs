@@ -132,8 +132,13 @@ pub fn parse_bluesky_view_embed(embed: &serde_json::Value) -> (Vec<MediaAttachme
             .unwrap_or((None, None))
     };
 
-    if etype.contains("images") {
-        if let Some(imgs) = embed.get("images").and_then(|v| v.as_array()) {
+    if etype.contains("images") || etype.contains("gallery") {
+        // images#view uses "images"; gallery#view uses "items" — same shape.
+        let arr = embed
+            .get("images")
+            .or_else(|| embed.get("items"))
+            .and_then(|v| v.as_array());
+        if let Some(imgs) = arr {
             for img in imgs {
                 let url = img.get("fullsize").and_then(|v| v.as_str()).unwrap_or("");
                 if url.is_empty() {
@@ -142,7 +147,7 @@ pub fn parse_bluesky_view_embed(embed: &serde_json::Value) -> (Vec<MediaAttachme
                 let (width, height) = aspect(img);
                 media.push(MediaAttachment {
                     url: url.to_string(),
-                    thumbnail_url: img.get("thumb").and_then(|v| v.as_str()).map(|s| s.to_string()),
+                    thumbnail_url: img.get("thumb").or_else(|| img.get("thumbnail")).and_then(|v| v.as_str()).map(|s| s.to_string()),
                     mime_type: Some("image/jpeg".to_string()),
                     width,
                     height,
@@ -299,6 +304,8 @@ pub fn normalize_appview_post(
     cid: String,
     author_did: String,
     author_handle: Option<String>,
+    author_avatar: Option<String>,
+    author_display_name: Option<String>,
     text: Option<String>,
     created_at: Option<chrono::DateTime<chrono::Utc>>,
     embeds: Option<serde_json::Value>,
@@ -321,8 +328,8 @@ pub fn normalize_appview_post(
         source: "bluesky".to_string(),
         author: AuthorInfo {
             handle: format_handle(&handle),
-            display_name: None,
-            avatar: None,
+            display_name: author_display_name.filter(|s| !s.is_empty()),
+            avatar: author_avatar.filter(|s| !s.is_empty()),
         },
         content,
         content_type: ct,
@@ -413,136 +420,12 @@ pub fn normalize_bluesky_api_post(item: &serde_json::Value) -> Option<FeedPost> 
     let cid = post["cid"].as_str().unwrap_or("");
     let author_did = author["did"].as_str().unwrap_or("");
 
-    // Extract embeds using the API format
-    let mut media = Vec::new();
-    let mut embeds = Vec::new();
-
-    if let Some(embed) = post.get("embed") {
-        let embed_type = embed["$type"].as_str().unwrap_or("");
-
-        if embed_type.contains("images") || embed_type.contains("image") {
-            if let Some(images) = embed.get("images").and_then(|v| v.as_array()) {
-                for img in images {
-                    let fullsize = img["fullsize"]
-                        .as_str()
-                        .or_else(|| img["image"]["ref"]["$link"].as_str())
-                        .unwrap_or("");
-                    let thumb = img["thumb"].as_str().unwrap_or("");
-                    let alt = img["alt"].as_str().unwrap_or("");
-
-                    if !fullsize.is_empty() {
-                        media.push(MediaAttachment {
-                            url: fullsize.to_string(),
-                            thumbnail_url: Some(thumb.to_string()).filter(|t| !t.is_empty()),
-                            mime_type: Some("image/*".to_string()),
-                            width: None,
-                            height: None,
-                            alt_text: Some(alt.to_string()).filter(|t| !t.is_empty()),
-                        });
-                    }
-                }
-            }
-        } else if embed_type.contains("external") {
-            let external = embed.get("external")?;
-            embeds.push(EmbedInfo {
-                kind: "link".to_string(),
-                url: external["uri"].as_str().unwrap_or("").to_string(),
-                title: external["title"].as_str().map(|s| s.to_string()),
-                description: external["description"].as_str().map(|s| s.to_string()),
-                thumbnail: external["thumb"].as_str().map(|s| s.to_string()),
-            });
-        } else if embed_type.contains("video") {
-            if let Some(playlist) = embed.get("playlist").and_then(|v| v.as_str()) {
-                media.push(MediaAttachment {
-                    url: playlist.to_string(),
-                    thumbnail_url: embed
-                        .get("thumbnail")
-                        .and_then(|v| v.as_str())
-                        .map(|s| s.to_string()),
-                    mime_type: Some("video/*".to_string()),
-                    width: None,
-                    height: None,
-                    alt_text: None,
-                });
-            }
-        }
-
-        // Handle record embeds (quotes)
-        if embed_type.contains("record") {
-            if let Some(record_val) = embed.get("record") {
-                if let Some(quote_uri) = record_val["uri"].as_str() {
-                    if !quote_uri.is_empty() {
-                        embeds.push(EmbedInfo {
-                            kind: "quote".to_string(),
-                            url: quote_uri.to_string(),
-                            title: None,
-                            description: None,
-                            thumbnail: None,
-                        });
-                    }
-                }
-            }
-        }
-
-        // Handle recordWithMedia
-        if embed_type.contains("recordWithMedia") {
-            if let Some(media_embed) = embed.get("media") {
-                let media_type = media_embed["$type"].as_str().unwrap_or("");
-                if media_type.contains("images") {
-                    if let Some(images) = media_embed.get("images").and_then(|v| v.as_array()) {
-                        for img in images {
-                            let fullsize = img["fullsize"]
-                                .as_str()
-                                .or_else(|| img["image"]["ref"]["$link"].as_str())
-                                .unwrap_or("");
-                            let thumb = img["thumb"].as_str().unwrap_or("");
-                            let alt = img["alt"].as_str().unwrap_or("");
-                            if !fullsize.is_empty() {
-                                media.push(MediaAttachment {
-                                    url: fullsize.to_string(),
-                                    thumbnail_url: Some(thumb.to_string())
-                                        .filter(|t| !t.is_empty()),
-                                    mime_type: Some("image/*".to_string()),
-                                    width: None,
-                                    height: None,
-                                    alt_text: Some(alt.to_string()).filter(|t| !t.is_empty()),
-                                });
-                            }
-                        }
-                    }
-                } else if media_type.contains("video") {
-                    if let Some(playlist) =
-                        media_embed.get("playlist").and_then(|v| v.as_str())
-                    {
-                        media.push(MediaAttachment {
-                            url: playlist.to_string(),
-                            thumbnail_url: media_embed
-                                .get("thumbnail")
-                                .and_then(|v| v.as_str())
-                                .map(|s| s.to_string()),
-                            mime_type: Some("video/*".to_string()),
-                            width: None,
-                            height: None,
-                            alt_text: None,
-                        });
-                    }
-                }
-            }
-            if let Some(record_val) = embed.get("record") {
-                if let Some(quote_uri) = record_val["uri"].as_str() {
-                    if !quote_uri.is_empty() {
-                        embeds.push(EmbedInfo {
-                            kind: "quote".to_string(),
-                            url: quote_uri.to_string(),
-                            title: None,
-                            description: None,
-                            thumbnail: None,
-                        });
-                    }
-                }
-            }
-        }
-    }
+    // Extract embeds via the shared view-form parser (images, gallery, video,
+    // external link cards, quotes, recordWithMedia).
+    let (media, embeds) = post
+        .get("embed")
+        .map(parse_bluesky_view_embed)
+        .unwrap_or_default();
 
     let author_url = format!("https://bsky.app/profile/{}", raw_handle);
 
@@ -592,7 +475,7 @@ pub fn normalize_bluesky_api_post(item: &serde_json::Value) -> Option<FeedPost> 
     // Fold image/external alt text into the NSFW check — spam packs explicit
     // descriptions there while keeping labels and tags clean.
     let mut check_text = built.content.clone();
-    for ptr in ["/embed/images", "/record/embed/images"] {
+    for ptr in ["/embed/images", "/record/embed/images", "/embed/items", "/record/embed/items"] {
         if let Some(arr) = post.pointer(ptr).and_then(|v| v.as_array()) {
             for img in arr {
                 if let Some(alt) = img.get("alt").and_then(|v| v.as_str()) {

@@ -557,10 +557,12 @@ fn extract_embeds(record: &CborValue, author_did: &str) -> (Option<serde_json::V
     
     let embed_type = cbor_text(embed, "$type").unwrap_or("");
     
-    if embed_type.contains("images") {
-        // Image embed: { images: [{ alt, image: { ref: { $link }, mimeType, ... }, thumb, fullsize }] }
+    if embed_type.contains("images") || embed_type.contains("gallery") {
+        // Image embed: { images|items: [{ alt, image: { ref: { $link }, mimeType, ... }, ... }] }
         let images = match embed {
-            CborValue::Map(map) => map.get(&CborValue::Text("images".to_string())),
+            CborValue::Map(map) => map
+                .get(&CborValue::Text("images".to_string()))
+                .or_else(|| map.get(&CborValue::Text("items".to_string()))),
             _ => None,
         };
         

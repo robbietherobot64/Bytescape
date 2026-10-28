@@ -25,6 +25,7 @@ pub async fn fetch_appview_follows(
 
     let sql = format!(
         r#"SELECT uri, cid, author_did, text, created_at, embeds, author_handle,
+                   author_avatar, author_display_name,
                    like_count, repost_count, reply_count
             FROM appview_posts
             WHERE author_did = ANY($1::text[])
@@ -51,6 +52,8 @@ pub async fn fetch_appview_follows(
         Option<chrono::DateTime<chrono::Utc>>,
         Option<serde_json::Value>,
         Option<String>,
+        Option<String>,
+        Option<String>,
         Option<i32>,
         Option<i32>,
         Option<i32>,
@@ -66,12 +69,14 @@ pub async fn fetch_appview_follows(
 
     let posts: Vec<FeedPost> = rows
         .into_iter()
-        .filter_map(|(uri, cid, did, text, created, embeds, handle, likes, reposts, replies)| {
+        .filter_map(|(uri, cid, did, text, created, embeds, handle, avatar, display_name, likes, reposts, replies)| {
             normalize::normalize_appview_post(
                 uri,
                 cid,
                 did,
                 handle,
+                avatar,
+                display_name,
                 text,
                 created,
                 embeds,
@@ -98,6 +103,7 @@ pub async fn fetch_appview_recent(
 
     let sql = format!(
         r#"SELECT uri, cid, author_did, text, created_at, embeds, author_handle,
+                   author_avatar, author_display_name,
                    like_count, repost_count, reply_count
             FROM appview_posts
             WHERE reply_parent IS NULL
@@ -124,6 +130,8 @@ pub async fn fetch_appview_recent(
         Option<chrono::DateTime<chrono::Utc>>,
         Option<serde_json::Value>,
         Option<String>,
+        Option<String>,
+        Option<String>,
         Option<i32>,
         Option<i32>,
         Option<i32>,
@@ -138,12 +146,14 @@ pub async fn fetch_appview_recent(
 
     let posts: Vec<FeedPost> = rows
         .into_iter()
-        .filter_map(|(uri, cid, did, text, created, embeds, handle, likes, reposts, replies)| {
+        .filter_map(|(uri, cid, did, text, created, embeds, handle, avatar, display_name, likes, reposts, replies)| {
             normalize::normalize_appview_post(
                 uri,
                 cid,
                 did,
                 handle,
+                avatar,
+                display_name,
                 text,
                 created,
                 embeds,
@@ -210,6 +220,8 @@ async fn fetch_appview_hashtags_uncached(
         String,
         Option<String>,
         Option<String>,
+        Option<String>,
+        Option<String>,
         Option<chrono::DateTime<chrono::Utc>>,
         Option<serde_json::Value>,
         Option<i32>,
@@ -217,7 +229,7 @@ async fn fetch_appview_hashtags_uncached(
         Option<i32>,
     );
     let sql = format!(
-        r#"SELECT uri, cid, author_did, author_handle, text, created_at, embeds, like_count, repost_count, reply_count
+        r#"SELECT uri, cid, author_did, author_handle, author_avatar, author_display_name, text, created_at, embeds, like_count, repost_count, reply_count
            FROM appview_posts
            WHERE text ILIKE ANY($1::text[])
              AND uri LIKE '%/app.bsky.feed.post/%'
@@ -243,9 +255,9 @@ async fn fetch_appview_hashtags_uncached(
 
     let posts: Vec<FeedPost> = rows
         .into_iter()
-        .filter_map(|(uri, cid, did, handle, text, created, embeds, likes, reposts, replies)| {
+        .filter_map(|(uri, cid, did, handle, avatar, display_name, text, created, embeds, likes, reposts, replies)| {
             normalize::normalize_appview_post(
-                uri, cid, did, handle, text, created, embeds,
+                uri, cid, did, handle, avatar, display_name, text, created, embeds,
                 likes.unwrap_or(0), reposts.unwrap_or(0), replies.unwrap_or(0),
             )
         })
@@ -788,18 +800,22 @@ async fn upsert_network_item(
     let root = item["record"]["reply"]["root"]["uri"].as_str();
     let has_media = item.get("embed").map(|e| !e.is_null()).unwrap_or(false);
     let embeds_json = item.get("embed").and_then(view_embed_to_db_json);
+    let author_avatar = item["author"]["avatar"].as_str();
+    let author_display_name = item["author"]["displayName"].as_str();
     let ts = item["record"]["createdAt"]
         .as_str()
         .and_then(|c| chrono::DateTime::parse_from_rfc3339(c).ok())
         .map(|d| d.with_timezone(&chrono::Utc));
     sqlx::query(
-        r#"INSERT INTO appview_posts (uri, cid, author_did, author_handle, text, reply_parent, reply_root, created_at, has_media, embeds)
-           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+        r#"INSERT INTO appview_posts (uri, cid, author_did, author_handle, text, reply_parent, reply_root, created_at, has_media, embeds, author_avatar, author_display_name)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
            ON CONFLICT (uri) DO UPDATE SET
              text = EXCLUDED.text,
              author_handle = COALESCE(EXCLUDED.author_handle, appview_posts.author_handle),
              embeds = COALESCE(EXCLUDED.embeds, appview_posts.embeds),
              has_media = appview_posts.has_media OR EXCLUDED.has_media,
+             author_avatar = COALESCE(EXCLUDED.author_avatar, appview_posts.author_avatar),
+             author_display_name = COALESCE(EXCLUDED.author_display_name, appview_posts.author_display_name),
              indexed_at = now()"#,
     )
     .bind(uri)
@@ -812,6 +828,8 @@ async fn upsert_network_item(
     .bind(ts)
     .bind(has_media)
     .bind(embeds_json.as_ref())
+    .bind(author_avatar)
+    .bind(author_display_name)
     .execute(pool)
     .await
     .map(|_| ())
@@ -825,8 +843,8 @@ fn view_embed_to_db_json(embed: &serde_json::Value) -> Option<serde_json::Value>
     let etype = embed.get("$type").and_then(|v| v.as_str()).unwrap_or("");
     let mut out: Vec<serde_json::Value> = Vec::new();
 
-    if etype.contains("images") {
-        for img in embed.get("images").and_then(|v| v.as_array()).into_iter().flatten() {
+    if etype.contains("images") || etype.contains("gallery") {
+        for img in embed.get("images").or_else(|| embed.get("items")).and_then(|v| v.as_array()).into_iter().flatten() {
             // fullsize: https://cdn.bsky.app/img/feed_fullsize/plain/{did}/{cid}@jpeg
             let cid = img
                 .get("fullsize")

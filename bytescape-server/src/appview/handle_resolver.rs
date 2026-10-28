@@ -14,7 +14,9 @@ pub fn start_handle_resolver(db: PgPool) {
             // 1. Fetch up to 25 distinct DIDs whose posts still lack a handle.
             let dids: Vec<String> = sqlx::query_scalar(
                 "SELECT DISTINCT author_did FROM appview_posts \
-                 WHERE author_handle IS NULL AND author_did IS NOT NULL \
+                 WHERE (author_handle IS NULL \
+                        OR (author_avatar IS NULL AND created_at > now() - interval '14 days')) \
+                   AND author_did IS NOT NULL \
                  LIMIT 25",
             )
             .fetch_all(&db)
@@ -65,6 +67,12 @@ pub fn start_handle_resolver(db: PgPool) {
                                     let did = profile
                                         .get("did")
                                         .and_then(|d| d.as_str());
+                                    let avatar = profile
+                                        .get("avatar")
+                                        .and_then(|v| v.as_str());
+                                    let display_name = profile
+                                        .get("displayName")
+                                        .and_then(|v| v.as_str());
                                     let (Some(handle), Some(did)) = (handle, did) else {
                                         continue;
                                     };
@@ -83,10 +91,14 @@ pub fn start_handle_resolver(db: PgPool) {
                                     // Backfill posts table.
                                     let _ = sqlx::query(
                                         "UPDATE appview_posts \
-                                         SET author_handle = $1 \
-                                         WHERE author_did = $2 AND author_handle IS NULL",
+                                         SET author_handle = COALESCE(author_handle, $1), \
+                                             author_avatar = COALESCE($2, author_avatar), \
+                                             author_display_name = COALESCE($3, author_display_name) \
+                                         WHERE author_did = $4 AND (author_handle IS NULL OR author_avatar IS NULL)",
                                     )
                                     .bind(handle)
+                                    .bind(avatar)
+                                    .bind(display_name)
                                     .bind(did)
                                     .execute(&db)
                                     .await;

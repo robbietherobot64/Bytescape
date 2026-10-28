@@ -865,9 +865,9 @@ async fn combined_feed(
                 // Query appview_posts directly by author_handle or author_did (prefix match)
                 let mut author_posts: Vec<FeedPost> = sqlx::query_as::<
                     _,
-                    (String, String, String, Option<String>, Option<String>, Option<chrono::DateTime<chrono::Utc>>, Option<serde_json::Value>, Option<i32>, Option<i32>, Option<i32>),
+                    (String, String, String, Option<String>, Option<String>, Option<String>, Option<String>, Option<chrono::DateTime<chrono::Utc>>, Option<serde_json::Value>, Option<i32>, Option<i32>, Option<i32>),
                 >(
-                    r#"SELECT uri, cid, author_did, author_handle, text, created_at, embeds, like_count, repost_count, reply_count
+                    r#"SELECT uri, cid, author_did, author_handle, author_avatar, author_display_name, text, created_at, embeds, like_count, repost_count, reply_count
                        FROM appview_posts
                        WHERE (author_handle ILIKE $1 || '%' OR author_did ILIKE $1 || '%')
                          AND author_handle IS NOT NULL AND author_handle != ''
@@ -881,9 +881,9 @@ async fn combined_feed(
                 .await
                 .unwrap_or_default()
                 .into_iter()
-                .filter_map(|(uri, cid, did, author_handle, text, created, embeds, likes, reposts, replies)| {
+                .filter_map(|(uri, cid, did, author_handle, avatar, display_name, text, created, embeds, likes, reposts, replies)| {
                     normalize::normalize_appview_post(
-                        uri, cid, did, author_handle, text, created, embeds,
+                        uri, cid, did, author_handle, avatar, display_name, text, created, embeds,
                         likes.unwrap_or(0), reposts.unwrap_or(0), replies.unwrap_or(0),
                     )
                 })
@@ -1392,16 +1392,16 @@ async fn combined_feed(
 
             let mut author_posts: Vec<FeedPost> = sqlx::query_as::<
                 _,
-                (String, String, String, Option<String>, Option<String>, Option<chrono::DateTime<chrono::Utc>>, Option<serde_json::Value>, Option<i32>, Option<i32>, Option<i32>),
+                (String, String, String, Option<String>, Option<String>, Option<String>, Option<String>, Option<chrono::DateTime<chrono::Utc>>, Option<serde_json::Value>, Option<i32>, Option<i32>, Option<i32>),
             >(&query_sql)
             .bind(&author_clean)
             .fetch_all(&state.db)
             .await
             .unwrap_or_default()
             .into_iter()
-            .filter_map(|(uri, cid, did, author_handle, text, created, embeds, likes, reposts, replies)| {
+            .filter_map(|(uri, cid, did, author_handle, avatar, display_name, text, created, embeds, likes, reposts, replies)| {
                 normalize::normalize_appview_post(
-                    uri, cid, did, author_handle, text, created, embeds,
+                    uri, cid, did, author_handle, avatar, display_name, text, created, embeds,
                     likes.unwrap_or(0), reposts.unwrap_or(0), replies.unwrap_or(0),
                 )
             })
@@ -2115,13 +2115,15 @@ async fn interest_feed(
                 Option<chrono::DateTime<chrono::Utc>>,
                 Option<serde_json::Value>,
                 Option<String>,
+                Option<String>,
+                Option<String>,
                 Option<serde_json::Value>,
                 Option<i64>,
                 Option<i64>,
                 Option<i64>,
             ),
         >(
-            r#"SELECT uri, cid, author_did, text, created_at, embeds, author_handle, labels,
+            r#"SELECT uri, cid, author_did, text, created_at, embeds, author_handle, author_avatar, author_display_name, labels,
                       like_count::bigint, repost_count::bigint, reply_count::bigint
                FROM appview_posts
                WHERE reply_parent IS NULL AND text IS NOT NULL AND text != ''
@@ -2136,7 +2138,7 @@ async fn interest_feed(
 
         match fallback_rows {
             Ok(rows) => {
-                for (uri, cid, did, text, created, embeds, author_handle, labels_json, likes, reposts, replies) in rows {
+                for (uri, cid, did, text, created, embeds, author_handle, author_avatar, author_display_name, labels_json, likes, reposts, replies) in rows {
                     // The embeds column was previously ignored here — these
                     // fallback posts rendered text-only.
                     let (media, embed_info) = match &embeds {
@@ -2164,8 +2166,8 @@ async fn interest_feed(
                         source: "bluesky".to_string(),
                         author: AuthorInfo {
                             handle: normalize::format_handle(&display_handle),
-                            display_name: None,
-                            avatar: None,
+                            display_name: author_display_name,
+                            avatar: author_avatar,
                         },
                         content_type: normalize::classify_content(&uri, &content, &media, &embed_info).to_string(),
                         content: content.clone(),
@@ -2284,10 +2286,12 @@ async fn sources_feed(
                     Option<chrono::DateTime<chrono::Utc>>,
                     Option<serde_json::Value>,
                     Option<String>,
+                    Option<String>,
+                    Option<String>,
                     Option<serde_json::Value>,
                 ),
             >(
-                r#"SELECT uri, cid, author_did, text, created_at, embeds, author_handle, labels
+                r#"SELECT uri, cid, author_did, text, created_at, embeds, author_handle, author_avatar, author_display_name, labels
                    FROM appview_posts
                    WHERE text ~* $1 AND reply_parent IS NULL
                      AND author_handle IS NOT NULL AND author_handle != ''
@@ -2304,7 +2308,7 @@ async fn sources_feed(
             .await
             .unwrap_or_default();
 
-            for (uri, cid, did, text, created, embeds, author_handle, labels_json) in rows {
+            for (uri, cid, did, text, created, embeds, author_handle, author_avatar, author_display_name, labels_json) in rows {
                 let display_handle = author_handle
                     .as_deref()
                     .filter(|s| !s.is_empty())
@@ -2328,8 +2332,8 @@ async fn sources_feed(
                     source: "bluesky".to_string(),
                     author: AuthorInfo {
                         handle: normalize::format_handle(&display_handle),
-                        display_name: None,
-                        avatar: None,
+                        display_name: author_display_name,
+                        avatar: author_avatar,
                     },
                     content: text.unwrap_or_default(),
                     content_type: if !media.is_empty() {
@@ -2489,9 +2493,11 @@ async fn discover_feed_inner(pool: &sqlx::PgPool) -> Result<Json<FeedResponse>, 
             Option<chrono::DateTime<chrono::Utc>>,
             Option<serde_json::Value>,
             Option<String>,
+            Option<String>,
+            Option<String>,
         ),
     >(
-        r#"SELECT uri, cid, author_did, text, created_at, embeds, author_handle
+        r#"SELECT uri, cid, author_did, text, created_at, embeds, author_handle, author_avatar, author_display_name
            FROM appview_posts
            WHERE text IS NOT NULL AND text != '' AND reply_parent IS NULL
              AND author_handle IS NOT NULL AND author_handle != ''
@@ -2507,7 +2513,7 @@ async fn discover_feed_inner(pool: &sqlx::PgPool) -> Result<Json<FeedResponse>, 
     .await
     .unwrap_or_default();
 
-    for (uri, cid, did, text, created, embeds, author_handle) in rows {
+    for (uri, cid, did, text, created, embeds, author_handle, author_avatar, author_display_name) in rows {
         let display_handle = author_handle
             .as_deref()
             .filter(|s| !s.is_empty())
@@ -2524,8 +2530,8 @@ async fn discover_feed_inner(pool: &sqlx::PgPool) -> Result<Json<FeedResponse>, 
             source: "bluesky".to_string(),
             author: AuthorInfo {
                 handle: normalize::format_handle(&display_handle),
-                display_name: None,
-                avatar: None,
+                display_name: author_display_name,
+                avatar: author_avatar,
             },
             content: text.unwrap_or_default(),
             content_type: if !media.is_empty() {
@@ -2758,6 +2764,8 @@ async fn appview_search_multi_uncached(
             String,
             Option<String>,
             Option<String>,
+            Option<String>,
+            Option<String>,
             Option<chrono::DateTime<chrono::Utc>>,
             Option<serde_json::Value>,
             Option<i32>,
@@ -2765,7 +2773,7 @@ async fn appview_search_multi_uncached(
             Option<i32>,
         ),
     >(
-        r#"SELECT uri, cid, author_did, author_handle, text, created_at, embeds, like_count, repost_count, reply_count
+        r#"SELECT uri, cid, author_did, author_handle, author_avatar, author_display_name, text, created_at, embeds, like_count, repost_count, reply_count
            FROM appview_posts
            WHERE text ~* ANY($1::text[]) AND text IS NOT NULL AND text != ''
              AND reply_parent IS NULL
@@ -2785,12 +2793,14 @@ async fn appview_search_multi_uncached(
     .unwrap_or_default();
 
     rows.into_iter()
-        .filter_map(|(uri, cid, did, handle, text, created, embeds, likes, reposts, replies)| {
+        .filter_map(|(uri, cid, did, handle, avatar, display_name, text, created, embeds, likes, reposts, replies)| {
             normalize::normalize_appview_post(
                 uri,
                 cid,
                 did,
                 handle,
+                avatar,
+                display_name,
                 text,
                 created,
                 embeds,
@@ -2827,9 +2837,11 @@ async fn appview_search_uncached(
                 Option<serde_json::Value>,
                 Option<serde_json::Value>,
                 Option<String>,
+                Option<String>,
+                Option<String>,
             ),
         >(
-            r#"SELECT uri, cid, author_did, text, created_at, embeds, labels, author_handle
+            r#"SELECT uri, cid, author_did, text, created_at, embeds, labels, author_handle, author_avatar, author_display_name
                FROM appview_posts
                WHERE text ~* $1 AND text IS NOT NULL AND text != ''
                  AND reply_parent IS NULL
@@ -2862,9 +2874,11 @@ async fn appview_search_uncached(
                 Option<serde_json::Value>,
                 Option<serde_json::Value>,
                 Option<String>,
+                Option<String>,
+                Option<String>,
             ),
         >(
-            r#"SELECT uri, cid, author_did, text, created_at, embeds, labels, author_handle
+            r#"SELECT uri, cid, author_did, text, created_at, embeds, labels, author_handle, author_avatar, author_display_name
                FROM appview_posts
                WHERE text ~* $1 AND text IS NOT NULL AND text != ''
                  AND reply_parent IS NULL
@@ -2911,7 +2925,7 @@ async fn appview_search_uncached(
 
     rows.into_iter()
         .filter_map(
-            |(uri, cid, did, text, created, embeds, _labels, author_handle)| {
+            |(uri, cid, did, text, created, embeds, _labels, author_handle, author_avatar, author_display_name)| {
                 let display_handle = author_handle
                     .as_deref()
                     .filter(|s| !s.is_empty())
@@ -2929,8 +2943,8 @@ async fn appview_search_uncached(
                     source: "bluesky".to_string(),
                     author: AuthorInfo {
                         handle: normalize::format_handle(&display_handle),
-                        display_name: None,
-                        avatar: None,
+                        display_name: author_display_name,
+                        avatar: author_avatar,
                     },
                     content: text.unwrap_or_default(),
                     content_type: if !media.is_empty() {
@@ -2986,9 +3000,11 @@ async fn appview_author_feed(pool: &sqlx::PgPool, did: &str, limit: i64) -> Vec<
             Option<chrono::DateTime<chrono::Utc>>,
             Option<serde_json::Value>,
             Option<String>,
+            Option<String>,
+            Option<String>,
         ),
     >(
-        r#"SELECT uri, cid, text, created_at, embeds, author_handle
+        r#"SELECT uri, cid, text, created_at, embeds, author_handle, author_avatar, author_display_name
            FROM appview_posts
            WHERE author_did = $1 AND reply_parent IS NULL
            ORDER BY created_at DESC NULLS LAST
@@ -3001,7 +3017,7 @@ async fn appview_author_feed(pool: &sqlx::PgPool, did: &str, limit: i64) -> Vec<
     .unwrap_or_default();
 
     rows.into_iter()
-        .filter_map(|(uri, cid, text, created, embeds, author_handle)| {
+        .filter_map(|(uri, cid, text, created, embeds, author_handle, author_avatar, author_display_name)| {
             let display_handle = author_handle
                 .as_deref()
                 .filter(|s| !s.is_empty())
@@ -3018,8 +3034,8 @@ async fn appview_author_feed(pool: &sqlx::PgPool, did: &str, limit: i64) -> Vec<
                 source: "bluesky".to_string(),
                 author: AuthorInfo {
                     handle: normalize::format_handle(&display_handle),
-                    display_name: None,
-                    avatar: None,
+                    display_name: author_display_name,
+                    avatar: author_avatar,
                 },
                 content: text.unwrap_or_default(),
                 content_type: if !media.is_empty() {

@@ -321,6 +321,8 @@ pub struct AppviewRow {
     cid: String,
     author_did: String,
     author_handle: Option<String>,
+    author_avatar: Option<String>,
+    author_display_name: Option<String>,
     text: Option<String>,
     created_at: Option<chrono::DateTime<chrono::Utc>>,
     embeds: Option<Value>,
@@ -434,7 +436,7 @@ pub async fn query_feed_rows(
 ) -> Result<Vec<AppviewRow>, sqlx::Error> {
     let _permit = SCAN_SLOTS.acquire().await.expect("semaphore closed");
     sqlx::query_as::<_, AppviewRow>(
-        r#"SELECT uri, cid, author_did, author_handle, text, created_at, embeds,
+        r#"SELECT uri, cid, author_did, author_handle, author_avatar, author_display_name, text, created_at, embeds,
                   like_count::bigint, repost_count::bigint, reply_count::bigint
            FROM appview_posts
            WHERE reply_parent IS NULL AND text IS NOT NULL AND text != ''
@@ -464,6 +466,8 @@ pub fn rows_to_feed_posts(rows: Vec<AppviewRow>) -> Vec<crate::api::feed::FeedPo
                 r.cid,
                 r.author_did,
                 r.author_handle,
+                r.author_avatar,
+                r.author_display_name,
                 r.text,
                 r.created_at,
                 r.embeds,
