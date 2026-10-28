@@ -1,26 +1,54 @@
-import { HAMBURGER_TABS, TAB_ICONS, type TabName } from './TabBar';
+import { SIDEBAR_TABS, TAB_ICONS, type TabName } from './tabs';
 
 interface Props {
   activeTab: TabName;
   onNavigate: (tab: TabName) => void;
+  onOpenChat: () => void;
   onLogout?: () => void;
   onInterests?: () => void;
+  notifCount?: number;
+  msgCount?: number;
+}
+
+function Badge({ count }: { count?: number }) {
+  if (!count) return null;
+  return <span className="sidebar-nav-badge">{count > 99 ? '99+' : count}</span>;
 }
 
 /**
- * Permanent left navigation — the former hamburger menu's contents, always
- * visible where the source-filter menu used to be.
+ * Global left navigation rail — the single top-level nav. Items highlight
+ * based on the active page; Messages opens the chat dock instead of routing.
  */
-export default function SidebarNav({ activeTab, onNavigate, onLogout, onInterests }: Props) {
+export default function SidebarNav({
+  activeTab,
+  onNavigate,
+  onOpenChat,
+  onLogout,
+  onInterests,
+  notifCount,
+  msgCount,
+}: Props) {
   return (
     <nav className="sidebar-nav">
       <button
         className={`sidebar-nav-item${activeTab === 'Feed' ? ' active' : ''}`}
         onClick={() => onNavigate('Feed')}
       >
-        <span className="sidebar-nav-icon">🏠</span> Feed
+        <span className="sidebar-nav-icon">{TAB_ICONS.Feed}</span> Feed
       </button>
-      {HAMBURGER_TABS.map((t) => (
+      <button className="sidebar-nav-item" onClick={onOpenChat}>
+        <span className="sidebar-nav-icon">✉️</span> Messages
+        <Badge count={msgCount} />
+      </button>
+      <button
+        className={`sidebar-nav-item${activeTab === 'Notifications' ? ' active' : ''}`}
+        onClick={() => onNavigate('Notifications')}
+      >
+        <span className="sidebar-nav-icon">{TAB_ICONS.Notifications}</span> Notifications
+        <Badge count={notifCount} />
+      </button>
+      <div className="sidebar-nav-divider" />
+      {SIDEBAR_TABS.filter((t) => t !== 'Feed').map((t) => (
         <button
           key={t}
           className={`sidebar-nav-item${activeTab === t ? ' active' : ''}`}

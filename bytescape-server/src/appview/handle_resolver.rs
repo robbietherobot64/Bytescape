@@ -14,9 +14,7 @@ pub fn start_handle_resolver(db: PgPool) {
             // 1. Fetch up to 25 distinct DIDs whose posts still lack a handle.
             let dids: Vec<String> = sqlx::query_scalar(
                 "SELECT DISTINCT author_did FROM appview_posts \
-                 WHERE (author_handle IS NULL \
-                        OR (author_avatar IS NULL AND created_at > now() - interval '14 days')) \
-                   AND author_did IS NOT NULL \
+                 WHERE author_handle IS NULL AND author_did IS NOT NULL \
                  LIMIT 25",
             )
             .fetch_all(&db)
@@ -88,13 +86,15 @@ pub fn start_handle_resolver(db: PgPool) {
                                     .execute(&db)
                                     .await;
 
-                                    // Backfill posts table.
+                                    // Backfill posts table (handles authoritatively;
+                                    // avatar/display name opportunistically — the offline
+                                    // avatar backfill owns the bulk of that work).
                                     let _ = sqlx::query(
                                         "UPDATE appview_posts \
                                          SET author_handle = COALESCE(author_handle, $1), \
                                              author_avatar = COALESCE($2, author_avatar), \
                                              author_display_name = COALESCE($3, author_display_name) \
-                                         WHERE author_did = $4 AND (author_handle IS NULL OR author_avatar IS NULL)",
+                                         WHERE author_did = $4",
                                     )
                                     .bind(handle)
                                     .bind(avatar)

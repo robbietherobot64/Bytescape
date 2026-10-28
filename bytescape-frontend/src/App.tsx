@@ -1,14 +1,17 @@
 import React, { useEffect, useState, Suspense } from 'react';
 import LoginFlow from './screens/LoginFlow';
 import FeedScreen from './screens/FeedScreen';
-import { refreshAccessToken } from './utils/api';
-import TabBar, { TabName } from './components/TabBar';
+import { api, refreshAccessToken } from './utils/api';
+import { chatApi } from './utils/apiChat';
+import SidebarNav from './components/SidebarNav';
+import ChatDock from './components/ChatDock';
+import type { TabName } from './components/tabs';
 import MobileNav from './components/MobileNav';
 
 const EventsLayout = React.lazy(() => import('./components/EventsLayout'));
 const AccountsScreen = React.lazy(() => import('./screens/AccountsScreen'));
 const ProfileScreen = React.lazy(() => import('./screens/ProfileScreen'));
-const ChatScreen = React.lazy(() => import('./screens/ChatScreen'));
+const NotificationsScreen = React.lazy(() => import('./screens/NotificationsScreen'));
 const VaultScreen = React.lazy(() => import('./screens/VaultScreen'));
 const ForumsScreen = React.lazy(() => import('./screens/ForumsScreen'));
 const ExchangeScreen = React.lazy(() => import('./screens/ExchangeScreen'));
@@ -54,6 +57,8 @@ export default function App() {
   const [activeTab, setActiveTab] = React.useState<TabName>('Feed');
   const [notification, setNotification] = useState<string | null>(null);
   const [toast, setToast] = useState<{ message: string; type: string } | null>(null);
+  const [notifCount, setNotifCount] = useState(0);
+  const [msgCount, setMsgCount] = useState(0);
   const [viewedProfile, setViewedProfile] = useState<string | null>(null);
   const [mobileMoreOpen, setMobileMoreOpen] = useState(false);
 
@@ -123,6 +128,32 @@ export default function App() {
     }
   }, []);
 
+  // Sidebar badges: notification + message unread counts.
+  useEffect(() => {
+    let alive = true;
+    const poll = () => {
+      api<{ count?: number }>('/api/notifications/unread-count')
+        .then((r) => {
+          if (alive) setNotifCount(r.count || 0);
+        })
+        .catch(() => {});
+      chatApi
+        .conversations()
+        .then((cs) => {
+          if (alive) setMsgCount(cs.reduce((s, c) => s + (c.unread_count || 0), 0));
+        })
+        .catch(() => {});
+    };
+    poll();
+    const interval = setInterval(poll, 60000);
+    window.addEventListener('bytescape:notificationsChanged', poll);
+    return () => {
+      alive = false;
+      clearInterval(interval);
+      window.removeEventListener('bytescape:notificationsChanged', poll);
+    };
+  }, []);
+
   useEffect(() => {
     const handler = () => {
       const provider = localStorage.getItem('last_linked_provider') || 'Account';
@@ -170,15 +201,6 @@ export default function App() {
     if (tab === 'Profile') setViewedProfile(null);
   }, []);
 
-  const closeTab = React.useCallback((tab: TabName) => {
-    setOpenTabs(prev => {
-      const next = prev.filter(t => t !== tab);
-      if (next.length === 0) next.push('Feed');
-      if (activeTab === tab) setActiveTab(next[next.length - 1]);
-      return next;
-    });
-  }, [activeTab]);
-
   const selectTab = React.useCallback((tab: TabName) => {
     setActiveTab(tab);
     if (!openTabs.includes(tab)) {
@@ -186,9 +208,9 @@ export default function App() {
     }
   }, [openTabs]);
 
-  const expandChat = React.useCallback(() => {
-    openTab('Chat');
-  }, [openTab]);
+  const openChat = React.useCallback(() => {
+    window.dispatchEvent(new Event('bytescape:openChatPanel'));
+  }, []);
 
   const handleInterests = React.useCallback(() => {
     if (!openTabs.includes('Feed')) openTab('Feed');
@@ -256,21 +278,21 @@ export default function App() {
           {toast.message}
         </div>
       )}
-      <TabBar
-        openTabs={openTabs}
+      <SidebarNav
         activeTab={activeTab}
-        onSelectTab={selectTab}
-        onCloseTab={closeTab}
-        onOpenTab={openTab}
+        onNavigate={selectTab}
+        onOpenChat={openChat}
         onLogout={handleLogout}
         onInterests={handleInterests}
-        viewedProfile={viewedProfile}
+        notifCount={notifCount}
+        msgCount={msgCount}
       />
+      <ChatDock />
       <div className="tab-content">
         <Suspense fallback={<LoadingSpinner />}>
           {activeTab === 'Feed' && (
             <FeedScreen
-              onExpandChat={expandChat}
+              onExpandChat={openChat}
               onNavigate={(t) => { if (!openTabs.includes(t as TabName)) openTab(t as TabName); selectTab(t as TabName); }}
               onLogout={handleLogout}
               onInterests={handleInterests}
@@ -286,8 +308,8 @@ export default function App() {
           {activeTab === 'Forums' && <ForumsScreen />}
           {activeTab === 'Exchange' && <ExchangeScreen />}
           {activeTab === 'Events' && <EventsLayout />}
-          {activeTab === 'Chat' && <ChatScreen onClose={() => closeTab('Chat')} />}
           {activeTab === 'Vault' && <VaultScreen />}
+          {activeTab === 'Notifications' && <NotificationsScreen />}
           {activeTab === 'Following' && <FollowingScreen />}
         </Suspense>
       </div>

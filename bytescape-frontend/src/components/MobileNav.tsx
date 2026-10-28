@@ -1,4 +1,4 @@
-import type { TabName } from './TabBar';
+import type { TabName } from './tabs';
 
 interface Props {
   activeTab: TabName;

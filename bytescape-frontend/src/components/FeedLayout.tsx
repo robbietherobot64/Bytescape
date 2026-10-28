@@ -1,5 +1,4 @@
 import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
-import SidebarNav from './SidebarNav';
 import FeedSearchDropdown from './FeedSearchDropdown';
 import { type CategoryItem } from './CategorySidebar';
 import FeedColumn, { loadSavedInterests, loadCachedInterests, saveInterests } from './FeedColumn';
@@ -853,13 +852,6 @@ export default function FeedLayout({ onExpandChat, onNavigate, onLogout, onInter
 
   return (
     <div className="feed-layout">
-      <SidebarNav
-        activeTab={(activeTab as any) || 'Feed'}
-        onNavigate={(t) => onNavigate?.(t)}
-        onLogout={onLogout}
-        onInterests={onInterests}
-      />
-
       <div className="feed-main" style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', minHeight: 0, overflow: 'hidden' }}>
         {/* Feed-refocus tab strip: Home (always first) / saved lenses / ephemeral tabs */}
         <div className="feed-tabstrip">
