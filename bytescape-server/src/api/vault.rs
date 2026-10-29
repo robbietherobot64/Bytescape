@@ -134,6 +134,16 @@ async fn vault_index(
                 if let Some(feed) = json["feed"].as_array() {
                     for item in feed {
                         let post = &item["post"];
+                        // Own posts only: skip repost wrappers and anything not
+                        // authored by this account. (Quote posts embed the
+                        // quoted post's media under embed.record — never read
+                        // that; only embed.media is the author's own.)
+                        if item.get("reason").is_some() {
+                            continue;
+                        }
+                        if post["author"]["did"].as_str() != Some(acct.external_id.as_str()) {
+                            continue;
+                        }
                         let created_at = post["record"]["createdAt"]
                             .as_str()
                             .map(|s| s.to_string())
@@ -145,14 +155,18 @@ async fn vault_index(
                             .next()
                             .unwrap_or("")
                             .to_string();
-                        if let Some(images) = post["embed"]["images"].as_array() {
-                            for (idx, img) in images.iter().enumerate() {
+                        // Direct image embeds and the media half of quote posts.
+                        let mut n = 0;
+                        let direct = post["embed"]["images"].as_array();
+                        let quoted = post["embed"]["media"]["images"].as_array();
+                        for images in direct.into_iter().chain(quoted) {
+                            for img in images {
                                 let fullsize = img["fullsize"].as_str().unwrap_or("");
                                 if fullsize.is_empty() {
                                     continue;
                                 }
                                 views.push(MediaView {
-                                    id: format!("atproto-{}-{}", rkey, idx),
+                                    id: format!("atproto-{}-{}", rkey, n),
                                     storage_url: fullsize.to_string(),
                                     thumbnail_url: img["thumb"].as_str().map(|s| s.to_string()),
                                     mime_type: "image/jpeg".to_string(),
@@ -162,6 +176,7 @@ async fn vault_index(
                                     file_size: None,
                                     created_at: created_at.clone(),
                                 });
+                                n += 1;
                             }
                         }
                     }

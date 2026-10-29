@@ -94,7 +94,7 @@ async fn list_conversations(
     let mut conversations = vec![];
 
     for account in accounts {
-        let client = match build_bluesky_client(&account).await {
+        let client = match build_bluesky_client(&state.db, &account).await {
             Some(c) => c,
             None => continue,
         };
@@ -177,7 +177,7 @@ async fn start_conversation(
     .map_err(AppError::Database)?;
 
     for account in accounts {
-        let client = match build_bluesky_client(&account).await {
+        let client = match build_bluesky_client(&state.db, &account).await {
             Some(c) => c,
             None => continue,
         };
@@ -276,7 +276,7 @@ async fn get_messages(
         "Conversation not found or not linked to Bluesky".into(),
     ))?;
 
-    let client = build_bluesky_client(&account)
+    let client = build_bluesky_client(&state.db, &account)
         .await
         .ok_or_else(|| AppError::Internal("Bluesky client failed".into()))?;
 
@@ -370,7 +370,7 @@ async fn send_message(
         "No linked Bluesky account found".into(),
     ))?;
 
-    let client = build_bluesky_client(&account)
+    let client = build_bluesky_client(&state.db, &account)
         .await
         .ok_or_else(|| AppError::Internal("Bluesky client failed".into()))?;
 
@@ -438,7 +438,7 @@ async fn sync_chat(
     .map_err(AppError::Database)?;
 
     for account in accounts {
-        let client = match build_bluesky_client(&account).await {
+        let client = match build_bluesky_client(&state.db, &account).await {
             Some(c) => c,
             None => continue,
         };
@@ -547,7 +547,7 @@ pub fn start_background_sync(state: AppState) {
             for account in &accounts {
                 let cursor = cursors.get(&account.id).cloned();
 
-                let client = match build_bluesky_client(account).await {
+                let client = match build_bluesky_client(&state.db, account).await {
                     Some(c) => c,
                     None => continue,
                 };
@@ -575,7 +575,7 @@ pub fn start_background_sync(state: AppState) {
                             .await
                             {
                                 Ok(_) => {
-                                    let client2 = match build_bluesky_client(account).await {
+                                    let client2 = match build_bluesky_client(&state.db, account).await {
                                         Some(c) => c,
                                         None => continue,
                                     };
@@ -695,27 +695,31 @@ fn find_in_json<'a>(root: &'a Value, target_did: &str) -> Option<&'a Value> {
 // === Bluesky Client Builder ===
 
 async fn build_bluesky_client(
+    db: &crate::db::DbPool,
     account: &db::accounts::LinkedAccountRow,
 ) -> Option<crate::oauth::bluesky::BlueskyApiClient> {
     let pds_url = crate::oauth::bluesky::get_pds_url(&account.metadata);
+    // Refresh-on-demand: the stored access token lives ~35 minutes; chat calls
+    // must not present a stale one. fresh_token persists rotated tokens.
+    let token = crate::oauth::bluesky::fresh_token(db, account).await.ok()?;
 
     let client = if let Some(dpop_hex) = &account.dpop_private_key {
         if !dpop_hex.is_empty() {
             let dpop_seed = hex::decode(dpop_hex).ok()?;
             crate::oauth::bluesky::BlueskyApiClient::new(
-                &account.access_token,
+                &token,
                 &dpop_seed,
                 &pds_url,
             )
             .ok()?
         } else {
             crate::oauth::bluesky::BlueskyApiClient::new_bearer(
-                &account.access_token,
+                &token,
                 &pds_url,
             )
         }
     } else {
-        crate::oauth::bluesky::BlueskyApiClient::new_bearer(&account.access_token, &pds_url)
+        crate::oauth::bluesky::BlueskyApiClient::new_bearer(&token, &pds_url)
     };
 
     Some(client)

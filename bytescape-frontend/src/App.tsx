@@ -13,7 +13,6 @@ const ProfileScreen = React.lazy(() => import('./screens/ProfileScreen'));
 const VaultScreen = React.lazy(() => import('./screens/VaultScreen'));
 const ForumsScreen = React.lazy(() => import('./screens/ForumsScreen'));
 const ExchangeScreen = React.lazy(() => import('./screens/ExchangeScreen'));
-const FollowingScreen = React.lazy(() => import('./screens/FollowingScreen'));
 
 function LoadingSpinner() {
   return (
@@ -299,7 +298,6 @@ export default function App() {
           {activeTab === 'Exchange' && <ExchangeScreen />}
           {activeTab === 'Events' && <EventsLayout />}
           {activeTab === 'Vault' && <VaultScreen />}
-          {activeTab === 'Following' && <FollowingScreen />}
         </Suspense>
       </div>
       {/* Mobile bottom nav */}
@@ -328,9 +326,6 @@ export default function App() {
             </button>
             <button className="mobile-more-item" onClick={() => { if (!openTabs.includes('Vault')) openTab('Vault'); selectTab('Vault'); setMobileMoreOpen(false); }}>
               🖼️ Vault
-            </button>
-            <button className="mobile-more-item" onClick={() => { if (!openTabs.includes('Following')) openTab('Following'); selectTab('Following'); setMobileMoreOpen(false); }}>
-              👥 Following
             </button>
             <button className="mobile-more-item" onClick={() => { if (!openTabs.includes('Accounts')) openTab('Accounts'); selectTab('Accounts'); setMobileMoreOpen(false); }}>
               🔗 Accounts

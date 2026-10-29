@@ -6,8 +6,7 @@ export type TabName =
   | 'Accounts'
   | 'Profile'
   | 'Chat'
-  | 'Vault'
-  | 'Following';
+  | 'Vault';
 
 export const TAB_ICONS: Record<TabName, string> = {
   'Feed': '📰',
@@ -18,5 +17,4 @@ export const TAB_ICONS: Record<TabName, string> = {
   'Profile': '👤',
   'Chat': '💬',
   'Vault': '🖼️',
-  'Following': '👥',
 };

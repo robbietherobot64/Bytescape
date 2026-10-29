@@ -19,7 +19,6 @@ const NAV_ITEMS: NavItem[] = [
   { tab: 'Events', label: 'Events', disabled: true },
   { tab: 'Exchange', label: 'Classifieds', disabled: true },
   { tab: 'Forums', label: 'Groups', disabled: true },
-  { tab: 'Following', label: 'Following' },
   { tab: 'Vault', label: 'Vault' },
   { tab: 'Profile', label: 'Profile' },
   { tab: 'Accounts', label: 'Accounts' },

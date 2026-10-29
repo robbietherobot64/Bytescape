@@ -51,7 +51,11 @@ pub const BSKY_OAUTH_SCOPES: &str = concat!(
     " rpc:chat.bsky.convo.listConvos?aud=did:web:api.bsky.chat%23bsky_chat",
     " rpc:chat.bsky.convo.getMessages?aud=did:web:api.bsky.chat%23bsky_chat",
     " rpc:chat.bsky.convo.sendMessage?aud=did:web:api.bsky.chat%23bsky_chat",
-    " rpc:chat.bsky.convo.getLog?aud=did:web:api.bsky.chat%23bsky_chat",
+    // NOTE: chat.bsky.convo.getLog is deliberately NOT requested — Bluesky's
+    // PAR validates requested scopes against its cached copy of the client
+    // metadata and rejects undeclared ones ("invalid_scope ... not declared in
+    // the client metadata"), which breaks account linking entirely. Re-adding
+    // it needs a cache-busting metadata strategy first.
     // PDS repo operations (needed for writing to the user's PDS)
     " repo:app.bsky.feed.post?action=create",
 );
