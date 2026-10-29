@@ -516,7 +516,7 @@ pub async fn resolve_followed_dids(
         // stalled every feed request (~20s of chunked getProfiles calls).
         // Resolutions persist to appview_did_handle, so later requests fill
         // from the local table — the budget just bounds the worst case.
-        let http = reqwest::Client::new();
+        let http = super::feed_http();
         let budget: Vec<String> = unresolved.into_iter().take(75).collect();
         let futs: Vec<_> = budget
             .chunks(25)
@@ -644,9 +644,28 @@ pub async fn get_followed_handles(
 /// otherwise pays ~70s of cold scans; TTL expiry drops users back to multi-
 /// second scans. Priming every active user's sources on a 240s loop (< the
 /// 300s TTL) keeps the common path warm for everyone.
+/// Keep the aggregated home feed warm for users with linked accounts, so
+/// page loads are cache hits. The rebuild cadence sits under the response
+/// TTL; the per-source caches make each pass cheap.
+pub fn spawn_aggregated_refresher(state: crate::AppState) {
+    tokio::spawn(async move {
+        loop {
+            let users: Vec<uuid::Uuid> =
+                sqlx::query_scalar("SELECT DISTINCT user_id FROM linked_accounts LIMIT 32")
+                    .fetch_all(&state.db)
+                    .await
+                    .unwrap_or_default();
+            for user_id in users {
+                super::build_aggregated(state.clone(), user_id).await;
+            }
+            tokio::time::sleep(std::time::Duration::from_secs(55)).await;
+        }
+    });
+}
+
 pub fn spawn_cache_warmer(pool: sqlx::PgPool) {
     tokio::spawn(async move {
-        let http = reqwest::Client::new();
+        let http = super::feed_http();
         let mut first_pass = true;
         loop {
             tokio::time::sleep(std::time::Duration::from_secs(2)).await;

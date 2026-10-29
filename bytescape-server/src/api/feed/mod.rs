@@ -364,16 +364,12 @@ pub(crate) fn extract_user_id(headers: &HeaderMap, secret: &str) -> Result<Uuid,
 // ---------------------------------------------------------------------------
 // Muted accounts helper
 // ---------------------------------------------------------------------------
-async fn get_muted_dids(db: &sqlx::PgPool, headers: &HeaderMap, secret: &str) -> Vec<String> {
-    if let Ok(user_id) = extract_user_id(headers, secret) {
-        sqlx::query_scalar("SELECT muted_did FROM muted_accounts WHERE user_id = $1 AND muted_did IS NOT NULL")
-            .bind(user_id)
-            .fetch_all(db)
-            .await
-            .unwrap_or_default()
-    } else {
-        vec![]
-    }
+async fn get_muted_dids(db: &sqlx::PgPool, user_id: Uuid) -> Vec<String> {
+    sqlx::query_scalar("SELECT muted_did FROM muted_accounts WHERE user_id = $1 AND muted_did IS NOT NULL")
+        .bind(user_id)
+        .fetch_all(db)
+        .await
+        .unwrap_or_default()
 }
 
 // ---------------------------------------------------------------------------
@@ -616,7 +612,10 @@ async fn combined_feed(
     };
 
     // Load muted DIDs
-    let muted_dids = get_muted_dids(&state.db, &headers, &state.config.jwt_secret).await;
+    let muted_dids = match user_id {
+        Some(u) => get_muted_dids(&state.db, u).await,
+        None => vec![],
+    };
     let muted_did_set: HashSet<String> = muted_dids.iter().cloned().collect();
 
     // Load followed DIDs (for seed phase)
@@ -1599,6 +1598,26 @@ async fn combined_feed(
 // Other feed endpoints (preserved from original)
 // ---------------------------------------------------------------------------
 
+/// Shared HTTP client for feed fetches. Every outbound call gets hard
+/// timeouts: one dead feed generator must never stall the fan-out.
+pub(crate) fn feed_http() -> reqwest::Client {
+    reqwest::Client::builder()
+        .connect_timeout(std::time::Duration::from_secs(5))
+        .timeout(std::time::Duration::from_secs(12))
+        .build()
+        .unwrap_or_else(|_| reqwest::Client::new())
+}
+
+/// Per-user cache for the fully aggregated + enriched home feed. Short TTL:
+/// new posts surface within a minute while repeat loads are instant.
+static AGGREGATED_CACHE: std::sync::LazyLock<
+    parking_lot::Mutex<std::collections::HashMap<String, (std::time::Instant, Vec<FeedPost>)>>,
+> = std::sync::LazyLock::new(|| parking_lot::Mutex::new(std::collections::HashMap::new()));
+const AGGREGATED_TTL: std::time::Duration = std::time::Duration::from_secs(60);
+/// Beyond the TTL the previous response is still served (stale) while a
+/// background rebuild runs — up to this age.
+const AGGREGATED_STALE_MAX: std::time::Duration = std::time::Duration::from_secs(600);
+
 /// GET /api/feed — Aggregated feed from all linked sources
 async fn aggregated_feed(
     State(state): State<AppState>,
@@ -1606,11 +1625,56 @@ async fn aggregated_feed(
 ) -> Result<Json<FeedResponse>, AppError> {
     let user_id = extract_user_id(&headers, &state.config.jwt_secret)?;
 
+    // Serve-stale-while-revalidate: within TTL the cached response is served
+    // as-is; beyond it the previous response is still served instantly while
+    // a background task rebuilds. Only the very first load (no previous
+    // response at all) pays the cold aggregation.
+    {
+        let map = AGGREGATED_CACHE.lock();
+        if let Some((at, posts)) = map.get(&user_id.to_string()) {
+            if at.elapsed() < AGGREGATED_TTL {
+                return Ok(Json(FeedResponse {
+                    cursor: None,
+                    has_more: false,
+                    items: posts.clone(),
+                    phase: None,
+                }));
+            }
+            if at.elapsed() < AGGREGATED_STALE_MAX {
+                let items = posts.clone();
+                drop(map);
+                let bg_state = state.clone();
+                tokio::spawn(async move {
+                    build_aggregated(bg_state, user_id).await;
+                });
+                return Ok(Json(FeedResponse {
+                    cursor: None,
+                    has_more: false,
+                    items,
+                    phase: None,
+                }));
+            }
+        }
+    }
+
+    let items = build_aggregated(state, user_id).await;
+    Ok(Json(FeedResponse {
+        cursor: None,
+        has_more: false,
+        items,
+        phase: None,
+    }))
+}
+
+/// Build the aggregated home feed for one user: account timelines, saved
+/// feeds, interests, RSS and discovery — merged, filtered and enriched.
+/// Updates AGGREGATED_CACHE on completion.
+pub(crate) async fn build_aggregated(state: AppState, user_id: Uuid) -> Vec<FeedPost> {
     let accounts = crate::db::accounts::LinkedAccountRow::find_by_user(&state.db, user_id)
         .await
-        .map_err(AppError::Database)?;
+        .unwrap_or_default();
 
-    let http = reqwest::Client::new();
+    let http = feed_http();
     let mut all_posts: Vec<FeedPost> = Vec::new();
 
     // Fetch from each linked account
@@ -1625,7 +1689,18 @@ async fn aggregated_feed(
         }
     }
 
-    // Fetch Bluesky saved feeds
+    // ── Source fan-out ────────────────────────────────────────────────────
+    // Every saved feed and interest maps to one remote fetch. These ran
+    // sequentially — with 100+ subscriptions that is minutes of serial
+    // network latency, pushing the handler past the client timeout. Fetch
+    // all sources concurrently in bounded batches, through the shared
+    // result caches (fetch_feed_posts / appview_search are cached).
+    enum SourceFetch {
+        Feed(String, i64),
+        Search(String, i64),
+    }
+    let mut source_fetches: Vec<SourceFetch> = Vec::new();
+
     if let Ok(feeds) = crate::db::subscriptions::SubscriptionRow::find_by_user_and_category(
         &state.db,
         user_id,
@@ -1635,25 +1710,13 @@ async fn aggregated_feed(
     {
         for feed in &feeds {
             if feed.source_id.starts_with("at://") {
-                if let Ok(result) =
-                    oauth::bluesky::BlueskyPublicApi::get_feed(&feed.source_id, 20).await
-                {
-                    if let Some(feed_items) = result["feed"].as_array() {
-                        for item in feed_items {
-                            if let Some(post) = normalize_bluesky_api_post(item) {
-                                all_posts.push(post);
-                            }
-                        }
-                    }
-                }
+                source_fetches.push(SourceFetch::Feed(feed.source_id.clone(), 20));
             } else {
-                let search_term = &feed.source_id;
-                all_posts.extend(appview_search(&state.db, search_term, 20, None).await);
+                source_fetches.push(SourceFetch::Search(feed.source_id.clone(), 20));
             }
         }
     }
 
-    // Fetch interest-based content
     if let Ok(Some(user)) = crate::db::users::UserRow::find_by_id(&state.db, user_id).await {
         let interest_ids: Vec<String> = user
             .interests
@@ -1664,25 +1727,43 @@ async fn aggregated_feed(
         if !interest_ids.is_empty() {
             let sources = interest_sources::get_all_sources_for_interests(&interest_ids);
             for (_interest_id, source) in &sources {
-                if let Some(ref search_term) = source.bluesky_search {
-                    all_posts.extend(
-                        appview_search(&state.db, search_term, 10, None).await,
-                    );
+                if let Some(search_term) = &source.bluesky_search {
+                    source_fetches.push(SourceFetch::Search(search_term.clone(), 10));
                 }
-                if let Some(ref feed_uri) = source.bluesky_feed {
-                    if let Ok(result) =
-                        oauth::bluesky::BlueskyPublicApi::get_feed(feed_uri, 10).await
-                    {
-                        if let Some(feed_items) = result["feed"].as_array() {
-                            for item in feed_items {
-                                if let Some(post) = normalize_bluesky_api_post(item) {
-                                    all_posts.push(post);
-                                }
-                            }
-                        }
-                    }
+                if let Some(feed_uri) = &source.bluesky_feed {
+                    source_fetches.push(SourceFetch::Feed(feed_uri.clone(), 10));
                 }
             }
+        }
+    }
+
+    // Bounded concurrency: big enough to collapse latency into a few round
+    // trips, small enough to stay polite to the public AppView. Each task is
+    // additionally time-boxed — a wedged source contributes nothing instead
+    // of stalling its batch (clients time out at 12s; 30s covers multi-
+    // request fetchers).
+    for batch in source_fetches.chunks(64) {
+        let fetches = batch.iter().map(|f| {
+            let db = &state.db;
+            let http = &http;
+            async move {
+                let fut = async {
+                    match f {
+                        SourceFetch::Feed(uri, limit) => {
+                            sources::fetch_feed_posts(db, http, uri, *limit).await
+                        }
+                        SourceFetch::Search(term, limit) => {
+                            appview_search(db, term, *limit, None).await
+                        }
+                    }
+                };
+                tokio::time::timeout(std::time::Duration::from_secs(30), fut)
+                    .await
+                    .unwrap_or_default()
+            }
+        });
+        for posts in futures::future::join_all(fetches).await {
+            all_posts.extend(posts);
         }
     }
 
@@ -1796,7 +1877,7 @@ async fn aggregated_feed(
     }
 
     // Filter muted accounts
-    let muted_dids = get_muted_dids(&state.db, &headers, &state.config.jwt_secret).await;
+    let muted_dids = get_muted_dids(&state.db, user_id).await;
     if !muted_dids.is_empty() {
         let muted_set: HashSet<String> = muted_dids.iter().cloned().collect();
         all_posts.retain(|post| {
@@ -1879,12 +1960,13 @@ async fn aggregated_feed(
 
     enrich_with_follow_status(&http, &state.db, &mut all_posts, user_id, &state.config.domain).await;
 
-    Ok(Json(FeedResponse {
-        cursor: None,
-        has_more: false,
-        items: all_posts,
-        phase: None,
-    }))
+    {
+        let mut map = AGGREGATED_CACHE.lock();
+        map.retain(|_, (at, _)| at.elapsed() < AGGREGATED_TTL);
+        map.insert(user_id.to_string(), (std::time::Instant::now(), all_posts.clone()));
+    }
+
+    all_posts
 }
 
 /// GET /api/feed/bluesky — Bluesky home timeline
@@ -1905,7 +1987,7 @@ async fn bluesky_feed(
         ));
     }
 
-    let http = reqwest::Client::new();
+    let http = feed_http();
     let mut posts = fetch_bluesky_timeline(&http, &accounts[0])
         .await
         .map_err(|e| AppError::Internal(format!("Failed to fetch Bluesky timeline: {}", e)))?;
@@ -2044,7 +2126,7 @@ async fn interest_feed(
 
     let sources = interest_sources::get_all_sources_for_interests(&interest_ids);
 
-    let http = reqwest::Client::new();
+    let http = feed_http();
     let mut all_posts: Vec<FeedPost> = Vec::new();
     let mut seen_ids: HashSet<String> = HashSet::new();
 
@@ -2464,7 +2546,7 @@ async fn get_bluesky_post(
         "https://api.bsky.app/xrpc/app.bsky.feed.getPosts?uris={}",
         urlencoding::encode(uri)
     );
-    let http = reqwest::Client::new();
+    let http = feed_http();
     let resp = http
         .get(&url)
         .send()
@@ -3116,7 +3198,7 @@ async fn post_comments(
                 encoded
             );
 
-            let http = reqwest::Client::new();
+            let http = feed_http();
             let resp = http
                 .get(&url)
                 .send()
@@ -3207,7 +3289,7 @@ async fn create_reply(
                 .ok_or_else(|| AppError::NotFound("No Bluesky account linked".into()))?;
             let pds = crate::oauth::bluesky::get_pds_url(&acct.metadata);
             let did = acct.metadata["did"].as_str().unwrap_or(&acct.external_id);
-            let http = reqwest::Client::new();
+            let http = feed_http();
 
             let root_uri = req.post_id.trim_start_matches("bluesky:");
             let parent_uri = req.parent_reply_id.as_deref().unwrap_or(root_uri);
@@ -3430,7 +3512,7 @@ async fn perform_platform_react(
             if let Some(acct) = accounts.iter().find(|a| a.provider == "bluesky") {
                 let pds = crate::oauth::bluesky::get_pds_url(&acct.metadata);
                 let did = acct.metadata["did"].as_str().unwrap_or(&acct.external_id);
-                let http = reqwest::Client::new();
+                let http = feed_http();
                 if !is_negative {
                     match oauth::bluesky::like_post(db, acct, post_id, cid.unwrap_or(""))
                     .await
@@ -3471,7 +3553,7 @@ async fn perform_platform_unreact(
                     .await
                 {
                     if let Some(rkey) = reaction.metadata["bluesky_like_rkey"].as_str() {
-                        let http = reqwest::Client::new();
+                        let http = feed_http();
                         if let Err(e) =
                             oauth::bluesky::delete_like(db, acct, rkey)
                                 .await
@@ -3510,7 +3592,7 @@ async fn feed_follow(
     Json(req): Json<FeedFollowReq>,
 ) -> Result<Json<serde_json::Value>, AppError> {
     let user_id = extract_user_id(&headers, &state.config.jwt_secret)?;
-    let http = reqwest::Client::new();
+    let http = feed_http();
 
     let handle = req.handle.trim_start_matches('@');
     let source = req.source.to_lowercase();
@@ -3564,7 +3646,7 @@ async fn feed_unfollow(
     Json(req): Json<FeedUnfollowReq>,
 ) -> Result<Json<serde_json::Value>, AppError> {
     let user_id = extract_user_id(&headers, &state.config.jwt_secret)?;
-    let http = reqwest::Client::new();
+    let http = feed_http();
 
     let handle = req.handle.trim_start_matches('@');
     let source = req.source.to_lowercase();

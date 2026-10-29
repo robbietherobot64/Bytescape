@@ -1,5 +1,5 @@
 ---
-updated: 2026-10-23
+updated: 2026-10-29
 ---
 
 # Decisions
@@ -120,3 +120,30 @@ One line per decision, newest first. Rationale lives in the referenced doc.
   `docs/events-integration-notes.md` and the ingested record data stays in the index.
 - **Content-type filter, popular-sort selection, network-true counts** land as
   permanent feed features (filter = named dropdown beside New/Popular).
+
+## 2026-10-29
+
+- **Chat RPCs route through the account's PDS** with an `atproto-proxy` header.
+  The chat entryway rejects the DPoP auth scheme ("unknown auth scheme") and
+  cannot validate PDS-audience tokens as Bearer ("Bad token scope"); the PDS
+  can, and proxies to the chat delegator.
+- **Never request an OAuth scope without cache-busting client metadata.**
+  Bluesky validates PAR scopes against its cached copy of the metadata — an
+  undeclared scope (`getLog`) broke account linking entirely until reverted.
+- **Message read-state = Bluesky's `unread_count` baseline + local seen
+  overlay.** `updateRead` is not grantable (scope cache), so read state is
+  never written back; local timestamps only zero the badge for messages read
+  in our own popups. Local state must never *create* unread state.
+- **Vault displays only the account's own post media**, fetched from the
+  public AppView (which rejects DPoP-bound tokens — "DPoP not supported" —
+  so public data is fetched unauthenticated). Reposts and other authors are
+  excluded; quote posts contribute only the author's own media.
+- **Following screen removed** — follow/unfollow management happens in the
+  feed; a dedicated screen was redundant. `/api/following` remains as a list
+  API.
+- **Feed aggregation: bounded-parallel fan-out through the shared result
+  caches, hard timeouts on every outbound client, per-user stale-while-
+  revalidate response cache, and a background refresher.** Sequential
+  per-source fetches over 100+ subscriptions outgrew the client timeout;
+  one dead feed generator with an untimed client could hang the handler
+  forever.

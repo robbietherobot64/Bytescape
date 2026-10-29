@@ -5,8 +5,8 @@ updated: 2026-10-16
 # Status
 
 **In one line:** Bytescape works — sign in with Bluesky, see your feed, like and share,
-follow people, and browse a growing catalog of real topic feeds. The basics are solid;
-testing is the biggest gap.
+follow people, chat (DMs and groups), and browse a growing catalog of real topic feeds.
+The basics are solid; testing is the biggest gap.
 
 ## What Bytescape is
 
@@ -37,6 +37,13 @@ million people.
   follow/unfollow, including a hover card on shared posts with a follow button.
 - **NSFW content hidden by default** — there's an opt-in toggle in the profile toolbar.
 - **Import your history** from Facebook / Instagram / Threads GDPR exports.
+- **Chat — done.** Direct messages and group chats over Bluesky's chat: live
+  updates in open windows, unread badges that track what you've actually seen,
+  and group chats with their own identity (title/member list, not collapsed
+  into a DM).
+- **Vault** — a media browser of the images from your own posts, pulled from
+  the AT Protocol. (Uploaded/imported archive media lands here too once the
+  import path is exercised again.)
 - **Feed layout, redesigned** — permanent tabs (Home / Following / Feeds / Hashtags),
   a proper search bar, sort control, and navigation on the left.
 
@@ -50,6 +57,26 @@ immediately. The old "pick your feeds" screen no longer hijacks the feed —
 interests also sync to your Bluesky account's saved feeds/preferences (a
 one-time account re-link is needed to enable that sync and live search
 enrichment; old tokens lack the new permissions).
+
+## What we just changed (2026-10-29)
+
+**Chat is done** (see above), and the left navigation was reworked to the final
+shape: Feed / Events / Classifieds / Groups / Vault / Profile / Accounts, with
+Events/Classifieds/Groups greyed out until they exist, messages on a bottom-left
+"Messages" button with seen-aware unread badges, logout in the bottom-right
+corner, and situational notification badges instead of a notifications page.
+Account data was restored end to end: messages (chat now routes through your
+PDS), the vault (media from your own posts), and account linking (a bad OAuth
+scope had broken it).
+
+**Feed loading was rebuilt.** The feed had stopped loading entirely: with 100+
+subscriptions it fetched every source one after another with no network
+timeouts, so one slow source — or one dead feed generator — could hang the
+request forever. Now sources are fetched concurrently in bounded batches,
+every outbound call has hard timeouts, and the finished feed is cached per
+user and kept warm by a background refresher. Typical load is now well under a
+second; the only slow case is the first request right after a deploy, which
+the refresher absorbs within a minute.
 
 ## What we just fixed (2026-10-14 to 16)
 

@@ -15,6 +15,16 @@ const BSKY_PUBLIC_API: &str = "https://api.bsky.app";
 /// header — the OAuth token's audience is the PDS, not the chat entryway.
 const BSKY_CHAT_PROXY: &str = "did:web:api.bsky.chat#bsky_chat";
 
+/// Timed HTTP client for public API fetches. A dead remote (feed generator,
+/// PDS) must fail fast instead of hanging the caller.
+pub(crate) fn timed_client() -> reqwest::Client {
+    reqwest::Client::builder()
+        .connect_timeout(std::time::Duration::from_secs(5))
+        .timeout(std::time::Duration::from_secs(12))
+        .build()
+        .unwrap_or_else(|_| reqwest::Client::new())
+}
+
 /// Base scopes plus all RPC scopes needed for our XRPC calls.
 /// The `#` in audience DIDs is URL-encoded as `%23`.
 /// `rpc:` scopes grant access to AppView endpoints, `repo:` scopes grant PDS repo operations.
@@ -1576,7 +1586,7 @@ pub async fn resolve_record_cid(uri: &str) -> Option<String> {
         "https://api.bsky.app/xrpc/app.bsky.feed.getPosts?uris={}",
         uri
     );
-    let json: serde_json::Value = reqwest::Client::new()
+    let json: serde_json::Value = timed_client()
         .get(&url)
         .send()
         .await
@@ -1630,7 +1640,7 @@ pub(crate) async fn fresh_token(
         .map(|t| t < chrono::Utc::now() + chrono::Duration::seconds(60))
         .unwrap_or(true);
     if expiring {
-        let http = reqwest::Client::new();
+        let http = timed_client();
         refresh_session(&http, db, acct).await
     } else {
         Ok(acct.access_token.clone())
@@ -2055,7 +2065,7 @@ pub async fn create_post(
 ) -> Result<String, String> {
     // Locals derived from the account so the record/embed construction below
     // (incl. blob upload) is unchanged.
-    let client = reqwest::Client::new();
+    let client = timed_client();
     let http = &client;
     let pds_url = get_pds_url(&acct.metadata);
     let token = fresh_token(db, acct).await?;
