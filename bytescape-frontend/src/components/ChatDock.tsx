@@ -158,10 +158,17 @@ export default function ChatDock() {
     setSeenMap((prev) => (ts > (prev[id] || '') ? { ...prev, [id]: ts } : prev));
   }, []);
 
-  const unseen = useCallback(
+  // Hybrid read-state: Bluesky's unread_count is the authoritative baseline
+  // (it knows your whole history and what you've read on any client). Local
+  // seen-timestamps only override it to 0 — when you've read the latest
+  // message in OUR popup, which we can't write back to Bluesky (updateRead
+  // scope is not grantable). Never the other way around: a fresh local state
+  // must not mark old history as unseen.
+  const unseenCount = useCallback(
     (c: Conversation) => {
       const seen = seenMap[c.id] || storedSeen(c.id);
-      return !!c.last_sent_at && c.last_sent_at > seen;
+      if (c.last_sent_at && c.last_sent_at <= seen) return 0;
+      return c.unread_count || 0;
     },
     [seenMap],
   );
@@ -194,7 +201,7 @@ export default function ChatDock() {
     };
   }, [query]);
 
-  const unread = conversations.filter(unseen).length;
+  const unread = conversations.reduce((sum, c) => sum + unseenCount(c), 0);
 
   const openConvo = (convo: Conversation) => {
     setOpenConvos((prev) => (prev.some((c) => c.id === convo.id) ? prev : [...prev, convo]));
@@ -252,7 +259,7 @@ export default function ChatDock() {
                     {c.is_group ? '👥 ' : ''}
                     {c.name}
                   </span>
-                  {unseen(c) && <span className="chat-selector-badge">{c.unread_count || '•'}</span>}
+                  {unseenCount(c) > 0 && <span className="chat-selector-badge">{unseenCount(c)}</span>}
                   {c.last_message && <span className="chat-selector-last">{c.last_message}</span>}
                 </button>
               ))
