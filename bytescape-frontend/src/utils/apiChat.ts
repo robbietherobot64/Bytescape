@@ -8,6 +8,8 @@ export interface Conversation {
   last_message?: string;
   last_sent_at?: string;
   unread_count: number;
+  is_group: boolean;
+  member_count: number;
 }
 
 export interface ChatMessage {

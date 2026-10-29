@@ -2,24 +2,69 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import { chatApi, type Conversation, type ChatMessage } from '../utils/apiChat';
 import { feedApi } from '../utils/api';
 
+// ── seen-state: what the user has actually laid eyes on ────────────────────
+// Bluesky's own unread counters never clear — marking read would need the
+// chat.bsky.convo.updateRead scope, which re-breaks account linking against
+// Bluesky's cached client metadata. The badge therefore tracks locally
+// observed message timestamps instead of the server's unread_count.
+
+function storedSeen(id: string): string {
+  return localStorage.getItem(`chat_seen:${id}`) || '';
+}
+
+function rememberSeen(id: string, ts: string) {
+  if (!ts) return;
+  if (ts > storedSeen(id)) localStorage.setItem(`chat_seen:${id}`, ts);
+}
+
 // ── one popup per open conversation ─────────────────────────────────────────
 
 interface PopupProps {
   convo: Conversation;
   onClose: (id: string) => void;
+  onSeen: (id: string, ts: string) => void;
 }
 
-function ChatPopup({ convo, onClose }: PopupProps) {
+function ChatPopup({ convo, onClose, onSeen }: PopupProps) {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState('');
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const prevLastId = useRef<string | null>(null);
 
+  // Poll: open windows must show incoming messages without a reopen, and
+  // anything visible here counts as seen.
   useEffect(() => {
-    chatApi.messages(convo.id).then(setMessages).catch(() => {});
-  }, [convo.id]);
+    let alive = true;
+    const load = () => {
+      chatApi
+        .messages(convo.id)
+        .then((msgs) => {
+          if (!alive) return;
+          setMessages(msgs);
+          const latest = msgs[msgs.length - 1]?.sent_at;
+          if (latest) {
+            rememberSeen(convo.id, latest);
+            onSeen(convo.id, latest);
+          }
+        })
+        .catch(() => {});
+    };
+    load();
+    const t = setInterval(load, 6000);
+    return () => {
+      alive = false;
+      clearInterval(t);
+    };
+  }, [convo.id, onSeen]);
 
+  // Pin to bottom only when the tail changes — polling must not yank the
+  // scroll position while reading history.
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    const last = messages[messages.length - 1];
+    if (last && last.id !== prevLastId.current) {
+      messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    }
+    prevLastId.current = last?.id ?? null;
   }, [messages]);
 
   const send = async () => {
@@ -29,6 +74,8 @@ function ChatPopup({ convo, onClose }: PopupProps) {
     try {
       const msg = await chatApi.sendMessage(convo.id, text);
       setMessages((prev) => [...prev, msg]);
+      rememberSeen(convo.id, msg.sent_at);
+      onSeen(convo.id, msg.sent_at);
     } catch {
       setInput(text);
     }
@@ -37,7 +84,11 @@ function ChatPopup({ convo, onClose }: PopupProps) {
   return (
     <div className="chat-popup">
       <div className="chat-popup-header">
-        <span className="chat-popup-name">{convo.name}</span>
+        <span className="chat-popup-name">
+          {convo.is_group ? '👥 ' : ''}
+          {convo.name}
+          {convo.is_group && <span className="chat-popup-count">{convo.member_count} members</span>}
+        </span>
         <button className="chat-popup-close" onClick={() => onClose(convo.id)} aria-label="Close chat">
           ×
         </button>
@@ -82,10 +133,18 @@ export default function ChatDock() {
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<{ handle: string; displayName?: string; avatar?: string }[]>([]);
   const [searching, setSearching] = useState(false);
+  const [seenMap, setSeenMap] = useState<Record<string, string>>({});
 
   const refresh = useCallback(() => {
     chatApi.conversations().then(setConversations).catch(() => {});
   }, []);
+
+  // Conversation previews and badge stay live even with the panel closed.
+  useEffect(() => {
+    refresh();
+    const t = setInterval(refresh, 30000);
+    return () => clearInterval(t);
+  }, [refresh]);
 
   useEffect(() => {
     if (panelOpen) {
@@ -94,6 +153,18 @@ export default function ChatDock() {
       setLoading(false);
     }
   }, [panelOpen, refresh]);
+
+  const onSeen = useCallback((id: string, ts: string) => {
+    setSeenMap((prev) => (ts > (prev[id] || '') ? { ...prev, [id]: ts } : prev));
+  }, []);
+
+  const unseen = useCallback(
+    (c: Conversation) => {
+      const seen = seenMap[c.id] || storedSeen(c.id);
+      return !!c.last_sent_at && c.last_sent_at > seen;
+    },
+    [seenMap],
+  );
 
   // user search for starting new chats
   useEffect(() => {
@@ -123,7 +194,7 @@ export default function ChatDock() {
     };
   }, [query]);
 
-  const unread = conversations.reduce((sum, c) => sum + (c.unread_count || 0), 0);
+  const unread = conversations.filter(unseen).length;
 
   const openConvo = (convo: Conversation) => {
     setOpenConvos((prev) => (prev.some((c) => c.id === convo.id) ? prev : [...prev, convo]));
@@ -177,8 +248,11 @@ export default function ChatDock() {
             ) : (
               conversations.map((c) => (
                 <button key={c.id} className="chat-selector-item" onClick={() => openConvo(c)}>
-                  <span className="chat-selector-name">{c.name}</span>
-                  {c.unread_count > 0 && <span className="chat-selector-badge">{c.unread_count}</span>}
+                  <span className="chat-selector-name">
+                    {c.is_group ? '👥 ' : ''}
+                    {c.name}
+                  </span>
+                  {unseen(c) && <span className="chat-selector-badge">{c.unread_count || '•'}</span>}
                   {c.last_message && <span className="chat-selector-last">{c.last_message}</span>}
                 </button>
               ))
@@ -193,6 +267,7 @@ export default function ChatDock() {
             <ChatPopup
               key={c.id}
               convo={c}
+              onSeen={onSeen}
               onClose={(id) => setOpenConvos((prev) => prev.filter((x) => x.id !== id))}
             />
           ))}

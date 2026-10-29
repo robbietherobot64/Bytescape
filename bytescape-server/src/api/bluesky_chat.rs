@@ -46,6 +46,8 @@ struct ConversationView {
     last_message: Option<String>,
     last_sent_at: Option<String>,
     unread_count: u32,
+    is_group: bool,
+    member_count: u32,
 }
 
 #[derive(Deserialize)]
@@ -115,6 +117,7 @@ async fn list_conversations(
         if let Some(arr) = convos["convos"].as_array() {
             for c in arr {
                 let members = c["members"].as_array().cloned().unwrap_or_default();
+                let member_count = members.len() as u32;
                 let empty = serde_json::json!({});
                 let other = members
                     .iter()
@@ -127,9 +130,36 @@ async fn list_conversations(
                 let transient =
                     serde_json::json!({ "members": c["members"].as_array().cloned().unwrap_or_default() });
 
-                let (name, avatar) =
+                let (dm_name, avatar) =
                     resolve_name(&state.db, "bluesky", &other_did, &account.external_id, viewer_name, &transient)
                         .await;
+
+                // Group chats keep their own identity: the Bluesky group title,
+                // or "Group with <members>" — never collapsed into the first
+                // other member like a DM.
+                let group_title = c["name"].as_str().filter(|s| !s.is_empty());
+                let is_group = member_count > 2 || group_title.is_some();
+                let name = if is_group {
+                    group_title.map(|s| s.to_string()).unwrap_or_else(|| {
+                        let names: Vec<String> = members
+                            .iter()
+                            .filter(|m| m["did"].as_str() != Some(account.external_id.as_str()))
+                            .filter_map(|m| {
+                                m["displayName"].as_str().filter(|s| !s.is_empty())
+                                    .or_else(|| m["handle"].as_str())
+                            })
+                            .take(3)
+                            .map(|s| s.to_string())
+                            .collect();
+                        if names.is_empty() {
+                            "Group chat".to_string()
+                        } else {
+                            format!("Group with {}", names.join(", "))
+                        }
+                    })
+                } else {
+                    dm_name
+                };
 
                 let last_msg: Option<String> =
                     c["lastMessage"]["text"].as_str().map(|s| s.to_string());
@@ -144,6 +174,8 @@ async fn list_conversations(
                     last_message: last_msg,
                     last_sent_at: last_sent,
                     unread_count: c["unreadCount"].as_u64().unwrap_or(0) as u32,
+                    is_group,
+                    member_count,
                 });
             }
         }
@@ -245,6 +277,8 @@ async fn start_conversation(
             last_message: last_msg,
             last_sent_at: last_sent,
             unread_count: convo["unreadCount"].as_u64().unwrap_or(0) as u32,
+            is_group: false,
+            member_count: convo["members"].as_array().map(|a| a.len()).unwrap_or(2) as u32,
         }));
     }
 
