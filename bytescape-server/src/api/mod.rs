@@ -29,6 +29,7 @@ pub mod posts;
 pub mod rss;
 pub mod rss_sync;
 pub mod forums;
+pub mod follow;
 pub mod import;
 pub mod import_facebook;
 pub mod import_instagram;
@@ -62,6 +63,7 @@ pub fn routes() -> Router<AppState> {
         .merge(import_instagram::routes())
         .merge(google_import::routes())
         .merge(forums::routes())
+        .merge(follow::routes())
         .merge(exchange::routes())
         .merge(export::routes())
         .merge(notifications::routes())

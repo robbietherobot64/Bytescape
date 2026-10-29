@@ -1,4 +1,4 @@
-//! API — Followers/following routes with source badge info.
+//! API — Following list with source badge info.
 
 use axum::{
     extract::{Query, State},
@@ -13,7 +13,6 @@ use crate::{auth, db, error::AppError, AppState};
 
 pub fn routes() -> Router<AppState> {
     Router::new()
-        .route("/api/followers", get(followers_handler))
         .route("/api/following", get(following_handler))
 }
 
@@ -47,35 +46,6 @@ pub struct FollowUserView {
 pub struct FollowListResponse {
     pub items: Vec<FollowUserView>,
     pub has_more: bool,
-}
-
-async fn followers_handler(
-    State(state): State<AppState>,
-    headers: HeaderMap,
-    Query(query): Query<FollowListQuery>,
-) -> Result<Json<FollowListResponse>, AppError> {
-    let user_id = extract_user_id(&headers, &state.config.jwt_secret)?;
-    let limit = query.limit.unwrap_or(50).min(200);
-
-    let follows = db::follows::FollowRow::list_followers(&state.db, user_id).await?;
-
-    let mut items: Vec<FollowUserView> = Vec::new();
-    for f in &follows {
-        if let Some(follower) = db::users::UserRow::find_by_id(&state.db, f.follower_id).await.map_err(AppError::Database)? {
-            let source = if f.follow_type.contains("import") { "import".to_string() } else { "bytescape".to_string() };
-            items.push(FollowUserView {
-                id: follower.id.to_string(),
-                name: follower.display_name,
-                handle: format!("@{}", follower.username),
-                avatar: follower.avatar_url,
-                source,
-                followed_at: f.created_at.to_rfc3339(),
-            });
-        }
-    }
-
-    let has_more = items.len() >= limit as usize;
-    Ok(Json(FollowListResponse { items, has_more }))
 }
 
 async fn following_handler(
@@ -137,7 +107,7 @@ async fn following_handler(
     // Sort by followed_at descending
     items.sort_by(|a, b| b.followed_at.cmp(&a.followed_at));
 
-    let limit = query.limit.unwrap_or(50).min(200) as usize;
+    let limit = query.limit.unwrap_or(50).min(500) as usize;
     let has_more = items.len() > limit;
     items.truncate(limit);
 

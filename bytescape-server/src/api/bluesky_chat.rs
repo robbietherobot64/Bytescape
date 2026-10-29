@@ -718,25 +718,5 @@ async fn build_bluesky_client(
         crate::oauth::bluesky::BlueskyApiClient::new_bearer(&account.access_token, &pds_url)
     };
 
-    match crate::oauth::bluesky::resolve_chat_endpoint(
-        &reqwest::Client::new(),
-        &account.external_id,
-    )
-    .await
-    {
-        Ok(url) => {
-            // force mutation through a new binding
-            let mut c = client;
-            c.set_chat_url(&url);
-            Some(c)
-        }
-        Err(e) => {
-            tracing::debug!(
-                "failed to resolve chat endpoint for {}: {}",
-                account.external_id,
-                e
-            );
-            Some(client)
-        }
-    }
+    Some(client)
 }

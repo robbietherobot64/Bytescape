@@ -11,7 +11,9 @@ use std::sync::Mutex;
 // ---------------------------------------------------------------------------
 pub const BSKY_AUTH: &str = "https://bsky.social";
 const BSKY_PUBLIC_API: &str = "https://api.bsky.app";
-const BSKY_CHAT: &str = "https://api.bsky.chat";
+/// Chat RPCs are proxied through the user's PDS via the `atproto-proxy`
+/// header — the OAuth token's audience is the PDS, not the chat entryway.
+const BSKY_CHAT_PROXY: &str = "did:web:api.bsky.chat#bsky_chat";
 
 /// Base scopes plus all RPC scopes needed for our XRPC calls.
 /// The `#` in audience DIDs is URL-encoded as `%23`.
@@ -49,6 +51,7 @@ pub const BSKY_OAUTH_SCOPES: &str = concat!(
     " rpc:chat.bsky.convo.listConvos?aud=did:web:api.bsky.chat%23bsky_chat",
     " rpc:chat.bsky.convo.getMessages?aud=did:web:api.bsky.chat%23bsky_chat",
     " rpc:chat.bsky.convo.sendMessage?aud=did:web:api.bsky.chat%23bsky_chat",
+    " rpc:chat.bsky.convo.getLog?aud=did:web:api.bsky.chat%23bsky_chat",
     // PDS repo operations (needed for writing to the user's PDS)
     " repo:app.bsky.feed.post?action=create",
 );
@@ -251,28 +254,6 @@ pub async fn resolve_pds_endpoint(http: &reqwest::Client, did: &str) -> Result<S
 }
 
 // ---------------------------------------------------------------------------
-// Resolve a DID to its DID document and extract the #bsky_chat service endpoint
-// ---------------------------------------------------------------------------
-pub async fn resolve_chat_endpoint(http: &reqwest::Client, did: &str) -> Result<String, String> {
-    let doc = fetch_did_document(http, did).await?;
-    if let Some(services) = doc["service"].as_array() {
-        for svc in services {
-            let id = svc["id"].as_str().unwrap_or("");
-            let ty = svc["type"].as_str().unwrap_or("");
-            if id.ends_with("#bsky_chat") || ty == "BskyChat" {
-                return svc["serviceEndpoint"]
-                    .as_str()
-                    .map(|s| s.to_string())
-                    .ok_or_else(|| "No serviceEndpoint for #bsky_chat".into());
-            }
-        }
-    }
-    // Many DIDs don't have #bsky_chat in their document — fall back to the
-    // canonical Bluesky chat proxy endpoint instead of failing.
-    Ok(BSKY_CHAT.to_string())
-}
-
-// ---------------------------------------------------------------------------
 // Exchange authorization code for tokens (with DPoP)
 // ---------------------------------------------------------------------------
 pub async fn exchange_code(
@@ -458,7 +439,6 @@ pub struct BlueskyApiClient {
     access_token: String,
     dpop_sk: Option<SigningKey>,
     pds_url: String,
-    chat_url: String,
     /// Cached DPoP nonce received from the PDS. Used in subsequent requests.
     dpop_nonce: Mutex<Option<String>>,
 }
@@ -481,7 +461,6 @@ impl BlueskyApiClient {
             access_token: access_token.to_string(),
             dpop_sk: Some(dpop_sk),
             pds_url: pds_url.to_string(),
-            chat_url: BSKY_CHAT.to_string(),
             dpop_nonce: Mutex::new(None),
         })
     }
@@ -496,13 +475,8 @@ impl BlueskyApiClient {
             access_token: access_token.to_string(),
             dpop_sk: None,
             pds_url: pds_url.to_string(),
-            chat_url: BSKY_CHAT.to_string(),
             dpop_nonce: Mutex::new(None),
         }
-    }
-
-    pub fn set_chat_url(&mut self, url: &str) {
-        self.chat_url = url.to_string();
     }
 
     /// Read cached DPoP nonce (if any).
@@ -674,7 +648,12 @@ impl BlueskyApiClient {
         nsid: &str,
         params: Vec<(&str, &str)>,
     ) -> Result<Value, String> {
-        let url = format!("{}/xrpc/{}", self.chat_url, nsid);
+        // Chat RPCs route through the user's PDS with the atproto-proxy
+        // header: the OAuth token's audience is the PDS, so direct calls to
+        // the chat entryway are rejected ("unknown auth scheme"/"Bad token
+        // scope"). The PDS validates the DPoP-bound token and proxies to the
+        // account's chat delegator.
+        let url = format!("{}/xrpc/{}", self.pds_url, nsid);
         let mut full_url = url.clone();
         if !params.is_empty() {
             let qs: Vec<String> = params.iter().map(|(k, v)| format!("{}={}", k, urlencoding(v))).collect();
@@ -690,6 +669,7 @@ impl BlueskyApiClient {
                     http.get(&full)
                         .header("Authorization", format!("DPoP {}", at))
                         .header("DPoP", dpop)
+                        .header("atproto-proxy", BSKY_CHAT_PROXY)
                 })
                 .await
             }
@@ -697,6 +677,7 @@ impl BlueskyApiClient {
                 self.http
                     .get(&full_url)
                     .header("Authorization", format!("Bearer {}", self.access_token))
+                    .header("atproto-proxy", BSKY_CHAT_PROXY)
                     .send()
                     .await
                     .map_err(|e| format!("XRPC chat call failed: {}", e))
@@ -714,9 +695,9 @@ impl BlueskyApiClient {
         serde_json::from_str(&text).map_err(|e| format!("JSON parse failed: {} — body: {}", e, text))
     }
 
-    /// Make an authenticated XRPC POST call *to the chat proxy*.
+    /// Make an authenticated XRPC POST call to chat, proxied via the PDS.
     async fn xrpc_post_chat(&self, nsid: &str, body: &Value) -> Result<Value, String> {
-        let url = format!("{}/xrpc/{}", self.chat_url, nsid);
+        let url = format!("{}/xrpc/{}", self.pds_url, nsid);
 
         let resp = match &self.dpop_sk {
             Some(sk) => {
@@ -728,6 +709,7 @@ impl BlueskyApiClient {
                     http.post(&u)
                         .header("Authorization", format!("DPoP {}", at))
                         .header("DPoP", dpop)
+                        .header("atproto-proxy", BSKY_CHAT_PROXY)
                         .header("Content-Type", "application/json")
                         .json(&b)
                 })
@@ -737,6 +719,7 @@ impl BlueskyApiClient {
                 self.http
                     .post(&url)
                     .header("Authorization", format!("Bearer {}", self.access_token))
+                    .header("atproto-proxy", BSKY_CHAT_PROXY)
                     .header("Content-Type", "application/json")
                     .json(body)
                     .send()

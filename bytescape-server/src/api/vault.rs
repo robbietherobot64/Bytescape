@@ -116,6 +116,61 @@ async fn vault_index(
         }
     }
 
+    // Source 3: media from the user's ATProto presence — images in their
+    // Bluesky posts. Owned by the PDS, fetched live from the public AppView.
+    // Unauthenticated: the account's feed is public, and the AppView rejects
+    // DPoP-bound OAuth tokens ("DPoP not supported") anyway.
+    if let Ok(Some(acct)) = crate::db::accounts::LinkedAccountRow::find_by_provider(&state.db, user_id, "bluesky")
+        .await
+        .map(|v| v.into_iter().next())
+    {
+        let actor = urlencoding::encode(&acct.external_id);
+        let url = format!(
+            "https://api.bsky.app/xrpc/app.bsky.feed.getAuthorFeed?actor={}&limit=100&filter=posts_and_author_threads",
+            actor
+        );
+        if let Ok(resp) = reqwest::Client::new().get(&url).send().await {
+            if let Ok(json) = resp.json::<serde_json::Value>().await {
+                if let Some(feed) = json["feed"].as_array() {
+                    for item in feed {
+                        let post = &item["post"];
+                        let created_at = post["record"]["createdAt"]
+                            .as_str()
+                            .map(|s| s.to_string())
+                            .unwrap_or_else(|| post["indexedAt"].as_str().unwrap_or("").to_string());
+                        let rkey = post["uri"]
+                            .as_str()
+                            .unwrap_or("")
+                            .rsplit('/')
+                            .next()
+                            .unwrap_or("")
+                            .to_string();
+                        if let Some(images) = post["embed"]["images"].as_array() {
+                            for (idx, img) in images.iter().enumerate() {
+                                let fullsize = img["fullsize"].as_str().unwrap_or("");
+                                if fullsize.is_empty() {
+                                    continue;
+                                }
+                                views.push(MediaView {
+                                    id: format!("atproto-{}-{}", rkey, idx),
+                                    storage_url: fullsize.to_string(),
+                                    thumbnail_url: img["thumb"].as_str().map(|s| s.to_string()),
+                                    mime_type: "image/jpeg".to_string(),
+                                    width: None,
+                                    height: None,
+                                    alt_text: img["alt"].as_str().map(|s| s.to_string()),
+                                    file_size: None,
+                                    created_at: created_at.clone(),
+                                });
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    views.sort_by(|a, b| b.created_at.cmp(&a.created_at));
     let has_more = views.len() >= limit as usize;
     Ok(Json(VaultResponse { items: views, has_more }))
 }
