@@ -14,7 +14,6 @@ interface Props {
   sentinelRef?: React.RefObject<HTMLDivElement | null>;
   onRetry: () => void;
   onInterestsSelected?: (ids: string[]) => Promise<void>;
-  onOpenInterests?: () => void;
   onCloseInterests?: () => void;
   activeFilters?: Set<string>;
   onClearFilters?: () => void;
@@ -82,7 +81,7 @@ export async function saveInterests(ids: string[]) {
   }
 }
 
-export default function FeedColumn({ posts, loading, error, feedMode, viewMode, loadingMore, hasMore, sentinelRef, onRetry, onInterestsSelected, onOpenInterests, onCloseInterests, activeFilters, onClearFilters, sortMode, onSortChange, typeFilter }: Props) {
+export default function FeedColumn({ posts, loading, error, feedMode, viewMode, loadingMore, hasMore, sentinelRef, onRetry, onInterestsSelected, onCloseInterests, activeFilters, onClearFilters, sortMode, onSortChange, typeFilter }: Props) {
   const [configured] = useState(hasConfiguredInterests);
   const [savedIds, setSavedIds] = useState<string[]>(loadCachedInterests);
   const [expandedCat, setExpandedCat] = useState<string | null>(INTEREST_CATEGORIES[0]?.id || null);
@@ -280,7 +279,6 @@ export default function FeedColumn({ posts, loading, error, feedMode, viewMode, 
               <h1>FEED</h1>
               <p>Your unified timeline</p>
             </div>
-            <button className="feed-gear-btn" onClick={onOpenInterests} title="Edit Interests">⚙</button>
           </div>
         </div>
         <div className="feed-column-scroll">
@@ -363,7 +361,6 @@ export default function FeedColumn({ posts, loading, error, feedMode, viewMode, 
                 }}
               >New</button>
             </div>
-            <button className="feed-gear-btn" onClick={onOpenInterests} title="Edit Interests">⚙</button>
           </div>
         </div>
         {activeFilters && activeFilters.size > 0 && (

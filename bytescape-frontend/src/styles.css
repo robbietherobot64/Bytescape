@@ -275,7 +275,7 @@ body {
 /* ═══ 3-Column Feed Layout ═══ */
 .feed-layout {
   display: grid;
-  grid-template-columns: 280px 1fr 300px;
+  grid-template-columns: 1fr 300px;
   flex: 1;
   min-height: 0;
   overflow: hidden;
@@ -6450,17 +6450,69 @@ button.action-btn {
   gap: 2px;
 }
 .tab-content { margin-left: 232px; }
-.sidebar-nav-item { display: flex; align-items: center; gap: 8px; }
-.sidebar-nav-badge {
-  margin-left: auto;
-  background: var(--accent);
-  color: #000;
-  border-radius: 999px;
-  font-size: 11px;
-  font-weight: 700;
-  padding: 1px 7px;
-  line-height: 1.5;
+.sidebar-nav-item { display: flex; align-items: center; gap: 8px; position: relative; }
+.sidebar-nav-item.disabled {
+  color: var(--text-muted);
+  opacity: 0.45;
+  cursor: not-allowed;
 }
+.sidebar-nav-item.disabled:hover { background: none; color: var(--text-muted); }
+
+/* Situational notification badges: red counters pinned to the item's corner. */
+.nav-badge,
+.chat-launcher-badge {
+  position: absolute;
+  top: -6px;
+  right: -4px;
+  background: #e02424;
+  color: #fff;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 1px 6px;
+  line-height: 1.5;
+  pointer-events: none;
+}
+.chat-launcher { position: fixed; }
+.chat-launcher-badge { top: -8px; right: -8px; }
+
+/* Logout lives in the bottom-right corner, out of the nav rail. */
+.logout-corner {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 75;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  background: var(--bg-secondary, #101611);
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  color: var(--text-muted);
+  cursor: pointer;
+  font-family: var(--font-mono);
+}
+.logout-corner:hover {
+  color: var(--text-primary);
+  border-color: var(--accent);
+}
+
+/* "Your sources" header line carries the interests gear on its right. */
+.sources-panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.sources-panel-header .feed-gear-btn {
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  font-size: 15px;
+  padding: 2px 6px;
+}
+.sources-panel-header .feed-gear-btn:hover { color: var(--accent); }
 
 /* ═══ Chat dock: launcher + selector panel + tiled popups ═══ */
 .chat-launcher {
@@ -6533,6 +6585,16 @@ button.action-btn {
 .chat-selector-person img { width: 22px; height: 22px; border-radius: 50%; }
 .chat-selector-list { flex: 1; overflow-y: auto; }
 .chat-selector-name { font-weight: 600; font-size: 13px; }
+.chat-selector-badge {
+  margin-left: auto;
+  background: #e02424;
+  color: #fff;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 1px 6px;
+  line-height: 1.5;
+}
 .chat-selector-last {
   display: block;
   color: var(--text-muted);

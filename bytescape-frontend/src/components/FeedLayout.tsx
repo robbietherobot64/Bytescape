@@ -40,14 +40,13 @@ const CATEGORY_KINDS: Record<string, string[]> = {
 };
 
 interface Props {
-  onExpandChat?: () => void;
   onNavigate?: (tab: string) => void;
   onLogout?: () => void;
   onInterests?: () => void;
   activeTab?: string;
 }
 
-export default function FeedLayout({ onExpandChat, onNavigate, onLogout, onInterests, activeTab }: Props) {
+export default function FeedLayout({ onNavigate, onLogout, onInterests, activeTab }: Props) {
   const [phase, setPhase] = useState<FeedPhase>('loading');
   const [posts, setPosts] = useState<FeedPost[]>([]);
   const [subscriptions, setSubscriptions] = useState<Subscription[]>([]);
@@ -960,17 +959,10 @@ export default function FeedLayout({ onExpandChat, onNavigate, onLogout, onInter
           )}
         </div>
 
-        {/* Action bar — spec 2026-10-14: interests gear, sort dropdown
-            (New default), compose pinned right. Search lives above the
-            sources panel in the right column (Phase 2). */}
+        {/* Action bar — spec 2026-10-14: sort dropdown (New default), compose
+            pinned right. Interests gear lives on the "Your sources" header in
+            the right column; search lives above the sources panel. */}
         <div className="feed-actionbar" style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '2px 2px 8px' }}>
-          <button
-            className="btn feed-gear-btn"
-            onClick={() => setViewMode('interests')}
-            title="Edit Interests"
-          >
-            ⚙
-          </button>
           {showDiscoverButton && (
             <button
               className="btn"
@@ -1038,7 +1030,6 @@ export default function FeedLayout({ onExpandChat, onNavigate, onLogout, onInter
           sentinelRef={sentinelRef}
           onRetry={loadFeed}
           onInterestsSelected={handleInterestsSelected}
-          onOpenInterests={() => setViewMode('interests')}
           onCloseInterests={() => setViewMode('feed')}
           activeFilters={activeFilters}
           onClearFilters={() => setActiveFilters(new Set())}
@@ -1068,7 +1059,7 @@ export default function FeedLayout({ onExpandChat, onNavigate, onLogout, onInter
           onScope={(item, categoryId) => openFromMenu(categoryId, item.id)}
           onDelete={handleDeleteItem}
           onFeedgenSubscribed={refreshFeedgen}
-          onExpandChat={onExpandChat}
+          onInterests={onInterests}
         />
       </div>
     </div>

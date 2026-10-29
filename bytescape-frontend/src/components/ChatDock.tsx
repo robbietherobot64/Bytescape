@@ -95,12 +95,6 @@ export default function ChatDock() {
     }
   }, [panelOpen, refresh]);
 
-  useEffect(() => {
-    const handler = () => setPanelOpen(true);
-    window.addEventListener('bytescape:openChatPanel', handler);
-    return () => window.removeEventListener('bytescape:openChatPanel', handler);
-  }, []);
-
   // user search for starting new chats
   useEffect(() => {
     const q = query.trim();
@@ -149,8 +143,8 @@ export default function ChatDock() {
   return (
     <>
       <button className="chat-launcher" onClick={() => setPanelOpen((o) => !o)}>
-        <span className="chat-launcher-label">💬 Open chat</span>
-        {unread > 0 && <span className="sidebar-nav-badge">{unread > 99 ? '99+' : unread}</span>}
+        <span className="chat-launcher-label">💬 Messages</span>
+        {unread > 0 && <span className="chat-launcher-badge">{unread > 99 ? '99+' : unread}</span>}
       </button>
 
       {panelOpen && (
@@ -184,7 +178,7 @@ export default function ChatDock() {
               conversations.map((c) => (
                 <button key={c.id} className="chat-selector-item" onClick={() => openConvo(c)}>
                   <span className="chat-selector-name">{c.name}</span>
-                  {c.unread_count > 0 && <span className="sidebar-nav-badge">{c.unread_count}</span>}
+                  {c.unread_count > 0 && <span className="chat-selector-badge">{c.unread_count}</span>}
                   {c.last_message && <span className="chat-selector-last">{c.last_message}</span>}
                 </button>
               ))

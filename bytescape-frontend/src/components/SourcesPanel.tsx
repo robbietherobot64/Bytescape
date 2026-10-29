@@ -8,8 +8,8 @@ interface Props {
   onDelete: (categoryId: string, itemId: string) => void | Promise<void>;
   /** Refresh subscriptions + feed after a delete succeeds. */
   onFeedgenSubscribed?: () => void | Promise<void>;
-  /** Chat entry point (the old SocialPanel's expand button, kept minimal). */
-  onExpandChat?: () => void;
+  /** Open the interests editor (gear, top-right of the header line). */
+  onInterests?: () => void;
 }
 
 const GROUP_KIND: Record<string, string[]> = {
@@ -30,7 +30,7 @@ const SECTIONS: { id: string; icon: string; label: string }[] = [
  * click a row to open that source's view, × to remove it (confirm-then-delete,
  * same popup/classes as CategorySidebar and FeedSearchDropdown).
  */
-export default function SourcesPanel({ categories, onScope, onDelete, onFeedgenSubscribed, onExpandChat }: Props) {
+export default function SourcesPanel({ categories, onScope, onDelete, onFeedgenSubscribed, onInterests }: Props) {
   // Delete-confirmation popup state, mirroring the search dropdown's flow.
   const [deleteTarget, setDeleteTarget] = useState<{ groupId: string; item: CategoryItem } | null>(null);
   // Sections render collapsed by default; the header count keeps them informative.
@@ -50,7 +50,12 @@ export default function SourcesPanel({ categories, onScope, onDelete, onFeedgenS
 
   return (
     <div className="sources-panel">
-      <div className="sources-panel-header">Your sources</div>
+      <div className="sources-panel-header">
+        <span>Your sources</span>
+        {onInterests && (
+          <button className="feed-gear-btn" onClick={onInterests} title="Edit Interests">⚙</button>
+        )}
+      </div>
       <div className="sources-panel-content">
         {SECTIONS.map((sec) => {
           const group = categories.find((c) =>
@@ -98,13 +103,6 @@ export default function SourcesPanel({ categories, onScope, onDelete, onFeedgenS
           );
         })}
       </div>
-      {onExpandChat && (
-        <div className="sources-panel-footer">
-          <button className="btn sources-chat-link" onClick={onExpandChat} title="Open chat">
-            💬 Open chat
-          </button>
-        </div>
-      )}
       {/* Delete confirmation popup — same markup/classes as CategorySidebar */}
       {deleteTarget && (
         <div className="delete-confirm-overlay" onClick={() => setDeleteTarget(null)}>

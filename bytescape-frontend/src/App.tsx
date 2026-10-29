@@ -2,7 +2,6 @@ import React, { useEffect, useState, Suspense } from 'react';
 import LoginFlow from './screens/LoginFlow';
 import FeedScreen from './screens/FeedScreen';
 import { api, refreshAccessToken } from './utils/api';
-import { chatApi } from './utils/apiChat';
 import SidebarNav from './components/SidebarNav';
 import ChatDock from './components/ChatDock';
 import type { TabName } from './components/tabs';
@@ -11,7 +10,6 @@ import MobileNav from './components/MobileNav';
 const EventsLayout = React.lazy(() => import('./components/EventsLayout'));
 const AccountsScreen = React.lazy(() => import('./screens/AccountsScreen'));
 const ProfileScreen = React.lazy(() => import('./screens/ProfileScreen'));
-const NotificationsScreen = React.lazy(() => import('./screens/NotificationsScreen'));
 const VaultScreen = React.lazy(() => import('./screens/VaultScreen'));
 const ForumsScreen = React.lazy(() => import('./screens/ForumsScreen'));
 const ExchangeScreen = React.lazy(() => import('./screens/ExchangeScreen'));
@@ -57,8 +55,7 @@ export default function App() {
   const [activeTab, setActiveTab] = React.useState<TabName>('Feed');
   const [notification, setNotification] = useState<string | null>(null);
   const [toast, setToast] = useState<{ message: string; type: string } | null>(null);
-  const [notifCount, setNotifCount] = useState(0);
-  const [msgCount, setMsgCount] = useState(0);
+  const [eventCount, setEventCount] = useState(0);
   const [viewedProfile, setViewedProfile] = useState<string | null>(null);
   const [mobileMoreOpen, setMobileMoreOpen] = useState(false);
 
@@ -128,19 +125,18 @@ export default function App() {
     }
   }, []);
 
-  // Sidebar badges: notification + message unread counts.
+  // Situational badge: events notifications (RSVPs, event updates) on the
+  // Events nav item. Message unread counts badge the chat launcher itself.
   useEffect(() => {
     let alive = true;
     const poll = () => {
-      api<{ count?: number }>('/api/notifications/unread-count')
-        .then((r) => {
-          if (alive) setNotifCount(r.count || 0);
-        })
-        .catch(() => {});
-      chatApi
-        .conversations()
-        .then((cs) => {
-          if (alive) setMsgCount(cs.reduce((s, c) => s + (c.unread_count || 0), 0));
+      api<Array<{ type?: string; read?: boolean }>>('/api/notifications')
+        .then((list) => {
+          if (!alive) return;
+          const events = (Array.isArray(list) ? list : []).filter(
+            (n) => !n.read && /event|rsvp|invite/i.test(n.type || ''),
+          );
+          setEventCount(events.length);
         })
         .catch(() => {});
     };
@@ -207,10 +203,6 @@ export default function App() {
       setOpenTabs(prev => [...prev, tab]);
     }
   }, [openTabs]);
-
-  const openChat = React.useCallback(() => {
-    window.dispatchEvent(new Event('bytescape:openChatPanel'));
-  }, []);
 
   const handleInterests = React.useCallback(() => {
     if (!openTabs.includes('Feed')) openTab('Feed');
@@ -281,18 +273,16 @@ export default function App() {
       <SidebarNav
         activeTab={activeTab}
         onNavigate={selectTab}
-        onOpenChat={openChat}
-        onLogout={handleLogout}
-        onInterests={handleInterests}
-        notifCount={notifCount}
-        msgCount={msgCount}
+        eventCount={eventCount}
       />
       <ChatDock />
+      <button className="logout-corner" onClick={handleLogout} title="Logout">
+        🚪 Logout
+      </button>
       <div className="tab-content">
         <Suspense fallback={<LoadingSpinner />}>
           {activeTab === 'Feed' && (
             <FeedScreen
-              onExpandChat={openChat}
               onNavigate={(t) => { if (!openTabs.includes(t as TabName)) openTab(t as TabName); selectTab(t as TabName); }}
               onLogout={handleLogout}
               onInterests={handleInterests}
@@ -309,7 +299,6 @@ export default function App() {
           {activeTab === 'Exchange' && <ExchangeScreen />}
           {activeTab === 'Events' && <EventsLayout />}
           {activeTab === 'Vault' && <VaultScreen />}
-          {activeTab === 'Notifications' && <NotificationsScreen />}
           {activeTab === 'Following' && <FollowingScreen />}
         </Suspense>
       </div>

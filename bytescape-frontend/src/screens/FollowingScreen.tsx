@@ -37,10 +37,10 @@ export default function FollowingScreen() {
   async function loadData() {
     try {
       const [followData, rssData] = await Promise.allSettled([
-        api<FollowingItem[]>('/api/following'),
+        api<{ items: FollowingItem[]; has_more: boolean }>('/api/following?limit=500'),
         rssApi.list(),
       ]);
-      if (followData.status === 'fulfilled') setFollowing(followData.value);
+      if (followData.status === 'fulfilled') setFollowing(followData.value.items);
       if (rssData.status === 'fulfilled') setRssSubscriptions(rssData.value);
     } catch {
       // silent
