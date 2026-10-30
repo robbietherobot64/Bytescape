@@ -72,11 +72,16 @@ scope had broken it).
 **Feed loading was rebuilt.** The feed had stopped loading entirely: with 100+
 subscriptions it fetched every source one after another with no network
 timeouts, so one slow source — or one dead feed generator — could hang the
-request forever. Now sources are fetched concurrently in bounded batches,
-every outbound call has hard timeouts, and the finished feed is cached per
-user and kept warm by a background refresher. Typical load is now well under a
-second; the only slow case is the first request right after a deploy, which
-the refresher absorbs within a minute.
+request forever. The deeper problem turned out to be database query plans:
+hashtag and follow-set searches matched against post *text* and mis-ordered
+indexes, so every load re-scanned millions of rows (individual statements
+took 29-56 seconds). Now there is an extracted hashtag table, per-source
+lookups that stop as soon as they have enough rows, correctly-ordered
+indexes, hard timeouts on every outbound call, and a background warmer.
+Measured live: the first load after a restart lands in about 25 seconds
+(bounded — it used to never finish), and every load after that is a few
+seconds or less. Per-tier timings stay available at debug level
+(`[FEED-T]`).
 
 ## What we just fixed (2026-10-14 to 16)
 

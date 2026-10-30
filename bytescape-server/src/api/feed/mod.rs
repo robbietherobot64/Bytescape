@@ -618,6 +618,7 @@ async fn combined_feed(
     };
     let muted_did_set: HashSet<String> = muted_dids.iter().cloned().collect();
 
+    let ft_start = std::time::Instant::now();
     // Load followed DIDs (for seed phase)
     let (followed_dids, did_to_handle) = if let Some(uid) = user_id {
         let handles = sources::get_followed_handles(&state.db, uid).await;
@@ -689,6 +690,8 @@ async fn combined_feed(
         follow_handles.len()
     );
 
+        tracing::debug!("[FEED-T] setup+dids {:?}", ft_start.elapsed());
+        let ft_personal = std::time::Instant::now();
         // ── The personal tier runs for EVERY sort: people you follow and the
         // feed generators you subscribe to are the platform's whole point.
         if let Some(uid) = user_id {
@@ -715,10 +718,17 @@ async fn combined_feed(
                             let http = &http;
                             let db = &state.db;
                             async move {
-                                let mut batch =
-                                    sources::fetch_feed_posts(db, http, &s.source_id, 10 * type_boost).await;
-                                tag_sources(&mut batch, "feed", &s.label);
-                                batch
+                                let fut = async move {
+                                    let mut batch =
+                                        sources::fetch_feed_posts(db, http, &s.source_id, 10 * type_boost).await;
+                                    tag_sources(&mut batch, "feed", &s.label);
+                                    batch
+                                };
+                                // A single slow topic-feed query must not hold
+                                // the whole batch (it did: 60s+ walks).
+                                tokio::time::timeout(std::time::Duration::from_secs(15), fut)
+                                    .await
+                                    .unwrap_or_default()
                             }
                         })
                         .collect();
@@ -729,6 +739,9 @@ async fn combined_feed(
             }
         }
 
+        tracing::debug!("[FEED-T] personal {:?}", ft_personal.elapsed());
+        let ft_pool = std::time::Instant::now();
+        let ft_tail = std::time::Instant::now();
         // One integrated pool: index follows + per-tag hashtag content (with
         // live fallback) — sort mode ALONE decides the order (user direction
         // 2026-10-11: simple, unbiased; New = recency, Popular = engagement).
@@ -797,6 +810,7 @@ async fn combined_feed(
                 posts.extend(appview_follows);
                 posts.extend(appview_hashtags);
 
+                tracing::debug!("[FEED-T] pool+feeds+tags {:?}", ft_pool.elapsed());
                 // Last resort fallbacks — home feed only; a scoped source view
                 // shows its source and nothing else.
                 if !scoped && posts.len() < 5 {
@@ -999,6 +1013,7 @@ async fn combined_feed(
 
         let seed_cursor = Cursor::from_oldest(&posts).map(|c| c.encode()).flatten();
 
+        tracing::debug!("[FEED-T] rest-after-personal {:?}", ft_tail.elapsed());
         tracing::info!("[FEED] seed phase returning {} posts", posts.len());
         let mut resp_headers = HeaderMap::new();
         resp_headers.insert("Cache-Control", "no-store".parse().unwrap());
