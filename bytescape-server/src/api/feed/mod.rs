@@ -2671,7 +2671,36 @@ async fn discover_feed_inner(pool: &sqlx::PgPool) -> Result<Json<FeedResponse>, 
 // Fetch helpers (preserved)
 // ---------------------------------------------------------------------------
 
+/// Cached home timeline: the personal tier refetches it on every feed build
+/// otherwise (a remote round trip each time).
 async fn fetch_bluesky_timeline(
+    http: &reqwest::Client,
+    acct: &crate::db::accounts::LinkedAccountRow,
+) -> Result<Vec<FeedPost>, String> {
+    static TIMELINE_CACHE: std::sync::LazyLock<
+        parking_lot::Mutex<
+            std::collections::HashMap<String, (std::time::Instant, Vec<FeedPost>)>,
+        >,
+    > = std::sync::LazyLock::new(|| parking_lot::Mutex::new(std::collections::HashMap::new()));
+    const TTL: std::time::Duration = std::time::Duration::from_secs(120);
+    {
+        let map = TIMELINE_CACHE.lock();
+        if let Some((at, posts)) = map.get(&acct.external_id) {
+            if at.elapsed() < TTL {
+                return Ok(posts.clone());
+            }
+        }
+    }
+    let result = fetch_bluesky_timeline_inner(http, acct).await;
+    if let Ok(posts) = &result {
+        let mut map = TIMELINE_CACHE.lock();
+        map.retain(|_, (at, _)| at.elapsed() < TTL);
+        map.insert(acct.external_id.clone(), (std::time::Instant::now(), posts.clone()));
+    }
+    result
+}
+
+async fn fetch_bluesky_timeline_inner(
     http: &reqwest::Client,
     acct: &crate::db::accounts::LinkedAccountRow,
 ) -> Result<Vec<FeedPost>, String> {

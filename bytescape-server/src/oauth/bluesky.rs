@@ -1733,8 +1733,42 @@ pub async fn resolve_handle(http: &reqwest::Client, handle: &str) -> Result<Stri
         .ok_or_else(|| format!("Could not resolve handle: {}", handle))
 }
 
-/// Get the DIDs that the viewer follows. Returns a set of DIDs.
+/// Cached get_viewer_follows: the follow graph changes slowly, and feed
+/// builds otherwise paginate it in full on every request.
 pub async fn get_viewer_follows(
+    http: &reqwest::Client,
+    access_token: &str,
+    actor: &str,
+    dpop_hex: Option<&str>,
+) -> Result<std::collections::HashSet<String>, String> {
+    static FOLLOW_CACHE: std::sync::LazyLock<
+        parking_lot::Mutex<
+            std::collections::HashMap<
+                String,
+                (std::time::Instant, std::collections::HashSet<String>),
+            >,
+        >,
+    > = std::sync::LazyLock::new(|| parking_lot::Mutex::new(std::collections::HashMap::new()));
+    const TTL: std::time::Duration = std::time::Duration::from_secs(300);
+    {
+        let map = FOLLOW_CACHE.lock();
+        if let Some((at, set)) = map.get(actor) {
+            if at.elapsed() < TTL {
+                return Ok(set.clone());
+            }
+        }
+    }
+    let result = get_viewer_follows_inner(http, access_token, actor, dpop_hex).await;
+    if let Ok(set) = &result {
+        let mut map = FOLLOW_CACHE.lock();
+        map.retain(|_, (at, _)| at.elapsed() < TTL);
+        map.insert(actor.to_string(), (std::time::Instant::now(), set.clone()));
+    }
+    result
+}
+
+/// Get the DIDs that the viewer follows. Returns a set of DIDs.
+async fn get_viewer_follows_inner(
     http: &reqwest::Client,
     access_token: &str,
     actor: &str,

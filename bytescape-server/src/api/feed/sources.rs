@@ -20,15 +20,91 @@ pub async fn fetch_appview_follows(
         return Ok(Vec::new());
     }
 
+    // First page only, keyed by the follow set: re-scanning 200+ authors on
+    // every load was the feed's dominant cost (bitmap-or over full author
+    // histories).
+    let cache_key = if cursor.is_none() {
+        let mut h = std::collections::hash_map::DefaultHasher::new();
+        let mut sorted: Vec<&String> = followed_dids.iter().collect();
+        sorted.sort();
+        for d in &sorted {
+            std::hash::Hash::hash(d, &mut h);
+        }
+        std::hash::Hash::hash(&format!("{:?}", sort), &mut h);
+        Some(format!("follows|{}|{}", std::hash::Hasher::finish(&h), limit))
+    } else {
+        None
+    };
+    if let Some(key) = &cache_key {
+        if let Some(hit) = cache_get(&FOLLOWS_CACHE, key) {
+            return Ok(hit);
+        }
+    }
+
     let order_clause = sort.order_by();
     let time_filter = sort.time_filter();
+
+    // Per-author bounded lookups: `author_did = ANY(200+)` degenerated into
+    // a bitmap-or over full histories (30s per query). Per-did `LIMIT n`
+    // walks each author's (author_did, created_at) index and stops early;
+    // the small results merge in memory. Recent-first window keeps semantics
+    // feed-like and the per-did ranges tiny.
+    let per_did = ((limit / 4).max(5)) as i64;
+    let did_sql = format!(
+        r#"SELECT uri,
+                  like_count::bigint, repost_count::bigint, reply_count::bigint
+           FROM appview_posts
+           WHERE author_did = $1
+             AND reply_parent IS NULL
+             AND text IS NOT NULL AND text != ''
+             AND created_at <= now()
+             AND created_at > now() - interval '7 days'
+             {}
+           ORDER BY {}
+           LIMIT $2"#,
+        time_filter, order_clause,
+    );
+    // Concurrent in bounded batches: sequential per-did lookups over 200+
+    // authors still took tens of seconds on a cold cache.
+    let mut candidates: Vec<(String, i64)> = Vec::new();
+    for batch in followed_dids.chunks(32) {
+        let futs = batch.iter().map(|did| {
+            let db = db;
+            let sql = &did_sql;
+            async move {
+                sqlx::query_as::<_, (String, i64, i64, i64)>(sql)
+                    .bind(did)
+                    .bind(per_did)
+                    .fetch_all(db)
+                    .await
+                    .unwrap_or_default()
+            }
+        });
+        for rows in futures::future::join_all(futs).await {
+            for (uri, likes, reposts, replies) in rows {
+                candidates.push((uri, likes * 3 + reposts * 2 + replies));
+            }
+        }
+    }
+    // Newest-first candidates: without per-row created_at here, use the
+    // candidate pool as-is and let the final query order the page.
+    candidates.sort_by(|a, b| b.1.cmp(&a.1));
+    candidates.dedup_by(|a, b| a.0 == b.0);
+    let candidate_uris: Vec<String> = candidates
+        .into_iter()
+        .map(|(uri, _)| uri)
+        .take(240)
+        .collect();
+    if candidate_uris.is_empty() {
+        return Ok(Vec::new());
+    }
 
     let sql = format!(
         r#"SELECT uri, cid, author_did, text, created_at, embeds, author_handle,
                    author_avatar, author_display_name,
                    like_count, repost_count, reply_count
             FROM appview_posts
-            WHERE author_did = ANY($1::text[])
+            WHERE uri = ANY($1::text[])
               AND reply_parent IS NULL
               AND text IS NOT NULL AND text != ''
               AND created_at <= now()
@@ -58,7 +134,7 @@ pub async fn fetch_appview_follows(
         Option<i32>,
         Option<i32>,
     )> = sqlx::query_as(&sql)
-        .bind(followed_dids)
+        .bind(&candidate_uris)
         .bind(limit)
         .fetch_all(db)
         .await
@@ -86,6 +162,12 @@ pub async fn fetch_appview_follows(
             )
         })
         .collect();
+
+    if let Some(key) = cache_key {
+        if !posts.is_empty() {
+            cache_put(&FOLLOWS_CACHE, key, posts.clone());
+        }
+    }
 
     Ok(posts)
 }
@@ -205,11 +287,15 @@ async fn fetch_appview_hashtags_uncached(
         .await
         .expect("semaphore closed");
 
-    let patterns: Vec<String> = interest_tags.iter().map(|t| format!("%#{}%", t)).collect();
+    let tags: Vec<String> = interest_tags
+        .iter()
+        .map(|t| t.trim_start_matches('#').to_lowercase())
+        .collect();
 
     // Sort mode drives SELECTION, not just ordering: Popular picks the
     // highest-engagement posts in the window (24h), New picks the newest.
-    // New/Chronological keep the fast created_at plan over the ILIKE scan.
+    // The tags table (migration 064) turns tag search into an index lookup —
+    // text ILIKE scans rechecked tens of thousands of rows per query.
     let (time_window, order_by) = match sort {
         super::sort::SortMode::Popular => (sort.time_filter(), sort.order_by()),
         _ => ("", "created_at DESC NULLS LAST"),
@@ -228,18 +314,59 @@ async fn fetch_appview_hashtags_uncached(
         Option<i32>,
         Option<i32>,
     );
+    // Per-tag bounded lookups: `tag = ANY(...)` cannot early-stop across
+    // values (Postgres materialized millions of tag rows before LIMIT — 33s),
+    // but per-tag `ORDER BY created_at DESC LIMIT n` walks the (tag,
+    // created_at) index and stops at n. Merge the small results in memory.
+    let per_tag = ((limit / 4).max(8)) as i64;
+    let candidate_limit = (limit * 8).max(240);
+    let mut candidates: Vec<(String, chrono::DateTime<chrono::Utc>)> = Vec::new();
+    for batch in tags.chunks(32) {
+        let futs = batch.iter().map(|tag| {
+            let db = db;
+            async move {
+                sqlx::query_as::<_, (String, Option<chrono::DateTime<chrono::Utc>>)>(
+                    r#"SELECT uri, created_at FROM appview_post_tags
+                       WHERE tag = $1
+                       ORDER BY created_at DESC NULLS LAST
+                       LIMIT $2"#,
+                )
+                .bind(tag)
+                .bind(per_tag)
+                .fetch_all(db)
+                .await
+                .unwrap_or_default()
+            }
+        });
+        for rows in futures::future::join_all(futs).await {
+            for (uri, created) in rows {
+                candidates.push((uri, created.unwrap_or_default()));
+            }
+        }
+    }
+    candidates.sort_by(|a, b| b.1.cmp(&a.1));
+    candidates.dedup_by(|a, b| a.0 == b.0);
+    let candidate_uris: Vec<String> = candidates
+        .into_iter()
+        .map(|(uri, _)| uri)
+        .take(candidate_limit as usize)
+        .collect();
+    if candidate_uris.is_empty() {
+        return Vec::new();
+    }
+
     let sql = format!(
-        r#"SELECT uri, cid, author_did, author_handle, author_avatar, author_display_name, text, created_at, embeds, like_count, repost_count, reply_count
-           FROM appview_posts
-           WHERE text ILIKE ANY($1::text[])
-             AND uri LIKE '%/app.bsky.feed.post/%'
-             AND reply_parent IS NULL
-             AND author_handle IS NOT NULL AND author_handle != ''
-             AND created_at <= now()
-             AND (labels IS NULL OR labels::text NOT LIKE '%nsfw%'
-                  AND labels::text NOT LIKE '%porn%'
-                  AND labels::text NOT LIKE '%sexual%'
-                  AND labels::text NOT LIKE '%!warn%')
+        r#"SELECT p.uri, p.cid, p.author_did, p.author_handle, p.author_avatar, p.author_display_name, p.text, p.created_at, p.embeds, p.like_count, p.repost_count, p.reply_count
+           FROM appview_posts p
+           WHERE p.uri = ANY($1::text[])
+             AND p.uri LIKE '%/app.bsky.feed.post/%'
+             AND p.reply_parent IS NULL
+             AND p.author_handle IS NOT NULL AND p.author_handle != ''
+             AND p.created_at <= now()
+             AND (p.labels IS NULL OR p.labels::text NOT LIKE '%nsfw%'
+                  AND p.labels::text NOT LIKE '%porn%'
+                  AND p.labels::text NOT LIKE '%sexual%'
+                  AND p.labels::text NOT LIKE '%!warn%')
              {}
            ORDER BY {}
            LIMIT $2"#,
@@ -247,7 +374,7 @@ async fn fetch_appview_hashtags_uncached(
         order_by,
     );
     let rows = sqlx::query_as::<_, Row>(&sql)
-        .bind(&patterns)
+        .bind(&candidate_uris)
         .bind(limit)
         .fetch_all(db)
         .await
@@ -993,6 +1120,8 @@ pub(crate) static FEED_CACHE: LazyLock<FeedCache> =
 pub(crate) static TAG_CACHE: LazyLock<FeedCache> =
     LazyLock::new(|| std::sync::Mutex::new(std::collections::HashMap::new()));
 pub(crate) static SEARCH_CACHE: LazyLock<FeedCache> =
+    LazyLock::new(|| std::sync::Mutex::new(std::collections::HashMap::new()));
+pub(crate) static FOLLOWS_CACHE: LazyLock<FeedCache> =
     LazyLock::new(|| std::sync::Mutex::new(std::collections::HashMap::new()));
 pub(crate) const CACHE_TTL: std::time::Duration = std::time::Duration::from_secs(300);
 

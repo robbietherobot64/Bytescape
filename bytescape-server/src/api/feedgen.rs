@@ -442,6 +442,10 @@ pub async fn query_feed_rows(
            WHERE reply_parent IS NULL AND text IS NOT NULL AND text != ''
              AND author_handle IS NOT NULL AND author_handle != ''''
              AND created_at <= now()
+             -- Feeds are recent-first: bound the scan window so the
+             -- created_at DESC walk terminates at LIMIT instead of matching
+             -- the whole ingest history. One week covers feed semantics.
+             AND created_at > now() - interval '7 days'
              AND (labels IS NULL OR (labels::text NOT LIKE '%porn%'
                   AND labels::text NOT LIKE '%nsfw%'
                   AND labels::text NOT LIKE '%sexual%'

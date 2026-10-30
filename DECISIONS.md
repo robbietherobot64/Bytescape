@@ -123,6 +123,12 @@ One line per decision, newest first. Rationale lives in the referenced doc.
 
 ## 2026-10-29
 
+- **Hashtag/tag search reads an extracted `appview_post_tags` table, never
+  text patterns.** `ILIKE`/regex over `appview_posts.text` rechecked tens of
+  thousands of rows per query (47s measured for three tags); a tags table
+  (PK `(tag, uri)`, maintained by a DB trigger on the firehose ingest) turns
+  tag search into an index lookup. Topic-feed regex scans are bounded to a
+  7-day window so the `created_at DESC` walk terminates at LIMIT.
 - **Chat RPCs route through the account's PDS** with an `atproto-proxy` header.
   The chat entryway rejects the DPoP auth scheme ("unknown auth scheme") and
   cannot validate PDS-audience tokens as Bearer ("Bad token scope"); the PDS
