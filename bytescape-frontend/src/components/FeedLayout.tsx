@@ -257,6 +257,35 @@ export default function FeedLayout({ onNavigate, onLogout, onInterests, activeTa
   const cursorRef = useRef<string | undefined>(undefined);
   useEffect(() => { cursorRef.current = cursor; }, [cursor]);
 
+  // Auto-load: reaching the bottom of the list loads the next page on its
+  // own (the manual LOAD MORE button stays as a fallback).
+  useEffect(() => {
+    const el = sentinelRef.current;
+    if (!el) return;
+    const obs = new IntersectionObserver((entries) => {
+      if (entries.some(e => e.isIntersecting)) {
+        loadMoreRef.current();
+      }
+    }, { rootMargin: '300px' });
+    obs.observe(el);
+    return () => obs.disconnect();
+  }, [posts.length, hasMore, loadingMore]);
+
+  // Posts newer than the visible feed top, waiting for the user to return
+  // to the top before being prepended (never shift content under a reader).
+  const [pendingNew, setPendingNew] = useState<FeedPost[]>([]);
+  useEffect(() => {
+    if (pendingNew.length === 0) return;
+    const onScroll = () => {
+      if (window.scrollY < 50) {
+        setPosts(prev => [...pendingNew, ...prev]);
+        setPendingNew([]);
+      }
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, [pendingNew]);
+
   const loadMore = useCallback(async () => {
     console.log('[loadMore] called —', { loadingMore, hasMore, cursor, prefetchedLength: prefetchedPage?.length ?? 0, activeFiltersSize: activeFilters.size });
     if (loadingMore || !hasMore) {
@@ -477,9 +506,11 @@ export default function FeedLayout({ onNavigate, onLogout, onInterests, activeTa
 
     // PHASE 1 — seed (block UI, must be <500ms)
     let seedCursor: string | undefined;
+    let seedItems: FeedPost[] = [];
     try {
       const seed = await feedApi.combined(savedIds, undefined, 'seed', undefined, sortMode, undefined, sourceCategories, contentTypes.join(',') || undefined);
       setPosts(seed.items);
+      seedItems = seed.items;
       seedCursor = seed.cursor || undefined;
       setCursor(seedCursor);
       setHasMore(seed.has_more);
@@ -506,10 +537,24 @@ export default function FeedLayout({ onNavigate, onLogout, onInterests, activeTa
     // when the user scrolls to the bottom, instead of jarringly replacing the feed.
     try {
       const full = await feedApi.combined(savedIds, undefined, 'full', seedCursor, sortMode, undefined, sourceCategories, contentTypes.join(',') || undefined);
-      // Store as pre-fetched next page — don't merge into visible posts
-      setPrefetchedPage(full.items);
+      // On New sort: posts newer than the visible top go to the TOP of the
+      // feed (immediately when the user is at the top, otherwise when they
+      // return to it) — never into the pagination queue below.
+      const topCreated = sortMode === 'new' ? seedItems[0]?.created_at : undefined;
+      const seen = new Set(seedItems.map(p => p.id));
+      const newer = topCreated ? full.items.filter(p => p.created_at > topCreated && !seen.has(p.id)) : [];
+      const rest = topCreated ? full.items.filter(p => !(p.created_at > topCreated)) : full.items;
+      // Store the rest as pre-fetched next page — don't merge into visible posts
+      setPrefetchedPage(rest.length > 0 ? rest : null);
       setCursor(full.cursor || seedCursor);
       setHasMore(full.has_more);
+      if (newer.length > 0) {
+        if (window.scrollY < 50) {
+          setPosts(prev => [...newer, ...prev]);
+        } else {
+          setPendingNew(prev => [...newer, ...prev]);
+        }
+      }
     } catch (e) {
       console.warn('Phase 2 pre-fetch failed, continuing with seed only:', e);
       // Keep seed cursor for scroll-based pagination

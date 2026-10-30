@@ -19,6 +19,7 @@
 pub mod filter;
 pub mod normalize;
 pub mod paginate;
+pub mod snapshots;
 pub mod sort;
 pub mod sources;
 
@@ -139,7 +140,7 @@ pub struct CrossPostBadge {
     pub ok: bool,
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, Deserialize)]
 pub struct FeedResponse {
     pub items: Vec<FeedPost>,
     pub cursor: Option<String>,
@@ -296,7 +297,7 @@ pub use normalize::normalize_bluesky_api_post as normalize_bluesky_post;
 // ---------------------------------------------------------------------------
 // CombinedQuery
 // ---------------------------------------------------------------------------
-#[derive(Deserialize)]
+#[derive(Deserialize, Clone)]
 pub struct CombinedQuery {
     pub ids: Option<String>,
     pub cursor: Option<String>,
@@ -543,6 +544,67 @@ async fn combined_feed(
     // Load user context (interests, muted accounts, followed DIDs)
     let user_id = extract_user_id(&headers, &state.config.jwt_secret).ok();
     let viewer_show_nsfw = fetch_show_nsfw(&state.db, &headers, &state.config.jwt_secret).await;
+
+    // ── Serve-first snapshots ─────────────────────────────────────────────
+    // The seed never waits on the pipeline: a stored response (or a cheap
+    // approximation of the feed) is returned immediately and the real
+    // computation runs in the background. See feed/snapshots.rs.
+    let snap_key = snapshots::seed_key(user_id.as_ref(), &query);
+    // First page only: cursor requests are pagination and run the live path.
+    if query.phase.as_deref() != Some("full")
+        && query.phase.as_deref() != Some("rebuild")
+        && query.cursor.is_none()
+    {
+        if let Some(snap) = snapshots::load(&state.db, &snap_key).await {
+            if let Ok(resp_body) = serde_json::from_value::<FeedResponse>(snap.payload) {
+                if snap.age_secs > snapshots::STALE_SECS {
+                    snapshots::spawn_rebuild(
+                        state.clone(),
+                        headers.clone(),
+                        query.clone(),
+                        snap_key.clone(),
+                    );
+                }
+                let mut resp_headers = HeaderMap::new();
+                resp_headers.insert("Cache-Control", "no-store".parse().unwrap());
+                return Ok((resp_headers, Json(resp_body)));
+            }
+            // Corrupt row: fall through — the inline computation re-stores.
+        } else {
+            // No personalized snapshot yet: approximate from the global
+            // recent cache and build the real one in the background.
+            snapshots::ensure_global(&state.db).await;
+            let interest_tags =
+                filter::get_interest_tags(&state.db, &headers, &state.config.jwt_secret).await;
+            let muted: HashSet<String> = match user_id {
+                Some(u) => get_muted_dids(&state.db, u).await.into_iter().collect(),
+                None => HashSet::new(),
+            };
+            if let Some((items, cursor)) =
+                snapshots::approximate(&query, &interest_tags, &muted, viewer_show_nsfw)
+            {
+                snapshots::spawn_rebuild(
+                    state.clone(),
+                    headers.clone(),
+                    query.clone(),
+                    snap_key.clone(),
+                );
+                let mut resp_headers = HeaderMap::new();
+                resp_headers.insert("Cache-Control", "no-store".parse().unwrap());
+                return Ok((
+                    resp_headers,
+                    Json(FeedResponse {
+                        items,
+                        cursor,
+                        has_more: true,
+                        phase: Some("seed".to_string()),
+                    }),
+                ));
+            }
+            // Boot-time cold start (global cache not filled yet): the
+            // inline computation below runs and stores its result.
+        }
+    }
 
     let mut interest_ids: Vec<String> = query
         .ids
@@ -992,6 +1054,15 @@ async fn combined_feed(
         }
 
         filter::filter_by_types(&mut posts, &type_filter);
+        // Pagination: a cursor page must contain only posts OLDER than the
+        // cursor. Some sources (timeline fetches, feed generators, cached
+        // hashtag batches) return their newest rows regardless of cursor;
+        // dropping the overlap here guarantees pages never repeat.
+        if let Some(ref c) = cursor {
+            posts.retain(|p| {
+                (p.created_at.as_str(), p.id.as_str()) < (c.created_at.as_str(), c.uri.as_str())
+            });
+        }
         // Counts matter pre-sort only for Popular's ranking; recency sorts
         // skip this network pass entirely.
         if sort == SortMode::Popular {
@@ -1017,15 +1088,21 @@ async fn combined_feed(
         tracing::info!("[FEED] seed phase returning {} posts", posts.len());
         let mut resp_headers = HeaderMap::new();
         resp_headers.insert("Cache-Control", "no-store".parse().unwrap());
-        return Ok((
-            resp_headers,
-            Json(FeedResponse {
-                items: posts,
-                cursor: seed_cursor,
-                has_more: true,
-                phase: Some("seed".to_string()),
-            }),
-        ));
+        let resp_body = FeedResponse {
+            items: posts,
+            cursor: seed_cursor,
+            has_more: true,
+            phase: Some("seed".to_string()),
+        };
+        // Persist as the serve-first snapshot for this request's key. The
+        // phase="rebuild" path stores through here too. First page only —
+        // a cursor page would overwrite the first-page snapshot.
+        if query.cursor.is_none() {
+            if let Ok(value) = serde_json::to_value(&resp_body) {
+                snapshots::store(&state.db, &snap_key, &value).await;
+            }
+        }
+        return Ok((resp_headers, Json(resp_body)));
     }
 
     // =========================================================================

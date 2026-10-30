@@ -59,6 +59,7 @@ async fn main() {
         tokio::spawn(async move { clear_seed_events(&db3).await; });
         crate::api::feed::sources::spawn_cache_warmer(db.clone());
         crate::api::feed::sources::spawn_aggregated_refresher(state.clone());
+        crate::api::feed::snapshots::spawn_global_refresher(db.clone());
     }
 
     api::bluesky_chat::start_background_sync(state.clone());

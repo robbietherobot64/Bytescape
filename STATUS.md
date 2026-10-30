@@ -69,19 +69,28 @@ Account data was restored end to end: messages (chat now routes through your
 PDS), the vault (media from your own posts), and account linking (a bad OAuth
 scope had broken it).
 
-**Feed loading was rebuilt.** The feed had stopped loading entirely: with 100+
-subscriptions it fetched every source one after another with no network
-timeouts, so one slow source — or one dead feed generator — could hang the
-request forever. The deeper problem turned out to be database query plans:
-hashtag and follow-set searches matched against post *text* and mis-ordered
-indexes, so every load re-scanned millions of rows (individual statements
-took 29-56 seconds). Now there is an extracted hashtag table, per-source
-lookups that stop as soon as they have enough rows, correctly-ordered
-indexes, hard timeouts on every outbound call, and a background warmer.
-Measured live: the first load after a restart lands in about 25 seconds
-(bounded — it used to never finish), and every load after that is a few
-seconds or less. Per-tier timings stay available at debug level
-(`[FEED-T]`).
+**Feed loading is now serve-first.** The feed had stopped loading entirely:
+with 100+ subscriptions it fetched every source one after another with no
+network timeouts, so one slow source — or one dead feed generator — could
+hang the request forever. The deeper problem turned out to be database
+query plans: hashtag and follow-set searches matched against post *text*
+and mis-ordered indexes, so every load re-scanned millions of rows. Now
+there is an extracted hashtag table, per-source lookups that stop as soon
+as they have enough rows, correctly-ordered indexes, and hard timeouts on
+every outbound call.
+
+The last step made load time independent of feed size: the seed response is
+**precomputed and stored** (one JSON row per user+sort) and served back in
+the pipeline's place — measured **70-120ms including after restarts** (it
+was 45 seconds). A request with no snapshot gets an **approximation of the
+user's own feed** instantly (recent network content, muted/NSFW filtered,
+interest-tagged posts first) while the real feed is rebuilt in the
+background; the first-ever visit is never slow again. Scroll to the bottom
+auto-loads the next page (the seed's own cursor continues into live,
+bounded page fetches with zero overlap), and posts newer than the visible
+feed top appear at the top as soon as they exist — immediately if the user
+is at the top, otherwise when they return to it. Per-tier timings stay at
+debug level (`[FEED-T]`), snapshot activity logs as `[FEED-SNAP]`.
 
 ## What we just fixed (2026-10-14 to 16)
 
