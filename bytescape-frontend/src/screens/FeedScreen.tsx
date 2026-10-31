@@ -7,9 +7,10 @@ interface Props {
   onLogout?: () => void;
   onInterests?: () => void;
   activeTab?: string;
+  interestsRequest?: number;
 }
 
-export default function FeedScreen({ onNavigate, onLogout, onInterests, activeTab }: Props) {
+export default function FeedScreen({ onNavigate, onLogout, onInterests, activeTab, interestsRequest }: Props) {
   const [composerOpen, setComposerOpen] = useState(false);
 
   useEffect(() => {
@@ -29,6 +30,7 @@ export default function FeedScreen({ onNavigate, onLogout, onInterests, activeTa
         onLogout={onLogout}
         onInterests={onInterests}
         activeTab={activeTab}
+        interestsRequest={interestsRequest}
       />
       {composerOpen && (
         <ComposerModal

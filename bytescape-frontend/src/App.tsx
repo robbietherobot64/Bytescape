@@ -203,10 +203,15 @@ export default function App() {
     }
   }, [openTabs]);
 
+  const [interestsRequest, setInterestsRequest] = React.useState(0);
   const handleInterests = React.useCallback(() => {
     if (!openTabs.includes('Feed')) openTab('Feed');
     setActiveTab('Feed');
-    window.dispatchEvent(new Event('bytescape:openInterests'));
+    // Prop signal, not a window event: FeedScreen unmounts away from the
+    // Feed tab, so a synchronous event fired here could land before the
+    // listener existed and silently open nothing (the "Edit interests
+    // shows the feed" bug). A prop arrives with the first render.
+    setInterestsRequest(n => n + 1);
   }, [openTabs, openTab]);
 
   const handleLogout = React.useCallback(async () => {
@@ -286,6 +291,7 @@ export default function App() {
               onLogout={handleLogout}
               onInterests={handleInterests}
               activeTab={activeTab}
+              interestsRequest={interestsRequest}
             />
           )}
           {activeTab === 'Accounts' && <AccountsScreen />}

@@ -230,14 +230,18 @@ export default function FeedColumn({ posts, loading, error, feedMode, viewMode, 
               onClick={async () => {
                 if (!onInterestsSelected) return;
                 setBootstrapping(true);
-                // Batch write: PUT /api/profile/me {interests} → bootstrap subscriptions
-                await saveInterests(draftIds);
-                setSavedIds(draftIds);
                 try {
+                  // Batch write: PUT /api/profile/me {interests} → bootstrap subscriptions
+                  await saveInterests(draftIds);
+                  setSavedIds(draftIds);
                   // Refresh feed + subscriptions, then close the picker
                   await onInterestsSelected(draftIds);
-                  setBootstrapping(false);
                 } catch {
+                  // Keep the picker open for retry / cancel.
+                } finally {
+                  // Every exit path must clear this — a throw from
+                  // saveInterests (once outside the try) stranded the user
+                  // on the bootstrapping screen with no way out.
                   setBootstrapping(false);
                 }
               }}

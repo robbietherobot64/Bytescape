@@ -44,9 +44,10 @@ interface Props {
   onLogout?: () => void;
   onInterests?: () => void;
   activeTab?: string;
+  interestsRequest?: number;
 }
 
-export default function FeedLayout({ onNavigate, onLogout, onInterests, activeTab }: Props) {
+export default function FeedLayout({ onNavigate, onLogout, onInterests, activeTab, interestsRequest }: Props) {
   const [phase, setPhase] = useState<FeedPhase>('loading');
   const [posts, setPosts] = useState<FeedPost[]>([]);
   const [subscriptions, setSubscriptions] = useState<Subscription[]>([]);
@@ -390,11 +391,12 @@ export default function FeedLayout({ onNavigate, onLogout, onInterests, activeTa
     }
   }, []);
 
+  // Open the interests editor when requested. Prop signal — it arrives
+  // with the first render even when FeedScreen just remounted (the old
+  // window-event raced the mount and could silently open nothing).
   useEffect(() => {
-    const handler = () => setViewMode('interests');
-    window.addEventListener('bytescape:openInterests', handler);
-    return () => window.removeEventListener('bytescape:openInterests', handler);
-  }, []);
+    if (interestsRequest) setViewMode('interests');
+  }, [interestsRequest]);
 
   // The catalog is strictly opt-in: leaving the feeds view (or opening the
   // picker) resets the toggle so it can never re-open without a fresh click.
@@ -535,32 +537,37 @@ export default function FeedLayout({ onNavigate, onLogout, onInterests, activeTa
     // PHASE 2 — full (pre-fetch next page in background, DON'T merge into visible feed)
     // The full results are stored as a pre-fetched "next page" that loads seamlessly
     // when the user scrolls to the bottom, instead of jarringly replacing the feed.
-    try {
-      const full = await feedApi.combined(savedIds, undefined, 'full', seedCursor, sortMode, undefined, sourceCategories, contentTypes.join(',') || undefined);
-      // On New sort: posts newer than the visible top go to the TOP of the
-      // feed (immediately when the user is at the top, otherwise when they
-      // return to it) — never into the pagination queue below.
-      const topCreated = sortMode === 'new' ? seedItems[0]?.created_at : undefined;
-      const seen = new Set(seedItems.map(p => p.id));
-      const newer = topCreated ? full.items.filter(p => p.created_at > topCreated && !seen.has(p.id)) : [];
-      const rest = topCreated ? full.items.filter(p => !(p.created_at > topCreated)) : full.items;
-      // Store the rest as pre-fetched next page — don't merge into visible posts
-      setPrefetchedPage(rest.length > 0 ? rest : null);
-      setCursor(full.cursor || seedCursor);
-      setHasMore(full.has_more);
-      if (newer.length > 0) {
-        if (window.scrollY < 50) {
-          setPosts(prev => [...newer, ...prev]);
-        } else {
-          setPendingNew(prev => [...newer, ...prev]);
+    // Detached: loadFeed resolves at first paint — the full pipeline must not
+    // block callers (it kept the interests save on the "Setting up your feed"
+    // screen for half a minute).
+    (async () => {
+      try {
+        const full = await feedApi.combined(savedIds, undefined, 'full', seedCursor, sortMode, undefined, sourceCategories, contentTypes.join(',') || undefined);
+        // On New sort: posts newer than the visible top go to the TOP of the
+        // feed (immediately when the user is at the top, otherwise when they
+        // return to it) — never into the pagination queue below.
+        const topCreated = sortMode === 'new' ? seedItems[0]?.created_at : undefined;
+        const seen = new Set(seedItems.map(p => p.id));
+        const newer = topCreated ? full.items.filter(p => p.created_at > topCreated && !seen.has(p.id)) : [];
+        const rest = topCreated ? full.items.filter(p => !(p.created_at > topCreated)) : full.items;
+        // Store the rest as pre-fetched next page — don't merge into visible posts
+        setPrefetchedPage(rest.length > 0 ? rest : null);
+        setCursor(full.cursor || seedCursor);
+        setHasMore(full.has_more);
+        if (newer.length > 0) {
+          if (window.scrollY < 50) {
+            setPosts(prev => [...newer, ...prev]);
+          } else {
+            setPendingNew(prev => [...newer, ...prev]);
+          }
         }
+      } catch (e) {
+        console.warn('Phase 2 pre-fetch failed, continuing with seed only:', e);
+        // Keep seed cursor for scroll-based pagination
+        setCursor(seedCursor);
+        setHasMore(true);
       }
-    } catch (e) {
-      console.warn('Phase 2 pre-fetch failed, continuing with seed only:', e);
-      // Keep seed cursor for scroll-based pagination
-      setCursor(seedCursor);
-      setHasMore(true);
-    }
+    })();
   }, [activeFilters, sortMode, sourceCategories, contentTypes]);
 
   // After a generated feed / combo subscribe: refresh sidebar subs + the feed
@@ -626,9 +633,14 @@ export default function FeedLayout({ onNavigate, onLogout, onInterests, activeTa
   // The picker batch-wrote the selection already (PUT + bootstrap via
   // saveInterests) — just refresh subscriptions + feed and close the picker.
   const handleInterestsSelected = useCallback(async (_ids: string[]) => {
-    await loadSubscriptions();
-    await loadFeed();
-    setViewMode('feed');
+    // Close the picker even if a refresh fails — a thrown load must never
+    // trap the user on the interests screen.
+    try {
+      await loadSubscriptions();
+      await loadFeed();
+    } finally {
+      setViewMode('feed');
+    }
   }, [loadSubscriptions, loadFeed]);
 
   if (phase === 'callback') {
