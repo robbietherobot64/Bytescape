@@ -153,3 +153,14 @@ One line per decision, newest first. Rationale lives in the referenced doc.
   per-source fetches over 100+ subscriptions outgrew the client timeout;
   one dead feed generator with an untimed client could hang the handler
   forever.
+
+## 2026-10-31 — Topic feeds read extracted tags, never post text
+
+Text regex over `appview_posts` matched every historical row for a
+keyword (12-60s per topic feed) and handle-gated queries saw 1% of the
+index (the handle column is slowly backfilled). Topic feeds now read
+`appview_post_tags` per-key — the ingest trigger writes `kw:<term>` rows
+from the Rust topic vocabulary — and no query may filter on
+`author_handle`; missing display handles resolve from the did→handle map
+or fall back to the DID. The topic vocabulary lives only in `feedgen.rs
+TOPICS` and syncs to the trigger at startup.

@@ -945,8 +945,7 @@ async fn combined_feed(
                     r#"SELECT uri, cid, author_did, author_handle, author_avatar, author_display_name, text, created_at, embeds, like_count, repost_count, reply_count
                        FROM appview_posts
                        WHERE (author_handle ILIKE $1 || '%' OR author_did ILIKE $1 || '%')
-                         AND author_handle IS NOT NULL AND author_handle != ''
-                         AND reply_parent IS NULL
+                                                  AND reply_parent IS NULL
                          AND created_at <= now()
                        ORDER BY created_at DESC
                        LIMIT 50"#,
@@ -1472,8 +1471,7 @@ async fn combined_feed(
                 r#"SELECT uri, cid, author_did, author_handle, text, created_at, embeds, like_count, repost_count, reply_count
                    FROM appview_posts
                    WHERE (author_handle ILIKE $1 || '%' OR author_did ILIKE $1 || '%')
-                     AND author_handle IS NOT NULL AND author_handle != ''
-                     AND reply_parent IS NULL
+                                          AND reply_parent IS NULL
                      AND created_at <= now()
                      {}
                    ORDER BY created_at DESC
@@ -2301,8 +2299,7 @@ async fn interest_feed(
                       like_count::bigint, repost_count::bigint, reply_count::bigint
                FROM appview_posts
                WHERE reply_parent IS NULL AND text IS NOT NULL AND text != ''
-                 AND author_handle IS NOT NULL AND author_handle != ''
-                 AND created_at <= now()
+                                  AND created_at <= now()
                  AND (labels IS NULL OR labels::text NOT LIKE '%nsfw%')
                ORDER BY created_at DESC NULLS LAST
                LIMIT 30"#,
@@ -2468,8 +2465,7 @@ async fn sources_feed(
                 r#"SELECT uri, cid, author_did, text, created_at, embeds, author_handle, author_avatar, author_display_name, labels
                    FROM appview_posts
                    WHERE text ~* $1 AND reply_parent IS NULL
-                     AND author_handle IS NOT NULL AND author_handle != ''
-                     AND created_at <= now()
+                                          AND created_at <= now()
                      AND (labels IS NULL OR labels::text NOT LIKE '%nsfw%'
                           AND labels::text NOT LIKE '%porn%'
                           AND labels::text NOT LIKE '%sexual%'
@@ -2674,8 +2670,7 @@ async fn discover_feed_inner(pool: &sqlx::PgPool) -> Result<Json<FeedResponse>, 
         r#"SELECT uri, cid, author_did, text, created_at, embeds, author_handle, author_avatar, author_display_name
            FROM appview_posts
            WHERE text IS NOT NULL AND text != '' AND reply_parent IS NULL
-             AND author_handle IS NOT NULL AND author_handle != ''
-             AND created_at <= now()
+                          AND created_at <= now()
              AND (labels IS NULL OR labels::text NOT LIKE '%nsfw%'
                   AND labels::text NOT LIKE '%porn%'
                   AND labels::text NOT LIKE '%sexual%'
@@ -2980,8 +2975,7 @@ async fn appview_search_multi_uncached(
            FROM appview_posts
            WHERE text ~* ANY($1::text[]) AND text IS NOT NULL AND text != ''
              AND reply_parent IS NULL
-             AND author_handle IS NOT NULL AND author_handle != ''
-             AND created_at <= now()
+                          AND created_at <= now()
              AND (labels IS NULL OR labels::text NOT LIKE '%nsfw%'
                   AND labels::text NOT LIKE '%porn%'
                   AND labels::text NOT LIKE '%sexual%'
@@ -3048,8 +3042,7 @@ async fn appview_search_uncached(
                FROM appview_posts
                WHERE text ~* $1 AND text IS NOT NULL AND text != ''
                  AND reply_parent IS NULL
-                 AND author_handle IS NOT NULL AND author_handle != ''
-                 AND created_at <= now()
+                                  AND created_at <= now()
                  AND (labels IS NULL OR labels::text NOT LIKE '%nsfw%'
                       AND labels::text NOT LIKE '%porn%'
                       AND labels::text NOT LIKE '%sexual%'
@@ -3085,8 +3078,7 @@ async fn appview_search_uncached(
                FROM appview_posts
                WHERE text ~* $1 AND text IS NOT NULL AND text != ''
                  AND reply_parent IS NULL
-                 AND author_handle IS NOT NULL AND author_handle != ''
-                 AND created_at <= now()
+                                  AND created_at <= now()
                  AND (labels IS NULL OR labels::text NOT LIKE '%nsfw%'
                       AND labels::text NOT LIKE '%porn%'
                       AND labels::text NOT LIKE '%sexual%'

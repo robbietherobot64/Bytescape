@@ -173,7 +173,9 @@ pub async fn fetch_appview_follows(
 }
 
 /// Fetch recent AppView posts (fallback when follows don't return enough).
-/// MUST include `author_handle IS NOT NULL` (no @unknown).
+/// No handle gate: the handle column is slowly backfilled and filtering on
+/// it shrank every feed to the ~1% of rows that had one. Missing display
+/// handles are filled from the did→handle map / a did fallback instead.
 pub async fn fetch_appview_recent(
     db: &sqlx::PgPool,
     sort: SortMode,
@@ -190,8 +192,7 @@ pub async fn fetch_appview_recent(
             FROM appview_posts
             WHERE reply_parent IS NULL
               AND text IS NOT NULL AND text != ''
-              AND author_handle IS NOT NULL AND author_handle != ''
-              AND created_at <= now()
+                            AND created_at <= now()
               {}
               {}
             ORDER BY {}
@@ -361,8 +362,7 @@ async fn fetch_appview_hashtags_uncached(
            WHERE p.uri = ANY($1::text[])
              AND p.uri LIKE '%/app.bsky.feed.post/%'
              AND p.reply_parent IS NULL
-             AND p.author_handle IS NOT NULL AND p.author_handle != ''
-             AND p.created_at <= now()
+                          AND p.created_at <= now()
              AND (p.labels IS NULL OR p.labels::text NOT LIKE '%nsfw%'
                   AND p.labels::text NOT LIKE '%porn%'
                   AND p.labels::text NOT LIKE '%sexual%'
@@ -1178,8 +1178,8 @@ async fn fetch_feed_posts_uncached(
     if let Some(rkey) = feed_uri.rsplit('/').next() {
         if crate::api::feedgen::is_our_feed(db, rkey).await {
             if let Some(topics) = crate::api::feedgen::topics_for_rkey(db, rkey).await {
-                let regex = crate::api::feedgen::combined_regex(&topics);
-                if let Ok(rows) = crate::api::feedgen::query_feed_rows(db, &regex, limit, 0).await {
+                let terms = crate::api::feedgen::topic_terms(&topics);
+                if let Ok(rows) = crate::api::feedgen::query_feed_rows(db, &terms, limit, 0).await {
                     return crate::api::feedgen::rows_to_feed_posts(rows);
                 }
             }

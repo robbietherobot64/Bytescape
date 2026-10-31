@@ -145,6 +145,22 @@ pub(crate) fn approximate(
     muted_dids: &HashSet<String>,
     show_nsfw: bool,
 ) -> Option<(Vec<FeedPost>, Option<String>)> {
+    // Scoped views (chips / left menu: ids of the form kind:key) ask for
+    // exactly one source — the untagged top-up below would pollute them
+    // with unrelated network posts (the "DevOps feed opens with sports"
+    // bug). Let them fall through to the real computation instead.
+    if let Some(ids) = q.ids.as_deref() {
+        let scoped = ids.split(',').any(|s| {
+            let s = s.trim();
+            s.starts_with("feed:")
+                || s.starts_with("hashtag:")
+                || s.starts_with("follows:")
+                || s.starts_with("author:")
+        });
+        if scoped {
+            return None;
+        }
+    }
     let guard = GLOBAL_RECENT.read().unwrap();
     let (_at, recents) = guard.as_ref()?;
     if recents.is_empty() {

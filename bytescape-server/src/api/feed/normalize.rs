@@ -313,8 +313,13 @@ pub fn normalize_appview_post(
     repost_count: i32,
     reply_count: i32,
 ) -> Option<FeedPost> {
-    // Require author_handle — skip posts with NULL handles
-    let handle = author_handle.filter(|s| !s.is_empty())?;
+    // Handles are display data, not existence data. The handle column is
+    // slowly backfilled — dropping handle-less posts shrank every index
+    // feed to the ~1% of rows that happened to have one. Fall back to the
+    // DID; the backfill catches up in the background.
+    let handle = author_handle
+        .filter(|s| !s.is_empty())
+        .unwrap_or_else(|| author_did.clone());
 
     let content = text.unwrap_or_default();
     let (media, embed_info) = match embeds {

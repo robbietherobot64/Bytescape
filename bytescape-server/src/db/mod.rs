@@ -82,6 +82,10 @@ const MIGRATIONS_061: &str = include_str!("../../migrations/061_appview_posts_cr
 const MIGRATIONS_064: &str = include_str!("../../migrations/064_post_tags.sql");
 const MIGRATIONS_065: &str = include_str!("../../migrations/065_index_nulls_order.sql");
 const MIGRATIONS_066: &str = include_str!("../../migrations/066_feed_snapshots.sql");
+const MIGRATIONS_068: &str = include_str!("../../migrations/068_topic_terms.sql");
+// 067 (text trigram indexes) is registered as separate statements below:
+// CREATE INDEX CONCURRENTLY cannot run inside a transaction block, and a
+// multi-statement raw_sql is one implicit block.
 
 /// Connect to Postgres and run migrations.
 pub async fn connect(database_url: &str) -> DbPool {
@@ -338,6 +342,34 @@ pub async fn run_migrations(pool: &DbPool) {
         .execute(pool)
         .await
         .expect("Migration 066 failed");
+
+    sqlx::raw_sql(MIGRATIONS_068)
+        .execute(pool)
+        .await
+        .expect("Migration 068 failed");
+
+    sqlx::raw_sql("CREATE EXTENSION IF NOT EXISTS pg_trgm;")
+        .execute(pool)
+        .await
+        .expect("Migration 067 (pg_trgm) failed");
+    // Plain CREATE (not CONCURRENTLY): CONCURRENTLY cannot run in the
+    // migration's transaction and deadlocks-adjacent-waits with any manual
+    // build at boot. IF NOT EXISTS makes this a no-op once built; a fresh
+    // or missing index costs one write-blocking build, once.
+    sqlx::raw_sql(
+        "CREATE INDEX IF NOT EXISTS idx_appview_posts_text_trgm \
+         ON appview_posts USING gin (text gin_trgm_ops);",
+    )
+    .execute(pool)
+    .await
+    .expect("Migration 067 (text trgm) failed");
+    sqlx::raw_sql(
+        "CREATE INDEX IF NOT EXISTS idx_appview_posts_handle_trgm \
+         ON appview_posts USING gin (author_handle gin_trgm_ops);",
+    )
+    .execute(pool)
+    .await
+    .expect("Migration 067 (handle trgm) failed");
 
     tracing::info!("Migrations applied successfully");
 }

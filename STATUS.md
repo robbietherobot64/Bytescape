@@ -104,6 +104,21 @@ transgender, asexual, aromantic, pansexual, polyamory, nonbinary,
 intersex). All 51 old picker ids still resolve, so nobody's saved
 interests break. The selection cap is 50 (shared constant).
 
+**Feed quality: thin topic feeds and junk-scoped hydration are fixed.**
+Two bugs: (1) topic feeds like Polyamory showed 2 posts while Bluesky
+search showed dozens — every handle-gated query read only the ~1% of
+index rows that had display handles, and the topic matcher regex-scanned
+all history (12-60s, or 3 items); (2) the first open of a topic feed
+showed unrelated network posts (the serve-first approximation's top-up
+violated "exactly that source"). Now: no query filters on
+`author_handle` (handles resolve from the did→handle map, fall back to
+the DID, and a backfill fills the column), topic feeds read extracted
+`kw:<term>` rows written by the ingest trigger from the topic vocabulary
+(synced from feedgen.rs TOPICS at startup), and scoped views never get
+the approximation. Polyamory: 30 on-topic posts at 24ms warm / 1-2s
+cold (was 2-3 items). The historical keyword backfill (7-day window) is
+still draining in the background; speeds settle as it finishes.
+
 ## What we just fixed (2026-10-14 to 16)
 
 A code review found 18 real problems in the interaction code. All the important ones are

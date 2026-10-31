@@ -368,6 +368,69 @@ pub fn combined_regex(topics: &[&TopicDef]) -> String {
     format!("(?i)({}|{})", tags.join("|"), kws.join("|"))
 }
 
+/// Per-key lookup terms for the extracted tag table: topic tags map to
+/// hashtag rows, keywords to 'kw:<term>' rows written by the ingest
+/// trigger. This replaces regex matching over post text (12-60s scans
+/// whose candidate set was every matching row in history).
+pub fn topic_terms(topics: &[&TopicDef]) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    for t in topics {
+        out.extend(t.tags.iter().map(|x| x.to_lowercase()));
+        out.extend(t.keywords.iter().map(|x| format!("kw:{}", x.to_lowercase())));
+    }
+    out.sort();
+    out.dedup();
+    out
+}
+
+fn regex_escape(s: &str) -> String {
+    let mut out = String::with_capacity(s.len());
+    for c in s.chars() {
+        if r"\.+*?()|[]{}^$".contains(c) {
+            out.push('\\');
+        }
+        out.push(c);
+    }
+    out
+}
+
+/// Sync the topic vocabulary into the database for the ingest trigger.
+/// Single source of truth: TOPICS. Idempotent, runs at startup.
+pub async fn sync_topic_terms(pool: &sqlx::PgPool) {
+    let mut terms: Vec<String> = Vec::new();
+    for t in TOPICS {
+        terms.extend(t.keywords.iter().map(|x| x.to_lowercase()));
+    }
+    terms.sort();
+    terms.dedup();
+    if let Err(e) = sqlx::query(
+        "INSERT INTO appview_topic_terms (term) SELECT unnest($1::text[]) ON CONFLICT DO NOTHING",
+    )
+    .bind(&terms)
+    .execute(pool)
+    .await
+    {
+        tracing::warn!("topic term sync failed: {}", e);
+        return;
+    }
+    // The trigger's keyword regex: one whole-word alternation with the
+    // term captured so the trigger knows which terms matched.
+    let mut parts: Vec<String> = terms.iter().map(|x| regex_escape(x)).collect();
+    parts.sort_by_key(|s| std::cmp::Reverse(s.len()));
+    let re = format!("{}({}){}", "(^|[^[:alnum:]])", parts.join("|"), "([^[:alnum:]]|$)");
+    if let Err(e) = sqlx::query(
+        "INSERT INTO appview_feed_settings (key, value) VALUES ('kw_regex', $1) \
+         ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value",
+    )
+    .bind(&re)
+    .execute(pool)
+    .await
+    {
+        tracing::warn!("kw_regex sync failed: {}", e);
+    }
+    tracing::info!("[FEEDGEN] synced {} topic keyword terms", terms.len());
+}
+
 /// The published identity of this feed service — ALWAYS the production did:web,
 /// even in dev: generator records must claim the endpoint the network can
 /// actually reach.
@@ -422,7 +485,7 @@ fn post_view(row: &AppviewRow) -> Value {
         "cid": row.cid,
         "author": {
             "did": row.author_did,
-            "handle": row.author_handle.clone().unwrap_or_else(|| "unknown".to_string()),
+            "handle": row.author_handle.clone().unwrap_or_else(|| row.author_did.clone()),
         },
         "record": record,
         "likeCount": row.like_count.unwrap_or(0),
@@ -504,9 +567,7 @@ async fn get_feed(
 
     let limit = q.limit.unwrap_or(50).clamp(1, 100) as i64;
     let offset = decode_cursor(q.cursor.as_deref().unwrap_or("")) as i64;
-    let regex = combined_regex(&topics);
-
-    let rows = query_feed_rows(&state.db, &regex, limit, offset)
+    let rows = query_feed_rows(&state.db, &topic_terms(&topics), limit, offset)
         .await
         .map_err(|e| {
             (
@@ -574,31 +635,33 @@ pub(crate) static SCAN_SLOTS: std::sync::LazyLock<tokio::sync::Semaphore> =
 
 pub async fn query_feed_rows(
     db: &sqlx::PgPool,
-    regex: &str,
+    terms: &[String],
     limit: i64,
     offset: i64,
 ) -> Result<Vec<AppviewRow>, sqlx::Error> {
-    let _permit = SCAN_SLOTS.acquire().await.expect("semaphore closed");
+    // Per-key lookup on the extracted tag table (tag, created_at DESC) —
+    // the old shape matched a regex against post text and its candidate
+    // set was every matching row in history (12-60s). A post matching
+    // several terms appears once (DISTINCT ON uri).
     sqlx::query_as::<_, AppviewRow>(
-        r#"SELECT uri, cid, author_did, author_handle, author_avatar, author_display_name, text, created_at, embeds,
-                  like_count::bigint, repost_count::bigint, reply_count::bigint
-           FROM appview_posts
-           WHERE reply_parent IS NULL AND text IS NOT NULL AND text != ''
-             AND author_handle IS NOT NULL AND author_handle != ''''
-             AND created_at <= now()
-             -- Feeds are recent-first: bound the scan window so the
-             -- created_at DESC walk terminates at LIMIT instead of matching
-             -- the whole ingest history. One week covers feed semantics.
-             AND created_at > now() - interval '7 days'
-             AND (labels IS NULL OR (labels::text NOT LIKE '%porn%'
-                  AND labels::text NOT LIKE '%nsfw%'
-                  AND labels::text NOT LIKE '%sexual%'
-                  AND labels::text NOT LIKE '%!warn%'))
-             AND text ~* $1
-           ORDER BY created_at DESC NULLS LAST
+        r#"SELECT p.uri, p.cid, p.author_did, p.author_handle, p.author_avatar, p.author_display_name, p.text, p.created_at, p.embeds,
+                  p.like_count::bigint, p.repost_count::bigint, p.reply_count::bigint
+           FROM (
+               SELECT DISTINCT ON (t.uri) t.uri, t.created_at AS matched_at
+               FROM appview_post_tags t
+               WHERE t.tag = ANY($1) AND t.created_at > now() - interval '7 days'
+               ORDER BY t.uri, t.created_at DESC
+           ) m
+           JOIN appview_posts p ON p.uri = m.uri
+           WHERE p.reply_parent IS NULL AND p.text IS NOT NULL AND p.text != ''
+             AND (p.labels IS NULL OR (p.labels::text NOT LIKE '%porn%'
+                  AND p.labels::text NOT LIKE '%nsfw%'
+                  AND p.labels::text NOT LIKE '%sexual%'
+                  AND p.labels::text NOT LIKE '%!warn%'))
+           ORDER BY m.matched_at DESC NULLS LAST
            LIMIT $2 OFFSET $3"#,
     )
-    .bind(regex)
+    .bind(terms)
     .bind(limit)
     .bind(offset)
     .fetch_all(db)
