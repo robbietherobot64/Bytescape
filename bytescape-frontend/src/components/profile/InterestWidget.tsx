@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { profileApi, subscriptionApi } from '../../utils/api';
 import { cacheInterests } from '../FeedColumn';
-import { INTEREST_CATEGORIES } from '../../utils/interests';
+import { INTEREST_CATEGORIES, MAX_INTERESTS } from '../../utils/interests';
 import InterestStep from '../InterestStep';
 
 interface InterestWidgetProps {
@@ -10,7 +10,7 @@ interface InterestWidgetProps {
   onInterestsChange?: (interests: string[]) => void;
 }
 
-const MAX_INTERESTS = 20;
+
 
 export default function InterestWidget({ interests: initialInterests, isOwnProfile, onInterestsChange }: InterestWidgetProps) {
   const [interests, setInterests] = useState<string[]>(initialInterests);

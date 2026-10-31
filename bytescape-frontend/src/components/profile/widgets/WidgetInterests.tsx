@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { cacheInterests } from '../../FeedColumn';
 import type { ProfileData } from '../../../utils/api';
 import { profileApi, subscriptionApi } from '../../../utils/api';
-import { INTEREST_CATEGORIES } from '../../../utils/interests';
+import { INTEREST_CATEGORIES, MAX_INTERESTS } from '../../../utils/interests';
 import InterestStep from '../../InterestStep';
 
 interface Props {
@@ -11,7 +11,7 @@ interface Props {
   isOwnProfile: boolean;
 }
 
-const MAX_INTERESTS = 20;
+
 
 export default function WidgetInterests({ profile, isOwnProfile }: Props) {
   const [interests, setInterests] = useState<string[]>(profile.interests || []);

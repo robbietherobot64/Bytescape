@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import PostCard from './PostCard';
-import { INTEREST_CATEGORIES, getTotalInterestCount } from '../utils/interests';
+import { INTEREST_CATEGORIES, getTotalInterestCount, MAX_INTERESTS } from '../utils/interests';
 import { currentUserHandle, subscriptionApi, type FeedPost } from '../utils/api';
 
 interface Props {
@@ -222,7 +222,7 @@ export default function FeedColumn({ posts, loading, error, feedMode, viewMode, 
           </div>
           <div className="onboarding-footer">
             <span style={{ color: 'var(--text-muted)', fontSize: 12 }}>
-              {draftIds.length} of {getTotalInterestCount()} selected
+              {draftIds.length} of {getTotalInterestCount()} selected · max {MAX_INTERESTS}
             </span>
             <button
               className="btn"
@@ -230,12 +230,13 @@ export default function FeedColumn({ posts, loading, error, feedMode, viewMode, 
               onClick={async () => {
                 if (!onInterestsSelected) return;
                 setBootstrapping(true);
+                const limited = draftIds.slice(0, MAX_INTERESTS);
                 try {
                   // Batch write: PUT /api/profile/me {interests} → bootstrap subscriptions
-                  await saveInterests(draftIds);
-                  setSavedIds(draftIds);
+                  await saveInterests(limited);
+                  setSavedIds(limited);
                   // Refresh feed + subscriptions, then close the picker
-                  await onInterestsSelected(draftIds);
+                  await onInterestsSelected(limited);
                 } catch {
                   // Keep the picker open for retry / cancel.
                 } finally {

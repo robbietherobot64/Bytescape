@@ -173,6 +173,150 @@ pub static TOPICS: &[TopicDef] = &[
     TopicDef { rkey: "lgbtq", name: "LGBTQ+", description: "LGBTQ+ life and community", tags: &["lgbtq", "lgbt", "queer", "trans"], keywords: &["lgbtq", "queer"] },
     TopicDef { rkey: "disability", name: "Disability & Accessibility", description: "Disability and accessibility advocacy", tags: &["accessibility", "disability"], keywords: &["accessibility", "disability"] },
     TopicDef { rkey: "animalsfunny", name: "Funny Animals", description: "Funny animals and animal memes", tags: &["funnyanimals", "animalmemes"], keywords: &["funny animals"] },
+
+    // ── Animals & Pets (expanded 2026-10-31) ──
+    TopicDef { rkey: "rats", name: "Rats", description: "Pet rats and rattit energy", tags: &["rats", "petrats", "rattit", "ratsofinstagram"], keywords: &["rats", "pet rat"] },
+    TopicDef { rkey: "hamsters", name: "Hamsters", description: "Hamsters and their tiny worlds", tags: &["hamsters", "hamster", "hamstercare"], keywords: &["hamster", "hamsters"] },
+    TopicDef { rkey: "guinea-pigs", name: "Guinea Pigs", description: "Guinea pigs and their wheeks", tags: &["guineapigs", "guineapig", "guineapigsofinstagram"], keywords: &["guinea pig", "guinea pigs"] },
+    TopicDef { rkey: "spiders", name: "Spiders", description: "Spiders, tarantulas, and arachnid appreciation", tags: &["spiders", "tarantulas", "arachnids", "spiderbro"], keywords: &["spider", "spiders", "tarantula"] },
+    TopicDef { rkey: "reptiles", name: "Reptiles", description: "Reptiles and amphibians — scaled and loved", tags: &["reptiles", "reptilesofinstagram", "herpetology", "amphibians"], keywords: &["reptile", "reptiles", "gecko"] },
+    TopicDef { rkey: "snakes", name: "Snakes", description: "Snakes and snake keeping", tags: &["snakes", "snake", "snakekeeping", "snek"], keywords: &["snake", "snakes", "python"] },
+    TopicDef { rkey: "fish", name: "Fish", description: "Fish keeping and fishing", tags: &["fish", "fishing", "fishkeeping", "flyfishing"], keywords: &["fish", "fishing"] },
+    TopicDef { rkey: "aquariums", name: "Aquariums", description: "Aquariums, aquascaping, and reef tanks", tags: &["aquarium", "aquariums", "aquascaping", "reeftank"], keywords: &["aquarium", "aquascape"] },
+    TopicDef { rkey: "marine-life", name: "Marine Life", description: "Ocean life and marine biology", tags: &["marinelife", "oceanlife", "marinebiology", "oceancleanup"], keywords: &["marine life", "ocean"] },
+    TopicDef { rkey: "dolphins", name: "Dolphins", description: "Dolphins and dolphin intelligence", tags: &["dolphins", "dolphin"], keywords: &["dolphin", "dolphins"] },
+    TopicDef { rkey: "whales", name: "Whales", description: "Whales, whaling politics, and whale song", tags: &["whales", "whale", "orca", "whalesong"], keywords: &["whale", "whales", "orca"] },
+    TopicDef { rkey: "horses", name: "Horses", description: "Horses, riding, and equestrian life", tags: &["horses", "horse", "equestrian", "horseriding"], keywords: &["horse", "horses", "equestrian"] },
+    TopicDef { rkey: "farm-animals", name: "Farm Animals", description: "Farm life and farm animals", tags: &["farmanimals", "farm life", "farm sactuary", "sanctuary"], keywords: &["farm", "farm animals"] },
+
+    // ── Gaming (expanded 2026-10-31) ──
+    TopicDef { rkey: "pc-gaming", name: "PC Gaming", description: "PC gaming, builds, and benchmarks", tags: &["pcgaming", "pcbuild", "master race", "steam"], keywords: &["pc gaming", "pcbuild"] },
+    TopicDef { rkey: "xbox", name: "Xbox", description: "Xbox consoles, Game Pass, and community", tags: &["xbox", "xboxgamepass", "seriesx", "gamepass"], keywords: &["xbox", "game pass"] },
+    TopicDef { rkey: "playstation", name: "PlayStation", description: "PlayStation consoles and games", tags: &["playstation", "ps5", "ps4", "playstation5"], keywords: &["playstation", "ps5"] },
+    TopicDef { rkey: "nintendo-switch", name: "Nintendo Switch", description: "Nintendo Switch and Nintendo games", tags: &["nintendoswitch", "switch", "nintendo", "animalcrossing"], keywords: &["nintendo", "switch"] },
+    TopicDef { rkey: "vr-gaming", name: "VR Gaming", description: "Virtual reality gaming and worlds", tags: &["vrgaming", "vr", "virtualreality", "quest"], keywords: &["vr gaming", "virtual reality"] },
+    TopicDef { rkey: "mobile-gaming", name: "Mobile Gaming", description: "Games on phones and tablets", tags: &["mobilegaming", "mobilegames", "iosgaming", "androidgames"], keywords: &["mobile gaming", "mobile games"] },
+    TopicDef { rkey: "game-dev", name: "Game Development", description: "Making games — design, code, and art", tags: &["gamedev", "gamedevelopment", "indiedev", "gamedesign"], keywords: &["game dev", "game development"] },
+
+    // ── Music (added 2026-10-31) ──
+    TopicDef { rkey: "edm", name: "EDM", description: "Electronic dance music and festival culture", tags: &["edm", "dance", "edmfamily", "festival"], keywords: &["edm", "dance music"] },
+    TopicDef { rkey: "reggaeton", name: "Reggaeton", description: "Reggaeton and Latin urban beats", tags: &["reggaeton", "latinurban", "urbano"], keywords: &["reggaeton"] },
+    TopicDef { rkey: "gospel", name: "Gospel", description: "Gospel music and choir", tags: &["gospel", "gospe music", "choir", "worship"], keywords: &["gospel"] },
+
+    // ── Sports & Fitness (added 2026-10-31) ──
+    TopicDef { rkey: "lacrosse", name: "Lacrosse", description: "Lacrosse — field and box", tags: &["lacrosse", "lax", "lacrosselife"], keywords: &["lacrosse", "lax"] },
+    TopicDef { rkey: "bodybuilding", name: "Bodybuilding", description: "Bodybuilding and physique training", tags: &["bodybuilding", "physique", "hypertrophy", "gym"], keywords: &["bodybuilding", "physique"] },
+    TopicDef { rkey: "crossfit", name: "CrossFit", description: "CrossFit and functional fitness", tags: &["crossfit", "wod", "functionalfitness"], keywords: &["crossfit", "wod"] },
+    TopicDef { rkey: "weightlifting", name: "Weightlifting", description: "Powerlifting, Olympic lifting, and strength", tags: &["weightlifting", "powerlifting", "strengthtraining", "lifting"], keywords: &["weightlifting", "powerlifting"] },
+    TopicDef { rkey: "fitness", name: "Fitness", description: "General fitness and training", tags: &["fitness", "workout", "training", "fitfam"], keywords: &["fitness", "workout"] },
+
+    // ── Home & Lifestyle (added 2026-10-31) ──
+    TopicDef { rkey: "homesteading", name: "Homesteading", description: "Homesteading, self-sufficiency, and land", tags: &["homesteading", "homestead", "selfsufficiency", "growyourown"], keywords: &["homestead", "homesteading"] },
+    TopicDef { rkey: "tiny-houses", name: "Tiny Houses", description: "Tiny houses and small-space living", tags: &["tinyhouse", "tinyhouses", "smallspaces", "tinyhomelife"], keywords: &["tiny house", "tiny houses"] },
+    TopicDef { rkey: "vanlife", name: "Van Life", description: "Van life and vehicle dwelling", tags: &["vanlife", "vanlifedreams", "campervan", "skoolie"], keywords: &["van life", "vanlife"] },
+    TopicDef { rkey: "minimalism", name: "Minimalism", description: "Minimalism and intentional living", tags: &["minimalism", "minimalist", "intentionalliving", "declutter"], keywords: &["minimalism", "minimalist"] },
+    TopicDef { rkey: "sustainability", name: "Sustainability", description: "Sustainable living and green tech", tags: &["sustainability", "sustainableliving", "greenliving", "climateaction"], keywords: &["sustainability", "sustainable"] },
+    TopicDef { rkey: "zero-waste", name: "Zero Waste", description: "Zero waste and low-waste living", tags: &["zerowaste", "lowwaste", "plasticfree", "refuse"], keywords: &["zero waste", "low waste"] },
+    TopicDef { rkey: "thrifting", name: "Thrifting", description: "Thrift stores, secondhand, and vintage finds", tags: &["thrifting", "thrifted", "secondhand", "vintage"], keywords: &["thrift", "thrifting"] },
+    TopicDef { rkey: "woodworking", name: "Woodworking", description: "Woodworking, joinery, and shop projects", tags: &["woodworking", "woodwork", "woodworker", "joinery"], keywords: &["woodworking", "woodwork"] },
+    TopicDef { rkey: "pottery", name: "Pottery", description: "Pottery, ceramics, and the wheel", tags: &["pottery", "ceramics", "handmade", "potterylife"], keywords: &["pottery", "ceramics"] },
+    TopicDef { rkey: "sewing", name: "Sewing", description: "Sewing, garment making, and patterns", tags: &["sewing", "sewist", "handmade", "patternmaking"], keywords: &["sewing", "sewist"] },
+    TopicDef { rkey: "knitting", name: "Knitting", description: "Knitting, yarn, and cozy projects", tags: &["knitting", "knittersofinstagram", "yarn", "knit"], keywords: &["knitting", "knit"] },
+    TopicDef { rkey: "crochet", name: "Crochet", description: "Crochet, amigurumi, and hooks", tags: &["crochet", "crochetersofinstagram", "amigurumi", "yarn"], keywords: &["crochet", "amigurumi"] },
+
+    // ── Food & Drink (added 2026-10-31) ──
+    TopicDef { rkey: "baking", name: "Baking", description: "Baking, bread, and pastry", tags: &["baking", "bread", "sourdough", "pastry"], keywords: &["baking", "sourdough"] },
+    TopicDef { rkey: "vegan", name: "Vegan", description: "Vegan food and living", tags: &["vegan", "veganfood", "plantbased", "veganrecipes"], keywords: &["vegan", "plant based"] },
+    TopicDef { rkey: "vegetarian", name: "Vegetarian", description: "Vegetarian food and recipes", tags: &["vegetarian", "veggie", "meatless", "vegetarianrecipes"], keywords: &["vegetarian"] },
+    TopicDef { rkey: "coffee", name: "Coffee", description: "Coffee, espresso, and café culture", tags: &["coffee", "espresso", "specialtycoffee", "latte"], keywords: &["coffee", "espresso"] },
+    TopicDef { rkey: "tea", name: "Tea", description: "Tea — all kinds, brewed and gongfu", tags: &["tea", "teatime", "matcha", "gongfutea"], keywords: &["tea", "matcha"] },
+    TopicDef { rkey: "beer", name: "Beer", description: "Beer, brewing, and craft culture", tags: &["beer", "craftbeer", "brewing", "homebrew"], keywords: &["beer", "brewing"] },
+    TopicDef { rkey: "wine", name: "Wine", description: "Wine, vineyards, and tasting", tags: &["wine", "winelover", "naturalwine", "sommelier"], keywords: &["wine", "vineyard"] },
+    TopicDef { rkey: "cocktails", name: "Cocktails", description: "Cocktails, mixology, and bar craft", tags: &["cocktails", "mixology", "cocktailhour", "bartending"], keywords: &["cocktail", "mixology"] },
+
+    // ── Wellness & Mind (added 2026-10-31) ──
+    TopicDef { rkey: "yoga", name: "Yoga", description: "Yoga practice and philosophy", tags: &["yoga", "yogaeveryday", "asana", "yogalife"], keywords: &["yoga", "asana"] },
+    TopicDef { rkey: "meditation", name: "Meditation", description: "Meditation and mindfulness practice", tags: &["meditation", "mindfulness", "meditate", "vipassana"], keywords: &["meditation", "mindfulness"] },
+    TopicDef { rkey: "nutrition", name: "Nutrition", description: "Nutrition, food science, and fuel", tags: &["nutrition", "foodscience", "macros", "dietitian"], keywords: &["nutrition", "food science"] },
+    TopicDef { rkey: "astrology", name: "Astrology", description: "Astrology, charts, and the zodiac", tags: &["astrology", "horoscope", "zodiac", "astrologytwitter"], keywords: &["astrology", "zodiac"] },
+    TopicDef { rkey: "spirituality", name: "Spirituality", description: "Spirituality beyond any one tradition", tags: &["spirituality", "spiritual", "spiritualgrowth", "innerwork"], keywords: &["spirituality", "spiritual"] },
+
+    // ── Communities & Identity (expanded 2026-10-31) ──
+    TopicDef { rkey: "gay", name: "Gay", description: "Gay community and culture", tags: &["gay", "gaypride", "gaymen", "mlm"], keywords: &["gay"] },
+    TopicDef { rkey: "lesbian", name: "Lesbian", description: "Lesbian community and culture", tags: &["lesbian", "lesbians", "wlw", "sapphic"], keywords: &["lesbian", "sapphic"] },
+    TopicDef { rkey: "bisexual", name: "Bisexual", description: "Bisexual community and culture", tags: &["bisexual", "bi", "bipride", "bisexuality"], keywords: &["bisexual"] },
+    TopicDef { rkey: "transgender", name: "Transgender", description: "Trans lives, rights, and community", tags: &["transgender", "trans", "transrights", "transisbeautiful"], keywords: &["trans", "transgender"] },
+    TopicDef { rkey: "asexual", name: "Asexual", description: "Ace and aro-spectrum community", tags: &["asexual", "ace", "acespec", "asexuality"], keywords: &["asexual", "ace"] },
+    TopicDef { rkey: "aromantic", name: "Aromantic", description: "Aromantic community and culture", tags: &["aromantic", "aro", "arospec"], keywords: &["aromantic", "aro"] },
+    TopicDef { rkey: "pansexual", name: "Pansexual", description: "Pansexual community and culture", tags: &["pansexual", "pan", "panpride"], keywords: &["pansexual"] },
+    TopicDef { rkey: "polyamory", name: "Polyamory", description: "Polyamory and ethical non-monogamy", tags: &["polyamory", "polyamorous", "enm", "ethicalnonmonogamy"], keywords: &["polyamory", "polyamorous"] },
+    TopicDef { rkey: "nonbinary", name: "Non-Binary", description: "Non-binary and genderqueer community", tags: &["nonbinary", "enby", "genderqueer", "genderfluid"], keywords: &["nonbinary", "non-binary"] },
+    TopicDef { rkey: "intersex", name: "Intersex", description: "Intersex community and advocacy", tags: &["intersex", "intersexrights", "endogonadal"], keywords: &["intersex"] },
+
+    // ── Faith & Spirituality (added 2026-10-31) ──
+    TopicDef { rkey: "christianity", name: "Christianity", description: "Christian faith, life, and discussion", tags: &["christianity", "christian", "church", "faith"], keywords: &["christian", "christianity"] },
+    TopicDef { rkey: "islam", name: "Islam", description: "Muslim faith, life, and community", tags: &["islam", "muslim", "ummah", "ramadan"], keywords: &["islam", "muslim"] },
+    TopicDef { rkey: "judaism", name: "Judaism", description: "Jewish faith, life, and culture", tags: &["judaism", "jewish", "torah", "shabbat"], keywords: &["judaism", "jewish"] },
+    TopicDef { rkey: "hinduism", name: "Hinduism", description: "Hindu faith, philosophy, and culture", tags: &["hinduism", "hindu", "sanatandharma"], keywords: &["hindu", "hinduism"] },
+    TopicDef { rkey: "buddhism", name: "Buddhism", description: "Buddhist practice, philosophy, and community", tags: &["buddhism", "buddhist", "dharma", "sangha"], keywords: &["buddhism", "buddhist"] },
+    TopicDef { rkey: "atheism", name: "Atheism", description: "Atheism, secularism, and free thought", tags: &["atheism", "atheist", "secular", "humanism"], keywords: &["atheism", "atheist"] },
+    TopicDef { rkey: "paganism", name: "Paganism", description: "Pagan, heathen, and earth-based paths", tags: &["paganism", "pagan", "heathen", "wicca"], keywords: &["pagan", "paganism"] },
+
+    // ── Arts & Culture (expanded 2026-10-31) ──
+    TopicDef { rkey: "theater", name: "Theater", description: "Theater, stage, and musicals", tags: &["theater", "theatre", "musicals", "broadway"], keywords: &["theater", "theatre", "musical"] },
+    TopicDef { rkey: "dance", name: "Dance", description: "Dance — every style, every stage", tags: &["dance", "dancers", "choreography", "ballet"], keywords: &["dance", "ballet"] },
+    TopicDef { rkey: "opera", name: "Opera", description: "Opera and the lyric stage", tags: &["opera", "operahouse", "soprano", "libretto"], keywords: &["opera"] },
+    TopicDef { rkey: "architecture", name: "Architecture", description: "Architecture, buildings, and design", tags: &["architecture", "architect", "architecturedesign", "urbanism"], keywords: &["architecture", "architect"] },
+    TopicDef { rkey: "anime", name: "Anime", description: "Anime — seasonal, classic, and beyond", tags: &["anime", "anitwitter", "manga", "otaku"], keywords: &["anime"] },
+    TopicDef { rkey: "manga", name: "Manga", description: "Manga and comics from Japan", tags: &["manga", "mangarecommendations", "shonen", "seinen"], keywords: &["manga"] },
+    TopicDef { rkey: "cartoons", name: "Cartoons", description: "Cartoons, animation, and animated film", tags: &["cartoons", "animation", "animated", "cartoon"], keywords: &["cartoon", "animation"] },
+    TopicDef { rkey: "sci-fi", name: "Sci-Fi", description: "Science fiction in books, film, and TV", tags: &["scifi", "scifibooks", "sciencefiction", "speculative"], keywords: &["science fiction", "sci-fi"] },
+    TopicDef { rkey: "fantasy", name: "Fantasy", description: "Fantasy worlds, books, and games", tags: &["fantasy", "fantasybooks", "epicfantasy", "worldbuilding"], keywords: &["fantasy"] },
+    TopicDef { rkey: "horror", name: "Horror", description: "Horror — film, books, and games", tags: &["horror", "horrorcommunity", "horrorbooks", "spooky"], keywords: &["horror"] },
+    TopicDef { rkey: "cosplay", name: "Cosplay", description: "Cosplay craft and convention life", tags: &["cosplay", "cosplayer", "cosplayers", "cosplaylife"], keywords: &["cosplay", "cosplayer"] },
+
+    // ── Technology (expanded 2026-10-31) ──
+    TopicDef { rkey: "robotics", name: "Robotics", description: "Robots, automation, and mechatronics", tags: &["robotics", "robots", "automation", "mechatronics"], keywords: &["robotics", "robots"] },
+    TopicDef { rkey: "3d-printing", name: "3D Printing", description: "3D printing, printers, and printing fails", tags: &["3dprinting", "3dprinter", "fdm", "resinprinting"], keywords: &["3d printing", "3d printer"] },
+    TopicDef { rkey: "data-science", name: "Data Science", description: "Data science, analysis, and visualization", tags: &["datascience", "dataanalysis", "dataviz", "machinelearning"], keywords: &["data science", "data analysis"] },
+    TopicDef { rkey: "rust", name: "Rust", description: "The Rust programming language", tags: &["rust", "rustlang", "rustlang", "cargo"], keywords: &["rust", "cargo"] },
+    TopicDef { rkey: "javascript", name: "JavaScript", description: "JavaScript, TypeScript, and the web stack", tags: &["javascript", "typescript", "js", "nodejs"], keywords: &["javascript", "typescript"] },
+    TopicDef { rkey: "python", name: "Python", description: "Python programming and its ecosystem", tags: &["python", "python3", "pydata", "django"], keywords: &["python"] },
+    TopicDef { rkey: "hardware", name: "Hardware", description: "PC hardware, components, and builds", tags: &["hardware", "pcbuild", "gpus", "cpus"], keywords: &["hardware", "gpu"] },
+
+    // ── News & Politics (expanded 2026-10-31) ──
+    TopicDef { rkey: "politics", name: "Politics", description: "Politics and policy", tags: &["politics", "policy", "government"], keywords: &["politics", "policy"] },
+    TopicDef { rkey: "activism", name: "Activism", description: "Activism, organizing, and movements", tags: &["activism", "organizing", "mutualaid", "protest"], keywords: &["activism", "organizing"] },
+    TopicDef { rkey: "unions", name: "Labor & Unions", description: "Labor, unions, and workers' rights", tags: &["unions", "labor", "unionize", "workersrights"], keywords: &["union", "labor"] },
+    TopicDef { rkey: "space", name: "Space", description: "Spaceflight, exploration, and the cosmos", tags: &["space", "spaceflight", "spacex", "nasa"], keywords: &["space", "spaceflight"] },
+    TopicDef { rkey: "astronomy", name: "Astronomy", description: "Astronomy, stargazing, and astrophotography", tags: &["astronomy", "stargazing", "astrophotography", "telescope"], keywords: &["astronomy", "telescope"] },
+
+    // ── Travel & Transport (added 2026-10-31) ──
+    TopicDef { rkey: "aviation", name: "Aviation", description: "Aviation, planes, and flying", tags: &["aviation", "planes", "pilot", "avgeek"], keywords: &["aviation", "flying"] },
+    TopicDef { rkey: "trains", name: "Trains", description: "Trains, rail, and transit", tags: &["trains", "rail", "railfan", "trainspotting"], keywords: &["train", "trains", "rail"] },
+    TopicDef { rkey: "cars", name: "Cars", description: "Cars, car culture, and wrenching", tags: &["cars", "carsofinstagram", "carenthusiast", "jdm"], keywords: &["car", "cars"] },
+    TopicDef { rkey: "motorcycles", name: "Motorcycles", description: "Motorcycles and riding", tags: &["motorcycles", "motorcycle", "bikelife", "riders"], keywords: &["motorcycle", "biker"] },
+    TopicDef { rkey: "camping", name: "Camping", description: "Camping, tents, and nights outside", tags: &["camping", "camp", "backpacking", "outdoors"], keywords: &["camping", "camp"] },
+    TopicDef { rkey: "hiking", name: "Hiking", description: "Hiking, trails, and the outdoors", tags: &["hiking", "hike", "trails", "hikerchat"], keywords: &["hiking", "trail"] },
+    TopicDef { rkey: "scuba", name: "Scuba Diving", description: "Scuba diving and the underwater world", tags: &["scuba", "scubadiving", "diving", "padi"], keywords: &["scuba", "diving"] },
+
+    // ── Hobbies & Collecting (added 2026-10-31) ──
+    TopicDef { rkey: "puzzles", name: "Puzzles", description: "Jigsaws, crosswords, and puzzle hunts", tags: &["puzzles", "jigsawpuzzles", "crossword", "puzzlehunt"], keywords: &["puzzle", "crossword"] },
+    TopicDef { rkey: "vinyl-records", name: "Vinyl Records", description: "Vinyl collecting and turntables", tags: &["vinyl", "vinylrecords", "vinylcollection", "nowspinning"], keywords: &["vinyl", "records"] },
+    TopicDef { rkey: "trading-cards", name: "Trading Cards", description: "TCGs and trading card collecting", tags: &["tcg", "tradingcards", "pokemon", "mtg"], keywords: &["trading cards", "tcg"] },
+    TopicDef { rkey: "model-building", name: "Model Building", description: "Scale models, miniatures, and dioramas", tags: &["modelbuilding", "scalemodels", "miniatures", "diorama"], keywords: &["model building", "miniatures"] },
+
+    // ── Humor & Pop Culture (expanded 2026-10-31) ──
+    TopicDef { rkey: "pop-culture", name: "Pop Culture", description: "Pop culture, fandoms, and the discourse", tags: &["popculture", "fandom", "entertainment"], keywords: &["pop culture", "fandom"] },
+
+    // ── Family (expanded 2026-10-31) ──
+    TopicDef { rkey: "pregnancy", name: "Pregnancy", description: "Pregnancy and trying to conceive", tags: &["pregnancy", "pregnant", "ttc", "expecting"], keywords: &["pregnancy", "pregnant"] },
+    TopicDef { rkey: "homeschooling", name: "Homeschooling", description: "Homeschooling and home education", tags: &["homeschooling", "homeschool", "homeeducation"], keywords: &["homeschool", "homeschooling"] },
+
+    // ── Style & Self-Expression (expanded 2026-10-31) ──
+    TopicDef { rkey: "beauty", name: "Beauty", description: "Beauty, makeup, and skincare culture", tags: &["beauty", "makeup", "beautytips", "mua"], keywords: &["makeup", "beauty"] },
+    TopicDef { rkey: "skincare", name: "Skincare", description: "Skincare routines and skin science", tags: &["skincare", "skincareroutine", "skincareaddiction"], keywords: &["skincare", "skin care"] },
+    TopicDef { rkey: "tattoos", name: "Tattoos", description: "Tattoos, artists, and tattoo culture", tags: &["tattoos", "tattoo", "tattooart", "ink"], keywords: &["tattoo", "tattoos"] },
 ];
 
 /// Find a topic by generator record rkey.

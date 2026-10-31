@@ -92,6 +92,18 @@ feed top appear at the top as soon as they exist — immediately if the user
 is at the top, otherwise when they return to it. Per-tier timings stay at
 debug level (`[FEED-T]`), snapshot activity logs as `[FEED-SNAP]`.
 
+**The interest catalog was expanded from 51 to 240 options** across 17
+categories. The server already carried a deep topic vocabulary (131 topics
+— punk, ska, hockey, reggae, esports…) that the picker barely exposed; the
+picker now surfaces all of it and the topic table grew to 241 with new
+families: animals (rats, spiders, fish, dolphins, whales…), gaming by
+platform (PC, Xbox, PlayStation, Switch, VR…), individual music genres (no
+more combined "X & X" picks), full sports, homesteading and lifestyle,
+food & drink, faith, and communities & identity (gay, lesbian, bisexual,
+transgender, asexual, aromantic, pansexual, polyamory, nonbinary,
+intersex). All 51 old picker ids still resolve, so nobody's saved
+interests break. The selection cap is 50 (shared constant).
+
 ## What we just fixed (2026-10-14 to 16)
 
 A code review found 18 real problems in the interaction code. All the important ones are
