@@ -61,6 +61,7 @@ async fn main() {
         crate::api::feed::sources::spawn_aggregated_refresher(state.clone());
         crate::api::feed::snapshots::spawn_global_refresher(db.clone());
         crate::api::feedgen::sync_topic_terms(&db).await;
+        crate::api::stories::spawn_story_transitions(db.clone());
     }
 
     api::bluesky_chat::start_background_sync(state.clone());

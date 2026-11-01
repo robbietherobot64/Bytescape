@@ -84,6 +84,7 @@ const MIGRATIONS_065: &str = include_str!("../../migrations/065_index_nulls_orde
 const MIGRATIONS_066: &str = include_str!("../../migrations/066_feed_snapshots.sql");
 const MIGRATIONS_068: &str = include_str!("../../migrations/068_topic_terms.sql");
 const MIGRATIONS_069: &str = include_str!("../../migrations/069_stories.sql");
+const MIGRATIONS_070: &str = include_str!("../../migrations/070_pds_blobs.sql");
 // 067 (text trigram indexes) is registered as separate statements below:
 // CREATE INDEX CONCURRENTLY cannot run inside a transaction block, and a
 // multi-statement raw_sql is one implicit block.
@@ -353,6 +354,11 @@ pub async fn run_migrations(pool: &DbPool) {
         .execute(pool)
         .await
         .expect("Migration 069 failed");
+
+    sqlx::raw_sql(MIGRATIONS_070)
+        .execute(pool)
+        .await
+        .expect("Migration 070 failed");
 
     sqlx::raw_sql("CREATE EXTENSION IF NOT EXISTS pg_trgm;")
         .execute(pool)

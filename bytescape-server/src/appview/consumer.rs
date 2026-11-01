@@ -291,20 +291,11 @@ async fn process_frame(pool: &PgPool, data: &[u8], cursor: &mut i64) -> Result<(
 
                             match parse_story_record(&record) {
                                 Some(s) => {
-                                    if let Err(e) = sqlx::query(
-                                        r#"INSERT INTO appview_stories (uri, cid, author_did, created_at, active_from, expires_at, pinned, text, media, can_react, can_reply)
-                                           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
-                                           ON CONFLICT (uri) DO UPDATE SET
-                                             cid = EXCLUDED.cid, text = EXCLUDED.text, media = EXCLUDED.media,
-                                             active_from = EXCLUDED.active_from, expires_at = EXCLUDED.expires_at,
-                                             pinned = EXCLUDED.pinned, can_react = EXCLUDED.can_react, can_reply = EXCLUDED.can_reply,
-                                             updated_at = now()"#
-                                    )
-                                    .bind(&uri).bind(&cid_str).bind(did)
-                                    .bind(s.created_at).bind(s.active_from).bind(s.expires_at)
-                                    .bind(s.pinned).bind(s.text).bind(&s.items)
-                                    .bind(s.can_react).bind(s.can_reply)
-                                    .execute(pool).await {
+                                    if let Err(e) = upsert_story_row(
+                                        pool, &uri, &cid_str, did,
+                                        s.created_at, s.active_from, s.expires_at,
+                                        s.pinned, s.text, &s.items, s.can_react, s.can_reply,
+                                    ).await {
                                         warn!("[AppView] Failed to upsert story {}: {}", uri, e);
                                     }
                                 }
@@ -604,6 +595,47 @@ enum CountKind {
     Like,
     Repost,
     Reply,
+}
+
+/// Upsert a story row (shared by the firehose arm, the create endpoint, and
+/// catch-up). Interaction counts are preserved across updates.
+pub(crate) async fn upsert_story_row(
+    pool: &PgPool,
+    uri: &str,
+    cid: &str,
+    author_did: &str,
+    created_at: chrono::DateTime<chrono::Utc>,
+    active_from: Option<chrono::DateTime<chrono::Utc>>,
+    expires_at: Option<chrono::DateTime<chrono::Utc>>,
+    pinned: bool,
+    text: Option<String>,
+    items: &serde_json::Value,
+    can_react: bool,
+    can_reply: bool,
+) -> Result<(), sqlx::Error> {
+    sqlx::query(
+        r#"INSERT INTO appview_stories (uri, cid, author_did, created_at, active_from, expires_at, pinned, text, media, can_react, can_reply)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+           ON CONFLICT (uri) DO UPDATE SET
+             cid = EXCLUDED.cid, text = EXCLUDED.text, media = EXCLUDED.media,
+             active_from = EXCLUDED.active_from, expires_at = EXCLUDED.expires_at,
+             pinned = EXCLUDED.pinned, can_react = EXCLUDED.can_react, can_reply = EXCLUDED.can_reply,
+             updated_at = now()"#,
+    )
+    .bind(uri)
+    .bind(cid)
+    .bind(author_did)
+    .bind(created_at)
+    .bind(active_from)
+    .bind(expires_at)
+    .bind(pinned)
+    .bind(text)
+    .bind(items)
+    .bind(can_react)
+    .bind(can_reply)
+    .execute(pool)
+    .await
+    .map(|_| ())
 }
 
 /// Route an interaction bump to the right table by subject URI: story and

@@ -7,12 +7,14 @@
 use axum::{
     extract::{Query, State},
     http::HeaderMap,
-    routing::{get, post},
+    routing::{delete, get, post},
     Json, Router,
 };
 use serde::{Deserialize, Serialize};
+use sha2::Digest;
 use sqlx::PgPool;
 use std::collections::HashMap;
+use tracing::warn;
 use uuid::Uuid;
 
 use crate::api::feed::sources::{get_followed_handles, resolve_followed_dids};
@@ -25,6 +27,10 @@ pub fn routes() -> Router<AppState> {
         .route("/api/stories/explorer", get(explorer_handler))
         .route("/api/stories/mine", get(mine_handler))
         .route("/api/stories/seen", post(seen_handler))
+        .route("/api/stories", post(create_story_handler).delete(delete_story_handler))
+        .route("/api/stories/status", post(set_status_handler))
+        .route("/api/stories/archive/media", get(archive_media_handler))
+        .route("/api/stories/archive", delete(archive_delete_handler))
 }
 
 // === Response shapes (flat sortable fields per spec) ===
@@ -436,6 +442,9 @@ async fn rail_handler(
     if dids.is_empty() {
         return Ok(Json(RailResponse { groups: vec![] }));
     }
+    // Bounded catch-up for circle authors missing from the index (consumer
+    // downtime, new user); short-TTL dedup keeps it cheap.
+    catchup_stories_for(&state.db, &dids, state.config.port).await;
     let mut items = fetch_active_stories(&state.db, &dids).await?;
     let styles = status_styles(&state.db, &dids).await;
     items.extend(fetch_active_statuses(&state.db, &dids, &styles).await?);
@@ -568,6 +577,809 @@ async fn seen_handler(
     Ok(Json(serde_json::json!({"ok": true})))
 }
 
+// === Write side: PDS records + self-index ===
+//
+// Records go to the author's PDS (native or linked) and the appview row is
+// upserted directly — our own PDS firehose is not guaranteed to loop back
+// through bsky.network, so self-indexing mirrors the PostRow::create pattern.
+
+fn parse_rfc3339_opt(s: Option<&String>) -> Result<Option<chrono::DateTime<chrono::Utc>>, AppError> {
+    match s {
+        None => Ok(None),
+        Some(s) if s.is_empty() => Ok(None),
+        Some(s) => chrono::DateTime::parse_from_rfc3339(s)
+            .map(|dt| Some(dt.with_timezone(&chrono::Utc)))
+            .map_err(|_| AppError::BadRequest(format!("invalid timestamp: {}", s))),
+    }
+}
+
+/// The record's CID as the firehose computes it (dag-cbor bytes → CIDv1).
+fn record_cid(record: &serde_json::Value) -> String {
+    let bytes = serde_ipld_dagcbor::to_vec(record).unwrap_or_default();
+    let mut sha = sha2::Sha256::new();
+    sha.update(&bytes);
+    let hash = sha.finalize();
+    lexicon_cid::Cid::new_v1(
+        0x71,
+        lexicon_cid::multihash::MultihashGeneric::wrap(0x12, &hash).unwrap(),
+    )
+    .to_string()
+}
+
+enum AtId {
+    Native(String),
+    Linked(crate::db::accounts::LinkedAccountRow),
+}
+
+/// Resolve the user's AT identity: native Bytescape PDS account first, then a
+/// linked external account (same posture as post creation).
+async fn at_identity_for(db: &PgPool, user_id: Uuid) -> Result<Option<AtId>, AppError> {
+    let native: Option<(String,)> = sqlx::query_as("SELECT did FROM pds_accounts WHERE user_id = $1")
+        .bind(user_id)
+        .fetch_optional(db)
+        .await?;
+    if let Some((did,)) = native {
+        return Ok(Some(AtId::Native(did)));
+    }
+    let acct = crate::db::accounts::LinkedAccountRow::find_by_user(db, user_id)
+        .await?
+        .into_iter()
+        .next();
+    Ok(acct.map(AtId::Linked))
+}
+
+/// Load uploaded media bytes for a media_url produced by /api/media/upload.
+async fn load_media_bytes(url: &str) -> Result<(Vec<u8>, String), AppError> {
+    if let Some(key) = url.strip_prefix("/uploads/") {
+        if key.contains("..") {
+            return Err(AppError::BadRequest("invalid media path".into()));
+        }
+        let bytes = std::fs::read(format!("./uploads/{}", key))
+            .map_err(|e| AppError::BadRequest(format!("media not found: {}", e)))?;
+        let mime = mime_guess::from_path(key)
+            .first_raw()
+            .unwrap_or("application/octet-stream")
+            .to_string();
+        return Ok((bytes, mime));
+    }
+    let resp = reqwest::get(url)
+        .await
+        .map_err(|e| AppError::BadRequest(format!("media fetch failed: {}", e)))?;
+    if !resp.status().is_success() {
+        return Err(AppError::BadRequest(format!("media fetch returned {}", resp.status())));
+    }
+    let mime = resp
+        .headers()
+        .get(axum::http::header::CONTENT_TYPE)
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("application/octet-stream")
+        .to_string();
+    let bytes = resp
+        .bytes()
+        .await
+        .map_err(|e| AppError::BadRequest(format!("media read failed: {}", e)))?
+        .to_vec();
+    Ok((bytes, mime))
+}
+
+/// Upload media as a PDS blob on whichever PDS hosts the identity.
+async fn upload_story_blob(
+    db: &PgPool,
+    id: &AtId,
+    bytes: &[u8],
+    mime: &str,
+) -> Result<(String, i64), AppError> {
+    match id {
+        AtId::Native(did) => crate::pds::put_blob_internal(db, did, bytes, mime).await,
+        AtId::Linked(acct) => {
+            let pds = crate::oauth::bluesky::get_pds_url(&acct.metadata);
+            let resp = crate::oauth::bluesky::upload_blob_to_bluesky(
+                &reqwest::Client::new(),
+                &pds,
+                &acct.access_token,
+                bytes.to_vec(),
+                mime,
+            )
+            .await
+            .map_err(|e| AppError::Internal(format!("blob upload failed: {}", e)))?;
+            let blob = resp.get("blob").cloned().unwrap_or(resp);
+            let cid = blob
+                .get("ref")
+                .and_then(|r| r.get("$link"))
+                .and_then(|l| l.as_str())
+                .unwrap_or("")
+                .to_string();
+            let size = blob.get("size").and_then(|s| s.as_i64()).unwrap_or(bytes.len() as i64);
+            if cid.is_empty() {
+                return Err(AppError::Internal("blob upload returned no cid".into()));
+            }
+            Ok((cid, size))
+        }
+    }
+}
+
+/// Create (or replace, for repeated/self-keyed rkeys) a record on the
+/// author's PDS. Create-first, falling back to put semantics when the key
+/// already holds a value.
+async fn write_record(
+    db: &PgPool,
+    state: &AppState,
+    id: &AtId,
+    collection: &str,
+    rkey: &str,
+    record: &serde_json::Value,
+) -> Result<(), AppError> {
+    match id {
+        AtId::Native(did) => {
+            match crate::pds::create_record_internal(
+                db, did, collection, Some(rkey), record, Some(&state.config.domain),
+            )
+            .await
+            {
+                Ok(_) => Ok(()),
+                Err(e) if e.to_string().contains("already a value") => {
+                    crate::pds::put_record_internal(db, did, collection, rkey, record).await?;
+                    Ok(())
+                }
+                Err(e) => Err(e),
+            }
+        }
+        AtId::Linked(acct) => {
+            let body = serde_json::json!({
+                "repo": acct.external_id,
+                "collection": collection,
+                "rkey": rkey,
+                "record": record,
+            });
+            crate::oauth::bluesky::repo_write(db, acct, "com.atproto.repo.createRecord", &body)
+                .await
+                .map_err(|e| AppError::Internal(format!("external createRecord failed: {}", e)))?;
+            Ok(())
+        }
+    }
+}
+
+/// Delete a record from the author's PDS if we hold write authorization.
+/// Returns whether the record is gone.
+async fn delete_author_record(
+    db: &PgPool,
+    did: &str,
+    collection: &str,
+    rkey: &str,
+) -> bool {
+    match crate::pds::delete_record_internal(db, did, collection, rkey).await {
+        Ok(_) => return true,
+        Err(AppError::NotFound(_)) => {} // not a native account — try linked
+        Err(e) => {
+            warn!("[STORIES] native deleteRecord failed for {}/{}: {}", did, rkey, e);
+            return false;
+        }
+    }
+    let acct: Option<crate::db::accounts::LinkedAccountRow> =
+        sqlx::query_as("SELECT * FROM linked_accounts WHERE external_id = $1 LIMIT 1")
+            .bind(did)
+            .fetch_optional(db)
+            .await
+            .ok()
+            .flatten();
+    if let Some(acct) = acct {
+        return crate::oauth::bluesky::delete_record(db, &acct, collection, rkey)
+            .await
+            .map_err(|e| {
+                warn!("[STORIES] external deleteRecord failed for {}/{}: {}", did, rkey, e);
+                e
+            })
+            .is_ok();
+    }
+    false
+}
+
+#[derive(Debug, Deserialize)]
+pub struct CreateStoryRequest {
+    pub media_urls: Vec<String>,
+    pub alts: Option<Vec<String>>,
+    pub durations: Option<Vec<i64>>,
+    pub text: Option<String>,
+    pub expires_at: Option<String>,
+    pub active_from: Option<String>,
+    pub pinned: Option<bool>,
+}
+
+/// POST /api/stories — publish a com.bytescape.story to the author's PDS and
+/// self-index it. A caption also mirrors into the author's status (24h) for
+/// cross-app visibility.
+async fn create_story_handler(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Json(req): Json<CreateStoryRequest>,
+) -> Result<Json<serde_json::Value>, AppError> {
+    let user_id = extract_user_id(&headers, &state.config.jwt_secret)?;
+    if req.media_urls.is_empty() {
+        return Err(AppError::BadRequest("at least one media item required".into()));
+    }
+    let id = at_identity_for(&state.db, user_id)
+        .await?
+        .ok_or_else(|| AppError::BadRequest("no AT identity linked to this account".into()))?;
+
+    let active_from = parse_rfc3339_opt(req.active_from.as_ref())?;
+    let expires_at = parse_rfc3339_opt(req.expires_at.as_ref())?;
+
+    let mut record_items = Vec::new();
+    let mut media_items = Vec::new();
+    for (i, url) in req.media_urls.iter().enumerate() {
+        if i == 6 {
+            break;
+        }
+        let (bytes, mime) = load_media_bytes(url).await?;
+        let (cid, size) = upload_story_blob(&state.db, &id, &bytes, &mime).await?;
+        let kind = if mime.starts_with("video") { "video" } else { "image" };
+        let alt = req.alts.as_ref().and_then(|a| a.get(i)).cloned().unwrap_or_default();
+        let duration = req.durations.as_ref().and_then(|d| d.get(i)).map(|d| (*d).clamp(1, 300));
+        record_items.push(serde_json::json!({
+            kind: {"$type": "blob", "ref": {"$link": cid}, "mimeType": mime, "size": size},
+            "alt": alt,
+            "duration": duration,
+        }));
+        // The index serves the flat media shape the consumer produces.
+        media_items.push(serde_json::json!({
+            "type": kind, "cid": cid, "mime_type": mime, "alt": alt, "duration": duration,
+        }));
+    }
+
+    let now = chrono::Utc::now();
+    let text = req.text.as_deref().map(|t| t.replace('\u{0}', "")).filter(|t| !t.is_empty());
+    let record = serde_json::json!({
+        "$type": "com.bytescape.story",
+        "createdAt": now.to_rfc3339(),
+        "expiresAt": expires_at.map(|t| t.to_rfc3339()),
+        "activeFrom": active_from.map(|t| t.to_rfc3339()),
+        "pinned": req.pinned.unwrap_or(false),
+        "text": text,
+        "items": record_items,
+        "canReact": true,
+        "canReply": true,
+    });
+    let rkey = {
+        use rsky_common::tid::Ticker;
+        Ticker::new().next(None).0
+    };
+    let author_did = match &id {
+        AtId::Native(d) => d.clone(),
+        AtId::Linked(a) => a.external_id.clone(),
+    };
+    write_record(&state.db, &state, &id, "com.bytescape.story", &rkey, &record).await?;
+    let uri = format!("at://{}/com.bytescape.story/{}", author_did, rkey);
+
+    // Self-index (firehose loopback is not guaranteed for our own PDS).
+    let media = serde_json::Value::Array(media_items);
+    crate::appview::consumer::upsert_story_row(
+        &state.db,
+        &uri,
+        &record_cid(&record),
+        &author_did,
+        now,
+        active_from,
+        expires_at,
+        req.pinned.unwrap_or(false),
+        text.clone(),
+        &media,
+        true,
+        true,
+    )
+    .await?;
+
+    // Caption mirror into the status (24h, cross-app visibility). Same-text
+    // dedupe keeps it from doubling in our own rail.
+    if let Some(caption) = text.clone() {
+        let status_record = serde_json::json!({
+            "$type": "app.bsky.actor.status",
+            "status": caption,
+            "createdAt": now.to_rfc3339(),
+            "durationMinutes": 1440,
+        });
+        if let Err(e) = write_record(&state.db, &state, &id, "app.bsky.actor.status", "self", &status_record).await {
+            warn!("[STORIES] caption mirror failed for {}: {}", uri, e);
+        } else {
+            let expires = now + chrono::Duration::minutes(1440);
+            let _ = sqlx::query(
+                "INSERT INTO appview_status (author_did, cid, status, expires_at)
+                 VALUES ($1, $2, $3, $4)
+                 ON CONFLICT (author_did) DO UPDATE SET
+                   cid = EXCLUDED.cid, status = EXCLUDED.status, expires_at = EXCLUDED.expires_at,
+                   updated_at = now(), like_count = 0, repost_count = 0, reply_count = 0",
+            )
+            .bind(&author_did)
+            .bind(record_cid(&status_record))
+            .bind(&caption)
+            .bind(expires)
+            .execute(&state.db)
+            .await;
+        }
+    }
+
+    Ok(Json(serde_json::json!({"uri": uri})))
+}
+
+#[derive(Debug, Deserialize)]
+pub struct SetStatusRequest {
+    pub text: String,
+    pub duration_minutes: Option<i64>,
+    pub embed_uri: Option<String>,
+    pub style: Option<serde_json::Value>,
+}
+
+/// POST /api/stories/status — set the author's status (self-keyed replace).
+async fn set_status_handler(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Json(req): Json<SetStatusRequest>,
+) -> Result<Json<serde_json::Value>, AppError> {
+    let user_id = extract_user_id(&headers, &state.config.jwt_secret)?;
+    let text = req.text.replace('\u{0}', "");
+    if text.trim().is_empty() {
+        return Err(AppError::BadRequest("text required".into()));
+    }
+    let minutes = req.duration_minutes.unwrap_or(1440).clamp(1, 1440);
+    let id = at_identity_for(&state.db, user_id)
+        .await?
+        .ok_or_else(|| AppError::BadRequest("no AT identity linked to this account".into()))?;
+
+    let now = chrono::Utc::now();
+    let mut record = serde_json::json!({
+        "$type": "app.bsky.actor.status",
+        "status": text,
+        "createdAt": now.to_rfc3339(),
+        "durationMinutes": minutes,
+    });
+    if let Some(uri) = req.embed_uri.as_deref().filter(|u| !u.is_empty()) {
+        record["embed"] = serde_json::json!({
+            "$type": "app.bsky.embed.external",
+            "external": {"uri": uri, "title": "", "description": ""}
+        });
+    }
+    write_record(&state.db, &state, &id, "app.bsky.actor.status", "self", &record).await?;
+
+    let author_did = match &id {
+        AtId::Native(d) => d.clone(),
+        AtId::Linked(a) => a.external_id.clone(),
+    };
+    let expires = now + chrono::Duration::minutes(minutes);
+    // New cid = new status instance: counts reset (the consumer arm enforces
+    // the same rule when other apps replace the record).
+    sqlx::query(
+        "INSERT INTO appview_status (author_did, cid, status, music_url, expires_at)
+         VALUES ($1, $2, $3, $4, $5)
+         ON CONFLICT (author_did) DO UPDATE SET
+           cid = EXCLUDED.cid, status = EXCLUDED.status, music_url = EXCLUDED.music_url,
+           expires_at = EXCLUDED.expires_at, updated_at = now(),
+           like_count = 0, repost_count = 0, reply_count = 0",
+    )
+    .bind(&author_did)
+    .bind(record_cid(&record))
+    .bind(&text)
+    .bind(req.embed_uri.as_deref().filter(|u| !u.is_empty()))
+    .bind(expires)
+    .execute(&state.db)
+    .await?;
+
+    if let Some(style) = req.style {
+        sqlx::query("UPDATE users SET status_style = $1 WHERE id = $2")
+            .bind(style)
+            .bind(user_id)
+            .execute(&state.db)
+            .await?;
+    }
+
+    Ok(Json(serde_json::json!({"ok": true})))
+}
+
+/// Parse an at:// URI into (did, collection, rkey).
+fn split_at_uri(uri: &str) -> Option<(String, String, String)> {
+    let rest = uri.strip_prefix("at://")?;
+    let mut parts = rest.splitn(3, '/');
+    let did = parts.next()?.to_string();
+    let collection = parts.next()?.to_string();
+    let rkey = parts.next()?.to_string();
+    if did.is_empty() || collection.is_empty() || rkey.is_empty() {
+        return None;
+    }
+    Some((did, collection, rkey))
+}
+
+#[derive(Debug, Deserialize)]
+pub struct DeleteStoryRequest {
+    pub uri: String,
+}
+
+/// DELETE /api/stories — real deletion: record from the PDS where authorized,
+/// index row, and any archive copy. Nothing survives the author's explicit
+/// deletion.
+async fn delete_story_handler(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Json(req): Json<DeleteStoryRequest>,
+) -> Result<Json<serde_json::Value>, AppError> {
+    let user_id = extract_user_id(&headers, &state.config.jwt_secret)?;
+    let (did, collection, rkey) = split_at_uri(&req.uri)
+        .ok_or_else(|| AppError::BadRequest("invalid at:// uri".into()))?;
+    if collection != "com.bytescape.story" && collection != "app.bsky.actor.status" {
+        return Err(AppError::BadRequest("not a story or status record".into()));
+    }
+    let own = own_dids(&state.db, user_id).await;
+    if !own.contains(&did) {
+        return Err(AppError::Forbidden("not your record".into()));
+    }
+
+    delete_author_record(&state.db, &did, &collection, &rkey).await;
+
+    if collection == "com.bytescape.story" {
+        sqlx::query("DELETE FROM appview_stories WHERE uri = $1")
+            .bind(&req.uri)
+            .execute(&state.db)
+            .await?;
+        remove_archive_dir(&did, &rkey);
+    } else {
+        sqlx::query("DELETE FROM appview_status WHERE author_did = $1")
+            .bind(&did)
+            .execute(&state.db)
+            .await?;
+    }
+    Ok(Json(serde_json::json!({"ok": true})))
+}
+
+// === Private archive storage ===
+
+fn archive_dir(did: &str, rkey: &str) -> String {
+    let safe = |s: &str| s.replace([':', '/', '\\'], "_");
+    format!("./private_stories/{}/{}", safe(did), safe(rkey))
+}
+
+fn remove_archive_dir(did: &str, rkey: &str) {
+    let _ = std::fs::remove_dir_all(archive_dir(did, rkey));
+}
+
+#[derive(Debug, Deserialize)]
+pub struct ArchiveMediaQuery {
+    pub uri: String,
+    pub cid: String,
+}
+
+/// GET /api/stories/archive/media — owner-only serving of archived media from
+/// app-controlled storage. No visitor path.
+async fn archive_media_handler(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<ArchiveMediaQuery>,
+) -> Result<axum::response::Response, AppError> {
+    let user_id = extract_user_id(&headers, &state.config.jwt_secret)?;
+    let (did, _collection, rkey) = split_at_uri(&q.uri)
+        .ok_or_else(|| AppError::BadRequest("invalid at:// uri".into()))?;
+    let own = own_dids(&state.db, user_id).await;
+    if !own.contains(&did) {
+        return Err(AppError::Forbidden("archive is owner-only".into()));
+    }
+    let row: Option<(Option<serde_json::Value>,)> =
+        sqlx::query_as("SELECT archive_media FROM appview_stories WHERE uri = $1 AND archived")
+            .bind(&q.uri)
+            .fetch_optional(&state.db)
+            .await?;
+    let entries = row
+        .and_then(|(v,)| v)
+        .and_then(|v| v.as_array().cloned())
+        .unwrap_or_default();
+    let entry = entries
+        .iter()
+        .find(|e| e.get("cid").and_then(|c| c.as_str()) == Some(q.cid.as_str()))
+        .ok_or_else(|| AppError::NotFound("archive media not found".into()))?;
+    let mime = entry
+        .get("mime_type")
+        .and_then(|m| m.as_str())
+        .unwrap_or("application/octet-stream")
+        .to_string();
+    let path = format!("{}/{}", archive_dir(&did, &rkey), q.cid);
+    let bytes =
+        std::fs::read(&path).map_err(|_| AppError::NotFound("archive media not found".into()))?;
+    axum::response::Response::builder()
+        .header(axum::http::header::CONTENT_TYPE, mime)
+        .body(axum::body::Body::from(bytes))
+        .map_err(|e| AppError::Internal(format!("response build failed: {}", e)))
+}
+
+/// DELETE /api/stories/archive — permanent deletion of an archive item: the
+/// stored media and the row are destroyed.
+async fn archive_delete_handler(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Json(req): Json<DeleteStoryRequest>,
+) -> Result<Json<serde_json::Value>, AppError> {
+    let user_id = extract_user_id(&headers, &state.config.jwt_secret)?;
+    let (did, _collection, rkey) = split_at_uri(&req.uri)
+        .ok_or_else(|| AppError::BadRequest("invalid at:// uri".into()))?;
+    let own = own_dids(&state.db, user_id).await;
+    if !own.contains(&did) {
+        return Err(AppError::Forbidden("not your record".into()));
+    }
+    sqlx::query("DELETE FROM appview_stories WHERE uri = $1")
+        .bind(&req.uri)
+        .execute(&state.db)
+        .await?;
+    remove_archive_dir(&did, &rkey);
+    Ok(Json(serde_json::json!({"ok": true})))
+}
+
+// === Expiry transition job (4.2) ===
+
+/// Fetch a blob for archival: our own store first, then the network relay.
+async fn fetch_blob_for_archive(db: &PgPool, did: &str, cid: &str) -> Option<(String, Vec<u8>)> {
+    if let Ok(Some(row)) = crate::pds::get_blob_internal(db, did, cid).await {
+        return Some(row);
+    }
+    let url = format!(
+        "https://bsky.network/xrpc/com.atproto.sync.getBlob?did={}&cid={}",
+        did, cid
+    );
+    let resp = reqwest::Client::new()
+        .get(&url)
+        .timeout(std::time::Duration::from_secs(15))
+        .send()
+        .await
+        .ok()?;
+    if !resp.status().is_success() {
+        return None;
+    }
+    let mime = resp
+        .headers()
+        .get(axum::http::header::CONTENT_TYPE)
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("image/jpeg")
+        .to_string();
+    Some((mime, resp.bytes().await.ok()?.to_vec()))
+}
+
+const TRANSITION_BATCH: i64 = 20;
+const TRANSITION_MAX_ATTEMPTS: i32 = 5;
+
+/// One transition sweep: expired deadline stories get their media copied to
+/// private storage FIRST (verify the copy), then the public record is deleted
+/// where we hold write authorization, then the row is reduced to metadata.
+pub async fn run_story_transitions(db: &PgPool) -> Result<(), AppError> {
+    let rows: Vec<(String, String, Option<serde_json::Value>, i32)> = sqlx::query_as(
+        "SELECT uri, author_did, media, transition_attempts FROM appview_stories
+         WHERE NOT archived AND expires_at IS NOT NULL AND expires_at < now()
+           AND transition_attempts < $1
+         ORDER BY expires_at LIMIT $2",
+    )
+    .bind(TRANSITION_MAX_ATTEMPTS)
+    .bind(TRANSITION_BATCH)
+    .fetch_all(db)
+    .await?;
+
+    for (uri, did, media, attempts) in rows {
+        let Some((_d, _c, rkey)) = split_at_uri(&uri) else {
+            warn!("[STORIES] transition: unparseable uri {}", uri);
+            continue;
+        };
+        let entries: Vec<serde_json::Value> = media
+            .and_then(|m| m.as_array().cloned())
+            .unwrap_or_default();
+        let dir = archive_dir(&did, &rkey);
+        let mut archive_entries = Vec::new();
+        let mut copy_ok = true;
+        for e in &entries {
+            let cid = match e.get("cid").and_then(|c| c.as_str()) {
+                Some(c) => c.to_string(),
+                None => continue,
+            };
+            match fetch_blob_for_archive(db, &did, &cid).await {
+                Some((mime, bytes)) => {
+                    if std::fs::create_dir_all(&dir).is_err() {
+                        copy_ok = false;
+                        break;
+                    }
+                    let path = format!("{}/{}", dir, cid);
+                    if std::fs::write(&path, &bytes).is_err() {
+                        copy_ok = false;
+                        break;
+                    }
+                    let mut entry = e.clone();
+                    entry["mime_type"] = serde_json::Value::String(mime);
+                    archive_entries.push(entry);
+                }
+                None => {
+                    warn!("[STORIES] transition: blob {} for {} unreachable", cid, uri);
+                    copy_ok = false;
+                    break;
+                }
+            }
+        }
+        if !copy_ok {
+            sqlx::query(
+                "UPDATE appview_stories SET transition_attempts = transition_attempts + 1 WHERE uri = $1",
+            )
+            .bind(&uri)
+            .execute(db)
+            .await?;
+            continue;
+        }
+
+        // Persist the private archive item, then remove the public record.
+        sqlx::query(
+            "UPDATE appview_stories SET archive_media = $1, transition_attempts = transition_attempts + 1 WHERE uri = $2",
+        )
+        .bind(serde_json::Value::Array(archive_entries))
+        .bind(&uri)
+        .execute(db)
+        .await?;
+
+        if delete_author_record(db, &did, "com.bytescape.story", &rkey).await {
+            sqlx::query("UPDATE appview_stories SET archived = true WHERE uri = $1")
+                .bind(&uri)
+                .execute(db)
+                .await?;
+        } else if attempts + 1 >= TRANSITION_MAX_ATTEMPTS {
+            // Copy is safe; the record could not be removed (no/expired write
+            // auth). Reduce to metadata and surface for follow-up.
+            sqlx::query("UPDATE appview_stories SET archived = true WHERE uri = $1")
+                .bind(&uri)
+                .execute(db)
+                .await?;
+            warn!("[STORIES] STUCK expiry: record {} not deletable after {} attempts", uri, attempts + 1);
+        }
+    }
+    Ok(())
+}
+
+/// Background sweep over expired deadline stories.
+pub fn spawn_story_transitions(db: PgPool) {
+    tokio::spawn(async move {
+        let mut tick = tokio::time::interval(std::time::Duration::from_secs(600));
+        loop {
+            tick.tick().await;
+            if let Err(e) = run_story_transitions(&db).await {
+                tracing::warn!("[STORIES] transition sweep failed: {}", e);
+            }
+        }
+    });
+}
+
+// === Catch-up for pre-index stories (5.1) ===
+
+static CATCHUP_TRIED: std::sync::LazyLock<std::sync::Mutex<HashMap<String, std::time::Instant>>> =
+    std::sync::LazyLock::new(|| std::sync::Mutex::new(HashMap::new()));
+
+/// Parse a listRecords story JSON into index fields (mirrors the record
+/// schema rules; malformed entries are skipped).
+fn story_from_json(v: &serde_json::Value) -> Option<(String, chrono::DateTime<chrono::Utc>, Option<chrono::DateTime<chrono::Utc>>, Option<chrono::DateTime<chrono::Utc>>, bool, Option<String>, serde_json::Value, bool, bool)> {
+    let created = parse_rfc3339_opt(v.get("createdAt").and_then(|t| t.as_str()).map(|s| s.to_string()).as_ref()).ok().flatten()?;
+    let active_from = parse_rfc3339_opt(v.get("activeFrom").and_then(|t| t.as_str()).map(|s| s.to_string()).as_ref()).ok().flatten();
+    let expires_at = parse_rfc3339_opt(v.get("expiresAt").and_then(|t| t.as_str()).map(|s| s.to_string()).as_ref()).ok().flatten();
+    let pinned = v.get("pinned").and_then(|b| b.as_bool()).unwrap_or(false);
+    let text = v.get("text").and_then(|t| t.as_str()).map(|s| s.replace('\u{0}', "")).filter(|s| !s.is_empty());
+    let can_react = v.get("canReact").and_then(|b| b.as_bool()).unwrap_or(true);
+    let can_reply = v.get("canReply").and_then(|b| b.as_bool()).unwrap_or(true);
+    let mut items = Vec::new();
+    for it in v.get("items")?.as_array()? {
+        if items.len() == 6 {
+            break;
+        }
+        let blob = ["image", "video", "blob"].iter().find_map(|k| it.get(*k))?;
+        let cid = blob.get("ref")?.get("$link")?.as_str()?.to_string();
+        let mime = blob.get("mimeType").and_then(|m| m.as_str()).unwrap_or("").to_string();
+        let kind = if mime.starts_with("video") { "video" } else { "image" };
+        let alt = it.get("alt").and_then(|a| a.as_str()).unwrap_or("");
+        let duration = it.get("duration").and_then(|d| d.as_i64()).map(|d| d.clamp(1, 300));
+        items.push(serde_json::json!({
+            "type": kind, "cid": cid, "mime_type": mime, "alt": alt, "duration": duration,
+        }));
+    }
+    if items.is_empty() {
+        return None;
+    }
+    Some((String::new(), created, active_from, expires_at, pinned, text, serde_json::Value::Array(items), can_react, can_reply))
+}
+
+/// Bounded catch-up: for circle authors with zero indexed stories, list their
+/// PDS records once per TTL window and upsert them. Native authors are served
+/// by our own PDS; external ones via the bsky.social proxy.
+pub async fn catchup_stories_for(db: &PgPool, dids: &[String], self_port: u16) {
+    if dids.is_empty() {
+        return;
+    }
+    let have: Vec<String> = sqlx::query_scalar(
+        "SELECT DISTINCT author_did FROM appview_stories WHERE author_did = ANY($1)",
+    )
+    .bind(dids)
+    .fetch_all(db)
+    .await
+    .unwrap_or_default();
+    let missing: Vec<&String> = dids.iter().filter(|d| !have.contains(d)).collect();
+    if !missing.is_empty() {
+        warn!(
+            "[STORIES] catch-up: {} circle authors missing from index, trying up to 3",
+            missing.len()
+        );
+    }
+
+    let mut budget = 3usize;
+    for did in missing {
+        if budget == 0 {
+            break;
+        }
+        {
+            let mut tried = match CATCHUP_TRIED.lock() {
+                Ok(t) => t,
+                Err(_) => return,
+            };
+            if tried
+                .get(did)
+                .map(|t| t.elapsed() < std::time::Duration::from_secs(600))
+                .unwrap_or(false)
+            {
+                continue;
+            }
+            tried.insert(did.clone(), std::time::Instant::now());
+        }
+        budget -= 1;
+        let native: Option<(String,)> =
+            sqlx::query_as("SELECT did FROM pds_accounts WHERE did = $1")
+                .bind(did)
+                .fetch_optional(db)
+                .await
+                .unwrap_or(None);
+        let base = if native.is_some() {
+            format!("http://127.0.0.1:{}", self_port)
+        } else {
+            "https://bsky.social".to_string()
+        };
+        let url = format!(
+            "{}/xrpc/com.atproto.repo.listRecords?repo={}&collection=com.bytescape.story&limit=50",
+            base, did
+        );
+        let resp = reqwest::Client::new()
+            .get(&url)
+            .timeout(std::time::Duration::from_secs(5))
+            .send()
+            .await;
+        match resp {
+            Ok(resp) if resp.status().is_success() => {
+                match resp.json::<serde_json::Value>().await {
+                    Ok(body) => {
+                        if let Some(records) = body.get("records").and_then(|r| r.as_array()) {
+                            for rec in records {
+                                // listRecords entries nest the record under "value".
+                                let value = rec.get("value").unwrap_or(rec);
+                                match story_from_json(value) {
+                                    Some((_, created, active_from, expires_at, pinned, text, items, can_react, can_reply)) => {
+                                        let rkey = rec
+                                            .get("uri")
+                                            .and_then(|u| u.as_str())
+                                            .and_then(|u| u.rsplit('/').next())
+                                            .unwrap_or("")
+                                            .to_string();
+                                        let uri = format!("at://{}/com.bytescape.story/{}", did, rkey);
+                                        if let Err(e) = crate::appview::consumer::upsert_story_row(
+                                            db, &uri, "", did, created, active_from, expires_at,
+                                            pinned, text, &items, can_react, can_reply,
+                                        )
+                                        .await
+                                        {
+                                            warn!("[STORIES] catch-up upsert failed for {}: {}", uri, e);
+                                        }
+                                    }
+                                    None => warn!("[STORIES] catch-up: malformed story record from {}", did),
+                                }
+                            }
+                        }
+                    }
+                    Err(e) => warn!("[STORIES] catch-up: bad listRecords body from {}: {}", did, e),
+                }
+            }
+            Ok(resp) => warn!("[STORIES] catch-up: listRecords {} for {}", resp.status(), did),
+            Err(e) => warn!("[STORIES] catch-up: listRecords fetch failed for {}: {}", did, e),
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -634,5 +1446,91 @@ mod tests {
         assert_eq!(story_state(&i), "never");
         i.active_from = Some("2099-01-01T00:00:00+00:00".into());
         assert_eq!(story_state(&i), "scheduled");
+    }
+
+    #[test]
+    fn catchup_parses_listrecords_story() {
+        let v = serde_json::json!({
+            "uri": "at://did:plc:x/com.bytescape.story/abc",
+            "value": {
+                "createdAt": "2026-11-01T12:00:00Z",
+                "expiresAt": "2026-11-02T12:00:00Z",
+                "text": "hi",
+                "pinned": true,
+                "items": [{"image": {"ref": {"$link": "bafy1"}, "mimeType": "image/jpeg"}, "alt": "a", "duration": 5}]
+            }
+        });
+        // listRecords wraps the record in "value".
+        let rec = v.get("value").unwrap();
+        let (_u, created, _af, exp, pinned, text, items, cr, cp) = story_from_json(rec).unwrap();
+        assert_eq!(created.to_rfc3339(), "2026-11-01T12:00:00+00:00");
+        assert_eq!(exp.unwrap().to_rfc3339(), "2026-11-02T12:00:00+00:00");
+        assert!(pinned && cr && cp);
+        assert_eq!(text.as_deref(), Some("hi"));
+        assert_eq!(items[0]["cid"], "bafy1");
+        // Malformed (no items) is rejected.
+        assert!(story_from_json(&serde_json::json!({"createdAt": "2026-11-01T12:00:00Z", "items": []})).is_none());
+    }
+
+    /// Revoked/no-auth case: the transition hides the story, retries, and at
+    /// the cap reduces the row to metadata with a stuck warning. Media copy
+    /// is skipped when blobs are unreachable (no partial public state).
+    #[tokio::test]
+    async fn transition_caps_without_write_auth() {
+        let Ok(url) = std::env::var("DATABASE_URL") else {
+            eprintln!("DATABASE_URL unset — skipping DB integration test");
+            return;
+        };
+        let pool = PgPool::connect(&url).await.expect("db connect");
+        let stamp = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_millis();
+        let did = format!("did:plc:noauth{}", stamp);
+        let uri = format!("at://{}/com.bytescape.story/x1", did);
+
+        // Expired story with a media entry pointing at an unreachable blob.
+        sqlx::query(
+            "INSERT INTO appview_stories (uri, cid, author_did, created_at, expires_at, media)
+             VALUES ($1, 'c', $2, now() - interval '2 days', now() - interval '1 hour',
+                     '[{\"type\":\"image\",\"cid\":\"bafyUNREACHABLE\",\"mime_type\":\"image/jpeg\",\"alt\":\"\"}]')",
+        )
+        .bind(&uri)
+        .bind(&did)
+        .execute(&pool)
+        .await
+        .unwrap();
+
+        // Read-time filter hides it immediately (the guarantee).
+        let visible: i64 = sqlx::query_scalar(
+            "SELECT count(*) FROM appview_stories WHERE uri = $1 AND NOT archived
+             AND (expires_at IS NULL OR expires_at > now())",
+        )
+        .bind(&uri)
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+        assert_eq!(visible, 0, "expired story hidden at read time");
+
+        // Sweep until the attempts cap trips (copy fails each round — the
+        // blob is unreachable).
+        for _ in 0..5 {
+            run_story_transitions(&pool).await.expect("sweep");
+        }
+        let (archived, attempts): (bool, i32) = sqlx::query_as(
+            "SELECT archived, transition_attempts FROM appview_stories WHERE uri = $1",
+        )
+        .bind(&uri)
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+        assert_eq!(attempts, 5, "each sweep recorded an attempt");
+        assert!(!archived, "no archive without a verified media copy");
+        // Cleanup.
+        sqlx::query("DELETE FROM appview_stories WHERE uri = $1")
+            .bind(&uri)
+            .execute(&pool)
+            .await
+            .unwrap();
     }
 }

@@ -17,7 +17,7 @@ impl PdsAccount {
     /// Create a new PDS account with a did:web DID and secp256k1 signing key.
     /// Also creates an initial app.bsky.actor.profile record so the user
     /// appears on Bluesky search immediately.
-    pub async fn create(pool: &PgPool, handle: &str, domain: &str) -> Result<Self> {
+    pub async fn create(pool: &PgPool, handle: &str, domain: &str, user_id: Option<uuid::Uuid>) -> Result<Self> {
         let secp = Secp256k1::new();
         let mut rng = OsRng;
         let keypair = Keypair::new(&secp, &mut rng);
@@ -27,13 +27,14 @@ impl PdsAccount {
         let private_key_bytes = keypair.secret_key().secret_bytes().to_vec();
 
         sqlx::query(
-            "INSERT INTO pds_accounts (did, handle, signing_key_private, signing_key_public, status)
-             VALUES ($1, $2, $3, $4, 'active')",
+            "INSERT INTO pds_accounts (did, handle, signing_key_private, signing_key_public, status, user_id)
+             VALUES ($1, $2, $3, $4, 'active', $5)",
         )
         .bind(&did)
         .bind(handle)
         .bind(&private_key_bytes)
         .bind(&public_key_multibase)
+        .bind(user_id)
         .execute(pool)
         .await?;
 

@@ -33,6 +33,7 @@ use crate::pds::storage::SqlxPostgresStorage;
 pub fn routes() -> Router<AppState> {
     Router::new()
         .route("/xrpc/com.atproto.repo.createRecord", post(create_record))
+        .route("/xrpc/com.atproto.repo.uploadBlob", post(upload_blob))
         .route("/xrpc/com.atproto.repo.getRecord", get(get_record))
         .route("/xrpc/com.atproto.repo.listRecords", get(list_records))
         .route("/xrpc/com.atproto.repo.putRecord", post(put_record))
@@ -42,6 +43,7 @@ pub fn routes() -> Router<AppState> {
         .route("/xrpc/com.atproto.server.createSession", post(create_session))
         .route("/xrpc/com.atproto.server.getSession", get(get_session))
         .route("/xrpc/com.atproto.sync.subscribeRepos", get(subscribe_repos_ws))
+        .route("/xrpc/com.atproto.sync.getBlob", get(get_blob))
         .route(
             "/.well-known/did.json",
             get(did_doc::instance_did_document),
@@ -328,6 +330,108 @@ async fn list_records(
     }))
 }
 
+// ─── blobs ────────────────────────────────────────────────────────
+
+/// Store a blob in the PDS blob store; returns (cid, size). The CID is the
+/// standard DAG-CBOR-free raw-blob CIDv1 (0x71 0x12 0x20 + sha256).
+pub async fn put_blob_internal(
+    db: &sqlx::PgPool,
+    did: &str,
+    bytes: &[u8],
+    mime_type: &str,
+) -> Result<(String, i64), crate::error::AppError> {
+    let mut sha = sha2::Sha256::new();
+    sha.update(bytes);
+    let hash = sha.finalize();
+    let cid = lexicon_cid::Cid::new_v1(
+        0x71,
+        lexicon_cid::multihash::MultihashGeneric::wrap(0x12, &hash).unwrap(),
+    )
+    .to_string();
+    sqlx::query(
+        "INSERT INTO pds_blobs (did, cid, mime_type, size, bytes) VALUES ($1, $2, $3, $4, $5)
+         ON CONFLICT (did, cid) DO NOTHING",
+    )
+    .bind(did)
+    .bind(&cid)
+    .bind(mime_type)
+    .bind(bytes.len() as i64)
+    .bind(bytes)
+    .execute(db)
+    .await
+    .map_err(|e| crate::error::AppError::Internal(format!("blob insert failed: {e}")))?;
+    Ok((cid, bytes.len() as i64))
+}
+
+/// Read a blob back (mime + bytes).
+pub async fn get_blob_internal(
+    db: &sqlx::PgPool,
+    did: &str,
+    cid: &str,
+) -> Result<Option<(String, Vec<u8>)>, crate::error::AppError> {
+    let row: Option<(String, Vec<u8>)> = sqlx::query_as(
+        "SELECT mime_type, bytes FROM pds_blobs WHERE did = $1 AND cid = $2",
+    )
+    .bind(did)
+    .bind(cid)
+    .fetch_optional(db)
+    .await
+    .map_err(|e| crate::error::AppError::Internal(format!("blob read failed: {e}")))?;
+    Ok(row)
+}
+
+#[derive(Debug, Deserialize)]
+struct UploadBlobQuery {
+    repo: String,
+}
+
+/// com.atproto.repo.uploadBlob — raw body in, ATProto blob ref out. The repo
+/// must be a known PDS account (same posture as createRecord on this surface).
+async fn upload_blob(
+    State(state): State<AppState>,
+    headers: axum::http::HeaderMap,
+    axum::extract::Query(q): axum::extract::Query<UploadBlobQuery>,
+    body: axum::body::Bytes,
+) -> Result<Json<Value>, crate::error::AppError> {
+    if body.is_empty() {
+        return Err(crate::error::AppError::BadRequest("empty blob".into()));
+    }
+    PdsAccount::load(&state.db, &q.repo)
+        .await
+        .map_err(|e| crate::error::AppError::Internal(format!("Account load failed: {e}")))?
+        .ok_or_else(|| crate::error::AppError::NotFound("Account not found".into()))?;
+
+    let mime = headers
+        .get(axum::http::header::CONTENT_TYPE)
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("application/octet-stream")
+        .to_string();
+    let (cid, size) = put_blob_internal(&state.db, &q.repo, &body, &mime).await?;
+    Ok(Json(serde_json::json!({
+        "blob": {"$type": "blob", "ref": {"$link": cid}, "mimeType": mime, "size": size}
+    })))
+}
+
+#[derive(Debug, Deserialize)]
+struct GetBlobQuery {
+    did: String,
+    cid: String,
+}
+
+/// com.atproto.sync.getBlob — public blob read.
+async fn get_blob(
+    State(state): State<AppState>,
+    axum::extract::Query(q): axum::extract::Query<GetBlobQuery>,
+) -> Result<axum::response::Response, crate::error::AppError> {
+    let (mime, bytes) = get_blob_internal(&state.db, &q.did, &q.cid)
+        .await?
+        .ok_or_else(|| crate::error::AppError::NotFound("blob not found".into()))?;
+    axum::response::Response::builder()
+        .header(axum::http::header::CONTENT_TYPE, mime)
+        .body(axum::body::Body::from(bytes))
+        .map_err(|e| crate::error::AppError::Internal(format!("response build failed: {e}")))
+}
+
 // ─── putRecord ───────────────────────────────────────────────────
 
 #[derive(Debug, Deserialize)]
@@ -342,42 +446,64 @@ async fn put_record(
     State(state): State<AppState>,
     Json(req): Json<PutRecordRequest>,
 ) -> Result<Json<CreateRecordResponse>, crate::error::AppError> {
-    let did = req.repo.clone();
+    let (uri, cid, rev) = put_record_internal(
+        &state.db,
+        &req.repo,
+        &req.collection,
+        &req.rkey,
+        &req.record,
+    )
+    .await?;
+    Ok(Json(CreateRecordResponse {
+        uri,
+        cid: cid.clone(),
+        commit: CommitInfo { cid, rev },
+    }))
+}
 
-    let account = PdsAccount::load(&state.db, &did)
+/// Internal putRecord logic (upsert) — used for self-keyed records that are
+/// written repeatedly (app.bsky.actor.status/self).
+pub async fn put_record_internal(
+    db: &sqlx::PgPool,
+    did: &str,
+    collection: &str,
+    rkey: &str,
+    record: &serde_json::Value,
+) -> Result<(String, String, String), crate::error::AppError> {
+    let account = PdsAccount::load(db, did)
         .await
         .map_err(|e| crate::error::AppError::Internal(format!("Account load failed: {e}")))?
         .ok_or_else(|| crate::error::AppError::NotFound("Account not found".into()))?;
 
     let storage = Arc::new(RwLock::new(SqlxPostgresStorage::new(
-        state.db.clone(),
-        did.clone(),
+        db.clone(),
+        did.to_string(),
     )));
 
     let mut repo = match Repo::load(storage.clone(), None).await {
         Ok(r) => r,
         Err(_) => {
-            Repo::create(storage.clone(), did.clone(), &account.keypair, None)
+            Repo::create(storage.clone(), did.to_string(), &account.keypair, None)
                 .await
                 .map_err(|e| crate::error::AppError::Internal(format!("Repo create failed: {e}")))?
         }
     };
 
-    let record: BTreeMap<String, Lex> =
-        serde_json::from_value(req.record.clone()).unwrap_or_else(|_| {
+    let record_map: BTreeMap<String, Lex> =
+        serde_json::from_value(record.clone()).unwrap_or_else(|_| {
             let mut m = BTreeMap::new();
             m.insert(
                 "$type".to_string(),
-                Lex::Ipld(Ipld::String(req.collection.clone())),
+                Lex::Ipld(Ipld::String(collection.to_string())),
             );
             m
         });
 
     let write_op = RecordWriteOp::Update(RecordCreateOrUpdateOp {
         action: WriteOpAction::Update,
-        collection: req.collection.clone(),
-        rkey: req.rkey.clone(),
-        record,
+        collection: collection.to_string(),
+        rkey: rkey.to_string(),
+        record: record_map,
     });
 
     let commit_data = repo
@@ -390,8 +516,7 @@ async fn put_record(
         .await
         .map_err(|e| crate::error::AppError::Internal(format!("putRecord apply_commit failed: {e}")))?;
 
-    // Compute the record's CID by encoding it as DAG-CBOR
-    let record_bytes = serde_ipld_dagcbor::to_vec(&req.record).unwrap_or_default();
+    let record_bytes = serde_ipld_dagcbor::to_vec(record).unwrap_or_default();
     let mut sha = sha2::Sha256::new();
     sha.update(&record_bytes);
     let hash = sha.finalize();
@@ -399,24 +524,20 @@ async fn put_record(
         0x71,
         lexicon_cid::multihash::MultihashGeneric::wrap(0x12, &hash).unwrap(),
     );
+
     let ops = vec![(
-        rsky_repo::types::CommitAction::Update,
-        format!("{}/{}", req.collection, req.rkey),
+        rsky_repo::types::CommitAction::Create,
+        format!("{}/{}", collection, rkey),
         Some(record_cid),
     )];
-    let _event = firehose_emit::emit_commit(&state.db, &did, &commit_data, ops)
+    let _event = firehose_emit::emit_commit(db, did, &commit_data, ops)
         .await
         .map_err(|e| crate::error::AppError::Internal(format!("firehose emit failed: {e}")))?;
 
-    let uri = format!("at://{}/{}/{}", did, req.collection, req.rkey);
+    let uri = format!("at://{}/{}/{}", did, collection, rkey);
     let cid = repo.cid.to_string();
     let rev = repo.commit.rev.clone();
-
-    Ok(Json(CreateRecordResponse {
-        uri,
-        cid: cid.clone(),
-        commit: CommitInfo { cid, rev },
-    }))
+    Ok((uri, cid, rev))
 }
 
 // ─── deleteRecord ────────────────────────────────────────────────
@@ -432,16 +553,27 @@ async fn delete_record(
     State(state): State<AppState>,
     Json(req): Json<DeleteRecordRequest>,
 ) -> Result<Json<CommitInfo>, crate::error::AppError> {
-    let did = req.repo.clone();
+    let (cid, rev) =
+        delete_record_internal(&state.db, &req.repo, &req.collection, &req.rkey).await?;
+    Ok(Json(CommitInfo { cid, rev }))
+}
 
-    let account = PdsAccount::load(&state.db, &did)
+/// Internal deleteRecord logic — callable from other modules (stories expiry
+/// transition, manual story deletion).
+pub async fn delete_record_internal(
+    db: &sqlx::PgPool,
+    did: &str,
+    collection: &str,
+    rkey: &str,
+) -> Result<(String, String), crate::error::AppError> {
+    let account = PdsAccount::load(db, did)
         .await
         .map_err(|e| crate::error::AppError::Internal(format!("Account load failed: {e}")))?
         .ok_or_else(|| crate::error::AppError::NotFound("Account not found".into()))?;
 
     let storage = Arc::new(RwLock::new(SqlxPostgresStorage::new(
-        state.db.clone(),
-        did.clone(),
+        db.clone(),
+        did.to_string(),
     )));
 
     let mut repo = Repo::load(storage, None)
@@ -450,8 +582,8 @@ async fn delete_record(
 
     let delete_op = RecordWriteOp::Delete(rsky_repo::types::RecordDeleteOp {
         action: WriteOpAction::Delete,
-        collection: req.collection.clone(),
-        rkey: req.rkey.clone(),
+        collection: collection.to_string(),
+        rkey: rkey.to_string(),
     });
 
     let commit_data = repo
@@ -466,19 +598,14 @@ async fn delete_record(
 
     let ops = vec![(
         rsky_repo::types::CommitAction::Delete,
-        format!("{}/{}", req.collection, req.rkey),
+        format!("{}/{}", collection, rkey),
         None::<lexicon_cid::Cid>,
     )];
-    let _event = firehose_emit::emit_commit(&state.db, &did, &commit_data, ops)
+    let _event = firehose_emit::emit_commit(db, did, &commit_data, ops)
         .await
         .map_err(|e| crate::error::AppError::Internal(format!("firehose emit failed: {e}")))?;
 
-    // PDS→AP bridge removed — Sprint 1 (AP subtraction)
-
-    let cid = repo.cid.to_string();
-    let rev = repo.commit.rev.clone();
-
-    Ok(Json(CommitInfo { cid, rev }))
+    Ok((repo.cid.to_string(), repo.commit.rev.clone()))
 }
 
 // ─── describeRepo ───────────────────────────────────────────────
@@ -588,7 +715,7 @@ async fn create_account(
     }
 
     // Create the PDS account with secp256k1 signing key
-    let account = PdsAccount::create(&state.db, &req.handle, &domain)
+    let account = PdsAccount::create(&state.db, &req.handle, &domain, None)
         .await
         .map_err(|e| crate::error::AppError::Internal(format!("Account creation failed: {e}")))?;
 

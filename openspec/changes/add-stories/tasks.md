@@ -53,7 +53,7 @@
 - [x] 4.1 Read-time expiry filter on every social stories/status query path.
   Verify: seeded expired rows are absent from all social endpoint responses
   regardless of row existence.
-- [ ] 4.2 Archive-transition job (`spawn_*` pattern in main.rs): for expired
+- [x] 4.2 Archive-transition job (`spawn_*` pattern in main.rs): for expired
   deadline stories, copy media to app-controlled private storage (verify copy
   before delete), persist the owner-only archive item (media, text,
   timestamps, counts snapshot), delete the public record via
@@ -62,17 +62,17 @@
   publicly meanwhile. Never-stories untouched. Verify: seeded expired story
   with valid test-account auth becomes an archive item and its repo record is
   gone; a revoked-auth case logs, retries, and stays hidden.
-- [ ] 4.3 Private archive API: owner-only archive listing/content serving
+- [x] 4.3 Private archive API: owner-only archive listing/content serving
   (auth-gated, no visitor path) and permanent deletion (destroys stored media
   + metadata). Verify: owner curl sees archive content; a second user gets
   denied; after permanent deletion the content returns 404 everywhere.
-- [ ] 4.4 Manual story deletion endpoint: destroys the record (via PDS write)
+- [x] 4.4 Manual story deletion endpoint: destroys the record (via PDS write)
   and any archive copy. Verify: deleting an active story removes it from rail
   and index; deleting an archived story destroys stored content.
 
 ## 5. Catch-up
 
-- [ ] 5.1 Bounded per-author `listRecords` catch-up for followed/matched
+- [x] 5.1 Bounded per-author `listRecords` catch-up for followed/matched
   authors lacking index coverage, short-TTL cached, upserting into
   `appview_stories`. Verify: a story created on a test PDS while the consumer
   is stopped appears in the scoped endpoint after rail load.

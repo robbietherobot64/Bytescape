@@ -753,7 +753,7 @@ pub async fn get_followed_handles(
                     substring(followed_actor from 'https://bsky\\.app/profile/(.+)')
                 WHEN followed_actor LIKE 'http://bsky.app/profile/%' THEN
                     substring(followed_actor from 'http://bsky\\.app/profile/(.+)')
-                WHEN followed_actor LIKE 'did:plc:%' THEN followed_actor
+                WHEN followed_actor LIKE 'did:%' THEN followed_actor
                 ELSE NULL
             END
          FROM follows

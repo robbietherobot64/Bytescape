@@ -60,7 +60,7 @@ pub async fn instance_did_document(
     let account = match PdsAccount::load_by_handle(&state.db, "_instance").await {
         Ok(Some(a)) => a,
         Ok(None) => {
-            PdsAccount::create(&state.db, "_instance", &domain)
+            PdsAccount::create(&state.db, "_instance", &domain, None)
                 .await
                 .map_err(|e| crate::error::AppError::Internal(format!("Failed to create instance account: {e}")))?
         }
