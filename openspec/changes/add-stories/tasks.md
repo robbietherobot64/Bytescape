@@ -76,26 +76,38 @@
 ## 6. Frontend — rail, viewer, interactions
 
 - [ ] 6.1 Stories rail below the tab row: story groups (avatar rings, unseen
-  state), presence ring from followed users' statuses, sub-chips
-  `All · People · Live`, collapse-to-composer empty state. Verify in browser:
-  rail renders with seeded stories/statuses, chips narrow content, empty state
-  shows the composer affordance and never substitute content.
-- [ ] 6.2 Full-screen viewer with post-parity interaction bar: progress bar,
-  auto-advance, tap-right/skip, tap-left/rewind, exit, author + age; emoji
-  reactions (same mechanism as posts), comment thread (read + compose),
-  reshare. Verify in browser: a 3-story group plays through; reacting,
-  commenting, and resharing all work and counts update.
+  state) holding media items and at most one text status card per author
+  (followed/matched only, same-text mirror dedupe), no kind sub-chips,
+  collapse-to-composer empty state. Verify in browser: rail renders with
+  seeded stories and statuses as one card format; a caption-mirrored status
+  does not duplicate its story; empty state shows the composer affordance and
+  never substitute content.
+- [ ] 6.2 Full-screen viewer over both card kinds with post-parity interaction
+  bar: progress bar, auto-advance, tap-right/skip, tap-left/rewind, exit,
+  author + age; media cards show media + text, status cards render as
+  full-bleed text cards (avatar, age, optional link embed); emoji reactions,
+  comment thread (read + compose), and reshare work on both kinds. Verify in
+  browser: a mixed media+status group plays through; reacting, commenting,
+  and resharing work on a text card and counts update.
 - [ ] 6.3 Feed story-preview card: a reshared story renders in followers'
   feeds as a story-preview card linking to the viewer. Verify in browser: a
   reshared story appears in the follower's feed and opens the story.
 
 ## 7. Frontend — composer
 
-- [ ] 7.1 Story composer: camera/gallery media pick (1–6 items), optional
-  text (≤ 500 chars), lifetime picker (24h / 7d / Never) shown before
-  publishing, publishes `com.bytescape.story` to the user's PDS; no feed post
-  is created. Verify in browser: publishing with the test account writes the
-  record (visible in repo listing) and it appears in the rail after ingest.
+- [ ] 7.1 Story composer, media mode: camera/gallery media pick (1–6 items),
+  optional text (≤ 500 chars), lifetime picker (24h / 7d / Never) shown before
+  publishing, publishes `com.bytescape.story` to the user's PDS and mirrors
+  the caption into `app.bsky.actor.status` (24h, "📸 shared a moment" when
+  caption-less); no feed post is created. Verify in browser: publishing with
+  the test account writes both records (visible in repo listings) and the
+  story appears in the rail after ingest without a duplicate text card.
+- [ ] 7.2 Composer text mode (set status): prompt chips ("Listening to…",
+  "Reading…", "Working on…"), free text, duration picker (1h/4h/24h),
+  publishes `app.bsky.actor.status` (self-keyed replace). Verify in browser:
+  publishing shows the text card in own and follower rails; a second status
+  replaces the first; the status is visible from the Bluesky side (profile
+  status) within propagation delay.
 
 ## 8. Frontend — explorer and Vault archive
 
@@ -110,8 +122,9 @@
 
 ## 9. Integration and docs
 
-- [ ] 9.1 End-to-end smoke: compose story → appears in follower rail →
-  viewer interactions work (react/comment/reshare) → expiry hides it from
+- [ ] 9.1 End-to-end smoke: compose media story → appears in follower rail →
+  viewer interactions work (react/comment/reshare) → set a text status → it
+  plays as a text card and mirrors dedupe holds → expiry hides items from
   social surfaces → archive item appears owner-only → reshare-from-archive
   works → permanent deletion destroys it. Verify: one scripted/browser run
   covering the full lifecycle on the test deployment.

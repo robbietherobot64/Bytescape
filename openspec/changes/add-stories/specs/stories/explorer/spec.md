@@ -28,15 +28,15 @@ The explorer SHALL support sorting by most recent story and by author name.
 
 ### Requirement: Filtering
 The explorer SHALL support filtering by person (search over followed/matched
-users) and by kind: stories only, statuses only, or both.
+users) and by kind: media stories, text status cards, or both.
 
 #### Scenario: Person filter
 - **WHEN** the user filters by person
-- **THEN** only that author's group and statuses remain
+- **THEN** only that author's items remain
 
 #### Scenario: Kind filter
 - **WHEN** the user filters by kind
-- **THEN** non-matching kinds are excluded
+- **THEN** items of non-matching kinds are excluded
 
 ### Requirement: Own stories management
 The author SHALL see their own stories in the explorer across all states:

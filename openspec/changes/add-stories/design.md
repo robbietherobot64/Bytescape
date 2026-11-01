@@ -20,15 +20,16 @@ the cold-start reasoning.
   sortable key (author, created_at, expires_at) is an indexed column.
 - One new consumer dispatch arm per collection; no new frameworks, no
   speculative format layering.
-- Expiry is enforced twice: hidden at read time (the guarantee) and deleted from
-  repos opportunistically (the hygiene).
+- Expiry is enforced twice: hidden at read time (the guarantee) and
+  transitioned into the private archive with the public record deleted (the
+  hygiene).
 - The rail is honest: only real stories and real statuses; the empty state is a
   design surface, never substitute content.
 
 **Non-Goals:**
 - Topic-tagging stories or topic-scoped rails (cut for simplicity; future work).
 - Adapters for foreign story collections (none exist today).
-- Story reactions/replies (viewer is view-only in v1; chat covers replies).
+- Story insights/analytics (view counts for authors beyond basic counts).
 - "Also post to feed" cross-posting from the composer.
 - Snapshotted/global story feeds, ranking algorithms, or engagement surfaces.
 
@@ -56,7 +57,7 @@ the cold-start reasoning.
    `durationMinutes`, not a timestamp; the index stores `expires_at =
    created_at + duration_minutes`. A missing `durationMinutes` is treated as
    active for 24h (records are self-keyed and overwritten; staleness is bounded).
-   The presence ring filters on the computed column like stories.
+   Status cards filter on the computed column like stories.
 
 4. **Catch-up via bounded repo listing.** On rail load, for followed authors the
    index lacks active stories for, resolve `com.atproto.repo.listRecords` per
@@ -82,10 +83,11 @@ the cold-start reasoning.
 
 6. **Rail is circle-based and constant across tabs (v1).** Placement is fixed
    chrome below the tab row; content = followed + matched users' stories and
-   statuses; presence ring is **followed-users-only**. *Why:* topic-tagging was
-   cut; binding a rail to topic tabs without topic data would fake scoping. The
-   explorer carries filtering flexibility. *Note:* the pending `feed-refocus`
-   change reshapes this column — rail placement is reconciled at apply time.
+   status cards; status cards are **followed-users-only**. *Why:* topic-tagging
+   was cut; binding a rail to topic tabs without topic data would fake
+   scoping. The explorer carries filtering flexibility. *Note:* the pending
+   `feed-refocus` change reshapes this column — rail placement is reconciled
+   at apply time.
 
 7. **Media rendering reuses existing post media paths.** Story items use the
    same blob/CDN resolution as `PostCard` media (incl. HLS for video) inside the
@@ -113,6 +115,21 @@ the cold-start reasoning.
     backend for exactly this "timed public → private" model; swapping the
     backend must not change user-visible behavior. A Spaces experiment task
     (untracked, experimental) prototypes the swap when Spaces is usable.
+
+11. **Statuses are text story cards; the presence ring is dropped.** Statuses
+    render inside the story rail/viewer as full-bleed text cards (one unified
+    card format); the text-mode composer writes `app.bsky.actor.status`
+    directly (1h/4h/24h, self-keyed — a new status replaces the old). Media
+    stories mirror their caption into a status for cross-app visibility, and
+    same-text status cards are suppressed in our own rail (dedupe).
+    *Why:* the ring concept (badge + hover preview + separate status card)
+    would have shipped two visual languages in one strip and hover-only
+    affordances that die on mobile; the viewer already handles tap-through.
+    *Trade-off:* losing glanceable multi-status previews — accepted, the rail
+    covers the circle with one tap per group. *Bonus:* because the record is
+    the official `app.bsky.actor.status`, statuses set in the Bluesky client
+    become text cards here for free, and statuses set here appear on Bluesky
+    profiles — the ecosystem loop closes without an adapter.
 
 ## Cross-protocol compatibility (Pixelfed / ActivityPub)
 
@@ -162,7 +179,7 @@ published).
 - [Private archive storage grows unbounded] → Archiving is bounded by each
   user's own story volume; permanent deletion exists; retention policy is a
   later knob, not a v1 need.
-- [Cold start leaves rails thin] → Status ring supplies real day-one content
+- [Cold start leaves rails thin] → Status cards supply real day-one content
   (followed-only); honest empty states do friend-invite and first-story nudges;
   no synthetic content, per product decision.
 - [`app.bsky.actor.status` is young and may change] → It is an official

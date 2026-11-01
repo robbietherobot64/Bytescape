@@ -37,10 +37,20 @@ ephemeral content (the status ring) while real stories grow.
   reply) targeting story URIs are indexed and counted like post interactions.
   No speculative adapters for story collections that do not exist yet.
 - Scope-bound stories rail in the feed column, below the Home/Following/Feeds/
-  Hashtags tab row, with sub-chips (All · People · Live) and a full-screen story
-  viewer carrying the full interaction bar.
-- Presence ring shows statuses **from followed users only** — never the whole
-  network, never interest-sourced.
+  Hashtags tab row, with a full-screen story viewer carrying the full
+  interaction bar. Kind filtering (Media / Text / Both) lives in the Stories
+  explorer — the rail itself has one unified card format, no sub-chips.
+- Presence ring is replaced by **statuses-as-stories**: active
+  `app.bsky.actor.status` records render as plain-text story cards in the same
+  rail and viewer as media stories (followed users only — never the whole
+  network, never interest-sourced). A minimal **text-mode composer** ("set
+  status": prompt chips like "Listening to…", duration 1h/4h/24h) writes the
+  native status record — visible on Bluesky profiles too, and any status set
+  in other apps appears here as a card. **Posting a media story also mirrors
+  its caption into a status** (24h, default phrase when caption-less) for
+  cross-app visibility; the mirror is suppressed in our rail when an
+  identical-text active story exists. Text cards carry the full interaction
+  bar like every card.
 - **BREAKING (UX):** nothing removed — the rail is additive chrome above the feed
   content. (Coordination note: the pending `feed-refocus` change reshapes the
   same column; the rail placement is reconciled at apply time.)
@@ -58,9 +68,16 @@ ephemeral content (the status ring) while real stories grow.
    The "timed public data that expires to private" Vault is the designated test
    case for Atproto Spaces once it is usable; until then app-controlled storage
    provides the privacy guarantee.
-2. **Presence ring scope: followed users only.**
+2. **Status visibility: followed users only** — statuses appear as text story
+   cards for people you follow (and matched friends), never the whole network,
+   never interest-sourced.
 3. **Story interactions: full post parity** — emoji reactions, reshare,
    comment.
+4. **Statuses are stories (2026-11-01):** statuses render as plain-text story
+   cards in the rail/viewer (replacing the presence-ring concept); text-mode
+   composer writes `app.bsky.actor.status` (1h/4h/24h, self-replacing);
+   media-story captions mirror into statuses for cross-app visibility with
+   same-text dedupe in our own rail. Full interaction parity on text cards.
 
 ## Capabilities
 
@@ -70,8 +87,9 @@ ephemeral content (the status ring) while real stories grow.
   storage, lifetime semantics (24h/7d/Never), portability.
 - `stories/ingestion` — how stories enter and leave the index: firehose consumer
   arms, flat derived tables, interaction indexing, expiry transition.
-- `stories/surface` — the user-facing surfaces: scope-bound rail, sub-chips,
-  composer, full-screen viewer with full interactions, presence status ring.
+- `stories/surface` — the user-facing surfaces: scope-bound rail, composer
+  (media + text modes), full-screen viewer over one unified card format with
+  full interactions, status text cards.
 - `stories/explorer` — the global sorting/filtering surface over stories.
 - `stories/archive` — the expiry-to-private model: Vault archive items,
   owner-only visibility, reshare-from-archive, real deletion.

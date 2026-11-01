@@ -2,16 +2,18 @@
 
 ## Purpose
 
-Defines the user-facing story surfaces: the stories rail in the feed column, its
-presence ring, the full-screen viewer, and the story composer.
+Defines the user-facing story surfaces: the stories rail in the feed column,
+the full-screen viewer over a single unified card format (media stories and
+text status cards alike), and the composer's media and text modes.
 
 ## ADDED Requirements
 
 ### Requirement: Stories rail placement and content
 The Feed screen SHALL show a stories rail immediately below the
-Home/Following/Feeds/Hashtags tab row and above the feed content. Its content is
-people-based (active stories from followed and matched users, plus the presence
-ring) and constant across tabs in v1 — story topic filtering is future work.
+Home/Following/Feeds/Hashtags tab row and above the feed content. Its content
+is people-based (active stories and statuses from followed and matched users)
+and constant across tabs in v1 — story topic filtering is future work. The
+rail uses one unified card format with no kind sub-chips.
 
 #### Scenario: Rail renders above feed content
 - **WHEN** a user opens the Feed screen in any tab
@@ -19,94 +21,109 @@ ring) and constant across tabs in v1 — story topic filtering is future work.
   content regardless of active tab
 
 #### Scenario: Nothing to show
-- **WHEN** the circle has no active stories and no active statuses
+- **WHEN** the circle has no active stories or statuses
 - **THEN** the rail collapses to a single "Share a moment" composer affordance
   instead of an empty strip
 
-### Requirement: Sub-chips
-The rail SHALL offer sub-chips `All · People · Live`: All shows story groups and
-the presence ring, People only story groups, Live only the presence ring.
-
-#### Scenario: Chip narrows content
-- **WHEN** the user selects a sub-chip
-- **THEN** the rail content narrows accordingly without leaving the Feed screen
-
 ### Requirement: Story groups and ordering
-Stories SHALL be grouped by author as avatar rings, ordered by most recent
-story first, with unseen groups visually distinct from seen groups. Expired
-stories never render.
+Stories and statuses SHALL be grouped by author as avatar rings, ordered by
+most recent item first, with unseen groups visually distinct from seen groups.
+An author's group holds their media story items and at most one status card
+(status records are self-keyed). Expired items never render.
 
-#### Scenario: Author with multiple stories
-- **WHEN** an author has multiple active stories
-- **THEN** their ring holds them as one tappable group, viewable in order
+#### Scenario: Author with mixed items
+- **WHEN** an author has active media stories and an active status
+- **THEN** their group holds both, viewable in order
 
 #### Scenario: Seen state
-- **WHEN** a group's stories have all been viewed
+- **WHEN** a group's items have all been viewed
 - **THEN** its ring shows the seen state
 
+### Requirement: Status cards (statuses are stories)
+Active `app.bsky.actor.status` records from followed and matched users SHALL
+render as plain-text story cards in the rail and viewer: full-bleed themed
+background, the status text at reading size, author attribution and age, and
+the optional embed rendered as a link card. They play, advance, and interact
+exactly like media cards.
+
+#### Scenario: Status plays as a card
+- **WHEN** the viewer reaches a status item
+- **THEN** it shows the text card and auto-advances per its display duration
+  like any other card
+
+#### Scenario: Status from another app
+- **WHEN** a followed user sets a status in any app (e.g., the Bluesky client)
+- **THEN** it appears in their group here as a text card within the ingestion
+  delay
+
+#### Scenario: Mirror dedupe
+- **WHEN** a status's text is identical to an active story by the same author
+  (caption mirrored from that story)
+- **THEN** the status card is suppressed in our rail and only the media card
+  shows
+
 ### Requirement: Full-screen viewer
-Tapping a story group SHALL open a full-screen viewer with per-story
+Tapping a story group SHALL open a full-screen viewer with per-card
 auto-advance and a progress bar, skip-forward and rewind taps, an exit
-affordance, and author attribution with story age. The viewer shows the
-story's media, optional text, and the interaction bar.
+affordance, and author attribution with item age. Media cards show media and
+optional text; status cards show the text card form.
 
 #### Scenario: Group playback
-- **WHEN** the last story of a group finishes
+- **WHEN** the last item of a group finishes
 - **THEN** the next unseen group begins, or the viewer exits if none remain
 
-#### Scenario: Story expires mid-view
-- **WHEN** a story expires while being viewed
+#### Scenario: Item expires mid-view
+- **WHEN** an item expires while being viewed
 - **THEN** it is skipped
 
 ### Requirement: Story interactions (post parity)
-Stories SHALL carry the same interactions as regular posts: emoji reactions,
-reshare, and comments — the same mechanisms and UI patterns used on feed
-posts, targeted at the story. Counts and seen state are shown in the viewer.
+Every card — media stories and status cards alike — SHALL carry the same
+interactions as regular posts: emoji reactions, reshare, and comments, through
+the same mechanisms and UI patterns used on feed posts, targeted at the
+underlying record. Counts and seen state are shown in the viewer.
 
-#### Scenario: React to a story
-- **WHEN** a viewer sends an emoji reaction on a story
+#### Scenario: React to a card
+- **WHEN** a viewer sends an emoji reaction on any card
 - **THEN** it registers through the same reaction mechanism as posts and the
-  story's reaction state updates
+  card's reaction state updates
 
-#### Scenario: Comment on a story
-- **WHEN** a viewer opens comments on a story
-- **THEN** the story's comment thread (replies referencing the story) shows and
-  the viewer can post a new comment
+#### Scenario: Comment on a card
+- **WHEN** a viewer opens comments on any card
+- **THEN** the card's comment thread shows and the viewer can post a new
+  comment
 
-#### Scenario: Reshare a story
-- **WHEN** a viewer reshares a story
+#### Scenario: Reshare a card
+- **WHEN** a viewer reshares a card
 - **THEN** it is reposted through the same reshare mechanism as posts and
-  appears in followers' feeds as a story preview card linking to the story
+  appears in followers' feeds as a story preview card linking to the item
 
-### Requirement: Presence ring
-The rail SHALL include a presence ring rendering active `app.bsky.actor.status`
-records from followed users: avatar with status text preview, tap to view.
-Expired statuses are excluded.
+### Requirement: Composer — media mode
+The composer's media mode SHALL let the author pick media (camera or gallery,
+one to six items), optionally add text, choose a lifetime (24h / 7d / Never),
+and publish a `com.bytescape.story` record to their repository. A published
+media story additionally mirrors its caption into the author's status (24h,
+"📸 shared a moment" when caption-less) for cross-app visibility. Composition
+never creates feed posts.
 
-#### Scenario: Active status shows
-- **WHEN** a followed user has an active status
-- **THEN** their presence appears in the Live content and the ring honors the
-  status's own expiry
+#### Scenario: Publishing a media story
+- **WHEN** the author publishes a media story
+- **THEN** it appears in their own group and followers' rails within the
+  ingestion delay, and their status is refreshed from its caption
 
-#### Scenario: No statuses active
-- **WHEN** no statuses are active
-- **THEN** the presence ring is omitted and sub-chip Live hides
+### Requirement: Composer — text mode (set status)
+The composer's text mode SHALL be a low-effort status setter: a text line with
+prompt chips (e.g., "Listening to…", "Reading…", "Working on…"), a duration
+choice (1h / 4h / 24h), and publishing writes an `app.bsky.actor.status`
+record (self-keyed: a new status replaces the author's previous one).
 
-### Requirement: Composer
-The composer SHALL let the author pick media (camera or gallery, one to six
-items), optionally add text, choose a lifetime (24h / 7d / Never), and publish
-a `com.bytescape.story` record to their repository. Composition never creates
-feed posts.
+#### Scenario: Publishing a status
+- **WHEN** the author publishes a status
+- **THEN** it appears as a text card in their own group and followers' rails,
+  replaces any previous status of theirs, and expires per its duration
 
-#### Scenario: Publishing
-- **WHEN** the author publishes
-- **THEN** their story appears in their own rail group and followers' rails
-  within the ingestion delay
-
-#### Scenario: Lifetime shown before publish
-- **WHEN** the author is about to publish
-- **THEN** the chosen lifetime is visible and maps to `expiresAt` per
-  stories/records
+#### Scenario: Status replaces status
+- **WHEN** the author publishes a new status while an earlier one is active
+- **THEN** only the new status card remains
 
 ### Requirement: Honest empty state
 Empty rails SHALL never show synthetic or re-labeled permanent posts as stories;
