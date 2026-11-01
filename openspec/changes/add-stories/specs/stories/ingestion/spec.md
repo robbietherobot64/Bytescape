@@ -11,7 +11,8 @@ expiry transition into the private archive.
 ### Requirement: Firehose ingestion of story records
 The AppView consumer SHALL index `com.bytescape.story` create/update/delete
 operations from the relay firehose into a stories index whose sortable keys
-(author, creation time, expiry time) are flat columns, never JSONB-only.
+(author, creation time, expiry time, scheduled start, pinned) are flat
+columns, never JSONB-only.
 
 #### Scenario: Story appears in the index
 - **WHEN** a story record is created or updated on any PDS the relay serves
@@ -67,12 +68,19 @@ catch-up resolves the author's repository directly.
 
 ### Requirement: Expiry enforcement at read time
 Every social stories read path SHALL exclude stories whose `expiresAt` has
-passed, independently of archive state.
+passed and stories whose `activeFrom` has not yet arrived, independently of
+archive state.
 
 #### Scenario: Expired rows never served socially
 - **WHEN** any social surface queries stories and an indexed row is past its
   expiry
 - **THEN** the query-level filter excludes it
+
+#### Scenario: Scheduled rows not yet served
+- **WHEN** any social surface queries stories and a row's `activeFrom` is in
+  the future
+- **THEN** the query-level filter excludes it (the author still sees it as
+  scheduled in their own stories view)
 
 ### Requirement: Expiry transition to private archive
 A background job SHALL transition expired-deadline stories: copy media to

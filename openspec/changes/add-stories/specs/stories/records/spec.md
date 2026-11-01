@@ -13,7 +13,9 @@ repository with exactly: `createdAt` (RFC 3339), `expiresAt` (RFC 3339 or
 null), optional `text` (≤ 500 chars), and `items` (one to six media items with
 standard AT Protocol blob refs). For cross-protocol fidelity, an item MAY
 carry `duration` (display seconds, 1–300) and the record MAY carry `canReact`
-and `canReply` booleans (default true). No other fields; the record stays flat.
+and `canReply` booleans (default true). For flexible scheduling it MAY carry
+`activeFrom` (RFC 3339; hidden before this time) and `pinned` (boolean,
+default false; presentation ordering). No other fields; the record stays flat.
 
 #### Scenario: Valid story creation
 - **WHEN** a client creates a `com.bytescape.story` record with `createdAt`, a
@@ -27,17 +29,31 @@ and `canReply` booleans (default true). No other fields; the record stays flat.
 - **THEN** ingestors reject it as invalid
 
 #### Scenario: Optional fields default
-- **WHEN** a record omits `duration`, `canReact`, or `canReply`
-- **THEN** consumers treat duration as the viewer default and both flags as
-  true
+- **WHEN** a record omits `duration`, `canReact`, `canReply`, `activeFrom`, or
+  `pinned`
+- **THEN** consumers treat duration as the viewer default, both flags as true,
+  the story as immediately active, and the story as unpinned
 
 ### Requirement: Lifetime selection at composition
-The composer SHALL offer exactly three lifetimes: 24 hours, 7 days, and Never,
-mapping to `expiresAt` = `createdAt` + duration, or `expiresAt` = null.
+The composer SHALL offer flexible lifetimes with no mandatory expiry window:
+quick presets (24 hours, 7 days), a custom end date/time ("Until date…"), an
+optional scheduled start ("goes live at"), and Never. The choice maps to
+`expiresAt` = chosen end (or null for Never) and `activeFrom` = chosen start
+(or omitted for now). A pin-to-front choice maps to `pinned`.
 
-#### Scenario: Deadline lifetime
+#### Scenario: Preset lifetimes
 - **WHEN** the author picks 24 hours or 7 days
 - **THEN** `expiresAt` is `createdAt` plus the chosen duration
+
+#### Scenario: Until a chosen date
+- **WHEN** the author picks an end date (e.g., the day after a show a month
+  out)
+- **THEN** `expiresAt` is that date and the story stays live until then
+
+#### Scenario: Scheduled start
+- **WHEN** the author sets a future `activeFrom`
+- **THEN** the story is hidden from other users' surfaces until that time and
+  listed as scheduled in their own stories view
 
 #### Scenario: Never lifetime
 - **WHEN** the author picks Never
@@ -84,9 +100,9 @@ with the account and any conforming client can read them from the repo.
 ### Requirement: Cross-protocol mapping readiness
 Story semantics SHALL map losslessly to the ActivityPub Story vocabulary used
 by Pixelfed (PAE-06 and its upcoming FEP for Ephemeral Stories): author,
-published time, expiry, per-item display duration, media attachments, and
-reaction/reply permission flags. A future adapter layer must be able to
-translate both directions without schema redesign.
+published time, scheduled start, expiry, per-item display duration, media
+attachments, and reaction/reply permission flags. A future adapter layer must
+be able to translate both directions without schema redesign.
 
 #### Scenario: Outbound mapping
 - **WHEN** an adapter maps a deadline story to the AP Story shape

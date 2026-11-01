@@ -40,14 +40,15 @@ users) and by kind: media stories, text status cards, or both.
 
 ### Requirement: Own stories management
 The author SHALL see their own stories in the explorer across all states:
-active, Never-stories of any age, and archived (expired) items with reshare and
-permanent-delete affordances per stories/archive.
+active, scheduled (not yet live), Never-stories of any age, and archived
+(expired) items with reshare and permanent-delete affordances per
+stories/archive.
 
 #### Scenario: Own stories across states
 - **WHEN** the author opens their own stories view
-- **THEN** active, Never, and archived stories are browsable, each showing its
-  lifetime and state, with reshare-from-archive and permanent deletion
-  available on archived items
+- **THEN** active, scheduled, Never, and archived stories are browsable, each
+  showing its lifetime and state, with reshare-from-archive and permanent
+  deletion available on archived items
 
 ### Requirement: Flat sortable metadata
 Explorer results SHALL expose flat sortable fields (author handle/display name,

@@ -19,10 +19,14 @@ ephemeral content (the status ring) while real stories grow.
   Pixelfed's ActivityPub Story vocabulary (PAE-06 / upcoming FEP): optional
   per-item `duration` and `canReact`/`canReply` flags (default true); a
   documented bidirectional mapping keeps a future AP adapter mechanical.
-- Flexible lifetimes at composition: 24h / 7d / Never. Deadline expiry is a
-  **transition, not destruction**: the story leaves every social surface and
-  becomes a **private Vault archive item** — reshareable later. Only explicit
-  user deletion destroys content. Never-stories persist as highlights.
+- Flexible lifetimes at composition with **no mandatory expiry window**:
+  presets (24h / 7d), "Until date…" (any end date — a flyer can live until
+  the show), an optional scheduled start (hidden until go-live), and Never;
+  plus **pin-to-front** so long-lived stories don't sink behind newer ones.
+  Deadline expiry is a **transition, not destruction**: the story leaves every
+  social surface and becomes a **private Vault archive item** — reshareable
+  later. Only explicit user deletion destroys content. Never-stories persist
+  as highlights.
 - Private-after-expiry is real, not cosmetic: on expiry the public record is
   removed from the PDS (a hidden record is still publicly listable) and the
   content is preserved in app-controlled private storage, served owner-only.
@@ -86,6 +90,10 @@ ephemeral content (the status ring) while real stories grow.
    embedding/linking (SoundCloud/Bandcamp). Music links travel in the official
    `embed` field (portable); backgrounds are Bytescape-side presentation
    (app-controlled, profile-customization precedent).
+6. **Flexible lifetimes (2026-11-01):** no mandatory 24h expiry — presets,
+   "Until date…", optional scheduled start, and Never, plus pin-to-front. A
+   show flyer can live until the show and lead the ring; lifetime is the
+   author's call, not Instagram policy.
 
 ## Capabilities
 

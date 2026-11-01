@@ -26,14 +26,20 @@ rail uses one unified card format with no kind sub-chips.
   instead of an empty strip
 
 ### Requirement: Story groups and ordering
-Stories and statuses SHALL be grouped by author as avatar rings, ordered by
-most recent item first, with unseen groups visually distinct from seen groups.
-An author's group holds their media story items and at most one status card
-(status records are self-keyed). Expired items never render.
+Stories and statuses SHALL be grouped by author as avatar rings, with unseen
+groups visually distinct from seen groups. Within a group, pinned items come
+first (most recent first among pinned), then unpinned items by recency. An
+author's group holds their media story items and at most one status card
+(status records are self-keyed). Expired and not-yet-active items never render.
 
 #### Scenario: Author with mixed items
 - **WHEN** an author has active media stories and an active status
 - **THEN** their group holds both, viewable in order
+
+#### Scenario: Pinned story stays visible
+- **WHEN** an author has pinned a story (e.g., a show flyer) and posts newer
+  stories
+- **THEN** the pinned story leads their group while it is active
 
 #### Scenario: Seen state
 - **WHEN** a group's items have all been viewed
@@ -106,16 +112,24 @@ underlying record. Counts and seen state are shown in the viewer.
 
 ### Requirement: Composer — media mode
 The composer's media mode SHALL let the author pick media (camera or gallery,
-one to six items), optionally add text, choose a lifetime (24h / 7d / Never),
-and publish a `com.bytescape.story` record to their repository. A published
-media story additionally mirrors its caption into the author's status (24h,
-"📸 shared a moment" when caption-less) for cross-app visibility. Composition
-never creates feed posts.
+one to six items), optionally add text, choose a flexible lifetime (presets
+24h / 7d, "Until date…" end date, optional scheduled start, or Never),
+optionally pin the story to the front of their group, and publish a
+`com.bytescape.story` record to their repository. A published media story
+additionally mirrors its caption into the author's status (24h, "📸 shared a
+moment" when caption-less) for cross-app visibility. Composition never
+creates feed posts.
 
 #### Scenario: Publishing a media story
 - **WHEN** the author publishes a media story
 - **THEN** it appears in their own group and followers' rails within the
   ingestion delay, and their status is refreshed from its caption
+
+#### Scenario: Flyer with custom end date
+- **WHEN** the author publishes a show flyer with "Until date" set to the day
+  after the show and pins it
+- **THEN** the story stays live and first in their group until that date, then
+  expires into the Vault archive
 
 ### Requirement: Composer — text mode (set status)
 The composer's text mode SHALL be a low-effort rich status setter: text with

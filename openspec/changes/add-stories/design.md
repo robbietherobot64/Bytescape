@@ -144,6 +144,17 @@ the cold-start reasoning.
     card. *Alternative considered:* companion record for presentation —
     rejected as overkill until cross-app backgrounds are actually needed.
 
+13. **Flexible lifetimes; no mandatory expiry window.** Stories carry
+    `activeFrom` (optional scheduled start) and `expiresAt` (nullable end);
+    the composer offers presets (24h / 7d), "Until date…", an optional
+    scheduled start, and Never — plus a `pinned` flag that keeps a story at
+    the front of its group. *Why:* the tool bends to real uses (a show flyer
+    lives until the show, a photo lives a day) — a mandatory 24h is Instagram
+    policy, not a property of stories. *Trade-off:* long-lived "stories" blur
+    into posts — accepted deliberately: lifetime is the author's call.
+    *Compat:* `activeFrom` maps to ActivityPub `startTime`; `pinned` is
+    presentation-only (adapter ignores it outbound).
+
 ## Cross-protocol compatibility (Pixelfed / ActivityPub)
 
 Pixelfed is the reference stories implementation on the fediverse: stories
@@ -157,7 +168,9 @@ layer maps both directions without schema change. The mapping (verified against
 |---|---|---|---|
 | Author | `attributedTo` | repo DID | adapter maps DID ↔ actor URI |
 | Created | `published` | `createdAt` | direct |
+| Scheduled start | `startTime` | `activeFrom` (optional) | direct |
 | Expiry | `expiresAt` (required) | `expiresAt` nullable | Never-stories excluded from federation or mapped per documented policy — never a fake expiry |
+| Pin ordering | absent | `pinned` (optional) | presentation-only; adapter ignores outbound |
 | Item display length | `duration` (1–300s) | `items[].duration` (optional) | added for fidelity |
 | Interaction flags | `can_react`, `can_reply` | `canReact`, `canReply` (optional, default true) | added for fidelity |
 | Media | one `attachment` per record | `items[1..6]` | outbound: N Story objects; inbound: attachments grouped into one record |

@@ -3,23 +3,24 @@
 ## 1. Data layer
 
 - [ ] 1.1 Migration 069: create `appview_stories` (uri PK, cid, author_did,
-  created_at, expires_at nullable, text, media JSONB payload-only, archived
-  flag/state, interaction counts) with indexes `(author_did, created_at DESC)`
-  and a partial active-stories index, plus `appview_status` (author_did PK,
-  status, expires_at, updated_at, music_url nullable) and `users.status_style`
-  JSONB for status-card backgrounds (profile-customization precedent);
-  register it in `db/mod.rs` like 068. Verify: `cargo build --release` passes
-  and psql `\\d appview_stories` / `\\d appview_status` show the columns and
-  indexes on the dev DB after boot.
+  created_at, active_from nullable, expires_at nullable, pinned bool, text,
+  media JSONB payload-only, archived flag/state, interaction counts) with
+  indexes `(author_did, created_at DESC)` and a partial active-stories index,
+  plus `appview_status` (author_did PK, status, expires_at, updated_at,
+  music_url nullable) and `users.status_style` JSONB for status-card
+  backgrounds (profile-customization precedent); register it in `db/mod.rs`
+  like 068. Verify: `cargo build --release` passes and psql
+  `\\d appview_stories` / `\\d appview_status` show the columns and indexes on
+  the dev DB after boot.
 
 ## 2. Consumer ingestion
 
 - [ ] 2.1 Consumer arm for `com.bytescape.story/` create/update/delete in
-  `appview/consumer.rs`: parse the flat record (createdAt, expiresAt, text,
-  items blobs via existing blob-ref extraction, optional per-item duration and
-  canReact/canReply with defaults), upsert/delete `appview_stories`. Verify: a
-  test feeds a synthetic commit frame and asserts the indexed row (including
-  optional fields); a delete op removes it.
+  `appview/consumer.rs`: parse the flat record (createdAt, activeFrom,
+  expiresAt, pinned, text, items blobs via existing blob-ref extraction,
+  optional per-item duration and canReact/canReply with defaults), upsert/
+  delete `appview_stories`. Verify: a test feeds a synthetic commit frame and
+  asserts the indexed row (including optional fields); a delete op removes it.
 - [ ] 2.2 Consumer arm for `app.bsky.actor.status/` (key `literal:self`):
   upsert `appview_status` with `expires_at = created_at + duration_minutes`
   (default 24h when duration absent) and capture any external embed link into
@@ -102,12 +103,15 @@
 ## 7. Frontend — composer
 
 - [ ] 7.1 Story composer, media mode: camera/gallery media pick (1–6 items),
-  optional text (≤ 500 chars), lifetime picker (24h / 7d / Never) shown before
-  publishing, publishes `com.bytescape.story` to the user's PDS and mirrors
-  the caption into `app.bsky.actor.status` (24h, "📸 shared a moment" when
-  caption-less); no feed post is created. Verify in browser: publishing with
-  the test account writes both records (visible in repo listings) and the
-  story appears in the rail after ingest without a duplicate text card.
+  optional text (≤ 500 chars), flexible lifetime (presets 24h / 7d, "Until
+  date…" end date, optional scheduled start, Never) and pin-to-front toggle
+  shown before publishing, publishes `com.bytescape.story` to the user's PDS
+  and mirrors the caption into `app.bsky.actor.status` (24h, "📸 shared a
+  moment" when caption-less); no feed post is created. Verify in browser:
+  publishing with the test account writes both records (visible in repo
+  listings) and the story appears in the rail after ingest without a duplicate
+  text card; a flyer set "Until date" + pinned leads the group; a scheduled
+  story stays hidden to others and shows as scheduled to its author.
 - [ ] 7.2 Composer text mode (rich status): prompt chips ("Listening to…",
   "Reading…", "Working on…"), free text, duration picker (1h/4h/24h),
   background picker (color presets, image presets, uploaded image), optional
