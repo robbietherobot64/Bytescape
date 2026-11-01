@@ -118,14 +118,12 @@ never creates feed posts.
   ingestion delay, and their status is refreshed from its caption
 
 ### Requirement: Composer — text mode (set status)
-The composer's text mode SHALL be a low-effort rich status setter: a text line
-with prompt chips (e.g., "Listening to…", "Reading…", "Working on…"), a
-duration choice (1h / 4h / 24h), a background picker (color presets, image
-presets, or an uploaded image), and an optional music link (SoundCloud or
-Bandcamp). Publishing writes an `app.bsky.actor.status` record (self-keyed: a
-new status replaces the author's previous one) carrying the music link in its
-official `embed` field; the background is stored as Bytescape-side
-presentation for the current status.
+The composer's text mode SHALL be a low-effort rich status setter: text with
+prompt chips, duration (1h / 4h / 24h), a background (color presets, image
+presets, or upload), and an optional SoundCloud/Bandcamp music link. It writes
+a self-keyed `app.bsky.actor.status` (a new status replaces the previous),
+stores the background as Bytescape-side presentation, and carries the music
+link in the record's official `embed` field.
 
 #### Scenario: Publishing a status
 - **WHEN** the author publishes a status
