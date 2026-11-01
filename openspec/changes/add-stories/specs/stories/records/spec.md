@@ -9,13 +9,12 @@ AT Protocol repository — the convention Bytescape publishes for the Atmosphere
 
 ### Requirement: Story record schema
 A story SHALL be a record of type `com.bytescape.story` in the author's PDS
-repository with exactly: `createdAt` (RFC 3339), `expiresAt` (RFC 3339 or
-null), optional `text` (≤ 500 chars), and `items` (one to six media items with
-standard AT Protocol blob refs). For cross-protocol fidelity, an item MAY
-carry `duration` (display seconds, 1–300) and the record MAY carry `canReact`
-and `canReply` booleans (default true). For flexible scheduling it MAY carry
-`activeFrom` (RFC 3339; hidden before this time) and `pinned` (boolean,
-default false; presentation ordering). No other fields; the record stays flat.
+repository with: `createdAt` (RFC 3339), `expiresAt` (RFC 3339 or null),
+optional `text` (≤ 500 chars), and `items` (one to six media items with
+standard AT Protocol blob refs). Optional fields: per-item `duration` (1–300
+display seconds), `canReact`/`canReply` (default true), `activeFrom` (RFC
+3339 scheduled start), `pinned` (ordering). No other fields; the record stays
+flat.
 
 #### Scenario: Valid story creation
 - **WHEN** a client creates a `com.bytescape.story` record with `createdAt`, a

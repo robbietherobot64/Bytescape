@@ -111,14 +111,11 @@ underlying record. Counts and seen state are shown in the viewer.
   appears in followers' feeds as a story preview card linking to the item
 
 ### Requirement: Composer — media mode
-The composer's media mode SHALL let the author pick media (camera or gallery,
-one to six items), optionally add text, choose a flexible lifetime (presets
-24h / 7d, "Until date…" end date, optional scheduled start, or Never),
-optionally pin the story to the front of their group, and publish a
-`com.bytescape.story` record to their repository. A published media story
-additionally mirrors its caption into the author's status (24h, "📸 shared a
-moment" when caption-less) for cross-app visibility. Composition never
-creates feed posts.
+The composer's media mode SHALL let the author pick media (one to six items),
+optionally add text, choose a flexible lifetime (presets 24h / 7d, "Until
+date…", optional scheduled start, or Never), optionally pin to front, and
+publish a `com.bytescape.story`. It also mirrors the caption into the author's
+status (24h) for cross-app visibility. Composition never creates feed posts.
 
 #### Scenario: Publishing a media story
 - **WHEN** the author publishes a media story
