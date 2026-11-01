@@ -15,7 +15,10 @@ ephemeral content (the status ring) while real stories grow.
 
 - New custom lexicon `com.bytescape.story`: flat record — `createdAt`,
   `expiresAt` (nullable), optional `text`, media blob refs — written to the
-  author's PDS (Exchange precedent).
+  author's PDS (Exchange precedent). For cross-protocol fidelity with
+  Pixelfed's ActivityPub Story vocabulary (PAE-06 / upcoming FEP): optional
+  per-item `duration` and `canReact`/`canReply` flags (default true); a
+  documented bidirectional mapping keeps a future AP adapter mechanical.
 - Flexible lifetimes at composition: 24h / 7d / Never. Deadline expiry is a
   **transition, not destruction**: the story leaves every social surface and
   becomes a **private Vault archive item** — reshareable later. Only explicit

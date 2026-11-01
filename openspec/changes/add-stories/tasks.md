@@ -14,9 +14,10 @@
 
 - [ ] 2.1 Consumer arm for `com.bytescape.story/` create/update/delete in
   `appview/consumer.rs`: parse the flat record (createdAt, expiresAt, text,
-  items blobs via existing blob-ref extraction), upsert/delete
-  `appview_stories`. Verify: a test feeds a synthetic commit frame and asserts
-  the indexed row; a delete op removes it.
+  items blobs via existing blob-ref extraction, optional per-item duration and
+  canReact/canReply with defaults), upsert/delete `appview_stories`. Verify: a
+  test feeds a synthetic commit frame and asserts the indexed row (including
+  optional fields); a delete op removes it.
 - [ ] 2.2 Consumer arm for `app.bsky.actor.status/` (key `literal:self`):
   upsert `appview_status` with `expires_at = created_at + duration_minutes`
   (default 24h when duration absent). Verify: synthetic frame test asserts
@@ -115,9 +116,10 @@
   works → permanent deletion destroys it. Verify: one scripted/browser run
   covering the full lifecycle on the test deployment.
 - [ ] 9.2 Update PRD (stories scope resolved — replaces open question 3;
-  expiry-to-private privacy disclosure), STATUS.md, and wiki design screens
-  index with the stories surface and Vault archive. Verify: docs committed and
-  consistent with the shipped behavior.
+  expiry-to-private privacy disclosure), STATUS.md, wiki design screens index,
+  and add the cross-protocol mapping document (Pixelfed PAE-06 / FEP target,
+  per design.md's compatibility table) so a future AP adapter stays mechanical.
+  Verify: docs committed and consistent with the shipped behavior.
 
 ## Workflow follow-up (untracked)
 

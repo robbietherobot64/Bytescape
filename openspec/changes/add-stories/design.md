@@ -114,6 +114,37 @@ the cold-start reasoning.
     backend must not change user-visible behavior. A Spaces experiment task
     (untracked, experimental) prototypes the swap when Spaces is usable.
 
+## Cross-protocol compatibility (Pixelfed / ActivityPub)
+
+Pixelfed is the reference stories implementation on the fediverse: stories
+federate as `Add` activities carrying a `Story` object (PAE-06; a FEP for
+Ephemeral Stories is in preparation and is the future target). We are not
+implementing ActivityPub, but the story record is designed so a future adapter
+layer maps both directions without schema change. The mapping (verified against
+`pixelfed/pixelfed` dev sources — `StoryValidator`, `CreateStory`, `StoryExpire`):
+
+| Semantic | Pixelfed AP `Story` | `com.bytescape.story` | Notes |
+|---|---|---|---|
+| Author | `attributedTo` | repo DID | adapter maps DID ↔ actor URI |
+| Created | `published` | `createdAt` | direct |
+| Expiry | `expiresAt` (required) | `expiresAt` nullable | Never-stories excluded from federation or mapped per documented policy — never a fake expiry |
+| Item display length | `duration` (1–300s) | `items[].duration` (optional) | added for fidelity |
+| Interaction flags | `can_react`, `can_reply` | `canReact`, `canReply` (optional, default true) | added for fidelity |
+| Media | one `attachment` per record | `items[1..6]` | outbound: N Story objects; inbound: attachments grouped into one record |
+| Reactions | `StoryReaction` (federated) | emoji reactions via strongRef | semantics match |
+| Replies | federated story replies | reply posts, story parent | semantics match |
+| Reshare | absent | repost strongRef | our superset; adapter ignores outbound |
+| Audience | `to: followers` + bear-cap fetch URLs | active records are public | adapter sets audience; bear-cap equivalent is adapter-side |
+
+Expiry semantics align in direction: Pixelfed deactivates the story, rotates
+media paths to kill old URLs, and federates a `Delete` (retaining an
+`is_archived` copy); our expiry copies media to private storage and deletes the
+public record. Both end public access; both keep an owner-side archive.
+
+The adapter itself is out of scope for this change; the record's job is to make
+the adapter mechanical when the time comes (and to follow the FEP once
+published).
+
 ## Risks / Trade-offs
 
 - [Relays journal records; "expired" is not erasure] → Disclose in UI copy and
