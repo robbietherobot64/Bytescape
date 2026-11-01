@@ -39,17 +39,33 @@ mapping to `expiresAt` = `createdAt` + duration, or `expiresAt` = null.
 
 ### Requirement: Expiry semantics
 A story with a deadline SHALL stop being shown as a story once `expiresAt` has
-passed, regardless of whether the record still exists. Never-stories have no
-expiry.
+passed and transition into the author's private Vault archive (see
+stories/archive): hidden from every social surface, still owner-viewable and
+reshareable. Never-stories have no expiry.
 
-#### Scenario: Expired story is not shown
+#### Scenario: Expired story leaves social surfaces
 - **WHEN** a viewer requests stories after a story's `expiresAt`
-- **THEN** that story is excluded from every story surface (rail, viewer, and
-  the explorer's active views)
+- **THEN** that story is excluded from every social story surface (rail,
+  viewer, and the explorer's active views)
+
+#### Scenario: Expired story is archived, not erased
+- **WHEN** an author's deadline story expires
+- **THEN** it becomes a private Vault archive item (owner-only, reshareable)
+  per stories/archive
 
 #### Scenario: Never-story persists
 - **WHEN** an author's Never-story is old
 - **THEN** it remains viewable (highlight behavior)
+
+### Requirement: Manual deletion is real
+An author SHALL be able to delete any of their stories at any time; deletion
+destroys the record and its archive copy. No copy survives the author's
+explicit deletion.
+
+#### Scenario: Author deletes a story
+- **WHEN** the author deletes an active, Never, or archived story
+- **THEN** the record and its archive copy are destroyed and no surface serves
+  the content afterward
 
 ### Requirement: Portability
 Stories SHALL live in the author's repository and follow their DID; they migrate

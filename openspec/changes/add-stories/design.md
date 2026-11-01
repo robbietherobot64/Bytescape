@@ -65,53 +65,99 @@ the cold-start reasoning.
    of index coverage. *Alternative:* network-wide backfill scans — infeasible
    and unnecessary.
 
-5. **Deletion is best-effort; hiding is the guarantee.** A background job
-   (existing `spawn_*` pattern in `main.rs`) marks expired-deadline stories and
-   issues `com.atproto.repo.deleteRecord` where we hold valid write
-   authorization; failures retry with backoff. Read-time expiry filtering runs
-   on every query regardless. *Why:* tokens expire and users revoke; the product
-   promise (expired stories are not shown) must not depend on deletion success.
+5. **Expiry is a transition to private; hiding is the guarantee; deletion is
+   explicit.** A background job (existing `spawn_*` pattern) transitions
+   expired-deadline stories: copy media to app-controlled private storage →
+   persist owner-only archive item → `com.atproto.repo.deleteRecord` the public
+   record where we hold write authorization → mark the index row archived.
+   Failures retry with backoff; read-time expiry filtering runs on every social
+   query regardless. Explicit user deletion destroys record + archive copy.
+   *Why this shape:* a story record left in a PDS is publicly listable —
+   "hidden" records are not private; real post-expiry privacy requires the
+   record to leave the public repo. Keeping only the app-side copy keeps the
+   private-content boundary in one place (design decision 10).
+   *Alternatives:* keep record + app-level hiding — rejected: `listRecords`
+   leaks content. Encrypt blobs — rejected: key management complexity for no
+   user value at this stage.
 
 6. **Rail is circle-based and constant across tabs (v1).** Placement is fixed
    chrome below the tab row; content = followed + matched users' stories and
-   statuses. *Why:* topic-tagging was cut; binding a rail to topic tabs without
-   topic data would fake scoping. The explorer carries filtering flexibility.
-   *Note:* the pending `feed-refocus` change reshapes this column — rail
-   placement is reconciled at apply time, not designed around in advance.
+   statuses; presence ring is **followed-users-only**. *Why:* topic-tagging was
+   cut; binding a rail to topic tabs without topic data would fake scoping. The
+   explorer carries filtering flexibility. *Note:* the pending `feed-refocus`
+   change reshapes this column — rail placement is reconciled at apply time.
 
 7. **Media rendering reuses existing post media paths.** Story items use the
    same blob/CDN resolution as `PostCard` media (incl. HLS for video) inside the
    full-screen viewer. No new media pipeline.
 
+8. **Interactions reuse post machinery via strongRefs.** Emoji reactions
+   (`db/reactions.rs` machinery), reshare (`app.bsky.feed.repost` with
+   `subject` = story strongRef), and comments (reply posts with parent = story
+   strongRef) target the story record; the consumer counts them onto
+   `appview_stories` like post counts. The feed renders a reshared story as a
+   story-preview card linking to the viewer. *Why:* post parity with zero new
+   interaction formats — anything that speaks strongRefs can interact.
+   *Alternative:* story-specific reaction records — rejected: fragments
+   interaction semantics and needs its own API surface.
+
+9. **Comments on expired stories.** When a story expires, commenters' reply
+   posts remain their own public records (we cannot delete other authors'
+   posts); the archive snapshot preserves counts and thread refs. The viewer
+   stops serving the story; the replies remain ordinary posts on the network.
+   Disclosed limitation, not solvable within the current protocol.
+
+10. **One private-content boundary, Spaces-ready.** Archive content access goes
+    through a single storage/access path (app-controlled storage + owner auth).
+    Atproto Spaces (permissioned data, alpha) is the protocol-native future
+    backend for exactly this "timed public → private" model; swapping the
+    backend must not change user-visible behavior. A Spaces experiment task
+    (untracked, experimental) prototypes the swap when Spaces is usable.
+
 ## Risks / Trade-offs
 
 - [Relays journal records; "expired" is not erasure] → Disclose in UI copy and
-  docs; never market as secure ephemerality. Deletion reduces footprint only.
-- [Deletion failures accumulate (expired tokens, revoked auth)] → Read-filter is
-  the guarantee; the deleter logs and retries; a periodic report lists
-  undeletable expiries for follow-up.
-- [Cold start leaves rails thin] → Status ring supplies real day-one content;
-  honest empty states do friend-invite and first-story nudges; no synthetic
-  content, per product decision.
+  docs; active stories are public network records. Deletion at expiry reduces
+  future exposure but cannot recall past copies.
+- [Commenters' replies to an expired story remain public posts] → Decision 9:
+  unsolvable within the protocol today; the archive snapshot preserves the
+  thread refs; disclosed as a limitation.
+- [Transition failures accumulate (expired tokens, revoked auth, storage
+  errors)] → Read-filter is the guarantee; the transition job logs and retries;
+  no partial state serves content publicly; a periodic report lists stuck
+  expiries for follow-up.
+- [Blob GC ordering: PDS may GC media when the record is deleted] → Copy media
+  to private storage **before** `deleteRecord`; verify copy integrity first.
+- [Private archive storage grows unbounded] → Archiving is bounded by each
+  user's own story volume; permanent deletion exists; retention policy is a
+  later knob, not a v1 need.
+- [Cold start leaves rails thin] → Status ring supplies real day-one content
+  (followed-only); honest empty states do friend-invite and first-story nudges;
+  no synthetic content, per product decision.
 - [`app.bsky.actor.status` is young and may change] → It is an official
   `app.bsky.*` lexicon (least-likely to vanish), and our exposure is one
   consumer arm + one table; a schema change is a contained fix.
 - [Circle-wide repo catch-up could stampede PDSes] → Bound per-author listing,
-  short-TTL cache, and only for followed/matched authors (≤ 200+ authors worst
-  case, listing is cheap per repo).
+  short-TTL cache, and only for followed/matched authors.
 - [feed-refocus column reshuffle] → Reconcile rail placement at apply time;
   specs deliberately describe placement as "below the tab row" without
   hard-coding the surrounding layout.
+- [Spaces alpha changes shape before it is usable] → The private-content
+  boundary (decision 10) isolates the storage swap; the Spaces work is an
+  experiment task, never a v1 dependency.
 
 ## Migration Plan
 
 1. Migration 069: `appview_stories` + `appview_status` (additive; no changes to
-   existing tables). Registered like 068.
-2. Deploy server: consumer arms + read APIs + deleter job behind the new
-   endpoints; rail absent from UI → zero user impact if rolled back.
-3. Deploy frontend: rail, viewer, composer, explorer entry.
+   existing tables). Registered like 068. Private archive storage is a new
+   app-controlled area (upload-store pattern), no table changes to Vault data.
+2. Deploy server: consumer arms + read APIs + archive-transition job behind the
+   new endpoints; rail absent from UI → zero user impact if rolled back.
+3. Deploy frontend: rail, viewer with interactions, composer, explorer entry,
+   Vault stories archive section.
 4. Rollback: remove frontend entry point; tables/arms are inert without UI.
-   Records already written to PDSes are user-owned and portable regardless.
+   Records already written to PDSes are user-owned and portable regardless;
+   archive items are deletable by the owner at any time.
 
 ## Open Questions
 

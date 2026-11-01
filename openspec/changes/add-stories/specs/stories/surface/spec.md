@@ -48,7 +48,7 @@ stories never render.
 Tapping a story group SHALL open a full-screen viewer with per-story
 auto-advance and a progress bar, skip-forward and rewind taps, an exit
 affordance, and author attribution with story age. The viewer shows the
-story's media and optional text.
+story's media, optional text, and the interaction bar.
 
 #### Scenario: Group playback
 - **WHEN** the last story of a group finishes
@@ -57,6 +57,26 @@ story's media and optional text.
 #### Scenario: Story expires mid-view
 - **WHEN** a story expires while being viewed
 - **THEN** it is skipped
+
+### Requirement: Story interactions (post parity)
+Stories SHALL carry the same interactions as regular posts: emoji reactions,
+reshare, and comments — the same mechanisms and UI patterns used on feed
+posts, targeted at the story. Counts and seen state are shown in the viewer.
+
+#### Scenario: React to a story
+- **WHEN** a viewer sends an emoji reaction on a story
+- **THEN** it registers through the same reaction mechanism as posts and the
+  story's reaction state updates
+
+#### Scenario: Comment on a story
+- **WHEN** a viewer opens comments on a story
+- **THEN** the story's comment thread (replies referencing the story) shows and
+  the viewer can post a new comment
+
+#### Scenario: Reshare a story
+- **WHEN** a viewer reshares a story
+- **THEN** it is reposted through the same reshare mechanism as posts and
+  appears in followers' feeds as a story preview card linking to the story
 
 ### Requirement: Presence ring
 The rail SHALL include a presence ring rendering active `app.bsky.actor.status`

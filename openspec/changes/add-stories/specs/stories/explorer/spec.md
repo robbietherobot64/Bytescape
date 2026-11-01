@@ -39,18 +39,15 @@ users) and by kind: stories only, statuses only, or both.
 - **THEN** non-matching kinds are excluded
 
 ### Requirement: Own stories management
-The author SHALL see their own stories in the explorer including Never-stories
-of any age, and separately the metadata of expired-deleted stories (creation
-and expiry time) without resurrecting deleted media.
+The author SHALL see their own stories in the explorer across all states:
+active, Never-stories of any age, and archived (expired) items with reshare and
+permanent-delete affordances per stories/archive.
 
-#### Scenario: Own active and Never-stories
+#### Scenario: Own stories across states
 - **WHEN** the author opens their own stories view
-- **THEN** active and Never-stories are browsable and each shows its lifetime
-  state
-
-#### Scenario: Expired-deleted history
-- **WHEN** a deadline story has been deleted post-expiry
-- **THEN** only its metadata (creation and expiry time) remains listed
+- **THEN** active, Never, and archived stories are browsable, each showing its
+  lifetime and state, with reshare-from-archive and permanent deletion
+  available on archived items
 
 ### Requirement: Flat sortable metadata
 Explorer results SHALL expose flat sortable fields (author handle/display name,
