@@ -1,0 +1,1908 @@
+{
+  "path": "bytescape-server/src/auth/email_verification.rs",
+  "language": "rust",
+  "sha256": "43145988dbcd2bc25c05e3e3758bde4331a68c633a1bd9173fd341a81d11be98",
+  "flows": [
+    {
+      "id": "flow-8446cad360640079",
+      "name": "generate_code",
+      "symbol": "bytescape-server.src.auth:generate_code",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/auth/email_verification.rs",
+        "start_line": 20,
+        "end_line": 22
+      },
+      "nodes": [
+        {
+          "id": "flow-8446cad360640079:n1",
+          "kind": "entry",
+          "label": "generate_code",
+          "location": {
+            "path": "bytescape-server/src/auth/email_verification.rs",
+            "start_line": 20,
+            "end_line": 22
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.auth:generate_code",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-8446cad360640079:n2",
+          "kind": "action",
+          "label": "format!(\"{:06}\", rand::thread_rng().gen_range(0..1_000_000))",
+          "location": {
+            "path": "bytescape-server/src/auth/email_verification.rs",
+            "start_line": 21,
+            "end_line": 21
+          },
+          "evidence": "VERIFIED",
+          "detail": "format!(\"{:06}\", rand::thread_rng().gen_range(0..1_000_000))",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-8446cad360640079:n3",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/auth/email_verification.rs",
+            "start_line": 20,
+            "end_line": 22
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-8446cad360640079:e1",
+          "source": "flow-8446cad360640079:n1",
+          "target": "flow-8446cad360640079:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-8446cad360640079:e2",
+          "source": "flow-8446cad360640079:n2",
+          "target": "flow-8446cad360640079:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-98baed58c07cb3c7",
+      "name": "create_verification",
+      "symbol": "bytescape-server.src.auth:create_verification",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/auth/email_verification.rs",
+        "start_line": 27,
+        "end_line": 33
+      },
+      "nodes": [
+        {
+          "id": "flow-98baed58c07cb3c7:n1",
+          "kind": "entry",
+          "label": "create_verification",
+          "location": {
+            "path": "bytescape-server/src/auth/email_verification.rs",
+            "start_line": 27,
+            "end_line": 33
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.auth:create_verification",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-98baed58c07cb3c7:n2",
+          "kind": "call",
+          "label": "Call EmailVerificationRow::delete_by_email()",
+          "location": {
+            "path": "bytescape-server/src/auth/email_verification.rs",
+            "start_line": 28,
+            "end_line": 28
+          },
+          "evidence": "VERIFIED",
+          "detail": "EmailVerificationRow::delete_by_email(pool, email).await?",
+          "metadata": {
+            "calls": [
+              "EmailVerificationRow::delete_by_email"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.auth:EmailVerificationRow::delete_by_email"
+            ]
+          }
+        },
+        {
+          "id": "flow-98baed58c07cb3c7:n3",
+          "kind": "call",
+          "label": "Call generate_code()",
+          "location": {
+            "path": "bytescape-server/src/auth/email_verification.rs",
+            "start_line": 29,
+            "end_line": 29
+          },
+          "evidence": "VERIFIED",
+          "detail": "let code = generate_code();",
+          "metadata": {
+            "calls": [
+              "generate_code"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.auth:generate_code"
+            ]
+          }
+        },
+        {
+          "id": "flow-98baed58c07cb3c7:n4",
+          "kind": "call",
+          "label": "Call Utc::now()",
+          "location": {
+            "path": "bytescape-server/src/auth/email_verification.rs",
+            "start_line": 30,
+            "end_line": 30
+          },
+          "evidence": "VERIFIED",
+          "detail": "let expires_at = Utc::now() + Duration::minutes(CODE_TTL_MINUTES);",
+          "metadata": {
+            "calls": [
+              "Utc::now",
+              "Duration::minutes"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.auth:Utc::now",
+              "bytescape-server.src.auth:Duration::minutes"
+            ]
+          }
+        },
+        {
+          "id": "flow-98baed58c07cb3c7:n5",
+          "kind": "call",
+          "label": "Call EmailVerificationRow::create()",
+          "location": {
+            "path": "bytescape-server/src/auth/email_verification.rs",
+            "start_line": 31,
+            "end_line": 31
+          },
+          "evidence": "VERIFIED",
+          "detail": "EmailVerificationRow::create(pool, email, &code, expires_at).await?",
+          "metadata": {
+            "calls": [
+              "EmailVerificationRow::create"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.auth:EmailVerificationRow::create"
+            ]
+          }
+        },
+        {
+          "id": "flow-98baed58c07cb3c7:n6",
+          "kind": "call",
+          "label": "Call Ok()",
+          "location": {
+            "path": "bytescape-server/src/auth/email_verification.rs",
+            "start_line": 32,
+            "end_line": 32
+          },
+          "evidence": "VERIFIED",
+          "detail": "Ok(code)",
+          "metadata": {
+            "calls": [
+              "Ok"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.auth:Ok"
+            ]
+          }
+        },
+        {
+          "id": "flow-98baed58c07cb3c7:n7",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/auth/email_verification.rs",
+            "start_line": 27,
+            "end_line": 33
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-98baed58c07cb3c7:e1",
+          "source": "flow-98baed58c07cb3c7:n1",
+          "target": "flow-98baed58c07cb3c7:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-98baed58c07cb3c7:e2",
+          "source": "flow-98baed58c07cb3c7:n2",
+          "target": "flow-98baed58c07cb3c7:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-98baed58c07cb3c7:e3",
+          "source": "flow-98baed58c07cb3c7:n3",
+          "target": "flow-98baed58c07cb3c7:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-98baed58c07cb3c7:e4",
+          "source": "flow-98baed58c07cb3c7:n4",
+          "target": "flow-98baed58c07cb3c7:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-98baed58c07cb3c7:e5",
+          "source": "flow-98baed58c07cb3c7:n5",
+          "target": "flow-98baed58c07cb3c7:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-98baed58c07cb3c7:e6",
+          "source": "flow-98baed58c07cb3c7:n6",
+          "target": "flow-98baed58c07cb3c7:n7",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-5581306b7e7b8b77",
+      "name": "verify_code",
+      "symbol": "bytescape-server.src.auth:verify_code",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/auth/email_verification.rs",
+        "start_line": 40,
+        "end_line": 56
+      },
+      "nodes": [
+        {
+          "id": "flow-5581306b7e7b8b77:n1",
+          "kind": "entry",
+          "label": "verify_code",
+          "location": {
+            "path": "bytescape-server/src/auth/email_verification.rs",
+            "start_line": 40,
+            "end_line": 56
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.auth:verify_code",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-5581306b7e7b8b77:n2",
+          "kind": "call",
+          "label": "Call EmailVerificationRow::find_latest_by_email()",
+          "location": {
+            "path": "bytescape-server/src/auth/email_verification.rs",
+            "start_line": 41,
+            "end_line": 43
+          },
+          "evidence": "VERIFIED",
+          "detail": "let Some(row) = EmailVerificationRow::find_latest_by_email(pool, email).await? else { return Ok(false); };",
+          "metadata": {
+            "calls": [
+              "EmailVerificationRow::find_latest_by_email",
+              "Ok"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.auth:EmailVerificationRow::find_latest_by_email",
+              "bytescape-server.src.auth:Ok"
+            ]
+          }
+        },
+        {
+          "id": "flow-5581306b7e7b8b77:n3",
+          "kind": "decision",
+          "label": "row.expires_at < Utc::now() || row.attempts >= MAX_ATTEMPTS",
+          "location": {
+            "path": "bytescape-server/src/auth/email_verification.rs",
+            "start_line": 45,
+            "end_line": 45
+          },
+          "evidence": "VERIFIED",
+          "detail": "row.expires_at < Utc::now() || row.attempts >= MAX_ATTEMPTS",
+          "metadata": {
+            "condition": "row.expires_at < Utc::now() || row.attempts >= MAX_ATTEMPTS",
+            "domain": "",
+            "values": [],
+            "subject": "row.expires_at < Utc::now() || row.attempts >= MAX_ATTEMPTS",
+            "operator": "",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "falls_through",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-5581306b7e7b8b77:n4",
+          "kind": "call",
+          "label": "Call Ok()",
+          "location": {
+            "path": "bytescape-server/src/auth/email_verification.rs",
+            "start_line": 46,
+            "end_line": 46
+          },
+          "evidence": "VERIFIED",
+          "detail": "return Ok(false)",
+          "metadata": {
+            "calls": [
+              "Ok"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.auth:Ok"
+            ]
+          }
+        },
+        {
+          "id": "flow-5581306b7e7b8b77:n5",
+          "kind": "terminal",
+          "label": "Return Ok(false)",
+          "location": {
+            "path": "bytescape-server/src/auth/email_verification.rs",
+            "start_line": 46,
+            "end_line": 46
+          },
+          "evidence": "VERIFIED",
+          "detail": "return Ok(false)",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-5581306b7e7b8b77:n6",
+          "kind": "decision",
+          "label": "!constant_time_eq(row.code.as_bytes(), code.as_bytes())",
+          "location": {
+            "path": "bytescape-server/src/auth/email_verification.rs",
+            "start_line": 49,
+            "end_line": 49
+          },
+          "evidence": "VERIFIED",
+          "detail": "!constant_time_eq(row.code.as_bytes(), code.as_bytes())",
+          "metadata": {
+            "condition": "!constant_time_eq(row.code.as_bytes(), code.as_bytes())",
+            "domain": "",
+            "values": [],
+            "subject": "constant_time_eq(row.code.as_bytes(), code.as_bytes())",
+            "operator": "",
+            "negation": true,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "falls_through",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-5581306b7e7b8b77:n7",
+          "kind": "call",
+          "label": "Call EmailVerificationRow::increment_attempts()",
+          "location": {
+            "path": "bytescape-server/src/auth/email_verification.rs",
+            "start_line": 50,
+            "end_line": 50
+          },
+          "evidence": "VERIFIED",
+          "detail": "EmailVerificationRow::increment_attempts(pool, row.id).await?",
+          "metadata": {
+            "calls": [
+              "EmailVerificationRow::increment_attempts"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.auth:EmailVerificationRow::increment_attempts"
+            ]
+          }
+        },
+        {
+          "id": "flow-5581306b7e7b8b77:n8",
+          "kind": "call",
+          "label": "Call Ok()",
+          "location": {
+            "path": "bytescape-server/src/auth/email_verification.rs",
+            "start_line": 51,
+            "end_line": 51
+          },
+          "evidence": "VERIFIED",
+          "detail": "return Ok(false)",
+          "metadata": {
+            "calls": [
+              "Ok"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.auth:Ok"
+            ]
+          }
+        },
+        {
+          "id": "flow-5581306b7e7b8b77:n9",
+          "kind": "terminal",
+          "label": "Return Ok(false)",
+          "location": {
+            "path": "bytescape-server/src/auth/email_verification.rs",
+            "start_line": 51,
+            "end_line": 51
+          },
+          "evidence": "VERIFIED",
+          "detail": "return Ok(false)",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-5581306b7e7b8b77:n10",
+          "kind": "call",
+          "label": "Call EmailVerificationRow::delete_by_email()",
+          "location": {
+            "path": "bytescape-server/src/auth/email_verification.rs",
+            "start_line": 54,
+            "end_line": 54
+          },
+          "evidence": "VERIFIED",
+          "detail": "EmailVerificationRow::delete_by_email(pool, email).await?",
+          "metadata": {
+            "calls": [
+              "EmailVerificationRow::delete_by_email"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.auth:EmailVerificationRow::delete_by_email"
+            ]
+          }
+        },
+        {
+          "id": "flow-5581306b7e7b8b77:n11",
+          "kind": "call",
+          "label": "Call Ok()",
+          "location": {
+            "path": "bytescape-server/src/auth/email_verification.rs",
+            "start_line": 55,
+            "end_line": 55
+          },
+          "evidence": "VERIFIED",
+          "detail": "Ok(true)",
+          "metadata": {
+            "calls": [
+              "Ok"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.auth:Ok"
+            ]
+          }
+        },
+        {
+          "id": "flow-5581306b7e7b8b77:n12",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/auth/email_verification.rs",
+            "start_line": 40,
+            "end_line": 56
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-5581306b7e7b8b77:e1",
+          "source": "flow-5581306b7e7b8b77:n1",
+          "target": "flow-5581306b7e7b8b77:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-5581306b7e7b8b77:e2",
+          "source": "flow-5581306b7e7b8b77:n2",
+          "target": "flow-5581306b7e7b8b77:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-5581306b7e7b8b77:e3",
+          "source": "flow-5581306b7e7b8b77:n3",
+          "target": "flow-5581306b7e7b8b77:n4",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-5581306b7e7b8b77:e4",
+          "source": "flow-5581306b7e7b8b77:n4",
+          "target": "flow-5581306b7e7b8b77:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-5581306b7e7b8b77:e5",
+          "source": "flow-5581306b7e7b8b77:n3",
+          "target": "flow-5581306b7e7b8b77:n6",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-5581306b7e7b8b77:e6",
+          "source": "flow-5581306b7e7b8b77:n6",
+          "target": "flow-5581306b7e7b8b77:n7",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-5581306b7e7b8b77:e7",
+          "source": "flow-5581306b7e7b8b77:n7",
+          "target": "flow-5581306b7e7b8b77:n8",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-5581306b7e7b8b77:e8",
+          "source": "flow-5581306b7e7b8b77:n8",
+          "target": "flow-5581306b7e7b8b77:n9",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-5581306b7e7b8b77:e9",
+          "source": "flow-5581306b7e7b8b77:n6",
+          "target": "flow-5581306b7e7b8b77:n10",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-5581306b7e7b8b77:e10",
+          "source": "flow-5581306b7e7b8b77:n10",
+          "target": "flow-5581306b7e7b8b77:n11",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-5581306b7e7b8b77:e11",
+          "source": "flow-5581306b7e7b8b77:n11",
+          "target": "flow-5581306b7e7b8b77:n12",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-31e128a0fc7cd076",
+      "name": "send_verification_email",
+      "symbol": "bytescape-server.src.auth:send_verification_email",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/auth/email_verification.rs",
+        "start_line": 62,
+        "end_line": 106
+      },
+      "nodes": [
+        {
+          "id": "flow-31e128a0fc7cd076:n1",
+          "kind": "entry",
+          "label": "send_verification_email",
+          "location": {
+            "path": "bytescape-server/src/auth/email_verification.rs",
+            "start_line": 62,
+            "end_line": 106
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.auth:send_verification_email",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-31e128a0fc7cd076:n2",
+          "kind": "decision",
+          "label": "config.smtp_host.is_empty()",
+          "location": {
+            "path": "bytescape-server/src/auth/email_verification.rs",
+            "start_line": 67,
+            "end_line": 67
+          },
+          "evidence": "VERIFIED",
+          "detail": "config.smtp_host.is_empty()",
+          "metadata": {
+            "condition": "config.smtp_host.is_empty()",
+            "domain": "",
+            "values": [],
+            "subject": "config.smtp_host.is_empty()",
+            "operator": "",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "falls_through",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-31e128a0fc7cd076:n3",
+          "kind": "call",
+          "label": "Call Ok()",
+          "location": {
+            "path": "bytescape-server/src/auth/email_verification.rs",
+            "start_line": 68,
+            "end_line": 68
+          },
+          "evidence": "VERIFIED",
+          "detail": "return Ok(())",
+          "metadata": {
+            "calls": [
+              "Ok"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.auth:Ok"
+            ]
+          }
+        },
+        {
+          "id": "flow-31e128a0fc7cd076:n4",
+          "kind": "terminal",
+          "label": "Return Ok(())",
+          "location": {
+            "path": "bytescape-server/src/auth/email_verification.rs",
+            "start_line": 68,
+            "end_line": 68
+          },
+          "evidence": "VERIFIED",
+          "detail": "return Ok(())",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-31e128a0fc7cd076:n5",
+          "kind": "action",
+          "label": "use lettre::message::{header::ContentType, Mailbox}",
+          "location": {
+            "path": "bytescape-server/src/auth/email_verification.rs",
+            "start_line": 71,
+            "end_line": 71
+          },
+          "evidence": "VERIFIED",
+          "detail": "use lettre::message::{header::ContentType, Mailbox};",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-31e128a0fc7cd076:n6",
+          "kind": "action",
+          "label": "use lettre::transport::smtp::authentication::Credentials",
+          "location": {
+            "path": "bytescape-server/src/auth/email_verification.rs",
+            "start_line": 72,
+            "end_line": 72
+          },
+          "evidence": "VERIFIED",
+          "detail": "use lettre::transport::smtp::authentication::Credentials;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-31e128a0fc7cd076:n7",
+          "kind": "action",
+          "label": "use lettre::{AsyncSmtpTransport, AsyncTransport, Message, Tokio1Executor}",
+          "location": {
+            "path": "bytescape-server/src/auth/email_verification.rs",
+            "start_line": 73,
+            "end_line": 73
+          },
+          "evidence": "VERIFIED",
+          "detail": "use lettre::{AsyncSmtpTransport, AsyncTransport, Message, Tokio1Executor};",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-31e128a0fc7cd076:n8",
+          "kind": "call",
+          "label": "Call config .smtp_from_address .parse() .map_err()",
+          "location": {
+            "path": "bytescape-server/src/auth/email_verification.rs",
+            "start_line": 75,
+            "end_line": 78
+          },
+          "evidence": "VERIFIED",
+          "detail": "let from: Mailbox = config .smtp_from_address .parse() .map_err(|e: lettre::address::AddressError| e.to_string())?;",
+          "metadata": {
+            "calls": [
+              "config .smtp_from_address .parse() .map_err",
+              "config .smtp_from_address .parse"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.auth:config .smtp_from_address .parse() .map_err",
+              "bytescape-server.src.auth:config .smtp_from_address .parse"
+            ]
+          }
+        },
+        {
+          "id": "flow-31e128a0fc7cd076:n9",
+          "kind": "call",
+          "label": "Call to.parse().map_err()",
+          "location": {
+            "path": "bytescape-server/src/auth/email_verification.rs",
+            "start_line": 79,
+            "end_line": 79
+          },
+          "evidence": "VERIFIED",
+          "detail": "let to_box: Mailbox = to.parse().map_err(|e: lettre::address::AddressError| e.to_string())?;",
+          "metadata": {
+            "calls": [
+              "to.parse().map_err",
+              "to.parse"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.auth:to.parse().map_err",
+              "bytescape-server.src.auth:to.parse"
+            ]
+          }
+        },
+        {
+          "id": "flow-31e128a0fc7cd076:n10",
+          "kind": "action",
+          "label": "let body = format!( \"Your Bytescape verification code is: {code}\\n\\n\\ This code expires i...",
+          "location": {
+            "path": "bytescape-server/src/auth/email_verification.rs",
+            "start_line": 81,
+            "end_line": 85
+          },
+          "evidence": "VERIFIED",
+          "detail": "let body = format!( \"Your Bytescape verification code is: {code}\\n\\n\\ This code expires in {CODE_TTL_MINUTES} minutes. \\ If you didn't request this, you can safely ignore this email.\" );",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-31e128a0fc7cd076:n11",
+          "kind": "call",
+          "label": "Call Message::builder() .from(from) .to(to_box) .subject(\"Verify your Bytescape email\") .header(ContentType::TEXT_PLAIN...",
+          "location": {
+            "path": "bytescape-server/src/auth/email_verification.rs",
+            "start_line": 87,
+            "end_line": 93
+          },
+          "evidence": "VERIFIED",
+          "detail": "let email = Message::builder() .from(from) .to(to_box) .subject(\"Verify your Bytescape email\") .header(ContentType::TEXT_PLAIN) .body(body) .map_err(|e| e.to_string())?;",
+          "metadata": {
+            "calls": [
+              "Message::builder() .from(from) .to(to_box) .subject(\"Verify your Bytescape email\") .header(ContentType::TEXT_PLAIN) .body(body) .map_err",
+              "Message::builder() .from(from) .to(to_box) .subject(\"Verify your Bytescape email\") .header(ContentType::TEXT_PLAIN) .body",
+              "Message::builder() .from(from) .to(to_box) .subject(\"Verify your Bytescape email\") .header",
+              "Message::builder() .from(from) .to(to_box) .subject",
+              "Message::builder() .from(from) .to",
+              "Message::builder() .from",
+              "Message::builder"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.auth:Message::builder() .from(from) .to(to_box) .subject(\"Verify your Bytescape email\") .header(ContentType::TEXT_PLAIN) .body(body) .map_err",
+              "bytescape-server.src.auth:Message::builder() .from(from) .to(to_box) .subject(\"Verify your Bytescape email\") .header(ContentType::TEXT_PLAIN) .body",
+              "bytescape-server.src.auth:Message::builder() .from(from) .to(to_box) .subject(\"Verify your Bytescape email\") .header",
+              "bytescape-server.src.auth:Message::builder() .from(from) .to(to_box) .subject",
+              "bytescape-server.src.auth:Message::builder() .from(from) .to",
+              "bytescape-server.src.auth:Message::builder() .from",
+              "bytescape-server.src.auth:Message::builder"
+            ]
+          }
+        },
+        {
+          "id": "flow-31e128a0fc7cd076:n12",
+          "kind": "call",
+          "label": "Call AsyncSmtpTransport::<Tokio1Executor>::starttls_relay(&config.smtp_host) .map_err(|e| e.to_string())? .port(config....",
+          "location": {
+            "path": "bytescape-server/src/auth/email_verification.rs",
+            "start_line": 95,
+            "end_line": 102
+          },
+          "evidence": "VERIFIED",
+          "detail": "let mailer = AsyncSmtpTransport::<Tokio1Executor>::starttls_relay(&config.smtp_host) .map_err(|e| e.to_string())? .port(config.smtp_port) .credentials(Credentials::new( config.smtp_username.clone(), config.smtp_password.clone(), )) .build();",
+          "metadata": {
+            "calls": [
+              "AsyncSmtpTransport::<Tokio1Executor>::starttls_relay(&config.smtp_host) .map_err(|e| e.to_string())? .port(config.smtp_port) .credentials(Credentials::new( config.smtp_username.clone(), config.smtp_password.clone(), )) .build",
+              "AsyncSmtpTransport::<Tokio1Executor>::starttls_relay(&config.smtp_host) .map_err(|e| e.to_string())? .port(config.smtp_port) .credentials",
+              "AsyncSmtpTransport::<Tokio1Executor>::starttls_relay(&config.smtp_host) .map_err(|e| e.to_string())? .port",
+              "AsyncSmtpTransport::<Tokio1Executor>::starttls_relay(&config.smtp_host) .map_err",
+              "AsyncSmtpTransport::<Tokio1Executor>::starttls_relay",
+              "Credentials::new",
+              "config.smtp_username.clone",
+              "config.smtp_password.clone"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.auth:AsyncSmtpTransport::<Tokio1Executor>::starttls_relay(&config.smtp_host) .map_err(|e| e.to_string())? .port(config.smtp_port) .credentials(Credentials::new( config.smtp_username.clone(), config.smtp_password.clone(), )) .build",
+              "bytescape-server.src.auth:AsyncSmtpTransport::<Tokio1Executor>::starttls_relay(&config.smtp_host) .map_err(|e| e.to_string())? .port(config.smtp_port) .credentials",
+              "bytescape-server.src.auth:AsyncSmtpTransport::<Tokio1Executor>::starttls_relay(&config.smtp_host) .map_err(|e| e.to_string())? .port",
+              "bytescape-server.src.auth:AsyncSmtpTransport::<Tokio1Executor>::starttls_relay(&config.smtp_host) .map_err",
+              "bytescape-server.src.auth:AsyncSmtpTransport::<Tokio1Executor>::starttls_relay",
+              "bytescape-server.src.auth:Credentials::new",
+              "bytescape-server.src.auth:config.smtp_username.clone",
+              "bytescape-server.src.auth:config.smtp_password.clone"
+            ]
+          }
+        },
+        {
+          "id": "flow-31e128a0fc7cd076:n13",
+          "kind": "call",
+          "label": "Call mailer.send(email).await.map_err()",
+          "location": {
+            "path": "bytescape-server/src/auth/email_verification.rs",
+            "start_line": 104,
+            "end_line": 104
+          },
+          "evidence": "VERIFIED",
+          "detail": "mailer.send(email).await.map_err(|e| e.to_string())?",
+          "metadata": {
+            "calls": [
+              "mailer.send(email).await.map_err",
+              "mailer.send"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "network"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.auth:mailer.send(email).await.map_err",
+              "bytescape-server.src.auth:mailer.send"
+            ]
+          }
+        },
+        {
+          "id": "flow-31e128a0fc7cd076:n14",
+          "kind": "call",
+          "label": "Call Ok()",
+          "location": {
+            "path": "bytescape-server/src/auth/email_verification.rs",
+            "start_line": 105,
+            "end_line": 105
+          },
+          "evidence": "VERIFIED",
+          "detail": "Ok(())",
+          "metadata": {
+            "calls": [
+              "Ok"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.auth:Ok"
+            ]
+          }
+        },
+        {
+          "id": "flow-31e128a0fc7cd076:n15",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/auth/email_verification.rs",
+            "start_line": 62,
+            "end_line": 106
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-31e128a0fc7cd076:e1",
+          "source": "flow-31e128a0fc7cd076:n1",
+          "target": "flow-31e128a0fc7cd076:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-31e128a0fc7cd076:e2",
+          "source": "flow-31e128a0fc7cd076:n2",
+          "target": "flow-31e128a0fc7cd076:n3",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-31e128a0fc7cd076:e3",
+          "source": "flow-31e128a0fc7cd076:n3",
+          "target": "flow-31e128a0fc7cd076:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-31e128a0fc7cd076:e4",
+          "source": "flow-31e128a0fc7cd076:n2",
+          "target": "flow-31e128a0fc7cd076:n5",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-31e128a0fc7cd076:e5",
+          "source": "flow-31e128a0fc7cd076:n5",
+          "target": "flow-31e128a0fc7cd076:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-31e128a0fc7cd076:e6",
+          "source": "flow-31e128a0fc7cd076:n6",
+          "target": "flow-31e128a0fc7cd076:n7",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-31e128a0fc7cd076:e7",
+          "source": "flow-31e128a0fc7cd076:n7",
+          "target": "flow-31e128a0fc7cd076:n8",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-31e128a0fc7cd076:e8",
+          "source": "flow-31e128a0fc7cd076:n8",
+          "target": "flow-31e128a0fc7cd076:n9",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-31e128a0fc7cd076:e9",
+          "source": "flow-31e128a0fc7cd076:n9",
+          "target": "flow-31e128a0fc7cd076:n10",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-31e128a0fc7cd076:e10",
+          "source": "flow-31e128a0fc7cd076:n10",
+          "target": "flow-31e128a0fc7cd076:n11",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-31e128a0fc7cd076:e11",
+          "source": "flow-31e128a0fc7cd076:n11",
+          "target": "flow-31e128a0fc7cd076:n12",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-31e128a0fc7cd076:e12",
+          "source": "flow-31e128a0fc7cd076:n12",
+          "target": "flow-31e128a0fc7cd076:n13",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-31e128a0fc7cd076:e13",
+          "source": "flow-31e128a0fc7cd076:n13",
+          "target": "flow-31e128a0fc7cd076:n14",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-31e128a0fc7cd076:e14",
+          "source": "flow-31e128a0fc7cd076:n14",
+          "target": "flow-31e128a0fc7cd076:n15",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-9326ea6529992a9d",
+      "name": "send_password_reset_email",
+      "symbol": "bytescape-server.src.auth:send_password_reset_email",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/auth/email_verification.rs",
+        "start_line": 112,
+        "end_line": 157
+      },
+      "nodes": [
+        {
+          "id": "flow-9326ea6529992a9d:n1",
+          "kind": "entry",
+          "label": "send_password_reset_email",
+          "location": {
+            "path": "bytescape-server/src/auth/email_verification.rs",
+            "start_line": 112,
+            "end_line": 157
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.auth:send_password_reset_email",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-9326ea6529992a9d:n2",
+          "kind": "decision",
+          "label": "config.smtp_host.is_empty()",
+          "location": {
+            "path": "bytescape-server/src/auth/email_verification.rs",
+            "start_line": 117,
+            "end_line": 117
+          },
+          "evidence": "VERIFIED",
+          "detail": "config.smtp_host.is_empty()",
+          "metadata": {
+            "condition": "config.smtp_host.is_empty()",
+            "domain": "",
+            "values": [],
+            "subject": "config.smtp_host.is_empty()",
+            "operator": "",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "falls_through",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-9326ea6529992a9d:n3",
+          "kind": "call",
+          "label": "Call Ok()",
+          "location": {
+            "path": "bytescape-server/src/auth/email_verification.rs",
+            "start_line": 118,
+            "end_line": 118
+          },
+          "evidence": "VERIFIED",
+          "detail": "return Ok(())",
+          "metadata": {
+            "calls": [
+              "Ok"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.auth:Ok"
+            ]
+          }
+        },
+        {
+          "id": "flow-9326ea6529992a9d:n4",
+          "kind": "terminal",
+          "label": "Return Ok(())",
+          "location": {
+            "path": "bytescape-server/src/auth/email_verification.rs",
+            "start_line": 118,
+            "end_line": 118
+          },
+          "evidence": "VERIFIED",
+          "detail": "return Ok(())",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-9326ea6529992a9d:n5",
+          "kind": "action",
+          "label": "use lettre::message::{header::ContentType, Mailbox}",
+          "location": {
+            "path": "bytescape-server/src/auth/email_verification.rs",
+            "start_line": 121,
+            "end_line": 121
+          },
+          "evidence": "VERIFIED",
+          "detail": "use lettre::message::{header::ContentType, Mailbox};",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-9326ea6529992a9d:n6",
+          "kind": "action",
+          "label": "use lettre::transport::smtp::authentication::Credentials",
+          "location": {
+            "path": "bytescape-server/src/auth/email_verification.rs",
+            "start_line": 122,
+            "end_line": 122
+          },
+          "evidence": "VERIFIED",
+          "detail": "use lettre::transport::smtp::authentication::Credentials;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-9326ea6529992a9d:n7",
+          "kind": "action",
+          "label": "use lettre::{AsyncSmtpTransport, AsyncTransport, Message, Tokio1Executor}",
+          "location": {
+            "path": "bytescape-server/src/auth/email_verification.rs",
+            "start_line": 123,
+            "end_line": 123
+          },
+          "evidence": "VERIFIED",
+          "detail": "use lettre::{AsyncSmtpTransport, AsyncTransport, Message, Tokio1Executor};",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-9326ea6529992a9d:n8",
+          "kind": "call",
+          "label": "Call config .smtp_from_address .parse() .map_err()",
+          "location": {
+            "path": "bytescape-server/src/auth/email_verification.rs",
+            "start_line": 125,
+            "end_line": 128
+          },
+          "evidence": "VERIFIED",
+          "detail": "let from: Mailbox = config .smtp_from_address .parse() .map_err(|e: lettre::address::AddressError| e.to_string())?;",
+          "metadata": {
+            "calls": [
+              "config .smtp_from_address .parse() .map_err",
+              "config .smtp_from_address .parse"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.auth:config .smtp_from_address .parse() .map_err",
+              "bytescape-server.src.auth:config .smtp_from_address .parse"
+            ]
+          }
+        },
+        {
+          "id": "flow-9326ea6529992a9d:n9",
+          "kind": "call",
+          "label": "Call to.parse().map_err()",
+          "location": {
+            "path": "bytescape-server/src/auth/email_verification.rs",
+            "start_line": 129,
+            "end_line": 129
+          },
+          "evidence": "VERIFIED",
+          "detail": "let to_box: Mailbox = to.parse().map_err(|e: lettre::address::AddressError| e.to_string())?;",
+          "metadata": {
+            "calls": [
+              "to.parse().map_err",
+              "to.parse"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.auth:to.parse().map_err",
+              "bytescape-server.src.auth:to.parse"
+            ]
+          }
+        },
+        {
+          "id": "flow-9326ea6529992a9d:n10",
+          "kind": "action",
+          "label": "let body = format!( \"You requested a password reset for your Bytescape account.\\n\\n\\ Clic...",
+          "location": {
+            "path": "bytescape-server/src/auth/email_verification.rs",
+            "start_line": 131,
+            "end_line": 136
+          },
+          "evidence": "VERIFIED",
+          "detail": "let body = format!( \"You requested a password reset for your Bytescape account.\\n\\n\\ Click the link below to reset your password:\\n{reset_url}\\n\\n\\ This link expires in {RESET_TOKEN_TTL_HOURS} hour(s). \\ If you didn't request this, you can safely ignore this email.\" );",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-9326ea6529992a9d:n11",
+          "kind": "call",
+          "label": "Call Message::builder() .from(from) .to(to_box) .subject(\"Reset your Bytescape password\") .header(ContentType::TEXT_PLA...",
+          "location": {
+            "path": "bytescape-server/src/auth/email_verification.rs",
+            "start_line": 138,
+            "end_line": 144
+          },
+          "evidence": "VERIFIED",
+          "detail": "let email = Message::builder() .from(from) .to(to_box) .subject(\"Reset your Bytescape password\") .header(ContentType::TEXT_PLAIN) .body(body) .map_err(|e| e.to_string())?;",
+          "metadata": {
+            "calls": [
+              "Message::builder() .from(from) .to(to_box) .subject(\"Reset your Bytescape password\") .header(ContentType::TEXT_PLAIN) .body(body) .map_err",
+              "Message::builder() .from(from) .to(to_box) .subject(\"Reset your Bytescape password\") .header(ContentType::TEXT_PLAIN) .body",
+              "Message::builder() .from(from) .to(to_box) .subject(\"Reset your Bytescape password\") .header",
+              "Message::builder() .from(from) .to(to_box) .subject",
+              "Message::builder() .from(from) .to",
+              "Message::builder() .from",
+              "Message::builder"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.auth:Message::builder() .from(from) .to(to_box) .subject(\"Reset your Bytescape password\") .header(ContentType::TEXT_PLAIN) .body(body) .map_err",
+              "bytescape-server.src.auth:Message::builder() .from(from) .to(to_box) .subject(\"Reset your Bytescape password\") .header(ContentType::TEXT_PLAIN) .body",
+              "bytescape-server.src.auth:Message::builder() .from(from) .to(to_box) .subject(\"Reset your Bytescape password\") .header",
+              "bytescape-server.src.auth:Message::builder() .from(from) .to(to_box) .subject",
+              "bytescape-server.src.auth:Message::builder() .from(from) .to",
+              "bytescape-server.src.auth:Message::builder() .from",
+              "bytescape-server.src.auth:Message::builder"
+            ]
+          }
+        },
+        {
+          "id": "flow-9326ea6529992a9d:n12",
+          "kind": "call",
+          "label": "Call AsyncSmtpTransport::<Tokio1Executor>::starttls_relay(&config.smtp_host) .map_err(|e| e.to_string())? .port(config....",
+          "location": {
+            "path": "bytescape-server/src/auth/email_verification.rs",
+            "start_line": 146,
+            "end_line": 153
+          },
+          "evidence": "VERIFIED",
+          "detail": "let mailer = AsyncSmtpTransport::<Tokio1Executor>::starttls_relay(&config.smtp_host) .map_err(|e| e.to_string())? .port(config.smtp_port) .credentials(Credentials::new( config.smtp_username.clone(), config.smtp_password.clone(), )) .build();",
+          "metadata": {
+            "calls": [
+              "AsyncSmtpTransport::<Tokio1Executor>::starttls_relay(&config.smtp_host) .map_err(|e| e.to_string())? .port(config.smtp_port) .credentials(Credentials::new( config.smtp_username.clone(), config.smtp_password.clone(), )) .build",
+              "AsyncSmtpTransport::<Tokio1Executor>::starttls_relay(&config.smtp_host) .map_err(|e| e.to_string())? .port(config.smtp_port) .credentials",
+              "AsyncSmtpTransport::<Tokio1Executor>::starttls_relay(&config.smtp_host) .map_err(|e| e.to_string())? .port",
+              "AsyncSmtpTransport::<Tokio1Executor>::starttls_relay(&config.smtp_host) .map_err",
+              "AsyncSmtpTransport::<Tokio1Executor>::starttls_relay",
+              "Credentials::new",
+              "config.smtp_username.clone",
+              "config.smtp_password.clone"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.auth:AsyncSmtpTransport::<Tokio1Executor>::starttls_relay(&config.smtp_host) .map_err(|e| e.to_string())? .port(config.smtp_port) .credentials(Credentials::new( config.smtp_username.clone(), config.smtp_password.clone(), )) .build",
+              "bytescape-server.src.auth:AsyncSmtpTransport::<Tokio1Executor>::starttls_relay(&config.smtp_host) .map_err(|e| e.to_string())? .port(config.smtp_port) .credentials",
+              "bytescape-server.src.auth:AsyncSmtpTransport::<Tokio1Executor>::starttls_relay(&config.smtp_host) .map_err(|e| e.to_string())? .port",
+              "bytescape-server.src.auth:AsyncSmtpTransport::<Tokio1Executor>::starttls_relay(&config.smtp_host) .map_err",
+              "bytescape-server.src.auth:AsyncSmtpTransport::<Tokio1Executor>::starttls_relay",
+              "bytescape-server.src.auth:Credentials::new",
+              "bytescape-server.src.auth:config.smtp_username.clone",
+              "bytescape-server.src.auth:config.smtp_password.clone"
+            ]
+          }
+        },
+        {
+          "id": "flow-9326ea6529992a9d:n13",
+          "kind": "call",
+          "label": "Call mailer.send(email).await.map_err()",
+          "location": {
+            "path": "bytescape-server/src/auth/email_verification.rs",
+            "start_line": 155,
+            "end_line": 155
+          },
+          "evidence": "VERIFIED",
+          "detail": "mailer.send(email).await.map_err(|e| e.to_string())?",
+          "metadata": {
+            "calls": [
+              "mailer.send(email).await.map_err",
+              "mailer.send"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "network"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.auth:mailer.send(email).await.map_err",
+              "bytescape-server.src.auth:mailer.send"
+            ]
+          }
+        },
+        {
+          "id": "flow-9326ea6529992a9d:n14",
+          "kind": "call",
+          "label": "Call Ok()",
+          "location": {
+            "path": "bytescape-server/src/auth/email_verification.rs",
+            "start_line": 156,
+            "end_line": 156
+          },
+          "evidence": "VERIFIED",
+          "detail": "Ok(())",
+          "metadata": {
+            "calls": [
+              "Ok"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.auth:Ok"
+            ]
+          }
+        },
+        {
+          "id": "flow-9326ea6529992a9d:n15",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/auth/email_verification.rs",
+            "start_line": 112,
+            "end_line": 157
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-9326ea6529992a9d:e1",
+          "source": "flow-9326ea6529992a9d:n1",
+          "target": "flow-9326ea6529992a9d:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-9326ea6529992a9d:e2",
+          "source": "flow-9326ea6529992a9d:n2",
+          "target": "flow-9326ea6529992a9d:n3",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-9326ea6529992a9d:e3",
+          "source": "flow-9326ea6529992a9d:n3",
+          "target": "flow-9326ea6529992a9d:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-9326ea6529992a9d:e4",
+          "source": "flow-9326ea6529992a9d:n2",
+          "target": "flow-9326ea6529992a9d:n5",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-9326ea6529992a9d:e5",
+          "source": "flow-9326ea6529992a9d:n5",
+          "target": "flow-9326ea6529992a9d:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-9326ea6529992a9d:e6",
+          "source": "flow-9326ea6529992a9d:n6",
+          "target": "flow-9326ea6529992a9d:n7",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-9326ea6529992a9d:e7",
+          "source": "flow-9326ea6529992a9d:n7",
+          "target": "flow-9326ea6529992a9d:n8",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-9326ea6529992a9d:e8",
+          "source": "flow-9326ea6529992a9d:n8",
+          "target": "flow-9326ea6529992a9d:n9",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-9326ea6529992a9d:e9",
+          "source": "flow-9326ea6529992a9d:n9",
+          "target": "flow-9326ea6529992a9d:n10",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-9326ea6529992a9d:e10",
+          "source": "flow-9326ea6529992a9d:n10",
+          "target": "flow-9326ea6529992a9d:n11",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-9326ea6529992a9d:e11",
+          "source": "flow-9326ea6529992a9d:n11",
+          "target": "flow-9326ea6529992a9d:n12",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-9326ea6529992a9d:e12",
+          "source": "flow-9326ea6529992a9d:n12",
+          "target": "flow-9326ea6529992a9d:n13",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-9326ea6529992a9d:e13",
+          "source": "flow-9326ea6529992a9d:n13",
+          "target": "flow-9326ea6529992a9d:n14",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-9326ea6529992a9d:e14",
+          "source": "flow-9326ea6529992a9d:n14",
+          "target": "flow-9326ea6529992a9d:n15",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-558f9536c2a9a652",
+      "name": "test_generate_code_format",
+      "symbol": "bytescape-server.src.auth:test_generate_code_format",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": false,
+      "location": {
+        "path": "bytescape-server/src/auth/email_verification.rs",
+        "start_line": 167,
+        "end_line": 173
+      },
+      "nodes": [
+        {
+          "id": "flow-558f9536c2a9a652:n1",
+          "kind": "entry",
+          "label": "test_generate_code_format",
+          "location": {
+            "path": "bytescape-server/src/auth/email_verification.rs",
+            "start_line": 167,
+            "end_line": 173
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.auth:test_generate_code_format",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-558f9536c2a9a652:n2",
+          "kind": "action",
+          "label": "Repeat: for _ in 0..100",
+          "location": {
+            "path": "bytescape-server/src/auth/email_verification.rs",
+            "start_line": 168,
+            "end_line": 172
+          },
+          "evidence": "INFERRED",
+          "detail": "for _ in 0..100 { let code = generate_code(); assert_eq!(code.len(), 6, \"code must be 6 digits\"); assert!(code.chars().all(|c| c.is_ascii_digit())); }",
+          "metadata": {
+            "loop": true,
+            "body_outcome": "falls_through",
+            "has_else": false,
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-558f9536c2a9a652:n3",
+          "kind": "call",
+          "label": "Call generate_code()",
+          "location": {
+            "path": "bytescape-server/src/auth/email_verification.rs",
+            "start_line": 169,
+            "end_line": 169
+          },
+          "evidence": "VERIFIED",
+          "detail": "let code = generate_code();",
+          "metadata": {
+            "calls": [
+              "generate_code"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.auth:generate_code"
+            ]
+          }
+        },
+        {
+          "id": "flow-558f9536c2a9a652:n4",
+          "kind": "action",
+          "label": "assert_eq!(code.len(), 6, \"code must be 6 digits\")",
+          "location": {
+            "path": "bytescape-server/src/auth/email_verification.rs",
+            "start_line": 170,
+            "end_line": 170
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert_eq!(code.len(), 6, \"code must be 6 digits\")",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-558f9536c2a9a652:n5",
+          "kind": "action",
+          "label": "assert!(code.chars().all(|c| c.is_ascii_digit()))",
+          "location": {
+            "path": "bytescape-server/src/auth/email_verification.rs",
+            "start_line": 171,
+            "end_line": 171
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert!(code.chars().all(|c| c.is_ascii_digit()))",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-558f9536c2a9a652:n6",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/auth/email_verification.rs",
+            "start_line": 167,
+            "end_line": 173
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-558f9536c2a9a652:e1",
+          "source": "flow-558f9536c2a9a652:n1",
+          "target": "flow-558f9536c2a9a652:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-558f9536c2a9a652:e2",
+          "source": "flow-558f9536c2a9a652:n2",
+          "target": "flow-558f9536c2a9a652:n3",
+          "label": "Iteration",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-558f9536c2a9a652:e3",
+          "source": "flow-558f9536c2a9a652:n3",
+          "target": "flow-558f9536c2a9a652:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-558f9536c2a9a652:e4",
+          "source": "flow-558f9536c2a9a652:n4",
+          "target": "flow-558f9536c2a9a652:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-558f9536c2a9a652:e5",
+          "source": "flow-558f9536c2a9a652:n2",
+          "target": "flow-558f9536c2a9a652:n6",
+          "label": "Done",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-558f9536c2a9a652:e6",
+          "source": "flow-558f9536c2a9a652:n5",
+          "target": "flow-558f9536c2a9a652:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-ae15159ab9b5820f",
+      "name": "test_constant_time_code_compare",
+      "symbol": "bytescape-server.src.auth:test_constant_time_code_compare",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": false,
+      "location": {
+        "path": "bytescape-server/src/auth/email_verification.rs",
+        "start_line": 176,
+        "end_line": 180
+      },
+      "nodes": [
+        {
+          "id": "flow-ae15159ab9b5820f:n1",
+          "kind": "entry",
+          "label": "test_constant_time_code_compare",
+          "location": {
+            "path": "bytescape-server/src/auth/email_verification.rs",
+            "start_line": 176,
+            "end_line": 180
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.auth:test_constant_time_code_compare",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-ae15159ab9b5820f:n2",
+          "kind": "action",
+          "label": "assert!(constant_time_eq(b\"123456\", b\"123456\"))",
+          "location": {
+            "path": "bytescape-server/src/auth/email_verification.rs",
+            "start_line": 177,
+            "end_line": 177
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert!(constant_time_eq(b\"123456\", b\"123456\"))",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-ae15159ab9b5820f:n3",
+          "kind": "action",
+          "label": "assert!(!constant_time_eq(b\"123456\", b\"123457\"))",
+          "location": {
+            "path": "bytescape-server/src/auth/email_verification.rs",
+            "start_line": 178,
+            "end_line": 178
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert!(!constant_time_eq(b\"123456\", b\"123457\"))",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-ae15159ab9b5820f:n4",
+          "kind": "action",
+          "label": "assert!(!constant_time_eq(b\"123456\", b\"12345\"))",
+          "location": {
+            "path": "bytescape-server/src/auth/email_verification.rs",
+            "start_line": 179,
+            "end_line": 179
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert!(!constant_time_eq(b\"123456\", b\"12345\"))",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-ae15159ab9b5820f:n5",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/auth/email_verification.rs",
+            "start_line": 176,
+            "end_line": 180
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-ae15159ab9b5820f:e1",
+          "source": "flow-ae15159ab9b5820f:n1",
+          "target": "flow-ae15159ab9b5820f:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ae15159ab9b5820f:e2",
+          "source": "flow-ae15159ab9b5820f:n2",
+          "target": "flow-ae15159ab9b5820f:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ae15159ab9b5820f:e3",
+          "source": "flow-ae15159ab9b5820f:n3",
+          "target": "flow-ae15159ab9b5820f:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ae15159ab9b5820f:e4",
+          "source": "flow-ae15159ab9b5820f:n4",
+          "target": "flow-ae15159ab9b5820f:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    }
+  ],
+  "enums": {},
+  "constants": {},
+  "dependencies": []
+}

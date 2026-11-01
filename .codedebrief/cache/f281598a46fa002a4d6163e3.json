@@ -1,0 +1,325 @@
+{
+  "path": "bytescape-frontend/src/components/profile/widgets/WidgetFollowers.tsx",
+  "language": "typescript",
+  "sha256": "030fcbf262526658de80171edbdb8693790b4c3fc01f67bad8d275ca606001f4",
+  "flows": [
+    {
+      "id": "flow-d22e05669fe9e7c8",
+      "name": "WidgetFollowers",
+      "symbol": "bytescape-frontend.src.components.profile.widgets.WidgetFollowers:WidgetFollowers",
+      "language": "typescript",
+      "framework": "react",
+      "entry_kind": "component",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-frontend/src/components/profile/widgets/WidgetFollowers.tsx",
+        "start_line": 9,
+        "end_line": 48
+      },
+      "nodes": [
+        {
+          "id": "flow-d22e05669fe9e7c8:n1",
+          "kind": "entry",
+          "label": "Component: WidgetFollowers",
+          "location": {
+            "path": "bytescape-frontend/src/components/profile/widgets/WidgetFollowers.tsx",
+            "start_line": 9,
+            "end_line": 48
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-frontend.src.components.profile.widgets.WidgetFollowers:WidgetFollowers",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-d22e05669fe9e7c8:n2",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "bytescape-frontend/src/components/profile/widgets/WidgetFollowers.tsx",
+            "start_line": 10,
+            "end_line": 10
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [followers, setFollowers] = useState<FollowingView[]>([]);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.profile.widgets.WidgetFollowers:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-d22e05669fe9e7c8:n3",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "bytescape-frontend/src/components/profile/widgets/WidgetFollowers.tsx",
+            "start_line": 11,
+            "end_line": 11
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [loading, setLoading] = useState(true);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.profile.widgets.WidgetFollowers:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-d22e05669fe9e7c8:n4",
+          "kind": "call",
+          "label": "Call useEffect()",
+          "location": {
+            "path": "bytescape-frontend/src/components/profile/widgets/WidgetFollowers.tsx",
+            "start_line": 13,
+            "end_line": 19
+          },
+          "evidence": "VERIFIED",
+          "detail": "useEffect(() => { setLoading(true); profileApi.followers(username) .then(setFollowers) .catch(() => setFollowers([])) .finally(() => setLoading(false)); }, [username]);",
+          "metadata": {
+            "calls": [
+              "useEffect"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.profile.widgets.WidgetFollowers:useEffect"
+            ]
+          }
+        },
+        {
+          "id": "flow-d22e05669fe9e7c8:n5",
+          "kind": "decision",
+          "label": "loading",
+          "location": {
+            "path": "bytescape-frontend/src/components/profile/widgets/WidgetFollowers.tsx",
+            "start_line": 21,
+            "end_line": 21
+          },
+          "evidence": "VERIFIED",
+          "detail": "loading",
+          "metadata": {
+            "condition": "loading",
+            "domain": "",
+            "values": [],
+            "subject": "loading",
+            "operator": "",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "returns",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-d22e05669fe9e7c8:n6",
+          "kind": "terminal",
+          "label": "Return <div className=\"profile-card-grid-loading\">Loading followers…</div>",
+          "location": {
+            "path": "bytescape-frontend/src/components/profile/widgets/WidgetFollowers.tsx",
+            "start_line": 21,
+            "end_line": 21
+          },
+          "evidence": "VERIFIED",
+          "detail": "return <div className=\"profile-card-grid-loading\">Loading followers…</div>;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-d22e05669fe9e7c8:n7",
+          "kind": "decision",
+          "label": "followers.length === 0",
+          "location": {
+            "path": "bytescape-frontend/src/components/profile/widgets/WidgetFollowers.tsx",
+            "start_line": 22,
+            "end_line": 22
+          },
+          "evidence": "VERIFIED",
+          "detail": "followers.length === 0",
+          "metadata": {
+            "condition": "followers.length === 0",
+            "domain": "",
+            "values": [],
+            "subject": "followers.length",
+            "operator": "==",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "returns",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-d22e05669fe9e7c8:n8",
+          "kind": "terminal",
+          "label": "Return <div className=\"profile-card-grid-empty\">No followers yet</div>",
+          "location": {
+            "path": "bytescape-frontend/src/components/profile/widgets/WidgetFollowers.tsx",
+            "start_line": 22,
+            "end_line": 22
+          },
+          "evidence": "VERIFIED",
+          "detail": "return <div className=\"profile-card-grid-empty\">No followers yet</div>;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-d22e05669fe9e7c8:n9",
+          "kind": "call",
+          "label": "Call followers.map()",
+          "location": {
+            "path": "bytescape-frontend/src/components/profile/widgets/WidgetFollowers.tsx",
+            "start_line": 24,
+            "end_line": 47
+          },
+          "evidence": "VERIFIED",
+          "detail": "return ( <div className=\"profile-card-grid\"> {followers.map(f => ( <div key={f.handle} className=\"profile-card-grid-item\" onClick={() => onViewProfile?.(f.username)} role=\"button\" tabIndex={0} > {f.avatar ? ( <img src={f.avatar} alt=\"\" className=\"profile-card-grid-avatar\" /> ) : ( <div className=\"profile-card-grid-avatar-fallback\">{f.username[0]?.toUpperCase() || '?'}</div> )} <div className=\"profile-card-grid-name\">{f.display_name || f.username}</div> <div className=\"profile-card-grid-handle\">...",
+          "metadata": {
+            "calls": [
+              "followers.map"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.profile.widgets.WidgetFollowers:followers.map"
+            ]
+          }
+        },
+        {
+          "id": "flow-d22e05669fe9e7c8:n10",
+          "kind": "terminal",
+          "label": "Return ( <div className=\"profile-card-grid\"> {followers.map(f => ( <div key={f.handle} className=\"profile-card-grid-ite...",
+          "location": {
+            "path": "bytescape-frontend/src/components/profile/widgets/WidgetFollowers.tsx",
+            "start_line": 24,
+            "end_line": 47
+          },
+          "evidence": "VERIFIED",
+          "detail": "return ( <div className=\"profile-card-grid\"> {followers.map(f => ( <div key={f.handle} className=\"profile-card-grid-item\" onClick={() => onViewProfile?.(f.username)} role=\"button\" tabIndex={0} > {f.avatar ? ( <img src={f.avatar} alt=\"\" className=\"profile-card-grid-avatar\" /> ) : ( <div className=\"profile-card-grid-avatar-fallback\">{f.username[0]?.toUpperCase() || '?'}</div> )} <div className=\"profile-card-grid-name\">{f.display_name || f.username}</div> <div className=\"profile-card-grid-handle\">...",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-d22e05669fe9e7c8:e1",
+          "source": "flow-d22e05669fe9e7c8:n1",
+          "target": "flow-d22e05669fe9e7c8:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-d22e05669fe9e7c8:e2",
+          "source": "flow-d22e05669fe9e7c8:n2",
+          "target": "flow-d22e05669fe9e7c8:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-d22e05669fe9e7c8:e3",
+          "source": "flow-d22e05669fe9e7c8:n3",
+          "target": "flow-d22e05669fe9e7c8:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-d22e05669fe9e7c8:e4",
+          "source": "flow-d22e05669fe9e7c8:n4",
+          "target": "flow-d22e05669fe9e7c8:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-d22e05669fe9e7c8:e5",
+          "source": "flow-d22e05669fe9e7c8:n5",
+          "target": "flow-d22e05669fe9e7c8:n6",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-d22e05669fe9e7c8:e6",
+          "source": "flow-d22e05669fe9e7c8:n5",
+          "target": "flow-d22e05669fe9e7c8:n7",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-d22e05669fe9e7c8:e7",
+          "source": "flow-d22e05669fe9e7c8:n7",
+          "target": "flow-d22e05669fe9e7c8:n8",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-d22e05669fe9e7c8:e8",
+          "source": "flow-d22e05669fe9e7c8:n7",
+          "target": "flow-d22e05669fe9e7c8:n9",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-d22e05669fe9e7c8:e9",
+          "source": "flow-d22e05669fe9e7c8:n9",
+          "target": "flow-d22e05669fe9e7c8:n10",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "exported": true,
+        "default_export": true,
+        "test": false,
+        "performs_auth_check": false
+      }
+    }
+  ],
+  "enums": {},
+  "constants": {},
+  "dependencies": [
+    "bytescape-frontend/src/utils/api.ts"
+  ]
+}

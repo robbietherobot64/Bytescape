@@ -1,0 +1,578 @@
+{
+  "path": "bytescape-frontend/src/components/ImportResults.tsx",
+  "language": "typescript",
+  "sha256": "5212f84ae401055609dae9707264ece5b0ef90ee11d59b3b66af19e893228159",
+  "flows": [
+    {
+      "id": "flow-667b95cc18260d2e",
+      "name": "ImportResults",
+      "symbol": "bytescape-frontend.src.components.ImportResults:ImportResults",
+      "language": "typescript",
+      "framework": "react",
+      "entry_kind": "component",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-frontend/src/components/ImportResults.tsx",
+        "start_line": 23,
+        "end_line": 361
+      },
+      "nodes": [
+        {
+          "id": "flow-667b95cc18260d2e:n1",
+          "kind": "entry",
+          "label": "Component: ImportResults",
+          "location": {
+            "path": "bytescape-frontend/src/components/ImportResults.tsx",
+            "start_line": 23,
+            "end_line": 361
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-frontend.src.components.ImportResults:ImportResults",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-667b95cc18260d2e:n2",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "bytescape-frontend/src/components/ImportResults.tsx",
+            "start_line": 24,
+            "end_line": 24
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [socialGraph, setSocialGraph] = useState<SocialGraphResponse | null>(null);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.ImportResults:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-667b95cc18260d2e:n3",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "bytescape-frontend/src/components/ImportResults.tsx",
+            "start_line": 25,
+            "end_line": 25
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [loading, setLoading] = useState(true);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.ImportResults:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-667b95cc18260d2e:n4",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "bytescape-frontend/src/components/ImportResults.tsx",
+            "start_line": 26,
+            "end_line": 26
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [error, setError] = useState('');",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.ImportResults:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-667b95cc18260d2e:n5",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "bytescape-frontend/src/components/ImportResults.tsx",
+            "start_line": 27,
+            "end_line": 27
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [followedIds, setFollowedIds] = useState<Set<string>>(new Set());",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.ImportResults:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-667b95cc18260d2e:n6",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "bytescape-frontend/src/components/ImportResults.tsx",
+            "start_line": 28,
+            "end_line": 28
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [followAllDone, setFollowAllDone] = useState(false);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.ImportResults:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-667b95cc18260d2e:n7",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "bytescape-frontend/src/components/ImportResults.tsx",
+            "start_line": 29,
+            "end_line": 29
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [followAllLoading, setFollowAllLoading] = useState(false);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.ImportResults:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-667b95cc18260d2e:n8",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "bytescape-frontend/src/components/ImportResults.tsx",
+            "start_line": 30,
+            "end_line": 30
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [followAllCount, setFollowAllCount] = useState(0);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.ImportResults:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-667b95cc18260d2e:n9",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "bytescape-frontend/src/components/ImportResults.tsx",
+            "start_line": 31,
+            "end_line": 31
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [showReview, setShowReview] = useState(false);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.ImportResults:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-667b95cc18260d2e:n10",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "bytescape-frontend/src/components/ImportResults.tsx",
+            "start_line": 32,
+            "end_line": 32
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [animIn, setAnimIn] = useState(false);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.ImportResults:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-667b95cc18260d2e:n11",
+          "kind": "action",
+          "label": "Set platformLabel",
+          "location": {
+            "path": "bytescape-frontend/src/components/ImportResults.tsx",
+            "start_line": 34,
+            "end_line": 34
+          },
+          "evidence": "VERIFIED",
+          "detail": "const platformLabel = SOURCE_LABELS[source] || source || 'imported';",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-667b95cc18260d2e:n12",
+          "kind": "action",
+          "label": "Set platformIcon",
+          "location": {
+            "path": "bytescape-frontend/src/components/ImportResults.tsx",
+            "start_line": 35,
+            "end_line": 35
+          },
+          "evidence": "VERIFIED",
+          "detail": "const platformIcon = SOURCE_ICONS[source] || '📦';",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-667b95cc18260d2e:n13",
+          "kind": "call",
+          "label": "Call useEffect()",
+          "location": {
+            "path": "bytescape-frontend/src/components/ImportResults.tsx",
+            "start_line": 37,
+            "end_line": 40
+          },
+          "evidence": "VERIFIED",
+          "detail": "useEffect(() => { loadSocialGraph(); setTimeout(() => setAnimIn(true), 50); }, [sessionId]);",
+          "metadata": {
+            "calls": [
+              "useEffect"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.ImportResults:useEffect"
+            ]
+          }
+        },
+        {
+          "id": "flow-667b95cc18260d2e:n14",
+          "kind": "action",
+          "label": "Set cardStyle",
+          "location": {
+            "path": "bytescape-frontend/src/components/ImportResults.tsx",
+            "start_line": 87,
+            "end_line": 92
+          },
+          "evidence": "VERIFIED",
+          "detail": "const cardStyle: React.CSSProperties = { border: '1px solid var(--border-color)', borderRadius: 8, padding: 20, background: 'var(--surface-secondary)', };",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-667b95cc18260d2e:n15",
+          "kind": "action",
+          "label": "Set headingStyle",
+          "location": {
+            "path": "bytescape-frontend/src/components/ImportResults.tsx",
+            "start_line": 94,
+            "end_line": 99
+          },
+          "evidence": "VERIFIED",
+          "detail": "const headingStyle: React.CSSProperties = { fontFamily: 'var(--font-retro)', fontSize: 16, color: 'var(--text-primary)', marginBottom: 8, };",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-667b95cc18260d2e:n16",
+          "kind": "action",
+          "label": "// ── Loading state ──",
+          "location": {
+            "path": "bytescape-frontend/src/components/ImportResults.tsx",
+            "start_line": 101,
+            "end_line": 101
+          },
+          "evidence": "VERIFIED",
+          "detail": "// ── Loading state ──",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-667b95cc18260d2e:n17",
+          "kind": "decision",
+          "label": "loading",
+          "location": {
+            "path": "bytescape-frontend/src/components/ImportResults.tsx",
+            "start_line": 102,
+            "end_line": 102
+          },
+          "evidence": "VERIFIED",
+          "detail": "loading",
+          "metadata": {
+            "condition": "loading",
+            "domain": "",
+            "values": [],
+            "subject": "loading",
+            "operator": "",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "returns",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-667b95cc18260d2e:n18",
+          "kind": "terminal",
+          "label": "Return ( <div className=\"fullscreen\" style={{ overflowY: 'auto', padding: '20px 16px' }}> <div style={{ maxWidth: 600,...",
+          "location": {
+            "path": "bytescape-frontend/src/components/ImportResults.tsx",
+            "start_line": 103,
+            "end_line": 114
+          },
+          "evidence": "VERIFIED",
+          "detail": "return ( <div className=\"fullscreen\" style={{ overflowY: 'auto', padding: '20px 16px' }}> <div style={{ maxWidth: 600, margin: '0 auto', textAlign: 'center', paddingTop: 40 }}> <div style={{ fontFamily: 'var(--font-mono)', fontSize: 14, color: 'var(--accent)' }}> {'>'} Loading your import results... </div> <div style={{ marginTop: 16, height: 3, background: 'var(--border-color)', borderRadius: 2, overflow: 'hidden', maxWidth: 200, marginLeft: 'auto', marginRight: 'auto' }}> <div style={{ height...",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-667b95cc18260d2e:n19",
+          "kind": "call",
+          "label": "Call socialGraph.matches.map()",
+          "location": {
+            "path": "bytescape-frontend/src/components/ImportResults.tsx",
+            "start_line": 117,
+            "end_line": 360
+          },
+          "evidence": "VERIFIED",
+          "detail": "return ( <div style={{ overflowY: 'auto', padding: '16px 12px', width: '100%', maxWidth: 600, margin: '0 auto', minHeight: '100vh' }}> {/* ── Hero Stats ── */} <div style={{ textAlign: 'center', marginBottom: 20, opacity: animIn ? 1 : 0, transform: animIn ? 'translateY(0)' : 'translateY(20px)', transition: 'opacity 0.5s ease, transform 0.5s ease', }}> {socialGraph && socialGraph.matches.length > 0 && ( <div style={{ fontSize: 36, marginBottom: 4, display: 'inline-block', animation: animIn ? 'sc...",
+          "metadata": {
+            "calls": [
+              "socialGraph.matches.map"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.ImportResults:socialGraph.matches.map"
+            ]
+          }
+        },
+        {
+          "id": "flow-667b95cc18260d2e:n20",
+          "kind": "terminal",
+          "label": "Return ( <div style={{ overflowY: 'auto', padding: '16px 12px', width: '100%', maxWidth: 600, margin: '0 auto', minHeig...",
+          "location": {
+            "path": "bytescape-frontend/src/components/ImportResults.tsx",
+            "start_line": 117,
+            "end_line": 360
+          },
+          "evidence": "VERIFIED",
+          "detail": "return ( <div style={{ overflowY: 'auto', padding: '16px 12px', width: '100%', maxWidth: 600, margin: '0 auto', minHeight: '100vh' }}> {/* ── Hero Stats ── */} <div style={{ textAlign: 'center', marginBottom: 20, opacity: animIn ? 1 : 0, transform: animIn ? 'translateY(0)' : 'translateY(20px)', transition: 'opacity 0.5s ease, transform 0.5s ease', }}> {socialGraph && socialGraph.matches.length > 0 && ( <div style={{ fontSize: 36, marginBottom: 4, display: 'inline-block', animation: animIn ? 'sc...",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-667b95cc18260d2e:e1",
+          "source": "flow-667b95cc18260d2e:n1",
+          "target": "flow-667b95cc18260d2e:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-667b95cc18260d2e:e2",
+          "source": "flow-667b95cc18260d2e:n2",
+          "target": "flow-667b95cc18260d2e:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-667b95cc18260d2e:e3",
+          "source": "flow-667b95cc18260d2e:n3",
+          "target": "flow-667b95cc18260d2e:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-667b95cc18260d2e:e4",
+          "source": "flow-667b95cc18260d2e:n4",
+          "target": "flow-667b95cc18260d2e:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-667b95cc18260d2e:e5",
+          "source": "flow-667b95cc18260d2e:n5",
+          "target": "flow-667b95cc18260d2e:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-667b95cc18260d2e:e6",
+          "source": "flow-667b95cc18260d2e:n6",
+          "target": "flow-667b95cc18260d2e:n7",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-667b95cc18260d2e:e7",
+          "source": "flow-667b95cc18260d2e:n7",
+          "target": "flow-667b95cc18260d2e:n8",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-667b95cc18260d2e:e8",
+          "source": "flow-667b95cc18260d2e:n8",
+          "target": "flow-667b95cc18260d2e:n9",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-667b95cc18260d2e:e9",
+          "source": "flow-667b95cc18260d2e:n9",
+          "target": "flow-667b95cc18260d2e:n10",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-667b95cc18260d2e:e10",
+          "source": "flow-667b95cc18260d2e:n10",
+          "target": "flow-667b95cc18260d2e:n11",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-667b95cc18260d2e:e11",
+          "source": "flow-667b95cc18260d2e:n11",
+          "target": "flow-667b95cc18260d2e:n12",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-667b95cc18260d2e:e12",
+          "source": "flow-667b95cc18260d2e:n12",
+          "target": "flow-667b95cc18260d2e:n13",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-667b95cc18260d2e:e13",
+          "source": "flow-667b95cc18260d2e:n13",
+          "target": "flow-667b95cc18260d2e:n14",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-667b95cc18260d2e:e14",
+          "source": "flow-667b95cc18260d2e:n14",
+          "target": "flow-667b95cc18260d2e:n15",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-667b95cc18260d2e:e15",
+          "source": "flow-667b95cc18260d2e:n15",
+          "target": "flow-667b95cc18260d2e:n16",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-667b95cc18260d2e:e16",
+          "source": "flow-667b95cc18260d2e:n16",
+          "target": "flow-667b95cc18260d2e:n17",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-667b95cc18260d2e:e17",
+          "source": "flow-667b95cc18260d2e:n17",
+          "target": "flow-667b95cc18260d2e:n18",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-667b95cc18260d2e:e18",
+          "source": "flow-667b95cc18260d2e:n17",
+          "target": "flow-667b95cc18260d2e:n19",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-667b95cc18260d2e:e19",
+          "source": "flow-667b95cc18260d2e:n19",
+          "target": "flow-667b95cc18260d2e:n20",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "exported": true,
+        "default_export": true,
+        "test": false,
+        "performs_auth_check": false
+      }
+    }
+  ],
+  "enums": {},
+  "constants": {},
+  "dependencies": [
+    "bytescape-frontend/src/utils/api.ts"
+  ]
+}

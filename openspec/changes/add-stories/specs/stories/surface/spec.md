@@ -10,15 +10,24 @@ text status cards alike), and the composer's media and text modes.
 
 ### Requirement: Stories rail placement and content
 The Feed screen SHALL show a stories rail immediately below the
-Home/Following/Feeds/Hashtags tab row and above the feed content. Its content
-is people-based (active stories and statuses from followed and matched users)
-and constant across tabs in v1 — story topic filtering is future work. The
-rail uses one unified card format with no kind sub-chips.
+Home/Following/Feeds/Hashtags tab row and above the feed content. The rail is
+bounded to the same width as the post column — the upper feed chrome, filters,
+and the rail all align to the post width. The rail scrolls horizontally
+within that width with arrow/scroll navigation to reach more author rings.
+Its content is people-based (active stories and statuses from followed and
+matched users) and constant across tabs in v1 — story topic filtering is
+future work. The rail uses one unified card format with no kind sub-chips.
 
 #### Scenario: Rail renders above feed content
 - **WHEN** a user opens the Feed screen in any tab
 - **THEN** the rail renders above the feed content with the same circle-based
   content regardless of active tab
+
+#### Scenario: Rail bounded to post width
+- **WHEN** the feed column renders
+- **THEN** the rail, filters, and feed chrome share the post column width, and
+  the rail's overflow rings are reachable by horizontal scroll or arrow
+  navigation
 
 #### Scenario: Nothing to show
 - **WHEN** the circle has no active stories or statuses

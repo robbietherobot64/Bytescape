@@ -1,0 +1,1380 @@
+{
+  "path": "bytescape-server/src/api/mutes.rs",
+  "language": "rust",
+  "sha256": "703dc08376daf29d545ea42850979b212aaf8a8fbc25db237d19c4f0817431c3",
+  "flows": [
+    {
+      "id": "flow-c923a19bc1f6d20e",
+      "name": "viewer_did",
+      "symbol": "bytescape-server.src.api:viewer_did",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": false,
+      "location": {
+        "path": "bytescape-server/src/api/mutes.rs",
+        "start_line": 45,
+        "end_line": 54
+      },
+      "nodes": [
+        {
+          "id": "flow-c923a19bc1f6d20e:n1",
+          "kind": "entry",
+          "label": "viewer_did",
+          "location": {
+            "path": "bytescape-server/src/api/mutes.rs",
+            "start_line": 45,
+            "end_line": 54
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.api:viewer_did",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-c923a19bc1f6d20e:n2",
+          "kind": "call",
+          "label": "Call crate::api::profile::viewer_id_from_headers(state, headers) .ok_or_else()",
+          "location": {
+            "path": "bytescape-server/src/api/mutes.rs",
+            "start_line": 46,
+            "end_line": 47
+          },
+          "evidence": "VERIFIED",
+          "detail": "let user_id = crate::api::profile::viewer_id_from_headers(state, headers) .ok_or_else(|| AppError::Auth(\"Not authenticated\".into()))?;",
+          "metadata": {
+            "calls": [
+              "crate::api::profile::viewer_id_from_headers(state, headers) .ok_or_else",
+              "crate::api::profile::viewer_id_from_headers"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:crate::api::profile::viewer_id_from_headers(state, headers) .ok_or_else",
+              "bytescape-server.src.api:crate::api::profile::viewer_id_from_headers"
+            ]
+          }
+        },
+        {
+          "id": "flow-c923a19bc1f6d20e:n3",
+          "kind": "call",
+          "label": "Call sqlx::query_scalar(\"SELECT did FROM users WHERE id = $1\") .bind(user_id) .fetch_optional()",
+          "location": {
+            "path": "bytescape-server/src/api/mutes.rs",
+            "start_line": 48,
+            "end_line": 51
+          },
+          "evidence": "VERIFIED",
+          "detail": "let did: Option<String> = sqlx::query_scalar(\"SELECT did FROM users WHERE id = $1\") .bind(user_id) .fetch_optional(&state.db) .await?;",
+          "metadata": {
+            "calls": [
+              "sqlx::query_scalar(\"SELECT did FROM users WHERE id = $1\") .bind(user_id) .fetch_optional",
+              "sqlx::query_scalar(\"SELECT did FROM users WHERE id = $1\") .bind",
+              "sqlx::query_scalar"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.api:sqlx::query_scalar(\"SELECT did FROM users WHERE id = $1\") .bind(user_id) .fetch_optional",
+              "bytescape-server.src.api:sqlx::query_scalar(\"SELECT did FROM users WHERE id = $1\") .bind",
+              "bytescape-server.src.api:sqlx::query_scalar"
+            ]
+          }
+        },
+        {
+          "id": "flow-c923a19bc1f6d20e:n4",
+          "kind": "call",
+          "label": "Call did.filter(|d| !d.is_empty()) .ok_or_else()",
+          "location": {
+            "path": "bytescape-server/src/api/mutes.rs",
+            "start_line": 52,
+            "end_line": 53
+          },
+          "evidence": "VERIFIED",
+          "detail": "did.filter(|d| !d.is_empty()) .ok_or_else(|| AppError::Auth(\"Account has no AT DID\".into()))",
+          "metadata": {
+            "calls": [
+              "did.filter(|d| !d.is_empty()) .ok_or_else",
+              "did.filter"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:did.filter(|d| !d.is_empty()) .ok_or_else",
+              "bytescape-server.src.api:did.filter"
+            ]
+          }
+        },
+        {
+          "id": "flow-c923a19bc1f6d20e:n5",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/api/mutes.rs",
+            "start_line": 45,
+            "end_line": 54
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-c923a19bc1f6d20e:e1",
+          "source": "flow-c923a19bc1f6d20e:n1",
+          "target": "flow-c923a19bc1f6d20e:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-c923a19bc1f6d20e:e2",
+          "source": "flow-c923a19bc1f6d20e:n2",
+          "target": "flow-c923a19bc1f6d20e:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-c923a19bc1f6d20e:e3",
+          "source": "flow-c923a19bc1f6d20e:n3",
+          "target": "flow-c923a19bc1f6d20e:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-c923a19bc1f6d20e:e4",
+          "source": "flow-c923a19bc1f6d20e:n4",
+          "target": "flow-c923a19bc1f6d20e:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-ea136dbb0590c90c",
+      "name": "profiles_for",
+      "symbol": "bytescape-server.src.api:profiles_for",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": false,
+      "location": {
+        "path": "bytescape-server/src/api/mutes.rs",
+        "start_line": 61,
+        "end_line": 104
+      },
+      "nodes": [
+        {
+          "id": "flow-ea136dbb0590c90c:n1",
+          "kind": "entry",
+          "label": "profiles_for",
+          "location": {
+            "path": "bytescape-server/src/api/mutes.rs",
+            "start_line": 61,
+            "end_line": 104
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.api:profiles_for",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-ea136dbb0590c90c:n2",
+          "kind": "decision",
+          "label": "rows.is_empty()",
+          "location": {
+            "path": "bytescape-server/src/api/mutes.rs",
+            "start_line": 66,
+            "end_line": 66
+          },
+          "evidence": "VERIFIED",
+          "detail": "rows.is_empty()",
+          "metadata": {
+            "condition": "rows.is_empty()",
+            "domain": "",
+            "values": [],
+            "subject": "rows.is_empty()",
+            "operator": "",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "falls_through",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-ea136dbb0590c90c:n3",
+          "kind": "call",
+          "label": "Call Vec::new()",
+          "location": {
+            "path": "bytescape-server/src/api/mutes.rs",
+            "start_line": 67,
+            "end_line": 67
+          },
+          "evidence": "VERIFIED",
+          "detail": "return Vec::new()",
+          "metadata": {
+            "calls": [
+              "Vec::new"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:Vec::new"
+            ]
+          }
+        },
+        {
+          "id": "flow-ea136dbb0590c90c:n4",
+          "kind": "terminal",
+          "label": "Return Vec::new()",
+          "location": {
+            "path": "bytescape-server/src/api/mutes.rs",
+            "start_line": 67,
+            "end_line": 67
+          },
+          "evidence": "VERIFIED",
+          "detail": "return Vec::new()",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-ea136dbb0590c90c:n5",
+          "kind": "call",
+          "label": "Call rows.iter().map(|r| r.0.clone()).collect()",
+          "location": {
+            "path": "bytescape-server/src/api/mutes.rs",
+            "start_line": 69,
+            "end_line": 69
+          },
+          "evidence": "VERIFIED",
+          "detail": "let dids: Vec<String> = rows.iter().map(|r| r.0.clone()).collect();",
+          "metadata": {
+            "calls": [
+              "rows.iter().map(|r| r.0.clone()).collect",
+              "rows.iter().map",
+              "rows.iter"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:rows.iter().map(|r| r.0.clone()).collect",
+              "bytescape-server.src.api:rows.iter().map",
+              "bytescape-server.src.api:rows.iter"
+            ]
+          }
+        },
+        {
+          "id": "flow-ea136dbb0590c90c:n6",
+          "kind": "call",
+          "label": "Call sqlx::query_as( \"SELECT m.muted_did, COALESCE(u.username, pr.handle, m.muted_did), COALESCE(u.display_name, pr.dis...",
+          "location": {
+            "path": "bytescape-server/src/api/mutes.rs",
+            "start_line": 70,
+            "end_line": 87
+          },
+          "evidence": "VERIFIED",
+          "detail": "let by_did: HashMap<String, (String, Option<String>, Option<String>)> = sqlx::query_as( \"SELECT m.muted_did, COALESCE(u.username, pr.handle, m.muted_did), COALESCE(u.display_name, pr.display_name), COALESCE(u.avatar_url, pr.avatar_url) FROM muted_accounts m LEFT JOIN users u ON u.did = m.muted_did LEFT JOIN appview_profiles pr ON pr.did = m.muted_did WHERE m.user_did = $1 AND m.muted_did = ANY($2)\", ) .bind(viewer) .bind(&dids) .fetch_all(&state.db) .await .unwrap_or_default() .into_iter() .map...",
+          "metadata": {
+            "calls": [
+              "sqlx::query_as( \"SELECT m.muted_did, COALESCE(u.username, pr.handle, m.muted_did), COALESCE(u.display_name, pr.display_name), COALESCE(u.avatar_url, pr.avatar_url) FROM muted_accounts m LEFT JOIN users u ON u.did = m.muted_did LEFT JOIN appview_profiles pr ON pr.did = m.muted_did WHERE m.user_did = $1 AND m.muted_did = ANY($2)\", ) .bind(viewer) .bind(&dids) .fetch_all(&state.db) .await .unwrap_or_default() .into_iter() .map(|(did, handle, dn, av)| (did, (handle, dn, av))) .collect",
+              "sqlx::query_as( \"SELECT m.muted_did, COALESCE(u.username, pr.handle, m.muted_did), COALESCE(u.display_name, pr.display_name), COALESCE(u.avatar_url, pr.avatar_url) FROM muted_accounts m LEFT JOIN users u ON u.did = m.muted_did LEFT JOIN appview_profiles pr ON pr.did = m.muted_did WHERE m.user_did = $1 AND m.muted_did = ANY($2)\", ) .bind(viewer) .bind(&dids) .fetch_all(&state.db) .await .unwrap_or_default() .into_iter() .map",
+              "sqlx::query_as( \"SELECT m.muted_did, COALESCE(u.username, pr.handle, m.muted_did), COALESCE(u.display_name, pr.display_name), COALESCE(u.avatar_url, pr.avatar_url) FROM muted_accounts m LEFT JOIN users u ON u.did = m.muted_did LEFT JOIN appview_profiles pr ON pr.did = m.muted_did WHERE m.user_did = $1 AND m.muted_did = ANY($2)\", ) .bind(viewer) .bind(&dids) .fetch_all(&state.db) .await .unwrap_or_default() .into_iter",
+              "sqlx::query_as( \"SELECT m.muted_did, COALESCE(u.username, pr.handle, m.muted_did), COALESCE(u.display_name, pr.display_name), COALESCE(u.avatar_url, pr.avatar_url) FROM muted_accounts m LEFT JOIN users u ON u.did = m.muted_did LEFT JOIN appview_profiles pr ON pr.did = m.muted_did WHERE m.user_did = $1 AND m.muted_did = ANY($2)\", ) .bind(viewer) .bind(&dids) .fetch_all(&state.db) .await .unwrap_or_default",
+              "sqlx::query_as( \"SELECT m.muted_did, COALESCE(u.username, pr.handle, m.muted_did), COALESCE(u.display_name, pr.display_name), COALESCE(u.avatar_url, pr.avatar_url) FROM muted_accounts m LEFT JOIN users u ON u.did = m.muted_did LEFT JOIN appview_profiles pr ON pr.did = m.muted_did WHERE m.user_did = $1 AND m.muted_did = ANY($2)\", ) .bind(viewer) .bind(&dids) .fetch_all",
+              "sqlx::query_as( \"SELECT m.muted_did, COALESCE(u.username, pr.handle, m.muted_did), COALESCE(u.display_name, pr.display_name), COALESCE(u.avatar_url, pr.avatar_url) FROM muted_accounts m LEFT JOIN users u ON u.did = m.muted_did LEFT JOIN appview_profiles pr ON pr.did = m.muted_did WHERE m.user_did = $1 AND m.muted_did = ANY($2)\", ) .bind(viewer) .bind",
+              "sqlx::query_as( \"SELECT m.muted_did, COALESCE(u.username, pr.handle, m.muted_did), COALESCE(u.display_name, pr.display_name), COALESCE(u.avatar_url, pr.avatar_url) FROM muted_accounts m LEFT JOIN users u ON u.did = m.muted_did LEFT JOIN appview_profiles pr ON pr.did = m.muted_did WHERE m.user_did = $1 AND m.muted_did = ANY($2)\", ) .bind",
+              "sqlx::query_as"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.api:sqlx::query_as( \"SELECT m.muted_did, COALESCE(u.username, pr.handle, m.muted_did), COALESCE(u.display_name, pr.display_name), COALESCE(u.avatar_url, pr.avatar_url) FROM muted_accounts m LEFT JOIN users u ON u.did = m.muted_did LEFT JOIN appview_profiles pr ON pr.did = m.muted_did WHERE m.user_did = $1 AND m.muted_did = ANY($2)\", ) .bind(viewer) .bind(&dids) .fetch_all(&state.db) .await .unwrap_or_default() .into_iter() .map(|(did, handle, dn, av)| (did, (handle, dn, av))) .collect",
+              "bytescape-server.src.api:sqlx::query_as( \"SELECT m.muted_did, COALESCE(u.username, pr.handle, m.muted_did), COALESCE(u.display_name, pr.display_name), COALESCE(u.avatar_url, pr.avatar_url) FROM muted_accounts m LEFT JOIN users u ON u.did = m.muted_did LEFT JOIN appview_profiles pr ON pr.did = m.muted_did WHERE m.user_did = $1 AND m.muted_did = ANY($2)\", ) .bind(viewer) .bind(&dids) .fetch_all(&state.db) .await .unwrap_or_default() .into_iter() .map",
+              "bytescape-server.src.api:sqlx::query_as( \"SELECT m.muted_did, COALESCE(u.username, pr.handle, m.muted_did), COALESCE(u.display_name, pr.display_name), COALESCE(u.avatar_url, pr.avatar_url) FROM muted_accounts m LEFT JOIN users u ON u.did = m.muted_did LEFT JOIN appview_profiles pr ON pr.did = m.muted_did WHERE m.user_did = $1 AND m.muted_did = ANY($2)\", ) .bind(viewer) .bind(&dids) .fetch_all(&state.db) .await .unwrap_or_default() .into_iter",
+              "bytescape-server.src.api:sqlx::query_as( \"SELECT m.muted_did, COALESCE(u.username, pr.handle, m.muted_did), COALESCE(u.display_name, pr.display_name), COALESCE(u.avatar_url, pr.avatar_url) FROM muted_accounts m LEFT JOIN users u ON u.did = m.muted_did LEFT JOIN appview_profiles pr ON pr.did = m.muted_did WHERE m.user_did = $1 AND m.muted_did = ANY($2)\", ) .bind(viewer) .bind(&dids) .fetch_all(&state.db) .await .unwrap_or_default",
+              "bytescape-server.src.api:sqlx::query_as( \"SELECT m.muted_did, COALESCE(u.username, pr.handle, m.muted_did), COALESCE(u.display_name, pr.display_name), COALESCE(u.avatar_url, pr.avatar_url) FROM muted_accounts m LEFT JOIN users u ON u.did = m.muted_did LEFT JOIN appview_profiles pr ON pr.did = m.muted_did WHERE m.user_did = $1 AND m.muted_did = ANY($2)\", ) .bind(viewer) .bind(&dids) .fetch_all",
+              "bytescape-server.src.api:sqlx::query_as( \"SELECT m.muted_did, COALESCE(u.username, pr.handle, m.muted_did), COALESCE(u.display_name, pr.display_name), COALESCE(u.avatar_url, pr.avatar_url) FROM muted_accounts m LEFT JOIN users u ON u.did = m.muted_did LEFT JOIN appview_profiles pr ON pr.did = m.muted_did WHERE m.user_did = $1 AND m.muted_did = ANY($2)\", ) .bind(viewer) .bind",
+              "bytescape-server.src.api:sqlx::query_as( \"SELECT m.muted_did, COALESCE(u.username, pr.handle, m.muted_did), COALESCE(u.display_name, pr.display_name), COALESCE(u.avatar_url, pr.avatar_url) FROM muted_accounts m LEFT JOIN users u ON u.did = m.muted_did LEFT JOIN appview_profiles pr ON pr.did = m.muted_did WHERE m.user_did = $1 AND m.muted_did = ANY($2)\", ) .bind",
+              "bytescape-server.src.api:sqlx::query_as"
+            ]
+          }
+        },
+        {
+          "id": "flow-ea136dbb0590c90c:n7",
+          "kind": "call",
+          "label": "Call rows.into_iter() .map(|(did, created_at)| { let (handle, display_name, avatar_url) = by_did .get(&did) .cloned() ....",
+          "location": {
+            "path": "bytescape-server/src/api/mutes.rs",
+            "start_line": 89,
+            "end_line": 103
+          },
+          "evidence": "VERIFIED",
+          "detail": "rows.into_iter() .map(|(did, created_at)| { let (handle, display_name, avatar_url) = by_did .get(&did) .cloned() .unwrap_or_else(|| (did.clone(), None, None)); MutedAccountEntry { did, handle, display_name, avatar_url, created_at: created_at.to_rfc3339(), } }) .collect()",
+          "metadata": {
+            "calls": [
+              "rows.into_iter() .map(|(did, created_at)| { let (handle, display_name, avatar_url) = by_did .get(&did) .cloned() .unwrap_or_else(|| (did.clone(), None, None)); MutedAccountEntry { did, handle, display_name, avatar_url, created_at: created_at.to_rfc3339(), } }) .collect",
+              "rows.into_iter() .map",
+              "rows.into_iter"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:rows.into_iter() .map(|(did, created_at)| { let (handle, display_name, avatar_url) = by_did .get(&did) .cloned() .unwrap_or_else(|| (did.clone(), None, None)); MutedAccountEntry { did, handle, display_name, avatar_url, created_at: created_at.to_rfc3339(), } }) .collect",
+              "bytescape-server.src.api:rows.into_iter() .map",
+              "bytescape-server.src.api:rows.into_iter"
+            ]
+          }
+        },
+        {
+          "id": "flow-ea136dbb0590c90c:n8",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/api/mutes.rs",
+            "start_line": 61,
+            "end_line": 104
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-ea136dbb0590c90c:e1",
+          "source": "flow-ea136dbb0590c90c:n1",
+          "target": "flow-ea136dbb0590c90c:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ea136dbb0590c90c:e2",
+          "source": "flow-ea136dbb0590c90c:n2",
+          "target": "flow-ea136dbb0590c90c:n3",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ea136dbb0590c90c:e3",
+          "source": "flow-ea136dbb0590c90c:n3",
+          "target": "flow-ea136dbb0590c90c:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ea136dbb0590c90c:e4",
+          "source": "flow-ea136dbb0590c90c:n2",
+          "target": "flow-ea136dbb0590c90c:n5",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ea136dbb0590c90c:e5",
+          "source": "flow-ea136dbb0590c90c:n5",
+          "target": "flow-ea136dbb0590c90c:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ea136dbb0590c90c:e6",
+          "source": "flow-ea136dbb0590c90c:n6",
+          "target": "flow-ea136dbb0590c90c:n7",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ea136dbb0590c90c:e7",
+          "source": "flow-ea136dbb0590c90c:n7",
+          "target": "flow-ea136dbb0590c90c:n8",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-da119850262f8156",
+      "name": "list_mutes",
+      "symbol": "bytescape-server.src.api:list_mutes",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/api/mutes.rs",
+        "start_line": 111,
+        "end_line": 127
+      },
+      "nodes": [
+        {
+          "id": "flow-da119850262f8156:n1",
+          "kind": "entry",
+          "label": "list_mutes",
+          "location": {
+            "path": "bytescape-server/src/api/mutes.rs",
+            "start_line": 111,
+            "end_line": 127
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.api:list_mutes",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-da119850262f8156:n2",
+          "kind": "call",
+          "label": "Call viewer_did()",
+          "location": {
+            "path": "bytescape-server/src/api/mutes.rs",
+            "start_line": 115,
+            "end_line": 115
+          },
+          "evidence": "VERIFIED",
+          "detail": "let viewer = viewer_did(&state, &headers).await?;",
+          "metadata": {
+            "calls": [
+              "viewer_did"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:viewer_did"
+            ]
+          }
+        },
+        {
+          "id": "flow-da119850262f8156:n3",
+          "kind": "call",
+          "label": "Call sqlx::query_as( \"SELECT muted_did, created_at FROM muted_accounts WHERE user_did = $1 ORDER BY created_at DESC\", )...",
+          "location": {
+            "path": "bytescape-server/src/api/mutes.rs",
+            "start_line": 117,
+            "end_line": 123
+          },
+          "evidence": "VERIFIED",
+          "detail": "let rows: Vec<(String, chrono::DateTime<chrono::Utc>)> = sqlx::query_as( \"SELECT muted_did, created_at FROM muted_accounts WHERE user_did = $1 ORDER BY created_at DESC\", ) .bind(&viewer) .fetch_all(&state.db) .await?;",
+          "metadata": {
+            "calls": [
+              "sqlx::query_as( \"SELECT muted_did, created_at FROM muted_accounts WHERE user_did = $1 ORDER BY created_at DESC\", ) .bind(&viewer) .fetch_all",
+              "sqlx::query_as( \"SELECT muted_did, created_at FROM muted_accounts WHERE user_did = $1 ORDER BY created_at DESC\", ) .bind",
+              "sqlx::query_as"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.api:sqlx::query_as( \"SELECT muted_did, created_at FROM muted_accounts WHERE user_did = $1 ORDER BY created_at DESC\", ) .bind(&viewer) .fetch_all",
+              "bytescape-server.src.api:sqlx::query_as( \"SELECT muted_did, created_at FROM muted_accounts WHERE user_did = $1 ORDER BY created_at DESC\", ) .bind",
+              "bytescape-server.src.api:sqlx::query_as"
+            ]
+          }
+        },
+        {
+          "id": "flow-da119850262f8156:n4",
+          "kind": "call",
+          "label": "Call profiles_for()",
+          "location": {
+            "path": "bytescape-server/src/api/mutes.rs",
+            "start_line": 125,
+            "end_line": 125
+          },
+          "evidence": "VERIFIED",
+          "detail": "let muted = profiles_for(&state, &viewer, rows).await;",
+          "metadata": {
+            "calls": [
+              "profiles_for"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:profiles_for"
+            ]
+          }
+        },
+        {
+          "id": "flow-da119850262f8156:n5",
+          "kind": "call",
+          "label": "Call Ok()",
+          "location": {
+            "path": "bytescape-server/src/api/mutes.rs",
+            "start_line": 126,
+            "end_line": 126
+          },
+          "evidence": "VERIFIED",
+          "detail": "Ok(Json(MuteListResponse { muted }))",
+          "metadata": {
+            "calls": [
+              "Ok",
+              "Json"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:Ok",
+              "bytescape-server.src.api:Json"
+            ]
+          }
+        },
+        {
+          "id": "flow-da119850262f8156:n6",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/api/mutes.rs",
+            "start_line": 111,
+            "end_line": 127
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-da119850262f8156:e1",
+          "source": "flow-da119850262f8156:n1",
+          "target": "flow-da119850262f8156:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-da119850262f8156:e2",
+          "source": "flow-da119850262f8156:n2",
+          "target": "flow-da119850262f8156:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-da119850262f8156:e3",
+          "source": "flow-da119850262f8156:n3",
+          "target": "flow-da119850262f8156:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-da119850262f8156:e4",
+          "source": "flow-da119850262f8156:n4",
+          "target": "flow-da119850262f8156:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-da119850262f8156:e5",
+          "source": "flow-da119850262f8156:n5",
+          "target": "flow-da119850262f8156:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-4f658060e94c725c",
+      "name": "mute_account",
+      "symbol": "bytescape-server.src.api:mute_account",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/api/mutes.rs",
+        "start_line": 145,
+        "end_line": 178
+      },
+      "nodes": [
+        {
+          "id": "flow-4f658060e94c725c:n1",
+          "kind": "entry",
+          "label": "mute_account",
+          "location": {
+            "path": "bytescape-server/src/api/mutes.rs",
+            "start_line": 145,
+            "end_line": 178
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.api:mute_account",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-4f658060e94c725c:n2",
+          "kind": "call",
+          "label": "Call viewer_did()",
+          "location": {
+            "path": "bytescape-server/src/api/mutes.rs",
+            "start_line": 150,
+            "end_line": 150
+          },
+          "evidence": "VERIFIED",
+          "detail": "let viewer = viewer_did(&state, &headers).await?;",
+          "metadata": {
+            "calls": [
+              "viewer_did"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:viewer_did"
+            ]
+          }
+        },
+        {
+          "id": "flow-4f658060e94c725c:n3",
+          "kind": "call",
+          "label": "Call req.did.trim().to_string()",
+          "location": {
+            "path": "bytescape-server/src/api/mutes.rs",
+            "start_line": 151,
+            "end_line": 151
+          },
+          "evidence": "VERIFIED",
+          "detail": "let did = req.did.trim().to_string();",
+          "metadata": {
+            "calls": [
+              "req.did.trim().to_string",
+              "req.did.trim"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:req.did.trim().to_string",
+              "bytescape-server.src.api:req.did.trim"
+            ]
+          }
+        },
+        {
+          "id": "flow-4f658060e94c725c:n4",
+          "kind": "decision",
+          "label": "did.is_empty()",
+          "location": {
+            "path": "bytescape-server/src/api/mutes.rs",
+            "start_line": 152,
+            "end_line": 152
+          },
+          "evidence": "VERIFIED",
+          "detail": "did.is_empty()",
+          "metadata": {
+            "condition": "did.is_empty()",
+            "domain": "",
+            "values": [],
+            "subject": "did.is_empty()",
+            "operator": "",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "falls_through",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-4f658060e94c725c:n5",
+          "kind": "call",
+          "label": "Call Err()",
+          "location": {
+            "path": "bytescape-server/src/api/mutes.rs",
+            "start_line": 153,
+            "end_line": 153
+          },
+          "evidence": "VERIFIED",
+          "detail": "return Err(AppError::BadRequest(\"did is required\".into()))",
+          "metadata": {
+            "calls": [
+              "Err",
+              "AppError::BadRequest",
+              "\"did is required\".into"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "network"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.api:Err",
+              "bytescape-server.src.api:AppError::BadRequest",
+              "bytescape-server.src.api:\"did is required\".into"
+            ]
+          }
+        },
+        {
+          "id": "flow-4f658060e94c725c:n6",
+          "kind": "terminal",
+          "label": "Return Err(AppError::BadRequest(\"did is required\".into()))",
+          "location": {
+            "path": "bytescape-server/src/api/mutes.rs",
+            "start_line": 153,
+            "end_line": 153
+          },
+          "evidence": "VERIFIED",
+          "detail": "return Err(AppError::BadRequest(\"did is required\".into()))",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-4f658060e94c725c:n7",
+          "kind": "decision",
+          "label": "did == viewer",
+          "location": {
+            "path": "bytescape-server/src/api/mutes.rs",
+            "start_line": 155,
+            "end_line": 155
+          },
+          "evidence": "VERIFIED",
+          "detail": "did == viewer",
+          "metadata": {
+            "condition": "did == viewer",
+            "domain": "",
+            "values": [
+              "viewer"
+            ],
+            "subject": "did",
+            "operator": "==",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "falls_through",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-4f658060e94c725c:n8",
+          "kind": "call",
+          "label": "Call Err()",
+          "location": {
+            "path": "bytescape-server/src/api/mutes.rs",
+            "start_line": 156,
+            "end_line": 156
+          },
+          "evidence": "VERIFIED",
+          "detail": "return Err(AppError::BadRequest(\"You can't mute yourself\".into()))",
+          "metadata": {
+            "calls": [
+              "Err",
+              "AppError::BadRequest",
+              "\"You can't mute yourself\".into"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "network"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.api:Err",
+              "bytescape-server.src.api:AppError::BadRequest",
+              "bytescape-server.src.api:\"You can't mute yourself\".into"
+            ]
+          }
+        },
+        {
+          "id": "flow-4f658060e94c725c:n9",
+          "kind": "terminal",
+          "label": "Return Err(AppError::BadRequest(\"You can't mute yourself\".into()))",
+          "location": {
+            "path": "bytescape-server/src/api/mutes.rs",
+            "start_line": 156,
+            "end_line": 156
+          },
+          "evidence": "VERIFIED",
+          "detail": "return Err(AppError::BadRequest(\"You can't mute yourself\".into()))",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-4f658060e94c725c:n10",
+          "kind": "call",
+          "label": "Call MutedAccountRow::mute()",
+          "location": {
+            "path": "bytescape-server/src/api/mutes.rs",
+            "start_line": 159,
+            "end_line": 159
+          },
+          "evidence": "VERIFIED",
+          "detail": "MutedAccountRow::mute(&state.db, &viewer, &did).await?",
+          "metadata": {
+            "calls": [
+              "MutedAccountRow::mute"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:MutedAccountRow::mute"
+            ]
+          }
+        },
+        {
+          "id": "flow-4f658060e94c725c:n11",
+          "kind": "call",
+          "label": "Call sqlx::query_scalar( \"SELECT created_at FROM muted_accounts WHERE user_did = $1 AND muted_did = $2\", ) .bind(&viewe...",
+          "location": {
+            "path": "bytescape-server/src/api/mutes.rs",
+            "start_line": 161,
+            "end_line": 167
+          },
+          "evidence": "VERIFIED",
+          "detail": "let created_at: chrono::DateTime<chrono::Utc> = sqlx::query_scalar( \"SELECT created_at FROM muted_accounts WHERE user_did = $1 AND muted_did = $2\", ) .bind(&viewer) .bind(&did) .fetch_one(&state.db) .await?;",
+          "metadata": {
+            "calls": [
+              "sqlx::query_scalar( \"SELECT created_at FROM muted_accounts WHERE user_did = $1 AND muted_did = $2\", ) .bind(&viewer) .bind(&did) .fetch_one",
+              "sqlx::query_scalar( \"SELECT created_at FROM muted_accounts WHERE user_did = $1 AND muted_did = $2\", ) .bind(&viewer) .bind",
+              "sqlx::query_scalar( \"SELECT created_at FROM muted_accounts WHERE user_did = $1 AND muted_did = $2\", ) .bind",
+              "sqlx::query_scalar"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.api:sqlx::query_scalar( \"SELECT created_at FROM muted_accounts WHERE user_did = $1 AND muted_did = $2\", ) .bind(&viewer) .bind(&did) .fetch_one",
+              "bytescape-server.src.api:sqlx::query_scalar( \"SELECT created_at FROM muted_accounts WHERE user_did = $1 AND muted_did = $2\", ) .bind(&viewer) .bind",
+              "bytescape-server.src.api:sqlx::query_scalar( \"SELECT created_at FROM muted_accounts WHERE user_did = $1 AND muted_did = $2\", ) .bind",
+              "bytescape-server.src.api:sqlx::query_scalar"
+            ]
+          }
+        },
+        {
+          "id": "flow-4f658060e94c725c:n12",
+          "kind": "call",
+          "label": "Call profiles_for(&state, &viewer, vec![(did, created_at)]) .await .pop() .expect()",
+          "location": {
+            "path": "bytescape-server/src/api/mutes.rs",
+            "start_line": 169,
+            "end_line": 172
+          },
+          "evidence": "VERIFIED",
+          "detail": "let account = profiles_for(&state, &viewer, vec![(did, created_at)]) .await .pop() .expect(\"profile resolution returns the muted account\");",
+          "metadata": {
+            "calls": [
+              "profiles_for(&state, &viewer, vec![(did, created_at)]) .await .pop() .expect",
+              "profiles_for(&state, &viewer, vec![(did, created_at)]) .await .pop",
+              "profiles_for"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:profiles_for(&state, &viewer, vec![(did, created_at)]) .await .pop() .expect",
+              "bytescape-server.src.api:profiles_for(&state, &viewer, vec![(did, created_at)]) .await .pop",
+              "bytescape-server.src.api:profiles_for"
+            ]
+          }
+        },
+        {
+          "id": "flow-4f658060e94c725c:n13",
+          "kind": "call",
+          "label": "Call Ok()",
+          "location": {
+            "path": "bytescape-server/src/api/mutes.rs",
+            "start_line": 174,
+            "end_line": 177
+          },
+          "evidence": "VERIFIED",
+          "detail": "Ok(Json(MuteResponse { muted: true, account, }))",
+          "metadata": {
+            "calls": [
+              "Ok",
+              "Json"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:Ok",
+              "bytescape-server.src.api:Json"
+            ]
+          }
+        },
+        {
+          "id": "flow-4f658060e94c725c:n14",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/api/mutes.rs",
+            "start_line": 145,
+            "end_line": 178
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-4f658060e94c725c:e1",
+          "source": "flow-4f658060e94c725c:n1",
+          "target": "flow-4f658060e94c725c:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-4f658060e94c725c:e2",
+          "source": "flow-4f658060e94c725c:n2",
+          "target": "flow-4f658060e94c725c:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-4f658060e94c725c:e3",
+          "source": "flow-4f658060e94c725c:n3",
+          "target": "flow-4f658060e94c725c:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-4f658060e94c725c:e4",
+          "source": "flow-4f658060e94c725c:n4",
+          "target": "flow-4f658060e94c725c:n5",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-4f658060e94c725c:e5",
+          "source": "flow-4f658060e94c725c:n5",
+          "target": "flow-4f658060e94c725c:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-4f658060e94c725c:e6",
+          "source": "flow-4f658060e94c725c:n4",
+          "target": "flow-4f658060e94c725c:n7",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-4f658060e94c725c:e7",
+          "source": "flow-4f658060e94c725c:n7",
+          "target": "flow-4f658060e94c725c:n8",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-4f658060e94c725c:e8",
+          "source": "flow-4f658060e94c725c:n8",
+          "target": "flow-4f658060e94c725c:n9",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-4f658060e94c725c:e9",
+          "source": "flow-4f658060e94c725c:n7",
+          "target": "flow-4f658060e94c725c:n10",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-4f658060e94c725c:e10",
+          "source": "flow-4f658060e94c725c:n10",
+          "target": "flow-4f658060e94c725c:n11",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-4f658060e94c725c:e11",
+          "source": "flow-4f658060e94c725c:n11",
+          "target": "flow-4f658060e94c725c:n12",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-4f658060e94c725c:e12",
+          "source": "flow-4f658060e94c725c:n12",
+          "target": "flow-4f658060e94c725c:n13",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-4f658060e94c725c:e13",
+          "source": "flow-4f658060e94c725c:n13",
+          "target": "flow-4f658060e94c725c:n14",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-6e1415d9a777ee81",
+      "name": "unmute_account",
+      "symbol": "bytescape-server.src.api:unmute_account",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/api/mutes.rs",
+        "start_line": 191,
+        "end_line": 205
+      },
+      "nodes": [
+        {
+          "id": "flow-6e1415d9a777ee81:n1",
+          "kind": "entry",
+          "label": "unmute_account",
+          "location": {
+            "path": "bytescape-server/src/api/mutes.rs",
+            "start_line": 191,
+            "end_line": 205
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.api:unmute_account",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-6e1415d9a777ee81:n2",
+          "kind": "call",
+          "label": "Call viewer_did()",
+          "location": {
+            "path": "bytescape-server/src/api/mutes.rs",
+            "start_line": 196,
+            "end_line": 196
+          },
+          "evidence": "VERIFIED",
+          "detail": "let viewer = viewer_did(&state, &headers).await?;",
+          "metadata": {
+            "calls": [
+              "viewer_did"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:viewer_did"
+            ]
+          }
+        },
+        {
+          "id": "flow-6e1415d9a777ee81:n3",
+          "kind": "call",
+          "label": "Call did.trim().to_string()",
+          "location": {
+            "path": "bytescape-server/src/api/mutes.rs",
+            "start_line": 197,
+            "end_line": 197
+          },
+          "evidence": "VERIFIED",
+          "detail": "let did = did.trim().to_string();",
+          "metadata": {
+            "calls": [
+              "did.trim().to_string",
+              "did.trim"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:did.trim().to_string",
+              "bytescape-server.src.api:did.trim"
+            ]
+          }
+        },
+        {
+          "id": "flow-6e1415d9a777ee81:n4",
+          "kind": "decision",
+          "label": "did.is_empty()",
+          "location": {
+            "path": "bytescape-server/src/api/mutes.rs",
+            "start_line": 198,
+            "end_line": 198
+          },
+          "evidence": "VERIFIED",
+          "detail": "did.is_empty()",
+          "metadata": {
+            "condition": "did.is_empty()",
+            "domain": "",
+            "values": [],
+            "subject": "did.is_empty()",
+            "operator": "",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "falls_through",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-6e1415d9a777ee81:n5",
+          "kind": "call",
+          "label": "Call Err()",
+          "location": {
+            "path": "bytescape-server/src/api/mutes.rs",
+            "start_line": 199,
+            "end_line": 199
+          },
+          "evidence": "VERIFIED",
+          "detail": "return Err(AppError::BadRequest(\"did is required\".into()))",
+          "metadata": {
+            "calls": [
+              "Err",
+              "AppError::BadRequest",
+              "\"did is required\".into"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "network"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.api:Err",
+              "bytescape-server.src.api:AppError::BadRequest",
+              "bytescape-server.src.api:\"did is required\".into"
+            ]
+          }
+        },
+        {
+          "id": "flow-6e1415d9a777ee81:n6",
+          "kind": "terminal",
+          "label": "Return Err(AppError::BadRequest(\"did is required\".into()))",
+          "location": {
+            "path": "bytescape-server/src/api/mutes.rs",
+            "start_line": 199,
+            "end_line": 199
+          },
+          "evidence": "VERIFIED",
+          "detail": "return Err(AppError::BadRequest(\"did is required\".into()))",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-6e1415d9a777ee81:n7",
+          "kind": "call",
+          "label": "Call MutedAccountRow::unmute()",
+          "location": {
+            "path": "bytescape-server/src/api/mutes.rs",
+            "start_line": 202,
+            "end_line": 202
+          },
+          "evidence": "VERIFIED",
+          "detail": "MutedAccountRow::unmute(&state.db, &viewer, &did).await?",
+          "metadata": {
+            "calls": [
+              "MutedAccountRow::unmute"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:MutedAccountRow::unmute"
+            ]
+          }
+        },
+        {
+          "id": "flow-6e1415d9a777ee81:n8",
+          "kind": "call",
+          "label": "Call Ok()",
+          "location": {
+            "path": "bytescape-server/src/api/mutes.rs",
+            "start_line": 204,
+            "end_line": 204
+          },
+          "evidence": "VERIFIED",
+          "detail": "Ok(Json(UnmuteResponse { muted: false, did }))",
+          "metadata": {
+            "calls": [
+              "Ok",
+              "Json"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:Ok",
+              "bytescape-server.src.api:Json"
+            ]
+          }
+        },
+        {
+          "id": "flow-6e1415d9a777ee81:n9",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/api/mutes.rs",
+            "start_line": 191,
+            "end_line": 205
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-6e1415d9a777ee81:e1",
+          "source": "flow-6e1415d9a777ee81:n1",
+          "target": "flow-6e1415d9a777ee81:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-6e1415d9a777ee81:e2",
+          "source": "flow-6e1415d9a777ee81:n2",
+          "target": "flow-6e1415d9a777ee81:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-6e1415d9a777ee81:e3",
+          "source": "flow-6e1415d9a777ee81:n3",
+          "target": "flow-6e1415d9a777ee81:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-6e1415d9a777ee81:e4",
+          "source": "flow-6e1415d9a777ee81:n4",
+          "target": "flow-6e1415d9a777ee81:n5",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-6e1415d9a777ee81:e5",
+          "source": "flow-6e1415d9a777ee81:n5",
+          "target": "flow-6e1415d9a777ee81:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-6e1415d9a777ee81:e6",
+          "source": "flow-6e1415d9a777ee81:n4",
+          "target": "flow-6e1415d9a777ee81:n7",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-6e1415d9a777ee81:e7",
+          "source": "flow-6e1415d9a777ee81:n7",
+          "target": "flow-6e1415d9a777ee81:n8",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-6e1415d9a777ee81:e8",
+          "source": "flow-6e1415d9a777ee81:n8",
+          "target": "flow-6e1415d9a777ee81:n9",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    }
+  ],
+  "enums": {},
+  "constants": {},
+  "dependencies": []
+}

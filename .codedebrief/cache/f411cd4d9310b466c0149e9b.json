@@ -1,0 +1,108 @@
+{
+  "path": "bytescape-frontend/src/components/profile/ProfileSidebarRight.tsx",
+  "language": "typescript",
+  "sha256": "f3dff0ded7c6d76ba93d5ef0b291047bb5c5345cea03c35462ce95c1fa1b77bf",
+  "flows": [
+    {
+      "id": "flow-dac5632baeb99207",
+      "name": "ProfileSidebarRight",
+      "symbol": "bytescape-frontend.src.components.profile.ProfileSidebarRight:ProfileSidebarRight",
+      "language": "typescript",
+      "framework": "react",
+      "entry_kind": "component",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-frontend/src/components/profile/ProfileSidebarRight.tsx",
+        "start_line": 10,
+        "end_line": 44
+      },
+      "nodes": [
+        {
+          "id": "flow-dac5632baeb99207:n1",
+          "kind": "entry",
+          "label": "Component: ProfileSidebarRight",
+          "location": {
+            "path": "bytescape-frontend/src/components/profile/ProfileSidebarRight.tsx",
+            "start_line": 10,
+            "end_line": 44
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-frontend.src.components.profile.ProfileSidebarRight:ProfileSidebarRight",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-dac5632baeb99207:n2",
+          "kind": "call",
+          "label": "Call following.map()",
+          "location": {
+            "path": "bytescape-frontend/src/components/profile/ProfileSidebarRight.tsx",
+            "start_line": 11,
+            "end_line": 43
+          },
+          "evidence": "VERIFIED",
+          "detail": "return ( <div className=\"profile-sidebar-panel\"> <div className=\"profile-sidebar-title\">{title}</div> <div className=\"profile-sidebar-subtitle\">{following.length} accounts</div> <div className=\"profile-following-list\"> {following.length === 0 && ( <div className=\"profile-sidebar-empty\">{emptyText}</div> )} {following.map(f => ( <div key={f.handle} className=\"profile-following-item\" onClick={() => onViewProfile?.(f.username)} role=\"button\" tabIndex={0} > {f.avatar ? ( <img src={f.avatar} alt=\"\"....",
+          "metadata": {
+            "calls": [
+              "following.map"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.profile.ProfileSidebarRight:following.map"
+            ]
+          }
+        },
+        {
+          "id": "flow-dac5632baeb99207:n3",
+          "kind": "terminal",
+          "label": "Return ( <div className=\"profile-sidebar-panel\"> <div className=\"profile-sidebar-title\">{title}</div> <div className=\"p...",
+          "location": {
+            "path": "bytescape-frontend/src/components/profile/ProfileSidebarRight.tsx",
+            "start_line": 11,
+            "end_line": 43
+          },
+          "evidence": "VERIFIED",
+          "detail": "return ( <div className=\"profile-sidebar-panel\"> <div className=\"profile-sidebar-title\">{title}</div> <div className=\"profile-sidebar-subtitle\">{following.length} accounts</div> <div className=\"profile-following-list\"> {following.length === 0 && ( <div className=\"profile-sidebar-empty\">{emptyText}</div> )} {following.map(f => ( <div key={f.handle} className=\"profile-following-item\" onClick={() => onViewProfile?.(f.username)} role=\"button\" tabIndex={0} > {f.avatar ? ( <img src={f.avatar} alt=\"\"....",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-dac5632baeb99207:e1",
+          "source": "flow-dac5632baeb99207:n1",
+          "target": "flow-dac5632baeb99207:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-dac5632baeb99207:e2",
+          "source": "flow-dac5632baeb99207:n2",
+          "target": "flow-dac5632baeb99207:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "exported": true,
+        "default_export": true,
+        "test": false,
+        "performs_auth_check": false
+      }
+    }
+  ],
+  "enums": {},
+  "constants": {},
+  "dependencies": [
+    "bytescape-frontend/src/utils/api.ts"
+  ]
+}

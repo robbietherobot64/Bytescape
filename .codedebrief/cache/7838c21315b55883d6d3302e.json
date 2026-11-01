@@ -1,0 +1,553 @@
+{
+  "path": "bytescape-frontend/src/screens/SettingsScreen.tsx",
+  "language": "typescript",
+  "sha256": "b7a2a91188da0ffc4dfed78f55904c25e8ad2e88a4b7ab5f6a6becc0c2667ea2",
+  "flows": [
+    {
+      "id": "flow-e98835a630f7f833",
+      "name": "PlaceholderSection",
+      "symbol": "bytescape-frontend.src.screens.SettingsScreen:PlaceholderSection",
+      "language": "typescript",
+      "framework": "react",
+      "entry_kind": "component",
+      "is_entrypoint": false,
+      "location": {
+        "path": "bytescape-frontend/src/screens/SettingsScreen.tsx",
+        "start_line": 27,
+        "end_line": 39
+      },
+      "nodes": [
+        {
+          "id": "flow-e98835a630f7f833:n1",
+          "kind": "entry",
+          "label": "Component: PlaceholderSection",
+          "location": {
+            "path": "bytescape-frontend/src/screens/SettingsScreen.tsx",
+            "start_line": 27,
+            "end_line": 39
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-frontend.src.screens.SettingsScreen:PlaceholderSection",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-e98835a630f7f833:n2",
+          "kind": "call",
+          "label": "Call SECTIONS.find()",
+          "location": {
+            "path": "bytescape-frontend/src/screens/SettingsScreen.tsx",
+            "start_line": 28,
+            "end_line": 28
+          },
+          "evidence": "VERIFIED",
+          "detail": "const section = SECTIONS.find((s) => s.id === id)!;",
+          "metadata": {
+            "calls": [
+              "SECTIONS.find"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-frontend.src.screens.SettingsScreen:SECTIONS.find"
+            ]
+          }
+        },
+        {
+          "id": "flow-e98835a630f7f833:n3",
+          "kind": "terminal",
+          "label": "Return ( <div className=\"settings-placeholder\"> <div className=\"sp-icon\">{section.icon}</div> <div className=\"sp-title\"...",
+          "location": {
+            "path": "bytescape-frontend/src/screens/SettingsScreen.tsx",
+            "start_line": 29,
+            "end_line": 38
+          },
+          "evidence": "VERIFIED",
+          "detail": "return ( <div className=\"settings-placeholder\"> <div className=\"sp-icon\">{section.icon}</div> <div className=\"sp-title\">{section.label}</div> <div className=\"sp-desc\"> Ships in a follow-up story (FR-25 notifications, FR-26 mute lists).{\" \"} Appearance above is live now. </div> </div> );",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-e98835a630f7f833:e1",
+          "source": "flow-e98835a630f7f833:n1",
+          "target": "flow-e98835a630f7f833:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-e98835a630f7f833:e2",
+          "source": "flow-e98835a630f7f833:n2",
+          "target": "flow-e98835a630f7f833:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "exported": false,
+        "default_export": false,
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-07635a1072b841f4",
+      "name": "SettingsScreen",
+      "symbol": "bytescape-frontend.src.screens.SettingsScreen:SettingsScreen",
+      "language": "typescript",
+      "framework": "react",
+      "entry_kind": "component",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-frontend/src/screens/SettingsScreen.tsx",
+        "start_line": 41,
+        "end_line": 142
+      },
+      "nodes": [
+        {
+          "id": "flow-07635a1072b841f4:n1",
+          "kind": "entry",
+          "label": "Component: SettingsScreen",
+          "location": {
+            "path": "bytescape-frontend/src/screens/SettingsScreen.tsx",
+            "start_line": 41,
+            "end_line": 142
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-frontend.src.screens.SettingsScreen:SettingsScreen",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-07635a1072b841f4:n2",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "bytescape-frontend/src/screens/SettingsScreen.tsx",
+            "start_line": 42,
+            "end_line": 42
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [settings, setSettings] = useState<UserSettings | null>(null);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.screens.SettingsScreen:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-07635a1072b841f4:n3",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "bytescape-frontend/src/screens/SettingsScreen.tsx",
+            "start_line": 43,
+            "end_line": 43
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [loading, setLoading] = useState(true);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.screens.SettingsScreen:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-07635a1072b841f4:n4",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "bytescape-frontend/src/screens/SettingsScreen.tsx",
+            "start_line": 44,
+            "end_line": 44
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [error, setError] = useState<string | null>(null);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.screens.SettingsScreen:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-07635a1072b841f4:n5",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "bytescape-frontend/src/screens/SettingsScreen.tsx",
+            "start_line": 45,
+            "end_line": 45
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [active, setActive] = useState<Section>(\"appearance\");",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.screens.SettingsScreen:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-07635a1072b841f4:n6",
+          "kind": "call",
+          "label": "Call useCallback()",
+          "location": {
+            "path": "bytescape-frontend/src/screens/SettingsScreen.tsx",
+            "start_line": 47,
+            "end_line": 65
+          },
+          "evidence": "VERIFIED",
+          "detail": "const load = useCallback(() => { setLoading(true); setError(null); fetchSettings() .then((s) => { setSettings(s); // Reflect the saved app-wide appearance immediately. if (s.theme_app_wide) { const name = s.theme && typeof s.theme.name === \"string\" ? s.theme.name : null; applyThemeClass(themePreset(name)?.id ?? null); applyCustomCss(s.custom_css); } else { clearThemeClass(); clearCustomCss(); } }) .catch((err) => setError(err instanceof Error ? err.message : \"Failed to load settings\")) .finally...",
+          "metadata": {
+            "calls": [
+              "useCallback"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.screens.SettingsScreen:useCallback"
+            ]
+          }
+        },
+        {
+          "id": "flow-07635a1072b841f4:n7",
+          "kind": "call",
+          "label": "Call useEffect()",
+          "location": {
+            "path": "bytescape-frontend/src/screens/SettingsScreen.tsx",
+            "start_line": 67,
+            "end_line": 69
+          },
+          "evidence": "VERIFIED",
+          "detail": "useEffect(() => { load(); }, [load]);",
+          "metadata": {
+            "calls": [
+              "useEffect"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.screens.SettingsScreen:useEffect"
+            ]
+          }
+        },
+        {
+          "id": "flow-07635a1072b841f4:n8",
+          "kind": "call",
+          "label": "Call useCallback()",
+          "location": {
+            "path": "bytescape-frontend/src/screens/SettingsScreen.tsx",
+            "start_line": 71,
+            "end_line": 88
+          },
+          "evidence": "VERIFIED",
+          "detail": "const handleSaveAppearance = useCallback( async (input: AppearanceInput) => { const updated = await saveAppearance(input); setSettings(updated); // App-wide theme + custom CSS apply live; profile-only keeps the app default. if (updated.theme_app_wide) { const name = updated.theme && typeof updated.theme.name === \"string\" ? updated.theme.name : null; applyThemeClass(themePreset(name)?.id ?? null); applyCustomCss(updated.custom_css); } else { clearThemeClass(); clearCustomCss(); } showToast(\"Appe...",
+          "metadata": {
+            "calls": [
+              "useCallback"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.screens.SettingsScreen:useCallback"
+            ]
+          }
+        },
+        {
+          "id": "flow-07635a1072b841f4:n9",
+          "kind": "decision",
+          "label": "loading",
+          "location": {
+            "path": "bytescape-frontend/src/screens/SettingsScreen.tsx",
+            "start_line": 90,
+            "end_line": 90
+          },
+          "evidence": "VERIFIED",
+          "detail": "loading",
+          "metadata": {
+            "condition": "loading",
+            "domain": "",
+            "values": [],
+            "subject": "loading",
+            "operator": "",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "returns",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-07635a1072b841f4:n10",
+          "kind": "terminal",
+          "label": "Return ( <div className=\"settings-screen\"> <div className=\"settings-skeleton\"> <div className=\"skeleton settings-skel-n...",
+          "location": {
+            "path": "bytescape-frontend/src/screens/SettingsScreen.tsx",
+            "start_line": 91,
+            "end_line": 98
+          },
+          "evidence": "VERIFIED",
+          "detail": "return ( <div className=\"settings-screen\"> <div className=\"settings-skeleton\"> <div className=\"skeleton settings-skel-nav\" /> <div className=\"skeleton settings-skel-content\" /> </div> </div> );",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-07635a1072b841f4:n11",
+          "kind": "decision",
+          "label": "error || !settings",
+          "location": {
+            "path": "bytescape-frontend/src/screens/SettingsScreen.tsx",
+            "start_line": 101,
+            "end_line": 101
+          },
+          "evidence": "VERIFIED",
+          "detail": "error || !settings",
+          "metadata": {
+            "condition": "error || !settings",
+            "domain": "",
+            "values": [],
+            "subject": "error || !settings",
+            "operator": "",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "returns",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-07635a1072b841f4:n12",
+          "kind": "terminal",
+          "label": "Return ( <div className=\"settings-screen\"> <div className=\"feed-empty\"> <div className=\"fe-icon\">⚠️</div> <div classNam...",
+          "location": {
+            "path": "bytescape-frontend/src/screens/SettingsScreen.tsx",
+            "start_line": 102,
+            "end_line": 111
+          },
+          "evidence": "VERIFIED",
+          "detail": "return ( <div className=\"settings-screen\"> <div className=\"feed-empty\"> <div className=\"fe-icon\">⚠️</div> <div className=\"fe-title\">Settings unavailable</div> <div className=\"fe-desc\">{error ?? \"Failed to load settings.\"}</div> <button className=\"fe-retry\" onClick={load}>Retry</button> </div> </div> );",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-07635a1072b841f4:n13",
+          "kind": "call",
+          "label": "Call SECTIONS.map()",
+          "location": {
+            "path": "bytescape-frontend/src/screens/SettingsScreen.tsx",
+            "start_line": 114,
+            "end_line": 141
+          },
+          "evidence": "VERIFIED",
+          "detail": "return ( <> <TabBar activeTab=\"settings\" onTabChange={() => {}} /> <div className=\"settings-screen\"> <div className=\"settings-layout\"> <nav className=\"settings-nav\" aria-label=\"Settings\"> {SECTIONS.map((s) => ( <button key={s.id} className={`settings-nav-item${active === s.id ? \" active\" : \"\"}`} onClick={() => setActive(s.id)} > <span className=\"sn-icon\">{s.icon}</span> <span className=\"sn-label\">{s.label}</span> </button> ))} </nav> <main className=\"settings-content\"> {active === \"appearance\"....",
+          "metadata": {
+            "calls": [
+              "SECTIONS.map"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.screens.SettingsScreen:SECTIONS.map"
+            ]
+          }
+        },
+        {
+          "id": "flow-07635a1072b841f4:n14",
+          "kind": "terminal",
+          "label": "Return ( <> <TabBar activeTab=\"settings\" onTabChange={() => {}} /> <div className=\"settings-screen\"> <div className=\"se...",
+          "location": {
+            "path": "bytescape-frontend/src/screens/SettingsScreen.tsx",
+            "start_line": 114,
+            "end_line": 141
+          },
+          "evidence": "VERIFIED",
+          "detail": "return ( <> <TabBar activeTab=\"settings\" onTabChange={() => {}} /> <div className=\"settings-screen\"> <div className=\"settings-layout\"> <nav className=\"settings-nav\" aria-label=\"Settings\"> {SECTIONS.map((s) => ( <button key={s.id} className={`settings-nav-item${active === s.id ? \" active\" : \"\"}`} onClick={() => setActive(s.id)} > <span className=\"sn-icon\">{s.icon}</span> <span className=\"sn-label\">{s.label}</span> </button> ))} </nav> <main className=\"settings-content\"> {active === \"appearance\"....",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-07635a1072b841f4:e1",
+          "source": "flow-07635a1072b841f4:n1",
+          "target": "flow-07635a1072b841f4:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-07635a1072b841f4:e2",
+          "source": "flow-07635a1072b841f4:n2",
+          "target": "flow-07635a1072b841f4:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-07635a1072b841f4:e3",
+          "source": "flow-07635a1072b841f4:n3",
+          "target": "flow-07635a1072b841f4:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-07635a1072b841f4:e4",
+          "source": "flow-07635a1072b841f4:n4",
+          "target": "flow-07635a1072b841f4:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-07635a1072b841f4:e5",
+          "source": "flow-07635a1072b841f4:n5",
+          "target": "flow-07635a1072b841f4:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-07635a1072b841f4:e6",
+          "source": "flow-07635a1072b841f4:n6",
+          "target": "flow-07635a1072b841f4:n7",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-07635a1072b841f4:e7",
+          "source": "flow-07635a1072b841f4:n7",
+          "target": "flow-07635a1072b841f4:n8",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-07635a1072b841f4:e8",
+          "source": "flow-07635a1072b841f4:n8",
+          "target": "flow-07635a1072b841f4:n9",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-07635a1072b841f4:e9",
+          "source": "flow-07635a1072b841f4:n9",
+          "target": "flow-07635a1072b841f4:n10",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-07635a1072b841f4:e10",
+          "source": "flow-07635a1072b841f4:n9",
+          "target": "flow-07635a1072b841f4:n11",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-07635a1072b841f4:e11",
+          "source": "flow-07635a1072b841f4:n11",
+          "target": "flow-07635a1072b841f4:n12",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-07635a1072b841f4:e12",
+          "source": "flow-07635a1072b841f4:n11",
+          "target": "flow-07635a1072b841f4:n13",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-07635a1072b841f4:e13",
+          "source": "flow-07635a1072b841f4:n13",
+          "target": "flow-07635a1072b841f4:n14",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "exported": true,
+        "default_export": false,
+        "test": false,
+        "performs_auth_check": false
+      }
+    }
+  ],
+  "enums": {
+    "Section": [
+      "appearance",
+      "notifications",
+      "privacy",
+      "accessibility",
+      "data"
+    ]
+  },
+  "constants": {},
+  "dependencies": [
+    "bytescape-frontend/src/lib/settings-api.ts",
+    "bytescape-frontend/src/components/settings/AppearanceSettings.tsx",
+    "bytescape-frontend/src/components/feed/TabBar.tsx",
+    "bytescape-frontend/src/lib/theme.ts",
+    "bytescape-frontend/src/components/profile/widgetRegistry.ts",
+    "bytescape-frontend/src/components/shared/Toast.tsx"
+  ]
+}

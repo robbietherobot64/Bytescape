@@ -1,0 +1,1281 @@
+{
+  "path": "bytescape-server/src/auth/jwt.rs",
+  "language": "rust",
+  "sha256": "2b794c7226209c4d7e57dabe4a407a208524b3d5499fc1c184f2d888bd74aec6",
+  "flows": [
+    {
+      "id": "flow-f2c6b3797d3a5b23",
+      "name": "create_access_token",
+      "symbol": "bytescape-server.src.auth:create_access_token",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/auth/jwt.rs",
+        "start_line": 23,
+        "end_line": 44
+      },
+      "nodes": [
+        {
+          "id": "flow-f2c6b3797d3a5b23:n1",
+          "kind": "entry",
+          "label": "create_access_token",
+          "location": {
+            "path": "bytescape-server/src/auth/jwt.rs",
+            "start_line": 23,
+            "end_line": 44
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.auth:create_access_token",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-f2c6b3797d3a5b23:n2",
+          "kind": "call",
+          "label": "Call chrono::Utc::now().timestamp()",
+          "location": {
+            "path": "bytescape-server/src/auth/jwt.rs",
+            "start_line": 30,
+            "end_line": 30
+          },
+          "evidence": "VERIFIED",
+          "detail": "let now = chrono::Utc::now().timestamp() as usize;",
+          "metadata": {
+            "calls": [
+              "chrono::Utc::now().timestamp",
+              "chrono::Utc::now"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.auth:chrono::Utc::now().timestamp",
+              "bytescape-server.src.auth:chrono::Utc::now"
+            ]
+          }
+        },
+        {
+          "id": "flow-f2c6b3797d3a5b23:n3",
+          "kind": "call",
+          "label": "Call user_id.to_string()",
+          "location": {
+            "path": "bytescape-server/src/auth/jwt.rs",
+            "start_line": 31,
+            "end_line": 38
+          },
+          "evidence": "VERIFIED",
+          "detail": "let claims = Claims { sub: user_id.to_string(), username: username.to_string(), user_type: user_type.to_string(), did: did.map(str::to_string), exp: now + ACCESS_TOKEN_TTL_SECS, iat: now, };",
+          "metadata": {
+            "calls": [
+              "user_id.to_string",
+              "username.to_string",
+              "user_type.to_string",
+              "did.map"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.auth:user_id.to_string",
+              "bytescape-server.src.auth:username.to_string",
+              "bytescape-server.src.auth:user_type.to_string",
+              "bytescape-server.src.auth:did.map"
+            ]
+          }
+        },
+        {
+          "id": "flow-f2c6b3797d3a5b23:n4",
+          "kind": "call",
+          "label": "Call jsonwebtoken::encode()",
+          "location": {
+            "path": "bytescape-server/src/auth/jwt.rs",
+            "start_line": 39,
+            "end_line": 43
+          },
+          "evidence": "VERIFIED",
+          "detail": "jsonwebtoken::encode( &jsonwebtoken::Header::default(), &claims, &jsonwebtoken::EncodingKey::from_secret(secret.as_bytes()), )",
+          "metadata": {
+            "calls": [
+              "jsonwebtoken::encode",
+              "jsonwebtoken::Header::default",
+              "jsonwebtoken::EncodingKey::from_secret",
+              "secret.as_bytes"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.auth:jsonwebtoken::encode",
+              "bytescape-server.src.auth:jsonwebtoken::Header::default",
+              "bytescape-server.src.auth:jsonwebtoken::EncodingKey::from_secret",
+              "bytescape-server.src.auth:secret.as_bytes"
+            ]
+          }
+        },
+        {
+          "id": "flow-f2c6b3797d3a5b23:n5",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/auth/jwt.rs",
+            "start_line": 23,
+            "end_line": 44
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-f2c6b3797d3a5b23:e1",
+          "source": "flow-f2c6b3797d3a5b23:n1",
+          "target": "flow-f2c6b3797d3a5b23:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-f2c6b3797d3a5b23:e2",
+          "source": "flow-f2c6b3797d3a5b23:n2",
+          "target": "flow-f2c6b3797d3a5b23:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-f2c6b3797d3a5b23:e3",
+          "source": "flow-f2c6b3797d3a5b23:n3",
+          "target": "flow-f2c6b3797d3a5b23:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-f2c6b3797d3a5b23:e4",
+          "source": "flow-f2c6b3797d3a5b23:n4",
+          "target": "flow-f2c6b3797d3a5b23:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-c8675d453d944abb",
+      "name": "validate_access_token",
+      "symbol": "bytescape-server.src.auth:validate_access_token",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/auth/jwt.rs",
+        "start_line": 49,
+        "end_line": 59
+      },
+      "nodes": [
+        {
+          "id": "flow-c8675d453d944abb:n1",
+          "kind": "entry",
+          "label": "validate_access_token",
+          "location": {
+            "path": "bytescape-server/src/auth/jwt.rs",
+            "start_line": 49,
+            "end_line": 59
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.auth:validate_access_token",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-c8675d453d944abb:n2",
+          "kind": "call",
+          "label": "Call jsonwebtoken::decode::<Claims>()",
+          "location": {
+            "path": "bytescape-server/src/auth/jwt.rs",
+            "start_line": 53,
+            "end_line": 57
+          },
+          "evidence": "VERIFIED",
+          "detail": "let data = jsonwebtoken::decode::<Claims>( token, &jsonwebtoken::DecodingKey::from_secret(secret.as_bytes()), &jsonwebtoken::Validation::default(), )?;",
+          "metadata": {
+            "calls": [
+              "jsonwebtoken::decode::<Claims>",
+              "jsonwebtoken::DecodingKey::from_secret",
+              "secret.as_bytes",
+              "jsonwebtoken::Validation::default"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.auth:jsonwebtoken::decode::<Claims>",
+              "bytescape-server.src.auth:jsonwebtoken::DecodingKey::from_secret",
+              "bytescape-server.src.auth:secret.as_bytes",
+              "bytescape-server.src.auth:jsonwebtoken::Validation::default"
+            ]
+          }
+        },
+        {
+          "id": "flow-c8675d453d944abb:n3",
+          "kind": "call",
+          "label": "Call Ok()",
+          "location": {
+            "path": "bytescape-server/src/auth/jwt.rs",
+            "start_line": 58,
+            "end_line": 58
+          },
+          "evidence": "VERIFIED",
+          "detail": "Ok(data.claims)",
+          "metadata": {
+            "calls": [
+              "Ok"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.auth:Ok"
+            ]
+          }
+        },
+        {
+          "id": "flow-c8675d453d944abb:n4",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/auth/jwt.rs",
+            "start_line": 49,
+            "end_line": 59
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-c8675d453d944abb:e1",
+          "source": "flow-c8675d453d944abb:n1",
+          "target": "flow-c8675d453d944abb:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-c8675d453d944abb:e2",
+          "source": "flow-c8675d453d944abb:n2",
+          "target": "flow-c8675d453d944abb:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-c8675d453d944abb:e3",
+          "source": "flow-c8675d453d944abb:n3",
+          "target": "flow-c8675d453d944abb:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-ddc51dade3b0297e",
+      "name": "test_roundtrip",
+      "symbol": "bytescape-server.src.auth:test_roundtrip",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": false,
+      "location": {
+        "path": "bytescape-server/src/auth/jwt.rs",
+        "start_line": 66,
+        "end_line": 84
+      },
+      "nodes": [
+        {
+          "id": "flow-ddc51dade3b0297e:n1",
+          "kind": "entry",
+          "label": "test_roundtrip",
+          "location": {
+            "path": "bytescape-server/src/auth/jwt.rs",
+            "start_line": 66,
+            "end_line": 84
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.auth:test_roundtrip",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-ddc51dade3b0297e:n2",
+          "kind": "call",
+          "label": "Call create_access_token( \"test-secret-at-least-32-chars-long!!\", \"user-1\", \"alice\", \"bytescape\", Some(\"did:web:alice.b...",
+          "location": {
+            "path": "bytescape-server/src/auth/jwt.rs",
+            "start_line": 67,
+            "end_line": 74
+          },
+          "evidence": "VERIFIED",
+          "detail": "let token = create_access_token( \"test-secret-at-least-32-chars-long!!\", \"user-1\", \"alice\", \"bytescape\", Some(\"did:web:alice.bytescape.social\"), ) .expect(\"sign\");",
+          "metadata": {
+            "calls": [
+              "create_access_token( \"test-secret-at-least-32-chars-long!!\", \"user-1\", \"alice\", \"bytescape\", Some(\"did:web:alice.bytescape.social\"), ) .expect",
+              "create_access_token",
+              "Some"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_write"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.auth:create_access_token( \"test-secret-at-least-32-chars-long!!\", \"user-1\", \"alice\", \"bytescape\", Some(\"did:web:alice.bytescape.social\"), ) .expect",
+              "bytescape-server.src.auth:create_access_token",
+              "bytescape-server.src.auth:Some"
+            ]
+          }
+        },
+        {
+          "id": "flow-ddc51dade3b0297e:n3",
+          "kind": "call",
+          "label": "Call validate_access_token( \"test-secret-at-least-32-chars-long!!\", &token, ) .expect()",
+          "location": {
+            "path": "bytescape-server/src/auth/jwt.rs",
+            "start_line": 75,
+            "end_line": 79
+          },
+          "evidence": "VERIFIED",
+          "detail": "let claims = validate_access_token( \"test-secret-at-least-32-chars-long!!\", &token, ) .expect(\"validate\");",
+          "metadata": {
+            "calls": [
+              "validate_access_token( \"test-secret-at-least-32-chars-long!!\", &token, ) .expect",
+              "validate_access_token"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.auth:validate_access_token( \"test-secret-at-least-32-chars-long!!\", &token, ) .expect",
+              "bytescape-server.src.auth:validate_access_token"
+            ]
+          }
+        },
+        {
+          "id": "flow-ddc51dade3b0297e:n4",
+          "kind": "action",
+          "label": "assert_eq!(claims.sub, \"user-1\")",
+          "location": {
+            "path": "bytescape-server/src/auth/jwt.rs",
+            "start_line": 80,
+            "end_line": 80
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert_eq!(claims.sub, \"user-1\")",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-ddc51dade3b0297e:n5",
+          "kind": "action",
+          "label": "assert_eq!(claims.username, \"alice\")",
+          "location": {
+            "path": "bytescape-server/src/auth/jwt.rs",
+            "start_line": 81,
+            "end_line": 81
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert_eq!(claims.username, \"alice\")",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-ddc51dade3b0297e:n6",
+          "kind": "action",
+          "label": "assert_eq!(claims.user_type, \"bytescape\")",
+          "location": {
+            "path": "bytescape-server/src/auth/jwt.rs",
+            "start_line": 82,
+            "end_line": 82
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert_eq!(claims.user_type, \"bytescape\")",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-ddc51dade3b0297e:n7",
+          "kind": "action",
+          "label": "assert_eq!(claims.did.as_deref(), Some(\"did:web:alice.bytescape.social\"))",
+          "location": {
+            "path": "bytescape-server/src/auth/jwt.rs",
+            "start_line": 83,
+            "end_line": 83
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert_eq!(claims.did.as_deref(), Some(\"did:web:alice.bytescape.social\"))",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-ddc51dade3b0297e:n8",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/auth/jwt.rs",
+            "start_line": 66,
+            "end_line": 84
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-ddc51dade3b0297e:e1",
+          "source": "flow-ddc51dade3b0297e:n1",
+          "target": "flow-ddc51dade3b0297e:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ddc51dade3b0297e:e2",
+          "source": "flow-ddc51dade3b0297e:n2",
+          "target": "flow-ddc51dade3b0297e:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ddc51dade3b0297e:e3",
+          "source": "flow-ddc51dade3b0297e:n3",
+          "target": "flow-ddc51dade3b0297e:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ddc51dade3b0297e:e4",
+          "source": "flow-ddc51dade3b0297e:n4",
+          "target": "flow-ddc51dade3b0297e:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ddc51dade3b0297e:e5",
+          "source": "flow-ddc51dade3b0297e:n5",
+          "target": "flow-ddc51dade3b0297e:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ddc51dade3b0297e:e6",
+          "source": "flow-ddc51dade3b0297e:n6",
+          "target": "flow-ddc51dade3b0297e:n7",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ddc51dade3b0297e:e7",
+          "source": "flow-ddc51dade3b0297e:n7",
+          "target": "flow-ddc51dade3b0297e:n8",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-6c9afdd778610a48",
+      "name": "test_wrong_secret_rejected",
+      "symbol": "bytescape-server.src.auth:test_wrong_secret_rejected",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": false,
+      "location": {
+        "path": "bytescape-server/src/auth/jwt.rs",
+        "start_line": 87,
+        "end_line": 90
+      },
+      "nodes": [
+        {
+          "id": "flow-6c9afdd778610a48:n1",
+          "kind": "entry",
+          "label": "test_wrong_secret_rejected",
+          "location": {
+            "path": "bytescape-server/src/auth/jwt.rs",
+            "start_line": 87,
+            "end_line": 90
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.auth:test_wrong_secret_rejected",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-6c9afdd778610a48:n2",
+          "kind": "call",
+          "label": "Call create_access_token(\"secret-A\", \"u\", \"alice\", \"bytescape\", None).expect()",
+          "location": {
+            "path": "bytescape-server/src/auth/jwt.rs",
+            "start_line": 88,
+            "end_line": 88
+          },
+          "evidence": "VERIFIED",
+          "detail": "let token = create_access_token(\"secret-A\", \"u\", \"alice\", \"bytescape\", None).expect(\"sign\");",
+          "metadata": {
+            "calls": [
+              "create_access_token(\"secret-A\", \"u\", \"alice\", \"bytescape\", None).expect",
+              "create_access_token"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_write"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.auth:create_access_token(\"secret-A\", \"u\", \"alice\", \"bytescape\", None).expect",
+              "bytescape-server.src.auth:create_access_token"
+            ]
+          }
+        },
+        {
+          "id": "flow-6c9afdd778610a48:n3",
+          "kind": "action",
+          "label": "assert!(validate_access_token(\"secret-B\", &token).is_err())",
+          "location": {
+            "path": "bytescape-server/src/auth/jwt.rs",
+            "start_line": 89,
+            "end_line": 89
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert!(validate_access_token(\"secret-B\", &token).is_err())",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-6c9afdd778610a48:n4",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/auth/jwt.rs",
+            "start_line": 87,
+            "end_line": 90
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-6c9afdd778610a48:e1",
+          "source": "flow-6c9afdd778610a48:n1",
+          "target": "flow-6c9afdd778610a48:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-6c9afdd778610a48:e2",
+          "source": "flow-6c9afdd778610a48:n2",
+          "target": "flow-6c9afdd778610a48:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-6c9afdd778610a48:e3",
+          "source": "flow-6c9afdd778610a48:n3",
+          "target": "flow-6c9afdd778610a48:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-93ca7b7e73bed0b5",
+      "name": "test_tampered_token_rejected",
+      "symbol": "bytescape-server.src.auth:test_tampered_token_rejected",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": false,
+      "location": {
+        "path": "bytescape-server/src/auth/jwt.rs",
+        "start_line": 93,
+        "end_line": 100
+      },
+      "nodes": [
+        {
+          "id": "flow-93ca7b7e73bed0b5:n1",
+          "kind": "entry",
+          "label": "test_tampered_token_rejected",
+          "location": {
+            "path": "bytescape-server/src/auth/jwt.rs",
+            "start_line": 93,
+            "end_line": 100
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.auth:test_tampered_token_rejected",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-93ca7b7e73bed0b5:n2",
+          "kind": "call",
+          "label": "Call create_access_token(\"secret-A\", \"u\", \"alice\", \"bytescape\", None).expect()",
+          "location": {
+            "path": "bytescape-server/src/auth/jwt.rs",
+            "start_line": 94,
+            "end_line": 94
+          },
+          "evidence": "VERIFIED",
+          "detail": "let token = create_access_token(\"secret-A\", \"u\", \"alice\", \"bytescape\", None).expect(\"sign\");",
+          "metadata": {
+            "calls": [
+              "create_access_token(\"secret-A\", \"u\", \"alice\", \"bytescape\", None).expect",
+              "create_access_token"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_write"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.auth:create_access_token(\"secret-A\", \"u\", \"alice\", \"bytescape\", None).expect",
+              "bytescape-server.src.auth:create_access_token"
+            ]
+          }
+        },
+        {
+          "id": "flow-93ca7b7e73bed0b5:n3",
+          "kind": "call",
+          "label": "Call token.into_bytes()",
+          "location": {
+            "path": "bytescape-server/src/auth/jwt.rs",
+            "start_line": 95,
+            "end_line": 95
+          },
+          "evidence": "VERIFIED",
+          "detail": "let mut bytes = token.into_bytes();",
+          "metadata": {
+            "calls": [
+              "token.into_bytes"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.auth:token.into_bytes"
+            ]
+          }
+        },
+        {
+          "id": "flow-93ca7b7e73bed0b5:n4",
+          "kind": "call",
+          "label": "Call bytes.len()",
+          "location": {
+            "path": "bytescape-server/src/auth/jwt.rs",
+            "start_line": 96,
+            "end_line": 96
+          },
+          "evidence": "VERIFIED",
+          "detail": "let last = bytes.len() - 1;",
+          "metadata": {
+            "calls": [
+              "bytes.len"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.auth:bytes.len"
+            ]
+          }
+        },
+        {
+          "id": "flow-93ca7b7e73bed0b5:n5",
+          "kind": "action",
+          "label": "bytes[last] ^= 1",
+          "location": {
+            "path": "bytescape-server/src/auth/jwt.rs",
+            "start_line": 97,
+            "end_line": 97
+          },
+          "evidence": "VERIFIED",
+          "detail": "bytes[last] ^= 1",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-93ca7b7e73bed0b5:n6",
+          "kind": "call",
+          "label": "Call String::from_utf8(bytes).expect()",
+          "location": {
+            "path": "bytescape-server/src/auth/jwt.rs",
+            "start_line": 98,
+            "end_line": 98
+          },
+          "evidence": "VERIFIED",
+          "detail": "let tampered = String::from_utf8(bytes).expect(\"utf8\");",
+          "metadata": {
+            "calls": [
+              "String::from_utf8(bytes).expect",
+              "String::from_utf8"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.auth:String::from_utf8(bytes).expect",
+              "bytescape-server.src.auth:String::from_utf8"
+            ]
+          }
+        },
+        {
+          "id": "flow-93ca7b7e73bed0b5:n7",
+          "kind": "action",
+          "label": "assert!(validate_access_token(\"secret-A\", &tampered).is_err())",
+          "location": {
+            "path": "bytescape-server/src/auth/jwt.rs",
+            "start_line": 99,
+            "end_line": 99
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert!(validate_access_token(\"secret-A\", &tampered).is_err())",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-93ca7b7e73bed0b5:n8",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/auth/jwt.rs",
+            "start_line": 93,
+            "end_line": 100
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-93ca7b7e73bed0b5:e1",
+          "source": "flow-93ca7b7e73bed0b5:n1",
+          "target": "flow-93ca7b7e73bed0b5:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-93ca7b7e73bed0b5:e2",
+          "source": "flow-93ca7b7e73bed0b5:n2",
+          "target": "flow-93ca7b7e73bed0b5:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-93ca7b7e73bed0b5:e3",
+          "source": "flow-93ca7b7e73bed0b5:n3",
+          "target": "flow-93ca7b7e73bed0b5:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-93ca7b7e73bed0b5:e4",
+          "source": "flow-93ca7b7e73bed0b5:n4",
+          "target": "flow-93ca7b7e73bed0b5:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-93ca7b7e73bed0b5:e5",
+          "source": "flow-93ca7b7e73bed0b5:n5",
+          "target": "flow-93ca7b7e73bed0b5:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-93ca7b7e73bed0b5:e6",
+          "source": "flow-93ca7b7e73bed0b5:n6",
+          "target": "flow-93ca7b7e73bed0b5:n7",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-93ca7b7e73bed0b5:e7",
+          "source": "flow-93ca7b7e73bed0b5:n7",
+          "target": "flow-93ca7b7e73bed0b5:n8",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-ec420847259d6be0",
+      "name": "test_expiry_claim_set",
+      "symbol": "bytescape-server.src.auth:test_expiry_claim_set",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": false,
+      "location": {
+        "path": "bytescape-server/src/auth/jwt.rs",
+        "start_line": 103,
+        "end_line": 109
+      },
+      "nodes": [
+        {
+          "id": "flow-ec420847259d6be0:n1",
+          "kind": "entry",
+          "label": "test_expiry_claim_set",
+          "location": {
+            "path": "bytescape-server/src/auth/jwt.rs",
+            "start_line": 103,
+            "end_line": 109
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.auth:test_expiry_claim_set",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-ec420847259d6be0:n2",
+          "kind": "call",
+          "label": "Call chrono::Utc::now().timestamp()",
+          "location": {
+            "path": "bytescape-server/src/auth/jwt.rs",
+            "start_line": 104,
+            "end_line": 104
+          },
+          "evidence": "VERIFIED",
+          "detail": "let before = chrono::Utc::now().timestamp() as usize;",
+          "metadata": {
+            "calls": [
+              "chrono::Utc::now().timestamp",
+              "chrono::Utc::now"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.auth:chrono::Utc::now().timestamp",
+              "bytescape-server.src.auth:chrono::Utc::now"
+            ]
+          }
+        },
+        {
+          "id": "flow-ec420847259d6be0:n3",
+          "kind": "call",
+          "label": "Call create_access_token(\"secret-A\", \"u\", \"alice\", \"bytescape\", None).expect()",
+          "location": {
+            "path": "bytescape-server/src/auth/jwt.rs",
+            "start_line": 105,
+            "end_line": 105
+          },
+          "evidence": "VERIFIED",
+          "detail": "let token = create_access_token(\"secret-A\", \"u\", \"alice\", \"bytescape\", None).expect(\"sign\");",
+          "metadata": {
+            "calls": [
+              "create_access_token(\"secret-A\", \"u\", \"alice\", \"bytescape\", None).expect",
+              "create_access_token"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_write"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.auth:create_access_token(\"secret-A\", \"u\", \"alice\", \"bytescape\", None).expect",
+              "bytescape-server.src.auth:create_access_token"
+            ]
+          }
+        },
+        {
+          "id": "flow-ec420847259d6be0:n4",
+          "kind": "call",
+          "label": "Call validate_access_token(\"secret-A\", &token).expect()",
+          "location": {
+            "path": "bytescape-server/src/auth/jwt.rs",
+            "start_line": 106,
+            "end_line": 106
+          },
+          "evidence": "VERIFIED",
+          "detail": "let claims = validate_access_token(\"secret-A\", &token).expect(\"validate\");",
+          "metadata": {
+            "calls": [
+              "validate_access_token(\"secret-A\", &token).expect",
+              "validate_access_token"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.auth:validate_access_token(\"secret-A\", &token).expect",
+              "bytescape-server.src.auth:validate_access_token"
+            ]
+          }
+        },
+        {
+          "id": "flow-ec420847259d6be0:n5",
+          "kind": "action",
+          "label": "assert!(claims.exp > before)",
+          "location": {
+            "path": "bytescape-server/src/auth/jwt.rs",
+            "start_line": 107,
+            "end_line": 107
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert!(claims.exp > before)",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-ec420847259d6be0:n6",
+          "kind": "action",
+          "label": "assert_eq!(claims.exp - claims.iat, ACCESS_TOKEN_TTL_SECS)",
+          "location": {
+            "path": "bytescape-server/src/auth/jwt.rs",
+            "start_line": 108,
+            "end_line": 108
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert_eq!(claims.exp - claims.iat, ACCESS_TOKEN_TTL_SECS)",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-ec420847259d6be0:n7",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/auth/jwt.rs",
+            "start_line": 103,
+            "end_line": 109
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-ec420847259d6be0:e1",
+          "source": "flow-ec420847259d6be0:n1",
+          "target": "flow-ec420847259d6be0:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ec420847259d6be0:e2",
+          "source": "flow-ec420847259d6be0:n2",
+          "target": "flow-ec420847259d6be0:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ec420847259d6be0:e3",
+          "source": "flow-ec420847259d6be0:n3",
+          "target": "flow-ec420847259d6be0:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ec420847259d6be0:e4",
+          "source": "flow-ec420847259d6be0:n4",
+          "target": "flow-ec420847259d6be0:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ec420847259d6be0:e5",
+          "source": "flow-ec420847259d6be0:n5",
+          "target": "flow-ec420847259d6be0:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ec420847259d6be0:e6",
+          "source": "flow-ec420847259d6be0:n6",
+          "target": "flow-ec420847259d6be0:n7",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-13fba132613771f0",
+      "name": "test_expired_token_rejected",
+      "symbol": "bytescape-server.src.auth:test_expired_token_rejected",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": false,
+      "location": {
+        "path": "bytescape-server/src/auth/jwt.rs",
+        "start_line": 112,
+        "end_line": 129
+      },
+      "nodes": [
+        {
+          "id": "flow-13fba132613771f0:n1",
+          "kind": "entry",
+          "label": "test_expired_token_rejected",
+          "location": {
+            "path": "bytescape-server/src/auth/jwt.rs",
+            "start_line": 112,
+            "end_line": 129
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.auth:test_expired_token_rejected",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-13fba132613771f0:n2",
+          "kind": "call",
+          "label": "Call chrono::Utc::now().timestamp()",
+          "location": {
+            "path": "bytescape-server/src/auth/jwt.rs",
+            "start_line": 113,
+            "end_line": 113
+          },
+          "evidence": "VERIFIED",
+          "detail": "let now = chrono::Utc::now().timestamp() as usize;",
+          "metadata": {
+            "calls": [
+              "chrono::Utc::now().timestamp",
+              "chrono::Utc::now"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.auth:chrono::Utc::now().timestamp",
+              "bytescape-server.src.auth:chrono::Utc::now"
+            ]
+          }
+        },
+        {
+          "id": "flow-13fba132613771f0:n3",
+          "kind": "call",
+          "label": "Call \"user-1\".into()",
+          "location": {
+            "path": "bytescape-server/src/auth/jwt.rs",
+            "start_line": 114,
+            "end_line": 121
+          },
+          "evidence": "VERIFIED",
+          "detail": "let claims = Claims { sub: \"user-1\".into(), username: \"alice\".into(), user_type: \"bytescape\".into(), did: None, exp: now - 3600, iat: now - 3600, };",
+          "metadata": {
+            "calls": [
+              "\"user-1\".into",
+              "\"alice\".into",
+              "\"bytescape\".into"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.auth:\"user-1\".into",
+              "bytescape-server.src.auth:\"alice\".into",
+              "bytescape-server.src.auth:\"bytescape\".into"
+            ]
+          }
+        },
+        {
+          "id": "flow-13fba132613771f0:n4",
+          "kind": "call",
+          "label": "Call jsonwebtoken::encode( &jsonwebtoken::Header::default(), &claims, &jsonwebtoken::EncodingKey::from_secret(\"secret-A...",
+          "location": {
+            "path": "bytescape-server/src/auth/jwt.rs",
+            "start_line": 122,
+            "end_line": 127
+          },
+          "evidence": "VERIFIED",
+          "detail": "let token = jsonwebtoken::encode( &jsonwebtoken::Header::default(), &claims, &jsonwebtoken::EncodingKey::from_secret(\"secret-A\".as_bytes()), ) .expect(\"sign\");",
+          "metadata": {
+            "calls": [
+              "jsonwebtoken::encode( &jsonwebtoken::Header::default(), &claims, &jsonwebtoken::EncodingKey::from_secret(\"secret-A\".as_bytes()), ) .expect",
+              "jsonwebtoken::encode",
+              "jsonwebtoken::Header::default",
+              "jsonwebtoken::EncodingKey::from_secret",
+              "\"secret-A\".as_bytes"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.auth:jsonwebtoken::encode( &jsonwebtoken::Header::default(), &claims, &jsonwebtoken::EncodingKey::from_secret(\"secret-A\".as_bytes()), ) .expect",
+              "bytescape-server.src.auth:jsonwebtoken::encode",
+              "bytescape-server.src.auth:jsonwebtoken::Header::default",
+              "bytescape-server.src.auth:jsonwebtoken::EncodingKey::from_secret",
+              "bytescape-server.src.auth:\"secret-A\".as_bytes"
+            ]
+          }
+        },
+        {
+          "id": "flow-13fba132613771f0:n5",
+          "kind": "action",
+          "label": "assert!(validate_access_token(\"secret-A\", &token).is_err())",
+          "location": {
+            "path": "bytescape-server/src/auth/jwt.rs",
+            "start_line": 128,
+            "end_line": 128
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert!(validate_access_token(\"secret-A\", &token).is_err())",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-13fba132613771f0:n6",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/auth/jwt.rs",
+            "start_line": 112,
+            "end_line": 129
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-13fba132613771f0:e1",
+          "source": "flow-13fba132613771f0:n1",
+          "target": "flow-13fba132613771f0:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-13fba132613771f0:e2",
+          "source": "flow-13fba132613771f0:n2",
+          "target": "flow-13fba132613771f0:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-13fba132613771f0:e3",
+          "source": "flow-13fba132613771f0:n3",
+          "target": "flow-13fba132613771f0:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-13fba132613771f0:e4",
+          "source": "flow-13fba132613771f0:n4",
+          "target": "flow-13fba132613771f0:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-13fba132613771f0:e5",
+          "source": "flow-13fba132613771f0:n5",
+          "target": "flow-13fba132613771f0:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    }
+  ],
+  "enums": {},
+  "constants": {},
+  "dependencies": []
+}

@@ -1,0 +1,376 @@
+{
+  "path": "bytescape-server/src/db/oauth.rs",
+  "language": "rust",
+  "sha256": "2da2d5bb0654ed854493a90c22b3f1788dcdd490b609f8729904326d57c5f79e",
+  "flows": [
+    {
+      "id": "flow-4715f49d4622a68b",
+      "name": "OAuthSessionRow.create",
+      "symbol": "bytescape-server.src.db:OAuthSessionRow.create",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/oauth.rs",
+        "start_line": 18,
+        "end_line": 38
+      },
+      "nodes": [
+        {
+          "id": "flow-4715f49d4622a68b:n1",
+          "kind": "entry",
+          "label": "OAuthSessionRow.create",
+          "location": {
+            "path": "bytescape-server/src/db/oauth.rs",
+            "start_line": 18,
+            "end_line": 38
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:OAuthSessionRow.create",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-4715f49d4622a68b:n2",
+          "kind": "call",
+          "label": "Call sqlx::query_as( \"INSERT INTO oauth_sessions (state_param, code_verifier, dpop_private_key, redirect_after, expires...",
+          "location": {
+            "path": "bytescape-server/src/db/oauth.rs",
+            "start_line": 26,
+            "end_line": 37
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query_as( \"INSERT INTO oauth_sessions (state_param, code_verifier, dpop_private_key, redirect_after, expires_at) VALUES ($1, $2, $3, $4, $5) RETURNING *\", ) .bind(state_param) .bind(code_verifier) .bind(dpop_private_key) .bind(redirect_after) .bind(expires_at) .fetch_one(pool) .await",
+          "metadata": {
+            "calls": [
+              "sqlx::query_as( \"INSERT INTO oauth_sessions (state_param, code_verifier, dpop_private_key, redirect_after, expires_at) VALUES ($1, $2, $3, $4, $5) RETURNING *\", ) .bind(state_param) .bind(code_verifier) .bind(dpop_private_key) .bind(redirect_after) .bind(expires_at) .fetch_one",
+              "sqlx::query_as( \"INSERT INTO oauth_sessions (state_param, code_verifier, dpop_private_key, redirect_after, expires_at) VALUES ($1, $2, $3, $4, $5) RETURNING *\", ) .bind(state_param) .bind(code_verifier) .bind(dpop_private_key) .bind(redirect_after) .bind",
+              "sqlx::query_as( \"INSERT INTO oauth_sessions (state_param, code_verifier, dpop_private_key, redirect_after, expires_at) VALUES ($1, $2, $3, $4, $5) RETURNING *\", ) .bind(state_param) .bind(code_verifier) .bind(dpop_private_key) .bind",
+              "sqlx::query_as( \"INSERT INTO oauth_sessions (state_param, code_verifier, dpop_private_key, redirect_after, expires_at) VALUES ($1, $2, $3, $4, $5) RETURNING *\", ) .bind(state_param) .bind(code_verifier) .bind",
+              "sqlx::query_as( \"INSERT INTO oauth_sessions (state_param, code_verifier, dpop_private_key, redirect_after, expires_at) VALUES ($1, $2, $3, $4, $5) RETURNING *\", ) .bind(state_param) .bind",
+              "sqlx::query_as( \"INSERT INTO oauth_sessions (state_param, code_verifier, dpop_private_key, redirect_after, expires_at) VALUES ($1, $2, $3, $4, $5) RETURNING *\", ) .bind",
+              "sqlx::query_as"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query_as( \"INSERT INTO oauth_sessions (state_param, code_verifier, dpop_private_key, redirect_after, expires_at) VALUES ($1, $2, $3, $4, $5) RETURNING *\", ) .bind(state_param) .bind(code_verifier) .bind(dpop_private_key) .bind(redirect_after) .bind(expires_at) .fetch_one",
+              "bytescape-server.src.db:sqlx::query_as( \"INSERT INTO oauth_sessions (state_param, code_verifier, dpop_private_key, redirect_after, expires_at) VALUES ($1, $2, $3, $4, $5) RETURNING *\", ) .bind(state_param) .bind(code_verifier) .bind(dpop_private_key) .bind(redirect_after) .bind",
+              "bytescape-server.src.db:sqlx::query_as( \"INSERT INTO oauth_sessions (state_param, code_verifier, dpop_private_key, redirect_after, expires_at) VALUES ($1, $2, $3, $4, $5) RETURNING *\", ) .bind(state_param) .bind(code_verifier) .bind(dpop_private_key) .bind",
+              "bytescape-server.src.db:sqlx::query_as( \"INSERT INTO oauth_sessions (state_param, code_verifier, dpop_private_key, redirect_after, expires_at) VALUES ($1, $2, $3, $4, $5) RETURNING *\", ) .bind(state_param) .bind(code_verifier) .bind",
+              "bytescape-server.src.db:sqlx::query_as( \"INSERT INTO oauth_sessions (state_param, code_verifier, dpop_private_key, redirect_after, expires_at) VALUES ($1, $2, $3, $4, $5) RETURNING *\", ) .bind(state_param) .bind",
+              "bytescape-server.src.db:sqlx::query_as( \"INSERT INTO oauth_sessions (state_param, code_verifier, dpop_private_key, redirect_after, expires_at) VALUES ($1, $2, $3, $4, $5) RETURNING *\", ) .bind",
+              "bytescape-server.src.db:sqlx::query_as"
+            ]
+          }
+        },
+        {
+          "id": "flow-4715f49d4622a68b:n3",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/oauth.rs",
+            "start_line": 18,
+            "end_line": 38
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-4715f49d4622a68b:e1",
+          "source": "flow-4715f49d4622a68b:n1",
+          "target": "flow-4715f49d4622a68b:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-4715f49d4622a68b:e2",
+          "source": "flow-4715f49d4622a68b:n2",
+          "target": "flow-4715f49d4622a68b:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-1845ae24e092bae5",
+      "name": "OAuthSessionRow.consume",
+      "symbol": "bytescape-server.src.db:OAuthSessionRow.consume",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/oauth.rs",
+        "start_line": 44,
+        "end_line": 58
+      },
+      "nodes": [
+        {
+          "id": "flow-1845ae24e092bae5:n1",
+          "kind": "entry",
+          "label": "OAuthSessionRow.consume",
+          "location": {
+            "path": "bytescape-server/src/db/oauth.rs",
+            "start_line": 44,
+            "end_line": 58
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:OAuthSessionRow.consume",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-1845ae24e092bae5:n2",
+          "kind": "call",
+          "label": "Call sqlx::query_as( \"DELETE FROM oauth_sessions WHERE state_param = $1 AND expires_at > NOW() RETURNING *\", ) .bind(st...",
+          "location": {
+            "path": "bytescape-server/src/db/oauth.rs",
+            "start_line": 48,
+            "end_line": 55
+          },
+          "evidence": "VERIFIED",
+          "detail": "let row: Option<Self> = sqlx::query_as( \"DELETE FROM oauth_sessions WHERE state_param = $1 AND expires_at > NOW() RETURNING *\", ) .bind(state_param) .fetch_optional(pool) .await?;",
+          "metadata": {
+            "calls": [
+              "sqlx::query_as( \"DELETE FROM oauth_sessions WHERE state_param = $1 AND expires_at > NOW() RETURNING *\", ) .bind(state_param) .fetch_optional",
+              "sqlx::query_as( \"DELETE FROM oauth_sessions WHERE state_param = $1 AND expires_at > NOW() RETURNING *\", ) .bind",
+              "sqlx::query_as"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query_as( \"DELETE FROM oauth_sessions WHERE state_param = $1 AND expires_at > NOW() RETURNING *\", ) .bind(state_param) .fetch_optional",
+              "bytescape-server.src.db:sqlx::query_as( \"DELETE FROM oauth_sessions WHERE state_param = $1 AND expires_at > NOW() RETURNING *\", ) .bind",
+              "bytescape-server.src.db:sqlx::query_as"
+            ]
+          }
+        },
+        {
+          "id": "flow-1845ae24e092bae5:n3",
+          "kind": "call",
+          "label": "Call Ok()",
+          "location": {
+            "path": "bytescape-server/src/db/oauth.rs",
+            "start_line": 57,
+            "end_line": 57
+          },
+          "evidence": "VERIFIED",
+          "detail": "Ok(row)",
+          "metadata": {
+            "calls": [
+              "Ok"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:Ok"
+            ]
+          }
+        },
+        {
+          "id": "flow-1845ae24e092bae5:n4",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/oauth.rs",
+            "start_line": 44,
+            "end_line": 58
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-1845ae24e092bae5:e1",
+          "source": "flow-1845ae24e092bae5:n1",
+          "target": "flow-1845ae24e092bae5:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-1845ae24e092bae5:e2",
+          "source": "flow-1845ae24e092bae5:n2",
+          "target": "flow-1845ae24e092bae5:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-1845ae24e092bae5:e3",
+          "source": "flow-1845ae24e092bae5:n3",
+          "target": "flow-1845ae24e092bae5:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-080293693bbcbc8a",
+      "name": "OAuthSessionRow.delete_expired",
+      "symbol": "bytescape-server.src.db:OAuthSessionRow.delete_expired",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/oauth.rs",
+        "start_line": 61,
+        "end_line": 66
+      },
+      "nodes": [
+        {
+          "id": "flow-080293693bbcbc8a:n1",
+          "kind": "entry",
+          "label": "OAuthSessionRow.delete_expired",
+          "location": {
+            "path": "bytescape-server/src/db/oauth.rs",
+            "start_line": 61,
+            "end_line": 66
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:OAuthSessionRow.delete_expired",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-080293693bbcbc8a:n2",
+          "kind": "call",
+          "label": "Call sqlx::query(\"DELETE FROM oauth_sessions WHERE expires_at <= NOW()\") .execute()",
+          "location": {
+            "path": "bytescape-server/src/db/oauth.rs",
+            "start_line": 62,
+            "end_line": 64
+          },
+          "evidence": "VERIFIED",
+          "detail": "let result = sqlx::query(\"DELETE FROM oauth_sessions WHERE expires_at <= NOW()\") .execute(pool) .await?;",
+          "metadata": {
+            "calls": [
+              "sqlx::query(\"DELETE FROM oauth_sessions WHERE expires_at <= NOW()\") .execute",
+              "sqlx::query"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query(\"DELETE FROM oauth_sessions WHERE expires_at <= NOW()\") .execute",
+              "bytescape-server.src.db:sqlx::query"
+            ]
+          }
+        },
+        {
+          "id": "flow-080293693bbcbc8a:n3",
+          "kind": "call",
+          "label": "Call Ok()",
+          "location": {
+            "path": "bytescape-server/src/db/oauth.rs",
+            "start_line": 65,
+            "end_line": 65
+          },
+          "evidence": "VERIFIED",
+          "detail": "Ok(result.rows_affected())",
+          "metadata": {
+            "calls": [
+              "Ok",
+              "result.rows_affected"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:Ok",
+              "bytescape-server.src.db:result.rows_affected"
+            ]
+          }
+        },
+        {
+          "id": "flow-080293693bbcbc8a:n4",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/oauth.rs",
+            "start_line": 61,
+            "end_line": 66
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-080293693bbcbc8a:e1",
+          "source": "flow-080293693bbcbc8a:n1",
+          "target": "flow-080293693bbcbc8a:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-080293693bbcbc8a:e2",
+          "source": "flow-080293693bbcbc8a:n2",
+          "target": "flow-080293693bbcbc8a:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-080293693bbcbc8a:e3",
+          "source": "flow-080293693bbcbc8a:n3",
+          "target": "flow-080293693bbcbc8a:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    }
+  ],
+  "enums": {},
+  "constants": {},
+  "dependencies": []
+}

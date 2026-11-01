@@ -1,0 +1,391 @@
+{
+  "path": "bytescape-frontend/src/components/profile/MobileProfileRender.tsx",
+  "language": "typescript",
+  "sha256": "3b046163b36e994872ba53b70a3dbf58fe629b51e8d88b96341e9b553b630333",
+  "flows": [
+    {
+      "id": "flow-8460bc138c8383fc",
+      "name": "resolveTheme",
+      "symbol": "bytescape-frontend.src.components.profile.MobileProfileRender:resolveTheme",
+      "language": "typescript",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": false,
+      "location": {
+        "path": "bytescape-frontend/src/components/profile/MobileProfileRender.tsx",
+        "start_line": 43,
+        "end_line": 45
+      },
+      "nodes": [
+        {
+          "id": "flow-8460bc138c8383fc:n1",
+          "kind": "entry",
+          "label": "resolveTheme",
+          "location": {
+            "path": "bytescape-frontend/src/components/profile/MobileProfileRender.tsx",
+            "start_line": 43,
+            "end_line": 45
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-frontend.src.components.profile.MobileProfileRender:resolveTheme",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-8460bc138c8383fc:n2",
+          "kind": "call",
+          "label": "Call themes.find()",
+          "location": {
+            "path": "bytescape-frontend/src/components/profile/MobileProfileRender.tsx",
+            "start_line": 44,
+            "end_line": 44
+          },
+          "evidence": "VERIFIED",
+          "detail": "return themes.find(t => t.id === themeId);",
+          "metadata": {
+            "calls": [
+              "themes.find"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-frontend.src.components.profile.MobileProfileRender:themes.find"
+            ]
+          }
+        },
+        {
+          "id": "flow-8460bc138c8383fc:n3",
+          "kind": "terminal",
+          "label": "Return themes.find(t => t.id === themeId)",
+          "location": {
+            "path": "bytescape-frontend/src/components/profile/MobileProfileRender.tsx",
+            "start_line": 44,
+            "end_line": 44
+          },
+          "evidence": "VERIFIED",
+          "detail": "return themes.find(t => t.id === themeId);",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-8460bc138c8383fc:e1",
+          "source": "flow-8460bc138c8383fc:n1",
+          "target": "flow-8460bc138c8383fc:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-8460bc138c8383fc:e2",
+          "source": "flow-8460bc138c8383fc:n2",
+          "target": "flow-8460bc138c8383fc:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "exported": false,
+        "default_export": false,
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-5c538ac4d726b592",
+      "name": "MobileProfileRender",
+      "symbol": "bytescape-frontend.src.components.profile.MobileProfileRender:MobileProfileRender",
+      "language": "typescript",
+      "framework": "react",
+      "entry_kind": "component",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-frontend/src/components/profile/MobileProfileRender.tsx",
+        "start_line": 47,
+        "end_line": 120
+      },
+      "nodes": [
+        {
+          "id": "flow-5c538ac4d726b592:n1",
+          "kind": "entry",
+          "label": "Component: MobileProfileRender",
+          "location": {
+            "path": "bytescape-frontend/src/components/profile/MobileProfileRender.tsx",
+            "start_line": 47,
+            "end_line": 120
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-frontend.src.components.profile.MobileProfileRender:MobileProfileRender",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-5c538ac4d726b592:n2",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "bytescape-frontend/src/components/profile/MobileProfileRender.tsx",
+            "start_line": 56,
+            "end_line": 56
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [openGroups, setOpenGroups] = useState<Set<string>>(new Set(['about']));",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.profile.MobileProfileRender:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-5c538ac4d726b592:n3",
+          "kind": "action",
+          "label": "Set grouped",
+          "location": {
+            "path": "bytescape-frontend/src/components/profile/MobileProfileRender.tsx",
+            "start_line": 58,
+            "end_line": 58
+          },
+          "evidence": "VERIFIED",
+          "detail": "const grouped: Record<string, Widget[]> = {};",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-5c538ac4d726b592:n4",
+          "kind": "action",
+          "label": "Repeat: for (const widget of widgets)",
+          "location": {
+            "path": "bytescape-frontend/src/components/profile/MobileProfileRender.tsx",
+            "start_line": 59,
+            "end_line": 63
+          },
+          "evidence": "INFERRED",
+          "detail": "for (const widget of widgets) { const group = GROUP_MAP[widget.widget_type] || 'more'; if (!grouped[group]) grouped[group] = []; grouped[group].push(widget); }",
+          "metadata": {
+            "loop": true,
+            "body_outcome": "falls_through",
+            "has_else": false,
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-5c538ac4d726b592:n5",
+          "kind": "action",
+          "label": "Set group",
+          "location": {
+            "path": "bytescape-frontend/src/components/profile/MobileProfileRender.tsx",
+            "start_line": 60,
+            "end_line": 60
+          },
+          "evidence": "VERIFIED",
+          "detail": "const group = GROUP_MAP[widget.widget_type] || 'more';",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-5c538ac4d726b592:n6",
+          "kind": "action",
+          "label": "Handle internal condition: !grouped[group]",
+          "location": {
+            "path": "bytescape-frontend/src/components/profile/MobileProfileRender.tsx",
+            "start_line": 61,
+            "end_line": 61
+          },
+          "evidence": "INFERRED",
+          "detail": "if (!grouped[group]) grouped[group] = [];",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-5c538ac4d726b592:n7",
+          "kind": "call",
+          "label": "Call grouped[group].push()",
+          "location": {
+            "path": "bytescape-frontend/src/components/profile/MobileProfileRender.tsx",
+            "start_line": 62,
+            "end_line": 62
+          },
+          "evidence": "VERIFIED",
+          "detail": "grouped[group].push(widget);",
+          "metadata": {
+            "calls": [
+              "grouped[group].push"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.profile.MobileProfileRender:grouped[group].push"
+            ]
+          }
+        },
+        {
+          "id": "flow-5c538ac4d726b592:n8",
+          "kind": "action",
+          "label": "Set toggleGroup",
+          "location": {
+            "path": "bytescape-frontend/src/components/profile/MobileProfileRender.tsx",
+            "start_line": 65,
+            "end_line": 75
+          },
+          "evidence": "VERIFIED",
+          "detail": "const toggleGroup = (group: string) => { setOpenGroups(prev => { const next = new Set(prev); if (next.has(group)) { next.delete(group); } else { next.add(group); } return next; }); };",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-5c538ac4d726b592:n9",
+          "kind": "call",
+          "label": "Call GROUP_ORDER.map()",
+          "location": {
+            "path": "bytescape-frontend/src/components/profile/MobileProfileRender.tsx",
+            "start_line": 77,
+            "end_line": 119
+          },
+          "evidence": "VERIFIED",
+          "detail": "return ( <div className=\"profile-mobile\"> {GROUP_ORDER.map(group => { const groupWidgets = grouped[group] || []; if (groupWidgets.length === 0) return null; const isOpen = openGroups.has(group); return ( <div className=\"profile-mobile-group\" key={group}> <div className={`profile-mobile-group-header${isOpen ? ' active' : ''}`} onClick={() => toggleGroup(group)} > <span>{GROUP_LABELS[group] || group}</span> <span>{isOpen ? '−' : '+'}</span> </div> <div className={`profile-mobile-group-body${isOpe...",
+          "metadata": {
+            "calls": [
+              "GROUP_ORDER.map"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.profile.MobileProfileRender:GROUP_ORDER.map"
+            ]
+          }
+        },
+        {
+          "id": "flow-5c538ac4d726b592:n10",
+          "kind": "terminal",
+          "label": "Return ( <div className=\"profile-mobile\"> {GROUP_ORDER.map(group => { const groupWidgets = grouped[group] || []; if (gr...",
+          "location": {
+            "path": "bytescape-frontend/src/components/profile/MobileProfileRender.tsx",
+            "start_line": 77,
+            "end_line": 119
+          },
+          "evidence": "VERIFIED",
+          "detail": "return ( <div className=\"profile-mobile\"> {GROUP_ORDER.map(group => { const groupWidgets = grouped[group] || []; if (groupWidgets.length === 0) return null; const isOpen = openGroups.has(group); return ( <div className=\"profile-mobile-group\" key={group}> <div className={`profile-mobile-group-header${isOpen ? ' active' : ''}`} onClick={() => toggleGroup(group)} > <span>{GROUP_LABELS[group] || group}</span> <span>{isOpen ? '−' : '+'}</span> </div> <div className={`profile-mobile-group-body${isOpe...",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-5c538ac4d726b592:e1",
+          "source": "flow-5c538ac4d726b592:n1",
+          "target": "flow-5c538ac4d726b592:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-5c538ac4d726b592:e2",
+          "source": "flow-5c538ac4d726b592:n2",
+          "target": "flow-5c538ac4d726b592:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-5c538ac4d726b592:e3",
+          "source": "flow-5c538ac4d726b592:n3",
+          "target": "flow-5c538ac4d726b592:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-5c538ac4d726b592:e4",
+          "source": "flow-5c538ac4d726b592:n4",
+          "target": "flow-5c538ac4d726b592:n5",
+          "label": "Iteration",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-5c538ac4d726b592:e5",
+          "source": "flow-5c538ac4d726b592:n5",
+          "target": "flow-5c538ac4d726b592:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-5c538ac4d726b592:e6",
+          "source": "flow-5c538ac4d726b592:n6",
+          "target": "flow-5c538ac4d726b592:n7",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-5c538ac4d726b592:e7",
+          "source": "flow-5c538ac4d726b592:n4",
+          "target": "flow-5c538ac4d726b592:n8",
+          "label": "Done",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-5c538ac4d726b592:e8",
+          "source": "flow-5c538ac4d726b592:n7",
+          "target": "flow-5c538ac4d726b592:n8",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-5c538ac4d726b592:e9",
+          "source": "flow-5c538ac4d726b592:n8",
+          "target": "flow-5c538ac4d726b592:n9",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-5c538ac4d726b592:e10",
+          "source": "flow-5c538ac4d726b592:n9",
+          "target": "flow-5c538ac4d726b592:n10",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "exported": true,
+        "default_export": true,
+        "test": false,
+        "performs_auth_check": false
+      }
+    }
+  ],
+  "enums": {},
+  "constants": {},
+  "dependencies": [
+    "bytescape-frontend/src/utils/api.ts",
+    "bytescape-frontend/src/components/profile/ProfileGrid.tsx"
+  ]
+}

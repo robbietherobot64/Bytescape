@@ -1,0 +1,77 @@
+{
+  "path": "bytescape-frontend/src/components/profile/ProfileLayout.tsx",
+  "language": "typescript",
+  "sha256": "8c3897a75285c13042456c30608d38672e3d057eee2f4907e8db217d9a8da312",
+  "flows": [
+    {
+      "id": "flow-20d390c9e80bc0f3",
+      "name": "ProfileLayout",
+      "symbol": "bytescape-frontend.src.components.profile.ProfileLayout:ProfileLayout",
+      "language": "typescript",
+      "framework": "react",
+      "entry_kind": "component",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-frontend/src/components/profile/ProfileLayout.tsx",
+        "start_line": 10,
+        "end_line": 18
+      },
+      "nodes": [
+        {
+          "id": "flow-20d390c9e80bc0f3:n1",
+          "kind": "entry",
+          "label": "Component: ProfileLayout",
+          "location": {
+            "path": "bytescape-frontend/src/components/profile/ProfileLayout.tsx",
+            "start_line": 10,
+            "end_line": 18
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-frontend.src.components.profile.ProfileLayout:ProfileLayout",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-20d390c9e80bc0f3:n2",
+          "kind": "terminal",
+          "label": "Return ( <div className={`profile-layout theme-${theme}`}> <aside className=\"profile-sidebar-left\">{left}</aside> <main...",
+          "location": {
+            "path": "bytescape-frontend/src/components/profile/ProfileLayout.tsx",
+            "start_line": 11,
+            "end_line": 17
+          },
+          "evidence": "VERIFIED",
+          "detail": "return ( <div className={`profile-layout theme-${theme}`}> <aside className=\"profile-sidebar-left\">{left}</aside> <main className=\"profile-center\">{center}</main> <aside className=\"profile-sidebar-right\">{right}</aside> </div> );",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-20d390c9e80bc0f3:e1",
+          "source": "flow-20d390c9e80bc0f3:n1",
+          "target": "flow-20d390c9e80bc0f3:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "exported": true,
+        "default_export": true,
+        "test": false,
+        "performs_auth_check": false
+      }
+    }
+  ],
+  "enums": {},
+  "constants": {},
+  "dependencies": []
+}

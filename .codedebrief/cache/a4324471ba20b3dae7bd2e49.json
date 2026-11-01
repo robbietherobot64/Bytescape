@@ -1,0 +1,104 @@
+{
+  "path": "bytescape-server/src/lib.rs",
+  "language": "rust",
+  "sha256": "0df33bb8857865bbe533f4cacf1e4813e6c196625b85085e2d69148ea8ddf5a0",
+  "flows": [
+    {
+      "id": "flow-6b2cbefc8f658239",
+      "name": "AppState.notification_channel",
+      "symbol": "bytescape-server.src:AppState.notification_channel",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/lib.rs",
+        "start_line": 31,
+        "end_line": 33
+      },
+      "nodes": [
+        {
+          "id": "flow-6b2cbefc8f658239:n1",
+          "kind": "entry",
+          "label": "AppState.notification_channel",
+          "location": {
+            "path": "bytescape-server/src/lib.rs",
+            "start_line": 31,
+            "end_line": 33
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src:AppState.notification_channel",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-6b2cbefc8f658239:n2",
+          "kind": "call",
+          "label": "Call tokio::sync::broadcast::channel()",
+          "location": {
+            "path": "bytescape-server/src/lib.rs",
+            "start_line": 32,
+            "end_line": 32
+          },
+          "evidence": "VERIFIED",
+          "detail": "tokio::sync::broadcast::channel(256).0",
+          "metadata": {
+            "calls": [
+              "tokio::sync::broadcast::channel"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src:tokio::sync::broadcast::channel"
+            ]
+          }
+        },
+        {
+          "id": "flow-6b2cbefc8f658239:n3",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/lib.rs",
+            "start_line": 31,
+            "end_line": 33
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-6b2cbefc8f658239:e1",
+          "source": "flow-6b2cbefc8f658239:n1",
+          "target": "flow-6b2cbefc8f658239:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-6b2cbefc8f658239:e2",
+          "source": "flow-6b2cbefc8f658239:n2",
+          "target": "flow-6b2cbefc8f658239:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    }
+  ],
+  "enums": {},
+  "constants": {},
+  "dependencies": []
+}

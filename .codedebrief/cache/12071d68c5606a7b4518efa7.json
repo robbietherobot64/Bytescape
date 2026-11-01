@@ -1,0 +1,166 @@
+{
+  "path": "bytescape-frontend/src/components/EventsRightPanel.tsx",
+  "language": "typescript",
+  "sha256": "5713792d22d7efd172d8aa6e9907575c3bd29d7b787a27a040b9858f5fa398c2",
+  "flows": [
+    {
+      "id": "flow-9b98156f53041c75",
+      "name": "EventsRightPanel",
+      "symbol": "bytescape-frontend.src.components.EventsRightPanel:EventsRightPanel",
+      "language": "typescript",
+      "framework": "react",
+      "entry_kind": "component",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-frontend/src/components/EventsRightPanel.tsx",
+        "start_line": 8,
+        "end_line": 58
+      },
+      "nodes": [
+        {
+          "id": "flow-9b98156f53041c75:n1",
+          "kind": "entry",
+          "label": "Component: EventsRightPanel",
+          "location": {
+            "path": "bytescape-frontend/src/components/EventsRightPanel.tsx",
+            "start_line": 8,
+            "end_line": 58
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-frontend.src.components.EventsRightPanel:EventsRightPanel",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-9b98156f53041c75:n2",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "bytescape-frontend/src/components/EventsRightPanel.tsx",
+            "start_line": 9,
+            "end_line": 9
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [activeTab, setActiveTab] = useState<'going' | 'maybe'>('going');",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.EventsRightPanel:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-9b98156f53041c75:n3",
+          "kind": "call",
+          "label": "Call rsvps.filter()",
+          "location": {
+            "path": "bytescape-frontend/src/components/EventsRightPanel.tsx",
+            "start_line": 11,
+            "end_line": 11
+          },
+          "evidence": "VERIFIED",
+          "detail": "const filtered = rsvps.filter(r => r.viewer_rsvp === activeTab);",
+          "metadata": {
+            "calls": [
+              "rsvps.filter"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.EventsRightPanel:rsvps.filter"
+            ]
+          }
+        },
+        {
+          "id": "flow-9b98156f53041c75:n4",
+          "kind": "call",
+          "label": "Call filtered.map()",
+          "location": {
+            "path": "bytescape-frontend/src/components/EventsRightPanel.tsx",
+            "start_line": 13,
+            "end_line": 57
+          },
+          "evidence": "VERIFIED",
+          "detail": "return ( <div className=\"social-column\"> <div className=\"social-tabs\"> <button className={`social-tab ${activeTab === 'going' ? 'active' : ''}`} onClick={() => setActiveTab('going')} > Going </button> <button className={`social-tab ${activeTab === 'maybe' ? 'active' : ''}`} onClick={() => setActiveTab('maybe')} > Maybe </button> </div> <div className=\"social-content friends-list\"> {filtered.length === 0 ? ( <div className=\"friend-item\"> <span className=\"friend-handle\" style={{ color: 'var(--tex...",
+          "metadata": {
+            "calls": [
+              "filtered.map"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.EventsRightPanel:filtered.map"
+            ]
+          }
+        },
+        {
+          "id": "flow-9b98156f53041c75:n5",
+          "kind": "terminal",
+          "label": "Return ( <div className=\"social-column\"> <div className=\"social-tabs\"> <button className={`social-tab ${activeTab === '...",
+          "location": {
+            "path": "bytescape-frontend/src/components/EventsRightPanel.tsx",
+            "start_line": 13,
+            "end_line": 57
+          },
+          "evidence": "VERIFIED",
+          "detail": "return ( <div className=\"social-column\"> <div className=\"social-tabs\"> <button className={`social-tab ${activeTab === 'going' ? 'active' : ''}`} onClick={() => setActiveTab('going')} > Going </button> <button className={`social-tab ${activeTab === 'maybe' ? 'active' : ''}`} onClick={() => setActiveTab('maybe')} > Maybe </button> </div> <div className=\"social-content friends-list\"> {filtered.length === 0 ? ( <div className=\"friend-item\"> <span className=\"friend-handle\" style={{ color: 'var(--tex...",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-9b98156f53041c75:e1",
+          "source": "flow-9b98156f53041c75:n1",
+          "target": "flow-9b98156f53041c75:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-9b98156f53041c75:e2",
+          "source": "flow-9b98156f53041c75:n2",
+          "target": "flow-9b98156f53041c75:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-9b98156f53041c75:e3",
+          "source": "flow-9b98156f53041c75:n3",
+          "target": "flow-9b98156f53041c75:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-9b98156f53041c75:e4",
+          "source": "flow-9b98156f53041c75:n4",
+          "target": "flow-9b98156f53041c75:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "exported": true,
+        "default_export": true,
+        "test": false,
+        "performs_auth_check": false
+      }
+    }
+  ],
+  "enums": {},
+  "constants": {},
+  "dependencies": [
+    "bytescape-frontend/src/utils/api.ts"
+  ]
+}

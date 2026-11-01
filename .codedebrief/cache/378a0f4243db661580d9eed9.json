@@ -1,0 +1,3450 @@
+{
+  "path": "bytescape-server/src/bluesky/chat.rs",
+  "language": "rust",
+  "sha256": "4dc073e4c0efa292a9e2589cadae2fd0faa213000e69ad9a9eda78e497f0b57a",
+  "flows": [
+    {
+      "id": "flow-3a8289732116018d",
+      "name": "ChatServiceClient.new",
+      "symbol": "bytescape-server.src.bluesky:ChatServiceClient.new",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/bluesky/chat.rs",
+        "start_line": 42,
+        "end_line": 47
+      },
+      "nodes": [
+        {
+          "id": "flow-3a8289732116018d:n1",
+          "kind": "entry",
+          "label": "ChatServiceClient.new",
+          "location": {
+            "path": "bytescape-server/src/bluesky/chat.rs",
+            "start_line": 42,
+            "end_line": 47
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.bluesky:ChatServiceClient.new",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-3a8289732116018d:n2",
+          "kind": "call",
+          "label": "Call base_url.trim_end_matches('/').to_string()",
+          "location": {
+            "path": "bytescape-server/src/bluesky/chat.rs",
+            "start_line": 43,
+            "end_line": 46
+          },
+          "evidence": "VERIFIED",
+          "detail": "Self { base_url: base_url.trim_end_matches('/').to_string(), http: reqwest::Client::new(), }",
+          "metadata": {
+            "calls": [
+              "base_url.trim_end_matches('/').to_string",
+              "base_url.trim_end_matches",
+              "reqwest::Client::new"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.bluesky:base_url.trim_end_matches('/').to_string",
+              "bytescape-server.src.bluesky:base_url.trim_end_matches",
+              "bytescape-server.src.bluesky:reqwest::Client::new"
+            ]
+          }
+        },
+        {
+          "id": "flow-3a8289732116018d:n3",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/bluesky/chat.rs",
+            "start_line": 42,
+            "end_line": 47
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-3a8289732116018d:e1",
+          "source": "flow-3a8289732116018d:n1",
+          "target": "flow-3a8289732116018d:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-3a8289732116018d:e2",
+          "source": "flow-3a8289732116018d:n2",
+          "target": "flow-3a8289732116018d:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-40f732ac721342cb",
+      "name": "ChatServiceClient.xrpc_url",
+      "symbol": "bytescape-server.src.bluesky:ChatServiceClient.xrpc_url",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": false,
+      "location": {
+        "path": "bytescape-server/src/bluesky/chat.rs",
+        "start_line": 49,
+        "end_line": 51
+      },
+      "nodes": [
+        {
+          "id": "flow-40f732ac721342cb:n1",
+          "kind": "entry",
+          "label": "ChatServiceClient.xrpc_url",
+          "location": {
+            "path": "bytescape-server/src/bluesky/chat.rs",
+            "start_line": 49,
+            "end_line": 51
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.bluesky:ChatServiceClient.xrpc_url",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-40f732ac721342cb:n2",
+          "kind": "action",
+          "label": "format!(\"{}/xrpc/{}\", self.base_url, method)",
+          "location": {
+            "path": "bytescape-server/src/bluesky/chat.rs",
+            "start_line": 50,
+            "end_line": 50
+          },
+          "evidence": "VERIFIED",
+          "detail": "format!(\"{}/xrpc/{}\", self.base_url, method)",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-40f732ac721342cb:n3",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/bluesky/chat.rs",
+            "start_line": 49,
+            "end_line": 51
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-40f732ac721342cb:e1",
+          "source": "flow-40f732ac721342cb:n1",
+          "target": "flow-40f732ac721342cb:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-40f732ac721342cb:e2",
+          "source": "flow-40f732ac721342cb:n2",
+          "target": "flow-40f732ac721342cb:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-a432667e70960c7d",
+      "name": "ChatServiceClient.get",
+      "symbol": "bytescape-server.src.bluesky:ChatServiceClient.get",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": false,
+      "location": {
+        "path": "bytescape-server/src/bluesky/chat.rs",
+        "start_line": 54,
+        "end_line": 67
+      },
+      "nodes": [
+        {
+          "id": "flow-a432667e70960c7d:n1",
+          "kind": "entry",
+          "label": "ChatServiceClient.get",
+          "location": {
+            "path": "bytescape-server/src/bluesky/chat.rs",
+            "start_line": 54,
+            "end_line": 67
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.bluesky:ChatServiceClient.get",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-a432667e70960c7d:n2",
+          "kind": "call",
+          "label": "Call self.xrpc_url()",
+          "location": {
+            "path": "bytescape-server/src/bluesky/chat.rs",
+            "start_line": 60,
+            "end_line": 60
+          },
+          "evidence": "VERIFIED",
+          "detail": "let url = self.xrpc_url(method);",
+          "metadata": {
+            "calls": [
+              "self.xrpc_url"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.bluesky:self.xrpc_url"
+            ]
+          }
+        },
+        {
+          "id": "flow-a432667e70960c7d:n3",
+          "kind": "call",
+          "label": "Call self.http.get()",
+          "location": {
+            "path": "bytescape-server/src/bluesky/chat.rs",
+            "start_line": 61,
+            "end_line": 61
+          },
+          "evidence": "VERIFIED",
+          "detail": "let mut req = self.http.get(&url);",
+          "metadata": {
+            "calls": [
+              "self.http.get"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.bluesky:self.http.get"
+            ]
+          }
+        },
+        {
+          "id": "flow-a432667e70960c7d:n4",
+          "kind": "action",
+          "label": "Repeat: for (k, v) in params",
+          "location": {
+            "path": "bytescape-server/src/bluesky/chat.rs",
+            "start_line": 62,
+            "end_line": 64
+          },
+          "evidence": "INFERRED",
+          "detail": "for (k, v) in params { req = req.query(&[(k, v)]); }",
+          "metadata": {
+            "loop": true,
+            "body_outcome": "falls_through",
+            "has_else": false,
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-a432667e70960c7d:n5",
+          "kind": "call",
+          "label": "Call req.query()",
+          "location": {
+            "path": "bytescape-server/src/bluesky/chat.rs",
+            "start_line": 63,
+            "end_line": 63
+          },
+          "evidence": "VERIFIED",
+          "detail": "req = req.query(&[(k, v)])",
+          "metadata": {
+            "calls": [
+              "req.query"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.bluesky:req.query"
+            ]
+          }
+        },
+        {
+          "id": "flow-a432667e70960c7d:n6",
+          "kind": "call",
+          "label": "Call self.send()",
+          "location": {
+            "path": "bytescape-server/src/bluesky/chat.rs",
+            "start_line": 65,
+            "end_line": 65
+          },
+          "evidence": "VERIFIED",
+          "detail": "let resp = self.send(auth, \"GET\", &url, req).await?;",
+          "metadata": {
+            "calls": [
+              "self.send"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "network"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.bluesky:self.send"
+            ]
+          }
+        },
+        {
+          "id": "flow-a432667e70960c7d:n7",
+          "kind": "call",
+          "label": "Call parse_chat_response()",
+          "location": {
+            "path": "bytescape-server/src/bluesky/chat.rs",
+            "start_line": 66,
+            "end_line": 66
+          },
+          "evidence": "VERIFIED",
+          "detail": "parse_chat_response(resp, method).await",
+          "metadata": {
+            "calls": [
+              "parse_chat_response"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.bluesky:parse_chat_response"
+            ]
+          }
+        },
+        {
+          "id": "flow-a432667e70960c7d:n8",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/bluesky/chat.rs",
+            "start_line": 54,
+            "end_line": 67
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-a432667e70960c7d:e1",
+          "source": "flow-a432667e70960c7d:n1",
+          "target": "flow-a432667e70960c7d:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-a432667e70960c7d:e2",
+          "source": "flow-a432667e70960c7d:n2",
+          "target": "flow-a432667e70960c7d:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-a432667e70960c7d:e3",
+          "source": "flow-a432667e70960c7d:n3",
+          "target": "flow-a432667e70960c7d:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-a432667e70960c7d:e4",
+          "source": "flow-a432667e70960c7d:n4",
+          "target": "flow-a432667e70960c7d:n5",
+          "label": "Iteration",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-a432667e70960c7d:e5",
+          "source": "flow-a432667e70960c7d:n4",
+          "target": "flow-a432667e70960c7d:n6",
+          "label": "Done",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-a432667e70960c7d:e6",
+          "source": "flow-a432667e70960c7d:n5",
+          "target": "flow-a432667e70960c7d:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-a432667e70960c7d:e7",
+          "source": "flow-a432667e70960c7d:n6",
+          "target": "flow-a432667e70960c7d:n7",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-a432667e70960c7d:e8",
+          "source": "flow-a432667e70960c7d:n7",
+          "target": "flow-a432667e70960c7d:n8",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-f61fcec5e34999cb",
+      "name": "ChatServiceClient.post",
+      "symbol": "bytescape-server.src.bluesky:ChatServiceClient.post",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": false,
+      "location": {
+        "path": "bytescape-server/src/bluesky/chat.rs",
+        "start_line": 70,
+        "end_line": 75
+      },
+      "nodes": [
+        {
+          "id": "flow-f61fcec5e34999cb:n1",
+          "kind": "entry",
+          "label": "ChatServiceClient.post",
+          "location": {
+            "path": "bytescape-server/src/bluesky/chat.rs",
+            "start_line": 70,
+            "end_line": 75
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.bluesky:ChatServiceClient.post",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-f61fcec5e34999cb:n2",
+          "kind": "call",
+          "label": "Call self.xrpc_url()",
+          "location": {
+            "path": "bytescape-server/src/bluesky/chat.rs",
+            "start_line": 71,
+            "end_line": 71
+          },
+          "evidence": "VERIFIED",
+          "detail": "let url = self.xrpc_url(method);",
+          "metadata": {
+            "calls": [
+              "self.xrpc_url"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.bluesky:self.xrpc_url"
+            ]
+          }
+        },
+        {
+          "id": "flow-f61fcec5e34999cb:n3",
+          "kind": "call",
+          "label": "Call self.http.post(&url).json()",
+          "location": {
+            "path": "bytescape-server/src/bluesky/chat.rs",
+            "start_line": 72,
+            "end_line": 72
+          },
+          "evidence": "VERIFIED",
+          "detail": "let req = self.http.post(&url).json(&body);",
+          "metadata": {
+            "calls": [
+              "self.http.post(&url).json",
+              "self.http.post"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.bluesky:self.http.post(&url).json",
+              "bytescape-server.src.bluesky:self.http.post"
+            ]
+          }
+        },
+        {
+          "id": "flow-f61fcec5e34999cb:n4",
+          "kind": "call",
+          "label": "Call self.send()",
+          "location": {
+            "path": "bytescape-server/src/bluesky/chat.rs",
+            "start_line": 73,
+            "end_line": 73
+          },
+          "evidence": "VERIFIED",
+          "detail": "let resp = self.send(auth, \"POST\", &url, req).await?;",
+          "metadata": {
+            "calls": [
+              "self.send"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "network"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.bluesky:self.send"
+            ]
+          }
+        },
+        {
+          "id": "flow-f61fcec5e34999cb:n5",
+          "kind": "call",
+          "label": "Call parse_chat_response()",
+          "location": {
+            "path": "bytescape-server/src/bluesky/chat.rs",
+            "start_line": 74,
+            "end_line": 74
+          },
+          "evidence": "VERIFIED",
+          "detail": "parse_chat_response(resp, method).await",
+          "metadata": {
+            "calls": [
+              "parse_chat_response"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.bluesky:parse_chat_response"
+            ]
+          }
+        },
+        {
+          "id": "flow-f61fcec5e34999cb:n6",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/bluesky/chat.rs",
+            "start_line": 70,
+            "end_line": 75
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-f61fcec5e34999cb:e1",
+          "source": "flow-f61fcec5e34999cb:n1",
+          "target": "flow-f61fcec5e34999cb:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-f61fcec5e34999cb:e2",
+          "source": "flow-f61fcec5e34999cb:n2",
+          "target": "flow-f61fcec5e34999cb:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-f61fcec5e34999cb:e3",
+          "source": "flow-f61fcec5e34999cb:n3",
+          "target": "flow-f61fcec5e34999cb:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-f61fcec5e34999cb:e4",
+          "source": "flow-f61fcec5e34999cb:n4",
+          "target": "flow-f61fcec5e34999cb:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-f61fcec5e34999cb:e5",
+          "source": "flow-f61fcec5e34999cb:n5",
+          "target": "flow-f61fcec5e34999cb:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-5fad6c229a763440",
+      "name": "ChatServiceClient.send",
+      "symbol": "bytescape-server.src.bluesky:ChatServiceClient.send",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": false,
+      "location": {
+        "path": "bytescape-server/src/bluesky/chat.rs",
+        "start_line": 79,
+        "end_line": 135
+      },
+      "nodes": [
+        {
+          "id": "flow-5fad6c229a763440:n1",
+          "kind": "entry",
+          "label": "ChatServiceClient.send",
+          "location": {
+            "path": "bytescape-server/src/bluesky/chat.rs",
+            "start_line": 79,
+            "end_line": 135
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.bluesky:ChatServiceClient.send",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-5fad6c229a763440:n2",
+          "kind": "call",
+          "label": "Call auth .dpop_seed_hex .as_deref() .filter(|s| !s.is_empty()) .map(DpopKey::from_seed_hex) .transpose()",
+          "location": {
+            "path": "bytescape-server/src/bluesky/chat.rs",
+            "start_line": 86,
+            "end_line": 91
+          },
+          "evidence": "VERIFIED",
+          "detail": "let dpop_key = auth .dpop_seed_hex .as_deref() .filter(|s| !s.is_empty()) .map(DpopKey::from_seed_hex) .transpose()?;",
+          "metadata": {
+            "calls": [
+              "auth .dpop_seed_hex .as_deref() .filter(|s| !s.is_empty()) .map(DpopKey::from_seed_hex) .transpose",
+              "auth .dpop_seed_hex .as_deref() .filter(|s| !s.is_empty()) .map",
+              "auth .dpop_seed_hex .as_deref() .filter",
+              "auth .dpop_seed_hex .as_deref"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.bluesky:auth .dpop_seed_hex .as_deref() .filter(|s| !s.is_empty()) .map(DpopKey::from_seed_hex) .transpose",
+              "bytescape-server.src.bluesky:auth .dpop_seed_hex .as_deref() .filter(|s| !s.is_empty()) .map",
+              "bytescape-server.src.bluesky:auth .dpop_seed_hex .as_deref() .filter",
+              "bytescape-server.src.bluesky:auth .dpop_seed_hex .as_deref"
+            ]
+          }
+        },
+        {
+          "id": "flow-5fad6c229a763440:n3",
+          "kind": "action",
+          "label": "let mut nonce: Option<String> = None",
+          "location": {
+            "path": "bytescape-server/src/bluesky/chat.rs",
+            "start_line": 93,
+            "end_line": 93
+          },
+          "evidence": "VERIFIED",
+          "detail": "let mut nonce: Option<String> = None;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-5fad6c229a763440:n4",
+          "kind": "action",
+          "label": "Repeat: for attempt in 0..2",
+          "location": {
+            "path": "bytescape-server/src/bluesky/chat.rs",
+            "start_line": 94,
+            "end_line": 131
+          },
+          "evidence": "INFERRED",
+          "detail": "for attempt in 0..2 { let mut req = build .try_clone() .ok_or_else(|| AppError::Internal(\"chat request clone failed\".into()))?; match &dpop_key { Some(key) => { let proof = key.proof(method, url, nonce.as_deref(), Some(&auth.token))?; req = req .header(\"Authorization\", format!(\"DPoP {}\", auth.token)) .header(\"DPoP\", proof); } None => { req = req.header(\"Authorization\", format!(\"Bearer {}\", auth.token)); } } let resp = req .send() .await .map_err(|e| AppError::Internal(format!(\"chat XRPC request...",
+          "metadata": {
+            "loop": true,
+            "body_outcome": "falls_through",
+            "has_else": false,
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-5fad6c229a763440:n5",
+          "kind": "call",
+          "label": "Call build .try_clone() .ok_or_else()",
+          "location": {
+            "path": "bytescape-server/src/bluesky/chat.rs",
+            "start_line": 95,
+            "end_line": 97
+          },
+          "evidence": "VERIFIED",
+          "detail": "let mut req = build .try_clone() .ok_or_else(|| AppError::Internal(\"chat request clone failed\".into()))?;",
+          "metadata": {
+            "calls": [
+              "build .try_clone() .ok_or_else",
+              "build .try_clone"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.bluesky:build .try_clone() .ok_or_else",
+              "bytescape-server.src.bluesky:build .try_clone"
+            ]
+          }
+        },
+        {
+          "id": "flow-5fad6c229a763440:n6",
+          "kind": "decision",
+          "label": "Switch on &dpop_key",
+          "location": {
+            "path": "bytescape-server/src/bluesky/chat.rs",
+            "start_line": 99,
+            "end_line": 109
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "condition": "&dpop_key",
+            "domain": "",
+            "values": [
+              "None",
+              "Some(key)"
+            ],
+            "subject": "&dpop_key",
+            "operator": "switch",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Some(key)",
+                "outcome": "falls_through",
+                "implicit": false
+              },
+              {
+                "label": "None",
+                "outcome": "falls_through",
+                "implicit": false
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-5fad6c229a763440:n7",
+          "kind": "call",
+          "label": "Call key.proof()",
+          "location": {
+            "path": "bytescape-server/src/bluesky/chat.rs",
+            "start_line": 101,
+            "end_line": 101
+          },
+          "evidence": "VERIFIED",
+          "detail": "let proof = key.proof(method, url, nonce.as_deref(), Some(&auth.token))?;",
+          "metadata": {
+            "calls": [
+              "key.proof",
+              "nonce.as_deref",
+              "Some"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.bluesky:key.proof",
+              "bytescape-server.src.bluesky:nonce.as_deref",
+              "bytescape-server.src.bluesky:Some"
+            ]
+          }
+        },
+        {
+          "id": "flow-5fad6c229a763440:n8",
+          "kind": "call",
+          "label": "Call req .header(\"Authorization\", format!(\"DPoP {}\", auth.token)) .header()",
+          "location": {
+            "path": "bytescape-server/src/bluesky/chat.rs",
+            "start_line": 102,
+            "end_line": 104
+          },
+          "evidence": "VERIFIED",
+          "detail": "req = req .header(\"Authorization\", format!(\"DPoP {}\", auth.token)) .header(\"DPoP\", proof)",
+          "metadata": {
+            "calls": [
+              "req .header(\"Authorization\", format!(\"DPoP {}\", auth.token)) .header",
+              "req .header"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.bluesky:req .header(\"Authorization\", format!(\"DPoP {}\", auth.token)) .header",
+              "bytescape-server.src.bluesky:req .header"
+            ]
+          }
+        },
+        {
+          "id": "flow-5fad6c229a763440:n9",
+          "kind": "call",
+          "label": "Call req.header()",
+          "location": {
+            "path": "bytescape-server/src/bluesky/chat.rs",
+            "start_line": 107,
+            "end_line": 107
+          },
+          "evidence": "VERIFIED",
+          "detail": "req = req.header(\"Authorization\", format!(\"Bearer {}\", auth.token))",
+          "metadata": {
+            "calls": [
+              "req.header"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.bluesky:req.header"
+            ]
+          }
+        },
+        {
+          "id": "flow-5fad6c229a763440:n10",
+          "kind": "call",
+          "label": "Call req .send() .await .map_err()",
+          "location": {
+            "path": "bytescape-server/src/bluesky/chat.rs",
+            "start_line": 111,
+            "end_line": 114
+          },
+          "evidence": "VERIFIED",
+          "detail": "let resp = req .send() .await .map_err(|e| AppError::Internal(format!(\"chat XRPC request failed: {e}\")))?;",
+          "metadata": {
+            "calls": [
+              "req .send() .await .map_err",
+              "req .send"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "network"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.bluesky:req .send() .await .map_err",
+              "bytescape-server.src.bluesky:req .send"
+            ]
+          }
+        },
+        {
+          "id": "flow-5fad6c229a763440:n11",
+          "kind": "action",
+          "label": "Handle internal condition: let Some(n) = resp .headers() .get(\"dpop-nonce\") .and_then(|v| v.to_str().ok())",
+          "location": {
+            "path": "bytescape-server/src/bluesky/chat.rs",
+            "start_line": 116,
+            "end_line": 122
+          },
+          "evidence": "INFERRED",
+          "detail": "if let Some(n) = resp .headers() .get(\"dpop-nonce\") .and_then(|v| v.to_str().ok()) { nonce = Some(n.to_string()); }",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-5fad6c229a763440:n12",
+          "kind": "call",
+          "label": "Call resp.status()",
+          "location": {
+            "path": "bytescape-server/src/bluesky/chat.rs",
+            "start_line": 124,
+            "end_line": 124
+          },
+          "evidence": "VERIFIED",
+          "detail": "let status = resp.status();",
+          "metadata": {
+            "calls": [
+              "resp.status"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.bluesky:resp.status"
+            ]
+          }
+        },
+        {
+          "id": "flow-5fad6c229a763440:n13",
+          "kind": "call",
+          "label": "Call dpop_key.is_some()",
+          "location": {
+            "path": "bytescape-server/src/bluesky/chat.rs",
+            "start_line": 125,
+            "end_line": 127
+          },
+          "evidence": "VERIFIED",
+          "detail": "let dpop_retry = dpop_key.is_some() && (status == StatusCode::UNAUTHORIZED || status == StatusCode::BAD_REQUEST) && attempt == 0;",
+          "metadata": {
+            "calls": [
+              "dpop_key.is_some"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.bluesky:dpop_key.is_some"
+            ]
+          }
+        },
+        {
+          "id": "flow-5fad6c229a763440:n14",
+          "kind": "decision",
+          "label": "!dpop_retry",
+          "location": {
+            "path": "bytescape-server/src/bluesky/chat.rs",
+            "start_line": 128,
+            "end_line": 128
+          },
+          "evidence": "VERIFIED",
+          "detail": "!dpop_retry",
+          "metadata": {
+            "condition": "!dpop_retry",
+            "domain": "",
+            "values": [],
+            "subject": "dpop_retry",
+            "operator": "",
+            "negation": true,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "falls_through",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-5fad6c229a763440:n15",
+          "kind": "call",
+          "label": "Call Ok()",
+          "location": {
+            "path": "bytescape-server/src/bluesky/chat.rs",
+            "start_line": 129,
+            "end_line": 129
+          },
+          "evidence": "VERIFIED",
+          "detail": "return Ok(resp)",
+          "metadata": {
+            "calls": [
+              "Ok"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.bluesky:Ok"
+            ]
+          }
+        },
+        {
+          "id": "flow-5fad6c229a763440:n16",
+          "kind": "terminal",
+          "label": "Return Ok(resp)",
+          "location": {
+            "path": "bytescape-server/src/bluesky/chat.rs",
+            "start_line": 129,
+            "end_line": 129
+          },
+          "evidence": "VERIFIED",
+          "detail": "return Ok(resp)",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-5fad6c229a763440:n17",
+          "kind": "call",
+          "label": "Call Err()",
+          "location": {
+            "path": "bytescape-server/src/bluesky/chat.rs",
+            "start_line": 132,
+            "end_line": 134
+          },
+          "evidence": "VERIFIED",
+          "detail": "Err(AppError::Internal( \"chat DPoP nonce negotiation exhausted\".into(), ))",
+          "metadata": {
+            "calls": [
+              "Err",
+              "AppError::Internal",
+              "\"chat DPoP nonce negotiation exhausted\".into"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.bluesky:Err",
+              "bytescape-server.src.bluesky:AppError::Internal",
+              "bytescape-server.src.bluesky:\"chat DPoP nonce negotiation exhausted\".into"
+            ]
+          }
+        },
+        {
+          "id": "flow-5fad6c229a763440:n18",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/bluesky/chat.rs",
+            "start_line": 79,
+            "end_line": 135
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-5fad6c229a763440:e1",
+          "source": "flow-5fad6c229a763440:n1",
+          "target": "flow-5fad6c229a763440:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-5fad6c229a763440:e2",
+          "source": "flow-5fad6c229a763440:n2",
+          "target": "flow-5fad6c229a763440:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-5fad6c229a763440:e3",
+          "source": "flow-5fad6c229a763440:n3",
+          "target": "flow-5fad6c229a763440:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-5fad6c229a763440:e4",
+          "source": "flow-5fad6c229a763440:n4",
+          "target": "flow-5fad6c229a763440:n5",
+          "label": "Iteration",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-5fad6c229a763440:e5",
+          "source": "flow-5fad6c229a763440:n5",
+          "target": "flow-5fad6c229a763440:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-5fad6c229a763440:e6",
+          "source": "flow-5fad6c229a763440:n6",
+          "target": "flow-5fad6c229a763440:n7",
+          "label": "Some(key)",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-5fad6c229a763440:e7",
+          "source": "flow-5fad6c229a763440:n7",
+          "target": "flow-5fad6c229a763440:n8",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-5fad6c229a763440:e8",
+          "source": "flow-5fad6c229a763440:n6",
+          "target": "flow-5fad6c229a763440:n9",
+          "label": "None",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-5fad6c229a763440:e9",
+          "source": "flow-5fad6c229a763440:n8",
+          "target": "flow-5fad6c229a763440:n10",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-5fad6c229a763440:e10",
+          "source": "flow-5fad6c229a763440:n9",
+          "target": "flow-5fad6c229a763440:n10",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-5fad6c229a763440:e11",
+          "source": "flow-5fad6c229a763440:n10",
+          "target": "flow-5fad6c229a763440:n11",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-5fad6c229a763440:e12",
+          "source": "flow-5fad6c229a763440:n11",
+          "target": "flow-5fad6c229a763440:n12",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-5fad6c229a763440:e13",
+          "source": "flow-5fad6c229a763440:n12",
+          "target": "flow-5fad6c229a763440:n13",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-5fad6c229a763440:e14",
+          "source": "flow-5fad6c229a763440:n13",
+          "target": "flow-5fad6c229a763440:n14",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-5fad6c229a763440:e15",
+          "source": "flow-5fad6c229a763440:n14",
+          "target": "flow-5fad6c229a763440:n15",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-5fad6c229a763440:e16",
+          "source": "flow-5fad6c229a763440:n15",
+          "target": "flow-5fad6c229a763440:n16",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-5fad6c229a763440:e17",
+          "source": "flow-5fad6c229a763440:n4",
+          "target": "flow-5fad6c229a763440:n17",
+          "label": "Done",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-5fad6c229a763440:e18",
+          "source": "flow-5fad6c229a763440:n14",
+          "target": "flow-5fad6c229a763440:n17",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-5fad6c229a763440:e19",
+          "source": "flow-5fad6c229a763440:n17",
+          "target": "flow-5fad6c229a763440:n18",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-d889adc4a6c0c60c",
+      "name": "ChatServiceClient.list_convos",
+      "symbol": "bytescape-server.src.bluesky:ChatServiceClient.list_convos",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/bluesky/chat.rs",
+        "start_line": 141,
+        "end_line": 152
+      },
+      "nodes": [
+        {
+          "id": "flow-d889adc4a6c0c60c:n1",
+          "kind": "entry",
+          "label": "ChatServiceClient.list_convos",
+          "location": {
+            "path": "bytescape-server/src/bluesky/chat.rs",
+            "start_line": 141,
+            "end_line": 152
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.bluesky:ChatServiceClient.list_convos",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-d889adc4a6c0c60c:n2",
+          "kind": "action",
+          "label": "let mut params = vec![(\"limit\", limit.clamp(1, 100).to_string())]",
+          "location": {
+            "path": "bytescape-server/src/bluesky/chat.rs",
+            "start_line": 147,
+            "end_line": 147
+          },
+          "evidence": "VERIFIED",
+          "detail": "let mut params = vec![(\"limit\", limit.clamp(1, 100).to_string())];",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-d889adc4a6c0c60c:n3",
+          "kind": "action",
+          "label": "Handle internal condition: let Some(c) = cursor.filter(|c| !c.is_empty())",
+          "location": {
+            "path": "bytescape-server/src/bluesky/chat.rs",
+            "start_line": 148,
+            "end_line": 150
+          },
+          "evidence": "INFERRED",
+          "detail": "if let Some(c) = cursor.filter(|c| !c.is_empty()) { params.push((\"cursor\", c.to_string())); }",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-d889adc4a6c0c60c:n4",
+          "kind": "call",
+          "label": "Call self.get()",
+          "location": {
+            "path": "bytescape-server/src/bluesky/chat.rs",
+            "start_line": 151,
+            "end_line": 151
+          },
+          "evidence": "VERIFIED",
+          "detail": "self.get(auth, \"chat.bsky.convo.listConvos\", &params).await",
+          "metadata": {
+            "calls": [
+              "self.get"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.bluesky:self.get"
+            ]
+          }
+        },
+        {
+          "id": "flow-d889adc4a6c0c60c:n5",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/bluesky/chat.rs",
+            "start_line": 141,
+            "end_line": 152
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-d889adc4a6c0c60c:e1",
+          "source": "flow-d889adc4a6c0c60c:n1",
+          "target": "flow-d889adc4a6c0c60c:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-d889adc4a6c0c60c:e2",
+          "source": "flow-d889adc4a6c0c60c:n2",
+          "target": "flow-d889adc4a6c0c60c:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-d889adc4a6c0c60c:e3",
+          "source": "flow-d889adc4a6c0c60c:n3",
+          "target": "flow-d889adc4a6c0c60c:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-d889adc4a6c0c60c:e4",
+          "source": "flow-d889adc4a6c0c60c:n4",
+          "target": "flow-d889adc4a6c0c60c:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-0ef07ca6706f31b5",
+      "name": "ChatServiceClient.get_messages",
+      "symbol": "bytescape-server.src.bluesky:ChatServiceClient.get_messages",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/bluesky/chat.rs",
+        "start_line": 156,
+        "end_line": 171
+      },
+      "nodes": [
+        {
+          "id": "flow-0ef07ca6706f31b5:n1",
+          "kind": "entry",
+          "label": "ChatServiceClient.get_messages",
+          "location": {
+            "path": "bytescape-server/src/bluesky/chat.rs",
+            "start_line": 156,
+            "end_line": 171
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.bluesky:ChatServiceClient.get_messages",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-0ef07ca6706f31b5:n2",
+          "kind": "action",
+          "label": "let mut params = vec![ (\"convoId\", convo_id.to_string()), (\"limit\", limit.clamp(1, 100).t...",
+          "location": {
+            "path": "bytescape-server/src/bluesky/chat.rs",
+            "start_line": 163,
+            "end_line": 166
+          },
+          "evidence": "VERIFIED",
+          "detail": "let mut params = vec![ (\"convoId\", convo_id.to_string()), (\"limit\", limit.clamp(1, 100).to_string()), ];",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-0ef07ca6706f31b5:n3",
+          "kind": "action",
+          "label": "Handle internal condition: let Some(c) = cursor.filter(|c| !c.is_empty())",
+          "location": {
+            "path": "bytescape-server/src/bluesky/chat.rs",
+            "start_line": 167,
+            "end_line": 169
+          },
+          "evidence": "INFERRED",
+          "detail": "if let Some(c) = cursor.filter(|c| !c.is_empty()) { params.push((\"cursor\", c.to_string())); }",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-0ef07ca6706f31b5:n4",
+          "kind": "call",
+          "label": "Call self.get()",
+          "location": {
+            "path": "bytescape-server/src/bluesky/chat.rs",
+            "start_line": 170,
+            "end_line": 170
+          },
+          "evidence": "VERIFIED",
+          "detail": "self.get(auth, \"chat.bsky.convo.getMessages\", &params).await",
+          "metadata": {
+            "calls": [
+              "self.get"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.bluesky:self.get"
+            ]
+          }
+        },
+        {
+          "id": "flow-0ef07ca6706f31b5:n5",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/bluesky/chat.rs",
+            "start_line": 156,
+            "end_line": 171
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-0ef07ca6706f31b5:e1",
+          "source": "flow-0ef07ca6706f31b5:n1",
+          "target": "flow-0ef07ca6706f31b5:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-0ef07ca6706f31b5:e2",
+          "source": "flow-0ef07ca6706f31b5:n2",
+          "target": "flow-0ef07ca6706f31b5:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-0ef07ca6706f31b5:e3",
+          "source": "flow-0ef07ca6706f31b5:n3",
+          "target": "flow-0ef07ca6706f31b5:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-0ef07ca6706f31b5:e4",
+          "source": "flow-0ef07ca6706f31b5:n4",
+          "target": "flow-0ef07ca6706f31b5:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-acfb4bbd60bb5dbc",
+      "name": "ChatServiceClient.send_message",
+      "symbol": "bytescape-server.src.bluesky:ChatServiceClient.send_message",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/bluesky/chat.rs",
+        "start_line": 175,
+        "end_line": 188
+      },
+      "nodes": [
+        {
+          "id": "flow-acfb4bbd60bb5dbc:n1",
+          "kind": "entry",
+          "label": "ChatServiceClient.send_message",
+          "location": {
+            "path": "bytescape-server/src/bluesky/chat.rs",
+            "start_line": 175,
+            "end_line": 188
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.bluesky:ChatServiceClient.send_message",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-acfb4bbd60bb5dbc:n2",
+          "kind": "action",
+          "label": "let body = json!({ \"convoId\": convo_id, \"message\": { \"text\": text, }, })",
+          "location": {
+            "path": "bytescape-server/src/bluesky/chat.rs",
+            "start_line": 181,
+            "end_line": 186
+          },
+          "evidence": "VERIFIED",
+          "detail": "let body = json!({ \"convoId\": convo_id, \"message\": { \"text\": text, }, });",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-acfb4bbd60bb5dbc:n3",
+          "kind": "call",
+          "label": "Call self.post()",
+          "location": {
+            "path": "bytescape-server/src/bluesky/chat.rs",
+            "start_line": 187,
+            "end_line": 187
+          },
+          "evidence": "VERIFIED",
+          "detail": "self.post(auth, \"chat.bsky.convo.sendMessage\", body).await",
+          "metadata": {
+            "calls": [
+              "self.post"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.bluesky:self.post"
+            ]
+          }
+        },
+        {
+          "id": "flow-acfb4bbd60bb5dbc:n4",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/bluesky/chat.rs",
+            "start_line": 175,
+            "end_line": 188
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-acfb4bbd60bb5dbc:e1",
+          "source": "flow-acfb4bbd60bb5dbc:n1",
+          "target": "flow-acfb4bbd60bb5dbc:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-acfb4bbd60bb5dbc:e2",
+          "source": "flow-acfb4bbd60bb5dbc:n2",
+          "target": "flow-acfb4bbd60bb5dbc:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-acfb4bbd60bb5dbc:e3",
+          "source": "flow-acfb4bbd60bb5dbc:n3",
+          "target": "flow-acfb4bbd60bb5dbc:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-95438018028ba303",
+      "name": "ChatServiceClient.get_convo_for_members",
+      "symbol": "bytescape-server.src.bluesky:ChatServiceClient.get_convo_for_members",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/bluesky/chat.rs",
+        "start_line": 192,
+        "end_line": 195
+      },
+      "nodes": [
+        {
+          "id": "flow-95438018028ba303:n1",
+          "kind": "entry",
+          "label": "ChatServiceClient.get_convo_for_members",
+          "location": {
+            "path": "bytescape-server/src/bluesky/chat.rs",
+            "start_line": 192,
+            "end_line": 195
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.bluesky:ChatServiceClient.get_convo_for_members",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-95438018028ba303:n2",
+          "kind": "action",
+          "label": "let body = json!({ \"members\": members })",
+          "location": {
+            "path": "bytescape-server/src/bluesky/chat.rs",
+            "start_line": 193,
+            "end_line": 193
+          },
+          "evidence": "VERIFIED",
+          "detail": "let body = json!({ \"members\": members });",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-95438018028ba303:n3",
+          "kind": "call",
+          "label": "Call self.post()",
+          "location": {
+            "path": "bytescape-server/src/bluesky/chat.rs",
+            "start_line": 194,
+            "end_line": 194
+          },
+          "evidence": "VERIFIED",
+          "detail": "self.post(auth, \"chat.bsky.convo.getConvoForMembers\", body).await",
+          "metadata": {
+            "calls": [
+              "self.post"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.bluesky:self.post"
+            ]
+          }
+        },
+        {
+          "id": "flow-95438018028ba303:n4",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/bluesky/chat.rs",
+            "start_line": 192,
+            "end_line": 195
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-95438018028ba303:e1",
+          "source": "flow-95438018028ba303:n1",
+          "target": "flow-95438018028ba303:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-95438018028ba303:e2",
+          "source": "flow-95438018028ba303:n2",
+          "target": "flow-95438018028ba303:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-95438018028ba303:e3",
+          "source": "flow-95438018028ba303:n3",
+          "target": "flow-95438018028ba303:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-c1f018b61d0370cb",
+      "name": "ChatServiceClient.update_read",
+      "symbol": "bytescape-server.src.bluesky:ChatServiceClient.update_read",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/bluesky/chat.rs",
+        "start_line": 199,
+        "end_line": 205
+      },
+      "nodes": [
+        {
+          "id": "flow-c1f018b61d0370cb:n1",
+          "kind": "entry",
+          "label": "ChatServiceClient.update_read",
+          "location": {
+            "path": "bytescape-server/src/bluesky/chat.rs",
+            "start_line": 199,
+            "end_line": 205
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.bluesky:ChatServiceClient.update_read",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-c1f018b61d0370cb:n2",
+          "kind": "action",
+          "label": "let body = json!({ \"convoId\": convo_id, \"messageId\": message_id, })",
+          "location": {
+            "path": "bytescape-server/src/bluesky/chat.rs",
+            "start_line": 200,
+            "end_line": 203
+          },
+          "evidence": "VERIFIED",
+          "detail": "let body = json!({ \"convoId\": convo_id, \"messageId\": message_id, });",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-c1f018b61d0370cb:n3",
+          "kind": "call",
+          "label": "Call self.post()",
+          "location": {
+            "path": "bytescape-server/src/bluesky/chat.rs",
+            "start_line": 204,
+            "end_line": 204
+          },
+          "evidence": "VERIFIED",
+          "detail": "self.post(auth, \"chat.bsky.convo.updateRead\", body).await",
+          "metadata": {
+            "calls": [
+              "self.post"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.bluesky:self.post"
+            ]
+          }
+        },
+        {
+          "id": "flow-c1f018b61d0370cb:n4",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/bluesky/chat.rs",
+            "start_line": 199,
+            "end_line": 205
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-c1f018b61d0370cb:e1",
+          "source": "flow-c1f018b61d0370cb:n1",
+          "target": "flow-c1f018b61d0370cb:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-c1f018b61d0370cb:e2",
+          "source": "flow-c1f018b61d0370cb:n2",
+          "target": "flow-c1f018b61d0370cb:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-c1f018b61d0370cb:e3",
+          "source": "flow-c1f018b61d0370cb:n3",
+          "target": "flow-c1f018b61d0370cb:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-615a8154e7e27586",
+      "name": "ChatServiceClient.update_all_read",
+      "symbol": "bytescape-server.src.bluesky:ChatServiceClient.update_all_read",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/bluesky/chat.rs",
+        "start_line": 208,
+        "end_line": 211
+      },
+      "nodes": [
+        {
+          "id": "flow-615a8154e7e27586:n1",
+          "kind": "entry",
+          "label": "ChatServiceClient.update_all_read",
+          "location": {
+            "path": "bytescape-server/src/bluesky/chat.rs",
+            "start_line": 208,
+            "end_line": 211
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.bluesky:ChatServiceClient.update_all_read",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-615a8154e7e27586:n2",
+          "kind": "action",
+          "label": "let body = json!({})",
+          "location": {
+            "path": "bytescape-server/src/bluesky/chat.rs",
+            "start_line": 209,
+            "end_line": 209
+          },
+          "evidence": "VERIFIED",
+          "detail": "let body = json!({});",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-615a8154e7e27586:n3",
+          "kind": "call",
+          "label": "Call self.post()",
+          "location": {
+            "path": "bytescape-server/src/bluesky/chat.rs",
+            "start_line": 210,
+            "end_line": 210
+          },
+          "evidence": "VERIFIED",
+          "detail": "self.post(auth, \"chat.bsky.convo.updateAllRead\", body).await",
+          "metadata": {
+            "calls": [
+              "self.post"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.bluesky:self.post"
+            ]
+          }
+        },
+        {
+          "id": "flow-615a8154e7e27586:n4",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/bluesky/chat.rs",
+            "start_line": 208,
+            "end_line": 211
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-615a8154e7e27586:e1",
+          "source": "flow-615a8154e7e27586:n1",
+          "target": "flow-615a8154e7e27586:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-615a8154e7e27586:e2",
+          "source": "flow-615a8154e7e27586:n2",
+          "target": "flow-615a8154e7e27586:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-615a8154e7e27586:e3",
+          "source": "flow-615a8154e7e27586:n3",
+          "target": "flow-615a8154e7e27586:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-8a63583bee7e6377",
+      "name": "ChatServiceClient.mute_convo",
+      "symbol": "bytescape-server.src.bluesky:ChatServiceClient.mute_convo",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/bluesky/chat.rs",
+        "start_line": 214,
+        "end_line": 217
+      },
+      "nodes": [
+        {
+          "id": "flow-8a63583bee7e6377:n1",
+          "kind": "entry",
+          "label": "ChatServiceClient.mute_convo",
+          "location": {
+            "path": "bytescape-server/src/bluesky/chat.rs",
+            "start_line": 214,
+            "end_line": 217
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.bluesky:ChatServiceClient.mute_convo",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-8a63583bee7e6377:n2",
+          "kind": "action",
+          "label": "let body = json!({ \"convoId\": convo_id })",
+          "location": {
+            "path": "bytescape-server/src/bluesky/chat.rs",
+            "start_line": 215,
+            "end_line": 215
+          },
+          "evidence": "VERIFIED",
+          "detail": "let body = json!({ \"convoId\": convo_id });",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-8a63583bee7e6377:n3",
+          "kind": "call",
+          "label": "Call self.post()",
+          "location": {
+            "path": "bytescape-server/src/bluesky/chat.rs",
+            "start_line": 216,
+            "end_line": 216
+          },
+          "evidence": "VERIFIED",
+          "detail": "self.post(auth, \"chat.bsky.convo.muteConvo\", body).await",
+          "metadata": {
+            "calls": [
+              "self.post"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.bluesky:self.post"
+            ]
+          }
+        },
+        {
+          "id": "flow-8a63583bee7e6377:n4",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/bluesky/chat.rs",
+            "start_line": 214,
+            "end_line": 217
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-8a63583bee7e6377:e1",
+          "source": "flow-8a63583bee7e6377:n1",
+          "target": "flow-8a63583bee7e6377:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-8a63583bee7e6377:e2",
+          "source": "flow-8a63583bee7e6377:n2",
+          "target": "flow-8a63583bee7e6377:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-8a63583bee7e6377:e3",
+          "source": "flow-8a63583bee7e6377:n3",
+          "target": "flow-8a63583bee7e6377:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-af2a3d4812972c61",
+      "name": "ChatServiceClient.unmute_convo",
+      "symbol": "bytescape-server.src.bluesky:ChatServiceClient.unmute_convo",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/bluesky/chat.rs",
+        "start_line": 220,
+        "end_line": 223
+      },
+      "nodes": [
+        {
+          "id": "flow-af2a3d4812972c61:n1",
+          "kind": "entry",
+          "label": "ChatServiceClient.unmute_convo",
+          "location": {
+            "path": "bytescape-server/src/bluesky/chat.rs",
+            "start_line": 220,
+            "end_line": 223
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.bluesky:ChatServiceClient.unmute_convo",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-af2a3d4812972c61:n2",
+          "kind": "action",
+          "label": "let body = json!({ \"convoId\": convo_id })",
+          "location": {
+            "path": "bytescape-server/src/bluesky/chat.rs",
+            "start_line": 221,
+            "end_line": 221
+          },
+          "evidence": "VERIFIED",
+          "detail": "let body = json!({ \"convoId\": convo_id });",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-af2a3d4812972c61:n3",
+          "kind": "call",
+          "label": "Call self.post()",
+          "location": {
+            "path": "bytescape-server/src/bluesky/chat.rs",
+            "start_line": 222,
+            "end_line": 222
+          },
+          "evidence": "VERIFIED",
+          "detail": "self.post(auth, \"chat.bsky.convo.unmuteConvo\", body).await",
+          "metadata": {
+            "calls": [
+              "self.post"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.bluesky:self.post"
+            ]
+          }
+        },
+        {
+          "id": "flow-af2a3d4812972c61:n4",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/bluesky/chat.rs",
+            "start_line": 220,
+            "end_line": 223
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-af2a3d4812972c61:e1",
+          "source": "flow-af2a3d4812972c61:n1",
+          "target": "flow-af2a3d4812972c61:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-af2a3d4812972c61:e2",
+          "source": "flow-af2a3d4812972c61:n2",
+          "target": "flow-af2a3d4812972c61:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-af2a3d4812972c61:e3",
+          "source": "flow-af2a3d4812972c61:n3",
+          "target": "flow-af2a3d4812972c61:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-c3be79a14014989f",
+      "name": "ChatServiceClient.leave_convo",
+      "symbol": "bytescape-server.src.bluesky:ChatServiceClient.leave_convo",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/bluesky/chat.rs",
+        "start_line": 227,
+        "end_line": 230
+      },
+      "nodes": [
+        {
+          "id": "flow-c3be79a14014989f:n1",
+          "kind": "entry",
+          "label": "ChatServiceClient.leave_convo",
+          "location": {
+            "path": "bytescape-server/src/bluesky/chat.rs",
+            "start_line": 227,
+            "end_line": 230
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.bluesky:ChatServiceClient.leave_convo",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-c3be79a14014989f:n2",
+          "kind": "action",
+          "label": "let body = json!({ \"convoId\": convo_id })",
+          "location": {
+            "path": "bytescape-server/src/bluesky/chat.rs",
+            "start_line": 228,
+            "end_line": 228
+          },
+          "evidence": "VERIFIED",
+          "detail": "let body = json!({ \"convoId\": convo_id });",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-c3be79a14014989f:n3",
+          "kind": "call",
+          "label": "Call self.post()",
+          "location": {
+            "path": "bytescape-server/src/bluesky/chat.rs",
+            "start_line": 229,
+            "end_line": 229
+          },
+          "evidence": "VERIFIED",
+          "detail": "self.post(auth, \"chat.bsky.convo.leaveConvo\", body).await",
+          "metadata": {
+            "calls": [
+              "self.post"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.bluesky:self.post"
+            ]
+          }
+        },
+        {
+          "id": "flow-c3be79a14014989f:n4",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/bluesky/chat.rs",
+            "start_line": 227,
+            "end_line": 230
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-c3be79a14014989f:e1",
+          "source": "flow-c3be79a14014989f:n1",
+          "target": "flow-c3be79a14014989f:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-c3be79a14014989f:e2",
+          "source": "flow-c3be79a14014989f:n2",
+          "target": "flow-c3be79a14014989f:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-c3be79a14014989f:e3",
+          "source": "flow-c3be79a14014989f:n3",
+          "target": "flow-c3be79a14014989f:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-c039340941f54bbd",
+      "name": "parse_chat_response",
+      "symbol": "bytescape-server.src.bluesky:parse_chat_response",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": false,
+      "location": {
+        "path": "bytescape-server/src/bluesky/chat.rs",
+        "start_line": 235,
+        "end_line": 259
+      },
+      "nodes": [
+        {
+          "id": "flow-c039340941f54bbd:n1",
+          "kind": "entry",
+          "label": "parse_chat_response",
+          "location": {
+            "path": "bytescape-server/src/bluesky/chat.rs",
+            "start_line": 235,
+            "end_line": 259
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.bluesky:parse_chat_response",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-c039340941f54bbd:n2",
+          "kind": "call",
+          "label": "Call resp.status()",
+          "location": {
+            "path": "bytescape-server/src/bluesky/chat.rs",
+            "start_line": 236,
+            "end_line": 236
+          },
+          "evidence": "VERIFIED",
+          "detail": "let status = resp.status();",
+          "metadata": {
+            "calls": [
+              "resp.status"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.bluesky:resp.status"
+            ]
+          }
+        },
+        {
+          "id": "flow-c039340941f54bbd:n3",
+          "kind": "decision",
+          "label": "status.is_success()",
+          "location": {
+            "path": "bytescape-server/src/bluesky/chat.rs",
+            "start_line": 237,
+            "end_line": 237
+          },
+          "evidence": "VERIFIED",
+          "detail": "status.is_success()",
+          "metadata": {
+            "condition": "status.is_success()",
+            "domain": "status",
+            "values": [],
+            "subject": "status.is_success()",
+            "operator": "",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "falls_through",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-c039340941f54bbd:n4",
+          "kind": "call",
+          "label": "Call resp .json::<Value>() .await .map_err()",
+          "location": {
+            "path": "bytescape-server/src/bluesky/chat.rs",
+            "start_line": 238,
+            "end_line": 241
+          },
+          "evidence": "VERIFIED",
+          "detail": "return resp .json::<Value>() .await .map_err(|e| AppError::Internal(format!(\"chat {method} response parse error: {e}\")))",
+          "metadata": {
+            "calls": [
+              "resp .json::<Value>() .await .map_err",
+              "resp .json::<Value>"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.bluesky:resp .json::<Value>() .await .map_err",
+              "bytescape-server.src.bluesky:resp .json::<Value>"
+            ]
+          }
+        },
+        {
+          "id": "flow-c039340941f54bbd:n5",
+          "kind": "terminal",
+          "label": "Return resp .json::<Value>() .await .map_err(|e| AppError::Internal(format!(\"chat {method} response parse error: {e}\")))",
+          "location": {
+            "path": "bytescape-server/src/bluesky/chat.rs",
+            "start_line": 238,
+            "end_line": 241
+          },
+          "evidence": "VERIFIED",
+          "detail": "return resp .json::<Value>() .await .map_err(|e| AppError::Internal(format!(\"chat {method} response parse error: {e}\")))",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-c039340941f54bbd:n6",
+          "kind": "call",
+          "label": "Call resp.json().await.unwrap_or()",
+          "location": {
+            "path": "bytescape-server/src/bluesky/chat.rs",
+            "start_line": 243,
+            "end_line": 243
+          },
+          "evidence": "VERIFIED",
+          "detail": "let body: Value = resp.json().await.unwrap_or(Value::Null);",
+          "metadata": {
+            "calls": [
+              "resp.json().await.unwrap_or",
+              "resp.json"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.bluesky:resp.json().await.unwrap_or",
+              "bytescape-server.src.bluesky:resp.json"
+            ]
+          }
+        },
+        {
+          "id": "flow-c039340941f54bbd:n7",
+          "kind": "call",
+          "label": "Call body .get(\"message\") .and_then(Value::as_str) .map(str::to_string) .unwrap_or_else()",
+          "location": {
+            "path": "bytescape-server/src/bluesky/chat.rs",
+            "start_line": 244,
+            "end_line": 248
+          },
+          "evidence": "VERIFIED",
+          "detail": "let message = body .get(\"message\") .and_then(Value::as_str) .map(str::to_string) .unwrap_or_else(|| format!(\"Bluesky chat service returned HTTP {}\", status.as_u16()));",
+          "metadata": {
+            "calls": [
+              "body .get(\"message\") .and_then(Value::as_str) .map(str::to_string) .unwrap_or_else",
+              "body .get(\"message\") .and_then(Value::as_str) .map",
+              "body .get(\"message\") .and_then",
+              "body .get"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.bluesky:body .get(\"message\") .and_then(Value::as_str) .map(str::to_string) .unwrap_or_else",
+              "bytescape-server.src.bluesky:body .get(\"message\") .and_then(Value::as_str) .map",
+              "bytescape-server.src.bluesky:body .get(\"message\") .and_then",
+              "bytescape-server.src.bluesky:body .get"
+            ]
+          }
+        },
+        {
+          "id": "flow-c039340941f54bbd:n8",
+          "kind": "call",
+          "label": "Call AppError::BadRequest()",
+          "location": {
+            "path": "bytescape-server/src/bluesky/chat.rs",
+            "start_line": 250,
+            "end_line": 257
+          },
+          "evidence": "VERIFIED",
+          "detail": "let app_err = match status { StatusCode::UNAUTHORIZED => AppError::Auth(message), StatusCode::FORBIDDEN => AppError::Forbidden(message), StatusCode::NOT_FOUND => AppError::NotFound(message), StatusCode::CONFLICT => AppError::Conflict(message), StatusCode::BAD_REQUEST => AppError::BadRequest(message), _ => AppError::Internal(message), };",
+          "metadata": {
+            "calls": [
+              "AppError::Auth",
+              "AppError::Forbidden",
+              "AppError::NotFound",
+              "AppError::Conflict",
+              "AppError::BadRequest",
+              "AppError::Internal"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "network"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.bluesky:AppError::Auth",
+              "bytescape-server.src.bluesky:AppError::Forbidden",
+              "bytescape-server.src.bluesky:AppError::NotFound",
+              "bytescape-server.src.bluesky:AppError::Conflict",
+              "bytescape-server.src.bluesky:AppError::BadRequest",
+              "bytescape-server.src.bluesky:AppError::Internal"
+            ]
+          }
+        },
+        {
+          "id": "flow-c039340941f54bbd:n9",
+          "kind": "call",
+          "label": "Call Err()",
+          "location": {
+            "path": "bytescape-server/src/bluesky/chat.rs",
+            "start_line": 258,
+            "end_line": 258
+          },
+          "evidence": "VERIFIED",
+          "detail": "Err(app_err)",
+          "metadata": {
+            "calls": [
+              "Err"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.bluesky:Err"
+            ]
+          }
+        },
+        {
+          "id": "flow-c039340941f54bbd:n10",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/bluesky/chat.rs",
+            "start_line": 235,
+            "end_line": 259
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-c039340941f54bbd:e1",
+          "source": "flow-c039340941f54bbd:n1",
+          "target": "flow-c039340941f54bbd:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-c039340941f54bbd:e2",
+          "source": "flow-c039340941f54bbd:n2",
+          "target": "flow-c039340941f54bbd:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-c039340941f54bbd:e3",
+          "source": "flow-c039340941f54bbd:n3",
+          "target": "flow-c039340941f54bbd:n4",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-c039340941f54bbd:e4",
+          "source": "flow-c039340941f54bbd:n4",
+          "target": "flow-c039340941f54bbd:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-c039340941f54bbd:e5",
+          "source": "flow-c039340941f54bbd:n3",
+          "target": "flow-c039340941f54bbd:n6",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-c039340941f54bbd:e6",
+          "source": "flow-c039340941f54bbd:n6",
+          "target": "flow-c039340941f54bbd:n7",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-c039340941f54bbd:e7",
+          "source": "flow-c039340941f54bbd:n7",
+          "target": "flow-c039340941f54bbd:n8",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-c039340941f54bbd:e8",
+          "source": "flow-c039340941f54bbd:n8",
+          "target": "flow-c039340941f54bbd:n9",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-c039340941f54bbd:e9",
+          "source": "flow-c039340941f54bbd:n9",
+          "target": "flow-c039340941f54bbd:n10",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-bfeb811eed7accb7",
+      "name": "bearer_auth",
+      "symbol": "bytescape-server.src.bluesky:bearer_auth",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/bluesky/chat.rs",
+        "start_line": 264,
+        "end_line": 269
+      },
+      "nodes": [
+        {
+          "id": "flow-bfeb811eed7accb7:n1",
+          "kind": "entry",
+          "label": "bearer_auth",
+          "location": {
+            "path": "bytescape-server/src/bluesky/chat.rs",
+            "start_line": 264,
+            "end_line": 269
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.bluesky:bearer_auth",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-bfeb811eed7accb7:n2",
+          "kind": "call",
+          "label": "Call token.to_string()",
+          "location": {
+            "path": "bytescape-server/src/bluesky/chat.rs",
+            "start_line": 265,
+            "end_line": 268
+          },
+          "evidence": "VERIFIED",
+          "detail": "ChatAuth { token: token.to_string(), dpop_seed_hex: None, }",
+          "metadata": {
+            "calls": [
+              "token.to_string"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.bluesky:token.to_string"
+            ]
+          }
+        },
+        {
+          "id": "flow-bfeb811eed7accb7:n3",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/bluesky/chat.rs",
+            "start_line": 264,
+            "end_line": 269
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-bfeb811eed7accb7:e1",
+          "source": "flow-bfeb811eed7accb7:n1",
+          "target": "flow-bfeb811eed7accb7:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-bfeb811eed7accb7:e2",
+          "source": "flow-bfeb811eed7accb7:n2",
+          "target": "flow-bfeb811eed7accb7:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-783d4f4ed4cb718a",
+      "name": "b64url_decode",
+      "symbol": "bytescape-server.src.bluesky:b64url_decode",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/bluesky/chat.rs",
+        "start_line": 272,
+        "end_line": 277
+      },
+      "nodes": [
+        {
+          "id": "flow-783d4f4ed4cb718a:n1",
+          "kind": "entry",
+          "label": "b64url_decode",
+          "location": {
+            "path": "bytescape-server/src/bluesky/chat.rs",
+            "start_line": 272,
+            "end_line": 277
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.bluesky:b64url_decode",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-783d4f4ed4cb718a:n2",
+          "kind": "action",
+          "label": "use base64::engine::general_purpose::URL_SAFE_NO_PAD",
+          "location": {
+            "path": "bytescape-server/src/bluesky/chat.rs",
+            "start_line": 273,
+            "end_line": 273
+          },
+          "evidence": "VERIFIED",
+          "detail": "use base64::engine::general_purpose::URL_SAFE_NO_PAD;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-783d4f4ed4cb718a:n3",
+          "kind": "call",
+          "label": "Call URL_SAFE_NO_PAD .decode(input) .map_err()",
+          "location": {
+            "path": "bytescape-server/src/bluesky/chat.rs",
+            "start_line": 274,
+            "end_line": 276
+          },
+          "evidence": "VERIFIED",
+          "detail": "URL_SAFE_NO_PAD .decode(input) .map_err(|e| AppError::Internal(format!(\"invalid base64url: {e}\")))",
+          "metadata": {
+            "calls": [
+              "URL_SAFE_NO_PAD .decode(input) .map_err",
+              "URL_SAFE_NO_PAD .decode"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.bluesky:URL_SAFE_NO_PAD .decode(input) .map_err",
+              "bytescape-server.src.bluesky:URL_SAFE_NO_PAD .decode"
+            ]
+          }
+        },
+        {
+          "id": "flow-783d4f4ed4cb718a:n4",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/bluesky/chat.rs",
+            "start_line": 272,
+            "end_line": 277
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-783d4f4ed4cb718a:e1",
+          "source": "flow-783d4f4ed4cb718a:n1",
+          "target": "flow-783d4f4ed4cb718a:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-783d4f4ed4cb718a:e2",
+          "source": "flow-783d4f4ed4cb718a:n2",
+          "target": "flow-783d4f4ed4cb718a:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-783d4f4ed4cb718a:e3",
+          "source": "flow-783d4f4ed4cb718a:n3",
+          "target": "flow-783d4f4ed4cb718a:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-e518c545df4a1963",
+      "name": "xrpc_url_joins_base_and_method",
+      "symbol": "bytescape-server.src.bluesky:xrpc_url_joins_base_and_method",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": false,
+      "location": {
+        "path": "bytescape-server/src/bluesky/chat.rs",
+        "start_line": 286,
+        "end_line": 292
+      },
+      "nodes": [
+        {
+          "id": "flow-e518c545df4a1963:n1",
+          "kind": "entry",
+          "label": "xrpc_url_joins_base_and_method",
+          "location": {
+            "path": "bytescape-server/src/bluesky/chat.rs",
+            "start_line": 286,
+            "end_line": 292
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.bluesky:xrpc_url_joins_base_and_method",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-e518c545df4a1963:n2",
+          "kind": "call",
+          "label": "Call ChatServiceClient::new()",
+          "location": {
+            "path": "bytescape-server/src/bluesky/chat.rs",
+            "start_line": 287,
+            "end_line": 287
+          },
+          "evidence": "VERIFIED",
+          "detail": "let client = ChatServiceClient::new(\"https://chat.bsky.social/\");",
+          "metadata": {
+            "calls": [
+              "ChatServiceClient::new"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.bluesky:ChatServiceClient::new"
+            ]
+          }
+        },
+        {
+          "id": "flow-e518c545df4a1963:n3",
+          "kind": "action",
+          "label": "assert_eq!( client.xrpc_url(\"chat.bsky.convo.listConvos\"), \"https://chat.bsky.social/xrpc...",
+          "location": {
+            "path": "bytescape-server/src/bluesky/chat.rs",
+            "start_line": 288,
+            "end_line": 291
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert_eq!( client.xrpc_url(\"chat.bsky.convo.listConvos\"), \"https://chat.bsky.social/xrpc/chat.bsky.convo.listConvos\" )",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-e518c545df4a1963:n4",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/bluesky/chat.rs",
+            "start_line": 286,
+            "end_line": 292
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-e518c545df4a1963:e1",
+          "source": "flow-e518c545df4a1963:n1",
+          "target": "flow-e518c545df4a1963:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-e518c545df4a1963:e2",
+          "source": "flow-e518c545df4a1963:n2",
+          "target": "flow-e518c545df4a1963:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-e518c545df4a1963:e3",
+          "source": "flow-e518c545df4a1963:n3",
+          "target": "flow-e518c545df4a1963:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-28ba0d5c017f013d",
+      "name": "base_url_trailing_slash_trimmed",
+      "symbol": "bytescape-server.src.bluesky:base_url_trailing_slash_trimmed",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": false,
+      "location": {
+        "path": "bytescape-server/src/bluesky/chat.rs",
+        "start_line": 295,
+        "end_line": 298
+      },
+      "nodes": [
+        {
+          "id": "flow-28ba0d5c017f013d:n1",
+          "kind": "entry",
+          "label": "base_url_trailing_slash_trimmed",
+          "location": {
+            "path": "bytescape-server/src/bluesky/chat.rs",
+            "start_line": 295,
+            "end_line": 298
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.bluesky:base_url_trailing_slash_trimmed",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-28ba0d5c017f013d:n2",
+          "kind": "call",
+          "label": "Call ChatServiceClient::new()",
+          "location": {
+            "path": "bytescape-server/src/bluesky/chat.rs",
+            "start_line": 296,
+            "end_line": 296
+          },
+          "evidence": "VERIFIED",
+          "detail": "let client = ChatServiceClient::new(\"https://chat.bsky.social////\");",
+          "metadata": {
+            "calls": [
+              "ChatServiceClient::new"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.bluesky:ChatServiceClient::new"
+            ]
+          }
+        },
+        {
+          "id": "flow-28ba0d5c017f013d:n3",
+          "kind": "action",
+          "label": "assert_eq!(client.base_url, \"https://chat.bsky.social\")",
+          "location": {
+            "path": "bytescape-server/src/bluesky/chat.rs",
+            "start_line": 297,
+            "end_line": 297
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert_eq!(client.base_url, \"https://chat.bsky.social\")",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-28ba0d5c017f013d:n4",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/bluesky/chat.rs",
+            "start_line": 295,
+            "end_line": 298
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-28ba0d5c017f013d:e1",
+          "source": "flow-28ba0d5c017f013d:n1",
+          "target": "flow-28ba0d5c017f013d:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-28ba0d5c017f013d:e2",
+          "source": "flow-28ba0d5c017f013d:n2",
+          "target": "flow-28ba0d5c017f013d:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-28ba0d5c017f013d:e3",
+          "source": "flow-28ba0d5c017f013d:n3",
+          "target": "flow-28ba0d5c017f013d:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-03255dda8a1462b7",
+      "name": "b64url_roundtrip",
+      "symbol": "bytescape-server.src.bluesky:b64url_roundtrip",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": false,
+      "location": {
+        "path": "bytescape-server/src/bluesky/chat.rs",
+        "start_line": 301,
+        "end_line": 305
+      },
+      "nodes": [
+        {
+          "id": "flow-03255dda8a1462b7:n1",
+          "kind": "entry",
+          "label": "b64url_roundtrip",
+          "location": {
+            "path": "bytescape-server/src/bluesky/chat.rs",
+            "start_line": 301,
+            "end_line": 305
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.bluesky:b64url_roundtrip",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-03255dda8a1462b7:n2",
+          "kind": "action",
+          "label": "let raw = b\"hello chat\"",
+          "location": {
+            "path": "bytescape-server/src/bluesky/chat.rs",
+            "start_line": 302,
+            "end_line": 302
+          },
+          "evidence": "VERIFIED",
+          "detail": "let raw = b\"hello chat\";",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-03255dda8a1462b7:n3",
+          "kind": "call",
+          "label": "Call base64::engine::general_purpose::URL_SAFE_NO_PAD.encode()",
+          "location": {
+            "path": "bytescape-server/src/bluesky/chat.rs",
+            "start_line": 303,
+            "end_line": 303
+          },
+          "evidence": "VERIFIED",
+          "detail": "let enc = base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(raw);",
+          "metadata": {
+            "calls": [
+              "base64::engine::general_purpose::URL_SAFE_NO_PAD.encode"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.bluesky:base64::engine::general_purpose::URL_SAFE_NO_PAD.encode"
+            ]
+          }
+        },
+        {
+          "id": "flow-03255dda8a1462b7:n4",
+          "kind": "action",
+          "label": "assert_eq!(b64url_decode(&enc).unwrap(), raw)",
+          "location": {
+            "path": "bytescape-server/src/bluesky/chat.rs",
+            "start_line": 304,
+            "end_line": 304
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert_eq!(b64url_decode(&enc).unwrap(), raw)",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-03255dda8a1462b7:n5",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/bluesky/chat.rs",
+            "start_line": 301,
+            "end_line": 305
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-03255dda8a1462b7:e1",
+          "source": "flow-03255dda8a1462b7:n1",
+          "target": "flow-03255dda8a1462b7:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-03255dda8a1462b7:e2",
+          "source": "flow-03255dda8a1462b7:n2",
+          "target": "flow-03255dda8a1462b7:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-03255dda8a1462b7:e3",
+          "source": "flow-03255dda8a1462b7:n3",
+          "target": "flow-03255dda8a1462b7:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-03255dda8a1462b7:e4",
+          "source": "flow-03255dda8a1462b7:n4",
+          "target": "flow-03255dda8a1462b7:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-eb2605a34d570ad8",
+      "name": "send_message_body_shape",
+      "symbol": "bytescape-server.src.bluesky:send_message_body_shape",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": false,
+      "location": {
+        "path": "bytescape-server/src/bluesky/chat.rs",
+        "start_line": 308,
+        "end_line": 319
+      },
+      "nodes": [
+        {
+          "id": "flow-eb2605a34d570ad8:n1",
+          "kind": "entry",
+          "label": "send_message_body_shape",
+          "location": {
+            "path": "bytescape-server/src/bluesky/chat.rs",
+            "start_line": 308,
+            "end_line": 319
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.bluesky:send_message_body_shape",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-eb2605a34d570ad8:n2",
+          "kind": "action",
+          "label": "// The message body mirrors `chat.bsky.convo.sendMessage`:",
+          "location": {
+            "path": "bytescape-server/src/bluesky/chat.rs",
+            "start_line": 309,
+            "end_line": 309
+          },
+          "evidence": "VERIFIED",
+          "detail": "// The message body mirrors `chat.bsky.convo.sendMessage`:",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-eb2605a34d570ad8:n3",
+          "kind": "action",
+          "label": "// {\"convoId\", \"message\": {\"text\"}} — asserted statically so a",
+          "location": {
+            "path": "bytescape-server/src/bluesky/chat.rs",
+            "start_line": 310,
+            "end_line": 310
+          },
+          "evidence": "VERIFIED",
+          "detail": "// {\"convoId\", \"message\": {\"text\"}} — asserted statically so a",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-eb2605a34d570ad8:n4",
+          "kind": "action",
+          "label": "// refactor cannot silently change the wire contract.",
+          "location": {
+            "path": "bytescape-server/src/bluesky/chat.rs",
+            "start_line": 311,
+            "end_line": 311
+          },
+          "evidence": "VERIFIED",
+          "detail": "// refactor cannot silently change the wire contract.",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-eb2605a34d570ad8:n5",
+          "kind": "call",
+          "label": "Call \"did:example:alice/convo123\".to_string()",
+          "location": {
+            "path": "bytescape-server/src/bluesky/chat.rs",
+            "start_line": 312,
+            "end_line": 312
+          },
+          "evidence": "VERIFIED",
+          "detail": "let convo_id = \"did:example:alice/convo123\".to_string();",
+          "metadata": {
+            "calls": [
+              "\"did:example:alice/convo123\".to_string"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.bluesky:\"did:example:alice/convo123\".to_string"
+            ]
+          }
+        },
+        {
+          "id": "flow-eb2605a34d570ad8:n6",
+          "kind": "action",
+          "label": "let body = json!({ \"convoId\": convo_id, \"message\": { \"text\": \"hi\" }, })",
+          "location": {
+            "path": "bytescape-server/src/bluesky/chat.rs",
+            "start_line": 313,
+            "end_line": 316
+          },
+          "evidence": "VERIFIED",
+          "detail": "let body = json!({ \"convoId\": convo_id, \"message\": { \"text\": \"hi\" }, });",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-eb2605a34d570ad8:n7",
+          "kind": "action",
+          "label": "assert_eq!(body[\"convoId\"], json!(\"did:example:alice/convo123\"))",
+          "location": {
+            "path": "bytescape-server/src/bluesky/chat.rs",
+            "start_line": 317,
+            "end_line": 317
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert_eq!(body[\"convoId\"], json!(\"did:example:alice/convo123\"))",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-eb2605a34d570ad8:n8",
+          "kind": "action",
+          "label": "assert_eq!(body[\"message\"][\"text\"], json!(\"hi\"))",
+          "location": {
+            "path": "bytescape-server/src/bluesky/chat.rs",
+            "start_line": 318,
+            "end_line": 318
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert_eq!(body[\"message\"][\"text\"], json!(\"hi\"))",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-eb2605a34d570ad8:n9",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/bluesky/chat.rs",
+            "start_line": 308,
+            "end_line": 319
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-eb2605a34d570ad8:e1",
+          "source": "flow-eb2605a34d570ad8:n1",
+          "target": "flow-eb2605a34d570ad8:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-eb2605a34d570ad8:e2",
+          "source": "flow-eb2605a34d570ad8:n2",
+          "target": "flow-eb2605a34d570ad8:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-eb2605a34d570ad8:e3",
+          "source": "flow-eb2605a34d570ad8:n3",
+          "target": "flow-eb2605a34d570ad8:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-eb2605a34d570ad8:e4",
+          "source": "flow-eb2605a34d570ad8:n4",
+          "target": "flow-eb2605a34d570ad8:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-eb2605a34d570ad8:e5",
+          "source": "flow-eb2605a34d570ad8:n5",
+          "target": "flow-eb2605a34d570ad8:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-eb2605a34d570ad8:e6",
+          "source": "flow-eb2605a34d570ad8:n6",
+          "target": "flow-eb2605a34d570ad8:n7",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-eb2605a34d570ad8:e7",
+          "source": "flow-eb2605a34d570ad8:n7",
+          "target": "flow-eb2605a34d570ad8:n8",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-eb2605a34d570ad8:e8",
+          "source": "flow-eb2605a34d570ad8:n8",
+          "target": "flow-eb2605a34d570ad8:n9",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    }
+  ],
+  "enums": {},
+  "constants": {},
+  "dependencies": []
+}

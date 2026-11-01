@@ -1,0 +1,401 @@
+{
+  "path": "bytescape-server/src/auth/captcha.rs",
+  "language": "rust",
+  "sha256": "a55ea2c735b78a17206c840c90df214ecee0d4048100c2b40a97259d775531b1",
+  "flows": [
+    {
+      "id": "flow-a08a4cf6fc834bb7",
+      "name": "verify_hcaptcha",
+      "symbol": "bytescape-server.src.auth:verify_hcaptcha",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/auth/captcha.rs",
+        "start_line": 11,
+        "end_line": 43
+      },
+      "nodes": [
+        {
+          "id": "flow-a08a4cf6fc834bb7:n1",
+          "kind": "entry",
+          "label": "verify_hcaptcha",
+          "location": {
+            "path": "bytescape-server/src/auth/captcha.rs",
+            "start_line": 11,
+            "end_line": 43
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.auth:verify_hcaptcha",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-a08a4cf6fc834bb7:n2",
+          "kind": "decision",
+          "label": "secret.is_empty()",
+          "location": {
+            "path": "bytescape-server/src/auth/captcha.rs",
+            "start_line": 12,
+            "end_line": 12
+          },
+          "evidence": "VERIFIED",
+          "detail": "secret.is_empty()",
+          "metadata": {
+            "condition": "secret.is_empty()",
+            "domain": "",
+            "values": [],
+            "subject": "secret.is_empty()",
+            "operator": "",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "falls_through",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-a08a4cf6fc834bb7:n3",
+          "kind": "terminal",
+          "label": "Return true",
+          "location": {
+            "path": "bytescape-server/src/auth/captcha.rs",
+            "start_line": 13,
+            "end_line": 13
+          },
+          "evidence": "VERIFIED",
+          "detail": "return true",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-a08a4cf6fc834bb7:n4",
+          "kind": "decision",
+          "label": "token.is_empty()",
+          "location": {
+            "path": "bytescape-server/src/auth/captcha.rs",
+            "start_line": 15,
+            "end_line": 15
+          },
+          "evidence": "VERIFIED",
+          "detail": "token.is_empty()",
+          "metadata": {
+            "condition": "token.is_empty()",
+            "domain": "",
+            "values": [],
+            "subject": "token.is_empty()",
+            "operator": "",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "falls_through",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-a08a4cf6fc834bb7:n5",
+          "kind": "terminal",
+          "label": "Return false",
+          "location": {
+            "path": "bytescape-server/src/auth/captcha.rs",
+            "start_line": 16,
+            "end_line": 16
+          },
+          "evidence": "VERIFIED",
+          "detail": "return false",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-a08a4cf6fc834bb7:n6",
+          "kind": "call",
+          "label": "Call reqwest::Client::new()",
+          "location": {
+            "path": "bytescape-server/src/auth/captcha.rs",
+            "start_line": 19,
+            "end_line": 19
+          },
+          "evidence": "VERIFIED",
+          "detail": "let client = reqwest::Client::new();",
+          "metadata": {
+            "calls": [
+              "reqwest::Client::new"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.auth:reqwest::Client::new"
+            ]
+          }
+        },
+        {
+          "id": "flow-a08a4cf6fc834bb7:n7",
+          "kind": "call",
+          "label": "Call client .post(\"https://hcaptcha.com/siteverify\") .form(&[(\"secret\", secret), (\"response\", token)]) .send()",
+          "location": {
+            "path": "bytescape-server/src/auth/captcha.rs",
+            "start_line": 20,
+            "end_line": 31
+          },
+          "evidence": "VERIFIED",
+          "detail": "let resp = match client .post(\"https://hcaptcha.com/siteverify\") .form(&[(\"secret\", secret), (\"response\", token)]) .send() .await { Ok(r) => r, Err(e) => { tracing::warn!(error = %e, \"hCaptcha siteverify request failed\"); return false; } };",
+          "metadata": {
+            "calls": [
+              "client .post(\"https://hcaptcha.com/siteverify\") .form(&[(\"secret\", secret), (\"response\", token)]) .send",
+              "client .post(\"https://hcaptcha.com/siteverify\") .form",
+              "client .post"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "network"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.auth:client .post(\"https://hcaptcha.com/siteverify\") .form(&[(\"secret\", secret), (\"response\", token)]) .send",
+              "bytescape-server.src.auth:client .post(\"https://hcaptcha.com/siteverify\") .form",
+              "bytescape-server.src.auth:client .post"
+            ]
+          }
+        },
+        {
+          "id": "flow-a08a4cf6fc834bb7:n8",
+          "kind": "decision",
+          "label": "Switch on resp.json::<serde_json::Value>().await",
+          "location": {
+            "path": "bytescape-server/src/auth/captcha.rs",
+            "start_line": 33,
+            "end_line": 42
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "condition": "resp.json::<serde_json::Value>().await",
+            "domain": "",
+            "values": [
+              "Err(e)",
+              "Ok(v)"
+            ],
+            "subject": "resp.json::<serde_json::Value>().await",
+            "operator": "switch",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Ok(v)",
+                "outcome": "falls_through",
+                "implicit": false
+              },
+              {
+                "label": "Err(e)",
+                "outcome": "falls_through",
+                "implicit": false
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-a08a4cf6fc834bb7:n9",
+          "kind": "call",
+          "label": "Call v .get(\"success\") .and_then(|s| s.as_bool()) .unwrap_or()",
+          "location": {
+            "path": "bytescape-server/src/auth/captcha.rs",
+            "start_line": 34,
+            "end_line": 37
+          },
+          "evidence": "VERIFIED",
+          "detail": "v .get(\"success\") .and_then(|s| s.as_bool()) .unwrap_or(false)",
+          "metadata": {
+            "calls": [
+              "v .get(\"success\") .and_then(|s| s.as_bool()) .unwrap_or",
+              "v .get(\"success\") .and_then",
+              "v .get"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.auth:v .get(\"success\") .and_then(|s| s.as_bool()) .unwrap_or",
+              "bytescape-server.src.auth:v .get(\"success\") .and_then",
+              "bytescape-server.src.auth:v .get"
+            ]
+          }
+        },
+        {
+          "id": "flow-a08a4cf6fc834bb7:n10",
+          "kind": "action",
+          "label": "tracing::warn!(error = %e, \"hCaptcha siteverify response parse failed\")",
+          "location": {
+            "path": "bytescape-server/src/auth/captcha.rs",
+            "start_line": 39,
+            "end_line": 39
+          },
+          "evidence": "VERIFIED",
+          "detail": "tracing::warn!(error = %e, \"hCaptcha siteverify response parse failed\")",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-a08a4cf6fc834bb7:n11",
+          "kind": "action",
+          "label": "false",
+          "location": {
+            "path": "bytescape-server/src/auth/captcha.rs",
+            "start_line": 40,
+            "end_line": 40
+          },
+          "evidence": "VERIFIED",
+          "detail": "false",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-a08a4cf6fc834bb7:n12",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/auth/captcha.rs",
+            "start_line": 11,
+            "end_line": 43
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-a08a4cf6fc834bb7:e1",
+          "source": "flow-a08a4cf6fc834bb7:n1",
+          "target": "flow-a08a4cf6fc834bb7:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-a08a4cf6fc834bb7:e2",
+          "source": "flow-a08a4cf6fc834bb7:n2",
+          "target": "flow-a08a4cf6fc834bb7:n3",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-a08a4cf6fc834bb7:e3",
+          "source": "flow-a08a4cf6fc834bb7:n2",
+          "target": "flow-a08a4cf6fc834bb7:n4",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-a08a4cf6fc834bb7:e4",
+          "source": "flow-a08a4cf6fc834bb7:n4",
+          "target": "flow-a08a4cf6fc834bb7:n5",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-a08a4cf6fc834bb7:e5",
+          "source": "flow-a08a4cf6fc834bb7:n4",
+          "target": "flow-a08a4cf6fc834bb7:n6",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-a08a4cf6fc834bb7:e6",
+          "source": "flow-a08a4cf6fc834bb7:n6",
+          "target": "flow-a08a4cf6fc834bb7:n7",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-a08a4cf6fc834bb7:e7",
+          "source": "flow-a08a4cf6fc834bb7:n7",
+          "target": "flow-a08a4cf6fc834bb7:n8",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-a08a4cf6fc834bb7:e8",
+          "source": "flow-a08a4cf6fc834bb7:n8",
+          "target": "flow-a08a4cf6fc834bb7:n9",
+          "label": "Ok(v)",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-a08a4cf6fc834bb7:e9",
+          "source": "flow-a08a4cf6fc834bb7:n8",
+          "target": "flow-a08a4cf6fc834bb7:n10",
+          "label": "Err(e)",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-a08a4cf6fc834bb7:e10",
+          "source": "flow-a08a4cf6fc834bb7:n10",
+          "target": "flow-a08a4cf6fc834bb7:n11",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-a08a4cf6fc834bb7:e11",
+          "source": "flow-a08a4cf6fc834bb7:n9",
+          "target": "flow-a08a4cf6fc834bb7:n12",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-a08a4cf6fc834bb7:e12",
+          "source": "flow-a08a4cf6fc834bb7:n11",
+          "target": "flow-a08a4cf6fc834bb7:n12",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    }
+  ],
+  "enums": {},
+  "constants": {},
+  "dependencies": []
+}

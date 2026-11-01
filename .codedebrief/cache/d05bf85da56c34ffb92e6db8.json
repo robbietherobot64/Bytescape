@@ -1,0 +1,3772 @@
+{
+  "path": "bytescape-server/src/pds/storage.rs",
+  "language": "rust",
+  "sha256": "9e4db2ab7c8692b24a645035e9c98b62ef73b221e5ad5b9ba35be6bf02a21f26",
+  "flows": [
+    {
+      "id": "flow-124be22cf44cb603",
+      "name": "SqlxPostgresStorage.new",
+      "symbol": "bytescape-server.src.pds:SqlxPostgresStorage.new",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/pds/storage.rs",
+        "start_line": 30,
+        "end_line": 32
+      },
+      "nodes": [
+        {
+          "id": "flow-124be22cf44cb603:n1",
+          "kind": "entry",
+          "label": "SqlxPostgresStorage.new",
+          "location": {
+            "path": "bytescape-server/src/pds/storage.rs",
+            "start_line": 30,
+            "end_line": 32
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.pds:SqlxPostgresStorage.new",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-124be22cf44cb603:n2",
+          "kind": "action",
+          "label": "Self { pool }",
+          "location": {
+            "path": "bytescape-server/src/pds/storage.rs",
+            "start_line": 31,
+            "end_line": 31
+          },
+          "evidence": "VERIFIED",
+          "detail": "Self { pool }",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-124be22cf44cb603:n3",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/pds/storage.rs",
+            "start_line": 30,
+            "end_line": 32
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-124be22cf44cb603:e1",
+          "source": "flow-124be22cf44cb603:n1",
+          "target": "flow-124be22cf44cb603:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-124be22cf44cb603:e2",
+          "source": "flow-124be22cf44cb603:n2",
+          "target": "flow-124be22cf44cb603:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-7964979aad09572b",
+      "name": "SqlxPostgresStorage.pool",
+      "symbol": "bytescape-server.src.pds:SqlxPostgresStorage.pool",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/pds/storage.rs",
+        "start_line": 35,
+        "end_line": 37
+      },
+      "nodes": [
+        {
+          "id": "flow-7964979aad09572b:n1",
+          "kind": "entry",
+          "label": "SqlxPostgresStorage.pool",
+          "location": {
+            "path": "bytescape-server/src/pds/storage.rs",
+            "start_line": 35,
+            "end_line": 37
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.pds:SqlxPostgresStorage.pool",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-7964979aad09572b:n2",
+          "kind": "action",
+          "label": "&self.pool",
+          "location": {
+            "path": "bytescape-server/src/pds/storage.rs",
+            "start_line": 36,
+            "end_line": 36
+          },
+          "evidence": "VERIFIED",
+          "detail": "&self.pool",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-7964979aad09572b:n3",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/pds/storage.rs",
+            "start_line": 35,
+            "end_line": 37
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-7964979aad09572b:e1",
+          "source": "flow-7964979aad09572b:n1",
+          "target": "flow-7964979aad09572b:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-7964979aad09572b:e2",
+          "source": "flow-7964979aad09572b:n2",
+          "target": "flow-7964979aad09572b:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-665c9f91bcdd4f96",
+      "name": "SqlxPostgresStorage.create_pds_account",
+      "symbol": "bytescape-server.src.pds:SqlxPostgresStorage.create_pds_account",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/pds/storage.rs",
+        "start_line": 44,
+        "end_line": 69
+      },
+      "nodes": [
+        {
+          "id": "flow-665c9f91bcdd4f96:n1",
+          "kind": "entry",
+          "label": "SqlxPostgresStorage.create_pds_account",
+          "location": {
+            "path": "bytescape-server/src/pds/storage.rs",
+            "start_line": 44,
+            "end_line": 69
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.pds:SqlxPostgresStorage.create_pds_account",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-665c9f91bcdd4f96:n2",
+          "kind": "call",
+          "label": "Call PdsAccountRow::create( &self.pool, did, handle, user_id, signing_key_private, signing_key_public, ) .await .map_er...",
+          "location": {
+            "path": "bytescape-server/src/pds/storage.rs",
+            "start_line": 52,
+            "end_line": 68
+          },
+          "evidence": "VERIFIED",
+          "detail": "PdsAccountRow::create( &self.pool, did, handle, user_id, signing_key_private, signing_key_public, ) .await .map_err(|e| match &e { sqlx::Error::Database(dbe) if dbe.code().as_deref() == Some(\"23505\") => { AppError::Conflict(format!( \"handle {handle} or DID {did} is already registered\" )) } _ => AppError::Database(e), })",
+          "metadata": {
+            "calls": [
+              "PdsAccountRow::create( &self.pool, did, handle, user_id, signing_key_private, signing_key_public, ) .await .map_err",
+              "PdsAccountRow::create"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.pds:PdsAccountRow::create( &self.pool, did, handle, user_id, signing_key_private, signing_key_public, ) .await .map_err",
+              "bytescape-server.src.pds:PdsAccountRow::create"
+            ]
+          }
+        },
+        {
+          "id": "flow-665c9f91bcdd4f96:n3",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/pds/storage.rs",
+            "start_line": 44,
+            "end_line": 69
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-665c9f91bcdd4f96:e1",
+          "source": "flow-665c9f91bcdd4f96:n1",
+          "target": "flow-665c9f91bcdd4f96:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-665c9f91bcdd4f96:e2",
+          "source": "flow-665c9f91bcdd4f96:n2",
+          "target": "flow-665c9f91bcdd4f96:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-cd3bc80b952a4bb0",
+      "name": "SqlxPostgresStorage.set_user_did",
+      "symbol": "bytescape-server.src.pds:SqlxPostgresStorage.set_user_did",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/pds/storage.rs",
+        "start_line": 72,
+        "end_line": 76
+      },
+      "nodes": [
+        {
+          "id": "flow-cd3bc80b952a4bb0:n1",
+          "kind": "entry",
+          "label": "SqlxPostgresStorage.set_user_did",
+          "location": {
+            "path": "bytescape-server/src/pds/storage.rs",
+            "start_line": 72,
+            "end_line": 76
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.pds:SqlxPostgresStorage.set_user_did",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-cd3bc80b952a4bb0:n2",
+          "kind": "call",
+          "label": "Call UserRow::set_did(&self.pool, user_id, did) .await .map_err()",
+          "location": {
+            "path": "bytescape-server/src/pds/storage.rs",
+            "start_line": 73,
+            "end_line": 75
+          },
+          "evidence": "VERIFIED",
+          "detail": "UserRow::set_did(&self.pool, user_id, did) .await .map_err(AppError::Database)",
+          "metadata": {
+            "calls": [
+              "UserRow::set_did(&self.pool, user_id, did) .await .map_err",
+              "UserRow::set_did"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.pds:UserRow::set_did(&self.pool, user_id, did) .await .map_err",
+              "bytescape-server.src.pds:UserRow::set_did"
+            ]
+          }
+        },
+        {
+          "id": "flow-cd3bc80b952a4bb0:n3",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/pds/storage.rs",
+            "start_line": 72,
+            "end_line": 76
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-cd3bc80b952a4bb0:e1",
+          "source": "flow-cd3bc80b952a4bb0:n1",
+          "target": "flow-cd3bc80b952a4bb0:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-cd3bc80b952a4bb0:e2",
+          "source": "flow-cd3bc80b952a4bb0:n2",
+          "target": "flow-cd3bc80b952a4bb0:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-cf1dc7079c51a593",
+      "name": "SqlxPostgresStorage.find_account_by_handle",
+      "symbol": "bytescape-server.src.pds:SqlxPostgresStorage.find_account_by_handle",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/pds/storage.rs",
+        "start_line": 79,
+        "end_line": 83
+      },
+      "nodes": [
+        {
+          "id": "flow-cf1dc7079c51a593:n1",
+          "kind": "entry",
+          "label": "SqlxPostgresStorage.find_account_by_handle",
+          "location": {
+            "path": "bytescape-server/src/pds/storage.rs",
+            "start_line": 79,
+            "end_line": 83
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.pds:SqlxPostgresStorage.find_account_by_handle",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-cf1dc7079c51a593:n2",
+          "kind": "call",
+          "label": "Call PdsAccountRow::find_by_handle(&self.pool, handle) .await .map_err()",
+          "location": {
+            "path": "bytescape-server/src/pds/storage.rs",
+            "start_line": 80,
+            "end_line": 82
+          },
+          "evidence": "VERIFIED",
+          "detail": "PdsAccountRow::find_by_handle(&self.pool, handle) .await .map_err(AppError::Database)",
+          "metadata": {
+            "calls": [
+              "PdsAccountRow::find_by_handle(&self.pool, handle) .await .map_err",
+              "PdsAccountRow::find_by_handle"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.pds:PdsAccountRow::find_by_handle(&self.pool, handle) .await .map_err",
+              "bytescape-server.src.pds:PdsAccountRow::find_by_handle"
+            ]
+          }
+        },
+        {
+          "id": "flow-cf1dc7079c51a593:n3",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/pds/storage.rs",
+            "start_line": 79,
+            "end_line": 83
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-cf1dc7079c51a593:e1",
+          "source": "flow-cf1dc7079c51a593:n1",
+          "target": "flow-cf1dc7079c51a593:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-cf1dc7079c51a593:e2",
+          "source": "flow-cf1dc7079c51a593:n2",
+          "target": "flow-cf1dc7079c51a593:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-8df0f34d4c6ea633",
+      "name": "SqlxPostgresStorage.find_account_by_did",
+      "symbol": "bytescape-server.src.pds:SqlxPostgresStorage.find_account_by_did",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/pds/storage.rs",
+        "start_line": 86,
+        "end_line": 90
+      },
+      "nodes": [
+        {
+          "id": "flow-8df0f34d4c6ea633:n1",
+          "kind": "entry",
+          "label": "SqlxPostgresStorage.find_account_by_did",
+          "location": {
+            "path": "bytescape-server/src/pds/storage.rs",
+            "start_line": 86,
+            "end_line": 90
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.pds:SqlxPostgresStorage.find_account_by_did",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-8df0f34d4c6ea633:n2",
+          "kind": "call",
+          "label": "Call PdsAccountRow::find_by_did(&self.pool, did) .await .map_err()",
+          "location": {
+            "path": "bytescape-server/src/pds/storage.rs",
+            "start_line": 87,
+            "end_line": 89
+          },
+          "evidence": "VERIFIED",
+          "detail": "PdsAccountRow::find_by_did(&self.pool, did) .await .map_err(AppError::Database)",
+          "metadata": {
+            "calls": [
+              "PdsAccountRow::find_by_did(&self.pool, did) .await .map_err",
+              "PdsAccountRow::find_by_did"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.pds:PdsAccountRow::find_by_did(&self.pool, did) .await .map_err",
+              "bytescape-server.src.pds:PdsAccountRow::find_by_did"
+            ]
+          }
+        },
+        {
+          "id": "flow-8df0f34d4c6ea633:n3",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/pds/storage.rs",
+            "start_line": 86,
+            "end_line": 90
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-8df0f34d4c6ea633:e1",
+          "source": "flow-8df0f34d4c6ea633:n1",
+          "target": "flow-8df0f34d4c6ea633:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-8df0f34d4c6ea633:e2",
+          "source": "flow-8df0f34d4c6ea633:n2",
+          "target": "flow-8df0f34d4c6ea633:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-e22ab3606dba4f21",
+      "name": "SqlxPostgresStorage.find_account_by_user_id",
+      "symbol": "bytescape-server.src.pds:SqlxPostgresStorage.find_account_by_user_id",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/pds/storage.rs",
+        "start_line": 93,
+        "end_line": 100
+      },
+      "nodes": [
+        {
+          "id": "flow-e22ab3606dba4f21:n1",
+          "kind": "entry",
+          "label": "SqlxPostgresStorage.find_account_by_user_id",
+          "location": {
+            "path": "bytescape-server/src/pds/storage.rs",
+            "start_line": 93,
+            "end_line": 100
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.pds:SqlxPostgresStorage.find_account_by_user_id",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-e22ab3606dba4f21:n2",
+          "kind": "call",
+          "label": "Call PdsAccountRow::find_by_user_id(&self.pool, user_id) .await .map_err()",
+          "location": {
+            "path": "bytescape-server/src/pds/storage.rs",
+            "start_line": 97,
+            "end_line": 99
+          },
+          "evidence": "VERIFIED",
+          "detail": "PdsAccountRow::find_by_user_id(&self.pool, user_id) .await .map_err(AppError::Database)",
+          "metadata": {
+            "calls": [
+              "PdsAccountRow::find_by_user_id(&self.pool, user_id) .await .map_err",
+              "PdsAccountRow::find_by_user_id"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.pds:PdsAccountRow::find_by_user_id(&self.pool, user_id) .await .map_err",
+              "bytescape-server.src.pds:PdsAccountRow::find_by_user_id"
+            ]
+          }
+        },
+        {
+          "id": "flow-e22ab3606dba4f21:n3",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/pds/storage.rs",
+            "start_line": 93,
+            "end_line": 100
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-e22ab3606dba4f21:e1",
+          "source": "flow-e22ab3606dba4f21:n1",
+          "target": "flow-e22ab3606dba4f21:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-e22ab3606dba4f21:e2",
+          "source": "flow-e22ab3606dba4f21:n2",
+          "target": "flow-e22ab3606dba4f21:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-1747086d9680d865",
+      "name": "SqlxPostgresStorage.put_block",
+      "symbol": "bytescape-server.src.pds:SqlxPostgresStorage.put_block",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/pds/storage.rs",
+        "start_line": 108,
+        "end_line": 112
+      },
+      "nodes": [
+        {
+          "id": "flow-1747086d9680d865:n1",
+          "kind": "entry",
+          "label": "SqlxPostgresStorage.put_block",
+          "location": {
+            "path": "bytescape-server/src/pds/storage.rs",
+            "start_line": 108,
+            "end_line": 112
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.pds:SqlxPostgresStorage.put_block",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-1747086d9680d865:n2",
+          "kind": "call",
+          "label": "Call PdsIpldBlockRow::put(&self.pool, &cid.to_string(), did, data, rev) .await .map_err()",
+          "location": {
+            "path": "bytescape-server/src/pds/storage.rs",
+            "start_line": 109,
+            "end_line": 111
+          },
+          "evidence": "VERIFIED",
+          "detail": "PdsIpldBlockRow::put(&self.pool, &cid.to_string(), did, data, rev) .await .map_err(AppError::Database)",
+          "metadata": {
+            "calls": [
+              "PdsIpldBlockRow::put(&self.pool, &cid.to_string(), did, data, rev) .await .map_err",
+              "PdsIpldBlockRow::put",
+              "cid.to_string"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.pds:PdsIpldBlockRow::put(&self.pool, &cid.to_string(), did, data, rev) .await .map_err",
+              "bytescape-server.src.pds:PdsIpldBlockRow::put",
+              "bytescape-server.src.pds:cid.to_string"
+            ]
+          }
+        },
+        {
+          "id": "flow-1747086d9680d865:n3",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/pds/storage.rs",
+            "start_line": 108,
+            "end_line": 112
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-1747086d9680d865:e1",
+          "source": "flow-1747086d9680d865:n1",
+          "target": "flow-1747086d9680d865:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-1747086d9680d865:e2",
+          "source": "flow-1747086d9680d865:n2",
+          "target": "flow-1747086d9680d865:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-53da7ff961637b82",
+      "name": "SqlxPostgresStorage.get_block",
+      "symbol": "bytescape-server.src.pds:SqlxPostgresStorage.get_block",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/pds/storage.rs",
+        "start_line": 115,
+        "end_line": 123
+      },
+      "nodes": [
+        {
+          "id": "flow-53da7ff961637b82:n1",
+          "kind": "entry",
+          "label": "SqlxPostgresStorage.get_block",
+          "location": {
+            "path": "bytescape-server/src/pds/storage.rs",
+            "start_line": 115,
+            "end_line": 123
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.pds:SqlxPostgresStorage.get_block",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-53da7ff961637b82:n2",
+          "kind": "decision",
+          "label": "Switch on PdsIpldBlockRow::get(&self.pool, &cid.to_string()) .await .map_err(AppError::Database)?",
+          "location": {
+            "path": "bytescape-server/src/pds/storage.rs",
+            "start_line": 116,
+            "end_line": 122
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "condition": "PdsIpldBlockRow::get(&self.pool, &cid.to_string()) .await .map_err(AppError::Database)?",
+            "domain": "",
+            "values": [
+              "None",
+              "Some(row)"
+            ],
+            "subject": "PdsIpldBlockRow::get(&self.pool, &cid.to_string()) .await .map_err(AppError::Database)?",
+            "operator": "switch",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Some(row)",
+                "outcome": "falls_through",
+                "implicit": false
+              },
+              {
+                "label": "None",
+                "outcome": "falls_through",
+                "implicit": false
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-53da7ff961637b82:n3",
+          "kind": "call",
+          "label": "Call Ok()",
+          "location": {
+            "path": "bytescape-server/src/pds/storage.rs",
+            "start_line": 120,
+            "end_line": 120
+          },
+          "evidence": "VERIFIED",
+          "detail": "Ok(Some(row.data))",
+          "metadata": {
+            "calls": [
+              "Ok",
+              "Some"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.pds:Ok",
+              "bytescape-server.src.pds:Some"
+            ]
+          }
+        },
+        {
+          "id": "flow-53da7ff961637b82:n4",
+          "kind": "call",
+          "label": "Call Ok()",
+          "location": {
+            "path": "bytescape-server/src/pds/storage.rs",
+            "start_line": 121,
+            "end_line": 121
+          },
+          "evidence": "VERIFIED",
+          "detail": "Ok(None)",
+          "metadata": {
+            "calls": [
+              "Ok"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.pds:Ok"
+            ]
+          }
+        },
+        {
+          "id": "flow-53da7ff961637b82:n5",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/pds/storage.rs",
+            "start_line": 115,
+            "end_line": 123
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-53da7ff961637b82:e1",
+          "source": "flow-53da7ff961637b82:n1",
+          "target": "flow-53da7ff961637b82:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-53da7ff961637b82:e2",
+          "source": "flow-53da7ff961637b82:n2",
+          "target": "flow-53da7ff961637b82:n3",
+          "label": "Some(row)",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-53da7ff961637b82:e3",
+          "source": "flow-53da7ff961637b82:n2",
+          "target": "flow-53da7ff961637b82:n4",
+          "label": "None",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-53da7ff961637b82:e4",
+          "source": "flow-53da7ff961637b82:n3",
+          "target": "flow-53da7ff961637b82:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-53da7ff961637b82:e5",
+          "source": "flow-53da7ff961637b82:n4",
+          "target": "flow-53da7ff961637b82:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-dc9efbbeefafcc8f",
+      "name": "SqlxPostgresStorage.get_block_required",
+      "symbol": "bytescape-server.src.pds:SqlxPostgresStorage.get_block_required",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/pds/storage.rs",
+        "start_line": 126,
+        "end_line": 130
+      },
+      "nodes": [
+        {
+          "id": "flow-dc9efbbeefafcc8f:n1",
+          "kind": "entry",
+          "label": "SqlxPostgresStorage.get_block_required",
+          "location": {
+            "path": "bytescape-server/src/pds/storage.rs",
+            "start_line": 126,
+            "end_line": 130
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.pds:SqlxPostgresStorage.get_block_required",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-dc9efbbeefafcc8f:n2",
+          "kind": "call",
+          "label": "Call self.get_block(cid).await?.ok_or_else()",
+          "location": {
+            "path": "bytescape-server/src/pds/storage.rs",
+            "start_line": 127,
+            "end_line": 129
+          },
+          "evidence": "VERIFIED",
+          "detail": "self.get_block(cid).await?.ok_or_else(|| { AppError::NotFound(format!(\"block not found: {cid}\")) })",
+          "metadata": {
+            "calls": [
+              "self.get_block(cid).await?.ok_or_else",
+              "self.get_block"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.pds:self.get_block(cid).await?.ok_or_else",
+              "bytescape-server.src.pds:self.get_block"
+            ]
+          }
+        },
+        {
+          "id": "flow-dc9efbbeefafcc8f:n3",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/pds/storage.rs",
+            "start_line": 126,
+            "end_line": 130
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-dc9efbbeefafcc8f:e1",
+          "source": "flow-dc9efbbeefafcc8f:n1",
+          "target": "flow-dc9efbbeefafcc8f:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-dc9efbbeefafcc8f:e2",
+          "source": "flow-dc9efbbeefafcc8f:n2",
+          "target": "flow-dc9efbbeefafcc8f:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-0452339ceaa979e5",
+      "name": "SqlxPostgresStorage.block_exists",
+      "symbol": "bytescape-server.src.pds:SqlxPostgresStorage.block_exists",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/pds/storage.rs",
+        "start_line": 133,
+        "end_line": 137
+      },
+      "nodes": [
+        {
+          "id": "flow-0452339ceaa979e5:n1",
+          "kind": "entry",
+          "label": "SqlxPostgresStorage.block_exists",
+          "location": {
+            "path": "bytescape-server/src/pds/storage.rs",
+            "start_line": 133,
+            "end_line": 137
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.pds:SqlxPostgresStorage.block_exists",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-0452339ceaa979e5:n2",
+          "kind": "call",
+          "label": "Call PdsIpldBlockRow::exists(&self.pool, &cid.to_string()) .await .map_err()",
+          "location": {
+            "path": "bytescape-server/src/pds/storage.rs",
+            "start_line": 134,
+            "end_line": 136
+          },
+          "evidence": "VERIFIED",
+          "detail": "PdsIpldBlockRow::exists(&self.pool, &cid.to_string()) .await .map_err(AppError::Database)",
+          "metadata": {
+            "calls": [
+              "PdsIpldBlockRow::exists(&self.pool, &cid.to_string()) .await .map_err",
+              "PdsIpldBlockRow::exists",
+              "cid.to_string"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.pds:PdsIpldBlockRow::exists(&self.pool, &cid.to_string()) .await .map_err",
+              "bytescape-server.src.pds:PdsIpldBlockRow::exists",
+              "bytescape-server.src.pds:cid.to_string"
+            ]
+          }
+        },
+        {
+          "id": "flow-0452339ceaa979e5:n3",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/pds/storage.rs",
+            "start_line": 133,
+            "end_line": 137
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-0452339ceaa979e5:e1",
+          "source": "flow-0452339ceaa979e5:n1",
+          "target": "flow-0452339ceaa979e5:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-0452339ceaa979e5:e2",
+          "source": "flow-0452339ceaa979e5:n2",
+          "target": "flow-0452339ceaa979e5:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-8193cdcdd80071d8",
+      "name": "SqlxPostgresStorage.get_repo_root",
+      "symbol": "bytescape-server.src.pds:SqlxPostgresStorage.get_repo_root",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/pds/storage.rs",
+        "start_line": 144,
+        "end_line": 148
+      },
+      "nodes": [
+        {
+          "id": "flow-8193cdcdd80071d8:n1",
+          "kind": "entry",
+          "label": "SqlxPostgresStorage.get_repo_root",
+          "location": {
+            "path": "bytescape-server/src/pds/storage.rs",
+            "start_line": 144,
+            "end_line": 148
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.pds:SqlxPostgresStorage.get_repo_root",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-8193cdcdd80071d8:n2",
+          "kind": "call",
+          "label": "Call PdsRepoRootRow::find_by_did(&self.pool, did) .await .map_err()",
+          "location": {
+            "path": "bytescape-server/src/pds/storage.rs",
+            "start_line": 145,
+            "end_line": 147
+          },
+          "evidence": "VERIFIED",
+          "detail": "PdsRepoRootRow::find_by_did(&self.pool, did) .await .map_err(AppError::Database)",
+          "metadata": {
+            "calls": [
+              "PdsRepoRootRow::find_by_did(&self.pool, did) .await .map_err",
+              "PdsRepoRootRow::find_by_did"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.pds:PdsRepoRootRow::find_by_did(&self.pool, did) .await .map_err",
+              "bytescape-server.src.pds:PdsRepoRootRow::find_by_did"
+            ]
+          }
+        },
+        {
+          "id": "flow-8193cdcdd80071d8:n3",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/pds/storage.rs",
+            "start_line": 144,
+            "end_line": 148
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-8193cdcdd80071d8:e1",
+          "source": "flow-8193cdcdd80071d8:n1",
+          "target": "flow-8193cdcdd80071d8:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-8193cdcdd80071d8:e2",
+          "source": "flow-8193cdcdd80071d8:n2",
+          "target": "flow-8193cdcdd80071d8:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-744908ba809e3bbc",
+      "name": "SqlxPostgresStorage.set_repo_root",
+      "symbol": "bytescape-server.src.pds:SqlxPostgresStorage.set_repo_root",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/pds/storage.rs",
+        "start_line": 151,
+        "end_line": 167
+      },
+      "nodes": [
+        {
+          "id": "flow-744908ba809e3bbc:n1",
+          "kind": "entry",
+          "label": "SqlxPostgresStorage.set_repo_root",
+          "location": {
+            "path": "bytescape-server/src/pds/storage.rs",
+            "start_line": 151,
+            "end_line": 167
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.pds:SqlxPostgresStorage.set_repo_root",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-744908ba809e3bbc:n2",
+          "kind": "call",
+          "label": "Call PdsRepoRootRow::upsert( &self.pool, did, &root_cid.to_string(), &data_cid.to_string(), rev, ) .await .map_err()",
+          "location": {
+            "path": "bytescape-server/src/pds/storage.rs",
+            "start_line": 158,
+            "end_line": 166
+          },
+          "evidence": "VERIFIED",
+          "detail": "PdsRepoRootRow::upsert( &self.pool, did, &root_cid.to_string(), &data_cid.to_string(), rev, ) .await .map_err(AppError::Database)",
+          "metadata": {
+            "calls": [
+              "PdsRepoRootRow::upsert( &self.pool, did, &root_cid.to_string(), &data_cid.to_string(), rev, ) .await .map_err",
+              "PdsRepoRootRow::upsert",
+              "root_cid.to_string",
+              "data_cid.to_string"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.pds:PdsRepoRootRow::upsert( &self.pool, did, &root_cid.to_string(), &data_cid.to_string(), rev, ) .await .map_err",
+              "bytescape-server.src.pds:PdsRepoRootRow::upsert",
+              "bytescape-server.src.pds:root_cid.to_string",
+              "bytescape-server.src.pds:data_cid.to_string"
+            ]
+          }
+        },
+        {
+          "id": "flow-744908ba809e3bbc:n3",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/pds/storage.rs",
+            "start_line": 151,
+            "end_line": 167
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-744908ba809e3bbc:e1",
+          "source": "flow-744908ba809e3bbc:n1",
+          "target": "flow-744908ba809e3bbc:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-744908ba809e3bbc:e2",
+          "source": "flow-744908ba809e3bbc:n2",
+          "target": "flow-744908ba809e3bbc:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-0dce95a63414b26f",
+      "name": "SqlxPostgresStorage.index_record",
+      "symbol": "bytescape-server.src.pds:SqlxPostgresStorage.index_record",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/pds/storage.rs",
+        "start_line": 174,
+        "end_line": 194
+      },
+      "nodes": [
+        {
+          "id": "flow-0dce95a63414b26f:n1",
+          "kind": "entry",
+          "label": "SqlxPostgresStorage.index_record",
+          "location": {
+            "path": "bytescape-server/src/pds/storage.rs",
+            "start_line": 174,
+            "end_line": 194
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.pds:SqlxPostgresStorage.index_record",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-0dce95a63414b26f:n2",
+          "kind": "call",
+          "label": "Call crate::db::pds::PdsIndexedRecordRow::upsert( &self.pool, did, collection, rkey, &cid.to_string(), value, rev, ) .a...",
+          "location": {
+            "path": "bytescape-server/src/pds/storage.rs",
+            "start_line": 183,
+            "end_line": 193
+          },
+          "evidence": "VERIFIED",
+          "detail": "crate::db::pds::PdsIndexedRecordRow::upsert( &self.pool, did, collection, rkey, &cid.to_string(), value, rev, ) .await .map_err(AppError::Database)",
+          "metadata": {
+            "calls": [
+              "crate::db::pds::PdsIndexedRecordRow::upsert( &self.pool, did, collection, rkey, &cid.to_string(), value, rev, ) .await .map_err",
+              "crate::db::pds::PdsIndexedRecordRow::upsert",
+              "cid.to_string"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.pds:crate::db::pds::PdsIndexedRecordRow::upsert( &self.pool, did, collection, rkey, &cid.to_string(), value, rev, ) .await .map_err",
+              "bytescape-server.src.pds:crate::db::pds::PdsIndexedRecordRow::upsert",
+              "bytescape-server.src.pds:cid.to_string"
+            ]
+          }
+        },
+        {
+          "id": "flow-0dce95a63414b26f:n3",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/pds/storage.rs",
+            "start_line": 174,
+            "end_line": 194
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-0dce95a63414b26f:e1",
+          "source": "flow-0dce95a63414b26f:n1",
+          "target": "flow-0dce95a63414b26f:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-0dce95a63414b26f:e2",
+          "source": "flow-0dce95a63414b26f:n2",
+          "target": "flow-0dce95a63414b26f:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-c412bf2b76288367",
+      "name": "SqlxPostgresStorage.deindex_record",
+      "symbol": "bytescape-server.src.pds:SqlxPostgresStorage.deindex_record",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/pds/storage.rs",
+        "start_line": 197,
+        "end_line": 206
+      },
+      "nodes": [
+        {
+          "id": "flow-c412bf2b76288367:n1",
+          "kind": "entry",
+          "label": "SqlxPostgresStorage.deindex_record",
+          "location": {
+            "path": "bytescape-server/src/pds/storage.rs",
+            "start_line": 197,
+            "end_line": 206
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.pds:SqlxPostgresStorage.deindex_record",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-c412bf2b76288367:n2",
+          "kind": "call",
+          "label": "Call crate::db::pds::PdsIndexedRecordRow::delete(&self.pool, did, collection, rkey) .await .map_err()",
+          "location": {
+            "path": "bytescape-server/src/pds/storage.rs",
+            "start_line": 203,
+            "end_line": 205
+          },
+          "evidence": "VERIFIED",
+          "detail": "crate::db::pds::PdsIndexedRecordRow::delete(&self.pool, did, collection, rkey) .await .map_err(AppError::Database)",
+          "metadata": {
+            "calls": [
+              "crate::db::pds::PdsIndexedRecordRow::delete(&self.pool, did, collection, rkey) .await .map_err",
+              "crate::db::pds::PdsIndexedRecordRow::delete"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.pds:crate::db::pds::PdsIndexedRecordRow::delete(&self.pool, did, collection, rkey) .await .map_err",
+              "bytescape-server.src.pds:crate::db::pds::PdsIndexedRecordRow::delete"
+            ]
+          }
+        },
+        {
+          "id": "flow-c412bf2b76288367:n3",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/pds/storage.rs",
+            "start_line": 197,
+            "end_line": 206
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-c412bf2b76288367:e1",
+          "source": "flow-c412bf2b76288367:n1",
+          "target": "flow-c412bf2b76288367:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-c412bf2b76288367:e2",
+          "source": "flow-c412bf2b76288367:n2",
+          "target": "flow-c412bf2b76288367:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-1e7cf2e645854bd0",
+      "name": "SqlxPostgresStorage.load_mst_blocks",
+      "symbol": "bytescape-server.src.pds:SqlxPostgresStorage.load_mst_blocks",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": false,
+      "location": {
+        "path": "bytescape-server/src/pds/storage.rs",
+        "start_line": 216,
+        "end_line": 249
+      },
+      "nodes": [
+        {
+          "id": "flow-1e7cf2e645854bd0:n1",
+          "kind": "entry",
+          "label": "SqlxPostgresStorage.load_mst_blocks",
+          "location": {
+            "path": "bytescape-server/src/pds/storage.rs",
+            "start_line": 216,
+            "end_line": 249
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.pds:SqlxPostgresStorage.load_mst_blocks",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-1e7cf2e645854bd0:n2",
+          "kind": "call",
+          "label": "Call HashMap::new()",
+          "location": {
+            "path": "bytescape-server/src/pds/storage.rs",
+            "start_line": 221,
+            "end_line": 221
+          },
+          "evidence": "VERIFIED",
+          "detail": "let mut block_map = HashMap::new();",
+          "metadata": {
+            "calls": [
+              "HashMap::new"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.pds:HashMap::new"
+            ]
+          }
+        },
+        {
+          "id": "flow-1e7cf2e645854bd0:n3",
+          "kind": "call",
+          "label": "Call VecDeque::new()",
+          "location": {
+            "path": "bytescape-server/src/pds/storage.rs",
+            "start_line": 222,
+            "end_line": 222
+          },
+          "evidence": "VERIFIED",
+          "detail": "let mut queue = VecDeque::new();",
+          "metadata": {
+            "calls": [
+              "VecDeque::new"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.pds:VecDeque::new"
+            ]
+          }
+        },
+        {
+          "id": "flow-1e7cf2e645854bd0:n4",
+          "kind": "call",
+          "label": "Call queue.push_back()",
+          "location": {
+            "path": "bytescape-server/src/pds/storage.rs",
+            "start_line": 223,
+            "end_line": 223
+          },
+          "evidence": "VERIFIED",
+          "detail": "queue.push_back(mst_root.clone())",
+          "metadata": {
+            "calls": [
+              "queue.push_back",
+              "mst_root.clone"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.pds:queue.push_back",
+              "bytescape-server.src.pds:mst_root.clone"
+            ]
+          }
+        },
+        {
+          "id": "flow-1e7cf2e645854bd0:n5",
+          "kind": "action",
+          "label": "Repeat: while let Some(cid) = queue.pop_front()",
+          "location": {
+            "path": "bytescape-server/src/pds/storage.rs",
+            "start_line": 225,
+            "end_line": 246
+          },
+          "evidence": "INFERRED",
+          "detail": "while let Some(cid) = queue.pop_front() { if block_map.contains_key(&cid) { continue; } let data = self.get_block_required(&cid).await?; // Parse to find child CIDs (left subtree, entry right subtrees) if let Ok(node) = mst::decode_node(&data) { if let Some(ref left) = node.left { if !block_map.contains_key(left) { queue.push_back(left.clone()); } } for entry in &node.entries { if let Some(ref tree) = entry.tree { if !block_map.contains_key(tree) { queue.push_back(tree.clone()); } } } } block_m...",
+          "metadata": {
+            "loop": true,
+            "body_outcome": "falls_through",
+            "has_else": false,
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-1e7cf2e645854bd0:n6",
+          "kind": "action",
+          "label": "Handle internal condition: block_map.contains_key(&cid)",
+          "location": {
+            "path": "bytescape-server/src/pds/storage.rs",
+            "start_line": 226,
+            "end_line": 228
+          },
+          "evidence": "INFERRED",
+          "detail": "if block_map.contains_key(&cid) { continue; }",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-1e7cf2e645854bd0:n7",
+          "kind": "call",
+          "label": "Call self.get_block_required()",
+          "location": {
+            "path": "bytescape-server/src/pds/storage.rs",
+            "start_line": 229,
+            "end_line": 229
+          },
+          "evidence": "VERIFIED",
+          "detail": "let data = self.get_block_required(&cid).await?;",
+          "metadata": {
+            "calls": [
+              "self.get_block_required"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.pds:self.get_block_required"
+            ]
+          }
+        },
+        {
+          "id": "flow-1e7cf2e645854bd0:n8",
+          "kind": "action",
+          "label": "// Parse to find child CIDs (left subtree, entry right subtrees)",
+          "location": {
+            "path": "bytescape-server/src/pds/storage.rs",
+            "start_line": 230,
+            "end_line": 230
+          },
+          "evidence": "VERIFIED",
+          "detail": "// Parse to find child CIDs (left subtree, entry right subtrees)",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-1e7cf2e645854bd0:n9",
+          "kind": "action",
+          "label": "Handle internal condition: let Ok(node) = mst::decode_node(&data)",
+          "location": {
+            "path": "bytescape-server/src/pds/storage.rs",
+            "start_line": 231,
+            "end_line": 244
+          },
+          "evidence": "INFERRED",
+          "detail": "if let Ok(node) = mst::decode_node(&data) { if let Some(ref left) = node.left { if !block_map.contains_key(left) { queue.push_back(left.clone()); } } for entry in &node.entries { if let Some(ref tree) = entry.tree { if !block_map.contains_key(tree) { queue.push_back(tree.clone()); } } } }",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-1e7cf2e645854bd0:n10",
+          "kind": "call",
+          "label": "Call block_map.insert()",
+          "location": {
+            "path": "bytescape-server/src/pds/storage.rs",
+            "start_line": 245,
+            "end_line": 245
+          },
+          "evidence": "VERIFIED",
+          "detail": "block_map.insert(cid, data)",
+          "metadata": {
+            "calls": [
+              "block_map.insert"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_write"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.pds:block_map.insert"
+            ]
+          }
+        },
+        {
+          "id": "flow-1e7cf2e645854bd0:n11",
+          "kind": "call",
+          "label": "Call Ok()",
+          "location": {
+            "path": "bytescape-server/src/pds/storage.rs",
+            "start_line": 248,
+            "end_line": 248
+          },
+          "evidence": "VERIFIED",
+          "detail": "Ok(block_map)",
+          "metadata": {
+            "calls": [
+              "Ok"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.pds:Ok"
+            ]
+          }
+        },
+        {
+          "id": "flow-1e7cf2e645854bd0:n12",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/pds/storage.rs",
+            "start_line": 216,
+            "end_line": 249
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-1e7cf2e645854bd0:e1",
+          "source": "flow-1e7cf2e645854bd0:n1",
+          "target": "flow-1e7cf2e645854bd0:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-1e7cf2e645854bd0:e2",
+          "source": "flow-1e7cf2e645854bd0:n2",
+          "target": "flow-1e7cf2e645854bd0:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-1e7cf2e645854bd0:e3",
+          "source": "flow-1e7cf2e645854bd0:n3",
+          "target": "flow-1e7cf2e645854bd0:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-1e7cf2e645854bd0:e4",
+          "source": "flow-1e7cf2e645854bd0:n4",
+          "target": "flow-1e7cf2e645854bd0:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-1e7cf2e645854bd0:e5",
+          "source": "flow-1e7cf2e645854bd0:n5",
+          "target": "flow-1e7cf2e645854bd0:n6",
+          "label": "Iteration",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-1e7cf2e645854bd0:e6",
+          "source": "flow-1e7cf2e645854bd0:n6",
+          "target": "flow-1e7cf2e645854bd0:n7",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-1e7cf2e645854bd0:e7",
+          "source": "flow-1e7cf2e645854bd0:n7",
+          "target": "flow-1e7cf2e645854bd0:n8",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-1e7cf2e645854bd0:e8",
+          "source": "flow-1e7cf2e645854bd0:n8",
+          "target": "flow-1e7cf2e645854bd0:n9",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-1e7cf2e645854bd0:e9",
+          "source": "flow-1e7cf2e645854bd0:n9",
+          "target": "flow-1e7cf2e645854bd0:n10",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-1e7cf2e645854bd0:e10",
+          "source": "flow-1e7cf2e645854bd0:n5",
+          "target": "flow-1e7cf2e645854bd0:n11",
+          "label": "Done",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-1e7cf2e645854bd0:e11",
+          "source": "flow-1e7cf2e645854bd0:n10",
+          "target": "flow-1e7cf2e645854bd0:n11",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-1e7cf2e645854bd0:e12",
+          "source": "flow-1e7cf2e645854bd0:n11",
+          "target": "flow-1e7cf2e645854bd0:n12",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-a428620d68ee540d",
+      "name": "SqlxPostgresStorage.apply_writes",
+      "symbol": "bytescape-server.src.pds:SqlxPostgresStorage.apply_writes",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/pds/storage.rs",
+        "start_line": 269,
+        "end_line": 400
+      },
+      "nodes": [
+        {
+          "id": "flow-a428620d68ee540d:n1",
+          "kind": "entry",
+          "label": "SqlxPostgresStorage.apply_writes",
+          "location": {
+            "path": "bytescape-server/src/pds/storage.rs",
+            "start_line": 269,
+            "end_line": 400
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.pds:SqlxPostgresStorage.apply_writes",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-a428620d68ee540d:n2",
+          "kind": "action",
+          "label": "// 1. Get current state",
+          "location": {
+            "path": "bytescape-server/src/pds/storage.rs",
+            "start_line": 275,
+            "end_line": 275
+          },
+          "evidence": "VERIFIED",
+          "detail": "// 1. Get current state",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-a428620d68ee540d:n3",
+          "kind": "call",
+          "label": "Call self.get_repo_root()",
+          "location": {
+            "path": "bytescape-server/src/pds/storage.rs",
+            "start_line": 276,
+            "end_line": 276
+          },
+          "evidence": "VERIFIED",
+          "detail": "let root = self.get_repo_root(did).await?;",
+          "metadata": {
+            "calls": [
+              "self.get_repo_root"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.pds:self.get_repo_root"
+            ]
+          }
+        },
+        {
+          "id": "flow-a428620d68ee540d:n4",
+          "kind": "call",
+          "label": "Call Cid::from_string()",
+          "location": {
+            "path": "bytescape-server/src/pds/storage.rs",
+            "start_line": 277,
+            "end_line": 284
+          },
+          "evidence": "VERIFIED",
+          "detail": "let (prev_root_cid, prev_data_cid, prev_rev) = match &root { Some(r) => { let root_cid = Cid::from_string(&r.root_cid)?; let data_cid = Cid::from_string(&r.data_cid)?; (Some(root_cid), Some(data_cid), Some(r.rev.clone())) } None => (None, None, None), };",
+          "metadata": {
+            "calls": [
+              "Cid::from_string",
+              "Cid::from_string",
+              "Some",
+              "Some",
+              "Some",
+              "r.rev.clone"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.pds:Cid::from_string",
+              "bytescape-server.src.pds:Cid::from_string",
+              "bytescape-server.src.pds:Some",
+              "bytescape-server.src.pds:Some",
+              "bytescape-server.src.pds:Some",
+              "bytescape-server.src.pds:r.rev.clone"
+            ]
+          }
+        },
+        {
+          "id": "flow-a428620d68ee540d:n5",
+          "kind": "action",
+          "label": "// 2. Load current MST (async, iterative)",
+          "location": {
+            "path": "bytescape-server/src/pds/storage.rs",
+            "start_line": 286,
+            "end_line": 286
+          },
+          "evidence": "VERIFIED",
+          "detail": "// 2. Load current MST (async, iterative)",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-a428620d68ee540d:n6",
+          "kind": "call",
+          "label": "Call self.load_mst_blocks()",
+          "location": {
+            "path": "bytescape-server/src/pds/storage.rs",
+            "start_line": 287,
+            "end_line": 293
+          },
+          "evidence": "VERIFIED",
+          "detail": "let mut mst = match &prev_data_cid { Some(data_cid) => { let block_map = self.load_mst_blocks(data_cid, did).await?; InMemoryMst::from_blocks(data_cid, &block_map)? } None => InMemoryMst::new(), };",
+          "metadata": {
+            "calls": [
+              "self.load_mst_blocks",
+              "InMemoryMst::from_blocks",
+              "InMemoryMst::new"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.pds:self.load_mst_blocks",
+              "bytescape-server.src.pds:InMemoryMst::from_blocks",
+              "bytescape-server.src.pds:InMemoryMst::new"
+            ]
+          }
+        },
+        {
+          "id": "flow-a428620d68ee540d:n7",
+          "kind": "action",
+          "label": "// 3. Apply operations",
+          "location": {
+            "path": "bytescape-server/src/pds/storage.rs",
+            "start_line": 295,
+            "end_line": 295
+          },
+          "evidence": "VERIFIED",
+          "detail": "// 3. Apply operations",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-a428620d68ee540d:n8",
+          "kind": "call",
+          "label": "Call tid::generate_tid()",
+          "location": {
+            "path": "bytescape-server/src/pds/storage.rs",
+            "start_line": 296,
+            "end_line": 296
+          },
+          "evidence": "VERIFIED",
+          "detail": "let rev = tid::generate_tid();",
+          "metadata": {
+            "calls": [
+              "tid::generate_tid"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.pds:tid::generate_tid"
+            ]
+          }
+        },
+        {
+          "id": "flow-a428620d68ee540d:n9",
+          "kind": "call",
+          "label": "Call Vec::new()",
+          "location": {
+            "path": "bytescape-server/src/pds/storage.rs",
+            "start_line": 297,
+            "end_line": 297
+          },
+          "evidence": "VERIFIED",
+          "detail": "let mut ops = Vec::new();",
+          "metadata": {
+            "calls": [
+              "Vec::new"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.pds:Vec::new"
+            ]
+          }
+        },
+        {
+          "id": "flow-a428620d68ee540d:n10",
+          "kind": "call",
+          "label": "Call Vec::new()",
+          "location": {
+            "path": "bytescape-server/src/pds/storage.rs",
+            "start_line": 298,
+            "end_line": 298
+          },
+          "evidence": "VERIFIED",
+          "detail": "let mut indexed_records = Vec::new();",
+          "metadata": {
+            "calls": [
+              "Vec::new"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.pds:Vec::new"
+            ]
+          }
+        },
+        {
+          "id": "flow-a428620d68ee540d:n11",
+          "kind": "action",
+          "label": "Repeat: for write in &writes",
+          "location": {
+            "path": "bytescape-server/src/pds/storage.rs",
+            "start_line": 300,
+            "end_line": 337
+          },
+          "evidence": "INFERRED",
+          "detail": "for write in &writes { let path = format!(\"{}/{}\", write.collection, write.rkey); match write.op_type { WriteOpType::Create | WriteOpType::Update => { let cid = Cid::new_dag_cbor_sha256(&write.value_bytes); // Store the record block self.put_block(&cid, did, &write.value_bytes, &rev).await?; mst.put(&path, cid.clone()); ops.push(FirehoseOp { path: path.clone(), action: if write.op_type == WriteOpType::Create { \"create\".to_string() } else { \"update\".to_string() }, cid: Some(cid.to_string()), });...",
+          "metadata": {
+            "loop": true,
+            "body_outcome": "falls_through",
+            "has_else": false,
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-a428620d68ee540d:n12",
+          "kind": "action",
+          "label": "let path = format!(\"{}/{}\", write.collection, write.rkey)",
+          "location": {
+            "path": "bytescape-server/src/pds/storage.rs",
+            "start_line": 301,
+            "end_line": 301
+          },
+          "evidence": "VERIFIED",
+          "detail": "let path = format!(\"{}/{}\", write.collection, write.rkey);",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-a428620d68ee540d:n13",
+          "kind": "decision",
+          "label": "Switch on write.op_type",
+          "location": {
+            "path": "bytescape-server/src/pds/storage.rs",
+            "start_line": 302,
+            "end_line": 336
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "condition": "write.op_type",
+            "domain": "type",
+            "values": [
+              "WriteOpType::Create | WriteOpType::Update",
+              "WriteOpType::Delete"
+            ],
+            "subject": "write.op_type",
+            "operator": "switch",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "WriteOpType::Create | WriteOpType::Update",
+                "outcome": "falls_through",
+                "implicit": false
+              },
+              {
+                "label": "WriteOpType::Delete",
+                "outcome": "falls_through",
+                "implicit": false
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-a428620d68ee540d:n14",
+          "kind": "call",
+          "label": "Call Cid::new_dag_cbor_sha256()",
+          "location": {
+            "path": "bytescape-server/src/pds/storage.rs",
+            "start_line": 304,
+            "end_line": 304
+          },
+          "evidence": "VERIFIED",
+          "detail": "let cid = Cid::new_dag_cbor_sha256(&write.value_bytes);",
+          "metadata": {
+            "calls": [
+              "Cid::new_dag_cbor_sha256"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.pds:Cid::new_dag_cbor_sha256"
+            ]
+          }
+        },
+        {
+          "id": "flow-a428620d68ee540d:n15",
+          "kind": "action",
+          "label": "// Store the record block",
+          "location": {
+            "path": "bytescape-server/src/pds/storage.rs",
+            "start_line": 305,
+            "end_line": 305
+          },
+          "evidence": "VERIFIED",
+          "detail": "// Store the record block",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-a428620d68ee540d:n16",
+          "kind": "call",
+          "label": "Call self.put_block()",
+          "location": {
+            "path": "bytescape-server/src/pds/storage.rs",
+            "start_line": 306,
+            "end_line": 306
+          },
+          "evidence": "VERIFIED",
+          "detail": "self.put_block(&cid, did, &write.value_bytes, &rev).await?",
+          "metadata": {
+            "calls": [
+              "self.put_block"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.pds:self.put_block"
+            ]
+          }
+        },
+        {
+          "id": "flow-a428620d68ee540d:n17",
+          "kind": "call",
+          "label": "Call mst.put()",
+          "location": {
+            "path": "bytescape-server/src/pds/storage.rs",
+            "start_line": 307,
+            "end_line": 307
+          },
+          "evidence": "VERIFIED",
+          "detail": "mst.put(&path, cid.clone())",
+          "metadata": {
+            "calls": [
+              "mst.put",
+              "cid.clone"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.pds:mst.put",
+              "bytescape-server.src.pds:cid.clone"
+            ]
+          }
+        },
+        {
+          "id": "flow-a428620d68ee540d:n18",
+          "kind": "call",
+          "label": "Call \"create\".to_string()",
+          "location": {
+            "path": "bytescape-server/src/pds/storage.rs",
+            "start_line": 308,
+            "end_line": 316
+          },
+          "evidence": "VERIFIED",
+          "detail": "ops.push(FirehoseOp { path: path.clone(), action: if write.op_type == WriteOpType::Create { \"create\".to_string() } else { \"update\".to_string() }, cid: Some(cid.to_string()), })",
+          "metadata": {
+            "calls": [
+              "ops.push",
+              "path.clone",
+              "\"create\".to_string",
+              "\"update\".to_string",
+              "Some",
+              "cid.to_string"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.pds:ops.push",
+              "bytescape-server.src.pds:path.clone",
+              "bytescape-server.src.pds:\"create\".to_string",
+              "bytescape-server.src.pds:\"update\".to_string",
+              "bytescape-server.src.pds:Some",
+              "bytescape-server.src.pds:cid.to_string"
+            ]
+          }
+        },
+        {
+          "id": "flow-a428620d68ee540d:n19",
+          "kind": "call",
+          "label": "Call write.collection.clone()",
+          "location": {
+            "path": "bytescape-server/src/pds/storage.rs",
+            "start_line": 317,
+            "end_line": 324
+          },
+          "evidence": "VERIFIED",
+          "detail": "indexed_records.push(IndexedRecord { did: did.to_string(), collection: write.collection.clone(), rkey: write.rkey.clone(), cid: cid.to_string(), value_json: serde_json::from_slice(&write.value_bytes) .unwrap_or(serde_json::Value::Null), })",
+          "metadata": {
+            "calls": [
+              "indexed_records.push",
+              "did.to_string",
+              "write.collection.clone",
+              "write.rkey.clone",
+              "cid.to_string",
+              "serde_json::from_slice(&write.value_bytes) .unwrap_or",
+              "serde_json::from_slice"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.pds:indexed_records.push",
+              "bytescape-server.src.pds:did.to_string",
+              "bytescape-server.src.pds:write.collection.clone",
+              "bytescape-server.src.pds:write.rkey.clone",
+              "bytescape-server.src.pds:cid.to_string",
+              "bytescape-server.src.pds:serde_json::from_slice(&write.value_bytes) .unwrap_or",
+              "bytescape-server.src.pds:serde_json::from_slice"
+            ]
+          }
+        },
+        {
+          "id": "flow-a428620d68ee540d:n20",
+          "kind": "call",
+          "label": "Call mst.delete()",
+          "location": {
+            "path": "bytescape-server/src/pds/storage.rs",
+            "start_line": 327,
+            "end_line": 327
+          },
+          "evidence": "VERIFIED",
+          "detail": "mst.delete(&path)",
+          "metadata": {
+            "calls": [
+              "mst.delete"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_write"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.pds:mst.delete"
+            ]
+          }
+        },
+        {
+          "id": "flow-a428620d68ee540d:n21",
+          "kind": "call",
+          "label": "Call \"delete\".to_string()",
+          "location": {
+            "path": "bytescape-server/src/pds/storage.rs",
+            "start_line": 328,
+            "end_line": 332
+          },
+          "evidence": "VERIFIED",
+          "detail": "ops.push(FirehoseOp { path: path.clone(), action: \"delete\".to_string(), cid: None, })",
+          "metadata": {
+            "calls": [
+              "ops.push",
+              "path.clone",
+              "\"delete\".to_string"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.pds:ops.push",
+              "bytescape-server.src.pds:path.clone",
+              "bytescape-server.src.pds:\"delete\".to_string"
+            ]
+          }
+        },
+        {
+          "id": "flow-a428620d68ee540d:n22",
+          "kind": "call",
+          "label": "Call self.deindex_record()",
+          "location": {
+            "path": "bytescape-server/src/pds/storage.rs",
+            "start_line": 333,
+            "end_line": 334
+          },
+          "evidence": "VERIFIED",
+          "detail": "self.deindex_record(did, &write.collection, &write.rkey) .await?",
+          "metadata": {
+            "calls": [
+              "self.deindex_record"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.pds:self.deindex_record"
+            ]
+          }
+        },
+        {
+          "id": "flow-a428620d68ee540d:n23",
+          "kind": "action",
+          "label": "// 4. Encode MST blocks",
+          "location": {
+            "path": "bytescape-server/src/pds/storage.rs",
+            "start_line": 339,
+            "end_line": 339
+          },
+          "evidence": "VERIFIED",
+          "detail": "// 4. Encode MST blocks",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-a428620d68ee540d:n24",
+          "kind": "call",
+          "label": "Call mst.to_blocks()",
+          "location": {
+            "path": "bytescape-server/src/pds/storage.rs",
+            "start_line": 340,
+            "end_line": 340
+          },
+          "evidence": "VERIFIED",
+          "detail": "let (data_cid, mst_blocks) = mst.to_blocks()?;",
+          "metadata": {
+            "calls": [
+              "mst.to_blocks"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.pds:mst.to_blocks"
+            ]
+          }
+        },
+        {
+          "id": "flow-a428620d68ee540d:n25",
+          "kind": "action",
+          "label": "let mut all_blocks = mst_blocks",
+          "location": {
+            "path": "bytescape-server/src/pds/storage.rs",
+            "start_line": 341,
+            "end_line": 341
+          },
+          "evidence": "VERIFIED",
+          "detail": "let mut all_blocks = mst_blocks;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-a428620d68ee540d:n26",
+          "kind": "action",
+          "label": "// 5. Create and sign commit",
+          "location": {
+            "path": "bytescape-server/src/pds/storage.rs",
+            "start_line": 343,
+            "end_line": 343
+          },
+          "evidence": "VERIFIED",
+          "detail": "// 5. Create and sign commit",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-a428620d68ee540d:n27",
+          "kind": "call",
+          "label": "Call did.to_string()",
+          "location": {
+            "path": "bytescape-server/src/pds/storage.rs",
+            "start_line": 344,
+            "end_line": 350
+          },
+          "evidence": "VERIFIED",
+          "detail": "let commit = Commit { did: did.to_string(), version: 3, rev: rev.clone(), prev: prev_root_cid, data: data_cid.clone(), };",
+          "metadata": {
+            "calls": [
+              "did.to_string",
+              "rev.clone",
+              "data_cid.clone"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.pds:did.to_string",
+              "bytescape-server.src.pds:rev.clone",
+              "bytescape-server.src.pds:data_cid.clone"
+            ]
+          }
+        },
+        {
+          "id": "flow-a428620d68ee540d:n28",
+          "kind": "call",
+          "label": "Call commit::sign_commit()",
+          "location": {
+            "path": "bytescape-server/src/pds/storage.rs",
+            "start_line": 352,
+            "end_line": 352
+          },
+          "evidence": "VERIFIED",
+          "detail": "let signed = commit::sign_commit(&commit, signing_key)?;",
+          "metadata": {
+            "calls": [
+              "commit::sign_commit"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_write"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.pds:commit::sign_commit"
+            ]
+          }
+        },
+        {
+          "id": "flow-a428620d68ee540d:n29",
+          "kind": "call",
+          "label": "Call commit::encode_signed_commit()",
+          "location": {
+            "path": "bytescape-server/src/pds/storage.rs",
+            "start_line": 353,
+            "end_line": 353
+          },
+          "evidence": "VERIFIED",
+          "detail": "let signed_bytes = commit::encode_signed_commit(&signed);",
+          "metadata": {
+            "calls": [
+              "commit::encode_signed_commit"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_write"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.pds:commit::encode_signed_commit"
+            ]
+          }
+        },
+        {
+          "id": "flow-a428620d68ee540d:n30",
+          "kind": "call",
+          "label": "Call Cid::new_dag_cbor_sha256()",
+          "location": {
+            "path": "bytescape-server/src/pds/storage.rs",
+            "start_line": 354,
+            "end_line": 354
+          },
+          "evidence": "VERIFIED",
+          "detail": "let commit_cid = Cid::new_dag_cbor_sha256(&signed_bytes);",
+          "metadata": {
+            "calls": [
+              "Cid::new_dag_cbor_sha256"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.pds:Cid::new_dag_cbor_sha256"
+            ]
+          }
+        },
+        {
+          "id": "flow-a428620d68ee540d:n31",
+          "kind": "action",
+          "label": "// Add commit block to the set",
+          "location": {
+            "path": "bytescape-server/src/pds/storage.rs",
+            "start_line": 356,
+            "end_line": 356
+          },
+          "evidence": "VERIFIED",
+          "detail": "// Add commit block to the set",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-a428620d68ee540d:n32",
+          "kind": "call",
+          "label": "Call commit_cid.clone()",
+          "location": {
+            "path": "bytescape-server/src/pds/storage.rs",
+            "start_line": 357,
+            "end_line": 357
+          },
+          "evidence": "VERIFIED",
+          "detail": "all_blocks.push((commit_cid.clone(), signed_bytes))",
+          "metadata": {
+            "calls": [
+              "all_blocks.push",
+              "commit_cid.clone"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.pds:all_blocks.push",
+              "bytescape-server.src.pds:commit_cid.clone"
+            ]
+          }
+        },
+        {
+          "id": "flow-a428620d68ee540d:n33",
+          "kind": "action",
+          "label": "// 6. Store all new blocks (idempotent — skips existing)",
+          "location": {
+            "path": "bytescape-server/src/pds/storage.rs",
+            "start_line": 359,
+            "end_line": 359
+          },
+          "evidence": "VERIFIED",
+          "detail": "// 6. Store all new blocks (idempotent — skips existing)",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-a428620d68ee540d:n34",
+          "kind": "action",
+          "label": "Repeat: for (cid, data) in &all_blocks",
+          "location": {
+            "path": "bytescape-server/src/pds/storage.rs",
+            "start_line": 360,
+            "end_line": 364
+          },
+          "evidence": "INFERRED",
+          "detail": "for (cid, data) in &all_blocks { if !self.block_exists(cid).await? { self.put_block(cid, did, data, &rev).await?; } }",
+          "metadata": {
+            "loop": true,
+            "body_outcome": "falls_through",
+            "has_else": false,
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-a428620d68ee540d:n35",
+          "kind": "action",
+          "label": "Handle internal condition: !self.block_exists(cid).await?",
+          "location": {
+            "path": "bytescape-server/src/pds/storage.rs",
+            "start_line": 361,
+            "end_line": 363
+          },
+          "evidence": "INFERRED",
+          "detail": "if !self.block_exists(cid).await? { self.put_block(cid, did, data, &rev).await?; }",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-a428620d68ee540d:n36",
+          "kind": "action",
+          "label": "// 7. Update repo root",
+          "location": {
+            "path": "bytescape-server/src/pds/storage.rs",
+            "start_line": 366,
+            "end_line": 366
+          },
+          "evidence": "VERIFIED",
+          "detail": "// 7. Update repo root",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-a428620d68ee540d:n37",
+          "kind": "call",
+          "label": "Call self.set_repo_root()",
+          "location": {
+            "path": "bytescape-server/src/pds/storage.rs",
+            "start_line": 367,
+            "end_line": 368
+          },
+          "evidence": "VERIFIED",
+          "detail": "self.set_repo_root(did, &commit_cid, &data_cid, &rev) .await?",
+          "metadata": {
+            "calls": [
+              "self.set_repo_root"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.pds:self.set_repo_root"
+            ]
+          }
+        },
+        {
+          "id": "flow-a428620d68ee540d:n38",
+          "kind": "action",
+          "label": "// 8. Build CAR for firehose (all diff blocks)",
+          "location": {
+            "path": "bytescape-server/src/pds/storage.rs",
+            "start_line": 370,
+            "end_line": 370
+          },
+          "evidence": "VERIFIED",
+          "detail": "// 8. Build CAR for firehose (all diff blocks)",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-a428620d68ee540d:n39",
+          "kind": "call",
+          "label": "Call car::encode_car()",
+          "location": {
+            "path": "bytescape-server/src/pds/storage.rs",
+            "start_line": 371,
+            "end_line": 371
+          },
+          "evidence": "VERIFIED",
+          "detail": "let car_bytes = car::encode_car(&commit_cid, &all_blocks);",
+          "metadata": {
+            "calls": [
+              "car::encode_car"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.pds:car::encode_car"
+            ]
+          }
+        },
+        {
+          "id": "flow-a428620d68ee540d:n40",
+          "kind": "action",
+          "label": "// 9. Emit firehose event",
+          "location": {
+            "path": "bytescape-server/src/pds/storage.rs",
+            "start_line": 373,
+            "end_line": 373
+          },
+          "evidence": "VERIFIED",
+          "detail": "// 9. Emit firehose event",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-a428620d68ee540d:n41",
+          "kind": "call",
+          "label": "Call firehose_emit::emit_commit()",
+          "location": {
+            "path": "bytescape-server/src/pds/storage.rs",
+            "start_line": 374,
+            "end_line": 384
+          },
+          "evidence": "VERIFIED",
+          "detail": "firehose_emit::emit_commit( &self.pool, did, &commit_cid.to_string(), &rev, prev_rev.as_deref(), prev_data_cid.as_ref().map(|c| c.to_string()).as_deref(), ops, &car_bytes, ) .await?",
+          "metadata": {
+            "calls": [
+              "firehose_emit::emit_commit",
+              "commit_cid.to_string",
+              "prev_rev.as_deref",
+              "prev_data_cid.as_ref().map(|c| c.to_string()).as_deref",
+              "prev_data_cid.as_ref().map",
+              "prev_data_cid.as_ref"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_write"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.pds:firehose_emit::emit_commit",
+              "bytescape-server.src.pds:commit_cid.to_string",
+              "bytescape-server.src.pds:prev_rev.as_deref",
+              "bytescape-server.src.pds:prev_data_cid.as_ref().map(|c| c.to_string()).as_deref",
+              "bytescape-server.src.pds:prev_data_cid.as_ref().map",
+              "bytescape-server.src.pds:prev_data_cid.as_ref"
+            ]
+          }
+        },
+        {
+          "id": "flow-a428620d68ee540d:n42",
+          "kind": "action",
+          "label": "// 10. Fast-path index updates",
+          "location": {
+            "path": "bytescape-server/src/pds/storage.rs",
+            "start_line": 386,
+            "end_line": 386
+          },
+          "evidence": "VERIFIED",
+          "detail": "// 10. Fast-path index updates",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-a428620d68ee540d:n43",
+          "kind": "action",
+          "label": "Repeat: for rec in &indexed_records",
+          "location": {
+            "path": "bytescape-server/src/pds/storage.rs",
+            "start_line": 387,
+            "end_line": 397
+          },
+          "evidence": "INFERRED",
+          "detail": "for rec in &indexed_records { self.index_record( &rec.did, &rec.collection, &rec.rkey, &Cid::from_string(&rec.cid)?, &rec.value_json, &rev, ) .await?; }",
+          "metadata": {
+            "loop": true,
+            "body_outcome": "falls_through",
+            "has_else": false,
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-a428620d68ee540d:n44",
+          "kind": "call",
+          "label": "Call self.index_record()",
+          "location": {
+            "path": "bytescape-server/src/pds/storage.rs",
+            "start_line": 388,
+            "end_line": 396
+          },
+          "evidence": "VERIFIED",
+          "detail": "self.index_record( &rec.did, &rec.collection, &rec.rkey, &Cid::from_string(&rec.cid)?, &rec.value_json, &rev, ) .await?",
+          "metadata": {
+            "calls": [
+              "self.index_record",
+              "Cid::from_string"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.pds:self.index_record",
+              "bytescape-server.src.pds:Cid::from_string"
+            ]
+          }
+        },
+        {
+          "id": "flow-a428620d68ee540d:n45",
+          "kind": "call",
+          "label": "Call Ok()",
+          "location": {
+            "path": "bytescape-server/src/pds/storage.rs",
+            "start_line": 399,
+            "end_line": 399
+          },
+          "evidence": "VERIFIED",
+          "detail": "Ok((commit_cid, rev))",
+          "metadata": {
+            "calls": [
+              "Ok"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.pds:Ok"
+            ]
+          }
+        },
+        {
+          "id": "flow-a428620d68ee540d:n46",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/pds/storage.rs",
+            "start_line": 269,
+            "end_line": 400
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-a428620d68ee540d:e1",
+          "source": "flow-a428620d68ee540d:n1",
+          "target": "flow-a428620d68ee540d:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-a428620d68ee540d:e2",
+          "source": "flow-a428620d68ee540d:n2",
+          "target": "flow-a428620d68ee540d:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-a428620d68ee540d:e3",
+          "source": "flow-a428620d68ee540d:n3",
+          "target": "flow-a428620d68ee540d:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-a428620d68ee540d:e4",
+          "source": "flow-a428620d68ee540d:n4",
+          "target": "flow-a428620d68ee540d:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-a428620d68ee540d:e5",
+          "source": "flow-a428620d68ee540d:n5",
+          "target": "flow-a428620d68ee540d:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-a428620d68ee540d:e6",
+          "source": "flow-a428620d68ee540d:n6",
+          "target": "flow-a428620d68ee540d:n7",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-a428620d68ee540d:e7",
+          "source": "flow-a428620d68ee540d:n7",
+          "target": "flow-a428620d68ee540d:n8",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-a428620d68ee540d:e8",
+          "source": "flow-a428620d68ee540d:n8",
+          "target": "flow-a428620d68ee540d:n9",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-a428620d68ee540d:e9",
+          "source": "flow-a428620d68ee540d:n9",
+          "target": "flow-a428620d68ee540d:n10",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-a428620d68ee540d:e10",
+          "source": "flow-a428620d68ee540d:n10",
+          "target": "flow-a428620d68ee540d:n11",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-a428620d68ee540d:e11",
+          "source": "flow-a428620d68ee540d:n11",
+          "target": "flow-a428620d68ee540d:n12",
+          "label": "Iteration",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-a428620d68ee540d:e12",
+          "source": "flow-a428620d68ee540d:n12",
+          "target": "flow-a428620d68ee540d:n13",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-a428620d68ee540d:e13",
+          "source": "flow-a428620d68ee540d:n13",
+          "target": "flow-a428620d68ee540d:n14",
+          "label": "WriteOpType::Create | WriteOpType::Update",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-a428620d68ee540d:e14",
+          "source": "flow-a428620d68ee540d:n14",
+          "target": "flow-a428620d68ee540d:n15",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-a428620d68ee540d:e15",
+          "source": "flow-a428620d68ee540d:n15",
+          "target": "flow-a428620d68ee540d:n16",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-a428620d68ee540d:e16",
+          "source": "flow-a428620d68ee540d:n16",
+          "target": "flow-a428620d68ee540d:n17",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-a428620d68ee540d:e17",
+          "source": "flow-a428620d68ee540d:n17",
+          "target": "flow-a428620d68ee540d:n18",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-a428620d68ee540d:e18",
+          "source": "flow-a428620d68ee540d:n18",
+          "target": "flow-a428620d68ee540d:n19",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-a428620d68ee540d:e19",
+          "source": "flow-a428620d68ee540d:n13",
+          "target": "flow-a428620d68ee540d:n20",
+          "label": "WriteOpType::Delete",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-a428620d68ee540d:e20",
+          "source": "flow-a428620d68ee540d:n20",
+          "target": "flow-a428620d68ee540d:n21",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-a428620d68ee540d:e21",
+          "source": "flow-a428620d68ee540d:n21",
+          "target": "flow-a428620d68ee540d:n22",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-a428620d68ee540d:e22",
+          "source": "flow-a428620d68ee540d:n11",
+          "target": "flow-a428620d68ee540d:n23",
+          "label": "Done",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-a428620d68ee540d:e23",
+          "source": "flow-a428620d68ee540d:n19",
+          "target": "flow-a428620d68ee540d:n23",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-a428620d68ee540d:e24",
+          "source": "flow-a428620d68ee540d:n22",
+          "target": "flow-a428620d68ee540d:n23",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-a428620d68ee540d:e25",
+          "source": "flow-a428620d68ee540d:n23",
+          "target": "flow-a428620d68ee540d:n24",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-a428620d68ee540d:e26",
+          "source": "flow-a428620d68ee540d:n24",
+          "target": "flow-a428620d68ee540d:n25",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-a428620d68ee540d:e27",
+          "source": "flow-a428620d68ee540d:n25",
+          "target": "flow-a428620d68ee540d:n26",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-a428620d68ee540d:e28",
+          "source": "flow-a428620d68ee540d:n26",
+          "target": "flow-a428620d68ee540d:n27",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-a428620d68ee540d:e29",
+          "source": "flow-a428620d68ee540d:n27",
+          "target": "flow-a428620d68ee540d:n28",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-a428620d68ee540d:e30",
+          "source": "flow-a428620d68ee540d:n28",
+          "target": "flow-a428620d68ee540d:n29",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-a428620d68ee540d:e31",
+          "source": "flow-a428620d68ee540d:n29",
+          "target": "flow-a428620d68ee540d:n30",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-a428620d68ee540d:e32",
+          "source": "flow-a428620d68ee540d:n30",
+          "target": "flow-a428620d68ee540d:n31",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-a428620d68ee540d:e33",
+          "source": "flow-a428620d68ee540d:n31",
+          "target": "flow-a428620d68ee540d:n32",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-a428620d68ee540d:e34",
+          "source": "flow-a428620d68ee540d:n32",
+          "target": "flow-a428620d68ee540d:n33",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-a428620d68ee540d:e35",
+          "source": "flow-a428620d68ee540d:n33",
+          "target": "flow-a428620d68ee540d:n34",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-a428620d68ee540d:e36",
+          "source": "flow-a428620d68ee540d:n34",
+          "target": "flow-a428620d68ee540d:n35",
+          "label": "Iteration",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-a428620d68ee540d:e37",
+          "source": "flow-a428620d68ee540d:n34",
+          "target": "flow-a428620d68ee540d:n36",
+          "label": "Done",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-a428620d68ee540d:e38",
+          "source": "flow-a428620d68ee540d:n35",
+          "target": "flow-a428620d68ee540d:n36",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-a428620d68ee540d:e39",
+          "source": "flow-a428620d68ee540d:n36",
+          "target": "flow-a428620d68ee540d:n37",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-a428620d68ee540d:e40",
+          "source": "flow-a428620d68ee540d:n37",
+          "target": "flow-a428620d68ee540d:n38",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-a428620d68ee540d:e41",
+          "source": "flow-a428620d68ee540d:n38",
+          "target": "flow-a428620d68ee540d:n39",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-a428620d68ee540d:e42",
+          "source": "flow-a428620d68ee540d:n39",
+          "target": "flow-a428620d68ee540d:n40",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-a428620d68ee540d:e43",
+          "source": "flow-a428620d68ee540d:n40",
+          "target": "flow-a428620d68ee540d:n41",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-a428620d68ee540d:e44",
+          "source": "flow-a428620d68ee540d:n41",
+          "target": "flow-a428620d68ee540d:n42",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-a428620d68ee540d:e45",
+          "source": "flow-a428620d68ee540d:n42",
+          "target": "flow-a428620d68ee540d:n43",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-a428620d68ee540d:e46",
+          "source": "flow-a428620d68ee540d:n43",
+          "target": "flow-a428620d68ee540d:n44",
+          "label": "Iteration",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-a428620d68ee540d:e47",
+          "source": "flow-a428620d68ee540d:n43",
+          "target": "flow-a428620d68ee540d:n45",
+          "label": "Done",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-a428620d68ee540d:e48",
+          "source": "flow-a428620d68ee540d:n44",
+          "target": "flow-a428620d68ee540d:n45",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-a428620d68ee540d:e49",
+          "source": "flow-a428620d68ee540d:n45",
+          "target": "flow-a428620d68ee540d:n46",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-f8acf0ce8fa35be3",
+      "name": "SqlxPostgresStorage.export_repo_car",
+      "symbol": "bytescape-server.src.pds:SqlxPostgresStorage.export_repo_car",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/pds/storage.rs",
+        "start_line": 405,
+        "end_line": 431
+      },
+      "nodes": [
+        {
+          "id": "flow-f8acf0ce8fa35be3:n1",
+          "kind": "entry",
+          "label": "SqlxPostgresStorage.export_repo_car",
+          "location": {
+            "path": "bytescape-server/src/pds/storage.rs",
+            "start_line": 405,
+            "end_line": 431
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.pds:SqlxPostgresStorage.export_repo_car",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-f8acf0ce8fa35be3:n2",
+          "kind": "call",
+          "label": "Call self.get_repo_root(did).await?.ok_or_else()",
+          "location": {
+            "path": "bytescape-server/src/pds/storage.rs",
+            "start_line": 406,
+            "end_line": 408
+          },
+          "evidence": "VERIFIED",
+          "detail": "let root = self.get_repo_root(did).await?.ok_or_else(|| { AppError::NotFound(format!(\"no repo for DID {did}\")) })?;",
+          "metadata": {
+            "calls": [
+              "self.get_repo_root(did).await?.ok_or_else",
+              "self.get_repo_root"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.pds:self.get_repo_root(did).await?.ok_or_else",
+              "bytescape-server.src.pds:self.get_repo_root"
+            ]
+          }
+        },
+        {
+          "id": "flow-f8acf0ce8fa35be3:n3",
+          "kind": "call",
+          "label": "Call Cid::from_string()",
+          "location": {
+            "path": "bytescape-server/src/pds/storage.rs",
+            "start_line": 410,
+            "end_line": 410
+          },
+          "evidence": "VERIFIED",
+          "detail": "let root_cid = Cid::from_string(&root.root_cid)?;",
+          "metadata": {
+            "calls": [
+              "Cid::from_string"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.pds:Cid::from_string"
+            ]
+          }
+        },
+        {
+          "id": "flow-f8acf0ce8fa35be3:n4",
+          "kind": "action",
+          "label": "// Collect all blocks for this DID",
+          "location": {
+            "path": "bytescape-server/src/pds/storage.rs",
+            "start_line": 412,
+            "end_line": 412
+          },
+          "evidence": "VERIFIED",
+          "detail": "// Collect all blocks for this DID",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-f8acf0ce8fa35be3:n5",
+          "kind": "call",
+          "label": "Call sqlx::query_as::<_, PdsIpldBlockRow>( \"SELECT * FROM pds_ipld_blocks WHERE did = $1\", ) .bind(did) .fetch_all(&sel...",
+          "location": {
+            "path": "bytescape-server/src/pds/storage.rs",
+            "start_line": 413,
+            "end_line": 419
+          },
+          "evidence": "VERIFIED",
+          "detail": "let rows = sqlx::query_as::<_, PdsIpldBlockRow>( \"SELECT * FROM pds_ipld_blocks WHERE did = $1\", ) .bind(did) .fetch_all(&self.pool) .await .map_err(AppError::Database)?;",
+          "metadata": {
+            "calls": [
+              "sqlx::query_as::<_, PdsIpldBlockRow>( \"SELECT * FROM pds_ipld_blocks WHERE did = $1\", ) .bind(did) .fetch_all(&self.pool) .await .map_err",
+              "sqlx::query_as::<_, PdsIpldBlockRow>( \"SELECT * FROM pds_ipld_blocks WHERE did = $1\", ) .bind(did) .fetch_all",
+              "sqlx::query_as::<_, PdsIpldBlockRow>( \"SELECT * FROM pds_ipld_blocks WHERE did = $1\", ) .bind",
+              "sqlx::query_as::<_, PdsIpldBlockRow>"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.pds:sqlx::query_as::<_, PdsIpldBlockRow>( \"SELECT * FROM pds_ipld_blocks WHERE did = $1\", ) .bind(did) .fetch_all(&self.pool) .await .map_err",
+              "bytescape-server.src.pds:sqlx::query_as::<_, PdsIpldBlockRow>( \"SELECT * FROM pds_ipld_blocks WHERE did = $1\", ) .bind(did) .fetch_all",
+              "bytescape-server.src.pds:sqlx::query_as::<_, PdsIpldBlockRow>( \"SELECT * FROM pds_ipld_blocks WHERE did = $1\", ) .bind",
+              "bytescape-server.src.pds:sqlx::query_as::<_, PdsIpldBlockRow>"
+            ]
+          }
+        },
+        {
+          "id": "flow-f8acf0ce8fa35be3:n6",
+          "kind": "call",
+          "label": "Call rows .iter() .filter_map(|r| { Cid::from_string(&r.cid) .ok() .map(|cid| (cid, r.data.clone())) }) .collect()",
+          "location": {
+            "path": "bytescape-server/src/pds/storage.rs",
+            "start_line": 421,
+            "end_line": 428
+          },
+          "evidence": "VERIFIED",
+          "detail": "let blocks: Vec<(Cid, Vec<u8>)> = rows .iter() .filter_map(|r| { Cid::from_string(&r.cid) .ok() .map(|cid| (cid, r.data.clone())) }) .collect();",
+          "metadata": {
+            "calls": [
+              "rows .iter() .filter_map(|r| { Cid::from_string(&r.cid) .ok() .map(|cid| (cid, r.data.clone())) }) .collect",
+              "rows .iter() .filter_map",
+              "rows .iter"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.pds:rows .iter() .filter_map(|r| { Cid::from_string(&r.cid) .ok() .map(|cid| (cid, r.data.clone())) }) .collect",
+              "bytescape-server.src.pds:rows .iter() .filter_map",
+              "bytescape-server.src.pds:rows .iter"
+            ]
+          }
+        },
+        {
+          "id": "flow-f8acf0ce8fa35be3:n7",
+          "kind": "call",
+          "label": "Call Ok()",
+          "location": {
+            "path": "bytescape-server/src/pds/storage.rs",
+            "start_line": 430,
+            "end_line": 430
+          },
+          "evidence": "VERIFIED",
+          "detail": "Ok(car::encode_car(&root_cid, &blocks))",
+          "metadata": {
+            "calls": [
+              "Ok",
+              "car::encode_car"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.pds:Ok",
+              "bytescape-server.src.pds:car::encode_car"
+            ]
+          }
+        },
+        {
+          "id": "flow-f8acf0ce8fa35be3:n8",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/pds/storage.rs",
+            "start_line": 405,
+            "end_line": 431
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-f8acf0ce8fa35be3:e1",
+          "source": "flow-f8acf0ce8fa35be3:n1",
+          "target": "flow-f8acf0ce8fa35be3:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-f8acf0ce8fa35be3:e2",
+          "source": "flow-f8acf0ce8fa35be3:n2",
+          "target": "flow-f8acf0ce8fa35be3:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-f8acf0ce8fa35be3:e3",
+          "source": "flow-f8acf0ce8fa35be3:n3",
+          "target": "flow-f8acf0ce8fa35be3:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-f8acf0ce8fa35be3:e4",
+          "source": "flow-f8acf0ce8fa35be3:n4",
+          "target": "flow-f8acf0ce8fa35be3:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-f8acf0ce8fa35be3:e5",
+          "source": "flow-f8acf0ce8fa35be3:n5",
+          "target": "flow-f8acf0ce8fa35be3:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-f8acf0ce8fa35be3:e6",
+          "source": "flow-f8acf0ce8fa35be3:n6",
+          "target": "flow-f8acf0ce8fa35be3:n7",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-f8acf0ce8fa35be3:e7",
+          "source": "flow-f8acf0ce8fa35be3:n7",
+          "target": "flow-f8acf0ce8fa35be3:n8",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-0fc02e242089d7ab",
+      "name": "WriteOp.create",
+      "symbol": "bytescape-server.src.pds:WriteOp.create",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/pds/storage.rs",
+        "start_line": 457,
+        "end_line": 464
+      },
+      "nodes": [
+        {
+          "id": "flow-0fc02e242089d7ab:n1",
+          "kind": "entry",
+          "label": "WriteOp.create",
+          "location": {
+            "path": "bytescape-server/src/pds/storage.rs",
+            "start_line": 457,
+            "end_line": 464
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.pds:WriteOp.create",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-0fc02e242089d7ab:n2",
+          "kind": "call",
+          "label": "Call collection.to_string()",
+          "location": {
+            "path": "bytescape-server/src/pds/storage.rs",
+            "start_line": 458,
+            "end_line": 463
+          },
+          "evidence": "VERIFIED",
+          "detail": "Self { collection: collection.to_string(), rkey: rkey.to_string(), op_type: WriteOpType::Create, value_bytes, }",
+          "metadata": {
+            "calls": [
+              "collection.to_string",
+              "rkey.to_string"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.pds:collection.to_string",
+              "bytescape-server.src.pds:rkey.to_string"
+            ]
+          }
+        },
+        {
+          "id": "flow-0fc02e242089d7ab:n3",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/pds/storage.rs",
+            "start_line": 457,
+            "end_line": 464
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-0fc02e242089d7ab:e1",
+          "source": "flow-0fc02e242089d7ab:n1",
+          "target": "flow-0fc02e242089d7ab:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-0fc02e242089d7ab:e2",
+          "source": "flow-0fc02e242089d7ab:n2",
+          "target": "flow-0fc02e242089d7ab:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-c3e1a715307d5ec6",
+      "name": "WriteOp.update",
+      "symbol": "bytescape-server.src.pds:WriteOp.update",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/pds/storage.rs",
+        "start_line": 466,
+        "end_line": 473
+      },
+      "nodes": [
+        {
+          "id": "flow-c3e1a715307d5ec6:n1",
+          "kind": "entry",
+          "label": "WriteOp.update",
+          "location": {
+            "path": "bytescape-server/src/pds/storage.rs",
+            "start_line": 466,
+            "end_line": 473
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.pds:WriteOp.update",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-c3e1a715307d5ec6:n2",
+          "kind": "call",
+          "label": "Call collection.to_string()",
+          "location": {
+            "path": "bytescape-server/src/pds/storage.rs",
+            "start_line": 467,
+            "end_line": 472
+          },
+          "evidence": "VERIFIED",
+          "detail": "Self { collection: collection.to_string(), rkey: rkey.to_string(), op_type: WriteOpType::Update, value_bytes, }",
+          "metadata": {
+            "calls": [
+              "collection.to_string",
+              "rkey.to_string"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.pds:collection.to_string",
+              "bytescape-server.src.pds:rkey.to_string"
+            ]
+          }
+        },
+        {
+          "id": "flow-c3e1a715307d5ec6:n3",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/pds/storage.rs",
+            "start_line": 466,
+            "end_line": 473
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-c3e1a715307d5ec6:e1",
+          "source": "flow-c3e1a715307d5ec6:n1",
+          "target": "flow-c3e1a715307d5ec6:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-c3e1a715307d5ec6:e2",
+          "source": "flow-c3e1a715307d5ec6:n2",
+          "target": "flow-c3e1a715307d5ec6:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-a032d0704c376089",
+      "name": "WriteOp.delete",
+      "symbol": "bytescape-server.src.pds:WriteOp.delete",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/pds/storage.rs",
+        "start_line": 475,
+        "end_line": 482
+      },
+      "nodes": [
+        {
+          "id": "flow-a032d0704c376089:n1",
+          "kind": "entry",
+          "label": "WriteOp.delete",
+          "location": {
+            "path": "bytescape-server/src/pds/storage.rs",
+            "start_line": 475,
+            "end_line": 482
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.pds:WriteOp.delete",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-a032d0704c376089:n2",
+          "kind": "call",
+          "label": "Call collection.to_string()",
+          "location": {
+            "path": "bytescape-server/src/pds/storage.rs",
+            "start_line": 476,
+            "end_line": 481
+          },
+          "evidence": "VERIFIED",
+          "detail": "Self { collection: collection.to_string(), rkey: rkey.to_string(), op_type: WriteOpType::Delete, value_bytes: Vec::new(), }",
+          "metadata": {
+            "calls": [
+              "collection.to_string",
+              "rkey.to_string",
+              "Vec::new"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.pds:collection.to_string",
+              "bytescape-server.src.pds:rkey.to_string",
+              "bytescape-server.src.pds:Vec::new"
+            ]
+          }
+        },
+        {
+          "id": "flow-a032d0704c376089:n3",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/pds/storage.rs",
+            "start_line": 475,
+            "end_line": 482
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-a032d0704c376089:e1",
+          "source": "flow-a032d0704c376089:n1",
+          "target": "flow-a032d0704c376089:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-a032d0704c376089:e2",
+          "source": "flow-a032d0704c376089:n2",
+          "target": "flow-a032d0704c376089:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    }
+  ],
+  "enums": {},
+  "constants": {},
+  "dependencies": []
+}

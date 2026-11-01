@@ -1,0 +1,2596 @@
+{
+  "path": "bytescape-frontend/src/components/feed/PostCard.tsx",
+  "language": "typescript",
+  "sha256": "9d667adcc4e5183ff82f0b12f1125c4b61be1cfcdd9287c7641809c29ce8ac98",
+  "flows": [
+    {
+      "id": "flow-047ed34aa57b2620",
+      "name": "avatarInitial",
+      "symbol": "bytescape-frontend.src.components.feed.PostCard:avatarInitial",
+      "language": "typescript",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": false,
+      "location": {
+        "path": "bytescape-frontend/src/components/feed/PostCard.tsx",
+        "start_line": 24,
+        "end_line": 27
+      },
+      "nodes": [
+        {
+          "id": "flow-047ed34aa57b2620:n1",
+          "kind": "entry",
+          "label": "avatarInitial",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/PostCard.tsx",
+            "start_line": 24,
+            "end_line": 27
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-frontend.src.components.feed.PostCard:avatarInitial",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-047ed34aa57b2620:n2",
+          "kind": "call",
+          "label": "Call handle.replace()",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/PostCard.tsx",
+            "start_line": 25,
+            "end_line": 25
+          },
+          "evidence": "VERIFIED",
+          "detail": "const clean = handle.replace(/^@/, \"\");",
+          "metadata": {
+            "calls": [
+              "handle.replace"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.feed.PostCard:handle.replace"
+            ]
+          }
+        },
+        {
+          "id": "flow-047ed34aa57b2620:n3",
+          "kind": "call",
+          "label": "Call clean.charAt(0).toUpperCase()",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/PostCard.tsx",
+            "start_line": 26,
+            "end_line": 26
+          },
+          "evidence": "VERIFIED",
+          "detail": "return clean.charAt(0).toUpperCase() || \"?\";",
+          "metadata": {
+            "calls": [
+              "clean.charAt(0).toUpperCase",
+              "clean.charAt"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.feed.PostCard:clean.charAt(0).toUpperCase",
+              "bytescape-frontend.src.components.feed.PostCard:clean.charAt"
+            ]
+          }
+        },
+        {
+          "id": "flow-047ed34aa57b2620:n4",
+          "kind": "terminal",
+          "label": "Return clean.charAt(0).toUpperCase() || \"?\"",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/PostCard.tsx",
+            "start_line": 26,
+            "end_line": 26
+          },
+          "evidence": "VERIFIED",
+          "detail": "return clean.charAt(0).toUpperCase() || \"?\";",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-047ed34aa57b2620:e1",
+          "source": "flow-047ed34aa57b2620:n1",
+          "target": "flow-047ed34aa57b2620:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-047ed34aa57b2620:e2",
+          "source": "flow-047ed34aa57b2620:n2",
+          "target": "flow-047ed34aa57b2620:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-047ed34aa57b2620:e3",
+          "source": "flow-047ed34aa57b2620:n3",
+          "target": "flow-047ed34aa57b2620:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "exported": false,
+        "default_export": false,
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-a4e29074a7b71d6b",
+      "name": "timeAgo",
+      "symbol": "bytescape-frontend.src.components.feed.PostCard:timeAgo",
+      "language": "typescript",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": false,
+      "location": {
+        "path": "bytescape-frontend/src/components/feed/PostCard.tsx",
+        "start_line": 30,
+        "end_line": 39
+      },
+      "nodes": [
+        {
+          "id": "flow-a4e29074a7b71d6b:n1",
+          "kind": "entry",
+          "label": "timeAgo",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/PostCard.tsx",
+            "start_line": 30,
+            "end_line": 39
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-frontend.src.components.feed.PostCard:timeAgo",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-a4e29074a7b71d6b:n2",
+          "kind": "call",
+          "label": "Call Date.now()",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/PostCard.tsx",
+            "start_line": 31,
+            "end_line": 31
+          },
+          "evidence": "VERIFIED",
+          "detail": "const diff = Date.now() - new Date(iso).getTime();",
+          "metadata": {
+            "calls": [
+              "Date.now",
+              "new Date(iso).getTime"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.feed.PostCard:Date.now",
+              "bytescape-frontend.src.components.feed.PostCard:new Date(iso).getTime"
+            ]
+          }
+        },
+        {
+          "id": "flow-a4e29074a7b71d6b:n3",
+          "kind": "call",
+          "label": "Call Math.floor()",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/PostCard.tsx",
+            "start_line": 32,
+            "end_line": 32
+          },
+          "evidence": "VERIFIED",
+          "detail": "const mins = Math.floor(diff / 60000);",
+          "metadata": {
+            "calls": [
+              "Math.floor"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.feed.PostCard:Math.floor"
+            ]
+          }
+        },
+        {
+          "id": "flow-a4e29074a7b71d6b:n4",
+          "kind": "decision",
+          "label": "mins < 1",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/PostCard.tsx",
+            "start_line": 33,
+            "end_line": 33
+          },
+          "evidence": "VERIFIED",
+          "detail": "mins < 1",
+          "metadata": {
+            "condition": "mins < 1",
+            "domain": "",
+            "values": [],
+            "subject": "mins < 1",
+            "operator": "",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "returns",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-a4e29074a7b71d6b:n5",
+          "kind": "terminal",
+          "label": "Return \"now\"",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/PostCard.tsx",
+            "start_line": 33,
+            "end_line": 33
+          },
+          "evidence": "VERIFIED",
+          "detail": "return \"now\";",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-a4e29074a7b71d6b:n6",
+          "kind": "decision",
+          "label": "mins < 60",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/PostCard.tsx",
+            "start_line": 34,
+            "end_line": 34
+          },
+          "evidence": "VERIFIED",
+          "detail": "mins < 60",
+          "metadata": {
+            "condition": "mins < 60",
+            "domain": "",
+            "values": [],
+            "subject": "mins < 60",
+            "operator": "",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "returns",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-a4e29074a7b71d6b:n7",
+          "kind": "terminal",
+          "label": "Return `${mins}m`",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/PostCard.tsx",
+            "start_line": 34,
+            "end_line": 34
+          },
+          "evidence": "VERIFIED",
+          "detail": "return `${mins}m`;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-a4e29074a7b71d6b:n8",
+          "kind": "call",
+          "label": "Call Math.floor()",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/PostCard.tsx",
+            "start_line": 35,
+            "end_line": 35
+          },
+          "evidence": "VERIFIED",
+          "detail": "const hrs = Math.floor(mins / 60);",
+          "metadata": {
+            "calls": [
+              "Math.floor"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.feed.PostCard:Math.floor"
+            ]
+          }
+        },
+        {
+          "id": "flow-a4e29074a7b71d6b:n9",
+          "kind": "decision",
+          "label": "hrs < 24",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/PostCard.tsx",
+            "start_line": 36,
+            "end_line": 36
+          },
+          "evidence": "VERIFIED",
+          "detail": "hrs < 24",
+          "metadata": {
+            "condition": "hrs < 24",
+            "domain": "",
+            "values": [],
+            "subject": "hrs < 24",
+            "operator": "",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "returns",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-a4e29074a7b71d6b:n10",
+          "kind": "terminal",
+          "label": "Return `${hrs}h`",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/PostCard.tsx",
+            "start_line": 36,
+            "end_line": 36
+          },
+          "evidence": "VERIFIED",
+          "detail": "return `${hrs}h`;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-a4e29074a7b71d6b:n11",
+          "kind": "call",
+          "label": "Call Math.floor()",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/PostCard.tsx",
+            "start_line": 37,
+            "end_line": 37
+          },
+          "evidence": "VERIFIED",
+          "detail": "const days = Math.floor(hrs / 24);",
+          "metadata": {
+            "calls": [
+              "Math.floor"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.feed.PostCard:Math.floor"
+            ]
+          }
+        },
+        {
+          "id": "flow-a4e29074a7b71d6b:n12",
+          "kind": "terminal",
+          "label": "Return `${days}d`",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/PostCard.tsx",
+            "start_line": 38,
+            "end_line": 38
+          },
+          "evidence": "VERIFIED",
+          "detail": "return `${days}d`;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-a4e29074a7b71d6b:e1",
+          "source": "flow-a4e29074a7b71d6b:n1",
+          "target": "flow-a4e29074a7b71d6b:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-a4e29074a7b71d6b:e2",
+          "source": "flow-a4e29074a7b71d6b:n2",
+          "target": "flow-a4e29074a7b71d6b:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-a4e29074a7b71d6b:e3",
+          "source": "flow-a4e29074a7b71d6b:n3",
+          "target": "flow-a4e29074a7b71d6b:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-a4e29074a7b71d6b:e4",
+          "source": "flow-a4e29074a7b71d6b:n4",
+          "target": "flow-a4e29074a7b71d6b:n5",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-a4e29074a7b71d6b:e5",
+          "source": "flow-a4e29074a7b71d6b:n4",
+          "target": "flow-a4e29074a7b71d6b:n6",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-a4e29074a7b71d6b:e6",
+          "source": "flow-a4e29074a7b71d6b:n6",
+          "target": "flow-a4e29074a7b71d6b:n7",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-a4e29074a7b71d6b:e7",
+          "source": "flow-a4e29074a7b71d6b:n6",
+          "target": "flow-a4e29074a7b71d6b:n8",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-a4e29074a7b71d6b:e8",
+          "source": "flow-a4e29074a7b71d6b:n8",
+          "target": "flow-a4e29074a7b71d6b:n9",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-a4e29074a7b71d6b:e9",
+          "source": "flow-a4e29074a7b71d6b:n9",
+          "target": "flow-a4e29074a7b71d6b:n10",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-a4e29074a7b71d6b:e10",
+          "source": "flow-a4e29074a7b71d6b:n9",
+          "target": "flow-a4e29074a7b71d6b:n11",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-a4e29074a7b71d6b:e11",
+          "source": "flow-a4e29074a7b71d6b:n11",
+          "target": "flow-a4e29074a7b71d6b:n12",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "exported": false,
+        "default_export": false,
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-1f79f1fca6ae09a1",
+      "name": "byteToCharIndex",
+      "symbol": "bytescape-frontend.src.components.feed.PostCard:byteToCharIndex",
+      "language": "typescript",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-frontend/src/components/feed/PostCard.tsx",
+        "start_line": 45,
+        "end_line": 55
+      },
+      "nodes": [
+        {
+          "id": "flow-1f79f1fca6ae09a1:n1",
+          "kind": "entry",
+          "label": "byteToCharIndex",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/PostCard.tsx",
+            "start_line": 45,
+            "end_line": 55
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-frontend.src.components.feed.PostCard:byteToCharIndex",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-1f79f1fca6ae09a1:n2",
+          "kind": "action",
+          "label": "Set enc",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/PostCard.tsx",
+            "start_line": 46,
+            "end_line": 46
+          },
+          "evidence": "VERIFIED",
+          "detail": "const enc = new TextEncoder();",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-1f79f1fca6ae09a1:n3",
+          "kind": "action",
+          "label": "Set lo",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/PostCard.tsx",
+            "start_line": 47,
+            "end_line": 47
+          },
+          "evidence": "VERIFIED",
+          "detail": "let lo = 0;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-1f79f1fca6ae09a1:n4",
+          "kind": "action",
+          "label": "Set hi",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/PostCard.tsx",
+            "start_line": 48,
+            "end_line": 48
+          },
+          "evidence": "VERIFIED",
+          "detail": "let hi = text.length;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-1f79f1fca6ae09a1:n5",
+          "kind": "action",
+          "label": "Repeat: while (lo < hi)",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/PostCard.tsx",
+            "start_line": 49,
+            "end_line": 53
+          },
+          "evidence": "INFERRED",
+          "detail": "while (lo < hi) { const mid = (lo + hi) >> 1; if (enc.encode(text.slice(0, mid)).length < byteOffset) lo = mid + 1; else hi = mid; }",
+          "metadata": {
+            "loop": true,
+            "body_outcome": "falls_through",
+            "has_else": false,
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-1f79f1fca6ae09a1:n6",
+          "kind": "action",
+          "label": "Set mid",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/PostCard.tsx",
+            "start_line": 50,
+            "end_line": 50
+          },
+          "evidence": "VERIFIED",
+          "detail": "const mid = (lo + hi) >> 1;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-1f79f1fca6ae09a1:n7",
+          "kind": "action",
+          "label": "Handle internal condition: enc.encode(text.slice(0, mid)).length < byteOffset",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/PostCard.tsx",
+            "start_line": 51,
+            "end_line": 52
+          },
+          "evidence": "INFERRED",
+          "detail": "if (enc.encode(text.slice(0, mid)).length < byteOffset) lo = mid + 1; else hi = mid;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-1f79f1fca6ae09a1:n8",
+          "kind": "terminal",
+          "label": "Return lo",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/PostCard.tsx",
+            "start_line": 54,
+            "end_line": 54
+          },
+          "evidence": "VERIFIED",
+          "detail": "return lo;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-1f79f1fca6ae09a1:e1",
+          "source": "flow-1f79f1fca6ae09a1:n1",
+          "target": "flow-1f79f1fca6ae09a1:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-1f79f1fca6ae09a1:e2",
+          "source": "flow-1f79f1fca6ae09a1:n2",
+          "target": "flow-1f79f1fca6ae09a1:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-1f79f1fca6ae09a1:e3",
+          "source": "flow-1f79f1fca6ae09a1:n3",
+          "target": "flow-1f79f1fca6ae09a1:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-1f79f1fca6ae09a1:e4",
+          "source": "flow-1f79f1fca6ae09a1:n4",
+          "target": "flow-1f79f1fca6ae09a1:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-1f79f1fca6ae09a1:e5",
+          "source": "flow-1f79f1fca6ae09a1:n5",
+          "target": "flow-1f79f1fca6ae09a1:n6",
+          "label": "Iteration",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-1f79f1fca6ae09a1:e6",
+          "source": "flow-1f79f1fca6ae09a1:n6",
+          "target": "flow-1f79f1fca6ae09a1:n7",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-1f79f1fca6ae09a1:e7",
+          "source": "flow-1f79f1fca6ae09a1:n5",
+          "target": "flow-1f79f1fca6ae09a1:n8",
+          "label": "Done",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-1f79f1fca6ae09a1:e8",
+          "source": "flow-1f79f1fca6ae09a1:n7",
+          "target": "flow-1f79f1fca6ae09a1:n8",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "exported": true,
+        "default_export": false,
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-48350811a69d000e",
+      "name": "PostText",
+      "symbol": "bytescape-frontend.src.components.feed.PostCard:PostText",
+      "language": "typescript",
+      "framework": "react",
+      "entry_kind": "component",
+      "is_entrypoint": false,
+      "location": {
+        "path": "bytescape-frontend/src/components/feed/PostCard.tsx",
+        "start_line": 58,
+        "end_line": 96
+      },
+      "nodes": [
+        {
+          "id": "flow-48350811a69d000e:n1",
+          "kind": "entry",
+          "label": "Component: PostText",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/PostCard.tsx",
+            "start_line": 58,
+            "end_line": 96
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-frontend.src.components.feed.PostCard:PostText",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-48350811a69d000e:n2",
+          "kind": "call",
+          "label": "Call useMemo()",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/PostCard.tsx",
+            "start_line": 59,
+            "end_line": 83
+          },
+          "evidence": "VERIFIED",
+          "detail": "const parts = useMemo(() => { if (!facets || facets.length === 0) return [{ text, mention: false }]; const ranges = facets .filter((f) => f.index.byteEnd > f.index.byteStart) .map((f) => ({ start: byteToCharIndex(text, f.index.byteStart), end: byteToCharIndex(text, f.index.byteEnd), handle: f.features.find((ft) => ft.$type.includes(\"mention\"))?.handle, })) .filter((r) => r.start >= 0 && r.end > r.start && r.end <= text.length) .sort((a, b) => a.start - b.start); if (ranges.length === 0) return....",
+          "metadata": {
+            "calls": [
+              "useMemo"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.feed.PostCard:useMemo"
+            ]
+          }
+        },
+        {
+          "id": "flow-48350811a69d000e:n3",
+          "kind": "call",
+          "label": "Call parts.map()",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/PostCard.tsx",
+            "start_line": 85,
+            "end_line": 95
+          },
+          "evidence": "VERIFIED",
+          "detail": "return ( <div className=\"post-text\"> {parts.map((p, i) => p.mention ? ( <span key={i} className=\"post-mention\">{p.text}</span> ) : ( <span key={i}>{p.text}</span> ), )} </div> );",
+          "metadata": {
+            "calls": [
+              "parts.map"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.feed.PostCard:parts.map"
+            ]
+          }
+        },
+        {
+          "id": "flow-48350811a69d000e:n4",
+          "kind": "terminal",
+          "label": "Return ( <div className=\"post-text\"> {parts.map((p, i) => p.mention ? ( <span key={i} className=\"post-mention\">{p.text}...",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/PostCard.tsx",
+            "start_line": 85,
+            "end_line": 95
+          },
+          "evidence": "VERIFIED",
+          "detail": "return ( <div className=\"post-text\"> {parts.map((p, i) => p.mention ? ( <span key={i} className=\"post-mention\">{p.text}</span> ) : ( <span key={i}>{p.text}</span> ), )} </div> );",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-48350811a69d000e:e1",
+          "source": "flow-48350811a69d000e:n1",
+          "target": "flow-48350811a69d000e:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-48350811a69d000e:e2",
+          "source": "flow-48350811a69d000e:n2",
+          "target": "flow-48350811a69d000e:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-48350811a69d000e:e3",
+          "source": "flow-48350811a69d000e:n3",
+          "target": "flow-48350811a69d000e:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "exported": false,
+        "default_export": false,
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-673ea5a1d5f06dfe",
+      "name": "PostMeta",
+      "symbol": "bytescape-frontend.src.components.feed.PostCard:PostMeta",
+      "language": "typescript",
+      "framework": "react",
+      "entry_kind": "component",
+      "is_entrypoint": false,
+      "location": {
+        "path": "bytescape-frontend/src/components/feed/PostCard.tsx",
+        "start_line": 99,
+        "end_line": 121
+      },
+      "nodes": [
+        {
+          "id": "flow-673ea5a1d5f06dfe:n1",
+          "kind": "entry",
+          "label": "Component: PostMeta",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/PostCard.tsx",
+            "start_line": 99,
+            "end_line": 121
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-frontend.src.components.feed.PostCard:PostMeta",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-673ea5a1d5f06dfe:n2",
+          "kind": "action",
+          "label": "Set meta",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/PostCard.tsx",
+            "start_line": 100,
+            "end_line": 100
+          },
+          "evidence": "VERIFIED",
+          "detail": "const meta = post.embeds?.bytescape;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-673ea5a1d5f06dfe:n3",
+          "kind": "decision",
+          "label": "!meta",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/PostCard.tsx",
+            "start_line": 101,
+            "end_line": 101
+          },
+          "evidence": "VERIFIED",
+          "detail": "!meta",
+          "metadata": {
+            "condition": "!meta",
+            "domain": "",
+            "values": [],
+            "subject": "meta",
+            "operator": "",
+            "negation": true,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "returns",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-673ea5a1d5f06dfe:n4",
+          "kind": "terminal",
+          "label": "Return null",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/PostCard.tsx",
+            "start_line": 101,
+            "end_line": 101
+          },
+          "evidence": "VERIFIED",
+          "detail": "return null;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-673ea5a1d5f06dfe:n5",
+          "kind": "terminal",
+          "label": "Return ( <> {meta.mood && <div className=\"post-mood\">{meta.mood}</div>} {meta.check_in && ( <div className=\"post-checki...",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/PostCard.tsx",
+            "start_line": 102,
+            "end_line": 120
+          },
+          "evidence": "VERIFIED",
+          "detail": "return ( <> {meta.mood && <div className=\"post-mood\">{meta.mood}</div>} {meta.check_in && ( <div className=\"post-checkin\"> {meta.check_in.url ? ( <a href={meta.check_in.url} target=\"_blank\" rel=\"noreferrer\">📍 {meta.check_in.name}</a> ) : ( <span>📍 {meta.check_in.name}</span> )} </div> )} {meta.crosspost && ( <div className={`post-crosspost${meta.crosspost.ok ? \" ok\" : \" fail\"}`}> {meta.crosspost.ok ? \"🦋 Cross-posted to Bluesky\" : \"🦋 Bluesky cross-post failed\"} </div> )} </> );",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-673ea5a1d5f06dfe:e1",
+          "source": "flow-673ea5a1d5f06dfe:n1",
+          "target": "flow-673ea5a1d5f06dfe:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-673ea5a1d5f06dfe:e2",
+          "source": "flow-673ea5a1d5f06dfe:n2",
+          "target": "flow-673ea5a1d5f06dfe:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-673ea5a1d5f06dfe:e3",
+          "source": "flow-673ea5a1d5f06dfe:n3",
+          "target": "flow-673ea5a1d5f06dfe:n4",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-673ea5a1d5f06dfe:e4",
+          "source": "flow-673ea5a1d5f06dfe:n3",
+          "target": "flow-673ea5a1d5f06dfe:n5",
+          "label": "No",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "exported": false,
+        "default_export": false,
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-dd3745075d1ac28f",
+      "name": "PostImages",
+      "symbol": "bytescape-frontend.src.components.feed.PostCard:PostImages",
+      "language": "typescript",
+      "framework": "react",
+      "entry_kind": "component",
+      "is_entrypoint": false,
+      "location": {
+        "path": "bytescape-frontend/src/components/feed/PostCard.tsx",
+        "start_line": 124,
+        "end_line": 144
+      },
+      "nodes": [
+        {
+          "id": "flow-dd3745075d1ac28f:n1",
+          "kind": "entry",
+          "label": "Component: PostImages",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/PostCard.tsx",
+            "start_line": 124,
+            "end_line": 144
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-frontend.src.components.feed.PostCard:PostImages",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-dd3745075d1ac28f:n2",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/PostCard.tsx",
+            "start_line": 125,
+            "end_line": 125
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [lightbox, setLightbox] = useState<string | null>(null);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.feed.PostCard:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-dd3745075d1ac28f:n3",
+          "kind": "call",
+          "label": "Call Math.min()",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/PostCard.tsx",
+            "start_line": 126,
+            "end_line": 126
+          },
+          "evidence": "VERIFIED",
+          "detail": "const count = Math.min(images.length, 4);",
+          "metadata": {
+            "calls": [
+              "Math.min"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.feed.PostCard:Math.min"
+            ]
+          }
+        },
+        {
+          "id": "flow-dd3745075d1ac28f:n4",
+          "kind": "call",
+          "label": "Call images.slice(0, 4).map()",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/PostCard.tsx",
+            "start_line": 128,
+            "end_line": 143
+          },
+          "evidence": "VERIFIED",
+          "detail": "return ( <> <div className={`post-images count-${count}`}> {images.slice(0, 4).map((img, i) => ( <div key={i} className=\"post-image-item\" onClick={() => setLightbox(img.thumb)}> <img src={img.thumb} alt={img.alt ?? \"\"} loading=\"lazy\" /> </div> ))} </div> {lightbox && ( <div className=\"delete-overlay\" onClick={() => setLightbox(null)} style={{ cursor: \"zoom-out\" }}> <img src={lightbox} alt=\"\" style={{ maxWidth: \"95vw\", maxHeight: \"95vh\", objectFit: \"contain\" }} /> </div> )} </> );",
+          "metadata": {
+            "calls": [
+              "images.slice(0, 4).map",
+              "images.slice"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.feed.PostCard:images.slice(0, 4).map",
+              "bytescape-frontend.src.components.feed.PostCard:images.slice"
+            ]
+          }
+        },
+        {
+          "id": "flow-dd3745075d1ac28f:n5",
+          "kind": "terminal",
+          "label": "Return ( <> <div className={`post-images count-${count}`}> {images.slice(0, 4).map((img, i) => ( <div key={i} className...",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/PostCard.tsx",
+            "start_line": 128,
+            "end_line": 143
+          },
+          "evidence": "VERIFIED",
+          "detail": "return ( <> <div className={`post-images count-${count}`}> {images.slice(0, 4).map((img, i) => ( <div key={i} className=\"post-image-item\" onClick={() => setLightbox(img.thumb)}> <img src={img.thumb} alt={img.alt ?? \"\"} loading=\"lazy\" /> </div> ))} </div> {lightbox && ( <div className=\"delete-overlay\" onClick={() => setLightbox(null)} style={{ cursor: \"zoom-out\" }}> <img src={lightbox} alt=\"\" style={{ maxWidth: \"95vw\", maxHeight: \"95vh\", objectFit: \"contain\" }} /> </div> )} </> );",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-dd3745075d1ac28f:e1",
+          "source": "flow-dd3745075d1ac28f:n1",
+          "target": "flow-dd3745075d1ac28f:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-dd3745075d1ac28f:e2",
+          "source": "flow-dd3745075d1ac28f:n2",
+          "target": "flow-dd3745075d1ac28f:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-dd3745075d1ac28f:e3",
+          "source": "flow-dd3745075d1ac28f:n3",
+          "target": "flow-dd3745075d1ac28f:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-dd3745075d1ac28f:e4",
+          "source": "flow-dd3745075d1ac28f:n4",
+          "target": "flow-dd3745075d1ac28f:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "exported": false,
+        "default_export": false,
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-678ff3cb52b379d7",
+      "name": "ExternalEmbed",
+      "symbol": "bytescape-frontend.src.components.feed.PostCard:ExternalEmbed",
+      "language": "typescript",
+      "framework": "react",
+      "entry_kind": "component",
+      "is_entrypoint": false,
+      "location": {
+        "path": "bytescape-frontend/src/components/feed/PostCard.tsx",
+        "start_line": 147,
+        "end_line": 160
+      },
+      "nodes": [
+        {
+          "id": "flow-678ff3cb52b379d7:n1",
+          "kind": "entry",
+          "label": "Component: ExternalEmbed",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/PostCard.tsx",
+            "start_line": 147,
+            "end_line": 160
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-frontend.src.components.feed.PostCard:ExternalEmbed",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-678ff3cb52b379d7:n2",
+          "kind": "action",
+          "label": "Set host",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/PostCard.tsx",
+            "start_line": 148,
+            "end_line": 148
+          },
+          "evidence": "VERIFIED",
+          "detail": "let host = \"\";",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-678ff3cb52b379d7:n3",
+          "kind": "decision",
+          "label": "Operation succeeds?",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/PostCard.tsx",
+            "start_line": 149,
+            "end_line": 149
+          },
+          "evidence": "INFERRED",
+          "detail": "try { host = new URL(embed.uri).hostname; } catch { /* ok */ }",
+          "metadata": {
+            "condition": "exception boundary",
+            "domain": "error",
+            "values": [],
+            "subject": "exception",
+            "operator": "",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Success",
+                "outcome": "falls_through",
+                "implicit": false
+              },
+              {
+                "label": "Error",
+                "outcome": "empty",
+                "implicit": false
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-678ff3cb52b379d7:n4",
+          "kind": "action",
+          "label": "host = new URL(embed.uri).hostname",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/PostCard.tsx",
+            "start_line": 149,
+            "end_line": 149
+          },
+          "evidence": "VERIFIED",
+          "detail": "host = new URL(embed.uri).hostname;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-678ff3cb52b379d7:n5",
+          "kind": "action",
+          "label": "/* ok */",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/PostCard.tsx",
+            "start_line": 149,
+            "end_line": 149
+          },
+          "evidence": "VERIFIED",
+          "detail": "/* ok */",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-678ff3cb52b379d7:n6",
+          "kind": "terminal",
+          "label": "Return ( <a className=\"post-external-embed\" href={embed.uri} target=\"_blank\" rel=\"noopener noreferrer\"> {embed.thumb &&...",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/PostCard.tsx",
+            "start_line": 150,
+            "end_line": 159
+          },
+          "evidence": "VERIFIED",
+          "detail": "return ( <a className=\"post-external-embed\" href={embed.uri} target=\"_blank\" rel=\"noopener noreferrer\"> {embed.thumb && <img className=\"ext-thumb\" src={embed.thumb} alt=\"\" loading=\"lazy\" />} <div className=\"ext-info\"> <div className=\"ext-host\">{host}</div> {embed.title && <div className=\"ext-title\">{embed.title}</div>} {embed.description && <div className=\"ext-desc\">{embed.description}</div>} </div> </a> );",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-678ff3cb52b379d7:e1",
+          "source": "flow-678ff3cb52b379d7:n1",
+          "target": "flow-678ff3cb52b379d7:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-678ff3cb52b379d7:e2",
+          "source": "flow-678ff3cb52b379d7:n2",
+          "target": "flow-678ff3cb52b379d7:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-678ff3cb52b379d7:e3",
+          "source": "flow-678ff3cb52b379d7:n3",
+          "target": "flow-678ff3cb52b379d7:n4",
+          "label": "Success",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-678ff3cb52b379d7:e4",
+          "source": "flow-678ff3cb52b379d7:n3",
+          "target": "flow-678ff3cb52b379d7:n5",
+          "label": "Error",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-678ff3cb52b379d7:e5",
+          "source": "flow-678ff3cb52b379d7:n4",
+          "target": "flow-678ff3cb52b379d7:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-678ff3cb52b379d7:e6",
+          "source": "flow-678ff3cb52b379d7:n5",
+          "target": "flow-678ff3cb52b379d7:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "exported": false,
+        "default_export": false,
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-41c592c20dfd81c0",
+      "name": "QuoteEmbed",
+      "symbol": "bytescape-frontend.src.components.feed.PostCard:QuoteEmbed",
+      "language": "typescript",
+      "framework": "react",
+      "entry_kind": "component",
+      "is_entrypoint": false,
+      "location": {
+        "path": "bytescape-frontend/src/components/feed/PostCard.tsx",
+        "start_line": 163,
+        "end_line": 184
+      },
+      "nodes": [
+        {
+          "id": "flow-41c592c20dfd81c0:n1",
+          "kind": "entry",
+          "label": "Component: QuoteEmbed",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/PostCard.tsx",
+            "start_line": 163,
+            "end_line": 184
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-frontend.src.components.feed.PostCard:QuoteEmbed",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-41c592c20dfd81c0:n2",
+          "kind": "action",
+          "label": "Set p",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/PostCard.tsx",
+            "start_line": 164,
+            "end_line": 164
+          },
+          "evidence": "VERIFIED",
+          "detail": "const p = record.post;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-41c592c20dfd81c0:n3",
+          "kind": "decision",
+          "label": "!p",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/PostCard.tsx",
+            "start_line": 165,
+            "end_line": 165
+          },
+          "evidence": "VERIFIED",
+          "detail": "!p",
+          "metadata": {
+            "condition": "!p",
+            "domain": "",
+            "values": [],
+            "subject": "p",
+            "operator": "",
+            "negation": true,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "returns",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-41c592c20dfd81c0:n4",
+          "kind": "terminal",
+          "label": "Return ( <div className=\"post-quote-embed\"> <div className=\"quote-text\" style={{ color: \"var(--text-muted)\" }}>Quoted p...",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/PostCard.tsx",
+            "start_line": 166,
+            "end_line": 170
+          },
+          "evidence": "VERIFIED",
+          "detail": "return ( <div className=\"post-quote-embed\"> <div className=\"quote-text\" style={{ color: \"var(--text-muted)\" }}>Quoted post</div> </div> );",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-41c592c20dfd81c0:n5",
+          "kind": "terminal",
+          "label": "Return ( <div className=\"post-quote-embed\"> <div className=\"quote-header\"> <div className=\"quote-avatar\"> {p.author_ava...",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/PostCard.tsx",
+            "start_line": 172,
+            "end_line": 183
+          },
+          "evidence": "VERIFIED",
+          "detail": "return ( <div className=\"post-quote-embed\"> <div className=\"quote-header\"> <div className=\"quote-avatar\"> {p.author_avatar_url ? <img src={p.author_avatar_url} alt=\"\" /> : null} </div> <span className=\"quote-name\">{p.author_display_name ?? p.author_handle}</span> <span className=\"quote-handle\">@{p.author_handle}</span> </div> <div className=\"quote-text\">{p.text}</div> </div> );",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-41c592c20dfd81c0:e1",
+          "source": "flow-41c592c20dfd81c0:n1",
+          "target": "flow-41c592c20dfd81c0:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-41c592c20dfd81c0:e2",
+          "source": "flow-41c592c20dfd81c0:n2",
+          "target": "flow-41c592c20dfd81c0:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-41c592c20dfd81c0:e3",
+          "source": "flow-41c592c20dfd81c0:n3",
+          "target": "flow-41c592c20dfd81c0:n4",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-41c592c20dfd81c0:e4",
+          "source": "flow-41c592c20dfd81c0:n3",
+          "target": "flow-41c592c20dfd81c0:n5",
+          "label": "No",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "exported": false,
+        "default_export": false,
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-74a7825917473ea0",
+      "name": "defaultReactions",
+      "symbol": "bytescape-frontend.src.components.feed.PostCard:defaultReactions",
+      "language": "typescript",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": false,
+      "location": {
+        "path": "bytescape-frontend/src/components/feed/PostCard.tsx",
+        "start_line": 187,
+        "end_line": 191
+      },
+      "nodes": [
+        {
+          "id": "flow-74a7825917473ea0:n1",
+          "kind": "entry",
+          "label": "defaultReactions",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/PostCard.tsx",
+            "start_line": 187,
+            "end_line": 191
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-frontend.src.components.feed.PostCard:defaultReactions",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-74a7825917473ea0:n2",
+          "kind": "action",
+          "label": "Set counts",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/PostCard.tsx",
+            "start_line": 188,
+            "end_line": 188
+          },
+          "evidence": "VERIFIED",
+          "detail": "const counts: Record<string, number> = {};",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-74a7825917473ea0:n3",
+          "kind": "action",
+          "label": "Handle internal condition: post.like_count > 0",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/PostCard.tsx",
+            "start_line": 189,
+            "end_line": 189
+          },
+          "evidence": "INFERRED",
+          "detail": "if (post.like_count > 0) counts[\"❤️\"] = post.like_count;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-74a7825917473ea0:n4",
+          "kind": "terminal",
+          "label": "Return { counts, viewer_emoji: null }",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/PostCard.tsx",
+            "start_line": 190,
+            "end_line": 190
+          },
+          "evidence": "VERIFIED",
+          "detail": "return { counts, viewer_emoji: null };",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-74a7825917473ea0:e1",
+          "source": "flow-74a7825917473ea0:n1",
+          "target": "flow-74a7825917473ea0:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-74a7825917473ea0:e2",
+          "source": "flow-74a7825917473ea0:n2",
+          "target": "flow-74a7825917473ea0:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-74a7825917473ea0:e3",
+          "source": "flow-74a7825917473ea0:n3",
+          "target": "flow-74a7825917473ea0:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "exported": false,
+        "default_export": false,
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-0963150abfc398be",
+      "name": "PostCard",
+      "symbol": "bytescape-frontend.src.components.feed.PostCard:PostCard",
+      "language": "typescript",
+      "framework": "react",
+      "entry_kind": "component",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-frontend/src/components/feed/PostCard.tsx",
+        "start_line": 193,
+        "end_line": 543
+      },
+      "nodes": [
+        {
+          "id": "flow-0963150abfc398be:n1",
+          "kind": "entry",
+          "label": "Component: PostCard",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/PostCard.tsx",
+            "start_line": 193,
+            "end_line": 543
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-frontend.src.components.feed.PostCard:PostCard",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-0963150abfc398be:n2",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/PostCard.tsx",
+            "start_line": 194,
+            "end_line": 194
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [reactions, setReactions] = useState<ReactionSummary>(() => post.reactions ?? defaultReactions(post));",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.feed.PostCard:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-0963150abfc398be:n3",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/PostCard.tsx",
+            "start_line": 195,
+            "end_line": 195
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [reposted, setReposted] = useState(!!post.viewer_repost);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.feed.PostCard:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-0963150abfc398be:n4",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/PostCard.tsx",
+            "start_line": 196,
+            "end_line": 196
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [repostCount, setRepostCount] = useState(post.repost_count);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.feed.PostCard:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-0963150abfc398be:n5",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/PostCard.tsx",
+            "start_line": 197,
+            "end_line": 197
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [commentCount, setCommentCount] = useState(post.reply_count);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.feed.PostCard:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-0963150abfc398be:n6",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/PostCard.tsx",
+            "start_line": 198,
+            "end_line": 198
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [menuOpen, setMenuOpen] = useState(false);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.feed.PostCard:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-0963150abfc398be:n7",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/PostCard.tsx",
+            "start_line": 199,
+            "end_line": 199
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [deleteOpen, setDeleteOpen] = useState(false);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.feed.PostCard:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-0963150abfc398be:n8",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/PostCard.tsx",
+            "start_line": 200,
+            "end_line": 200
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [deleted, setDeleted] = useState(false);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.feed.PostCard:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-0963150abfc398be:n9",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/PostCard.tsx",
+            "start_line": 201,
+            "end_line": 201
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [pickerOpen, setPickerOpen] = useState(false);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.feed.PostCard:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-0963150abfc398be:n10",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/PostCard.tsx",
+            "start_line": 202,
+            "end_line": 202
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [shareOpen, setShareOpen] = useState(false);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.feed.PostCard:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-0963150abfc398be:n11",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/PostCard.tsx",
+            "start_line": 203,
+            "end_line": 203
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [commentsOpen, setCommentsOpen] = useState(false);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.feed.PostCard:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-0963150abfc398be:n12",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/PostCard.tsx",
+            "start_line": 204,
+            "end_line": 204
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [shareText, setShareText] = useState(\"\");",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.feed.PostCard:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-0963150abfc398be:n13",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/PostCard.tsx",
+            "start_line": 205,
+            "end_line": 205
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [sharing, setSharing] = useState(false);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.feed.PostCard:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-0963150abfc398be:n14",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/PostCard.tsx",
+            "start_line": 206,
+            "end_line": 206
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [shareDone, setShareDone] = useState(false);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.feed.PostCard:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-0963150abfc398be:n15",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/PostCard.tsx",
+            "start_line": 207,
+            "end_line": 207
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [repostBusy, setRepostBusy] = useState(false);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.feed.PostCard:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-0963150abfc398be:n16",
+          "kind": "call",
+          "label": "Call useRef()",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/PostCard.tsx",
+            "start_line": 208,
+            "end_line": 208
+          },
+          "evidence": "VERIFIED",
+          "detail": "const menuRef = useRef<HTMLDivElement>(null);",
+          "metadata": {
+            "calls": [
+              "useRef"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.feed.PostCard:useRef"
+            ]
+          }
+        },
+        {
+          "id": "flow-0963150abfc398be:n17",
+          "kind": "call",
+          "label": "Call useRef()",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/PostCard.tsx",
+            "start_line": 209,
+            "end_line": 209
+          },
+          "evidence": "VERIFIED",
+          "detail": "const pickerRef = useRef<HTMLDivElement>(null);",
+          "metadata": {
+            "calls": [
+              "useRef"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.feed.PostCard:useRef"
+            ]
+          }
+        },
+        {
+          "id": "flow-0963150abfc398be:n18",
+          "kind": "action",
+          "label": "Set viewerEmoji",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/PostCard.tsx",
+            "start_line": 211,
+            "end_line": 211
+          },
+          "evidence": "VERIFIED",
+          "detail": "const viewerEmoji = reactions.viewer_emoji ?? null;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-0963150abfc398be:n19",
+          "kind": "action",
+          "label": "// Close menus/pickers on outside click",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/PostCard.tsx",
+            "start_line": 213,
+            "end_line": 213
+          },
+          "evidence": "VERIFIED",
+          "detail": "// Close menus/pickers on outside click",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-0963150abfc398be:n20",
+          "kind": "call",
+          "label": "Call useEffect()",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/PostCard.tsx",
+            "start_line": 214,
+            "end_line": 223
+          },
+          "evidence": "VERIFIED",
+          "detail": "useEffect(() => { if (!menuOpen && !pickerOpen) return; const handler = (e: MouseEvent) => { const t = e.target as Node; if (menuRef.current && !menuRef.current.contains(t)) setMenuOpen(false); if (pickerRef.current && !pickerRef.current.contains(t)) setPickerOpen(false); }; document.addEventListener(\"mousedown\", handler); return () => document.removeEventListener(\"mousedown\", handler); }, [menuOpen, pickerOpen]);",
+          "metadata": {
+            "calls": [
+              "useEffect"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.feed.PostCard:useEffect"
+            ]
+          }
+        },
+        {
+          "id": "flow-0963150abfc398be:n21",
+          "kind": "decision",
+          "label": "deleted",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/PostCard.tsx",
+            "start_line": 225,
+            "end_line": 225
+          },
+          "evidence": "VERIFIED",
+          "detail": "deleted",
+          "metadata": {
+            "condition": "deleted",
+            "domain": "",
+            "values": [],
+            "subject": "deleted",
+            "operator": "",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "returns",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-0963150abfc398be:n22",
+          "kind": "terminal",
+          "label": "Return null",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/PostCard.tsx",
+            "start_line": 225,
+            "end_line": 225
+          },
+          "evidence": "VERIFIED",
+          "detail": "return null;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-0963150abfc398be:n23",
+          "kind": "action",
+          "label": "Set isOwn",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/PostCard.tsx",
+            "start_line": 227,
+            "end_line": 227
+          },
+          "evidence": "VERIFIED",
+          "detail": "const isOwn = !!viewerDid && post.author_did === viewerDid;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-0963150abfc398be:n24",
+          "kind": "action",
+          "label": "/** Optimistic repost toggle with rollback (FR-15, app.bsky.feed.repost). */",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/PostCard.tsx",
+            "start_line": 229,
+            "end_line": 229
+          },
+          "evidence": "VERIFIED",
+          "detail": "/** Optimistic repost toggle with rollback (FR-15, app.bsky.feed.repost). */",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-0963150abfc398be:n25",
+          "kind": "action",
+          "label": "Set handleRepost",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/PostCard.tsx",
+            "start_line": 230,
+            "end_line": 252
+          },
+          "evidence": "VERIFIED",
+          "detail": "const handleRepost = async () => { if (repostBusy) return; const prevReposted = reposted; const prevCount = repostCount; setReposted(!prevReposted); setRepostCount(Math.max(0, prevCount + (prevReposted ? -1 : 1))); setRepostBusy(true); try { const resp = await toggleRepost(post.uri, post.cid); setReposted(resp.reposted); setRepostCount(resp.repost_count); // Reposts change what the server computes (banners on others' feeds); // a refetch is the honest local effect for this card's attribution. d...",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-0963150abfc398be:n26",
+          "kind": "action",
+          "label": "/** Toggle an emoji reaction (FR-15): optimistic + rollback. */",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/PostCard.tsx",
+            "start_line": 254,
+            "end_line": 254
+          },
+          "evidence": "VERIFIED",
+          "detail": "/** Toggle an emoji reaction (FR-15): optimistic + rollback. */",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-0963150abfc398be:n27",
+          "kind": "action",
+          "label": "Set handleReact",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/PostCard.tsx",
+            "start_line": 255,
+            "end_line": 282
+          },
+          "evidence": "VERIFIED",
+          "detail": "const handleReact = async (emoji: string) => { const prevReactions = reactions; // Optimistic: apply toggle locally. const next = { ...reactions, counts: { ...reactions.counts } }; if (viewerEmoji === emoji) { // Toggle off. delete next.counts[emoji]; next.viewer_emoji = null; } else { // Switch: remove the previous emoji, add the new one. if (viewerEmoji && next.counts[viewerEmoji]) { const prev = next.counts[viewerEmoji] - 1; if (prev <= 0) delete next.counts[viewerEmoji]; else next.counts[vi...",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-0963150abfc398be:n28",
+          "kind": "action",
+          "label": "/** Share dialog: empty comment → repost; comment → quote post (FR-15). */",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/PostCard.tsx",
+            "start_line": 284,
+            "end_line": 284
+          },
+          "evidence": "VERIFIED",
+          "detail": "/** Share dialog: empty comment → repost; comment → quote post (FR-15). */",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-0963150abfc398be:n29",
+          "kind": "action",
+          "label": "Set handleShare",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/PostCard.tsx",
+            "start_line": 285,
+            "end_line": 325
+          },
+          "evidence": "VERIFIED",
+          "detail": "const handleShare = async () => { if (sharing) return; const comment = shareText.trim(); setSharing(true); if (!comment) { // Empty comment → repost. try { await handleRepost(); setShareDone(true); setTimeout(() => { setShareOpen(false); setShareDone(false); setShareText(\"\"); }, 1200); } catch { showToast(\"Repost failed\", \"error\"); } finally { setSharing(false); } return; } // Comment present → quote post: new post embedding the original. try { const created = await createPost({ text: comment,....",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-0963150abfc398be:n30",
+          "kind": "action",
+          "label": "Set handleDelete",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/PostCard.tsx",
+            "start_line": 327,
+            "end_line": 337
+          },
+          "evidence": "VERIFIED",
+          "detail": "const handleDelete = async () => { try { await deletePost(post.uri); setDeleted(true); onDelete?.(post.uri); showToast(\"Post deleted\"); } catch { showToast(\"Delete failed\", \"error\"); } setDeleteOpen(false); };",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-0963150abfc398be:n31",
+          "kind": "action",
+          "label": "Set embeds",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/PostCard.tsx",
+            "start_line": 339,
+            "end_line": 339
+          },
+          "evidence": "VERIFIED",
+          "detail": "const embeds = post.embeds;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-0963150abfc398be:n32",
+          "kind": "action",
+          "label": "// Inline badges for emojis other than the viewer's, sorted by count desc.",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/PostCard.tsx",
+            "start_line": 341,
+            "end_line": 341
+          },
+          "evidence": "VERIFIED",
+          "detail": "// Inline badges for emojis other than the viewer's, sorted by count desc.",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-0963150abfc398be:n33",
+          "kind": "call",
+          "label": "Call useMemo()",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/PostCard.tsx",
+            "start_line": 342,
+            "end_line": 347
+          },
+          "evidence": "VERIFIED",
+          "detail": "const otherBadges = useMemo(() => { const entries = Object.entries(reactions.counts) .filter(([e]) => e !== viewerEmoji && (reactions.counts[e] ?? 0) > 0) .sort((a, b) => b[1] - a[1]); return entries.slice(0, 3); }, [reactions.counts, viewerEmoji]);",
+          "metadata": {
+            "calls": [
+              "useMemo"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.feed.PostCard:useMemo"
+            ]
+          }
+        },
+        {
+          "id": "flow-0963150abfc398be:n34",
+          "kind": "call",
+          "label": "Call avatarInitial()",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/PostCard.tsx",
+            "start_line": 349,
+            "end_line": 542
+          },
+          "evidence": "VERIFIED",
+          "detail": "return ( <div className=\"post-card\"> {/* Repost banner */} {post.reposted_by && ( <div className=\"post-repost-banner\"> <span>🔁</span> <span>Reposted by @{post.reposted_by.handle}</span> </div> )} <div className=\"post-header\"> <div className=\"post-avatar\"> {post.author_avatar_url ? ( <img src={post.author_avatar_url} alt=\"\" /> ) : ( <div className=\"avatar-fallback\">{avatarInitial(post.author_handle)}</div> )} </div> <div className=\"post-author-info\"> <div className=\"post-author-row\"> <span class...",
+          "metadata": {
+            "calls": [
+              "avatarInitial",
+              "timeAgo",
+              "otherBadges.map",
+              "REACTION_EMOJIS.map",
+              "shareText.trim",
+              "post.text.slice"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.feed.PostCard:avatarInitial",
+              "bytescape-frontend.src.components.feed.PostCard:timeAgo",
+              "bytescape-frontend.src.components.feed.PostCard:otherBadges.map",
+              "bytescape-frontend.src.components.feed.PostCard:REACTION_EMOJIS.map",
+              "bytescape-frontend.src.components.feed.PostCard:shareText.trim",
+              "bytescape-frontend.src.components.feed.PostCard:post.text.slice"
+            ]
+          }
+        },
+        {
+          "id": "flow-0963150abfc398be:n35",
+          "kind": "terminal",
+          "label": "Return ( <div className=\"post-card\"> {/* Repost banner */} {post.reposted_by && ( <div className=\"post-repost-banner\">...",
+          "location": {
+            "path": "bytescape-frontend/src/components/feed/PostCard.tsx",
+            "start_line": 349,
+            "end_line": 542
+          },
+          "evidence": "VERIFIED",
+          "detail": "return ( <div className=\"post-card\"> {/* Repost banner */} {post.reposted_by && ( <div className=\"post-repost-banner\"> <span>🔁</span> <span>Reposted by @{post.reposted_by.handle}</span> </div> )} <div className=\"post-header\"> <div className=\"post-avatar\"> {post.author_avatar_url ? ( <img src={post.author_avatar_url} alt=\"\" /> ) : ( <div className=\"avatar-fallback\">{avatarInitial(post.author_handle)}</div> )} </div> <div className=\"post-author-info\"> <div className=\"post-author-row\"> <span class...",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-0963150abfc398be:e1",
+          "source": "flow-0963150abfc398be:n1",
+          "target": "flow-0963150abfc398be:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-0963150abfc398be:e2",
+          "source": "flow-0963150abfc398be:n2",
+          "target": "flow-0963150abfc398be:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-0963150abfc398be:e3",
+          "source": "flow-0963150abfc398be:n3",
+          "target": "flow-0963150abfc398be:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-0963150abfc398be:e4",
+          "source": "flow-0963150abfc398be:n4",
+          "target": "flow-0963150abfc398be:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-0963150abfc398be:e5",
+          "source": "flow-0963150abfc398be:n5",
+          "target": "flow-0963150abfc398be:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-0963150abfc398be:e6",
+          "source": "flow-0963150abfc398be:n6",
+          "target": "flow-0963150abfc398be:n7",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-0963150abfc398be:e7",
+          "source": "flow-0963150abfc398be:n7",
+          "target": "flow-0963150abfc398be:n8",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-0963150abfc398be:e8",
+          "source": "flow-0963150abfc398be:n8",
+          "target": "flow-0963150abfc398be:n9",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-0963150abfc398be:e9",
+          "source": "flow-0963150abfc398be:n9",
+          "target": "flow-0963150abfc398be:n10",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-0963150abfc398be:e10",
+          "source": "flow-0963150abfc398be:n10",
+          "target": "flow-0963150abfc398be:n11",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-0963150abfc398be:e11",
+          "source": "flow-0963150abfc398be:n11",
+          "target": "flow-0963150abfc398be:n12",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-0963150abfc398be:e12",
+          "source": "flow-0963150abfc398be:n12",
+          "target": "flow-0963150abfc398be:n13",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-0963150abfc398be:e13",
+          "source": "flow-0963150abfc398be:n13",
+          "target": "flow-0963150abfc398be:n14",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-0963150abfc398be:e14",
+          "source": "flow-0963150abfc398be:n14",
+          "target": "flow-0963150abfc398be:n15",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-0963150abfc398be:e15",
+          "source": "flow-0963150abfc398be:n15",
+          "target": "flow-0963150abfc398be:n16",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-0963150abfc398be:e16",
+          "source": "flow-0963150abfc398be:n16",
+          "target": "flow-0963150abfc398be:n17",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-0963150abfc398be:e17",
+          "source": "flow-0963150abfc398be:n17",
+          "target": "flow-0963150abfc398be:n18",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-0963150abfc398be:e18",
+          "source": "flow-0963150abfc398be:n18",
+          "target": "flow-0963150abfc398be:n19",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-0963150abfc398be:e19",
+          "source": "flow-0963150abfc398be:n19",
+          "target": "flow-0963150abfc398be:n20",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-0963150abfc398be:e20",
+          "source": "flow-0963150abfc398be:n20",
+          "target": "flow-0963150abfc398be:n21",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-0963150abfc398be:e21",
+          "source": "flow-0963150abfc398be:n21",
+          "target": "flow-0963150abfc398be:n22",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-0963150abfc398be:e22",
+          "source": "flow-0963150abfc398be:n21",
+          "target": "flow-0963150abfc398be:n23",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-0963150abfc398be:e23",
+          "source": "flow-0963150abfc398be:n23",
+          "target": "flow-0963150abfc398be:n24",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-0963150abfc398be:e24",
+          "source": "flow-0963150abfc398be:n24",
+          "target": "flow-0963150abfc398be:n25",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-0963150abfc398be:e25",
+          "source": "flow-0963150abfc398be:n25",
+          "target": "flow-0963150abfc398be:n26",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-0963150abfc398be:e26",
+          "source": "flow-0963150abfc398be:n26",
+          "target": "flow-0963150abfc398be:n27",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-0963150abfc398be:e27",
+          "source": "flow-0963150abfc398be:n27",
+          "target": "flow-0963150abfc398be:n28",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-0963150abfc398be:e28",
+          "source": "flow-0963150abfc398be:n28",
+          "target": "flow-0963150abfc398be:n29",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-0963150abfc398be:e29",
+          "source": "flow-0963150abfc398be:n29",
+          "target": "flow-0963150abfc398be:n30",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-0963150abfc398be:e30",
+          "source": "flow-0963150abfc398be:n30",
+          "target": "flow-0963150abfc398be:n31",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-0963150abfc398be:e31",
+          "source": "flow-0963150abfc398be:n31",
+          "target": "flow-0963150abfc398be:n32",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-0963150abfc398be:e32",
+          "source": "flow-0963150abfc398be:n32",
+          "target": "flow-0963150abfc398be:n33",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-0963150abfc398be:e33",
+          "source": "flow-0963150abfc398be:n33",
+          "target": "flow-0963150abfc398be:n34",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-0963150abfc398be:e34",
+          "source": "flow-0963150abfc398be:n34",
+          "target": "flow-0963150abfc398be:n35",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "exported": true,
+        "default_export": false,
+        "test": false,
+        "performs_auth_check": false
+      }
+    }
+  ],
+  "enums": {},
+  "constants": {},
+  "dependencies": [
+    "bytescape-frontend/src/lib/types.ts",
+    "bytescape-frontend/src/lib/feed-api.ts",
+    "bytescape-frontend/src/components/shared/DeleteConfirmationPopup.tsx",
+    "bytescape-frontend/src/components/shared/Toast.tsx",
+    "bytescape-frontend/src/components/feed/PostComments.tsx"
+  ]
+}

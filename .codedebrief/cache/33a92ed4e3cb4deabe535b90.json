@@ -1,0 +1,1348 @@
+{
+  "path": "bytescape-server/src/api/search.rs",
+  "language": "rust",
+  "sha256": "a3c90427861577a7df85d3afc059d10b0881739a5d6767daf28d667448f2e23e",
+  "flows": [
+    {
+      "id": "flow-970fe26725fd7a2d",
+      "name": "ilike_pattern",
+      "symbol": "bytescape-server.src.api:ilike_pattern",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": false,
+      "location": {
+        "path": "bytescape-server/src/api/search.rs",
+        "start_line": 118,
+        "end_line": 124
+      },
+      "nodes": [
+        {
+          "id": "flow-970fe26725fd7a2d:n1",
+          "kind": "entry",
+          "label": "ilike_pattern",
+          "location": {
+            "path": "bytescape-server/src/api/search.rs",
+            "start_line": 118,
+            "end_line": 124
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.api:ilike_pattern",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-970fe26725fd7a2d:n2",
+          "kind": "call",
+          "label": "Call q .replace('\\\\', \"\\\\\\\\\") .replace('%', \"\\\\%\") .replace()",
+          "location": {
+            "path": "bytescape-server/src/api/search.rs",
+            "start_line": 119,
+            "end_line": 122
+          },
+          "evidence": "VERIFIED",
+          "detail": "let escaped = q .replace('\\\\', \"\\\\\\\\\") .replace('%', \"\\\\%\") .replace('_', \"\\\\_\");",
+          "metadata": {
+            "calls": [
+              "q .replace('\\\\', \"\\\\\\\\\") .replace('%', \"\\\\%\") .replace",
+              "q .replace('\\\\', \"\\\\\\\\\") .replace",
+              "q .replace"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:q .replace('\\\\', \"\\\\\\\\\") .replace('%', \"\\\\%\") .replace",
+              "bytescape-server.src.api:q .replace('\\\\', \"\\\\\\\\\") .replace",
+              "bytescape-server.src.api:q .replace"
+            ]
+          }
+        },
+        {
+          "id": "flow-970fe26725fd7a2d:n3",
+          "kind": "action",
+          "label": "format!(\"%{escaped}%\")",
+          "location": {
+            "path": "bytescape-server/src/api/search.rs",
+            "start_line": 123,
+            "end_line": 123
+          },
+          "evidence": "VERIFIED",
+          "detail": "format!(\"%{escaped}%\")",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-970fe26725fd7a2d:n4",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/api/search.rs",
+            "start_line": 118,
+            "end_line": 124
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-970fe26725fd7a2d:e1",
+          "source": "flow-970fe26725fd7a2d:n1",
+          "target": "flow-970fe26725fd7a2d:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-970fe26725fd7a2d:e2",
+          "source": "flow-970fe26725fd7a2d:n2",
+          "target": "flow-970fe26725fd7a2d:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-970fe26725fd7a2d:e3",
+          "source": "flow-970fe26725fd7a2d:n3",
+          "target": "flow-970fe26725fd7a2d:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-ee669b85641d9c72",
+      "name": "search_posts",
+      "symbol": "bytescape-server.src.api:search_posts",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": false,
+      "location": {
+        "path": "bytescape-server/src/api/search.rs",
+        "start_line": 126,
+        "end_line": 168
+      },
+      "nodes": [
+        {
+          "id": "flow-ee669b85641d9c72:n1",
+          "kind": "entry",
+          "label": "search_posts",
+          "location": {
+            "path": "bytescape-server/src/api/search.rs",
+            "start_line": 126,
+            "end_line": 168
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.api:search_posts",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-ee669b85641d9c72:n2",
+          "kind": "call",
+          "label": "Call sqlx::query_as( \"SELECT p.uri, p.cid, p.author_did, COALESCE(p.author_handle, p.author_did), pr.display_name, p.te...",
+          "location": {
+            "path": "bytescape-server/src/api/search.rs",
+            "start_line": 130,
+            "end_line": 153
+          },
+          "evidence": "VERIFIED",
+          "detail": "let rows: Vec<( String, String, String, String, Option<String>, String, chrono::DateTime<chrono::Utc>, bool, )> = sqlx::query_as( \"SELECT p.uri, p.cid, p.author_did, COALESCE(p.author_handle, p.author_did), pr.display_name, p.text, p.created_at, (p.embeds IS NOT NULL AND (p.embeds ? 'images' OR p.embeds ? 'video')) FROM appview_posts p LEFT JOIN appview_profiles pr ON p.author_did = pr.did WHERE p.text ILIKE $1 ORDER BY p.created_at DESC LIMIT $2\", ) .bind(pattern) .bind(GROUP_LIMIT) .fetch_all...",
+          "metadata": {
+            "calls": [
+              "sqlx::query_as( \"SELECT p.uri, p.cid, p.author_did, COALESCE(p.author_handle, p.author_did), pr.display_name, p.text, p.created_at, (p.embeds IS NOT NULL AND (p.embeds ? 'images' OR p.embeds ? 'video')) FROM appview_posts p LEFT JOIN appview_profiles pr ON p.author_did = pr.did WHERE p.text ILIKE $1 ORDER BY p.created_at DESC LIMIT $2\", ) .bind(pattern) .bind(GROUP_LIMIT) .fetch_all",
+              "sqlx::query_as( \"SELECT p.uri, p.cid, p.author_did, COALESCE(p.author_handle, p.author_did), pr.display_name, p.text, p.created_at, (p.embeds IS NOT NULL AND (p.embeds ? 'images' OR p.embeds ? 'video')) FROM appview_posts p LEFT JOIN appview_profiles pr ON p.author_did = pr.did WHERE p.text ILIKE $1 ORDER BY p.created_at DESC LIMIT $2\", ) .bind(pattern) .bind",
+              "sqlx::query_as( \"SELECT p.uri, p.cid, p.author_did, COALESCE(p.author_handle, p.author_did), pr.display_name, p.text, p.created_at, (p.embeds IS NOT NULL AND (p.embeds ? 'images' OR p.embeds ? 'video')) FROM appview_posts p LEFT JOIN appview_profiles pr ON p.author_did = pr.did WHERE p.text ILIKE $1 ORDER BY p.created_at DESC LIMIT $2\", ) .bind",
+              "sqlx::query_as"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.api:sqlx::query_as( \"SELECT p.uri, p.cid, p.author_did, COALESCE(p.author_handle, p.author_did), pr.display_name, p.text, p.created_at, (p.embeds IS NOT NULL AND (p.embeds ? 'images' OR p.embeds ? 'video')) FROM appview_posts p LEFT JOIN appview_profiles pr ON p.author_did = pr.did WHERE p.text ILIKE $1 ORDER BY p.created_at DESC LIMIT $2\", ) .bind(pattern) .bind(GROUP_LIMIT) .fetch_all",
+              "bytescape-server.src.api:sqlx::query_as( \"SELECT p.uri, p.cid, p.author_did, COALESCE(p.author_handle, p.author_did), pr.display_name, p.text, p.created_at, (p.embeds IS NOT NULL AND (p.embeds ? 'images' OR p.embeds ? 'video')) FROM appview_posts p LEFT JOIN appview_profiles pr ON p.author_did = pr.did WHERE p.text ILIKE $1 ORDER BY p.created_at DESC LIMIT $2\", ) .bind(pattern) .bind",
+              "bytescape-server.src.api:sqlx::query_as( \"SELECT p.uri, p.cid, p.author_did, COALESCE(p.author_handle, p.author_did), pr.display_name, p.text, p.created_at, (p.embeds IS NOT NULL AND (p.embeds ? 'images' OR p.embeds ? 'video')) FROM appview_posts p LEFT JOIN appview_profiles pr ON p.author_did = pr.did WHERE p.text ILIKE $1 ORDER BY p.created_at DESC LIMIT $2\", ) .bind",
+              "bytescape-server.src.api:sqlx::query_as"
+            ]
+          }
+        },
+        {
+          "id": "flow-ee669b85641d9c72:n3",
+          "kind": "call",
+          "label": "Call rows .into_iter() .map(|r| PostHit { uri: r.0, cid: r.1, author_did: r.2, author_handle: r.3, author_display_name:...",
+          "location": {
+            "path": "bytescape-server/src/api/search.rs",
+            "start_line": 155,
+            "end_line": 167
+          },
+          "evidence": "VERIFIED",
+          "detail": "Ok(rows .into_iter() .map(|r| PostHit { uri: r.0, cid: r.1, author_did: r.2, author_handle: r.3, author_display_name: r.4, text: r.5, created_at: r.6.to_rfc3339_opts(chrono::SecondsFormat::Secs, true), has_media: r.7, }) .collect())",
+          "metadata": {
+            "calls": [
+              "Ok",
+              "rows .into_iter() .map(|r| PostHit { uri: r.0, cid: r.1, author_did: r.2, author_handle: r.3, author_display_name: r.4, text: r.5, created_at: r.6.to_rfc3339_opts(chrono::SecondsFormat::Secs, true), has_media: r.7, }) .collect",
+              "rows .into_iter() .map",
+              "rows .into_iter"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:Ok",
+              "bytescape-server.src.api:rows .into_iter() .map(|r| PostHit { uri: r.0, cid: r.1, author_did: r.2, author_handle: r.3, author_display_name: r.4, text: r.5, created_at: r.6.to_rfc3339_opts(chrono::SecondsFormat::Secs, true), has_media: r.7, }) .collect",
+              "bytescape-server.src.api:rows .into_iter() .map",
+              "bytescape-server.src.api:rows .into_iter"
+            ]
+          }
+        },
+        {
+          "id": "flow-ee669b85641d9c72:n4",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/api/search.rs",
+            "start_line": 126,
+            "end_line": 168
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-ee669b85641d9c72:e1",
+          "source": "flow-ee669b85641d9c72:n1",
+          "target": "flow-ee669b85641d9c72:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ee669b85641d9c72:e2",
+          "source": "flow-ee669b85641d9c72:n2",
+          "target": "flow-ee669b85641d9c72:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ee669b85641d9c72:e3",
+          "source": "flow-ee669b85641d9c72:n3",
+          "target": "flow-ee669b85641d9c72:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-d2f7d91127510187",
+      "name": "search_profiles",
+      "symbol": "bytescape-server.src.api:search_profiles",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": false,
+      "location": {
+        "path": "bytescape-server/src/api/search.rs",
+        "start_line": 170,
+        "end_line": 197
+      },
+      "nodes": [
+        {
+          "id": "flow-d2f7d91127510187:n1",
+          "kind": "entry",
+          "label": "search_profiles",
+          "location": {
+            "path": "bytescape-server/src/api/search.rs",
+            "start_line": 170,
+            "end_line": 197
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.api:search_profiles",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-d2f7d91127510187:n2",
+          "kind": "call",
+          "label": "Call sqlx::query_as( \"SELECT did, handle, display_name, description, avatar_url FROM appview_profiles WHERE handle ILIK...",
+          "location": {
+            "path": "bytescape-server/src/api/search.rs",
+            "start_line": 174,
+            "end_line": 185
+          },
+          "evidence": "VERIFIED",
+          "detail": "let rows: Vec<(String, String, Option<String>, Option<String>, Option<String>)> = sqlx::query_as( \"SELECT did, handle, display_name, description, avatar_url FROM appview_profiles WHERE handle ILIKE $1 OR display_name ILIKE $1 OR description ILIKE $1 ORDER BY handle LIMIT $2\", ) .bind(pattern) .bind(GROUP_LIMIT) .fetch_all(db) .await?;",
+          "metadata": {
+            "calls": [
+              "sqlx::query_as( \"SELECT did, handle, display_name, description, avatar_url FROM appview_profiles WHERE handle ILIKE $1 OR display_name ILIKE $1 OR description ILIKE $1 ORDER BY handle LIMIT $2\", ) .bind(pattern) .bind(GROUP_LIMIT) .fetch_all",
+              "sqlx::query_as( \"SELECT did, handle, display_name, description, avatar_url FROM appview_profiles WHERE handle ILIKE $1 OR display_name ILIKE $1 OR description ILIKE $1 ORDER BY handle LIMIT $2\", ) .bind(pattern) .bind",
+              "sqlx::query_as( \"SELECT did, handle, display_name, description, avatar_url FROM appview_profiles WHERE handle ILIKE $1 OR display_name ILIKE $1 OR description ILIKE $1 ORDER BY handle LIMIT $2\", ) .bind",
+              "sqlx::query_as"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.api:sqlx::query_as( \"SELECT did, handle, display_name, description, avatar_url FROM appview_profiles WHERE handle ILIKE $1 OR display_name ILIKE $1 OR description ILIKE $1 ORDER BY handle LIMIT $2\", ) .bind(pattern) .bind(GROUP_LIMIT) .fetch_all",
+              "bytescape-server.src.api:sqlx::query_as( \"SELECT did, handle, display_name, description, avatar_url FROM appview_profiles WHERE handle ILIKE $1 OR display_name ILIKE $1 OR description ILIKE $1 ORDER BY handle LIMIT $2\", ) .bind(pattern) .bind",
+              "bytescape-server.src.api:sqlx::query_as( \"SELECT did, handle, display_name, description, avatar_url FROM appview_profiles WHERE handle ILIKE $1 OR display_name ILIKE $1 OR description ILIKE $1 ORDER BY handle LIMIT $2\", ) .bind",
+              "bytescape-server.src.api:sqlx::query_as"
+            ]
+          }
+        },
+        {
+          "id": "flow-d2f7d91127510187:n3",
+          "kind": "call",
+          "label": "Call Ok()",
+          "location": {
+            "path": "bytescape-server/src/api/search.rs",
+            "start_line": 187,
+            "end_line": 196
+          },
+          "evidence": "VERIFIED",
+          "detail": "Ok(rows .into_iter() .map(|r| ProfileHit { did: r.0, handle: r.1, display_name: r.2, description: r.3, avatar_url: r.4, }) .collect())",
+          "metadata": {
+            "calls": [
+              "Ok",
+              "rows .into_iter() .map(|r| ProfileHit { did: r.0, handle: r.1, display_name: r.2, description: r.3, avatar_url: r.4, }) .collect",
+              "rows .into_iter() .map",
+              "rows .into_iter"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:Ok",
+              "bytescape-server.src.api:rows .into_iter() .map(|r| ProfileHit { did: r.0, handle: r.1, display_name: r.2, description: r.3, avatar_url: r.4, }) .collect",
+              "bytescape-server.src.api:rows .into_iter() .map",
+              "bytescape-server.src.api:rows .into_iter"
+            ]
+          }
+        },
+        {
+          "id": "flow-d2f7d91127510187:n4",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/api/search.rs",
+            "start_line": 170,
+            "end_line": 197
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-d2f7d91127510187:e1",
+          "source": "flow-d2f7d91127510187:n1",
+          "target": "flow-d2f7d91127510187:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-d2f7d91127510187:e2",
+          "source": "flow-d2f7d91127510187:n2",
+          "target": "flow-d2f7d91127510187:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-d2f7d91127510187:e3",
+          "source": "flow-d2f7d91127510187:n3",
+          "target": "flow-d2f7d91127510187:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-1c1057b3203d91be",
+      "name": "search_events",
+      "symbol": "bytescape-server.src.api:search_events",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": false,
+      "location": {
+        "path": "bytescape-server/src/api/search.rs",
+        "start_line": 199,
+        "end_line": 234
+      },
+      "nodes": [
+        {
+          "id": "flow-1c1057b3203d91be:n1",
+          "kind": "entry",
+          "label": "search_events",
+          "location": {
+            "path": "bytescape-server/src/api/search.rs",
+            "start_line": 199,
+            "end_line": 234
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.api:search_events",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-1c1057b3203d91be:n2",
+          "kind": "call",
+          "label": "Call sqlx::query_as( \"SELECT e.uri, e.title, e.description, e.start_time, e.location, dh.handle FROM events e LEFT JOIN...",
+          "location": {
+            "path": "bytescape-server/src/api/search.rs",
+            "start_line": 203,
+            "end_line": 221
+          },
+          "evidence": "VERIFIED",
+          "detail": "let rows: Vec<( String, String, Option<String>, chrono::DateTime<chrono::Utc>, Option<serde_json::Value>, Option<String>, )> = sqlx::query_as( \"SELECT e.uri, e.title, e.description, e.start_time, e.location, dh.handle FROM events e LEFT JOIN appview_did_handle dh ON e.author_did = dh.did WHERE e.title ILIKE $1 OR e.description ILIKE $1 ORDER BY e.start_time DESC LIMIT $2\", ) .bind(pattern) .bind(GROUP_LIMIT) .fetch_all(db) .await?;",
+          "metadata": {
+            "calls": [
+              "sqlx::query_as( \"SELECT e.uri, e.title, e.description, e.start_time, e.location, dh.handle FROM events e LEFT JOIN appview_did_handle dh ON e.author_did = dh.did WHERE e.title ILIKE $1 OR e.description ILIKE $1 ORDER BY e.start_time DESC LIMIT $2\", ) .bind(pattern) .bind(GROUP_LIMIT) .fetch_all",
+              "sqlx::query_as( \"SELECT e.uri, e.title, e.description, e.start_time, e.location, dh.handle FROM events e LEFT JOIN appview_did_handle dh ON e.author_did = dh.did WHERE e.title ILIKE $1 OR e.description ILIKE $1 ORDER BY e.start_time DESC LIMIT $2\", ) .bind(pattern) .bind",
+              "sqlx::query_as( \"SELECT e.uri, e.title, e.description, e.start_time, e.location, dh.handle FROM events e LEFT JOIN appview_did_handle dh ON e.author_did = dh.did WHERE e.title ILIKE $1 OR e.description ILIKE $1 ORDER BY e.start_time DESC LIMIT $2\", ) .bind",
+              "sqlx::query_as"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.api:sqlx::query_as( \"SELECT e.uri, e.title, e.description, e.start_time, e.location, dh.handle FROM events e LEFT JOIN appview_did_handle dh ON e.author_did = dh.did WHERE e.title ILIKE $1 OR e.description ILIKE $1 ORDER BY e.start_time DESC LIMIT $2\", ) .bind(pattern) .bind(GROUP_LIMIT) .fetch_all",
+              "bytescape-server.src.api:sqlx::query_as( \"SELECT e.uri, e.title, e.description, e.start_time, e.location, dh.handle FROM events e LEFT JOIN appview_did_handle dh ON e.author_did = dh.did WHERE e.title ILIKE $1 OR e.description ILIKE $1 ORDER BY e.start_time DESC LIMIT $2\", ) .bind(pattern) .bind",
+              "bytescape-server.src.api:sqlx::query_as( \"SELECT e.uri, e.title, e.description, e.start_time, e.location, dh.handle FROM events e LEFT JOIN appview_did_handle dh ON e.author_did = dh.did WHERE e.title ILIKE $1 OR e.description ILIKE $1 ORDER BY e.start_time DESC LIMIT $2\", ) .bind",
+              "bytescape-server.src.api:sqlx::query_as"
+            ]
+          }
+        },
+        {
+          "id": "flow-1c1057b3203d91be:n3",
+          "kind": "call",
+          "label": "Call Ok()",
+          "location": {
+            "path": "bytescape-server/src/api/search.rs",
+            "start_line": 223,
+            "end_line": 233
+          },
+          "evidence": "VERIFIED",
+          "detail": "Ok(rows .into_iter() .map(|r| EventHit { uri: r.0, title: r.1, description: r.2, start_time: r.3.to_rfc3339_opts(chrono::SecondsFormat::Secs, true), location: r.4, author_handle: r.5.unwrap_or_default(), }) .collect())",
+          "metadata": {
+            "calls": [
+              "Ok",
+              "rows .into_iter() .map(|r| EventHit { uri: r.0, title: r.1, description: r.2, start_time: r.3.to_rfc3339_opts(chrono::SecondsFormat::Secs, true), location: r.4, author_handle: r.5.unwrap_or_default(), }) .collect",
+              "rows .into_iter() .map",
+              "rows .into_iter"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:Ok",
+              "bytescape-server.src.api:rows .into_iter() .map(|r| EventHit { uri: r.0, title: r.1, description: r.2, start_time: r.3.to_rfc3339_opts(chrono::SecondsFormat::Secs, true), location: r.4, author_handle: r.5.unwrap_or_default(), }) .collect",
+              "bytescape-server.src.api:rows .into_iter() .map",
+              "bytescape-server.src.api:rows .into_iter"
+            ]
+          }
+        },
+        {
+          "id": "flow-1c1057b3203d91be:n4",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/api/search.rs",
+            "start_line": 199,
+            "end_line": 234
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-1c1057b3203d91be:e1",
+          "source": "flow-1c1057b3203d91be:n1",
+          "target": "flow-1c1057b3203d91be:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-1c1057b3203d91be:e2",
+          "source": "flow-1c1057b3203d91be:n2",
+          "target": "flow-1c1057b3203d91be:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-1c1057b3203d91be:e3",
+          "source": "flow-1c1057b3203d91be:n3",
+          "target": "flow-1c1057b3203d91be:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-a99e1921583d87a3",
+      "name": "search_archive",
+      "symbol": "bytescape-server.src.api:search_archive",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": false,
+      "location": {
+        "path": "bytescape-server/src/api/search.rs",
+        "start_line": 236,
+        "end_line": 274
+      },
+      "nodes": [
+        {
+          "id": "flow-a99e1921583d87a3:n1",
+          "kind": "entry",
+          "label": "search_archive",
+          "location": {
+            "path": "bytescape-server/src/api/search.rs",
+            "start_line": 236,
+            "end_line": 274
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.api:search_archive",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-a99e1921583d87a3:n2",
+          "kind": "call",
+          "label": "Call sqlx::query_as( \"SELECT ap.uri, ap.source_platform, ap.content_text, ap.media_urls, ap.original_ts, dh.handle FROM...",
+          "location": {
+            "path": "bytescape-server/src/api/search.rs",
+            "start_line": 240,
+            "end_line": 259
+          },
+          "evidence": "VERIFIED",
+          "detail": "let rows: Vec<( String, String, Option<String>, Option<Vec<String>>, Option<chrono::DateTime<chrono::Utc>>, Option<String>, )> = sqlx::query_as( \"SELECT ap.uri, ap.source_platform, ap.content_text, ap.media_urls, ap.original_ts, dh.handle FROM archive_posts ap LEFT JOIN appview_did_handle dh ON ap.author_did = dh.did WHERE ap.content_text ILIKE $1 ORDER BY ap.original_ts DESC NULLS LAST LIMIT $2\", ) .bind(pattern) .bind(GROUP_LIMIT) .fetch_all(db) .await?;",
+          "metadata": {
+            "calls": [
+              "sqlx::query_as( \"SELECT ap.uri, ap.source_platform, ap.content_text, ap.media_urls, ap.original_ts, dh.handle FROM archive_posts ap LEFT JOIN appview_did_handle dh ON ap.author_did = dh.did WHERE ap.content_text ILIKE $1 ORDER BY ap.original_ts DESC NULLS LAST LIMIT $2\", ) .bind(pattern) .bind(GROUP_LIMIT) .fetch_all",
+              "sqlx::query_as( \"SELECT ap.uri, ap.source_platform, ap.content_text, ap.media_urls, ap.original_ts, dh.handle FROM archive_posts ap LEFT JOIN appview_did_handle dh ON ap.author_did = dh.did WHERE ap.content_text ILIKE $1 ORDER BY ap.original_ts DESC NULLS LAST LIMIT $2\", ) .bind(pattern) .bind",
+              "sqlx::query_as( \"SELECT ap.uri, ap.source_platform, ap.content_text, ap.media_urls, ap.original_ts, dh.handle FROM archive_posts ap LEFT JOIN appview_did_handle dh ON ap.author_did = dh.did WHERE ap.content_text ILIKE $1 ORDER BY ap.original_ts DESC NULLS LAST LIMIT $2\", ) .bind",
+              "sqlx::query_as"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.api:sqlx::query_as( \"SELECT ap.uri, ap.source_platform, ap.content_text, ap.media_urls, ap.original_ts, dh.handle FROM archive_posts ap LEFT JOIN appview_did_handle dh ON ap.author_did = dh.did WHERE ap.content_text ILIKE $1 ORDER BY ap.original_ts DESC NULLS LAST LIMIT $2\", ) .bind(pattern) .bind(GROUP_LIMIT) .fetch_all",
+              "bytescape-server.src.api:sqlx::query_as( \"SELECT ap.uri, ap.source_platform, ap.content_text, ap.media_urls, ap.original_ts, dh.handle FROM archive_posts ap LEFT JOIN appview_did_handle dh ON ap.author_did = dh.did WHERE ap.content_text ILIKE $1 ORDER BY ap.original_ts DESC NULLS LAST LIMIT $2\", ) .bind(pattern) .bind",
+              "bytescape-server.src.api:sqlx::query_as( \"SELECT ap.uri, ap.source_platform, ap.content_text, ap.media_urls, ap.original_ts, dh.handle FROM archive_posts ap LEFT JOIN appview_did_handle dh ON ap.author_did = dh.did WHERE ap.content_text ILIKE $1 ORDER BY ap.original_ts DESC NULLS LAST LIMIT $2\", ) .bind",
+              "bytescape-server.src.api:sqlx::query_as"
+            ]
+          }
+        },
+        {
+          "id": "flow-a99e1921583d87a3:n3",
+          "kind": "call",
+          "label": "Call Ok()",
+          "location": {
+            "path": "bytescape-server/src/api/search.rs",
+            "start_line": 261,
+            "end_line": 273
+          },
+          "evidence": "VERIFIED",
+          "detail": "Ok(rows .into_iter() .map(|r| ArchiveHit { uri: r.0, source_platform: r.1, text: r.2, media: r.3.unwrap_or_default(), original_ts: r .4 .map(|t| t.to_rfc3339_opts(chrono::SecondsFormat::Secs, true)), author_handle: r.5.unwrap_or_default(), }) .collect())",
+          "metadata": {
+            "calls": [
+              "Ok",
+              "rows .into_iter() .map(|r| ArchiveHit { uri: r.0, source_platform: r.1, text: r.2, media: r.3.unwrap_or_default(), original_ts: r .4 .map(|t| t.to_rfc3339_opts(chrono::SecondsFormat::Secs, true)), author_handle: r.5.unwrap_or_default(), }) .collect",
+              "rows .into_iter() .map",
+              "rows .into_iter"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:Ok",
+              "bytescape-server.src.api:rows .into_iter() .map(|r| ArchiveHit { uri: r.0, source_platform: r.1, text: r.2, media: r.3.unwrap_or_default(), original_ts: r .4 .map(|t| t.to_rfc3339_opts(chrono::SecondsFormat::Secs, true)), author_handle: r.5.unwrap_or_default(), }) .collect",
+              "bytescape-server.src.api:rows .into_iter() .map",
+              "bytescape-server.src.api:rows .into_iter"
+            ]
+          }
+        },
+        {
+          "id": "flow-a99e1921583d87a3:n4",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/api/search.rs",
+            "start_line": 236,
+            "end_line": 274
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-a99e1921583d87a3:e1",
+          "source": "flow-a99e1921583d87a3:n1",
+          "target": "flow-a99e1921583d87a3:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-a99e1921583d87a3:e2",
+          "source": "flow-a99e1921583d87a3:n2",
+          "target": "flow-a99e1921583d87a3:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-a99e1921583d87a3:e3",
+          "source": "flow-a99e1921583d87a3:n3",
+          "target": "flow-a99e1921583d87a3:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-f3e2f26a9c5ff9e9",
+      "name": "search_marketplace",
+      "symbol": "bytescape-server.src.api:search_marketplace",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": false,
+      "location": {
+        "path": "bytescape-server/src/api/search.rs",
+        "start_line": 276,
+        "end_line": 314
+      },
+      "nodes": [
+        {
+          "id": "flow-f3e2f26a9c5ff9e9:n1",
+          "kind": "entry",
+          "label": "search_marketplace",
+          "location": {
+            "path": "bytescape-server/src/api/search.rs",
+            "start_line": 276,
+            "end_line": 314
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.api:search_marketplace",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-f3e2f26a9c5ff9e9:n2",
+          "kind": "call",
+          "label": "Call sqlx::query_as( \"SELECT el.uri, el.title, el.description, el.price, el.category, el.image_urls, dh.handle FROM exc...",
+          "location": {
+            "path": "bytescape-server/src/api/search.rs",
+            "start_line": 280,
+            "end_line": 300
+          },
+          "evidence": "VERIFIED",
+          "detail": "let rows: Vec<( String, String, Option<String>, Option<String>, Option<String>, Option<Vec<String>>, Option<String>, )> = sqlx::query_as( \"SELECT el.uri, el.title, el.description, el.price, el.category, el.image_urls, dh.handle FROM exchange_listings el LEFT JOIN appview_did_handle dh ON el.author_did = dh.did WHERE el.title ILIKE $1 OR el.description ILIKE $1 ORDER BY el.created_at DESC LIMIT $2\", ) .bind(pattern) .bind(GROUP_LIMIT) .fetch_all(db) .await?;",
+          "metadata": {
+            "calls": [
+              "sqlx::query_as( \"SELECT el.uri, el.title, el.description, el.price, el.category, el.image_urls, dh.handle FROM exchange_listings el LEFT JOIN appview_did_handle dh ON el.author_did = dh.did WHERE el.title ILIKE $1 OR el.description ILIKE $1 ORDER BY el.created_at DESC LIMIT $2\", ) .bind(pattern) .bind(GROUP_LIMIT) .fetch_all",
+              "sqlx::query_as( \"SELECT el.uri, el.title, el.description, el.price, el.category, el.image_urls, dh.handle FROM exchange_listings el LEFT JOIN appview_did_handle dh ON el.author_did = dh.did WHERE el.title ILIKE $1 OR el.description ILIKE $1 ORDER BY el.created_at DESC LIMIT $2\", ) .bind(pattern) .bind",
+              "sqlx::query_as( \"SELECT el.uri, el.title, el.description, el.price, el.category, el.image_urls, dh.handle FROM exchange_listings el LEFT JOIN appview_did_handle dh ON el.author_did = dh.did WHERE el.title ILIKE $1 OR el.description ILIKE $1 ORDER BY el.created_at DESC LIMIT $2\", ) .bind",
+              "sqlx::query_as"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.api:sqlx::query_as( \"SELECT el.uri, el.title, el.description, el.price, el.category, el.image_urls, dh.handle FROM exchange_listings el LEFT JOIN appview_did_handle dh ON el.author_did = dh.did WHERE el.title ILIKE $1 OR el.description ILIKE $1 ORDER BY el.created_at DESC LIMIT $2\", ) .bind(pattern) .bind(GROUP_LIMIT) .fetch_all",
+              "bytescape-server.src.api:sqlx::query_as( \"SELECT el.uri, el.title, el.description, el.price, el.category, el.image_urls, dh.handle FROM exchange_listings el LEFT JOIN appview_did_handle dh ON el.author_did = dh.did WHERE el.title ILIKE $1 OR el.description ILIKE $1 ORDER BY el.created_at DESC LIMIT $2\", ) .bind(pattern) .bind",
+              "bytescape-server.src.api:sqlx::query_as( \"SELECT el.uri, el.title, el.description, el.price, el.category, el.image_urls, dh.handle FROM exchange_listings el LEFT JOIN appview_did_handle dh ON el.author_did = dh.did WHERE el.title ILIKE $1 OR el.description ILIKE $1 ORDER BY el.created_at DESC LIMIT $2\", ) .bind",
+              "bytescape-server.src.api:sqlx::query_as"
+            ]
+          }
+        },
+        {
+          "id": "flow-f3e2f26a9c5ff9e9:n3",
+          "kind": "call",
+          "label": "Call Ok()",
+          "location": {
+            "path": "bytescape-server/src/api/search.rs",
+            "start_line": 302,
+            "end_line": 313
+          },
+          "evidence": "VERIFIED",
+          "detail": "Ok(rows .into_iter() .map(|r| MarketplaceHit { uri: r.0, title: r.1, description: r.2, price: r.3, category: r.4, image_urls: r.5.unwrap_or_default(), author_handle: r.6.unwrap_or_default(), }) .collect())",
+          "metadata": {
+            "calls": [
+              "Ok",
+              "rows .into_iter() .map(|r| MarketplaceHit { uri: r.0, title: r.1, description: r.2, price: r.3, category: r.4, image_urls: r.5.unwrap_or_default(), author_handle: r.6.unwrap_or_default(), }) .collect",
+              "rows .into_iter() .map",
+              "rows .into_iter"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:Ok",
+              "bytescape-server.src.api:rows .into_iter() .map(|r| MarketplaceHit { uri: r.0, title: r.1, description: r.2, price: r.3, category: r.4, image_urls: r.5.unwrap_or_default(), author_handle: r.6.unwrap_or_default(), }) .collect",
+              "bytescape-server.src.api:rows .into_iter() .map",
+              "bytescape-server.src.api:rows .into_iter"
+            ]
+          }
+        },
+        {
+          "id": "flow-f3e2f26a9c5ff9e9:n4",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/api/search.rs",
+            "start_line": 276,
+            "end_line": 314
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-f3e2f26a9c5ff9e9:e1",
+          "source": "flow-f3e2f26a9c5ff9e9:n1",
+          "target": "flow-f3e2f26a9c5ff9e9:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-f3e2f26a9c5ff9e9:e2",
+          "source": "flow-f3e2f26a9c5ff9e9:n2",
+          "target": "flow-f3e2f26a9c5ff9e9:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-f3e2f26a9c5ff9e9:e3",
+          "source": "flow-f3e2f26a9c5ff9e9:n3",
+          "target": "flow-f3e2f26a9c5ff9e9:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-ddfec6730b757972",
+      "name": "search_chat",
+      "symbol": "bytescape-server.src.api:search_chat",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": false,
+      "location": {
+        "path": "bytescape-server/src/api/search.rs",
+        "start_line": 316,
+        "end_line": 349
+      },
+      "nodes": [
+        {
+          "id": "flow-ddfec6730b757972:n1",
+          "kind": "entry",
+          "label": "search_chat",
+          "location": {
+            "path": "bytescape-server/src/api/search.rs",
+            "start_line": 316,
+            "end_line": 349
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.api:search_chat",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-ddfec6730b757972:n2",
+          "kind": "call",
+          "label": "Call sqlx::query_as( \"SELECT m.uri, m.room_uri, m.content, dh.handle, m.created_at FROM room_messages m LEFT JOIN appvi...",
+          "location": {
+            "path": "bytescape-server/src/api/search.rs",
+            "start_line": 320,
+            "end_line": 337
+          },
+          "evidence": "VERIFIED",
+          "detail": "let rows: Vec<( String, String, String, Option<String>, chrono::DateTime<chrono::Utc>, )> = sqlx::query_as( \"SELECT m.uri, m.room_uri, m.content, dh.handle, m.created_at FROM room_messages m LEFT JOIN appview_did_handle dh ON m.author_did = dh.did WHERE m.content ILIKE $1 ORDER BY m.created_at DESC LIMIT $2\", ) .bind(pattern) .bind(GROUP_LIMIT) .fetch_all(db) .await?;",
+          "metadata": {
+            "calls": [
+              "sqlx::query_as( \"SELECT m.uri, m.room_uri, m.content, dh.handle, m.created_at FROM room_messages m LEFT JOIN appview_did_handle dh ON m.author_did = dh.did WHERE m.content ILIKE $1 ORDER BY m.created_at DESC LIMIT $2\", ) .bind(pattern) .bind(GROUP_LIMIT) .fetch_all",
+              "sqlx::query_as( \"SELECT m.uri, m.room_uri, m.content, dh.handle, m.created_at FROM room_messages m LEFT JOIN appview_did_handle dh ON m.author_did = dh.did WHERE m.content ILIKE $1 ORDER BY m.created_at DESC LIMIT $2\", ) .bind(pattern) .bind",
+              "sqlx::query_as( \"SELECT m.uri, m.room_uri, m.content, dh.handle, m.created_at FROM room_messages m LEFT JOIN appview_did_handle dh ON m.author_did = dh.did WHERE m.content ILIKE $1 ORDER BY m.created_at DESC LIMIT $2\", ) .bind",
+              "sqlx::query_as"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.api:sqlx::query_as( \"SELECT m.uri, m.room_uri, m.content, dh.handle, m.created_at FROM room_messages m LEFT JOIN appview_did_handle dh ON m.author_did = dh.did WHERE m.content ILIKE $1 ORDER BY m.created_at DESC LIMIT $2\", ) .bind(pattern) .bind(GROUP_LIMIT) .fetch_all",
+              "bytescape-server.src.api:sqlx::query_as( \"SELECT m.uri, m.room_uri, m.content, dh.handle, m.created_at FROM room_messages m LEFT JOIN appview_did_handle dh ON m.author_did = dh.did WHERE m.content ILIKE $1 ORDER BY m.created_at DESC LIMIT $2\", ) .bind(pattern) .bind",
+              "bytescape-server.src.api:sqlx::query_as( \"SELECT m.uri, m.room_uri, m.content, dh.handle, m.created_at FROM room_messages m LEFT JOIN appview_did_handle dh ON m.author_did = dh.did WHERE m.content ILIKE $1 ORDER BY m.created_at DESC LIMIT $2\", ) .bind",
+              "bytescape-server.src.api:sqlx::query_as"
+            ]
+          }
+        },
+        {
+          "id": "flow-ddfec6730b757972:n3",
+          "kind": "call",
+          "label": "Call rows .into_iter() .map(|r| ChatHit { uri: r.0, room_uri: r.1, content: r.2, author_handle: r.3.unwrap_or_default()...",
+          "location": {
+            "path": "bytescape-server/src/api/search.rs",
+            "start_line": 339,
+            "end_line": 348
+          },
+          "evidence": "VERIFIED",
+          "detail": "Ok(rows .into_iter() .map(|r| ChatHit { uri: r.0, room_uri: r.1, content: r.2, author_handle: r.3.unwrap_or_default(), created_at: r.4.to_rfc3339_opts(chrono::SecondsFormat::Secs, true), }) .collect())",
+          "metadata": {
+            "calls": [
+              "Ok",
+              "rows .into_iter() .map(|r| ChatHit { uri: r.0, room_uri: r.1, content: r.2, author_handle: r.3.unwrap_or_default(), created_at: r.4.to_rfc3339_opts(chrono::SecondsFormat::Secs, true), }) .collect",
+              "rows .into_iter() .map",
+              "rows .into_iter"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:Ok",
+              "bytescape-server.src.api:rows .into_iter() .map(|r| ChatHit { uri: r.0, room_uri: r.1, content: r.2, author_handle: r.3.unwrap_or_default(), created_at: r.4.to_rfc3339_opts(chrono::SecondsFormat::Secs, true), }) .collect",
+              "bytescape-server.src.api:rows .into_iter() .map",
+              "bytescape-server.src.api:rows .into_iter"
+            ]
+          }
+        },
+        {
+          "id": "flow-ddfec6730b757972:n4",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/api/search.rs",
+            "start_line": 316,
+            "end_line": 349
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-ddfec6730b757972:e1",
+          "source": "flow-ddfec6730b757972:n1",
+          "target": "flow-ddfec6730b757972:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ddfec6730b757972:e2",
+          "source": "flow-ddfec6730b757972:n2",
+          "target": "flow-ddfec6730b757972:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ddfec6730b757972:e3",
+          "source": "flow-ddfec6730b757972:n3",
+          "target": "flow-ddfec6730b757972:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-a6cb81ca50b85a28",
+      "name": "search",
+      "symbol": "bytescape-server.src.api:search",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/api/search.rs",
+        "start_line": 356,
+        "end_line": 404
+      },
+      "nodes": [
+        {
+          "id": "flow-a6cb81ca50b85a28:n1",
+          "kind": "entry",
+          "label": "search",
+          "location": {
+            "path": "bytescape-server/src/api/search.rs",
+            "start_line": 356,
+            "end_line": 404
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.api:search",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-a6cb81ca50b85a28:n2",
+          "kind": "call",
+          "label": "Call params.q.trim().to_string()",
+          "location": {
+            "path": "bytescape-server/src/api/search.rs",
+            "start_line": 360,
+            "end_line": 360
+          },
+          "evidence": "VERIFIED",
+          "detail": "let q = params.q.trim().to_string();",
+          "metadata": {
+            "calls": [
+              "params.q.trim().to_string",
+              "params.q.trim"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:params.q.trim().to_string",
+              "bytescape-server.src.api:params.q.trim"
+            ]
+          }
+        },
+        {
+          "id": "flow-a6cb81ca50b85a28:n3",
+          "kind": "decision",
+          "label": "q.is_empty()",
+          "location": {
+            "path": "bytescape-server/src/api/search.rs",
+            "start_line": 361,
+            "end_line": 361
+          },
+          "evidence": "VERIFIED",
+          "detail": "q.is_empty()",
+          "metadata": {
+            "condition": "q.is_empty()",
+            "domain": "",
+            "values": [],
+            "subject": "q.is_empty()",
+            "operator": "",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "falls_through",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-a6cb81ca50b85a28:n4",
+          "kind": "call",
+          "label": "Call Ok()",
+          "location": {
+            "path": "bytescape-server/src/api/search.rs",
+            "start_line": 362,
+            "end_line": 373
+          },
+          "evidence": "VERIFIED",
+          "detail": "return Ok(Json(SearchResponse { query: q, took_ms: 0, groups: SearchGroups { posts: Vec::new(), profiles: Vec::new(), events: Vec::new(), archive: Vec::new(), marketplace: Vec::new(), chat: Vec::new(), }, }))",
+          "metadata": {
+            "calls": [
+              "Ok",
+              "Json",
+              "Vec::new",
+              "Vec::new",
+              "Vec::new",
+              "Vec::new",
+              "Vec::new",
+              "Vec::new"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:Ok",
+              "bytescape-server.src.api:Json",
+              "bytescape-server.src.api:Vec::new",
+              "bytescape-server.src.api:Vec::new",
+              "bytescape-server.src.api:Vec::new",
+              "bytescape-server.src.api:Vec::new",
+              "bytescape-server.src.api:Vec::new",
+              "bytescape-server.src.api:Vec::new"
+            ]
+          }
+        },
+        {
+          "id": "flow-a6cb81ca50b85a28:n5",
+          "kind": "terminal",
+          "label": "Return Ok(Json(SearchResponse { query: q, took_ms: 0, groups: SearchGroups { posts: Vec::new(), profiles: Vec::new(), e...",
+          "location": {
+            "path": "bytescape-server/src/api/search.rs",
+            "start_line": 362,
+            "end_line": 373
+          },
+          "evidence": "VERIFIED",
+          "detail": "return Ok(Json(SearchResponse { query: q, took_ms: 0, groups: SearchGroups { posts: Vec::new(), profiles: Vec::new(), events: Vec::new(), archive: Vec::new(), marketplace: Vec::new(), chat: Vec::new(), }, }))",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-a6cb81ca50b85a28:n6",
+          "kind": "call",
+          "label": "Call ilike_pattern()",
+          "location": {
+            "path": "bytescape-server/src/api/search.rs",
+            "start_line": 376,
+            "end_line": 376
+          },
+          "evidence": "VERIFIED",
+          "detail": "let pattern = ilike_pattern(&q);",
+          "metadata": {
+            "calls": [
+              "ilike_pattern"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:ilike_pattern"
+            ]
+          }
+        },
+        {
+          "id": "flow-a6cb81ca50b85a28:n7",
+          "kind": "call",
+          "label": "Call std::time::Instant::now()",
+          "location": {
+            "path": "bytescape-server/src/api/search.rs",
+            "start_line": 377,
+            "end_line": 377
+          },
+          "evidence": "VERIFIED",
+          "detail": "let started = std::time::Instant::now();",
+          "metadata": {
+            "calls": [
+              "std::time::Instant::now"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:std::time::Instant::now"
+            ]
+          }
+        },
+        {
+          "id": "flow-a6cb81ca50b85a28:n8",
+          "kind": "action",
+          "label": "let (posts, profiles, events, archive, marketplace, chat) = tokio::join!( search_posts(&s...",
+          "location": {
+            "path": "bytescape-server/src/api/search.rs",
+            "start_line": 379,
+            "end_line": 386
+          },
+          "evidence": "VERIFIED",
+          "detail": "let (posts, profiles, events, archive, marketplace, chat) = tokio::join!( search_posts(&state.db, &pattern), search_profiles(&state.db, &pattern), search_events(&state.db, &pattern), search_archive(&state.db, &pattern), search_marketplace(&state.db, &pattern), search_chat(&state.db, &pattern), );",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-a6cb81ca50b85a28:n9",
+          "kind": "action",
+          "label": "// One DB failure fails the whole search (consistent with every other",
+          "location": {
+            "path": "bytescape-server/src/api/search.rs",
+            "start_line": 388,
+            "end_line": 388
+          },
+          "evidence": "VERIFIED",
+          "detail": "// One DB failure fails the whole search (consistent with every other",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-a6cb81ca50b85a28:n10",
+          "kind": "action",
+          "label": "// handler); the index columns exist by migration 018.",
+          "location": {
+            "path": "bytescape-server/src/api/search.rs",
+            "start_line": 389,
+            "end_line": 389
+          },
+          "evidence": "VERIFIED",
+          "detail": "// handler); the index columns exist by migration 018.",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-a6cb81ca50b85a28:n11",
+          "kind": "action",
+          "label": "let groups = SearchGroups { posts: posts?, profiles: profiles?, events: events?, archive:...",
+          "location": {
+            "path": "bytescape-server/src/api/search.rs",
+            "start_line": 390,
+            "end_line": 397
+          },
+          "evidence": "VERIFIED",
+          "detail": "let groups = SearchGroups { posts: posts?, profiles: profiles?, events: events?, archive: archive?, marketplace: marketplace?, chat: chat?, };",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-a6cb81ca50b85a28:n12",
+          "kind": "call",
+          "label": "Call Ok()",
+          "location": {
+            "path": "bytescape-server/src/api/search.rs",
+            "start_line": 399,
+            "end_line": 403
+          },
+          "evidence": "VERIFIED",
+          "detail": "Ok(Json(SearchResponse { query: q, took_ms: started.elapsed().as_millis() as u64, groups, }))",
+          "metadata": {
+            "calls": [
+              "Ok",
+              "Json",
+              "started.elapsed().as_millis",
+              "started.elapsed"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:Ok",
+              "bytescape-server.src.api:Json",
+              "bytescape-server.src.api:started.elapsed().as_millis",
+              "bytescape-server.src.api:started.elapsed"
+            ]
+          }
+        },
+        {
+          "id": "flow-a6cb81ca50b85a28:n13",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/api/search.rs",
+            "start_line": 356,
+            "end_line": 404
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-a6cb81ca50b85a28:e1",
+          "source": "flow-a6cb81ca50b85a28:n1",
+          "target": "flow-a6cb81ca50b85a28:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-a6cb81ca50b85a28:e2",
+          "source": "flow-a6cb81ca50b85a28:n2",
+          "target": "flow-a6cb81ca50b85a28:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-a6cb81ca50b85a28:e3",
+          "source": "flow-a6cb81ca50b85a28:n3",
+          "target": "flow-a6cb81ca50b85a28:n4",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-a6cb81ca50b85a28:e4",
+          "source": "flow-a6cb81ca50b85a28:n4",
+          "target": "flow-a6cb81ca50b85a28:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-a6cb81ca50b85a28:e5",
+          "source": "flow-a6cb81ca50b85a28:n3",
+          "target": "flow-a6cb81ca50b85a28:n6",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-a6cb81ca50b85a28:e6",
+          "source": "flow-a6cb81ca50b85a28:n6",
+          "target": "flow-a6cb81ca50b85a28:n7",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-a6cb81ca50b85a28:e7",
+          "source": "flow-a6cb81ca50b85a28:n7",
+          "target": "flow-a6cb81ca50b85a28:n8",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-a6cb81ca50b85a28:e8",
+          "source": "flow-a6cb81ca50b85a28:n8",
+          "target": "flow-a6cb81ca50b85a28:n9",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-a6cb81ca50b85a28:e9",
+          "source": "flow-a6cb81ca50b85a28:n9",
+          "target": "flow-a6cb81ca50b85a28:n10",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-a6cb81ca50b85a28:e10",
+          "source": "flow-a6cb81ca50b85a28:n10",
+          "target": "flow-a6cb81ca50b85a28:n11",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-a6cb81ca50b85a28:e11",
+          "source": "flow-a6cb81ca50b85a28:n11",
+          "target": "flow-a6cb81ca50b85a28:n12",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-a6cb81ca50b85a28:e12",
+          "source": "flow-a6cb81ca50b85a28:n12",
+          "target": "flow-a6cb81ca50b85a28:n13",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    }
+  ],
+  "enums": {},
+  "constants": {},
+  "dependencies": []
+}

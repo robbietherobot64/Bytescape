@@ -2,7 +2,7 @@
 
 ## 1. Data layer
 
-- [ ] 1.1 Migration 069: create `appview_stories` (uri PK, cid, author_did,
+- [x] 1.1 Migration 069: create `appview_stories` (uri PK, cid, author_did,
   created_at, active_from nullable, expires_at nullable, pinned bool, text,
   media JSONB payload-only, archived flag/state, interaction counts) with
   indexes `(author_did, created_at DESC)` and a partial active-stories index,
@@ -15,42 +15,42 @@
 
 ## 2. Consumer ingestion
 
-- [ ] 2.1 Consumer arm for `com.bytescape.story/` create/update/delete in
+- [x] 2.1 Consumer arm for `com.bytescape.story/` create/update/delete in
   `appview/consumer.rs`: parse the flat record (createdAt, activeFrom,
   expiresAt, pinned, text, items blobs via existing blob-ref extraction,
   optional per-item duration and canReact/canReply with defaults), upsert/
   delete `appview_stories`. Verify: a test feeds a synthetic commit frame and
   asserts the indexed row (including optional fields); a delete op removes it.
-- [ ] 2.2 Consumer arm for `app.bsky.actor.status/` (key `literal:self`):
+- [x] 2.2 Consumer arm for `app.bsky.actor.status/` (key `literal:self`):
   upsert `appview_status` with `expires_at = created_at + duration_minutes`
   (default 24h when duration absent) and capture any external embed link into
   `music_url`. Verify: synthetic frame test asserts computed expiry, self-key
   upsert (new status replaces old), and embed link capture.
-- [ ] 2.3 Interaction indexing: reactions (existing `db/reactions.rs`
+- [x] 2.3 Interaction indexing: reactions (existing `db/reactions.rs`
   machinery), reposts (reshare), and reply posts (comments) whose subject or
   parent is a story URI are counted onto `appview_stories` like post
   interactions. Verify: synthetic frames for each interaction type update the
   story's counts and lists.
-- [ ] 2.4 Malformed-record rejection: records missing `createdAt`, with bad
+- [x] 2.4 Malformed-record rejection: records missing `createdAt`, with bad
   timestamps, or with zero items are skipped with a warn log. Verify: test
   asserts invalid records never reach the tables.
 
 ## 3. Read APIs
 
-- [ ] 3.1 Scoped stories endpoint: active stories for the caller's circle
+- [x] 3.1 Scoped stories endpoint: active stories for the caller's circle
   (followed + matched users) ordered by most recent per author, grouped by
   author, plus active statuses from followed users only; flat sortable fields
   in the response (author, created_at, expires_at, counts). Verify: curl
   returns groups for a seeded test account and excludes expired and
   foreign-circle stories and non-followed statuses.
-- [ ] 3.2 Explorer endpoint: sort by recent/author, filter by person query and
+- [x] 3.2 Explorer endpoint: sort by recent/author, filter by person query and
   kind (stories/statuses/both), pagination; own-stories view including
   Never-stories and archived items with lifetime state. Verify: curl exercises
   each sort/filter combination against seeded data and asserts flat fields.
 
 ## 4. Expiry transition, archive, deletion
 
-- [ ] 4.1 Read-time expiry filter on every social stories/status query path.
+- [x] 4.1 Read-time expiry filter on every social stories/status query path.
   Verify: seeded expired rows are absent from all social endpoint responses
   regardless of row existence.
 - [ ] 4.2 Archive-transition job (`spawn_*` pattern in main.rs): for expired
@@ -79,13 +79,15 @@
 
 ## 6. Frontend — rail, viewer, interactions
 
-- [ ] 6.1 Stories rail below the tab row: story groups (avatar rings, unseen
+- [ ] 6.1 Stories rail below the tab row, bounded to the post column width
+  (upper feed chrome, filters, and rail all align; horizontal scroll/arrow
+  navigation reaches overflow rings): story groups (avatar rings, unseen
   state) holding media items and at most one text status card per author
   (followed/matched only, same-text mirror dedupe), no kind sub-chips,
   collapse-to-composer empty state. Verify in browser: rail renders with
-  seeded stories and statuses as one card format; a caption-mirrored status
-  does not duplicate its story; empty state shows the composer affordance and
-  never substitute content.
+  seeded stories and statuses as one card format at post width with working
+  arrow navigation; a caption-mirrored status does not duplicate its story;
+  empty state shows the composer affordance and never substitute content.
 - [ ] 6.2 Full-screen viewer over both card kinds with post-parity interaction
   bar: progress bar, auto-advance, tap-right/skip, tap-left/rewind, exit,
   author + age; media cards show media + text; status cards render with their

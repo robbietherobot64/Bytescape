@@ -1,0 +1,3029 @@
+{
+  "path": "bytescape-server/src/api/import_instagram.rs",
+  "language": "rust",
+  "sha256": "812277b15dc941f62730104e19c19d9776f7db5130c85d566ceb039832219c4e",
+  "flows": [
+    {
+      "id": "flow-6fde567716702740",
+      "name": "parse_posts_file",
+      "symbol": "bytescape-server.src.api:parse_posts_file",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/api/import_instagram.rs",
+        "start_line": 56,
+        "end_line": 101
+      },
+      "nodes": [
+        {
+          "id": "flow-6fde567716702740:n1",
+          "kind": "entry",
+          "label": "parse_posts_file",
+          "location": {
+            "path": "bytescape-server/src/api/import_instagram.rs",
+            "start_line": 56,
+            "end_line": 101
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.api:parse_posts_file",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-6fde567716702740:n2",
+          "kind": "call",
+          "label": "Call serde_json::from_str::<Value>()",
+          "location": {
+            "path": "bytescape-server/src/api/import_instagram.rs",
+            "start_line": 57,
+            "end_line": 59
+          },
+          "evidence": "VERIFIED",
+          "detail": "let Ok(root) = serde_json::from_str::<Value>(json) else { return Vec::new(); };",
+          "metadata": {
+            "calls": [
+              "serde_json::from_str::<Value>",
+              "Vec::new"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:serde_json::from_str::<Value>",
+              "bytescape-server.src.api:Vec::new"
+            ]
+          }
+        },
+        {
+          "id": "flow-6fde567716702740:n3",
+          "kind": "call",
+          "label": "Call items.as_slice()",
+          "location": {
+            "path": "bytescape-server/src/api/import_instagram.rs",
+            "start_line": 61,
+            "end_line": 68
+          },
+          "evidence": "VERIFIED",
+          "detail": "let entries = match &root { Value::Array(items) => items.as_slice(), Value::Object(map) => match map.get(\"data\") { Some(Value::Array(items)) => items.as_slice(), _ => return Vec::new(), }, _ => return Vec::new(), };",
+          "metadata": {
+            "calls": [
+              "items.as_slice",
+              "map.get",
+              "items.as_slice",
+              "Vec::new",
+              "Vec::new"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:items.as_slice",
+              "bytescape-server.src.api:map.get",
+              "bytescape-server.src.api:items.as_slice",
+              "bytescape-server.src.api:Vec::new",
+              "bytescape-server.src.api:Vec::new"
+            ]
+          }
+        },
+        {
+          "id": "flow-6fde567716702740:n4",
+          "kind": "call",
+          "label": "Call Vec::with_capacity()",
+          "location": {
+            "path": "bytescape-server/src/api/import_instagram.rs",
+            "start_line": 70,
+            "end_line": 70
+          },
+          "evidence": "VERIFIED",
+          "detail": "let mut posts = Vec::with_capacity(entries.len());",
+          "metadata": {
+            "calls": [
+              "Vec::with_capacity",
+              "entries.len"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:Vec::with_capacity",
+              "bytescape-server.src.api:entries.len"
+            ]
+          }
+        },
+        {
+          "id": "flow-6fde567716702740:n5",
+          "kind": "action",
+          "label": "Repeat: for entry in entries",
+          "location": {
+            "path": "bytescape-server/src/api/import_instagram.rs",
+            "start_line": 71,
+            "end_line": 99
+          },
+          "evidence": "INFERRED",
+          "detail": "for entry in entries { let Value::Object(obj) = entry else { continue; }; // `taken_at` is the canonical timestamp; fall back to the first // media item's `creation_timestamp` (older exports only carry the // per-media timestamp). let timestamp = obj .get(\"taken_at\") .and_then(Value::as_i64) .or_else(|| first_media_timestamp(obj)); let Some(timestamp) = timestamp else { continue; }; let text = extract_caption(obj); let media_uris = extract_media(obj); if text.is_empty() && media_uris.is_empty()...",
+          "metadata": {
+            "loop": true,
+            "body_outcome": "falls_through",
+            "has_else": false,
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-6fde567716702740:n6",
+          "kind": "action",
+          "label": "let Value::Object(obj) = entry else { continue; }",
+          "location": {
+            "path": "bytescape-server/src/api/import_instagram.rs",
+            "start_line": 72,
+            "end_line": 74
+          },
+          "evidence": "VERIFIED",
+          "detail": "let Value::Object(obj) = entry else { continue; };",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-6fde567716702740:n7",
+          "kind": "action",
+          "label": "// `taken_at` is the canonical timestamp; fall back to the first",
+          "location": {
+            "path": "bytescape-server/src/api/import_instagram.rs",
+            "start_line": 76,
+            "end_line": 76
+          },
+          "evidence": "VERIFIED",
+          "detail": "// `taken_at` is the canonical timestamp; fall back to the first",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-6fde567716702740:n8",
+          "kind": "action",
+          "label": "// media item's `creation_timestamp` (older exports only carry the",
+          "location": {
+            "path": "bytescape-server/src/api/import_instagram.rs",
+            "start_line": 77,
+            "end_line": 77
+          },
+          "evidence": "VERIFIED",
+          "detail": "// media item's `creation_timestamp` (older exports only carry the",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-6fde567716702740:n9",
+          "kind": "action",
+          "label": "// per-media timestamp).",
+          "location": {
+            "path": "bytescape-server/src/api/import_instagram.rs",
+            "start_line": 78,
+            "end_line": 78
+          },
+          "evidence": "VERIFIED",
+          "detail": "// per-media timestamp).",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-6fde567716702740:n10",
+          "kind": "call",
+          "label": "Call obj .get(\"taken_at\") .and_then(Value::as_i64) .or_else()",
+          "location": {
+            "path": "bytescape-server/src/api/import_instagram.rs",
+            "start_line": 79,
+            "end_line": 82
+          },
+          "evidence": "VERIFIED",
+          "detail": "let timestamp = obj .get(\"taken_at\") .and_then(Value::as_i64) .or_else(|| first_media_timestamp(obj));",
+          "metadata": {
+            "calls": [
+              "obj .get(\"taken_at\") .and_then(Value::as_i64) .or_else",
+              "obj .get(\"taken_at\") .and_then",
+              "obj .get"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:obj .get(\"taken_at\") .and_then(Value::as_i64) .or_else",
+              "bytescape-server.src.api:obj .get(\"taken_at\") .and_then",
+              "bytescape-server.src.api:obj .get"
+            ]
+          }
+        },
+        {
+          "id": "flow-6fde567716702740:n11",
+          "kind": "action",
+          "label": "let Some(timestamp) = timestamp else { continue; }",
+          "location": {
+            "path": "bytescape-server/src/api/import_instagram.rs",
+            "start_line": 83,
+            "end_line": 85
+          },
+          "evidence": "VERIFIED",
+          "detail": "let Some(timestamp) = timestamp else { continue; };",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-6fde567716702740:n12",
+          "kind": "call",
+          "label": "Call extract_caption()",
+          "location": {
+            "path": "bytescape-server/src/api/import_instagram.rs",
+            "start_line": 87,
+            "end_line": 87
+          },
+          "evidence": "VERIFIED",
+          "detail": "let text = extract_caption(obj);",
+          "metadata": {
+            "calls": [
+              "extract_caption"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:extract_caption"
+            ]
+          }
+        },
+        {
+          "id": "flow-6fde567716702740:n13",
+          "kind": "call",
+          "label": "Call extract_media()",
+          "location": {
+            "path": "bytescape-server/src/api/import_instagram.rs",
+            "start_line": 88,
+            "end_line": 88
+          },
+          "evidence": "VERIFIED",
+          "detail": "let media_uris = extract_media(obj);",
+          "metadata": {
+            "calls": [
+              "extract_media"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:extract_media"
+            ]
+          }
+        },
+        {
+          "id": "flow-6fde567716702740:n14",
+          "kind": "action",
+          "label": "Handle internal condition: text.is_empty() && media_uris.is_empty()",
+          "location": {
+            "path": "bytescape-server/src/api/import_instagram.rs",
+            "start_line": 90,
+            "end_line": 92
+          },
+          "evidence": "INFERRED",
+          "detail": "if text.is_empty() && media_uris.is_empty() { continue; }",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-6fde567716702740:n15",
+          "kind": "call",
+          "label": "Call posts.push()",
+          "location": {
+            "path": "bytescape-server/src/api/import_instagram.rs",
+            "start_line": 94,
+            "end_line": 98
+          },
+          "evidence": "VERIFIED",
+          "detail": "posts.push(ParsedInstagramPost { timestamp, text, media_uris, })",
+          "metadata": {
+            "calls": [
+              "posts.push"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:posts.push"
+            ]
+          }
+        },
+        {
+          "id": "flow-6fde567716702740:n16",
+          "kind": "action",
+          "label": "posts",
+          "location": {
+            "path": "bytescape-server/src/api/import_instagram.rs",
+            "start_line": 100,
+            "end_line": 100
+          },
+          "evidence": "VERIFIED",
+          "detail": "posts",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-6fde567716702740:n17",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/api/import_instagram.rs",
+            "start_line": 56,
+            "end_line": 101
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-6fde567716702740:e1",
+          "source": "flow-6fde567716702740:n1",
+          "target": "flow-6fde567716702740:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-6fde567716702740:e2",
+          "source": "flow-6fde567716702740:n2",
+          "target": "flow-6fde567716702740:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-6fde567716702740:e3",
+          "source": "flow-6fde567716702740:n3",
+          "target": "flow-6fde567716702740:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-6fde567716702740:e4",
+          "source": "flow-6fde567716702740:n4",
+          "target": "flow-6fde567716702740:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-6fde567716702740:e5",
+          "source": "flow-6fde567716702740:n5",
+          "target": "flow-6fde567716702740:n6",
+          "label": "Iteration",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-6fde567716702740:e6",
+          "source": "flow-6fde567716702740:n6",
+          "target": "flow-6fde567716702740:n7",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-6fde567716702740:e7",
+          "source": "flow-6fde567716702740:n7",
+          "target": "flow-6fde567716702740:n8",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-6fde567716702740:e8",
+          "source": "flow-6fde567716702740:n8",
+          "target": "flow-6fde567716702740:n9",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-6fde567716702740:e9",
+          "source": "flow-6fde567716702740:n9",
+          "target": "flow-6fde567716702740:n10",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-6fde567716702740:e10",
+          "source": "flow-6fde567716702740:n10",
+          "target": "flow-6fde567716702740:n11",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-6fde567716702740:e11",
+          "source": "flow-6fde567716702740:n11",
+          "target": "flow-6fde567716702740:n12",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-6fde567716702740:e12",
+          "source": "flow-6fde567716702740:n12",
+          "target": "flow-6fde567716702740:n13",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-6fde567716702740:e13",
+          "source": "flow-6fde567716702740:n13",
+          "target": "flow-6fde567716702740:n14",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-6fde567716702740:e14",
+          "source": "flow-6fde567716702740:n14",
+          "target": "flow-6fde567716702740:n15",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-6fde567716702740:e15",
+          "source": "flow-6fde567716702740:n5",
+          "target": "flow-6fde567716702740:n16",
+          "label": "Done",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-6fde567716702740:e16",
+          "source": "flow-6fde567716702740:n15",
+          "target": "flow-6fde567716702740:n16",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-6fde567716702740:e17",
+          "source": "flow-6fde567716702740:n16",
+          "target": "flow-6fde567716702740:n17",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-3ec0570dde021af6",
+      "name": "extract_caption",
+      "symbol": "bytescape-server.src.api:extract_caption",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": false,
+      "location": {
+        "path": "bytescape-server/src/api/import_instagram.rs",
+        "start_line": 105,
+        "end_line": 110
+      },
+      "nodes": [
+        {
+          "id": "flow-3ec0570dde021af6:n1",
+          "kind": "entry",
+          "label": "extract_caption",
+          "location": {
+            "path": "bytescape-server/src/api/import_instagram.rs",
+            "start_line": 105,
+            "end_line": 110
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.api:extract_caption",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-3ec0570dde021af6:n2",
+          "kind": "decision",
+          "label": "Switch on obj.get(\"title\")",
+          "location": {
+            "path": "bytescape-server/src/api/import_instagram.rs",
+            "start_line": 106,
+            "end_line": 109
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "condition": "obj.get(\"title\")",
+            "domain": "",
+            "values": [
+              "Some(Value::String(s))"
+            ],
+            "subject": "obj.get(\"title\")",
+            "operator": "switch",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Some(Value::String(s))",
+                "outcome": "falls_through",
+                "implicit": false
+              },
+              {
+                "label": "default",
+                "outcome": "falls_through",
+                "implicit": false
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-3ec0570dde021af6:n3",
+          "kind": "call",
+          "label": "Call s.trim().to_string()",
+          "location": {
+            "path": "bytescape-server/src/api/import_instagram.rs",
+            "start_line": 107,
+            "end_line": 107
+          },
+          "evidence": "VERIFIED",
+          "detail": "s.trim().to_string()",
+          "metadata": {
+            "calls": [
+              "s.trim().to_string",
+              "s.trim"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:s.trim().to_string",
+              "bytescape-server.src.api:s.trim"
+            ]
+          }
+        },
+        {
+          "id": "flow-3ec0570dde021af6:n4",
+          "kind": "call",
+          "label": "Call String::new()",
+          "location": {
+            "path": "bytescape-server/src/api/import_instagram.rs",
+            "start_line": 108,
+            "end_line": 108
+          },
+          "evidence": "VERIFIED",
+          "detail": "String::new()",
+          "metadata": {
+            "calls": [
+              "String::new"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:String::new"
+            ]
+          }
+        },
+        {
+          "id": "flow-3ec0570dde021af6:n5",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/api/import_instagram.rs",
+            "start_line": 105,
+            "end_line": 110
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-3ec0570dde021af6:e1",
+          "source": "flow-3ec0570dde021af6:n1",
+          "target": "flow-3ec0570dde021af6:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-3ec0570dde021af6:e2",
+          "source": "flow-3ec0570dde021af6:n2",
+          "target": "flow-3ec0570dde021af6:n3",
+          "label": "Some(Value::String(s))",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-3ec0570dde021af6:e3",
+          "source": "flow-3ec0570dde021af6:n2",
+          "target": "flow-3ec0570dde021af6:n4",
+          "label": "default",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-3ec0570dde021af6:e4",
+          "source": "flow-3ec0570dde021af6:n3",
+          "target": "flow-3ec0570dde021af6:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-3ec0570dde021af6:e5",
+          "source": "flow-3ec0570dde021af6:n4",
+          "target": "flow-3ec0570dde021af6:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-efb366ba392661c9",
+      "name": "extract_media",
+      "symbol": "bytescape-server.src.api:extract_media",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": false,
+      "location": {
+        "path": "bytescape-server/src/api/import_instagram.rs",
+        "start_line": 113,
+        "end_line": 128
+      },
+      "nodes": [
+        {
+          "id": "flow-efb366ba392661c9:n1",
+          "kind": "entry",
+          "label": "extract_media",
+          "location": {
+            "path": "bytescape-server/src/api/import_instagram.rs",
+            "start_line": 113,
+            "end_line": 128
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.api:extract_media",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-efb366ba392661c9:n2",
+          "kind": "call",
+          "label": "Call obj.get()",
+          "location": {
+            "path": "bytescape-server/src/api/import_instagram.rs",
+            "start_line": 114,
+            "end_line": 116
+          },
+          "evidence": "VERIFIED",
+          "detail": "let Some(Value::Array(media)) = obj.get(\"media\") else { return Vec::new(); };",
+          "metadata": {
+            "calls": [
+              "obj.get",
+              "Vec::new"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:obj.get",
+              "bytescape-server.src.api:Vec::new"
+            ]
+          }
+        },
+        {
+          "id": "flow-efb366ba392661c9:n3",
+          "kind": "call",
+          "label": "Call Vec::new()",
+          "location": {
+            "path": "bytescape-server/src/api/import_instagram.rs",
+            "start_line": 118,
+            "end_line": 118
+          },
+          "evidence": "VERIFIED",
+          "detail": "let mut uris = Vec::new();",
+          "metadata": {
+            "calls": [
+              "Vec::new"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:Vec::new"
+            ]
+          }
+        },
+        {
+          "id": "flow-efb366ba392661c9:n4",
+          "kind": "action",
+          "label": "Repeat: for item in media",
+          "location": {
+            "path": "bytescape-server/src/api/import_instagram.rs",
+            "start_line": 119,
+            "end_line": 126
+          },
+          "evidence": "INFERRED",
+          "detail": "for item in media { let Value::Object(inner) = item else { continue }; if let Some(Value::String(uri)) = inner.get(\"uri\") { if !uri.is_empty() { uris.push(uri.clone()); } } }",
+          "metadata": {
+            "loop": true,
+            "body_outcome": "falls_through",
+            "has_else": false,
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-efb366ba392661c9:n5",
+          "kind": "action",
+          "label": "let Value::Object(inner) = item else { continue }",
+          "location": {
+            "path": "bytescape-server/src/api/import_instagram.rs",
+            "start_line": 120,
+            "end_line": 120
+          },
+          "evidence": "VERIFIED",
+          "detail": "let Value::Object(inner) = item else { continue };",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-efb366ba392661c9:n6",
+          "kind": "action",
+          "label": "Handle internal condition: let Some(Value::String(uri)) = inner.get(\"uri\")",
+          "location": {
+            "path": "bytescape-server/src/api/import_instagram.rs",
+            "start_line": 121,
+            "end_line": 125
+          },
+          "evidence": "INFERRED",
+          "detail": "if let Some(Value::String(uri)) = inner.get(\"uri\") { if !uri.is_empty() { uris.push(uri.clone()); } }",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-efb366ba392661c9:n7",
+          "kind": "action",
+          "label": "uris",
+          "location": {
+            "path": "bytescape-server/src/api/import_instagram.rs",
+            "start_line": 127,
+            "end_line": 127
+          },
+          "evidence": "VERIFIED",
+          "detail": "uris",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-efb366ba392661c9:n8",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/api/import_instagram.rs",
+            "start_line": 113,
+            "end_line": 128
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-efb366ba392661c9:e1",
+          "source": "flow-efb366ba392661c9:n1",
+          "target": "flow-efb366ba392661c9:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-efb366ba392661c9:e2",
+          "source": "flow-efb366ba392661c9:n2",
+          "target": "flow-efb366ba392661c9:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-efb366ba392661c9:e3",
+          "source": "flow-efb366ba392661c9:n3",
+          "target": "flow-efb366ba392661c9:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-efb366ba392661c9:e4",
+          "source": "flow-efb366ba392661c9:n4",
+          "target": "flow-efb366ba392661c9:n5",
+          "label": "Iteration",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-efb366ba392661c9:e5",
+          "source": "flow-efb366ba392661c9:n5",
+          "target": "flow-efb366ba392661c9:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-efb366ba392661c9:e6",
+          "source": "flow-efb366ba392661c9:n4",
+          "target": "flow-efb366ba392661c9:n7",
+          "label": "Done",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-efb366ba392661c9:e7",
+          "source": "flow-efb366ba392661c9:n6",
+          "target": "flow-efb366ba392661c9:n7",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-efb366ba392661c9:e8",
+          "source": "flow-efb366ba392661c9:n7",
+          "target": "flow-efb366ba392661c9:n8",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-378d35e56d712a84",
+      "name": "first_media_timestamp",
+      "symbol": "bytescape-server.src.api:first_media_timestamp",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": false,
+      "location": {
+        "path": "bytescape-server/src/api/import_instagram.rs",
+        "start_line": 132,
+        "end_line": 143
+      },
+      "nodes": [
+        {
+          "id": "flow-378d35e56d712a84:n1",
+          "kind": "entry",
+          "label": "first_media_timestamp",
+          "location": {
+            "path": "bytescape-server/src/api/import_instagram.rs",
+            "start_line": 132,
+            "end_line": 143
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.api:first_media_timestamp",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-378d35e56d712a84:n2",
+          "kind": "call",
+          "label": "Call obj.get()",
+          "location": {
+            "path": "bytescape-server/src/api/import_instagram.rs",
+            "start_line": 133,
+            "end_line": 135
+          },
+          "evidence": "VERIFIED",
+          "detail": "let Value::Array(media) = obj.get(\"media\")? else { return None; };",
+          "metadata": {
+            "calls": [
+              "obj.get"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:obj.get"
+            ]
+          }
+        },
+        {
+          "id": "flow-378d35e56d712a84:n3",
+          "kind": "action",
+          "label": "Repeat: for item in media",
+          "location": {
+            "path": "bytescape-server/src/api/import_instagram.rs",
+            "start_line": 136,
+            "end_line": 141
+          },
+          "evidence": "INFERRED",
+          "detail": "for item in media { let Value::Object(inner) = item else { continue }; if let Some(ts) = inner.get(\"creation_timestamp\").and_then(Value::as_i64) { return Some(ts); } }",
+          "metadata": {
+            "loop": true,
+            "body_outcome": "falls_through",
+            "has_else": false,
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-378d35e56d712a84:n4",
+          "kind": "action",
+          "label": "let Value::Object(inner) = item else { continue }",
+          "location": {
+            "path": "bytescape-server/src/api/import_instagram.rs",
+            "start_line": 137,
+            "end_line": 137
+          },
+          "evidence": "VERIFIED",
+          "detail": "let Value::Object(inner) = item else { continue };",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-378d35e56d712a84:n5",
+          "kind": "decision",
+          "label": "let Some(ts) = inner.get(\"creation_timestamp\").and_then(Value::as_i64)",
+          "location": {
+            "path": "bytescape-server/src/api/import_instagram.rs",
+            "start_line": 138,
+            "end_line": 138
+          },
+          "evidence": "VERIFIED",
+          "detail": "let Some(ts) = inner.get(\"creation_timestamp\").and_then(Value::as_i64)",
+          "metadata": {
+            "condition": "let Some(ts) = inner.get(\"creation_timestamp\").and_then(Value::as_i64)",
+            "domain": "",
+            "values": [],
+            "subject": "let Some(ts) = inner.get(\"creation_timestamp\").and_then(Value::as_i64)",
+            "operator": "",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "falls_through",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-378d35e56d712a84:n6",
+          "kind": "call",
+          "label": "Call Some()",
+          "location": {
+            "path": "bytescape-server/src/api/import_instagram.rs",
+            "start_line": 139,
+            "end_line": 139
+          },
+          "evidence": "VERIFIED",
+          "detail": "return Some(ts)",
+          "metadata": {
+            "calls": [
+              "Some"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:Some"
+            ]
+          }
+        },
+        {
+          "id": "flow-378d35e56d712a84:n7",
+          "kind": "terminal",
+          "label": "Return Some(ts)",
+          "location": {
+            "path": "bytescape-server/src/api/import_instagram.rs",
+            "start_line": 139,
+            "end_line": 139
+          },
+          "evidence": "VERIFIED",
+          "detail": "return Some(ts)",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-378d35e56d712a84:n8",
+          "kind": "action",
+          "label": "None",
+          "location": {
+            "path": "bytescape-server/src/api/import_instagram.rs",
+            "start_line": 142,
+            "end_line": 142
+          },
+          "evidence": "VERIFIED",
+          "detail": "None",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-378d35e56d712a84:n9",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/api/import_instagram.rs",
+            "start_line": 132,
+            "end_line": 143
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-378d35e56d712a84:e1",
+          "source": "flow-378d35e56d712a84:n1",
+          "target": "flow-378d35e56d712a84:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-378d35e56d712a84:e2",
+          "source": "flow-378d35e56d712a84:n2",
+          "target": "flow-378d35e56d712a84:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-378d35e56d712a84:e3",
+          "source": "flow-378d35e56d712a84:n3",
+          "target": "flow-378d35e56d712a84:n4",
+          "label": "Iteration",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-378d35e56d712a84:e4",
+          "source": "flow-378d35e56d712a84:n4",
+          "target": "flow-378d35e56d712a84:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-378d35e56d712a84:e5",
+          "source": "flow-378d35e56d712a84:n5",
+          "target": "flow-378d35e56d712a84:n6",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-378d35e56d712a84:e6",
+          "source": "flow-378d35e56d712a84:n6",
+          "target": "flow-378d35e56d712a84:n7",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-378d35e56d712a84:e7",
+          "source": "flow-378d35e56d712a84:n3",
+          "target": "flow-378d35e56d712a84:n8",
+          "label": "Done",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-378d35e56d712a84:e8",
+          "source": "flow-378d35e56d712a84:n5",
+          "target": "flow-378d35e56d712a84:n8",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-378d35e56d712a84:e9",
+          "source": "flow-378d35e56d712a84:n8",
+          "target": "flow-378d35e56d712a84:n9",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-75420efca78ba0e9",
+      "name": "parse_contacts_file",
+      "symbol": "bytescape-server.src.api:parse_contacts_file",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/api/import_instagram.rs",
+        "start_line": 149,
+        "end_line": 182
+      },
+      "nodes": [
+        {
+          "id": "flow-75420efca78ba0e9:n1",
+          "kind": "entry",
+          "label": "parse_contacts_file",
+          "location": {
+            "path": "bytescape-server/src/api/import_instagram.rs",
+            "start_line": 149,
+            "end_line": 182
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.api:parse_contacts_file",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-75420efca78ba0e9:n2",
+          "kind": "call",
+          "label": "Call serde_json::from_str::<Value>()",
+          "location": {
+            "path": "bytescape-server/src/api/import_instagram.rs",
+            "start_line": 150,
+            "end_line": 152
+          },
+          "evidence": "VERIFIED",
+          "detail": "let Ok(root) = serde_json::from_str::<Value>(json) else { return Vec::new(); };",
+          "metadata": {
+            "calls": [
+              "serde_json::from_str::<Value>",
+              "Vec::new"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:serde_json::from_str::<Value>",
+              "bytescape-server.src.api:Vec::new"
+            ]
+          }
+        },
+        {
+          "id": "flow-75420efca78ba0e9:n3",
+          "kind": "call",
+          "label": "Call Vec::new()",
+          "location": {
+            "path": "bytescape-server/src/api/import_instagram.rs",
+            "start_line": 153,
+            "end_line": 155
+          },
+          "evidence": "VERIFIED",
+          "detail": "let Value::Object(map) = root else { return Vec::new(); };",
+          "metadata": {
+            "calls": [
+              "Vec::new"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:Vec::new"
+            ]
+          }
+        },
+        {
+          "id": "flow-75420efca78ba0e9:n4",
+          "kind": "call",
+          "label": "Call Vec::new()",
+          "location": {
+            "path": "bytescape-server/src/api/import_instagram.rs",
+            "start_line": 157,
+            "end_line": 157
+          },
+          "evidence": "VERIFIED",
+          "detail": "let mut contacts = Vec::new();",
+          "metadata": {
+            "calls": [
+              "Vec::new"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:Vec::new"
+            ]
+          }
+        },
+        {
+          "id": "flow-75420efca78ba0e9:n5",
+          "kind": "action",
+          "label": "Repeat: for key in [\"relationships_followers\", \"relationships_following\"]",
+          "location": {
+            "path": "bytescape-server/src/api/import_instagram.rs",
+            "start_line": 158,
+            "end_line": 180
+          },
+          "evidence": "INFERRED",
+          "detail": "for key in [\"relationships_followers\", \"relationships_following\"] { let Some(Value::Array(entries)) = map.get(key) else { continue; }; for entry in entries { let Value::Object(obj) = entry else { continue }; let Some(Value::Array(string_list)) = obj.get(\"string_list_data\") else { continue; }; for item in string_list { let Value::Object(inner) = item else { continue }; let Some(Value::String(username)) = inner.get(\"value\") else { continue; }; let username = username.trim().to_string(); if userna...",
+          "metadata": {
+            "loop": true,
+            "body_outcome": "falls_through",
+            "has_else": false,
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-75420efca78ba0e9:n6",
+          "kind": "call",
+          "label": "Call map.get()",
+          "location": {
+            "path": "bytescape-server/src/api/import_instagram.rs",
+            "start_line": 159,
+            "end_line": 161
+          },
+          "evidence": "VERIFIED",
+          "detail": "let Some(Value::Array(entries)) = map.get(key) else { continue; };",
+          "metadata": {
+            "calls": [
+              "map.get"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:map.get"
+            ]
+          }
+        },
+        {
+          "id": "flow-75420efca78ba0e9:n7",
+          "kind": "action",
+          "label": "Repeat: for entry in entries",
+          "location": {
+            "path": "bytescape-server/src/api/import_instagram.rs",
+            "start_line": 162,
+            "end_line": 179
+          },
+          "evidence": "INFERRED",
+          "detail": "for entry in entries { let Value::Object(obj) = entry else { continue }; let Some(Value::Array(string_list)) = obj.get(\"string_list_data\") else { continue; }; for item in string_list { let Value::Object(inner) = item else { continue }; let Some(Value::String(username)) = inner.get(\"value\") else { continue; }; let username = username.trim().to_string(); if username.is_empty() { continue; } let timestamp = inner.get(\"timestamp\").and_then(Value::as_i64); contacts.push(ParsedInstagramContact { user...",
+          "metadata": {
+            "loop": true,
+            "body_outcome": "falls_through",
+            "has_else": false,
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-75420efca78ba0e9:n8",
+          "kind": "action",
+          "label": "let Value::Object(obj) = entry else { continue }",
+          "location": {
+            "path": "bytescape-server/src/api/import_instagram.rs",
+            "start_line": 163,
+            "end_line": 163
+          },
+          "evidence": "VERIFIED",
+          "detail": "let Value::Object(obj) = entry else { continue };",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-75420efca78ba0e9:n9",
+          "kind": "call",
+          "label": "Call obj.get()",
+          "location": {
+            "path": "bytescape-server/src/api/import_instagram.rs",
+            "start_line": 164,
+            "end_line": 166
+          },
+          "evidence": "VERIFIED",
+          "detail": "let Some(Value::Array(string_list)) = obj.get(\"string_list_data\") else { continue; };",
+          "metadata": {
+            "calls": [
+              "obj.get"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:obj.get"
+            ]
+          }
+        },
+        {
+          "id": "flow-75420efca78ba0e9:n10",
+          "kind": "action",
+          "label": "Repeat: for item in string_list",
+          "location": {
+            "path": "bytescape-server/src/api/import_instagram.rs",
+            "start_line": 167,
+            "end_line": 178
+          },
+          "evidence": "INFERRED",
+          "detail": "for item in string_list { let Value::Object(inner) = item else { continue }; let Some(Value::String(username)) = inner.get(\"value\") else { continue; }; let username = username.trim().to_string(); if username.is_empty() { continue; } let timestamp = inner.get(\"timestamp\").and_then(Value::as_i64); contacts.push(ParsedInstagramContact { username, timestamp }); }",
+          "metadata": {
+            "loop": true,
+            "body_outcome": "falls_through",
+            "has_else": false,
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-75420efca78ba0e9:n11",
+          "kind": "action",
+          "label": "let Value::Object(inner) = item else { continue }",
+          "location": {
+            "path": "bytescape-server/src/api/import_instagram.rs",
+            "start_line": 168,
+            "end_line": 168
+          },
+          "evidence": "VERIFIED",
+          "detail": "let Value::Object(inner) = item else { continue };",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-75420efca78ba0e9:n12",
+          "kind": "call",
+          "label": "Call inner.get()",
+          "location": {
+            "path": "bytescape-server/src/api/import_instagram.rs",
+            "start_line": 169,
+            "end_line": 171
+          },
+          "evidence": "VERIFIED",
+          "detail": "let Some(Value::String(username)) = inner.get(\"value\") else { continue; };",
+          "metadata": {
+            "calls": [
+              "inner.get"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:inner.get"
+            ]
+          }
+        },
+        {
+          "id": "flow-75420efca78ba0e9:n13",
+          "kind": "call",
+          "label": "Call username.trim().to_string()",
+          "location": {
+            "path": "bytescape-server/src/api/import_instagram.rs",
+            "start_line": 172,
+            "end_line": 172
+          },
+          "evidence": "VERIFIED",
+          "detail": "let username = username.trim().to_string();",
+          "metadata": {
+            "calls": [
+              "username.trim().to_string",
+              "username.trim"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:username.trim().to_string",
+              "bytescape-server.src.api:username.trim"
+            ]
+          }
+        },
+        {
+          "id": "flow-75420efca78ba0e9:n14",
+          "kind": "action",
+          "label": "Handle internal condition: username.is_empty()",
+          "location": {
+            "path": "bytescape-server/src/api/import_instagram.rs",
+            "start_line": 173,
+            "end_line": 175
+          },
+          "evidence": "INFERRED",
+          "detail": "if username.is_empty() { continue; }",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-75420efca78ba0e9:n15",
+          "kind": "call",
+          "label": "Call inner.get(\"timestamp\").and_then()",
+          "location": {
+            "path": "bytescape-server/src/api/import_instagram.rs",
+            "start_line": 176,
+            "end_line": 176
+          },
+          "evidence": "VERIFIED",
+          "detail": "let timestamp = inner.get(\"timestamp\").and_then(Value::as_i64);",
+          "metadata": {
+            "calls": [
+              "inner.get(\"timestamp\").and_then",
+              "inner.get"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:inner.get(\"timestamp\").and_then",
+              "bytescape-server.src.api:inner.get"
+            ]
+          }
+        },
+        {
+          "id": "flow-75420efca78ba0e9:n16",
+          "kind": "call",
+          "label": "Call contacts.push()",
+          "location": {
+            "path": "bytescape-server/src/api/import_instagram.rs",
+            "start_line": 177,
+            "end_line": 177
+          },
+          "evidence": "VERIFIED",
+          "detail": "contacts.push(ParsedInstagramContact { username, timestamp })",
+          "metadata": {
+            "calls": [
+              "contacts.push"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:contacts.push"
+            ]
+          }
+        },
+        {
+          "id": "flow-75420efca78ba0e9:n17",
+          "kind": "action",
+          "label": "contacts",
+          "location": {
+            "path": "bytescape-server/src/api/import_instagram.rs",
+            "start_line": 181,
+            "end_line": 181
+          },
+          "evidence": "VERIFIED",
+          "detail": "contacts",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-75420efca78ba0e9:n18",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/api/import_instagram.rs",
+            "start_line": 149,
+            "end_line": 182
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-75420efca78ba0e9:e1",
+          "source": "flow-75420efca78ba0e9:n1",
+          "target": "flow-75420efca78ba0e9:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-75420efca78ba0e9:e2",
+          "source": "flow-75420efca78ba0e9:n2",
+          "target": "flow-75420efca78ba0e9:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-75420efca78ba0e9:e3",
+          "source": "flow-75420efca78ba0e9:n3",
+          "target": "flow-75420efca78ba0e9:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-75420efca78ba0e9:e4",
+          "source": "flow-75420efca78ba0e9:n4",
+          "target": "flow-75420efca78ba0e9:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-75420efca78ba0e9:e5",
+          "source": "flow-75420efca78ba0e9:n5",
+          "target": "flow-75420efca78ba0e9:n6",
+          "label": "Iteration",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-75420efca78ba0e9:e6",
+          "source": "flow-75420efca78ba0e9:n6",
+          "target": "flow-75420efca78ba0e9:n7",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-75420efca78ba0e9:e7",
+          "source": "flow-75420efca78ba0e9:n7",
+          "target": "flow-75420efca78ba0e9:n8",
+          "label": "Iteration",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-75420efca78ba0e9:e8",
+          "source": "flow-75420efca78ba0e9:n8",
+          "target": "flow-75420efca78ba0e9:n9",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-75420efca78ba0e9:e9",
+          "source": "flow-75420efca78ba0e9:n9",
+          "target": "flow-75420efca78ba0e9:n10",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-75420efca78ba0e9:e10",
+          "source": "flow-75420efca78ba0e9:n10",
+          "target": "flow-75420efca78ba0e9:n11",
+          "label": "Iteration",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-75420efca78ba0e9:e11",
+          "source": "flow-75420efca78ba0e9:n11",
+          "target": "flow-75420efca78ba0e9:n12",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-75420efca78ba0e9:e12",
+          "source": "flow-75420efca78ba0e9:n12",
+          "target": "flow-75420efca78ba0e9:n13",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-75420efca78ba0e9:e13",
+          "source": "flow-75420efca78ba0e9:n13",
+          "target": "flow-75420efca78ba0e9:n14",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-75420efca78ba0e9:e14",
+          "source": "flow-75420efca78ba0e9:n14",
+          "target": "flow-75420efca78ba0e9:n15",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-75420efca78ba0e9:e15",
+          "source": "flow-75420efca78ba0e9:n15",
+          "target": "flow-75420efca78ba0e9:n16",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-75420efca78ba0e9:e16",
+          "source": "flow-75420efca78ba0e9:n5",
+          "target": "flow-75420efca78ba0e9:n17",
+          "label": "Done",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-75420efca78ba0e9:e17",
+          "source": "flow-75420efca78ba0e9:n7",
+          "target": "flow-75420efca78ba0e9:n17",
+          "label": "Done",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-75420efca78ba0e9:e18",
+          "source": "flow-75420efca78ba0e9:n10",
+          "target": "flow-75420efca78ba0e9:n17",
+          "label": "Done",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-75420efca78ba0e9:e19",
+          "source": "flow-75420efca78ba0e9:n16",
+          "target": "flow-75420efca78ba0e9:n17",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-75420efca78ba0e9:e20",
+          "source": "flow-75420efca78ba0e9:n17",
+          "target": "flow-75420efca78ba0e9:n18",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-204582cb7bc17e30",
+      "name": "parses_photo_post_with_caption",
+      "symbol": "bytescape-server.src.api:parses_photo_post_with_caption",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": false,
+      "location": {
+        "path": "bytescape-server/src/api/import_instagram.rs",
+        "start_line": 189,
+        "end_line": 204
+      },
+      "nodes": [
+        {
+          "id": "flow-204582cb7bc17e30:n1",
+          "kind": "entry",
+          "label": "parses_photo_post_with_caption",
+          "location": {
+            "path": "bytescape-server/src/api/import_instagram.rs",
+            "start_line": 189,
+            "end_line": 204
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.api:parses_photo_post_with_caption",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-204582cb7bc17e30:n2",
+          "kind": "action",
+          "label": "let json = r#\"[ { \"media\": [ {\"uri\": \"posts/202001/1234_5678_n.jpg\", \"creation_timestamp\"...",
+          "location": {
+            "path": "bytescape-server/src/api/import_instagram.rs",
+            "start_line": 190,
+            "end_line": 198
+          },
+          "evidence": "VERIFIED",
+          "detail": "let json = r#\"[ { \"media\": [ {\"uri\": \"posts/202001/1234_5678_n.jpg\", \"creation_timestamp\": 1578000000} ], \"title\": \"Sunset over the bay\", \"taken_at\": 1578000000 } ]\"#;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-204582cb7bc17e30:n3",
+          "kind": "call",
+          "label": "Call parse_posts_file()",
+          "location": {
+            "path": "bytescape-server/src/api/import_instagram.rs",
+            "start_line": 199,
+            "end_line": 199
+          },
+          "evidence": "VERIFIED",
+          "detail": "let posts = parse_posts_file(json);",
+          "metadata": {
+            "calls": [
+              "parse_posts_file"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:parse_posts_file"
+            ]
+          }
+        },
+        {
+          "id": "flow-204582cb7bc17e30:n4",
+          "kind": "action",
+          "label": "assert_eq!(posts.len(), 1)",
+          "location": {
+            "path": "bytescape-server/src/api/import_instagram.rs",
+            "start_line": 200,
+            "end_line": 200
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert_eq!(posts.len(), 1)",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-204582cb7bc17e30:n5",
+          "kind": "action",
+          "label": "assert_eq!(posts[0].timestamp, 1578000000)",
+          "location": {
+            "path": "bytescape-server/src/api/import_instagram.rs",
+            "start_line": 201,
+            "end_line": 201
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert_eq!(posts[0].timestamp, 1578000000)",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-204582cb7bc17e30:n6",
+          "kind": "action",
+          "label": "assert_eq!(posts[0].text, \"Sunset over the bay\")",
+          "location": {
+            "path": "bytescape-server/src/api/import_instagram.rs",
+            "start_line": 202,
+            "end_line": 202
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert_eq!(posts[0].text, \"Sunset over the bay\")",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-204582cb7bc17e30:n7",
+          "kind": "action",
+          "label": "assert_eq!(posts[0].media_uris, vec![\"posts/202001/1234_5678_n.jpg\".to_string()])",
+          "location": {
+            "path": "bytescape-server/src/api/import_instagram.rs",
+            "start_line": 203,
+            "end_line": 203
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert_eq!(posts[0].media_uris, vec![\"posts/202001/1234_5678_n.jpg\".to_string()])",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-204582cb7bc17e30:n8",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/api/import_instagram.rs",
+            "start_line": 189,
+            "end_line": 204
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-204582cb7bc17e30:e1",
+          "source": "flow-204582cb7bc17e30:n1",
+          "target": "flow-204582cb7bc17e30:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-204582cb7bc17e30:e2",
+          "source": "flow-204582cb7bc17e30:n2",
+          "target": "flow-204582cb7bc17e30:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-204582cb7bc17e30:e3",
+          "source": "flow-204582cb7bc17e30:n3",
+          "target": "flow-204582cb7bc17e30:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-204582cb7bc17e30:e4",
+          "source": "flow-204582cb7bc17e30:n4",
+          "target": "flow-204582cb7bc17e30:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-204582cb7bc17e30:e5",
+          "source": "flow-204582cb7bc17e30:n5",
+          "target": "flow-204582cb7bc17e30:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-204582cb7bc17e30:e6",
+          "source": "flow-204582cb7bc17e30:n6",
+          "target": "flow-204582cb7bc17e30:n7",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-204582cb7bc17e30:e7",
+          "source": "flow-204582cb7bc17e30:n7",
+          "target": "flow-204582cb7bc17e30:n8",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-7aa204b1c0ea3068",
+      "name": "parses_video_post",
+      "symbol": "bytescape-server.src.api:parses_video_post",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": false,
+      "location": {
+        "path": "bytescape-server/src/api/import_instagram.rs",
+        "start_line": 207,
+        "end_line": 221
+      },
+      "nodes": [
+        {
+          "id": "flow-7aa204b1c0ea3068:n1",
+          "kind": "entry",
+          "label": "parses_video_post",
+          "location": {
+            "path": "bytescape-server/src/api/import_instagram.rs",
+            "start_line": 207,
+            "end_line": 221
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.api:parses_video_post",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-7aa204b1c0ea3068:n2",
+          "kind": "action",
+          "label": "let json = r#\"[ { \"media\": [ {\"uri\": \"videos/202001/1234_5678_n.mp4\", \"creation_timestamp...",
+          "location": {
+            "path": "bytescape-server/src/api/import_instagram.rs",
+            "start_line": 208,
+            "end_line": 215
+          },
+          "evidence": "VERIFIED",
+          "detail": "let json = r#\"[ { \"media\": [ {\"uri\": \"videos/202001/1234_5678_n.mp4\", \"creation_timestamp\": 1578000000} ], \"title\": \"Check this out\" } ]\"#;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-7aa204b1c0ea3068:n3",
+          "kind": "call",
+          "label": "Call parse_posts_file()",
+          "location": {
+            "path": "bytescape-server/src/api/import_instagram.rs",
+            "start_line": 216,
+            "end_line": 216
+          },
+          "evidence": "VERIFIED",
+          "detail": "let posts = parse_posts_file(json);",
+          "metadata": {
+            "calls": [
+              "parse_posts_file"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:parse_posts_file"
+            ]
+          }
+        },
+        {
+          "id": "flow-7aa204b1c0ea3068:n4",
+          "kind": "action",
+          "label": "assert_eq!(posts.len(), 1)",
+          "location": {
+            "path": "bytescape-server/src/api/import_instagram.rs",
+            "start_line": 217,
+            "end_line": 217
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert_eq!(posts.len(), 1)",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-7aa204b1c0ea3068:n5",
+          "kind": "action",
+          "label": "assert_eq!(posts[0].media_uris, vec![\"videos/202001/1234_5678_n.mp4\".to_string()])",
+          "location": {
+            "path": "bytescape-server/src/api/import_instagram.rs",
+            "start_line": 218,
+            "end_line": 218
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert_eq!(posts[0].media_uris, vec![\"videos/202001/1234_5678_n.mp4\".to_string()])",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-7aa204b1c0ea3068:n6",
+          "kind": "action",
+          "label": "// No `taken_at` → falls back to the media creation timestamp.",
+          "location": {
+            "path": "bytescape-server/src/api/import_instagram.rs",
+            "start_line": 219,
+            "end_line": 219
+          },
+          "evidence": "VERIFIED",
+          "detail": "// No `taken_at` → falls back to the media creation timestamp.",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-7aa204b1c0ea3068:n7",
+          "kind": "action",
+          "label": "assert_eq!(posts[0].timestamp, 1578000000)",
+          "location": {
+            "path": "bytescape-server/src/api/import_instagram.rs",
+            "start_line": 220,
+            "end_line": 220
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert_eq!(posts[0].timestamp, 1578000000)",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-7aa204b1c0ea3068:n8",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/api/import_instagram.rs",
+            "start_line": 207,
+            "end_line": 221
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-7aa204b1c0ea3068:e1",
+          "source": "flow-7aa204b1c0ea3068:n1",
+          "target": "flow-7aa204b1c0ea3068:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-7aa204b1c0ea3068:e2",
+          "source": "flow-7aa204b1c0ea3068:n2",
+          "target": "flow-7aa204b1c0ea3068:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-7aa204b1c0ea3068:e3",
+          "source": "flow-7aa204b1c0ea3068:n3",
+          "target": "flow-7aa204b1c0ea3068:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-7aa204b1c0ea3068:e4",
+          "source": "flow-7aa204b1c0ea3068:n4",
+          "target": "flow-7aa204b1c0ea3068:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-7aa204b1c0ea3068:e5",
+          "source": "flow-7aa204b1c0ea3068:n5",
+          "target": "flow-7aa204b1c0ea3068:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-7aa204b1c0ea3068:e6",
+          "source": "flow-7aa204b1c0ea3068:n6",
+          "target": "flow-7aa204b1c0ea3068:n7",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-7aa204b1c0ea3068:e7",
+          "source": "flow-7aa204b1c0ea3068:n7",
+          "target": "flow-7aa204b1c0ea3068:n8",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-ed7fee0437d2f5fe",
+      "name": "parses_carousel_with_multiple_media",
+      "symbol": "bytescape-server.src.api:parses_carousel_with_multiple_media",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": false,
+      "location": {
+        "path": "bytescape-server/src/api/import_instagram.rs",
+        "start_line": 224,
+        "end_line": 237
+      },
+      "nodes": [
+        {
+          "id": "flow-ed7fee0437d2f5fe:n1",
+          "kind": "entry",
+          "label": "parses_carousel_with_multiple_media",
+          "location": {
+            "path": "bytescape-server/src/api/import_instagram.rs",
+            "start_line": 224,
+            "end_line": 237
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.api:parses_carousel_with_multiple_media",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-ed7fee0437d2f5fe:n2",
+          "kind": "action",
+          "label": "let json = r#\"[ { \"media\": [ {\"uri\": \"posts/202001/a.jpg\", \"creation_timestamp\": 1}, {\"ur...",
+          "location": {
+            "path": "bytescape-server/src/api/import_instagram.rs",
+            "start_line": 225,
+            "end_line": 234
+          },
+          "evidence": "VERIFIED",
+          "detail": "let json = r#\"[ { \"media\": [ {\"uri\": \"posts/202001/a.jpg\", \"creation_timestamp\": 1}, {\"uri\": \"posts/202001/b.jpg\", \"creation_timestamp\": 1} ], \"title\": \"Carousel\", \"taken_at\": 1 } ]\"#;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-ed7fee0437d2f5fe:n3",
+          "kind": "call",
+          "label": "Call parse_posts_file()",
+          "location": {
+            "path": "bytescape-server/src/api/import_instagram.rs",
+            "start_line": 235,
+            "end_line": 235
+          },
+          "evidence": "VERIFIED",
+          "detail": "let posts = parse_posts_file(json);",
+          "metadata": {
+            "calls": [
+              "parse_posts_file"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:parse_posts_file"
+            ]
+          }
+        },
+        {
+          "id": "flow-ed7fee0437d2f5fe:n4",
+          "kind": "action",
+          "label": "assert_eq!(posts[0].media_uris.len(), 2)",
+          "location": {
+            "path": "bytescape-server/src/api/import_instagram.rs",
+            "start_line": 236,
+            "end_line": 236
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert_eq!(posts[0].media_uris.len(), 2)",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-ed7fee0437d2f5fe:n5",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/api/import_instagram.rs",
+            "start_line": 224,
+            "end_line": 237
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-ed7fee0437d2f5fe:e1",
+          "source": "flow-ed7fee0437d2f5fe:n1",
+          "target": "flow-ed7fee0437d2f5fe:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ed7fee0437d2f5fe:e2",
+          "source": "flow-ed7fee0437d2f5fe:n2",
+          "target": "flow-ed7fee0437d2f5fe:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ed7fee0437d2f5fe:e3",
+          "source": "flow-ed7fee0437d2f5fe:n3",
+          "target": "flow-ed7fee0437d2f5fe:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ed7fee0437d2f5fe:e4",
+          "source": "flow-ed7fee0437d2f5fe:n4",
+          "target": "flow-ed7fee0437d2f5fe:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-2d1af95e0173da88",
+      "name": "skips_empty_and_timestampless_posts",
+      "symbol": "bytescape-server.src.api:skips_empty_and_timestampless_posts",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": false,
+      "location": {
+        "path": "bytescape-server/src/api/import_instagram.rs",
+        "start_line": 240,
+        "end_line": 247
+      },
+      "nodes": [
+        {
+          "id": "flow-2d1af95e0173da88:n1",
+          "kind": "entry",
+          "label": "skips_empty_and_timestampless_posts",
+          "location": {
+            "path": "bytescape-server/src/api/import_instagram.rs",
+            "start_line": 240,
+            "end_line": 247
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.api:skips_empty_and_timestampless_posts",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-2d1af95e0173da88:n2",
+          "kind": "action",
+          "label": "let json = r#\"[ {\"title\": \"no timestamp\"}, {\"media\": [{\"uri\": \"posts/x.jpg\"}], \"title\": \"...",
+          "location": {
+            "path": "bytescape-server/src/api/import_instagram.rs",
+            "start_line": 241,
+            "end_line": 244
+          },
+          "evidence": "VERIFIED",
+          "detail": "let json = r#\"[ {\"title\": \"no timestamp\"}, {\"media\": [{\"uri\": \"posts/x.jpg\"}], \"title\": \"\"} ]\"#;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-2d1af95e0173da88:n3",
+          "kind": "call",
+          "label": "Call parse_posts_file()",
+          "location": {
+            "path": "bytescape-server/src/api/import_instagram.rs",
+            "start_line": 245,
+            "end_line": 245
+          },
+          "evidence": "VERIFIED",
+          "detail": "let posts = parse_posts_file(json);",
+          "metadata": {
+            "calls": [
+              "parse_posts_file"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:parse_posts_file"
+            ]
+          }
+        },
+        {
+          "id": "flow-2d1af95e0173da88:n4",
+          "kind": "action",
+          "label": "assert!(posts.is_empty())",
+          "location": {
+            "path": "bytescape-server/src/api/import_instagram.rs",
+            "start_line": 246,
+            "end_line": 246
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert!(posts.is_empty())",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-2d1af95e0173da88:n5",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/api/import_instagram.rs",
+            "start_line": 240,
+            "end_line": 247
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-2d1af95e0173da88:e1",
+          "source": "flow-2d1af95e0173da88:n1",
+          "target": "flow-2d1af95e0173da88:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-2d1af95e0173da88:e2",
+          "source": "flow-2d1af95e0173da88:n2",
+          "target": "flow-2d1af95e0173da88:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-2d1af95e0173da88:e3",
+          "source": "flow-2d1af95e0173da88:n3",
+          "target": "flow-2d1af95e0173da88:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-2d1af95e0173da88:e4",
+          "source": "flow-2d1af95e0173da88:n4",
+          "target": "flow-2d1af95e0173da88:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-3ff94aac64241847",
+      "name": "tolerates_object_wrapper_and_malformed",
+      "symbol": "bytescape-server.src.api:tolerates_object_wrapper_and_malformed",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": false,
+      "location": {
+        "path": "bytescape-server/src/api/import_instagram.rs",
+        "start_line": 250,
+        "end_line": 255
+      },
+      "nodes": [
+        {
+          "id": "flow-3ff94aac64241847:n1",
+          "kind": "entry",
+          "label": "tolerates_object_wrapper_and_malformed",
+          "location": {
+            "path": "bytescape-server/src/api/import_instagram.rs",
+            "start_line": 250,
+            "end_line": 255
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.api:tolerates_object_wrapper_and_malformed",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-3ff94aac64241847:n2",
+          "kind": "action",
+          "label": "let json = r#\"{\"data\": [{\"media\": [{\"uri\": \"posts/x.jpg\", \"creation_timestamp\": 5}], \"tit...",
+          "location": {
+            "path": "bytescape-server/src/api/import_instagram.rs",
+            "start_line": 251,
+            "end_line": 251
+          },
+          "evidence": "VERIFIED",
+          "detail": "let json = r#\"{\"data\": [{\"media\": [{\"uri\": \"posts/x.jpg\", \"creation_timestamp\": 5}], \"title\": \"wrapped\"}]}\"#;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-3ff94aac64241847:n3",
+          "kind": "action",
+          "label": "assert_eq!(parse_posts_file(json).len(), 1)",
+          "location": {
+            "path": "bytescape-server/src/api/import_instagram.rs",
+            "start_line": 252,
+            "end_line": 252
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert_eq!(parse_posts_file(json).len(), 1)",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-3ff94aac64241847:n4",
+          "kind": "action",
+          "label": "assert!(parse_posts_file(\"not json\").is_empty())",
+          "location": {
+            "path": "bytescape-server/src/api/import_instagram.rs",
+            "start_line": 253,
+            "end_line": 253
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert!(parse_posts_file(\"not json\").is_empty())",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-3ff94aac64241847:n5",
+          "kind": "action",
+          "label": "assert!(parse_posts_file(\"{\\\"nope\\\": true}\").is_empty())",
+          "location": {
+            "path": "bytescape-server/src/api/import_instagram.rs",
+            "start_line": 254,
+            "end_line": 254
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert!(parse_posts_file(\"{\\\"nope\\\": true}\").is_empty())",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-3ff94aac64241847:n6",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/api/import_instagram.rs",
+            "start_line": 250,
+            "end_line": 255
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-3ff94aac64241847:e1",
+          "source": "flow-3ff94aac64241847:n1",
+          "target": "flow-3ff94aac64241847:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-3ff94aac64241847:e2",
+          "source": "flow-3ff94aac64241847:n2",
+          "target": "flow-3ff94aac64241847:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-3ff94aac64241847:e3",
+          "source": "flow-3ff94aac64241847:n3",
+          "target": "flow-3ff94aac64241847:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-3ff94aac64241847:e4",
+          "source": "flow-3ff94aac64241847:n4",
+          "target": "flow-3ff94aac64241847:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-3ff94aac64241847:e5",
+          "source": "flow-3ff94aac64241847:n5",
+          "target": "flow-3ff94aac64241847:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-cc00ec557fdfae56",
+      "name": "parses_followers_and_following",
+      "symbol": "bytescape-server.src.api:parses_followers_and_following",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": false,
+      "location": {
+        "path": "bytescape-server/src/api/import_instagram.rs",
+        "start_line": 258,
+        "end_line": 280
+      },
+      "nodes": [
+        {
+          "id": "flow-cc00ec557fdfae56:n1",
+          "kind": "entry",
+          "label": "parses_followers_and_following",
+          "location": {
+            "path": "bytescape-server/src/api/import_instagram.rs",
+            "start_line": 258,
+            "end_line": 280
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.api:parses_followers_and_following",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-cc00ec557fdfae56:n2",
+          "kind": "action",
+          "label": "let followers = r#\"{ \"relationships_followers\": [ {\"string_list_data\": [{\"value\": \"alice\"...",
+          "location": {
+            "path": "bytescape-server/src/api/import_instagram.rs",
+            "start_line": 259,
+            "end_line": 264
+          },
+          "evidence": "VERIFIED",
+          "detail": "let followers = r#\"{ \"relationships_followers\": [ {\"string_list_data\": [{\"value\": \"alice\", \"timestamp\": 1578000000}]}, {\"string_list_data\": [{\"value\": \"bob\"}]} ] }\"#;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-cc00ec557fdfae56:n3",
+          "kind": "call",
+          "label": "Call parse_contacts_file()",
+          "location": {
+            "path": "bytescape-server/src/api/import_instagram.rs",
+            "start_line": 265,
+            "end_line": 265
+          },
+          "evidence": "VERIFIED",
+          "detail": "let contacts = parse_contacts_file(followers);",
+          "metadata": {
+            "calls": [
+              "parse_contacts_file"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:parse_contacts_file"
+            ]
+          }
+        },
+        {
+          "id": "flow-cc00ec557fdfae56:n4",
+          "kind": "action",
+          "label": "assert_eq!(contacts.len(), 2)",
+          "location": {
+            "path": "bytescape-server/src/api/import_instagram.rs",
+            "start_line": 266,
+            "end_line": 266
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert_eq!(contacts.len(), 2)",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-cc00ec557fdfae56:n5",
+          "kind": "action",
+          "label": "assert_eq!(contacts[0].username, \"alice\")",
+          "location": {
+            "path": "bytescape-server/src/api/import_instagram.rs",
+            "start_line": 267,
+            "end_line": 267
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert_eq!(contacts[0].username, \"alice\")",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-cc00ec557fdfae56:n6",
+          "kind": "action",
+          "label": "assert_eq!(contacts[0].timestamp, Some(1578000000))",
+          "location": {
+            "path": "bytescape-server/src/api/import_instagram.rs",
+            "start_line": 268,
+            "end_line": 268
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert_eq!(contacts[0].timestamp, Some(1578000000))",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-cc00ec557fdfae56:n7",
+          "kind": "action",
+          "label": "assert_eq!(contacts[1].username, \"bob\")",
+          "location": {
+            "path": "bytescape-server/src/api/import_instagram.rs",
+            "start_line": 269,
+            "end_line": 269
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert_eq!(contacts[1].username, \"bob\")",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-cc00ec557fdfae56:n8",
+          "kind": "action",
+          "label": "assert_eq!(contacts[1].timestamp, None)",
+          "location": {
+            "path": "bytescape-server/src/api/import_instagram.rs",
+            "start_line": 270,
+            "end_line": 270
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert_eq!(contacts[1].timestamp, None)",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-cc00ec557fdfae56:n9",
+          "kind": "action",
+          "label": "let following = r#\"{ \"relationships_following\": [ {\"string_list_data\": [{\"value\": \"carol\"...",
+          "location": {
+            "path": "bytescape-server/src/api/import_instagram.rs",
+            "start_line": 272,
+            "end_line": 276
+          },
+          "evidence": "VERIFIED",
+          "detail": "let following = r#\"{ \"relationships_following\": [ {\"string_list_data\": [{\"value\": \"carol\", \"timestamp\": 1}]} ] }\"#;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-cc00ec557fdfae56:n10",
+          "kind": "call",
+          "label": "Call parse_contacts_file()",
+          "location": {
+            "path": "bytescape-server/src/api/import_instagram.rs",
+            "start_line": 277,
+            "end_line": 277
+          },
+          "evidence": "VERIFIED",
+          "detail": "let contacts = parse_contacts_file(following);",
+          "metadata": {
+            "calls": [
+              "parse_contacts_file"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:parse_contacts_file"
+            ]
+          }
+        },
+        {
+          "id": "flow-cc00ec557fdfae56:n11",
+          "kind": "action",
+          "label": "assert_eq!(contacts.len(), 1)",
+          "location": {
+            "path": "bytescape-server/src/api/import_instagram.rs",
+            "start_line": 278,
+            "end_line": 278
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert_eq!(contacts.len(), 1)",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-cc00ec557fdfae56:n12",
+          "kind": "action",
+          "label": "assert_eq!(contacts[0].username, \"carol\")",
+          "location": {
+            "path": "bytescape-server/src/api/import_instagram.rs",
+            "start_line": 279,
+            "end_line": 279
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert_eq!(contacts[0].username, \"carol\")",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-cc00ec557fdfae56:n13",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/api/import_instagram.rs",
+            "start_line": 258,
+            "end_line": 280
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-cc00ec557fdfae56:e1",
+          "source": "flow-cc00ec557fdfae56:n1",
+          "target": "flow-cc00ec557fdfae56:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-cc00ec557fdfae56:e2",
+          "source": "flow-cc00ec557fdfae56:n2",
+          "target": "flow-cc00ec557fdfae56:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-cc00ec557fdfae56:e3",
+          "source": "flow-cc00ec557fdfae56:n3",
+          "target": "flow-cc00ec557fdfae56:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-cc00ec557fdfae56:e4",
+          "source": "flow-cc00ec557fdfae56:n4",
+          "target": "flow-cc00ec557fdfae56:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-cc00ec557fdfae56:e5",
+          "source": "flow-cc00ec557fdfae56:n5",
+          "target": "flow-cc00ec557fdfae56:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-cc00ec557fdfae56:e6",
+          "source": "flow-cc00ec557fdfae56:n6",
+          "target": "flow-cc00ec557fdfae56:n7",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-cc00ec557fdfae56:e7",
+          "source": "flow-cc00ec557fdfae56:n7",
+          "target": "flow-cc00ec557fdfae56:n8",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-cc00ec557fdfae56:e8",
+          "source": "flow-cc00ec557fdfae56:n8",
+          "target": "flow-cc00ec557fdfae56:n9",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-cc00ec557fdfae56:e9",
+          "source": "flow-cc00ec557fdfae56:n9",
+          "target": "flow-cc00ec557fdfae56:n10",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-cc00ec557fdfae56:e10",
+          "source": "flow-cc00ec557fdfae56:n10",
+          "target": "flow-cc00ec557fdfae56:n11",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-cc00ec557fdfae56:e11",
+          "source": "flow-cc00ec557fdfae56:n11",
+          "target": "flow-cc00ec557fdfae56:n12",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-cc00ec557fdfae56:e12",
+          "source": "flow-cc00ec557fdfae56:n12",
+          "target": "flow-cc00ec557fdfae56:n13",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-d930c36dca500a1e",
+      "name": "skips_empty_contact_entries",
+      "symbol": "bytescape-server.src.api:skips_empty_contact_entries",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": false,
+      "location": {
+        "path": "bytescape-server/src/api/import_instagram.rs",
+        "start_line": 283,
+        "end_line": 294
+      },
+      "nodes": [
+        {
+          "id": "flow-d930c36dca500a1e:n1",
+          "kind": "entry",
+          "label": "skips_empty_contact_entries",
+          "location": {
+            "path": "bytescape-server/src/api/import_instagram.rs",
+            "start_line": 283,
+            "end_line": 294
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.api:skips_empty_contact_entries",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-d930c36dca500a1e:n2",
+          "kind": "action",
+          "label": "let json = r#\"{ \"relationships_followers\": [ {\"string_list_data\": [{\"value\": \" \"}]}, {\"st...",
+          "location": {
+            "path": "bytescape-server/src/api/import_instagram.rs",
+            "start_line": 284,
+            "end_line": 290
+          },
+          "evidence": "VERIFIED",
+          "detail": "let json = r#\"{ \"relationships_followers\": [ {\"string_list_data\": [{\"value\": \" \"}]}, {\"string_list_data\": []}, {\"string_list_data\": [{\"value\": \"dave\"}]} ] }\"#;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-d930c36dca500a1e:n3",
+          "kind": "call",
+          "label": "Call parse_contacts_file()",
+          "location": {
+            "path": "bytescape-server/src/api/import_instagram.rs",
+            "start_line": 291,
+            "end_line": 291
+          },
+          "evidence": "VERIFIED",
+          "detail": "let contacts = parse_contacts_file(json);",
+          "metadata": {
+            "calls": [
+              "parse_contacts_file"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:parse_contacts_file"
+            ]
+          }
+        },
+        {
+          "id": "flow-d930c36dca500a1e:n4",
+          "kind": "action",
+          "label": "assert_eq!(contacts.len(), 1)",
+          "location": {
+            "path": "bytescape-server/src/api/import_instagram.rs",
+            "start_line": 292,
+            "end_line": 292
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert_eq!(contacts.len(), 1)",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-d930c36dca500a1e:n5",
+          "kind": "action",
+          "label": "assert_eq!(contacts[0].username, \"dave\")",
+          "location": {
+            "path": "bytescape-server/src/api/import_instagram.rs",
+            "start_line": 293,
+            "end_line": 293
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert_eq!(contacts[0].username, \"dave\")",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-d930c36dca500a1e:n6",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/api/import_instagram.rs",
+            "start_line": 283,
+            "end_line": 294
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-d930c36dca500a1e:e1",
+          "source": "flow-d930c36dca500a1e:n1",
+          "target": "flow-d930c36dca500a1e:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-d930c36dca500a1e:e2",
+          "source": "flow-d930c36dca500a1e:n2",
+          "target": "flow-d930c36dca500a1e:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-d930c36dca500a1e:e3",
+          "source": "flow-d930c36dca500a1e:n3",
+          "target": "flow-d930c36dca500a1e:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-d930c36dca500a1e:e4",
+          "source": "flow-d930c36dca500a1e:n4",
+          "target": "flow-d930c36dca500a1e:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-d930c36dca500a1e:e5",
+          "source": "flow-d930c36dca500a1e:n5",
+          "target": "flow-d930c36dca500a1e:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    }
+  ],
+  "enums": {},
+  "constants": {},
+  "dependencies": []
+}

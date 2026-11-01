@@ -1,0 +1,207 @@
+{
+  "path": "bytescape-frontend/src/utils/apiChat.ts",
+  "language": "typescript",
+  "sha256": "c1e22ada0c946d06ef9eb8faaf5d8630c58819d48c0dd6d81567e30f756e5ab8",
+  "flows": [
+    {
+      "id": "flow-52530cceef814714",
+      "name": "convoToConversation",
+      "symbol": "bytescape-frontend.src.utils.apiChat:convoToConversation",
+      "language": "typescript",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": false,
+      "location": {
+        "path": "bytescape-frontend/src/utils/apiChat.ts",
+        "start_line": 41,
+        "end_line": 52
+      },
+      "nodes": [
+        {
+          "id": "flow-52530cceef814714:n1",
+          "kind": "entry",
+          "label": "convoToConversation",
+          "location": {
+            "path": "bytescape-frontend/src/utils/apiChat.ts",
+            "start_line": 41,
+            "end_line": 52
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-frontend.src.utils.apiChat:convoToConversation",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-52530cceef814714:n2",
+          "kind": "call",
+          "label": "Call (c.members || []).find()",
+          "location": {
+            "path": "bytescape-frontend/src/utils/apiChat.ts",
+            "start_line": 42,
+            "end_line": 42
+          },
+          "evidence": "VERIFIED",
+          "detail": "const other = (c.members || []).find(m => m.did !== c.id.split('/')[0]) || (c.members || [])[0];",
+          "metadata": {
+            "calls": [
+              "(c.members || []).find"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-frontend.src.utils.apiChat:(c.members || []).find"
+            ]
+          }
+        },
+        {
+          "id": "flow-52530cceef814714:n3",
+          "kind": "terminal",
+          "label": "Return { id: c.id, platform: 'bluesky', name: other?.displayName || other?.handle || 'Unknown', avatar: other?.avatar,...",
+          "location": {
+            "path": "bytescape-frontend/src/utils/apiChat.ts",
+            "start_line": 43,
+            "end_line": 51
+          },
+          "evidence": "VERIFIED",
+          "detail": "return { id: c.id, platform: 'bluesky', name: other?.displayName || other?.handle || 'Unknown', avatar: other?.avatar, last_message: c.lastMessage?.text, last_sent_at: c.lastMessage?.sentAt, unread_count: c.unreadCount || 0, };",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-52530cceef814714:e1",
+          "source": "flow-52530cceef814714:n1",
+          "target": "flow-52530cceef814714:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-52530cceef814714:e2",
+          "source": "flow-52530cceef814714:n2",
+          "target": "flow-52530cceef814714:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "exported": false,
+        "default_export": false,
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-7bcbe16c07f99311",
+      "name": "messageToChatMessage",
+      "symbol": "bytescape-frontend.src.utils.apiChat:messageToChatMessage",
+      "language": "typescript",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": false,
+      "location": {
+        "path": "bytescape-frontend/src/utils/apiChat.ts",
+        "start_line": 54,
+        "end_line": 63
+      },
+      "nodes": [
+        {
+          "id": "flow-7bcbe16c07f99311:n1",
+          "kind": "entry",
+          "label": "messageToChatMessage",
+          "location": {
+            "path": "bytescape-frontend/src/utils/apiChat.ts",
+            "start_line": 54,
+            "end_line": 63
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-frontend.src.utils.apiChat:messageToChatMessage",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-7bcbe16c07f99311:n2",
+          "kind": "call",
+          "label": "Call new Date().toISOString()",
+          "location": {
+            "path": "bytescape-frontend/src/utils/apiChat.ts",
+            "start_line": 55,
+            "end_line": 62
+          },
+          "evidence": "VERIFIED",
+          "detail": "return { id: m.id, sender_id: m.sender?.did || '', sender_name: m.sender?.did || 'Unknown', content: m.text || '', sent_at: m.sentAt || new Date().toISOString(), platform: 'bluesky', };",
+          "metadata": {
+            "calls": [
+              "new Date().toISOString"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.utils.apiChat:new Date().toISOString"
+            ]
+          }
+        },
+        {
+          "id": "flow-7bcbe16c07f99311:n3",
+          "kind": "terminal",
+          "label": "Return { id: m.id, sender_id: m.sender?.did || '', sender_name: m.sender?.did || 'Unknown', content: m.text || '', sent...",
+          "location": {
+            "path": "bytescape-frontend/src/utils/apiChat.ts",
+            "start_line": 55,
+            "end_line": 62
+          },
+          "evidence": "VERIFIED",
+          "detail": "return { id: m.id, sender_id: m.sender?.did || '', sender_name: m.sender?.did || 'Unknown', content: m.text || '', sent_at: m.sentAt || new Date().toISOString(), platform: 'bluesky', };",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-7bcbe16c07f99311:e1",
+          "source": "flow-7bcbe16c07f99311:n1",
+          "target": "flow-7bcbe16c07f99311:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-7bcbe16c07f99311:e2",
+          "source": "flow-7bcbe16c07f99311:n2",
+          "target": "flow-7bcbe16c07f99311:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "exported": false,
+        "default_export": false,
+        "test": false,
+        "performs_auth_check": false
+      }
+    }
+  ],
+  "enums": {},
+  "constants": {},
+  "dependencies": [
+    "bytescape-frontend/src/utils/api.ts"
+  ]
+}

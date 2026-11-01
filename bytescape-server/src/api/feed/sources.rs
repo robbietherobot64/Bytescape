@@ -616,9 +616,10 @@ pub async fn resolve_followed_dids(
         return (Vec::new(), did_to_handle);
     }
 
-    // First try the local mapping table
+    // First try the local mapping table. DIDs pass through untouched; the
+    // table is consulted by handle OR did so display handles resolve for both.
     let local_rows: Vec<(String, String)> = sqlx::query_as(
-        "SELECT DISTINCT did, handle FROM appview_did_handle WHERE handle = ANY($1::text[])",
+        "SELECT DISTINCT did, handle FROM appview_did_handle WHERE handle = ANY($1::text[]) OR did = ANY($1::text[])",
     )
     .bind(followed_handles)
     .fetch_all(db)
@@ -633,11 +634,16 @@ pub async fn resolve_followed_dids(
     // For handles not resolved locally, batch-resolve via Bluesky getProfiles API
     let unresolved: Vec<String> = followed_handles
         .iter()
-        .filter(|h| !local_rows.iter().any(|(_, lh)| lh == *h))
+        .filter(|h| !h.starts_with("did:") && !local_rows.iter().any(|(_, lh)| lh == *h))
         .cloned()
         .collect();
 
     let mut all_dids = local_dids;
+    for d in followed_handles.iter().filter(|a| a.starts_with("did:")) {
+        if !all_dids.contains(d) {
+            all_dids.push(d.clone());
+        }
+    }
     if !unresolved.is_empty() {
         // Budget + parallel: resolving 200+ cold-cache handles serially
         // stalled every feed request (~20s of chunked getProfiles calls).

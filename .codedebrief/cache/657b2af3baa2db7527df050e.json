@@ -1,0 +1,980 @@
+{
+  "path": "bytescape-server/src/db/mod.rs",
+  "language": "rust",
+  "sha256": "e39ab2226b207c88cd7349dfd7b79265efe6b671806263b99256f8733cb7bde1",
+  "flows": [
+    {
+      "id": "flow-6f121483448fe631",
+      "name": "connect",
+      "symbol": "bytescape-server.src.db:connect",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/mod.rs",
+        "start_line": 51,
+        "end_line": 60
+      },
+      "nodes": [
+        {
+          "id": "flow-6f121483448fe631:n1",
+          "kind": "entry",
+          "label": "connect",
+          "location": {
+            "path": "bytescape-server/src/db/mod.rs",
+            "start_line": 51,
+            "end_line": 60
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:connect",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-6f121483448fe631:n2",
+          "kind": "call",
+          "label": "Call PgPoolOptions::new() .max_connections(20) .connect()",
+          "location": {
+            "path": "bytescape-server/src/db/mod.rs",
+            "start_line": 52,
+            "end_line": 55
+          },
+          "evidence": "VERIFIED",
+          "detail": "let pool = PgPoolOptions::new() .max_connections(20) .connect(database_url) .await?;",
+          "metadata": {
+            "calls": [
+              "PgPoolOptions::new() .max_connections(20) .connect",
+              "PgPoolOptions::new() .max_connections",
+              "PgPoolOptions::new"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:PgPoolOptions::new() .max_connections(20) .connect",
+              "bytescape-server.src.db:PgPoolOptions::new() .max_connections",
+              "bytescape-server.src.db:PgPoolOptions::new"
+            ]
+          }
+        },
+        {
+          "id": "flow-6f121483448fe631:n3",
+          "kind": "call",
+          "label": "Call run_migrations()",
+          "location": {
+            "path": "bytescape-server/src/db/mod.rs",
+            "start_line": 57,
+            "end_line": 57
+          },
+          "evidence": "VERIFIED",
+          "detail": "run_migrations(&pool).await?",
+          "metadata": {
+            "calls": [
+              "run_migrations"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:run_migrations"
+            ]
+          }
+        },
+        {
+          "id": "flow-6f121483448fe631:n4",
+          "kind": "call",
+          "label": "Call Ok()",
+          "location": {
+            "path": "bytescape-server/src/db/mod.rs",
+            "start_line": 59,
+            "end_line": 59
+          },
+          "evidence": "VERIFIED",
+          "detail": "Ok(pool)",
+          "metadata": {
+            "calls": [
+              "Ok"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:Ok"
+            ]
+          }
+        },
+        {
+          "id": "flow-6f121483448fe631:n5",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/mod.rs",
+            "start_line": 51,
+            "end_line": 60
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-6f121483448fe631:e1",
+          "source": "flow-6f121483448fe631:n1",
+          "target": "flow-6f121483448fe631:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-6f121483448fe631:e2",
+          "source": "flow-6f121483448fe631:n2",
+          "target": "flow-6f121483448fe631:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-6f121483448fe631:e3",
+          "source": "flow-6f121483448fe631:n3",
+          "target": "flow-6f121483448fe631:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-6f121483448fe631:e4",
+          "source": "flow-6f121483448fe631:n4",
+          "target": "flow-6f121483448fe631:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-bd5640a850d30e83",
+      "name": "run_migrations",
+      "symbol": "bytescape-server.src.db:run_migrations",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": false,
+      "location": {
+        "path": "bytescape-server/src/db/mod.rs",
+        "start_line": 69,
+        "end_line": 82
+      },
+      "nodes": [
+        {
+          "id": "flow-bd5640a850d30e83:n1",
+          "kind": "entry",
+          "label": "run_migrations",
+          "location": {
+            "path": "bytescape-server/src/db/mod.rs",
+            "start_line": 69,
+            "end_line": 82
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:run_migrations",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-bd5640a850d30e83:n2",
+          "kind": "call",
+          "label": "Call pool.begin()",
+          "location": {
+            "path": "bytescape-server/src/db/mod.rs",
+            "start_line": 70,
+            "end_line": 70
+          },
+          "evidence": "VERIFIED",
+          "detail": "let mut tx = pool.begin().await?;",
+          "metadata": {
+            "calls": [
+              "pool.begin"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:pool.begin"
+            ]
+          }
+        },
+        {
+          "id": "flow-bd5640a850d30e83:n3",
+          "kind": "action",
+          "label": "// 0x6279746573636170 = \"bytescap\" — a fixed, project-scoped lock key.",
+          "location": {
+            "path": "bytescape-server/src/db/mod.rs",
+            "start_line": 71,
+            "end_line": 71
+          },
+          "evidence": "VERIFIED",
+          "detail": "// 0x6279746573636170 = \"bytescap\" — a fixed, project-scoped lock key.",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-bd5640a850d30e83:n4",
+          "kind": "call",
+          "label": "Call sqlx::raw_sql(\"SELECT pg_advisory_xact_lock(0x6279746573636170)\") .execute()",
+          "location": {
+            "path": "bytescape-server/src/db/mod.rs",
+            "start_line": 72,
+            "end_line": 74
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::raw_sql(\"SELECT pg_advisory_xact_lock(0x6279746573636170)\") .execute(&mut *tx) .await?",
+          "metadata": {
+            "calls": [
+              "sqlx::raw_sql(\"SELECT pg_advisory_xact_lock(0x6279746573636170)\") .execute",
+              "sqlx::raw_sql"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::raw_sql(\"SELECT pg_advisory_xact_lock(0x6279746573636170)\") .execute",
+              "bytescape-server.src.db:sqlx::raw_sql"
+            ]
+          }
+        },
+        {
+          "id": "flow-bd5640a850d30e83:n5",
+          "kind": "action",
+          "label": "Repeat: for (name, sql) in MIGRATIONS",
+          "location": {
+            "path": "bytescape-server/src/db/mod.rs",
+            "start_line": 75,
+            "end_line": 79
+          },
+          "evidence": "INFERRED",
+          "detail": "for (name, sql) in MIGRATIONS { tracing::info!(migration = name, \"running migration\"); sqlx::raw_sql(sql).execute(&mut *tx).await?; tracing::info!(migration = name, \"migration complete\"); }",
+          "metadata": {
+            "loop": true,
+            "body_outcome": "falls_through",
+            "has_else": false,
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-bd5640a850d30e83:n6",
+          "kind": "action",
+          "label": "tracing::info!(migration = name, \"running migration\")",
+          "location": {
+            "path": "bytescape-server/src/db/mod.rs",
+            "start_line": 76,
+            "end_line": 76
+          },
+          "evidence": "VERIFIED",
+          "detail": "tracing::info!(migration = name, \"running migration\")",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-bd5640a850d30e83:n7",
+          "kind": "call",
+          "label": "Call sqlx::raw_sql(sql).execute()",
+          "location": {
+            "path": "bytescape-server/src/db/mod.rs",
+            "start_line": 77,
+            "end_line": 77
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::raw_sql(sql).execute(&mut *tx).await?",
+          "metadata": {
+            "calls": [
+              "sqlx::raw_sql(sql).execute",
+              "sqlx::raw_sql"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::raw_sql(sql).execute",
+              "bytescape-server.src.db:sqlx::raw_sql"
+            ]
+          }
+        },
+        {
+          "id": "flow-bd5640a850d30e83:n8",
+          "kind": "action",
+          "label": "tracing::info!(migration = name, \"migration complete\")",
+          "location": {
+            "path": "bytescape-server/src/db/mod.rs",
+            "start_line": 78,
+            "end_line": 78
+          },
+          "evidence": "VERIFIED",
+          "detail": "tracing::info!(migration = name, \"migration complete\")",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-bd5640a850d30e83:n9",
+          "kind": "call",
+          "label": "Call tx.commit()",
+          "location": {
+            "path": "bytescape-server/src/db/mod.rs",
+            "start_line": 80,
+            "end_line": 80
+          },
+          "evidence": "VERIFIED",
+          "detail": "tx.commit().await?",
+          "metadata": {
+            "calls": [
+              "tx.commit"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_write"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.db:tx.commit"
+            ]
+          }
+        },
+        {
+          "id": "flow-bd5640a850d30e83:n10",
+          "kind": "call",
+          "label": "Call Ok()",
+          "location": {
+            "path": "bytescape-server/src/db/mod.rs",
+            "start_line": 81,
+            "end_line": 81
+          },
+          "evidence": "VERIFIED",
+          "detail": "Ok(())",
+          "metadata": {
+            "calls": [
+              "Ok"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:Ok"
+            ]
+          }
+        },
+        {
+          "id": "flow-bd5640a850d30e83:n11",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/mod.rs",
+            "start_line": 69,
+            "end_line": 82
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-bd5640a850d30e83:e1",
+          "source": "flow-bd5640a850d30e83:n1",
+          "target": "flow-bd5640a850d30e83:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-bd5640a850d30e83:e2",
+          "source": "flow-bd5640a850d30e83:n2",
+          "target": "flow-bd5640a850d30e83:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-bd5640a850d30e83:e3",
+          "source": "flow-bd5640a850d30e83:n3",
+          "target": "flow-bd5640a850d30e83:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-bd5640a850d30e83:e4",
+          "source": "flow-bd5640a850d30e83:n4",
+          "target": "flow-bd5640a850d30e83:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-bd5640a850d30e83:e5",
+          "source": "flow-bd5640a850d30e83:n5",
+          "target": "flow-bd5640a850d30e83:n6",
+          "label": "Iteration",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-bd5640a850d30e83:e6",
+          "source": "flow-bd5640a850d30e83:n6",
+          "target": "flow-bd5640a850d30e83:n7",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-bd5640a850d30e83:e7",
+          "source": "flow-bd5640a850d30e83:n7",
+          "target": "flow-bd5640a850d30e83:n8",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-bd5640a850d30e83:e8",
+          "source": "flow-bd5640a850d30e83:n5",
+          "target": "flow-bd5640a850d30e83:n9",
+          "label": "Done",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-bd5640a850d30e83:e9",
+          "source": "flow-bd5640a850d30e83:n8",
+          "target": "flow-bd5640a850d30e83:n9",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-bd5640a850d30e83:e10",
+          "source": "flow-bd5640a850d30e83:n9",
+          "target": "flow-bd5640a850d30e83:n10",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-bd5640a850d30e83:e11",
+          "source": "flow-bd5640a850d30e83:n10",
+          "target": "flow-bd5640a850d30e83:n11",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-1272474064cac64d",
+      "name": "test_connect_and_migrate",
+      "symbol": "bytescape-server.src.db:test_connect_and_migrate",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": false,
+      "location": {
+        "path": "bytescape-server/src/db/mod.rs",
+        "start_line": 90,
+        "end_line": 103
+      },
+      "nodes": [
+        {
+          "id": "flow-1272474064cac64d:n1",
+          "kind": "entry",
+          "label": "test_connect_and_migrate",
+          "location": {
+            "path": "bytescape-server/src/db/mod.rs",
+            "start_line": 90,
+            "end_line": 103
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:test_connect_and_migrate",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-1272474064cac64d:n2",
+          "kind": "call",
+          "label": "Call std::env::var(\"DATABASE_URL\") .unwrap_or_else()",
+          "location": {
+            "path": "bytescape-server/src/db/mod.rs",
+            "start_line": 91,
+            "end_line": 92
+          },
+          "evidence": "VERIFIED",
+          "detail": "let database_url = std::env::var(\"DATABASE_URL\") .unwrap_or_else(|_| \"postgres://bytescape:bytescape@localhost:5432/bytescape\".to_string());",
+          "metadata": {
+            "calls": [
+              "std::env::var(\"DATABASE_URL\") .unwrap_or_else",
+              "std::env::var"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:std::env::var(\"DATABASE_URL\") .unwrap_or_else",
+              "bytescape-server.src.db:std::env::var"
+            ]
+          }
+        },
+        {
+          "id": "flow-1272474064cac64d:n3",
+          "kind": "call",
+          "label": "Call connect(&database_url).await.expect()",
+          "location": {
+            "path": "bytescape-server/src/db/mod.rs",
+            "start_line": 93,
+            "end_line": 93
+          },
+          "evidence": "VERIFIED",
+          "detail": "let pool = connect(&database_url).await.expect(\"should connect\");",
+          "metadata": {
+            "calls": [
+              "connect(&database_url).await.expect",
+              "connect"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:connect(&database_url).await.expect",
+              "bytescape-server.src.db:connect"
+            ]
+          }
+        },
+        {
+          "id": "flow-1272474064cac64d:n4",
+          "kind": "action",
+          "label": "// Verify migrations ran: the users table exists and is queryable.",
+          "location": {
+            "path": "bytescape-server/src/db/mod.rs",
+            "start_line": 95,
+            "end_line": 95
+          },
+          "evidence": "VERIFIED",
+          "detail": "// Verify migrations ran: the users table exists and is queryable.",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-1272474064cac64d:n5",
+          "kind": "action",
+          "label": "// (Row count is NOT asserted — this runs against the shared dev",
+          "location": {
+            "path": "bytescape-server/src/db/mod.rs",
+            "start_line": 96,
+            "end_line": 96
+          },
+          "evidence": "VERIFIED",
+          "detail": "// (Row count is NOT asserted — this runs against the shared dev",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-1272474064cac64d:n6",
+          "kind": "action",
+          "label": "// database, which legitimately contains rows from other tests/dev.)",
+          "location": {
+            "path": "bytescape-server/src/db/mod.rs",
+            "start_line": 97,
+            "end_line": 97
+          },
+          "evidence": "VERIFIED",
+          "detail": "// database, which legitimately contains rows from other tests/dev.)",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-1272474064cac64d:n7",
+          "kind": "call",
+          "label": "Call sqlx::query_as(\"SELECT COUNT(*) FROM users\") .fetch_one(&pool) .await .expect()",
+          "location": {
+            "path": "bytescape-server/src/db/mod.rs",
+            "start_line": 98,
+            "end_line": 101
+          },
+          "evidence": "VERIFIED",
+          "detail": "let row: (i64,) = sqlx::query_as(\"SELECT COUNT(*) FROM users\") .fetch_one(&pool) .await .expect(\"should query users table\");",
+          "metadata": {
+            "calls": [
+              "sqlx::query_as(\"SELECT COUNT(*) FROM users\") .fetch_one(&pool) .await .expect",
+              "sqlx::query_as(\"SELECT COUNT(*) FROM users\") .fetch_one",
+              "sqlx::query_as"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query_as(\"SELECT COUNT(*) FROM users\") .fetch_one(&pool) .await .expect",
+              "bytescape-server.src.db:sqlx::query_as(\"SELECT COUNT(*) FROM users\") .fetch_one",
+              "bytescape-server.src.db:sqlx::query_as"
+            ]
+          }
+        },
+        {
+          "id": "flow-1272474064cac64d:n8",
+          "kind": "action",
+          "label": "assert!(row.0 >= 0, \"users table should be queryable\")",
+          "location": {
+            "path": "bytescape-server/src/db/mod.rs",
+            "start_line": 102,
+            "end_line": 102
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert!(row.0 >= 0, \"users table should be queryable\")",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-1272474064cac64d:n9",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/mod.rs",
+            "start_line": 90,
+            "end_line": 103
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-1272474064cac64d:e1",
+          "source": "flow-1272474064cac64d:n1",
+          "target": "flow-1272474064cac64d:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-1272474064cac64d:e2",
+          "source": "flow-1272474064cac64d:n2",
+          "target": "flow-1272474064cac64d:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-1272474064cac64d:e3",
+          "source": "flow-1272474064cac64d:n3",
+          "target": "flow-1272474064cac64d:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-1272474064cac64d:e4",
+          "source": "flow-1272474064cac64d:n4",
+          "target": "flow-1272474064cac64d:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-1272474064cac64d:e5",
+          "source": "flow-1272474064cac64d:n5",
+          "target": "flow-1272474064cac64d:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-1272474064cac64d:e6",
+          "source": "flow-1272474064cac64d:n6",
+          "target": "flow-1272474064cac64d:n7",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-1272474064cac64d:e7",
+          "source": "flow-1272474064cac64d:n7",
+          "target": "flow-1272474064cac64d:n8",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-1272474064cac64d:e8",
+          "source": "flow-1272474064cac64d:n8",
+          "target": "flow-1272474064cac64d:n9",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-47f402e92c10393e",
+      "name": "test_all_tables_exist",
+      "symbol": "bytescape-server.src.db:test_all_tables_exist",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": false,
+      "location": {
+        "path": "bytescape-server/src/db/mod.rs",
+        "start_line": 107,
+        "end_line": 136
+      },
+      "nodes": [
+        {
+          "id": "flow-47f402e92c10393e:n1",
+          "kind": "entry",
+          "label": "test_all_tables_exist",
+          "location": {
+            "path": "bytescape-server/src/db/mod.rs",
+            "start_line": 107,
+            "end_line": 136
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:test_all_tables_exist",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-47f402e92c10393e:n2",
+          "kind": "call",
+          "label": "Call std::env::var(\"DATABASE_URL\") .unwrap_or_else()",
+          "location": {
+            "path": "bytescape-server/src/db/mod.rs",
+            "start_line": 108,
+            "end_line": 109
+          },
+          "evidence": "VERIFIED",
+          "detail": "let database_url = std::env::var(\"DATABASE_URL\") .unwrap_or_else(|_| \"postgres://bytescape:bytescape@localhost:5432/bytescape\".to_string());",
+          "metadata": {
+            "calls": [
+              "std::env::var(\"DATABASE_URL\") .unwrap_or_else",
+              "std::env::var"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:std::env::var(\"DATABASE_URL\") .unwrap_or_else",
+              "bytescape-server.src.db:std::env::var"
+            ]
+          }
+        },
+        {
+          "id": "flow-47f402e92c10393e:n3",
+          "kind": "call",
+          "label": "Call connect(&database_url).await.expect()",
+          "location": {
+            "path": "bytescape-server/src/db/mod.rs",
+            "start_line": 110,
+            "end_line": 110
+          },
+          "evidence": "VERIFIED",
+          "detail": "let pool = connect(&database_url).await.expect(\"should connect\");",
+          "metadata": {
+            "calls": [
+              "connect(&database_url).await.expect",
+              "connect"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:connect(&database_url).await.expect",
+              "bytescape-server.src.db:connect"
+            ]
+          }
+        },
+        {
+          "id": "flow-47f402e92c10393e:n4",
+          "kind": "action",
+          "label": "let expected_tables = vec![ \"users\", \"refresh_tokens\", \"email_verifications\", \"invite_cod...",
+          "location": {
+            "path": "bytescape-server/src/db/mod.rs",
+            "start_line": 112,
+            "end_line": 125
+          },
+          "evidence": "VERIFIED",
+          "detail": "let expected_tables = vec![ \"users\", \"refresh_tokens\", \"email_verifications\", \"invite_codes\", \"pds_accounts\", \"pds_ipld_blocks\", \"pds_repo_roots\", \"pds_firehose_seq\", \"pds_indexed_records\", \"pds_consumer_offset\", \"linked_accounts\", \"appview_did_handle\", \"appview_profiles\", \"appview_posts\", \"appview_likes\", \"appview_follows\", \"archive_posts\", \"import_sessions\", \"events\", \"event_rsvps\", \"exchange_listings\", \"spaces\", \"space_members\", \"rooms\", \"room_messages\", \"notifications\", \"muted_accounts\", \"i...",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-47f402e92c10393e:n5",
+          "kind": "action",
+          "label": "Repeat: for table in expected_tables",
+          "location": {
+            "path": "bytescape-server/src/db/mod.rs",
+            "start_line": 127,
+            "end_line": 135
+          },
+          "evidence": "INFERRED",
+          "detail": "for table in expected_tables { let result: Result<(i64,), sqlx::Error> = sqlx::query_as(&format!( \"SELECT COUNT(*) FROM {}\", table )) .fetch_one(&pool) .await; assert!(result.is_ok(), \"table {} should exist and be queryable\", table); }",
+          "metadata": {
+            "loop": true,
+            "body_outcome": "falls_through",
+            "has_else": false,
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-47f402e92c10393e:n6",
+          "kind": "call",
+          "label": "Call sqlx::query_as(&format!( \"SELECT COUNT(*) FROM {}\", table )) .fetch_one()",
+          "location": {
+            "path": "bytescape-server/src/db/mod.rs",
+            "start_line": 128,
+            "end_line": 133
+          },
+          "evidence": "VERIFIED",
+          "detail": "let result: Result<(i64,), sqlx::Error> = sqlx::query_as(&format!( \"SELECT COUNT(*) FROM {}\", table )) .fetch_one(&pool) .await;",
+          "metadata": {
+            "calls": [
+              "sqlx::query_as(&format!( \"SELECT COUNT(*) FROM {}\", table )) .fetch_one",
+              "sqlx::query_as"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query_as(&format!( \"SELECT COUNT(*) FROM {}\", table )) .fetch_one",
+              "bytescape-server.src.db:sqlx::query_as"
+            ]
+          }
+        },
+        {
+          "id": "flow-47f402e92c10393e:n7",
+          "kind": "action",
+          "label": "assert!(result.is_ok(), \"table {} should exist and be queryable\", table)",
+          "location": {
+            "path": "bytescape-server/src/db/mod.rs",
+            "start_line": 134,
+            "end_line": 134
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert!(result.is_ok(), \"table {} should exist and be queryable\", table)",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-47f402e92c10393e:n8",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/mod.rs",
+            "start_line": 107,
+            "end_line": 136
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-47f402e92c10393e:e1",
+          "source": "flow-47f402e92c10393e:n1",
+          "target": "flow-47f402e92c10393e:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-47f402e92c10393e:e2",
+          "source": "flow-47f402e92c10393e:n2",
+          "target": "flow-47f402e92c10393e:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-47f402e92c10393e:e3",
+          "source": "flow-47f402e92c10393e:n3",
+          "target": "flow-47f402e92c10393e:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-47f402e92c10393e:e4",
+          "source": "flow-47f402e92c10393e:n4",
+          "target": "flow-47f402e92c10393e:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-47f402e92c10393e:e5",
+          "source": "flow-47f402e92c10393e:n5",
+          "target": "flow-47f402e92c10393e:n6",
+          "label": "Iteration",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-47f402e92c10393e:e6",
+          "source": "flow-47f402e92c10393e:n6",
+          "target": "flow-47f402e92c10393e:n7",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-47f402e92c10393e:e7",
+          "source": "flow-47f402e92c10393e:n5",
+          "target": "flow-47f402e92c10393e:n8",
+          "label": "Done",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-47f402e92c10393e:e8",
+          "source": "flow-47f402e92c10393e:n7",
+          "target": "flow-47f402e92c10393e:n8",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    }
+  ],
+  "enums": {},
+  "constants": {},
+  "dependencies": []
+}

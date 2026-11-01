@@ -1,0 +1,25 @@
+{
+  "path": "bytescape-frontend/src/components/profile/widgetTypes.ts",
+  "language": "typescript",
+  "sha256": "b604b3b2effcc6367d939f537f24c7eb53aed03cbd1ada31103cc453377d3347",
+  "flows": [],
+  "enums": {
+    "WidgetType": [
+      "profile_header",
+      "navigation",
+      "friends",
+      "followers",
+      "following",
+      "music_player",
+      "photo_gallery",
+      "custom_links",
+      "status",
+      "interests",
+      "posts",
+      "stats",
+      "wall"
+    ]
+  },
+  "constants": {},
+  "dependencies": []
+}

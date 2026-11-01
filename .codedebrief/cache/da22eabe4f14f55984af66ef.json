@@ -1,0 +1,2565 @@
+{
+  "path": "bytescape-server/src/db/pds.rs",
+  "language": "rust",
+  "sha256": "aaeb8e9d1787b9ac5cf0e54ce3b1ed2a78a363f6f6d98f4f0150827988ca7359",
+  "flows": [
+    {
+      "id": "flow-2fd5fab9e0f1b002",
+      "name": "PdsAccountRow.create",
+      "symbol": "bytescape-server.src.db:PdsAccountRow.create",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/pds.rs",
+        "start_line": 21,
+        "end_line": 40
+      },
+      "nodes": [
+        {
+          "id": "flow-2fd5fab9e0f1b002:n1",
+          "kind": "entry",
+          "label": "PdsAccountRow.create",
+          "location": {
+            "path": "bytescape-server/src/db/pds.rs",
+            "start_line": 21,
+            "end_line": 40
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:PdsAccountRow.create",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-2fd5fab9e0f1b002:n2",
+          "kind": "call",
+          "label": "Call sqlx::query_as( \"INSERT INTO pds_accounts (did, handle, user_id, signing_key_private, signing_key_public) VALUES (...",
+          "location": {
+            "path": "bytescape-server/src/db/pds.rs",
+            "start_line": 29,
+            "end_line": 39
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query_as( \"INSERT INTO pds_accounts (did, handle, user_id, signing_key_private, signing_key_public) VALUES ($1, $2, $3, $4, $5) RETURNING *\", ) .bind(did) .bind(handle) .bind(user_id) .bind(signing_key_private) .bind(signing_key_public) .fetch_one(pool) .await",
+          "metadata": {
+            "calls": [
+              "sqlx::query_as( \"INSERT INTO pds_accounts (did, handle, user_id, signing_key_private, signing_key_public) VALUES ($1, $2, $3, $4, $5) RETURNING *\", ) .bind(did) .bind(handle) .bind(user_id) .bind(signing_key_private) .bind(signing_key_public) .fetch_one",
+              "sqlx::query_as( \"INSERT INTO pds_accounts (did, handle, user_id, signing_key_private, signing_key_public) VALUES ($1, $2, $3, $4, $5) RETURNING *\", ) .bind(did) .bind(handle) .bind(user_id) .bind(signing_key_private) .bind",
+              "sqlx::query_as( \"INSERT INTO pds_accounts (did, handle, user_id, signing_key_private, signing_key_public) VALUES ($1, $2, $3, $4, $5) RETURNING *\", ) .bind(did) .bind(handle) .bind(user_id) .bind",
+              "sqlx::query_as( \"INSERT INTO pds_accounts (did, handle, user_id, signing_key_private, signing_key_public) VALUES ($1, $2, $3, $4, $5) RETURNING *\", ) .bind(did) .bind(handle) .bind",
+              "sqlx::query_as( \"INSERT INTO pds_accounts (did, handle, user_id, signing_key_private, signing_key_public) VALUES ($1, $2, $3, $4, $5) RETURNING *\", ) .bind(did) .bind",
+              "sqlx::query_as( \"INSERT INTO pds_accounts (did, handle, user_id, signing_key_private, signing_key_public) VALUES ($1, $2, $3, $4, $5) RETURNING *\", ) .bind",
+              "sqlx::query_as"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query_as( \"INSERT INTO pds_accounts (did, handle, user_id, signing_key_private, signing_key_public) VALUES ($1, $2, $3, $4, $5) RETURNING *\", ) .bind(did) .bind(handle) .bind(user_id) .bind(signing_key_private) .bind(signing_key_public) .fetch_one",
+              "bytescape-server.src.db:sqlx::query_as( \"INSERT INTO pds_accounts (did, handle, user_id, signing_key_private, signing_key_public) VALUES ($1, $2, $3, $4, $5) RETURNING *\", ) .bind(did) .bind(handle) .bind(user_id) .bind(signing_key_private) .bind",
+              "bytescape-server.src.db:sqlx::query_as( \"INSERT INTO pds_accounts (did, handle, user_id, signing_key_private, signing_key_public) VALUES ($1, $2, $3, $4, $5) RETURNING *\", ) .bind(did) .bind(handle) .bind(user_id) .bind",
+              "bytescape-server.src.db:sqlx::query_as( \"INSERT INTO pds_accounts (did, handle, user_id, signing_key_private, signing_key_public) VALUES ($1, $2, $3, $4, $5) RETURNING *\", ) .bind(did) .bind(handle) .bind",
+              "bytescape-server.src.db:sqlx::query_as( \"INSERT INTO pds_accounts (did, handle, user_id, signing_key_private, signing_key_public) VALUES ($1, $2, $3, $4, $5) RETURNING *\", ) .bind(did) .bind",
+              "bytescape-server.src.db:sqlx::query_as( \"INSERT INTO pds_accounts (did, handle, user_id, signing_key_private, signing_key_public) VALUES ($1, $2, $3, $4, $5) RETURNING *\", ) .bind",
+              "bytescape-server.src.db:sqlx::query_as"
+            ]
+          }
+        },
+        {
+          "id": "flow-2fd5fab9e0f1b002:n3",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/pds.rs",
+            "start_line": 21,
+            "end_line": 40
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-2fd5fab9e0f1b002:e1",
+          "source": "flow-2fd5fab9e0f1b002:n1",
+          "target": "flow-2fd5fab9e0f1b002:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-2fd5fab9e0f1b002:e2",
+          "source": "flow-2fd5fab9e0f1b002:n2",
+          "target": "flow-2fd5fab9e0f1b002:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-9cfcf47f59f5d0c5",
+      "name": "PdsAccountRow.find_by_did",
+      "symbol": "bytescape-server.src.db:PdsAccountRow.find_by_did",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/pds.rs",
+        "start_line": 42,
+        "end_line": 47
+      },
+      "nodes": [
+        {
+          "id": "flow-9cfcf47f59f5d0c5:n1",
+          "kind": "entry",
+          "label": "PdsAccountRow.find_by_did",
+          "location": {
+            "path": "bytescape-server/src/db/pds.rs",
+            "start_line": 42,
+            "end_line": 47
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:PdsAccountRow.find_by_did",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-9cfcf47f59f5d0c5:n2",
+          "kind": "call",
+          "label": "Call sqlx::query_as(\"SELECT * FROM pds_accounts WHERE did = $1\") .bind(did) .fetch_optional()",
+          "location": {
+            "path": "bytescape-server/src/db/pds.rs",
+            "start_line": 43,
+            "end_line": 46
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query_as(\"SELECT * FROM pds_accounts WHERE did = $1\") .bind(did) .fetch_optional(pool) .await",
+          "metadata": {
+            "calls": [
+              "sqlx::query_as(\"SELECT * FROM pds_accounts WHERE did = $1\") .bind(did) .fetch_optional",
+              "sqlx::query_as(\"SELECT * FROM pds_accounts WHERE did = $1\") .bind",
+              "sqlx::query_as"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query_as(\"SELECT * FROM pds_accounts WHERE did = $1\") .bind(did) .fetch_optional",
+              "bytescape-server.src.db:sqlx::query_as(\"SELECT * FROM pds_accounts WHERE did = $1\") .bind",
+              "bytescape-server.src.db:sqlx::query_as"
+            ]
+          }
+        },
+        {
+          "id": "flow-9cfcf47f59f5d0c5:n3",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/pds.rs",
+            "start_line": 42,
+            "end_line": 47
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-9cfcf47f59f5d0c5:e1",
+          "source": "flow-9cfcf47f59f5d0c5:n1",
+          "target": "flow-9cfcf47f59f5d0c5:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-9cfcf47f59f5d0c5:e2",
+          "source": "flow-9cfcf47f59f5d0c5:n2",
+          "target": "flow-9cfcf47f59f5d0c5:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-b9c97cd4cbac59ac",
+      "name": "PdsAccountRow.find_by_handle",
+      "symbol": "bytescape-server.src.db:PdsAccountRow.find_by_handle",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/pds.rs",
+        "start_line": 49,
+        "end_line": 54
+      },
+      "nodes": [
+        {
+          "id": "flow-b9c97cd4cbac59ac:n1",
+          "kind": "entry",
+          "label": "PdsAccountRow.find_by_handle",
+          "location": {
+            "path": "bytescape-server/src/db/pds.rs",
+            "start_line": 49,
+            "end_line": 54
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:PdsAccountRow.find_by_handle",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-b9c97cd4cbac59ac:n2",
+          "kind": "call",
+          "label": "Call sqlx::query_as(\"SELECT * FROM pds_accounts WHERE handle = $1\") .bind(handle) .fetch_optional()",
+          "location": {
+            "path": "bytescape-server/src/db/pds.rs",
+            "start_line": 50,
+            "end_line": 53
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query_as(\"SELECT * FROM pds_accounts WHERE handle = $1\") .bind(handle) .fetch_optional(pool) .await",
+          "metadata": {
+            "calls": [
+              "sqlx::query_as(\"SELECT * FROM pds_accounts WHERE handle = $1\") .bind(handle) .fetch_optional",
+              "sqlx::query_as(\"SELECT * FROM pds_accounts WHERE handle = $1\") .bind",
+              "sqlx::query_as"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query_as(\"SELECT * FROM pds_accounts WHERE handle = $1\") .bind(handle) .fetch_optional",
+              "bytescape-server.src.db:sqlx::query_as(\"SELECT * FROM pds_accounts WHERE handle = $1\") .bind",
+              "bytescape-server.src.db:sqlx::query_as"
+            ]
+          }
+        },
+        {
+          "id": "flow-b9c97cd4cbac59ac:n3",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/pds.rs",
+            "start_line": 49,
+            "end_line": 54
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-b9c97cd4cbac59ac:e1",
+          "source": "flow-b9c97cd4cbac59ac:n1",
+          "target": "flow-b9c97cd4cbac59ac:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b9c97cd4cbac59ac:e2",
+          "source": "flow-b9c97cd4cbac59ac:n2",
+          "target": "flow-b9c97cd4cbac59ac:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-75a9b9123ec5e755",
+      "name": "PdsAccountRow.find_by_user_id",
+      "symbol": "bytescape-server.src.db:PdsAccountRow.find_by_user_id",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/pds.rs",
+        "start_line": 56,
+        "end_line": 61
+      },
+      "nodes": [
+        {
+          "id": "flow-75a9b9123ec5e755:n1",
+          "kind": "entry",
+          "label": "PdsAccountRow.find_by_user_id",
+          "location": {
+            "path": "bytescape-server/src/db/pds.rs",
+            "start_line": 56,
+            "end_line": 61
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:PdsAccountRow.find_by_user_id",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-75a9b9123ec5e755:n2",
+          "kind": "call",
+          "label": "Call sqlx::query_as(\"SELECT * FROM pds_accounts WHERE user_id = $1\") .bind(user_id) .fetch_optional()",
+          "location": {
+            "path": "bytescape-server/src/db/pds.rs",
+            "start_line": 57,
+            "end_line": 60
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query_as(\"SELECT * FROM pds_accounts WHERE user_id = $1\") .bind(user_id) .fetch_optional(pool) .await",
+          "metadata": {
+            "calls": [
+              "sqlx::query_as(\"SELECT * FROM pds_accounts WHERE user_id = $1\") .bind(user_id) .fetch_optional",
+              "sqlx::query_as(\"SELECT * FROM pds_accounts WHERE user_id = $1\") .bind",
+              "sqlx::query_as"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query_as(\"SELECT * FROM pds_accounts WHERE user_id = $1\") .bind(user_id) .fetch_optional",
+              "bytescape-server.src.db:sqlx::query_as(\"SELECT * FROM pds_accounts WHERE user_id = $1\") .bind",
+              "bytescape-server.src.db:sqlx::query_as"
+            ]
+          }
+        },
+        {
+          "id": "flow-75a9b9123ec5e755:n3",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/pds.rs",
+            "start_line": 56,
+            "end_line": 61
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-75a9b9123ec5e755:e1",
+          "source": "flow-75a9b9123ec5e755:n1",
+          "target": "flow-75a9b9123ec5e755:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-75a9b9123ec5e755:e2",
+          "source": "flow-75a9b9123ec5e755:n2",
+          "target": "flow-75a9b9123ec5e755:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-5efe7c0e11e941c3",
+      "name": "PdsIpldBlockRow.put",
+      "symbol": "bytescape-server.src.db:PdsIpldBlockRow.put",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/pds.rs",
+        "start_line": 75,
+        "end_line": 90
+      },
+      "nodes": [
+        {
+          "id": "flow-5efe7c0e11e941c3:n1",
+          "kind": "entry",
+          "label": "PdsIpldBlockRow.put",
+          "location": {
+            "path": "bytescape-server/src/db/pds.rs",
+            "start_line": 75,
+            "end_line": 90
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:PdsIpldBlockRow.put",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-5efe7c0e11e941c3:n2",
+          "kind": "call",
+          "label": "Call sqlx::query(\"INSERT INTO pds_ipld_blocks (cid, did, data, rev) VALUES ($1, $2, $3, $4) ON CONFLICT DO NOTHING\") .b...",
+          "location": {
+            "path": "bytescape-server/src/db/pds.rs",
+            "start_line": 82,
+            "end_line": 88
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query(\"INSERT INTO pds_ipld_blocks (cid, did, data, rev) VALUES ($1, $2, $3, $4) ON CONFLICT DO NOTHING\") .bind(cid) .bind(did) .bind(data) .bind(rev) .execute(pool) .await?",
+          "metadata": {
+            "calls": [
+              "sqlx::query(\"INSERT INTO pds_ipld_blocks (cid, did, data, rev) VALUES ($1, $2, $3, $4) ON CONFLICT DO NOTHING\") .bind(cid) .bind(did) .bind(data) .bind(rev) .execute",
+              "sqlx::query(\"INSERT INTO pds_ipld_blocks (cid, did, data, rev) VALUES ($1, $2, $3, $4) ON CONFLICT DO NOTHING\") .bind(cid) .bind(did) .bind(data) .bind",
+              "sqlx::query(\"INSERT INTO pds_ipld_blocks (cid, did, data, rev) VALUES ($1, $2, $3, $4) ON CONFLICT DO NOTHING\") .bind(cid) .bind(did) .bind",
+              "sqlx::query(\"INSERT INTO pds_ipld_blocks (cid, did, data, rev) VALUES ($1, $2, $3, $4) ON CONFLICT DO NOTHING\") .bind(cid) .bind",
+              "sqlx::query(\"INSERT INTO pds_ipld_blocks (cid, did, data, rev) VALUES ($1, $2, $3, $4) ON CONFLICT DO NOTHING\") .bind",
+              "sqlx::query"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query(\"INSERT INTO pds_ipld_blocks (cid, did, data, rev) VALUES ($1, $2, $3, $4) ON CONFLICT DO NOTHING\") .bind(cid) .bind(did) .bind(data) .bind(rev) .execute",
+              "bytescape-server.src.db:sqlx::query(\"INSERT INTO pds_ipld_blocks (cid, did, data, rev) VALUES ($1, $2, $3, $4) ON CONFLICT DO NOTHING\") .bind(cid) .bind(did) .bind(data) .bind",
+              "bytescape-server.src.db:sqlx::query(\"INSERT INTO pds_ipld_blocks (cid, did, data, rev) VALUES ($1, $2, $3, $4) ON CONFLICT DO NOTHING\") .bind(cid) .bind(did) .bind",
+              "bytescape-server.src.db:sqlx::query(\"INSERT INTO pds_ipld_blocks (cid, did, data, rev) VALUES ($1, $2, $3, $4) ON CONFLICT DO NOTHING\") .bind(cid) .bind",
+              "bytescape-server.src.db:sqlx::query(\"INSERT INTO pds_ipld_blocks (cid, did, data, rev) VALUES ($1, $2, $3, $4) ON CONFLICT DO NOTHING\") .bind",
+              "bytescape-server.src.db:sqlx::query"
+            ]
+          }
+        },
+        {
+          "id": "flow-5efe7c0e11e941c3:n3",
+          "kind": "call",
+          "label": "Call Ok()",
+          "location": {
+            "path": "bytescape-server/src/db/pds.rs",
+            "start_line": 89,
+            "end_line": 89
+          },
+          "evidence": "VERIFIED",
+          "detail": "Ok(())",
+          "metadata": {
+            "calls": [
+              "Ok"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:Ok"
+            ]
+          }
+        },
+        {
+          "id": "flow-5efe7c0e11e941c3:n4",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/pds.rs",
+            "start_line": 75,
+            "end_line": 90
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-5efe7c0e11e941c3:e1",
+          "source": "flow-5efe7c0e11e941c3:n1",
+          "target": "flow-5efe7c0e11e941c3:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-5efe7c0e11e941c3:e2",
+          "source": "flow-5efe7c0e11e941c3:n2",
+          "target": "flow-5efe7c0e11e941c3:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-5efe7c0e11e941c3:e3",
+          "source": "flow-5efe7c0e11e941c3:n3",
+          "target": "flow-5efe7c0e11e941c3:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-12d893185fa75056",
+      "name": "PdsIpldBlockRow.get",
+      "symbol": "bytescape-server.src.db:PdsIpldBlockRow.get",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/pds.rs",
+        "start_line": 92,
+        "end_line": 97
+      },
+      "nodes": [
+        {
+          "id": "flow-12d893185fa75056:n1",
+          "kind": "entry",
+          "label": "PdsIpldBlockRow.get",
+          "location": {
+            "path": "bytescape-server/src/db/pds.rs",
+            "start_line": 92,
+            "end_line": 97
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:PdsIpldBlockRow.get",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-12d893185fa75056:n2",
+          "kind": "call",
+          "label": "Call sqlx::query_as(\"SELECT * FROM pds_ipld_blocks WHERE cid = $1\") .bind(cid) .fetch_optional()",
+          "location": {
+            "path": "bytescape-server/src/db/pds.rs",
+            "start_line": 93,
+            "end_line": 96
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query_as(\"SELECT * FROM pds_ipld_blocks WHERE cid = $1\") .bind(cid) .fetch_optional(pool) .await",
+          "metadata": {
+            "calls": [
+              "sqlx::query_as(\"SELECT * FROM pds_ipld_blocks WHERE cid = $1\") .bind(cid) .fetch_optional",
+              "sqlx::query_as(\"SELECT * FROM pds_ipld_blocks WHERE cid = $1\") .bind",
+              "sqlx::query_as"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query_as(\"SELECT * FROM pds_ipld_blocks WHERE cid = $1\") .bind(cid) .fetch_optional",
+              "bytescape-server.src.db:sqlx::query_as(\"SELECT * FROM pds_ipld_blocks WHERE cid = $1\") .bind",
+              "bytescape-server.src.db:sqlx::query_as"
+            ]
+          }
+        },
+        {
+          "id": "flow-12d893185fa75056:n3",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/pds.rs",
+            "start_line": 92,
+            "end_line": 97
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-12d893185fa75056:e1",
+          "source": "flow-12d893185fa75056:n1",
+          "target": "flow-12d893185fa75056:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-12d893185fa75056:e2",
+          "source": "flow-12d893185fa75056:n2",
+          "target": "flow-12d893185fa75056:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-cead37e62ea0ad8c",
+      "name": "PdsIpldBlockRow.exists",
+      "symbol": "bytescape-server.src.db:PdsIpldBlockRow.exists",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/pds.rs",
+        "start_line": 99,
+        "end_line": 105
+      },
+      "nodes": [
+        {
+          "id": "flow-cead37e62ea0ad8c:n1",
+          "kind": "entry",
+          "label": "PdsIpldBlockRow.exists",
+          "location": {
+            "path": "bytescape-server/src/db/pds.rs",
+            "start_line": 99,
+            "end_line": 105
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:PdsIpldBlockRow.exists",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-cead37e62ea0ad8c:n2",
+          "kind": "call",
+          "label": "Call sqlx::query_as(\"SELECT EXISTS(SELECT 1 FROM pds_ipld_blocks WHERE cid = $1)\") .bind(cid) .fetch_one()",
+          "location": {
+            "path": "bytescape-server/src/db/pds.rs",
+            "start_line": 100,
+            "end_line": 103
+          },
+          "evidence": "VERIFIED",
+          "detail": "let row: (bool,) = sqlx::query_as(\"SELECT EXISTS(SELECT 1 FROM pds_ipld_blocks WHERE cid = $1)\") .bind(cid) .fetch_one(pool) .await?;",
+          "metadata": {
+            "calls": [
+              "sqlx::query_as(\"SELECT EXISTS(SELECT 1 FROM pds_ipld_blocks WHERE cid = $1)\") .bind(cid) .fetch_one",
+              "sqlx::query_as(\"SELECT EXISTS(SELECT 1 FROM pds_ipld_blocks WHERE cid = $1)\") .bind",
+              "sqlx::query_as"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query_as(\"SELECT EXISTS(SELECT 1 FROM pds_ipld_blocks WHERE cid = $1)\") .bind(cid) .fetch_one",
+              "bytescape-server.src.db:sqlx::query_as(\"SELECT EXISTS(SELECT 1 FROM pds_ipld_blocks WHERE cid = $1)\") .bind",
+              "bytescape-server.src.db:sqlx::query_as"
+            ]
+          }
+        },
+        {
+          "id": "flow-cead37e62ea0ad8c:n3",
+          "kind": "call",
+          "label": "Call Ok()",
+          "location": {
+            "path": "bytescape-server/src/db/pds.rs",
+            "start_line": 104,
+            "end_line": 104
+          },
+          "evidence": "VERIFIED",
+          "detail": "Ok(row.0)",
+          "metadata": {
+            "calls": [
+              "Ok"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:Ok"
+            ]
+          }
+        },
+        {
+          "id": "flow-cead37e62ea0ad8c:n4",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/pds.rs",
+            "start_line": 99,
+            "end_line": 105
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-cead37e62ea0ad8c:e1",
+          "source": "flow-cead37e62ea0ad8c:n1",
+          "target": "flow-cead37e62ea0ad8c:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-cead37e62ea0ad8c:e2",
+          "source": "flow-cead37e62ea0ad8c:n2",
+          "target": "flow-cead37e62ea0ad8c:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-cead37e62ea0ad8c:e3",
+          "source": "flow-cead37e62ea0ad8c:n3",
+          "target": "flow-cead37e62ea0ad8c:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-9d3a122199eee811",
+      "name": "PdsRepoRootRow.upsert",
+      "symbol": "bytescape-server.src.db:PdsRepoRootRow.upsert",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/pds.rs",
+        "start_line": 119,
+        "end_line": 138
+      },
+      "nodes": [
+        {
+          "id": "flow-9d3a122199eee811:n1",
+          "kind": "entry",
+          "label": "PdsRepoRootRow.upsert",
+          "location": {
+            "path": "bytescape-server/src/db/pds.rs",
+            "start_line": 119,
+            "end_line": 138
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:PdsRepoRootRow.upsert",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-9d3a122199eee811:n2",
+          "kind": "call",
+          "label": "Call sqlx::query( \"INSERT INTO pds_repo_roots (did, root_cid, data_cid, rev, updated_at) VALUES ($1, $2, $3, $4, NOW())...",
+          "location": {
+            "path": "bytescape-server/src/db/pds.rs",
+            "start_line": 126,
+            "end_line": 136
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query( \"INSERT INTO pds_repo_roots (did, root_cid, data_cid, rev, updated_at) VALUES ($1, $2, $3, $4, NOW()) ON CONFLICT (did) DO UPDATE SET root_cid = $2, data_cid = $3, rev = $4, updated_at = NOW()\", ) .bind(did) .bind(root_cid) .bind(data_cid) .bind(rev) .execute(pool) .await?",
+          "metadata": {
+            "calls": [
+              "sqlx::query( \"INSERT INTO pds_repo_roots (did, root_cid, data_cid, rev, updated_at) VALUES ($1, $2, $3, $4, NOW()) ON CONFLICT (did) DO UPDATE SET root_cid = $2, data_cid = $3, rev = $4, updated_at = NOW()\", ) .bind(did) .bind(root_cid) .bind(data_cid) .bind(rev) .execute",
+              "sqlx::query( \"INSERT INTO pds_repo_roots (did, root_cid, data_cid, rev, updated_at) VALUES ($1, $2, $3, $4, NOW()) ON CONFLICT (did) DO UPDATE SET root_cid = $2, data_cid = $3, rev = $4, updated_at = NOW()\", ) .bind(did) .bind(root_cid) .bind(data_cid) .bind",
+              "sqlx::query( \"INSERT INTO pds_repo_roots (did, root_cid, data_cid, rev, updated_at) VALUES ($1, $2, $3, $4, NOW()) ON CONFLICT (did) DO UPDATE SET root_cid = $2, data_cid = $3, rev = $4, updated_at = NOW()\", ) .bind(did) .bind(root_cid) .bind",
+              "sqlx::query( \"INSERT INTO pds_repo_roots (did, root_cid, data_cid, rev, updated_at) VALUES ($1, $2, $3, $4, NOW()) ON CONFLICT (did) DO UPDATE SET root_cid = $2, data_cid = $3, rev = $4, updated_at = NOW()\", ) .bind(did) .bind",
+              "sqlx::query( \"INSERT INTO pds_repo_roots (did, root_cid, data_cid, rev, updated_at) VALUES ($1, $2, $3, $4, NOW()) ON CONFLICT (did) DO UPDATE SET root_cid = $2, data_cid = $3, rev = $4, updated_at = NOW()\", ) .bind",
+              "sqlx::query"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query( \"INSERT INTO pds_repo_roots (did, root_cid, data_cid, rev, updated_at) VALUES ($1, $2, $3, $4, NOW()) ON CONFLICT (did) DO UPDATE SET root_cid = $2, data_cid = $3, rev = $4, updated_at = NOW()\", ) .bind(did) .bind(root_cid) .bind(data_cid) .bind(rev) .execute",
+              "bytescape-server.src.db:sqlx::query( \"INSERT INTO pds_repo_roots (did, root_cid, data_cid, rev, updated_at) VALUES ($1, $2, $3, $4, NOW()) ON CONFLICT (did) DO UPDATE SET root_cid = $2, data_cid = $3, rev = $4, updated_at = NOW()\", ) .bind(did) .bind(root_cid) .bind(data_cid) .bind",
+              "bytescape-server.src.db:sqlx::query( \"INSERT INTO pds_repo_roots (did, root_cid, data_cid, rev, updated_at) VALUES ($1, $2, $3, $4, NOW()) ON CONFLICT (did) DO UPDATE SET root_cid = $2, data_cid = $3, rev = $4, updated_at = NOW()\", ) .bind(did) .bind(root_cid) .bind",
+              "bytescape-server.src.db:sqlx::query( \"INSERT INTO pds_repo_roots (did, root_cid, data_cid, rev, updated_at) VALUES ($1, $2, $3, $4, NOW()) ON CONFLICT (did) DO UPDATE SET root_cid = $2, data_cid = $3, rev = $4, updated_at = NOW()\", ) .bind(did) .bind",
+              "bytescape-server.src.db:sqlx::query( \"INSERT INTO pds_repo_roots (did, root_cid, data_cid, rev, updated_at) VALUES ($1, $2, $3, $4, NOW()) ON CONFLICT (did) DO UPDATE SET root_cid = $2, data_cid = $3, rev = $4, updated_at = NOW()\", ) .bind",
+              "bytescape-server.src.db:sqlx::query"
+            ]
+          }
+        },
+        {
+          "id": "flow-9d3a122199eee811:n3",
+          "kind": "call",
+          "label": "Call Ok()",
+          "location": {
+            "path": "bytescape-server/src/db/pds.rs",
+            "start_line": 137,
+            "end_line": 137
+          },
+          "evidence": "VERIFIED",
+          "detail": "Ok(())",
+          "metadata": {
+            "calls": [
+              "Ok"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:Ok"
+            ]
+          }
+        },
+        {
+          "id": "flow-9d3a122199eee811:n4",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/pds.rs",
+            "start_line": 119,
+            "end_line": 138
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-9d3a122199eee811:e1",
+          "source": "flow-9d3a122199eee811:n1",
+          "target": "flow-9d3a122199eee811:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-9d3a122199eee811:e2",
+          "source": "flow-9d3a122199eee811:n2",
+          "target": "flow-9d3a122199eee811:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-9d3a122199eee811:e3",
+          "source": "flow-9d3a122199eee811:n3",
+          "target": "flow-9d3a122199eee811:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-116a53bb68eb353a",
+      "name": "PdsRepoRootRow.find_by_did",
+      "symbol": "bytescape-server.src.db:PdsRepoRootRow.find_by_did",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/pds.rs",
+        "start_line": 140,
+        "end_line": 145
+      },
+      "nodes": [
+        {
+          "id": "flow-116a53bb68eb353a:n1",
+          "kind": "entry",
+          "label": "PdsRepoRootRow.find_by_did",
+          "location": {
+            "path": "bytescape-server/src/db/pds.rs",
+            "start_line": 140,
+            "end_line": 145
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:PdsRepoRootRow.find_by_did",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-116a53bb68eb353a:n2",
+          "kind": "call",
+          "label": "Call sqlx::query_as(\"SELECT * FROM pds_repo_roots WHERE did = $1\") .bind(did) .fetch_optional()",
+          "location": {
+            "path": "bytescape-server/src/db/pds.rs",
+            "start_line": 141,
+            "end_line": 144
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query_as(\"SELECT * FROM pds_repo_roots WHERE did = $1\") .bind(did) .fetch_optional(pool) .await",
+          "metadata": {
+            "calls": [
+              "sqlx::query_as(\"SELECT * FROM pds_repo_roots WHERE did = $1\") .bind(did) .fetch_optional",
+              "sqlx::query_as(\"SELECT * FROM pds_repo_roots WHERE did = $1\") .bind",
+              "sqlx::query_as"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query_as(\"SELECT * FROM pds_repo_roots WHERE did = $1\") .bind(did) .fetch_optional",
+              "bytescape-server.src.db:sqlx::query_as(\"SELECT * FROM pds_repo_roots WHERE did = $1\") .bind",
+              "bytescape-server.src.db:sqlx::query_as"
+            ]
+          }
+        },
+        {
+          "id": "flow-116a53bb68eb353a:n3",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/pds.rs",
+            "start_line": 140,
+            "end_line": 145
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-116a53bb68eb353a:e1",
+          "source": "flow-116a53bb68eb353a:n1",
+          "target": "flow-116a53bb68eb353a:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-116a53bb68eb353a:e2",
+          "source": "flow-116a53bb68eb353a:n2",
+          "target": "flow-116a53bb68eb353a:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-f4fc52814f7ec0c3",
+      "name": "PdsIndexedRecordRow.upsert",
+      "symbol": "bytescape-server.src.db:PdsIndexedRecordRow.upsert",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/pds.rs",
+        "start_line": 162,
+        "end_line": 188
+      },
+      "nodes": [
+        {
+          "id": "flow-f4fc52814f7ec0c3:n1",
+          "kind": "entry",
+          "label": "PdsIndexedRecordRow.upsert",
+          "location": {
+            "path": "bytescape-server/src/db/pds.rs",
+            "start_line": 162,
+            "end_line": 188
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:PdsIndexedRecordRow.upsert",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-f4fc52814f7ec0c3:n2",
+          "kind": "call",
+          "label": "Call sqlx::query( \"INSERT INTO pds_indexed_records (did, collection, rkey, cid, value_json, rev, indexed_at) VALUES ($1...",
+          "location": {
+            "path": "bytescape-server/src/db/pds.rs",
+            "start_line": 174,
+            "end_line": 186
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query( \"INSERT INTO pds_indexed_records (did, collection, rkey, cid, value_json, rev, indexed_at) VALUES ($1, $2, $3, $4, $5, $6, NOW()) ON CONFLICT (did, collection, rkey) DO UPDATE SET cid = $4, value_json = $5, rev = $6, indexed_at = NOW()\", ) .bind(did) .bind(collection) .bind(rkey) .bind(cid) .bind(value_json) .bind(rev) .execute(executor) .await?",
+          "metadata": {
+            "calls": [
+              "sqlx::query( \"INSERT INTO pds_indexed_records (did, collection, rkey, cid, value_json, rev, indexed_at) VALUES ($1, $2, $3, $4, $5, $6, NOW()) ON CONFLICT (did, collection, rkey) DO UPDATE SET cid = $4, value_json = $5, rev = $6, indexed_at = NOW()\", ) .bind(did) .bind(collection) .bind(rkey) .bind(cid) .bind(value_json) .bind(rev) .execute",
+              "sqlx::query( \"INSERT INTO pds_indexed_records (did, collection, rkey, cid, value_json, rev, indexed_at) VALUES ($1, $2, $3, $4, $5, $6, NOW()) ON CONFLICT (did, collection, rkey) DO UPDATE SET cid = $4, value_json = $5, rev = $6, indexed_at = NOW()\", ) .bind(did) .bind(collection) .bind(rkey) .bind(cid) .bind(value_json) .bind",
+              "sqlx::query( \"INSERT INTO pds_indexed_records (did, collection, rkey, cid, value_json, rev, indexed_at) VALUES ($1, $2, $3, $4, $5, $6, NOW()) ON CONFLICT (did, collection, rkey) DO UPDATE SET cid = $4, value_json = $5, rev = $6, indexed_at = NOW()\", ) .bind(did) .bind(collection) .bind(rkey) .bind(cid) .bind",
+              "sqlx::query( \"INSERT INTO pds_indexed_records (did, collection, rkey, cid, value_json, rev, indexed_at) VALUES ($1, $2, $3, $4, $5, $6, NOW()) ON CONFLICT (did, collection, rkey) DO UPDATE SET cid = $4, value_json = $5, rev = $6, indexed_at = NOW()\", ) .bind(did) .bind(collection) .bind(rkey) .bind",
+              "sqlx::query( \"INSERT INTO pds_indexed_records (did, collection, rkey, cid, value_json, rev, indexed_at) VALUES ($1, $2, $3, $4, $5, $6, NOW()) ON CONFLICT (did, collection, rkey) DO UPDATE SET cid = $4, value_json = $5, rev = $6, indexed_at = NOW()\", ) .bind(did) .bind(collection) .bind",
+              "sqlx::query( \"INSERT INTO pds_indexed_records (did, collection, rkey, cid, value_json, rev, indexed_at) VALUES ($1, $2, $3, $4, $5, $6, NOW()) ON CONFLICT (did, collection, rkey) DO UPDATE SET cid = $4, value_json = $5, rev = $6, indexed_at = NOW()\", ) .bind(did) .bind",
+              "sqlx::query( \"INSERT INTO pds_indexed_records (did, collection, rkey, cid, value_json, rev, indexed_at) VALUES ($1, $2, $3, $4, $5, $6, NOW()) ON CONFLICT (did, collection, rkey) DO UPDATE SET cid = $4, value_json = $5, rev = $6, indexed_at = NOW()\", ) .bind",
+              "sqlx::query"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query( \"INSERT INTO pds_indexed_records (did, collection, rkey, cid, value_json, rev, indexed_at) VALUES ($1, $2, $3, $4, $5, $6, NOW()) ON CONFLICT (did, collection, rkey) DO UPDATE SET cid = $4, value_json = $5, rev = $6, indexed_at = NOW()\", ) .bind(did) .bind(collection) .bind(rkey) .bind(cid) .bind(value_json) .bind(rev) .execute",
+              "bytescape-server.src.db:sqlx::query( \"INSERT INTO pds_indexed_records (did, collection, rkey, cid, value_json, rev, indexed_at) VALUES ($1, $2, $3, $4, $5, $6, NOW()) ON CONFLICT (did, collection, rkey) DO UPDATE SET cid = $4, value_json = $5, rev = $6, indexed_at = NOW()\", ) .bind(did) .bind(collection) .bind(rkey) .bind(cid) .bind(value_json) .bind",
+              "bytescape-server.src.db:sqlx::query( \"INSERT INTO pds_indexed_records (did, collection, rkey, cid, value_json, rev, indexed_at) VALUES ($1, $2, $3, $4, $5, $6, NOW()) ON CONFLICT (did, collection, rkey) DO UPDATE SET cid = $4, value_json = $5, rev = $6, indexed_at = NOW()\", ) .bind(did) .bind(collection) .bind(rkey) .bind(cid) .bind",
+              "bytescape-server.src.db:sqlx::query( \"INSERT INTO pds_indexed_records (did, collection, rkey, cid, value_json, rev, indexed_at) VALUES ($1, $2, $3, $4, $5, $6, NOW()) ON CONFLICT (did, collection, rkey) DO UPDATE SET cid = $4, value_json = $5, rev = $6, indexed_at = NOW()\", ) .bind(did) .bind(collection) .bind(rkey) .bind",
+              "bytescape-server.src.db:sqlx::query( \"INSERT INTO pds_indexed_records (did, collection, rkey, cid, value_json, rev, indexed_at) VALUES ($1, $2, $3, $4, $5, $6, NOW()) ON CONFLICT (did, collection, rkey) DO UPDATE SET cid = $4, value_json = $5, rev = $6, indexed_at = NOW()\", ) .bind(did) .bind(collection) .bind",
+              "bytescape-server.src.db:sqlx::query( \"INSERT INTO pds_indexed_records (did, collection, rkey, cid, value_json, rev, indexed_at) VALUES ($1, $2, $3, $4, $5, $6, NOW()) ON CONFLICT (did, collection, rkey) DO UPDATE SET cid = $4, value_json = $5, rev = $6, indexed_at = NOW()\", ) .bind(did) .bind",
+              "bytescape-server.src.db:sqlx::query( \"INSERT INTO pds_indexed_records (did, collection, rkey, cid, value_json, rev, indexed_at) VALUES ($1, $2, $3, $4, $5, $6, NOW()) ON CONFLICT (did, collection, rkey) DO UPDATE SET cid = $4, value_json = $5, rev = $6, indexed_at = NOW()\", ) .bind",
+              "bytescape-server.src.db:sqlx::query"
+            ]
+          }
+        },
+        {
+          "id": "flow-f4fc52814f7ec0c3:n3",
+          "kind": "call",
+          "label": "Call Ok()",
+          "location": {
+            "path": "bytescape-server/src/db/pds.rs",
+            "start_line": 187,
+            "end_line": 187
+          },
+          "evidence": "VERIFIED",
+          "detail": "Ok(())",
+          "metadata": {
+            "calls": [
+              "Ok"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:Ok"
+            ]
+          }
+        },
+        {
+          "id": "flow-f4fc52814f7ec0c3:n4",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/pds.rs",
+            "start_line": 162,
+            "end_line": 188
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-f4fc52814f7ec0c3:e1",
+          "source": "flow-f4fc52814f7ec0c3:n1",
+          "target": "flow-f4fc52814f7ec0c3:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-f4fc52814f7ec0c3:e2",
+          "source": "flow-f4fc52814f7ec0c3:n2",
+          "target": "flow-f4fc52814f7ec0c3:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-f4fc52814f7ec0c3:e3",
+          "source": "flow-f4fc52814f7ec0c3:n3",
+          "target": "flow-f4fc52814f7ec0c3:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-c0118b4603d44d50",
+      "name": "PdsIndexedRecordRow.find",
+      "symbol": "bytescape-server.src.db:PdsIndexedRecordRow.find",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/pds.rs",
+        "start_line": 190,
+        "end_line": 202
+      },
+      "nodes": [
+        {
+          "id": "flow-c0118b4603d44d50:n1",
+          "kind": "entry",
+          "label": "PdsIndexedRecordRow.find",
+          "location": {
+            "path": "bytescape-server/src/db/pds.rs",
+            "start_line": 190,
+            "end_line": 202
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:PdsIndexedRecordRow.find",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-c0118b4603d44d50:n2",
+          "kind": "call",
+          "label": "Call sqlx::query_as(\"SELECT * FROM pds_indexed_records WHERE did = $1 AND collection = $2 AND rkey = $3\") .bind(did) .b...",
+          "location": {
+            "path": "bytescape-server/src/db/pds.rs",
+            "start_line": 196,
+            "end_line": 201
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query_as(\"SELECT * FROM pds_indexed_records WHERE did = $1 AND collection = $2 AND rkey = $3\") .bind(did) .bind(collection) .bind(rkey) .fetch_optional(pool) .await",
+          "metadata": {
+            "calls": [
+              "sqlx::query_as(\"SELECT * FROM pds_indexed_records WHERE did = $1 AND collection = $2 AND rkey = $3\") .bind(did) .bind(collection) .bind(rkey) .fetch_optional",
+              "sqlx::query_as(\"SELECT * FROM pds_indexed_records WHERE did = $1 AND collection = $2 AND rkey = $3\") .bind(did) .bind(collection) .bind",
+              "sqlx::query_as(\"SELECT * FROM pds_indexed_records WHERE did = $1 AND collection = $2 AND rkey = $3\") .bind(did) .bind",
+              "sqlx::query_as(\"SELECT * FROM pds_indexed_records WHERE did = $1 AND collection = $2 AND rkey = $3\") .bind",
+              "sqlx::query_as"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query_as(\"SELECT * FROM pds_indexed_records WHERE did = $1 AND collection = $2 AND rkey = $3\") .bind(did) .bind(collection) .bind(rkey) .fetch_optional",
+              "bytescape-server.src.db:sqlx::query_as(\"SELECT * FROM pds_indexed_records WHERE did = $1 AND collection = $2 AND rkey = $3\") .bind(did) .bind(collection) .bind",
+              "bytescape-server.src.db:sqlx::query_as(\"SELECT * FROM pds_indexed_records WHERE did = $1 AND collection = $2 AND rkey = $3\") .bind(did) .bind",
+              "bytescape-server.src.db:sqlx::query_as(\"SELECT * FROM pds_indexed_records WHERE did = $1 AND collection = $2 AND rkey = $3\") .bind",
+              "bytescape-server.src.db:sqlx::query_as"
+            ]
+          }
+        },
+        {
+          "id": "flow-c0118b4603d44d50:n3",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/pds.rs",
+            "start_line": 190,
+            "end_line": 202
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-c0118b4603d44d50:e1",
+          "source": "flow-c0118b4603d44d50:n1",
+          "target": "flow-c0118b4603d44d50:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-c0118b4603d44d50:e2",
+          "source": "flow-c0118b4603d44d50:n2",
+          "target": "flow-c0118b4603d44d50:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-9e4a7773eb4fa343",
+      "name": "PdsIndexedRecordRow.list_by_did_collection",
+      "symbol": "bytescape-server.src.db:PdsIndexedRecordRow.list_by_did_collection",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/pds.rs",
+        "start_line": 204,
+        "end_line": 223
+      },
+      "nodes": [
+        {
+          "id": "flow-9e4a7773eb4fa343:n1",
+          "kind": "entry",
+          "label": "PdsIndexedRecordRow.list_by_did_collection",
+          "location": {
+            "path": "bytescape-server/src/db/pds.rs",
+            "start_line": 204,
+            "end_line": 223
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:PdsIndexedRecordRow.list_by_did_collection",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-9e4a7773eb4fa343:n2",
+          "kind": "decision",
+          "label": "Switch on cursor",
+          "location": {
+            "path": "bytescape-server/src/db/pds.rs",
+            "start_line": 211,
+            "end_line": 222
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "condition": "cursor",
+            "domain": "",
+            "values": [
+              "None",
+              "Some(c)"
+            ],
+            "subject": "cursor",
+            "operator": "switch",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Some(c)",
+                "outcome": "falls_through",
+                "implicit": false
+              },
+              {
+                "label": "None",
+                "outcome": "falls_through",
+                "implicit": false
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-9e4a7773eb4fa343:n3",
+          "kind": "call",
+          "label": "Call sqlx::query_as( \"SELECT * FROM pds_indexed_records WHERE did = $1 AND collection = $2 AND rkey < $3 ORDER BY rkey...",
+          "location": {
+            "path": "bytescape-server/src/db/pds.rs",
+            "start_line": 212,
+            "end_line": 216
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query_as( \"SELECT * FROM pds_indexed_records WHERE did = $1 AND collection = $2 AND rkey < $3 ORDER BY rkey DESC LIMIT $4\" ) .bind(did).bind(collection).bind(c).bind(limit) .fetch_all(pool).await",
+          "metadata": {
+            "calls": [
+              "sqlx::query_as( \"SELECT * FROM pds_indexed_records WHERE did = $1 AND collection = $2 AND rkey < $3 ORDER BY rkey DESC LIMIT $4\" ) .bind(did).bind(collection).bind(c).bind(limit) .fetch_all",
+              "sqlx::query_as( \"SELECT * FROM pds_indexed_records WHERE did = $1 AND collection = $2 AND rkey < $3 ORDER BY rkey DESC LIMIT $4\" ) .bind(did).bind(collection).bind(c).bind",
+              "sqlx::query_as( \"SELECT * FROM pds_indexed_records WHERE did = $1 AND collection = $2 AND rkey < $3 ORDER BY rkey DESC LIMIT $4\" ) .bind(did).bind(collection).bind",
+              "sqlx::query_as( \"SELECT * FROM pds_indexed_records WHERE did = $1 AND collection = $2 AND rkey < $3 ORDER BY rkey DESC LIMIT $4\" ) .bind(did).bind",
+              "sqlx::query_as( \"SELECT * FROM pds_indexed_records WHERE did = $1 AND collection = $2 AND rkey < $3 ORDER BY rkey DESC LIMIT $4\" ) .bind",
+              "sqlx::query_as"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query_as( \"SELECT * FROM pds_indexed_records WHERE did = $1 AND collection = $2 AND rkey < $3 ORDER BY rkey DESC LIMIT $4\" ) .bind(did).bind(collection).bind(c).bind(limit) .fetch_all",
+              "bytescape-server.src.db:sqlx::query_as( \"SELECT * FROM pds_indexed_records WHERE did = $1 AND collection = $2 AND rkey < $3 ORDER BY rkey DESC LIMIT $4\" ) .bind(did).bind(collection).bind(c).bind",
+              "bytescape-server.src.db:sqlx::query_as( \"SELECT * FROM pds_indexed_records WHERE did = $1 AND collection = $2 AND rkey < $3 ORDER BY rkey DESC LIMIT $4\" ) .bind(did).bind(collection).bind",
+              "bytescape-server.src.db:sqlx::query_as( \"SELECT * FROM pds_indexed_records WHERE did = $1 AND collection = $2 AND rkey < $3 ORDER BY rkey DESC LIMIT $4\" ) .bind(did).bind",
+              "bytescape-server.src.db:sqlx::query_as( \"SELECT * FROM pds_indexed_records WHERE did = $1 AND collection = $2 AND rkey < $3 ORDER BY rkey DESC LIMIT $4\" ) .bind",
+              "bytescape-server.src.db:sqlx::query_as"
+            ]
+          }
+        },
+        {
+          "id": "flow-9e4a7773eb4fa343:n4",
+          "kind": "call",
+          "label": "Call sqlx::query_as( \"SELECT * FROM pds_indexed_records WHERE did = $1 AND collection = $2 ORDER BY rkey DESC LIMIT $3\"...",
+          "location": {
+            "path": "bytescape-server/src/db/pds.rs",
+            "start_line": 217,
+            "end_line": 221
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query_as( \"SELECT * FROM pds_indexed_records WHERE did = $1 AND collection = $2 ORDER BY rkey DESC LIMIT $3\" ) .bind(did).bind(collection).bind(limit) .fetch_all(pool).await",
+          "metadata": {
+            "calls": [
+              "sqlx::query_as( \"SELECT * FROM pds_indexed_records WHERE did = $1 AND collection = $2 ORDER BY rkey DESC LIMIT $3\" ) .bind(did).bind(collection).bind(limit) .fetch_all",
+              "sqlx::query_as( \"SELECT * FROM pds_indexed_records WHERE did = $1 AND collection = $2 ORDER BY rkey DESC LIMIT $3\" ) .bind(did).bind(collection).bind",
+              "sqlx::query_as( \"SELECT * FROM pds_indexed_records WHERE did = $1 AND collection = $2 ORDER BY rkey DESC LIMIT $3\" ) .bind(did).bind",
+              "sqlx::query_as( \"SELECT * FROM pds_indexed_records WHERE did = $1 AND collection = $2 ORDER BY rkey DESC LIMIT $3\" ) .bind",
+              "sqlx::query_as"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query_as( \"SELECT * FROM pds_indexed_records WHERE did = $1 AND collection = $2 ORDER BY rkey DESC LIMIT $3\" ) .bind(did).bind(collection).bind(limit) .fetch_all",
+              "bytescape-server.src.db:sqlx::query_as( \"SELECT * FROM pds_indexed_records WHERE did = $1 AND collection = $2 ORDER BY rkey DESC LIMIT $3\" ) .bind(did).bind(collection).bind",
+              "bytescape-server.src.db:sqlx::query_as( \"SELECT * FROM pds_indexed_records WHERE did = $1 AND collection = $2 ORDER BY rkey DESC LIMIT $3\" ) .bind(did).bind",
+              "bytescape-server.src.db:sqlx::query_as( \"SELECT * FROM pds_indexed_records WHERE did = $1 AND collection = $2 ORDER BY rkey DESC LIMIT $3\" ) .bind",
+              "bytescape-server.src.db:sqlx::query_as"
+            ]
+          }
+        },
+        {
+          "id": "flow-9e4a7773eb4fa343:n5",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/pds.rs",
+            "start_line": 204,
+            "end_line": 223
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-9e4a7773eb4fa343:e1",
+          "source": "flow-9e4a7773eb4fa343:n1",
+          "target": "flow-9e4a7773eb4fa343:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-9e4a7773eb4fa343:e2",
+          "source": "flow-9e4a7773eb4fa343:n2",
+          "target": "flow-9e4a7773eb4fa343:n3",
+          "label": "Some(c)",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-9e4a7773eb4fa343:e3",
+          "source": "flow-9e4a7773eb4fa343:n2",
+          "target": "flow-9e4a7773eb4fa343:n4",
+          "label": "None",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-9e4a7773eb4fa343:e4",
+          "source": "flow-9e4a7773eb4fa343:n3",
+          "target": "flow-9e4a7773eb4fa343:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-9e4a7773eb4fa343:e5",
+          "source": "flow-9e4a7773eb4fa343:n4",
+          "target": "flow-9e4a7773eb4fa343:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-ff992f4a08d725fc",
+      "name": "PdsIndexedRecordRow.list_by_did_prefix",
+      "symbol": "bytescape-server.src.db:PdsIndexedRecordRow.list_by_did_prefix",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/pds.rs",
+        "start_line": 230,
+        "end_line": 260
+      },
+      "nodes": [
+        {
+          "id": "flow-ff992f4a08d725fc:n1",
+          "kind": "entry",
+          "label": "PdsIndexedRecordRow.list_by_did_prefix",
+          "location": {
+            "path": "bytescape-server/src/db/pds.rs",
+            "start_line": 230,
+            "end_line": 260
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:PdsIndexedRecordRow.list_by_did_prefix",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-ff992f4a08d725fc:n2",
+          "kind": "decision",
+          "label": "Switch on cursor",
+          "location": {
+            "path": "bytescape-server/src/db/pds.rs",
+            "start_line": 237,
+            "end_line": 259
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "condition": "cursor",
+            "domain": "",
+            "values": [
+              "None",
+              "Some(c)"
+            ],
+            "subject": "cursor",
+            "operator": "switch",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Some(c)",
+                "outcome": "falls_through",
+                "implicit": false
+              },
+              {
+                "label": "None",
+                "outcome": "falls_through",
+                "implicit": false
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-ff992f4a08d725fc:n3",
+          "kind": "call",
+          "label": "Call sqlx::query_as( \"SELECT * FROM pds_indexed_records \\ WHERE did = $1 AND collection LIKE $2 AND rkey < $3 \\ ORDER B...",
+          "location": {
+            "path": "bytescape-server/src/db/pds.rs",
+            "start_line": 238,
+            "end_line": 248
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query_as( \"SELECT * FROM pds_indexed_records \\ WHERE did = $1 AND collection LIKE $2 AND rkey < $3 \\ ORDER BY rkey DESC LIMIT $4\", ) .bind(did) .bind(format!(\"{prefix}%\")) .bind(c) .bind(limit) .fetch_all(pool) .await",
+          "metadata": {
+            "calls": [
+              "sqlx::query_as( \"SELECT * FROM pds_indexed_records \\ WHERE did = $1 AND collection LIKE $2 AND rkey < $3 \\ ORDER BY rkey DESC LIMIT $4\", ) .bind(did) .bind(format!(\"{prefix}%\")) .bind(c) .bind(limit) .fetch_all",
+              "sqlx::query_as( \"SELECT * FROM pds_indexed_records \\ WHERE did = $1 AND collection LIKE $2 AND rkey < $3 \\ ORDER BY rkey DESC LIMIT $4\", ) .bind(did) .bind(format!(\"{prefix}%\")) .bind(c) .bind",
+              "sqlx::query_as( \"SELECT * FROM pds_indexed_records \\ WHERE did = $1 AND collection LIKE $2 AND rkey < $3 \\ ORDER BY rkey DESC LIMIT $4\", ) .bind(did) .bind(format!(\"{prefix}%\")) .bind",
+              "sqlx::query_as( \"SELECT * FROM pds_indexed_records \\ WHERE did = $1 AND collection LIKE $2 AND rkey < $3 \\ ORDER BY rkey DESC LIMIT $4\", ) .bind(did) .bind",
+              "sqlx::query_as( \"SELECT * FROM pds_indexed_records \\ WHERE did = $1 AND collection LIKE $2 AND rkey < $3 \\ ORDER BY rkey DESC LIMIT $4\", ) .bind",
+              "sqlx::query_as"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query_as( \"SELECT * FROM pds_indexed_records \\ WHERE did = $1 AND collection LIKE $2 AND rkey < $3 \\ ORDER BY rkey DESC LIMIT $4\", ) .bind(did) .bind(format!(\"{prefix}%\")) .bind(c) .bind(limit) .fetch_all",
+              "bytescape-server.src.db:sqlx::query_as( \"SELECT * FROM pds_indexed_records \\ WHERE did = $1 AND collection LIKE $2 AND rkey < $3 \\ ORDER BY rkey DESC LIMIT $4\", ) .bind(did) .bind(format!(\"{prefix}%\")) .bind(c) .bind",
+              "bytescape-server.src.db:sqlx::query_as( \"SELECT * FROM pds_indexed_records \\ WHERE did = $1 AND collection LIKE $2 AND rkey < $3 \\ ORDER BY rkey DESC LIMIT $4\", ) .bind(did) .bind(format!(\"{prefix}%\")) .bind",
+              "bytescape-server.src.db:sqlx::query_as( \"SELECT * FROM pds_indexed_records \\ WHERE did = $1 AND collection LIKE $2 AND rkey < $3 \\ ORDER BY rkey DESC LIMIT $4\", ) .bind(did) .bind",
+              "bytescape-server.src.db:sqlx::query_as( \"SELECT * FROM pds_indexed_records \\ WHERE did = $1 AND collection LIKE $2 AND rkey < $3 \\ ORDER BY rkey DESC LIMIT $4\", ) .bind",
+              "bytescape-server.src.db:sqlx::query_as"
+            ]
+          }
+        },
+        {
+          "id": "flow-ff992f4a08d725fc:n4",
+          "kind": "call",
+          "label": "Call sqlx::query_as( \"SELECT * FROM pds_indexed_records \\ WHERE did = $1 AND collection LIKE $2 \\ ORDER BY rkey DESC LI...",
+          "location": {
+            "path": "bytescape-server/src/db/pds.rs",
+            "start_line": 249,
+            "end_line": 258
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query_as( \"SELECT * FROM pds_indexed_records \\ WHERE did = $1 AND collection LIKE $2 \\ ORDER BY rkey DESC LIMIT $3\", ) .bind(did) .bind(format!(\"{prefix}%\")) .bind(limit) .fetch_all(pool) .await",
+          "metadata": {
+            "calls": [
+              "sqlx::query_as( \"SELECT * FROM pds_indexed_records \\ WHERE did = $1 AND collection LIKE $2 \\ ORDER BY rkey DESC LIMIT $3\", ) .bind(did) .bind(format!(\"{prefix}%\")) .bind(limit) .fetch_all",
+              "sqlx::query_as( \"SELECT * FROM pds_indexed_records \\ WHERE did = $1 AND collection LIKE $2 \\ ORDER BY rkey DESC LIMIT $3\", ) .bind(did) .bind(format!(\"{prefix}%\")) .bind",
+              "sqlx::query_as( \"SELECT * FROM pds_indexed_records \\ WHERE did = $1 AND collection LIKE $2 \\ ORDER BY rkey DESC LIMIT $3\", ) .bind(did) .bind",
+              "sqlx::query_as( \"SELECT * FROM pds_indexed_records \\ WHERE did = $1 AND collection LIKE $2 \\ ORDER BY rkey DESC LIMIT $3\", ) .bind",
+              "sqlx::query_as"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query_as( \"SELECT * FROM pds_indexed_records \\ WHERE did = $1 AND collection LIKE $2 \\ ORDER BY rkey DESC LIMIT $3\", ) .bind(did) .bind(format!(\"{prefix}%\")) .bind(limit) .fetch_all",
+              "bytescape-server.src.db:sqlx::query_as( \"SELECT * FROM pds_indexed_records \\ WHERE did = $1 AND collection LIKE $2 \\ ORDER BY rkey DESC LIMIT $3\", ) .bind(did) .bind(format!(\"{prefix}%\")) .bind",
+              "bytescape-server.src.db:sqlx::query_as( \"SELECT * FROM pds_indexed_records \\ WHERE did = $1 AND collection LIKE $2 \\ ORDER BY rkey DESC LIMIT $3\", ) .bind(did) .bind",
+              "bytescape-server.src.db:sqlx::query_as( \"SELECT * FROM pds_indexed_records \\ WHERE did = $1 AND collection LIKE $2 \\ ORDER BY rkey DESC LIMIT $3\", ) .bind",
+              "bytescape-server.src.db:sqlx::query_as"
+            ]
+          }
+        },
+        {
+          "id": "flow-ff992f4a08d725fc:n5",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/pds.rs",
+            "start_line": 230,
+            "end_line": 260
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-ff992f4a08d725fc:e1",
+          "source": "flow-ff992f4a08d725fc:n1",
+          "target": "flow-ff992f4a08d725fc:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ff992f4a08d725fc:e2",
+          "source": "flow-ff992f4a08d725fc:n2",
+          "target": "flow-ff992f4a08d725fc:n3",
+          "label": "Some(c)",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ff992f4a08d725fc:e3",
+          "source": "flow-ff992f4a08d725fc:n2",
+          "target": "flow-ff992f4a08d725fc:n4",
+          "label": "None",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ff992f4a08d725fc:e4",
+          "source": "flow-ff992f4a08d725fc:n3",
+          "target": "flow-ff992f4a08d725fc:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ff992f4a08d725fc:e5",
+          "source": "flow-ff992f4a08d725fc:n4",
+          "target": "flow-ff992f4a08d725fc:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-9b2f30fd7cc7fdd0",
+      "name": "PdsIndexedRecordRow.count_by_did_prefix",
+      "symbol": "bytescape-server.src.db:PdsIndexedRecordRow.count_by_did_prefix",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/pds.rs",
+        "start_line": 265,
+        "end_line": 281
+      },
+      "nodes": [
+        {
+          "id": "flow-9b2f30fd7cc7fdd0:n1",
+          "kind": "entry",
+          "label": "PdsIndexedRecordRow.count_by_did_prefix",
+          "location": {
+            "path": "bytescape-server/src/db/pds.rs",
+            "start_line": 265,
+            "end_line": 281
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:PdsIndexedRecordRow.count_by_did_prefix",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-9b2f30fd7cc7fdd0:n2",
+          "kind": "call",
+          "label": "Call sqlx::query_as( \"SELECT collection, COUNT(*) as count \\ FROM pds_indexed_records \\ WHERE did = $1 AND collection L...",
+          "location": {
+            "path": "bytescape-server/src/db/pds.rs",
+            "start_line": 270,
+            "end_line": 280
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query_as( \"SELECT collection, COUNT(*) as count \\ FROM pds_indexed_records \\ WHERE did = $1 AND collection LIKE $2 \\ GROUP BY collection \\ ORDER BY collection\", ) .bind(did) .bind(format!(\"{prefix}%\")) .fetch_all(pool) .await",
+          "metadata": {
+            "calls": [
+              "sqlx::query_as( \"SELECT collection, COUNT(*) as count \\ FROM pds_indexed_records \\ WHERE did = $1 AND collection LIKE $2 \\ GROUP BY collection \\ ORDER BY collection\", ) .bind(did) .bind(format!(\"{prefix}%\")) .fetch_all",
+              "sqlx::query_as( \"SELECT collection, COUNT(*) as count \\ FROM pds_indexed_records \\ WHERE did = $1 AND collection LIKE $2 \\ GROUP BY collection \\ ORDER BY collection\", ) .bind(did) .bind",
+              "sqlx::query_as( \"SELECT collection, COUNT(*) as count \\ FROM pds_indexed_records \\ WHERE did = $1 AND collection LIKE $2 \\ GROUP BY collection \\ ORDER BY collection\", ) .bind",
+              "sqlx::query_as"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query_as( \"SELECT collection, COUNT(*) as count \\ FROM pds_indexed_records \\ WHERE did = $1 AND collection LIKE $2 \\ GROUP BY collection \\ ORDER BY collection\", ) .bind(did) .bind(format!(\"{prefix}%\")) .fetch_all",
+              "bytescape-server.src.db:sqlx::query_as( \"SELECT collection, COUNT(*) as count \\ FROM pds_indexed_records \\ WHERE did = $1 AND collection LIKE $2 \\ GROUP BY collection \\ ORDER BY collection\", ) .bind(did) .bind",
+              "bytescape-server.src.db:sqlx::query_as( \"SELECT collection, COUNT(*) as count \\ FROM pds_indexed_records \\ WHERE did = $1 AND collection LIKE $2 \\ GROUP BY collection \\ ORDER BY collection\", ) .bind",
+              "bytescape-server.src.db:sqlx::query_as"
+            ]
+          }
+        },
+        {
+          "id": "flow-9b2f30fd7cc7fdd0:n3",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/pds.rs",
+            "start_line": 265,
+            "end_line": 281
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-9b2f30fd7cc7fdd0:e1",
+          "source": "flow-9b2f30fd7cc7fdd0:n1",
+          "target": "flow-9b2f30fd7cc7fdd0:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-9b2f30fd7cc7fdd0:e2",
+          "source": "flow-9b2f30fd7cc7fdd0:n2",
+          "target": "flow-9b2f30fd7cc7fdd0:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-8805c20f299a3cad",
+      "name": "PdsIndexedRecordRow.collections_by_prefix",
+      "symbol": "bytescape-server.src.db:PdsIndexedRecordRow.collections_by_prefix",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/pds.rs",
+        "start_line": 284,
+        "end_line": 300
+      },
+      "nodes": [
+        {
+          "id": "flow-8805c20f299a3cad:n1",
+          "kind": "entry",
+          "label": "PdsIndexedRecordRow.collections_by_prefix",
+          "location": {
+            "path": "bytescape-server/src/db/pds.rs",
+            "start_line": 284,
+            "end_line": 300
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:PdsIndexedRecordRow.collections_by_prefix",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-8805c20f299a3cad:n2",
+          "kind": "call",
+          "label": "Call sqlx::query_as( \"SELECT DISTINCT collection FROM pds_indexed_records \\ WHERE did = $1 AND collection LIKE $2 \\ ORD...",
+          "location": {
+            "path": "bytescape-server/src/db/pds.rs",
+            "start_line": 289,
+            "end_line": 297
+          },
+          "evidence": "VERIFIED",
+          "detail": "let rows: Vec<(String,)> = sqlx::query_as( \"SELECT DISTINCT collection FROM pds_indexed_records \\ WHERE did = $1 AND collection LIKE $2 \\ ORDER BY collection\", ) .bind(did) .bind(format!(\"{prefix}%\")) .fetch_all(pool) .await?;",
+          "metadata": {
+            "calls": [
+              "sqlx::query_as( \"SELECT DISTINCT collection FROM pds_indexed_records \\ WHERE did = $1 AND collection LIKE $2 \\ ORDER BY collection\", ) .bind(did) .bind(format!(\"{prefix}%\")) .fetch_all",
+              "sqlx::query_as( \"SELECT DISTINCT collection FROM pds_indexed_records \\ WHERE did = $1 AND collection LIKE $2 \\ ORDER BY collection\", ) .bind(did) .bind",
+              "sqlx::query_as( \"SELECT DISTINCT collection FROM pds_indexed_records \\ WHERE did = $1 AND collection LIKE $2 \\ ORDER BY collection\", ) .bind",
+              "sqlx::query_as"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query_as( \"SELECT DISTINCT collection FROM pds_indexed_records \\ WHERE did = $1 AND collection LIKE $2 \\ ORDER BY collection\", ) .bind(did) .bind(format!(\"{prefix}%\")) .fetch_all",
+              "bytescape-server.src.db:sqlx::query_as( \"SELECT DISTINCT collection FROM pds_indexed_records \\ WHERE did = $1 AND collection LIKE $2 \\ ORDER BY collection\", ) .bind(did) .bind",
+              "bytescape-server.src.db:sqlx::query_as( \"SELECT DISTINCT collection FROM pds_indexed_records \\ WHERE did = $1 AND collection LIKE $2 \\ ORDER BY collection\", ) .bind",
+              "bytescape-server.src.db:sqlx::query_as"
+            ]
+          }
+        },
+        {
+          "id": "flow-8805c20f299a3cad:n3",
+          "kind": "call",
+          "label": "Call Ok()",
+          "location": {
+            "path": "bytescape-server/src/db/pds.rs",
+            "start_line": 299,
+            "end_line": 299
+          },
+          "evidence": "VERIFIED",
+          "detail": "Ok(rows.into_iter().map(|r| r.0).collect())",
+          "metadata": {
+            "calls": [
+              "Ok",
+              "rows.into_iter().map(|r| r.0).collect",
+              "rows.into_iter().map",
+              "rows.into_iter"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:Ok",
+              "bytescape-server.src.db:rows.into_iter().map(|r| r.0).collect",
+              "bytescape-server.src.db:rows.into_iter().map",
+              "bytescape-server.src.db:rows.into_iter"
+            ]
+          }
+        },
+        {
+          "id": "flow-8805c20f299a3cad:n4",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/pds.rs",
+            "start_line": 284,
+            "end_line": 300
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-8805c20f299a3cad:e1",
+          "source": "flow-8805c20f299a3cad:n1",
+          "target": "flow-8805c20f299a3cad:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-8805c20f299a3cad:e2",
+          "source": "flow-8805c20f299a3cad:n2",
+          "target": "flow-8805c20f299a3cad:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-8805c20f299a3cad:e3",
+          "source": "flow-8805c20f299a3cad:n3",
+          "target": "flow-8805c20f299a3cad:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-e2d7e195261b4520",
+      "name": "PdsIndexedRecordRow.delete",
+      "symbol": "bytescape-server.src.db:PdsIndexedRecordRow.delete",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/pds.rs",
+        "start_line": 302,
+        "end_line": 318
+      },
+      "nodes": [
+        {
+          "id": "flow-e2d7e195261b4520:n1",
+          "kind": "entry",
+          "label": "PdsIndexedRecordRow.delete",
+          "location": {
+            "path": "bytescape-server/src/db/pds.rs",
+            "start_line": 302,
+            "end_line": 318
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:PdsIndexedRecordRow.delete",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-e2d7e195261b4520:n2",
+          "kind": "call",
+          "label": "Call sqlx::query(\"DELETE FROM pds_indexed_records WHERE did = $1 AND collection = $2 AND rkey = $3\") .bind(did) .bind(c...",
+          "location": {
+            "path": "bytescape-server/src/db/pds.rs",
+            "start_line": 311,
+            "end_line": 316
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query(\"DELETE FROM pds_indexed_records WHERE did = $1 AND collection = $2 AND rkey = $3\") .bind(did) .bind(collection) .bind(rkey) .execute(executor) .await?",
+          "metadata": {
+            "calls": [
+              "sqlx::query(\"DELETE FROM pds_indexed_records WHERE did = $1 AND collection = $2 AND rkey = $3\") .bind(did) .bind(collection) .bind(rkey) .execute",
+              "sqlx::query(\"DELETE FROM pds_indexed_records WHERE did = $1 AND collection = $2 AND rkey = $3\") .bind(did) .bind(collection) .bind",
+              "sqlx::query(\"DELETE FROM pds_indexed_records WHERE did = $1 AND collection = $2 AND rkey = $3\") .bind(did) .bind",
+              "sqlx::query(\"DELETE FROM pds_indexed_records WHERE did = $1 AND collection = $2 AND rkey = $3\") .bind",
+              "sqlx::query"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query(\"DELETE FROM pds_indexed_records WHERE did = $1 AND collection = $2 AND rkey = $3\") .bind(did) .bind(collection) .bind(rkey) .execute",
+              "bytescape-server.src.db:sqlx::query(\"DELETE FROM pds_indexed_records WHERE did = $1 AND collection = $2 AND rkey = $3\") .bind(did) .bind(collection) .bind",
+              "bytescape-server.src.db:sqlx::query(\"DELETE FROM pds_indexed_records WHERE did = $1 AND collection = $2 AND rkey = $3\") .bind(did) .bind",
+              "bytescape-server.src.db:sqlx::query(\"DELETE FROM pds_indexed_records WHERE did = $1 AND collection = $2 AND rkey = $3\") .bind",
+              "bytescape-server.src.db:sqlx::query"
+            ]
+          }
+        },
+        {
+          "id": "flow-e2d7e195261b4520:n3",
+          "kind": "call",
+          "label": "Call Ok()",
+          "location": {
+            "path": "bytescape-server/src/db/pds.rs",
+            "start_line": 317,
+            "end_line": 317
+          },
+          "evidence": "VERIFIED",
+          "detail": "Ok(())",
+          "metadata": {
+            "calls": [
+              "Ok"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:Ok"
+            ]
+          }
+        },
+        {
+          "id": "flow-e2d7e195261b4520:n4",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/pds.rs",
+            "start_line": 302,
+            "end_line": 318
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-e2d7e195261b4520:e1",
+          "source": "flow-e2d7e195261b4520:n1",
+          "target": "flow-e2d7e195261b4520:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-e2d7e195261b4520:e2",
+          "source": "flow-e2d7e195261b4520:n2",
+          "target": "flow-e2d7e195261b4520:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-e2d7e195261b4520:e3",
+          "source": "flow-e2d7e195261b4520:n3",
+          "target": "flow-e2d7e195261b4520:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-2665b26558bf079b",
+      "name": "PdsFirehoseSeqRow.insert",
+      "symbol": "bytescape-server.src.db:PdsFirehoseSeqRow.insert",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/pds.rs",
+        "start_line": 337,
+        "end_line": 361
+      },
+      "nodes": [
+        {
+          "id": "flow-2665b26558bf079b:n1",
+          "kind": "entry",
+          "label": "PdsFirehoseSeqRow.insert",
+          "location": {
+            "path": "bytescape-server/src/db/pds.rs",
+            "start_line": 337,
+            "end_line": 361
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:PdsFirehoseSeqRow.insert",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-2665b26558bf079b:n2",
+          "kind": "call",
+          "label": "Call sqlx::query_as( \"INSERT INTO pds_firehose_seq (did, commit_cid, rev, since, prev_data_cid, ops, blocks) VALUES ($1...",
+          "location": {
+            "path": "bytescape-server/src/db/pds.rs",
+            "start_line": 347,
+            "end_line": 359
+          },
+          "evidence": "VERIFIED",
+          "detail": "let row: (i64,) = sqlx::query_as( \"INSERT INTO pds_firehose_seq (did, commit_cid, rev, since, prev_data_cid, ops, blocks) VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING seq\", ) .bind(did) .bind(commit_cid) .bind(rev) .bind(since) .bind(prev_data_cid) .bind(ops) .bind(blocks) .fetch_one(pool) .await?;",
+          "metadata": {
+            "calls": [
+              "sqlx::query_as( \"INSERT INTO pds_firehose_seq (did, commit_cid, rev, since, prev_data_cid, ops, blocks) VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING seq\", ) .bind(did) .bind(commit_cid) .bind(rev) .bind(since) .bind(prev_data_cid) .bind(ops) .bind(blocks) .fetch_one",
+              "sqlx::query_as( \"INSERT INTO pds_firehose_seq (did, commit_cid, rev, since, prev_data_cid, ops, blocks) VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING seq\", ) .bind(did) .bind(commit_cid) .bind(rev) .bind(since) .bind(prev_data_cid) .bind(ops) .bind",
+              "sqlx::query_as( \"INSERT INTO pds_firehose_seq (did, commit_cid, rev, since, prev_data_cid, ops, blocks) VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING seq\", ) .bind(did) .bind(commit_cid) .bind(rev) .bind(since) .bind(prev_data_cid) .bind",
+              "sqlx::query_as( \"INSERT INTO pds_firehose_seq (did, commit_cid, rev, since, prev_data_cid, ops, blocks) VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING seq\", ) .bind(did) .bind(commit_cid) .bind(rev) .bind(since) .bind",
+              "sqlx::query_as( \"INSERT INTO pds_firehose_seq (did, commit_cid, rev, since, prev_data_cid, ops, blocks) VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING seq\", ) .bind(did) .bind(commit_cid) .bind(rev) .bind",
+              "sqlx::query_as( \"INSERT INTO pds_firehose_seq (did, commit_cid, rev, since, prev_data_cid, ops, blocks) VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING seq\", ) .bind(did) .bind(commit_cid) .bind",
+              "sqlx::query_as( \"INSERT INTO pds_firehose_seq (did, commit_cid, rev, since, prev_data_cid, ops, blocks) VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING seq\", ) .bind(did) .bind",
+              "sqlx::query_as( \"INSERT INTO pds_firehose_seq (did, commit_cid, rev, since, prev_data_cid, ops, blocks) VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING seq\", ) .bind",
+              "sqlx::query_as"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query_as( \"INSERT INTO pds_firehose_seq (did, commit_cid, rev, since, prev_data_cid, ops, blocks) VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING seq\", ) .bind(did) .bind(commit_cid) .bind(rev) .bind(since) .bind(prev_data_cid) .bind(ops) .bind(blocks) .fetch_one",
+              "bytescape-server.src.db:sqlx::query_as( \"INSERT INTO pds_firehose_seq (did, commit_cid, rev, since, prev_data_cid, ops, blocks) VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING seq\", ) .bind(did) .bind(commit_cid) .bind(rev) .bind(since) .bind(prev_data_cid) .bind(ops) .bind",
+              "bytescape-server.src.db:sqlx::query_as( \"INSERT INTO pds_firehose_seq (did, commit_cid, rev, since, prev_data_cid, ops, blocks) VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING seq\", ) .bind(did) .bind(commit_cid) .bind(rev) .bind(since) .bind(prev_data_cid) .bind",
+              "bytescape-server.src.db:sqlx::query_as( \"INSERT INTO pds_firehose_seq (did, commit_cid, rev, since, prev_data_cid, ops, blocks) VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING seq\", ) .bind(did) .bind(commit_cid) .bind(rev) .bind(since) .bind",
+              "bytescape-server.src.db:sqlx::query_as( \"INSERT INTO pds_firehose_seq (did, commit_cid, rev, since, prev_data_cid, ops, blocks) VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING seq\", ) .bind(did) .bind(commit_cid) .bind(rev) .bind",
+              "bytescape-server.src.db:sqlx::query_as( \"INSERT INTO pds_firehose_seq (did, commit_cid, rev, since, prev_data_cid, ops, blocks) VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING seq\", ) .bind(did) .bind(commit_cid) .bind",
+              "bytescape-server.src.db:sqlx::query_as( \"INSERT INTO pds_firehose_seq (did, commit_cid, rev, since, prev_data_cid, ops, blocks) VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING seq\", ) .bind(did) .bind",
+              "bytescape-server.src.db:sqlx::query_as( \"INSERT INTO pds_firehose_seq (did, commit_cid, rev, since, prev_data_cid, ops, blocks) VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING seq\", ) .bind",
+              "bytescape-server.src.db:sqlx::query_as"
+            ]
+          }
+        },
+        {
+          "id": "flow-2665b26558bf079b:n3",
+          "kind": "call",
+          "label": "Call Ok()",
+          "location": {
+            "path": "bytescape-server/src/db/pds.rs",
+            "start_line": 360,
+            "end_line": 360
+          },
+          "evidence": "VERIFIED",
+          "detail": "Ok(row.0)",
+          "metadata": {
+            "calls": [
+              "Ok"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:Ok"
+            ]
+          }
+        },
+        {
+          "id": "flow-2665b26558bf079b:n4",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/pds.rs",
+            "start_line": 337,
+            "end_line": 361
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-2665b26558bf079b:e1",
+          "source": "flow-2665b26558bf079b:n1",
+          "target": "flow-2665b26558bf079b:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-2665b26558bf079b:e2",
+          "source": "flow-2665b26558bf079b:n2",
+          "target": "flow-2665b26558bf079b:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-2665b26558bf079b:e3",
+          "source": "flow-2665b26558bf079b:n3",
+          "target": "flow-2665b26558bf079b:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-b88e0aee317a9fb1",
+      "name": "PdsFirehoseSeqRow.latest_seq_for_did",
+      "symbol": "bytescape-server.src.db:PdsFirehoseSeqRow.latest_seq_for_did",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/pds.rs",
+        "start_line": 364,
+        "end_line": 372
+      },
+      "nodes": [
+        {
+          "id": "flow-b88e0aee317a9fb1:n1",
+          "kind": "entry",
+          "label": "PdsFirehoseSeqRow.latest_seq_for_did",
+          "location": {
+            "path": "bytescape-server/src/db/pds.rs",
+            "start_line": 364,
+            "end_line": 372
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:PdsFirehoseSeqRow.latest_seq_for_did",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-b88e0aee317a9fb1:n2",
+          "kind": "call",
+          "label": "Call sqlx::query_as( \"SELECT seq FROM pds_firehose_seq WHERE did = $1 ORDER BY seq DESC LIMIT 1\", ) .bind(did) .fetch_o...",
+          "location": {
+            "path": "bytescape-server/src/db/pds.rs",
+            "start_line": 365,
+            "end_line": 370
+          },
+          "evidence": "VERIFIED",
+          "detail": "let row: Option<(i64,)> = sqlx::query_as( \"SELECT seq FROM pds_firehose_seq WHERE did = $1 ORDER BY seq DESC LIMIT 1\", ) .bind(did) .fetch_optional(pool) .await?;",
+          "metadata": {
+            "calls": [
+              "sqlx::query_as( \"SELECT seq FROM pds_firehose_seq WHERE did = $1 ORDER BY seq DESC LIMIT 1\", ) .bind(did) .fetch_optional",
+              "sqlx::query_as( \"SELECT seq FROM pds_firehose_seq WHERE did = $1 ORDER BY seq DESC LIMIT 1\", ) .bind",
+              "sqlx::query_as"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query_as( \"SELECT seq FROM pds_firehose_seq WHERE did = $1 ORDER BY seq DESC LIMIT 1\", ) .bind(did) .fetch_optional",
+              "bytescape-server.src.db:sqlx::query_as( \"SELECT seq FROM pds_firehose_seq WHERE did = $1 ORDER BY seq DESC LIMIT 1\", ) .bind",
+              "bytescape-server.src.db:sqlx::query_as"
+            ]
+          }
+        },
+        {
+          "id": "flow-b88e0aee317a9fb1:n3",
+          "kind": "call",
+          "label": "Call Ok()",
+          "location": {
+            "path": "bytescape-server/src/db/pds.rs",
+            "start_line": 371,
+            "end_line": 371
+          },
+          "evidence": "VERIFIED",
+          "detail": "Ok(row.map(|r| r.0))",
+          "metadata": {
+            "calls": [
+              "Ok",
+              "row.map"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:Ok",
+              "bytescape-server.src.db:row.map"
+            ]
+          }
+        },
+        {
+          "id": "flow-b88e0aee317a9fb1:n4",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/pds.rs",
+            "start_line": 364,
+            "end_line": 372
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-b88e0aee317a9fb1:e1",
+          "source": "flow-b88e0aee317a9fb1:n1",
+          "target": "flow-b88e0aee317a9fb1:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b88e0aee317a9fb1:e2",
+          "source": "flow-b88e0aee317a9fb1:n2",
+          "target": "flow-b88e0aee317a9fb1:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b88e0aee317a9fb1:e3",
+          "source": "flow-b88e0aee317a9fb1:n3",
+          "target": "flow-b88e0aee317a9fb1:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-43b31b632c5c0e2d",
+      "name": "PdsConsumerOffsetRow.get",
+      "symbol": "bytescape-server.src.db:PdsConsumerOffsetRow.get",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/pds.rs",
+        "start_line": 384,
+        "end_line": 389
+      },
+      "nodes": [
+        {
+          "id": "flow-43b31b632c5c0e2d:n1",
+          "kind": "entry",
+          "label": "PdsConsumerOffsetRow.get",
+          "location": {
+            "path": "bytescape-server/src/db/pds.rs",
+            "start_line": 384,
+            "end_line": 389
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:PdsConsumerOffsetRow.get",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-43b31b632c5c0e2d:n2",
+          "kind": "call",
+          "label": "Call sqlx::query_as(\"SELECT last_seq FROM pds_consumer_offset WHERE id = 1\") .fetch_optional()",
+          "location": {
+            "path": "bytescape-server/src/db/pds.rs",
+            "start_line": 385,
+            "end_line": 387
+          },
+          "evidence": "VERIFIED",
+          "detail": "let row: Option<(i64,)> = sqlx::query_as(\"SELECT last_seq FROM pds_consumer_offset WHERE id = 1\") .fetch_optional(pool) .await?;",
+          "metadata": {
+            "calls": [
+              "sqlx::query_as(\"SELECT last_seq FROM pds_consumer_offset WHERE id = 1\") .fetch_optional",
+              "sqlx::query_as"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query_as(\"SELECT last_seq FROM pds_consumer_offset WHERE id = 1\") .fetch_optional",
+              "bytescape-server.src.db:sqlx::query_as"
+            ]
+          }
+        },
+        {
+          "id": "flow-43b31b632c5c0e2d:n3",
+          "kind": "call",
+          "label": "Call Ok()",
+          "location": {
+            "path": "bytescape-server/src/db/pds.rs",
+            "start_line": 388,
+            "end_line": 388
+          },
+          "evidence": "VERIFIED",
+          "detail": "Ok(row.map(|r| r.0).unwrap_or(0))",
+          "metadata": {
+            "calls": [
+              "Ok",
+              "row.map(|r| r.0).unwrap_or",
+              "row.map"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:Ok",
+              "bytescape-server.src.db:row.map(|r| r.0).unwrap_or",
+              "bytescape-server.src.db:row.map"
+            ]
+          }
+        },
+        {
+          "id": "flow-43b31b632c5c0e2d:n4",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/pds.rs",
+            "start_line": 384,
+            "end_line": 389
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-43b31b632c5c0e2d:e1",
+          "source": "flow-43b31b632c5c0e2d:n1",
+          "target": "flow-43b31b632c5c0e2d:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-43b31b632c5c0e2d:e2",
+          "source": "flow-43b31b632c5c0e2d:n2",
+          "target": "flow-43b31b632c5c0e2d:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-43b31b632c5c0e2d:e3",
+          "source": "flow-43b31b632c5c0e2d:n3",
+          "target": "flow-43b31b632c5c0e2d:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-4d9b629d9ca305f5",
+      "name": "PdsConsumerOffsetRow.update",
+      "symbol": "bytescape-server.src.db:PdsConsumerOffsetRow.update",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/pds.rs",
+        "start_line": 391,
+        "end_line": 404
+      },
+      "nodes": [
+        {
+          "id": "flow-4d9b629d9ca305f5:n1",
+          "kind": "entry",
+          "label": "PdsConsumerOffsetRow.update",
+          "location": {
+            "path": "bytescape-server/src/db/pds.rs",
+            "start_line": 391,
+            "end_line": 404
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:PdsConsumerOffsetRow.update",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-4d9b629d9ca305f5:n2",
+          "kind": "call",
+          "label": "Call sqlx::query( \"INSERT INTO pds_consumer_offset (id, last_seq, updated_at) VALUES (1, $1, NOW()) ON CONFLICT (id) DO...",
+          "location": {
+            "path": "bytescape-server/src/db/pds.rs",
+            "start_line": 395,
+            "end_line": 402
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query( \"INSERT INTO pds_consumer_offset (id, last_seq, updated_at) VALUES (1, $1, NOW()) ON CONFLICT (id) DO UPDATE SET last_seq = $1, updated_at = NOW()\", ) .bind(last_seq) .execute(executor) .await?",
+          "metadata": {
+            "calls": [
+              "sqlx::query( \"INSERT INTO pds_consumer_offset (id, last_seq, updated_at) VALUES (1, $1, NOW()) ON CONFLICT (id) DO UPDATE SET last_seq = $1, updated_at = NOW()\", ) .bind(last_seq) .execute",
+              "sqlx::query( \"INSERT INTO pds_consumer_offset (id, last_seq, updated_at) VALUES (1, $1, NOW()) ON CONFLICT (id) DO UPDATE SET last_seq = $1, updated_at = NOW()\", ) .bind",
+              "sqlx::query"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query( \"INSERT INTO pds_consumer_offset (id, last_seq, updated_at) VALUES (1, $1, NOW()) ON CONFLICT (id) DO UPDATE SET last_seq = $1, updated_at = NOW()\", ) .bind(last_seq) .execute",
+              "bytescape-server.src.db:sqlx::query( \"INSERT INTO pds_consumer_offset (id, last_seq, updated_at) VALUES (1, $1, NOW()) ON CONFLICT (id) DO UPDATE SET last_seq = $1, updated_at = NOW()\", ) .bind",
+              "bytescape-server.src.db:sqlx::query"
+            ]
+          }
+        },
+        {
+          "id": "flow-4d9b629d9ca305f5:n3",
+          "kind": "call",
+          "label": "Call Ok()",
+          "location": {
+            "path": "bytescape-server/src/db/pds.rs",
+            "start_line": 403,
+            "end_line": 403
+          },
+          "evidence": "VERIFIED",
+          "detail": "Ok(())",
+          "metadata": {
+            "calls": [
+              "Ok"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:Ok"
+            ]
+          }
+        },
+        {
+          "id": "flow-4d9b629d9ca305f5:n4",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/pds.rs",
+            "start_line": 391,
+            "end_line": 404
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-4d9b629d9ca305f5:e1",
+          "source": "flow-4d9b629d9ca305f5:n1",
+          "target": "flow-4d9b629d9ca305f5:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-4d9b629d9ca305f5:e2",
+          "source": "flow-4d9b629d9ca305f5:n2",
+          "target": "flow-4d9b629d9ca305f5:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-4d9b629d9ca305f5:e3",
+          "source": "flow-4d9b629d9ca305f5:n3",
+          "target": "flow-4d9b629d9ca305f5:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    }
+  ],
+  "enums": {},
+  "constants": {},
+  "dependencies": []
+}

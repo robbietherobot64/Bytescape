@@ -1,0 +1,441 @@
+{
+  "path": "bytescape-frontend/src/components/profile/VisitorCounter.tsx",
+  "language": "typescript",
+  "sha256": "20545dc816ae822863f272c1f977e238e9dd2dce5f246dfb191948ea7c0ca0e6",
+  "flows": [
+    {
+      "id": "flow-f6fdb6654c9d0f01",
+      "name": "odometerDigits",
+      "symbol": "bytescape-frontend.src.components.profile.VisitorCounter:odometerDigits",
+      "language": "typescript",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": false,
+      "location": {
+        "path": "bytescape-frontend/src/components/profile/VisitorCounter.tsx",
+        "start_line": 19,
+        "end_line": 21
+      },
+      "nodes": [
+        {
+          "id": "flow-f6fdb6654c9d0f01:n1",
+          "kind": "entry",
+          "label": "odometerDigits",
+          "location": {
+            "path": "bytescape-frontend/src/components/profile/VisitorCounter.tsx",
+            "start_line": 19,
+            "end_line": 21
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-frontend.src.components.profile.VisitorCounter:odometerDigits",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-f6fdb6654c9d0f01:n2",
+          "kind": "call",
+          "label": "Call String(Math.min(count, 999999)).padStart(6, \"0\").split()",
+          "location": {
+            "path": "bytescape-frontend/src/components/profile/VisitorCounter.tsx",
+            "start_line": 20,
+            "end_line": 20
+          },
+          "evidence": "VERIFIED",
+          "detail": "return String(Math.min(count, 999999)).padStart(6, \"0\").split(\"\");",
+          "metadata": {
+            "calls": [
+              "String(Math.min(count, 999999)).padStart(6, \"0\").split",
+              "String(Math.min(count, 999999)).padStart",
+              "String",
+              "Math.min"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.profile.VisitorCounter:String(Math.min(count, 999999)).padStart(6, \"0\").split",
+              "bytescape-frontend.src.components.profile.VisitorCounter:String(Math.min(count, 999999)).padStart",
+              "bytescape-frontend.src.components.profile.VisitorCounter:String",
+              "bytescape-frontend.src.components.profile.VisitorCounter:Math.min"
+            ]
+          }
+        },
+        {
+          "id": "flow-f6fdb6654c9d0f01:n3",
+          "kind": "terminal",
+          "label": "Return String(Math.min(count, 999999)).padStart(6, \"0\").split(\"\")",
+          "location": {
+            "path": "bytescape-frontend/src/components/profile/VisitorCounter.tsx",
+            "start_line": 20,
+            "end_line": 20
+          },
+          "evidence": "VERIFIED",
+          "detail": "return String(Math.min(count, 999999)).padStart(6, \"0\").split(\"\");",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-f6fdb6654c9d0f01:e1",
+          "source": "flow-f6fdb6654c9d0f01:n1",
+          "target": "flow-f6fdb6654c9d0f01:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-f6fdb6654c9d0f01:e2",
+          "source": "flow-f6fdb6654c9d0f01:n2",
+          "target": "flow-f6fdb6654c9d0f01:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "exported": false,
+        "default_export": false,
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-895f5f2eb6d42ca9",
+      "name": "VisitorCounter",
+      "symbol": "bytescape-frontend.src.components.profile.VisitorCounter:VisitorCounter",
+      "language": "typescript",
+      "framework": "react",
+      "entry_kind": "component",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-frontend/src/components/profile/VisitorCounter.tsx",
+        "start_line": 23,
+        "end_line": 124
+      },
+      "nodes": [
+        {
+          "id": "flow-895f5f2eb6d42ca9:n1",
+          "kind": "entry",
+          "label": "Component: VisitorCounter",
+          "location": {
+            "path": "bytescape-frontend/src/components/profile/VisitorCounter.tsx",
+            "start_line": 23,
+            "end_line": 124
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-frontend.src.components.profile.VisitorCounter:VisitorCounter",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-895f5f2eb6d42ca9:n2",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "bytescape-frontend/src/components/profile/VisitorCounter.tsx",
+            "start_line": 24,
+            "end_line": 24
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [comments, setComments] = useState<CommentEntry[]>([]);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.profile.VisitorCounter:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-895f5f2eb6d42ca9:n3",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "bytescape-frontend/src/components/profile/VisitorCounter.tsx",
+            "start_line": 25,
+            "end_line": 25
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [popupOpen, setPopupOpen] = useState(false);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.profile.VisitorCounter:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-895f5f2eb6d42ca9:n4",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "bytescape-frontend/src/components/profile/VisitorCounter.tsx",
+            "start_line": 26,
+            "end_line": 26
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [text, setText] = useState(\"\");",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.profile.VisitorCounter:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-895f5f2eb6d42ca9:n5",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "bytescape-frontend/src/components/profile/VisitorCounter.tsx",
+            "start_line": 27,
+            "end_line": 27
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [submitting, setSubmitting] = useState(false);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.profile.VisitorCounter:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-895f5f2eb6d42ca9:n6",
+          "kind": "call",
+          "label": "Call useCallback()",
+          "location": {
+            "path": "bytescape-frontend/src/components/profile/VisitorCounter.tsx",
+            "start_line": 29,
+            "end_line": 33
+          },
+          "evidence": "VERIFIED",
+          "detail": "const load = useCallback(() => { fetchComments(profile.username) .then(setComments) .catch(() => {}); }, [profile.username]);",
+          "metadata": {
+            "calls": [
+              "useCallback"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.profile.VisitorCounter:useCallback"
+            ]
+          }
+        },
+        {
+          "id": "flow-895f5f2eb6d42ca9:n7",
+          "kind": "call",
+          "label": "Call useEffect()",
+          "location": {
+            "path": "bytescape-frontend/src/components/profile/VisitorCounter.tsx",
+            "start_line": 35,
+            "end_line": 37
+          },
+          "evidence": "VERIFIED",
+          "detail": "useEffect(() => { load(); }, [load]);",
+          "metadata": {
+            "calls": [
+              "useEffect"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.profile.VisitorCounter:useEffect"
+            ]
+          }
+        },
+        {
+          "id": "flow-895f5f2eb6d42ca9:n8",
+          "kind": "action",
+          "label": "Set submit",
+          "location": {
+            "path": "bytescape-frontend/src/components/profile/VisitorCounter.tsx",
+            "start_line": 39,
+            "end_line": 53
+          },
+          "evidence": "VERIFIED",
+          "detail": "const submit = async () => { if (!text.trim() || submitting) return; setSubmitting(true); try { const entry = await postComment(profile.username, text.trim()); setComments((prev) => [entry, ...prev]); setText(\"\"); setPopupOpen(false); showToast(\"Comment posted\"); } catch (err) { showToast(err instanceof Error ? err.message : \"Failed to post comment\", \"error\"); } finally { setSubmitting(false); } };",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-895f5f2eb6d42ca9:n9",
+          "kind": "action",
+          "label": "Set remove",
+          "location": {
+            "path": "bytescape-frontend/src/components/profile/VisitorCounter.tsx",
+            "start_line": 55,
+            "end_line": 62
+          },
+          "evidence": "VERIFIED",
+          "detail": "const remove = async (id: string) => { try { await deleteComment(profile.username, id); setComments((prev) => prev.filter((c) => c.id !== id)); } catch (err) { showToast(err instanceof Error ? err.message : \"Failed to delete comment\", \"error\"); } };",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-895f5f2eb6d42ca9:n10",
+          "kind": "call",
+          "label": "Call odometerDigits(profile.visitor_count).map()",
+          "location": {
+            "path": "bytescape-frontend/src/components/profile/VisitorCounter.tsx",
+            "start_line": 64,
+            "end_line": 123
+          },
+          "evidence": "VERIFIED",
+          "detail": "return ( <div className=\"visitor-counter\"> <div className=\"widget-header\"> <span className=\"widget-title\">👁 Visitor Counter</span> </div> <div className=\"widget-body\"> <div className=\"vc-digits\" role=\"img\" aria-label={`You are visitor number ${profile.visitor_count}`}> {odometerDigits(profile.visitor_count).map((d, i) => ( <span className=\"vc-digit\" key={i}>{d}</span> ))} </div> <div className=\"vc-caption\">You are visitor № {profile.visitor_count.toLocaleString()}</div> <button className=\"vc-co...",
+          "metadata": {
+            "calls": [
+              "odometerDigits(profile.visitor_count).map",
+              "odometerDigits",
+              "profile.visitor_count.toLocaleString",
+              "comments.map",
+              "text.trim"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.profile.VisitorCounter:odometerDigits(profile.visitor_count).map",
+              "bytescape-frontend.src.components.profile.VisitorCounter:odometerDigits",
+              "bytescape-frontend.src.components.profile.VisitorCounter:profile.visitor_count.toLocaleString",
+              "bytescape-frontend.src.components.profile.VisitorCounter:comments.map",
+              "bytescape-frontend.src.components.profile.VisitorCounter:text.trim"
+            ]
+          }
+        },
+        {
+          "id": "flow-895f5f2eb6d42ca9:n11",
+          "kind": "terminal",
+          "label": "Return ( <div className=\"visitor-counter\"> <div className=\"widget-header\"> <span className=\"widget-title\">👁 Visitor Cou...",
+          "location": {
+            "path": "bytescape-frontend/src/components/profile/VisitorCounter.tsx",
+            "start_line": 64,
+            "end_line": 123
+          },
+          "evidence": "VERIFIED",
+          "detail": "return ( <div className=\"visitor-counter\"> <div className=\"widget-header\"> <span className=\"widget-title\">👁 Visitor Counter</span> </div> <div className=\"widget-body\"> <div className=\"vc-digits\" role=\"img\" aria-label={`You are visitor number ${profile.visitor_count}`}> {odometerDigits(profile.visitor_count).map((d, i) => ( <span className=\"vc-digit\" key={i}>{d}</span> ))} </div> <div className=\"vc-caption\">You are visitor № {profile.visitor_count.toLocaleString()}</div> <button className=\"vc-co...",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-895f5f2eb6d42ca9:e1",
+          "source": "flow-895f5f2eb6d42ca9:n1",
+          "target": "flow-895f5f2eb6d42ca9:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-895f5f2eb6d42ca9:e2",
+          "source": "flow-895f5f2eb6d42ca9:n2",
+          "target": "flow-895f5f2eb6d42ca9:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-895f5f2eb6d42ca9:e3",
+          "source": "flow-895f5f2eb6d42ca9:n3",
+          "target": "flow-895f5f2eb6d42ca9:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-895f5f2eb6d42ca9:e4",
+          "source": "flow-895f5f2eb6d42ca9:n4",
+          "target": "flow-895f5f2eb6d42ca9:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-895f5f2eb6d42ca9:e5",
+          "source": "flow-895f5f2eb6d42ca9:n5",
+          "target": "flow-895f5f2eb6d42ca9:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-895f5f2eb6d42ca9:e6",
+          "source": "flow-895f5f2eb6d42ca9:n6",
+          "target": "flow-895f5f2eb6d42ca9:n7",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-895f5f2eb6d42ca9:e7",
+          "source": "flow-895f5f2eb6d42ca9:n7",
+          "target": "flow-895f5f2eb6d42ca9:n8",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-895f5f2eb6d42ca9:e8",
+          "source": "flow-895f5f2eb6d42ca9:n8",
+          "target": "flow-895f5f2eb6d42ca9:n9",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-895f5f2eb6d42ca9:e9",
+          "source": "flow-895f5f2eb6d42ca9:n9",
+          "target": "flow-895f5f2eb6d42ca9:n10",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-895f5f2eb6d42ca9:e10",
+          "source": "flow-895f5f2eb6d42ca9:n10",
+          "target": "flow-895f5f2eb6d42ca9:n11",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "exported": true,
+        "default_export": false,
+        "test": false,
+        "performs_auth_check": false
+      }
+    }
+  ],
+  "enums": {},
+  "constants": {},
+  "dependencies": [
+    "bytescape-frontend/src/lib/profile-types.ts",
+    "bytescape-frontend/src/lib/profile-api.ts",
+    "bytescape-frontend/src/lib/format.ts",
+    "bytescape-frontend/src/components/shared/Toast.tsx"
+  ]
+}

@@ -1,0 +1,184 @@
+{
+  "path": "bytescape-frontend/src/components/TabBar.tsx",
+  "language": "typescript",
+  "sha256": "6e9fbc5cb98e987ef4c727d34606a55c821b131ef1a16053c9494c0b77433bb7",
+  "flows": [
+    {
+      "id": "flow-caa3d1298ffc578d",
+      "name": "TabBar",
+      "symbol": "bytescape-frontend.src.components.TabBar:TabBar",
+      "language": "typescript",
+      "framework": "react",
+      "entry_kind": "component",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-frontend/src/components/TabBar.tsx",
+        "start_line": 35,
+        "end_line": 81
+      },
+      "nodes": [
+        {
+          "id": "flow-caa3d1298ffc578d:n1",
+          "kind": "entry",
+          "label": "Component: TabBar",
+          "location": {
+            "path": "bytescape-frontend/src/components/TabBar.tsx",
+            "start_line": 35,
+            "end_line": 81
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-frontend.src.components.TabBar:TabBar",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-caa3d1298ffc578d:n2",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "bytescape-frontend/src/components/TabBar.tsx",
+            "start_line": 36,
+            "end_line": 36
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [menuOpen, setMenuOpen] = useState(false);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.TabBar:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-caa3d1298ffc578d:n3",
+          "kind": "call",
+          "label": "Call HAMBURGER_TABS.filter()",
+          "location": {
+            "path": "bytescape-frontend/src/components/TabBar.tsx",
+            "start_line": 38,
+            "end_line": 38
+          },
+          "evidence": "VERIFIED",
+          "detail": "const availableHamburgerTabs = HAMBURGER_TABS.filter(t => !openTabs.includes(t));",
+          "metadata": {
+            "calls": [
+              "HAMBURGER_TABS.filter"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.TabBar:HAMBURGER_TABS.filter"
+            ]
+          }
+        },
+        {
+          "id": "flow-caa3d1298ffc578d:n4",
+          "kind": "call",
+          "label": "Call openTabs.map()",
+          "location": {
+            "path": "bytescape-frontend/src/components/TabBar.tsx",
+            "start_line": 40,
+            "end_line": 80
+          },
+          "evidence": "VERIFIED",
+          "detail": "return ( <div className=\"tab-bar\"> {openTabs.map(t => ( <button key={t} className={`tab ${activeTab === t ? 'active' : ''}`} onClick={() => onSelectTab(t)} > <span className=\"tab-icon\">{TAB_ICONS[t]}</span> <span className=\"tab-label\">{t === 'Profile' && viewedProfile ? `@${viewedProfile}` : t}</span> {t !== 'Feed' && ( <span className=\"tab-close\" role=\"button\" aria-label={`Close ${t} tab`} onClick={e => { e.stopPropagation(); onCloseTab(t); }}>×</span> )} </button> ))} <div className=\"tab-bar-...",
+          "metadata": {
+            "calls": [
+              "openTabs.map",
+              "availableHamburgerTabs.map"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.TabBar:openTabs.map",
+              "bytescape-frontend.src.components.TabBar:availableHamburgerTabs.map"
+            ]
+          }
+        },
+        {
+          "id": "flow-caa3d1298ffc578d:n5",
+          "kind": "terminal",
+          "label": "Return ( <div className=\"tab-bar\"> {openTabs.map(t => ( <button key={t} className={`tab ${activeTab === t ? 'active' :...",
+          "location": {
+            "path": "bytescape-frontend/src/components/TabBar.tsx",
+            "start_line": 40,
+            "end_line": 80
+          },
+          "evidence": "VERIFIED",
+          "detail": "return ( <div className=\"tab-bar\"> {openTabs.map(t => ( <button key={t} className={`tab ${activeTab === t ? 'active' : ''}`} onClick={() => onSelectTab(t)} > <span className=\"tab-icon\">{TAB_ICONS[t]}</span> <span className=\"tab-label\">{t === 'Profile' && viewedProfile ? `@${viewedProfile}` : t}</span> {t !== 'Feed' && ( <span className=\"tab-close\" role=\"button\" aria-label={`Close ${t} tab`} onClick={e => { e.stopPropagation(); onCloseTab(t); }}>×</span> )} </button> ))} <div className=\"tab-bar-...",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-caa3d1298ffc578d:e1",
+          "source": "flow-caa3d1298ffc578d:n1",
+          "target": "flow-caa3d1298ffc578d:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-caa3d1298ffc578d:e2",
+          "source": "flow-caa3d1298ffc578d:n2",
+          "target": "flow-caa3d1298ffc578d:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-caa3d1298ffc578d:e3",
+          "source": "flow-caa3d1298ffc578d:n3",
+          "target": "flow-caa3d1298ffc578d:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-caa3d1298ffc578d:e4",
+          "source": "flow-caa3d1298ffc578d:n4",
+          "target": "flow-caa3d1298ffc578d:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "exported": true,
+        "default_export": true,
+        "test": false,
+        "performs_auth_check": false
+      }
+    }
+  ],
+  "enums": {
+    "TabName": [
+      "Feed",
+      "Forums",
+      "Exchange",
+      "Events",
+      "Accounts",
+      "Profile",
+      "Chat",
+      "Vault",
+      "Following",
+      "Games",
+      "Media",
+      "FindFriends",
+      "Search"
+    ]
+  },
+  "constants": {},
+  "dependencies": [
+    "bytescape-frontend/src/components/NotificationBell.tsx"
+  ]
+}

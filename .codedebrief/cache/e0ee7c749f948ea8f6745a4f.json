@@ -1,0 +1,507 @@
+{
+  "path": "bytescape-frontend/src/pages/ResetPassword.tsx",
+  "language": "typescript",
+  "sha256": "d898e73069b475d84abfce9d435ac9424c9309c8f56b88818aa57342513ea8ae",
+  "flows": [
+    {
+      "id": "flow-7139c010d20e74bb",
+      "name": "ResetPassword",
+      "symbol": "bytescape-frontend.src.pages.ResetPassword:ResetPassword",
+      "language": "typescript",
+      "framework": "react",
+      "entry_kind": "component",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-frontend/src/pages/ResetPassword.tsx",
+        "start_line": 10,
+        "end_line": 248
+      },
+      "nodes": [
+        {
+          "id": "flow-7139c010d20e74bb:n1",
+          "kind": "entry",
+          "label": "Component: ResetPassword",
+          "location": {
+            "path": "bytescape-frontend/src/pages/ResetPassword.tsx",
+            "start_line": 10,
+            "end_line": 248
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-frontend.src.pages.ResetPassword:ResetPassword",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-7139c010d20e74bb:n2",
+          "kind": "call",
+          "label": "Call useNavigate()",
+          "location": {
+            "path": "bytescape-frontend/src/pages/ResetPassword.tsx",
+            "start_line": 11,
+            "end_line": 11
+          },
+          "evidence": "VERIFIED",
+          "detail": "const navigate = useNavigate();",
+          "metadata": {
+            "calls": [
+              "useNavigate"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.pages.ResetPassword:useNavigate"
+            ]
+          }
+        },
+        {
+          "id": "flow-7139c010d20e74bb:n3",
+          "kind": "call",
+          "label": "Call useSearchParams()",
+          "location": {
+            "path": "bytescape-frontend/src/pages/ResetPassword.tsx",
+            "start_line": 12,
+            "end_line": 12
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [searchParams] = useSearchParams();",
+          "metadata": {
+            "calls": [
+              "useSearchParams"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.pages.ResetPassword:useSearchParams"
+            ]
+          }
+        },
+        {
+          "id": "flow-7139c010d20e74bb:n4",
+          "kind": "call",
+          "label": "Call searchParams.get()",
+          "location": {
+            "path": "bytescape-frontend/src/pages/ResetPassword.tsx",
+            "start_line": 13,
+            "end_line": 13
+          },
+          "evidence": "VERIFIED",
+          "detail": "const token = searchParams.get(\"token\");",
+          "metadata": {
+            "calls": [
+              "searchParams.get"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.pages.ResetPassword:searchParams.get"
+            ]
+          }
+        },
+        {
+          "id": "flow-7139c010d20e74bb:n5",
+          "kind": "action",
+          "label": "// Request mode state",
+          "location": {
+            "path": "bytescape-frontend/src/pages/ResetPassword.tsx",
+            "start_line": 15,
+            "end_line": 15
+          },
+          "evidence": "VERIFIED",
+          "detail": "// Request mode state",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-7139c010d20e74bb:n6",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "bytescape-frontend/src/pages/ResetPassword.tsx",
+            "start_line": 16,
+            "end_line": 16
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [email, setEmail] = useState(\"\");",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.pages.ResetPassword:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-7139c010d20e74bb:n7",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "bytescape-frontend/src/pages/ResetPassword.tsx",
+            "start_line": 17,
+            "end_line": 17
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [requestSent, setRequestSent] = useState(false);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.pages.ResetPassword:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-7139c010d20e74bb:n8",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "bytescape-frontend/src/pages/ResetPassword.tsx",
+            "start_line": 18,
+            "end_line": 18
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [devToken, setDevToken] = useState<string | null>(null);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.pages.ResetPassword:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-7139c010d20e74bb:n9",
+          "kind": "action",
+          "label": "// Confirm mode state",
+          "location": {
+            "path": "bytescape-frontend/src/pages/ResetPassword.tsx",
+            "start_line": 20,
+            "end_line": 20
+          },
+          "evidence": "VERIFIED",
+          "detail": "// Confirm mode state",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-7139c010d20e74bb:n10",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "bytescape-frontend/src/pages/ResetPassword.tsx",
+            "start_line": 21,
+            "end_line": 21
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [newPassword, setNewPassword] = useState(\"\");",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.pages.ResetPassword:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-7139c010d20e74bb:n11",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "bytescape-frontend/src/pages/ResetPassword.tsx",
+            "start_line": 22,
+            "end_line": 22
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [confirmPassword, setConfirmPassword] = useState(\"\");",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.pages.ResetPassword:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-7139c010d20e74bb:n12",
+          "kind": "action",
+          "label": "// Shared state",
+          "location": {
+            "path": "bytescape-frontend/src/pages/ResetPassword.tsx",
+            "start_line": 24,
+            "end_line": 24
+          },
+          "evidence": "VERIFIED",
+          "detail": "// Shared state",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-7139c010d20e74bb:n13",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "bytescape-frontend/src/pages/ResetPassword.tsx",
+            "start_line": 25,
+            "end_line": 25
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [loading, setLoading] = useState(false);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.pages.ResetPassword:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-7139c010d20e74bb:n14",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "bytescape-frontend/src/pages/ResetPassword.tsx",
+            "start_line": 26,
+            "end_line": 26
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [error, setError] = useState<string | null>(null);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.pages.ResetPassword:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-7139c010d20e74bb:n15",
+          "kind": "action",
+          "label": "Set fieldStyle",
+          "location": {
+            "path": "bytescape-frontend/src/pages/ResetPassword.tsx",
+            "start_line": 28,
+            "end_line": 39
+          },
+          "evidence": "VERIFIED",
+          "detail": "const fieldStyle: React.CSSProperties = { width: \"100%\", padding: \"0.7rem 0.9rem\", marginBottom: \"0.75rem\", background: \"#12122a\", border: \"1px solid #33ff3355\", borderRadius: \"4px\", color: \"#33ff33\", fontFamily: \"'Share Tech Mono', monospace\", fontSize: \"1rem\", boxSizing: \"border-box\", };",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-7139c010d20e74bb:n16",
+          "kind": "action",
+          "label": "Set handleRequestReset",
+          "location": {
+            "path": "bytescape-frontend/src/pages/ResetPassword.tsx",
+            "start_line": 41,
+            "end_line": 54
+          },
+          "evidence": "VERIFIED",
+          "detail": "const handleRequestReset = async (e: React.FormEvent) => { e.preventDefault(); setLoading(true); setError(null); try { const resp = await requestPasswordReset(email.trim().toLowerCase()); setRequestSent(true); setDevToken(resp.dev_token ?? null); } catch (err) { setError(err instanceof Error ? err.message : \"Failed to request reset\"); } finally { setLoading(false); } };",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-7139c010d20e74bb:n17",
+          "kind": "action",
+          "label": "Set handleConfirmReset",
+          "location": {
+            "path": "bytescape-frontend/src/pages/ResetPassword.tsx",
+            "start_line": 56,
+            "end_line": 81
+          },
+          "evidence": "VERIFIED",
+          "detail": "const handleConfirmReset = async (e: React.FormEvent) => { e.preventDefault(); setLoading(true); setError(null); if (newPassword.length < 8) { setError(\"Password must be at least 8 characters\"); setLoading(false); return; } if (newPassword !== confirmPassword) { setError(\"Passwords do not match\"); setLoading(false); return; } try { const resp = await resetPassword(token!, newPassword); storeTokens(resp.access_token, resp.refresh_token, resp.user.user_type); navigate(`/@${resp.user.username}`, {...",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-7139c010d20e74bb:n18",
+          "kind": "terminal",
+          "label": "Return ( <div style={{ display: \"flex\", flexDirection: \"column\", alignItems: \"center\", justifyContent: \"center\", minHei...",
+          "location": {
+            "path": "bytescape-frontend/src/pages/ResetPassword.tsx",
+            "start_line": 83,
+            "end_line": 247
+          },
+          "evidence": "VERIFIED",
+          "detail": "return ( <div style={{ display: \"flex\", flexDirection: \"column\", alignItems: \"center\", justifyContent: \"center\", minHeight: \"100vh\", fontFamily: \"'Share Tech Mono', monospace\", background: \"#1a1a2e\", color: \"#33ff33\", padding: \"2rem\", }}> <div style={{ maxWidth: \"420px\", width: \"100%\", textAlign: \"center\" }}> <h1 style={{ fontFamily: \"'VT323', monospace\", fontSize: \"2rem\", marginBottom: \"0.25rem\", letterSpacing: \"0.15em\", }}> {token ? \"RESET PASSWORD\" : \"FORGOT PASSWORD\"} </h1> <p style={{ opac...",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-7139c010d20e74bb:e1",
+          "source": "flow-7139c010d20e74bb:n1",
+          "target": "flow-7139c010d20e74bb:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-7139c010d20e74bb:e2",
+          "source": "flow-7139c010d20e74bb:n2",
+          "target": "flow-7139c010d20e74bb:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-7139c010d20e74bb:e3",
+          "source": "flow-7139c010d20e74bb:n3",
+          "target": "flow-7139c010d20e74bb:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-7139c010d20e74bb:e4",
+          "source": "flow-7139c010d20e74bb:n4",
+          "target": "flow-7139c010d20e74bb:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-7139c010d20e74bb:e5",
+          "source": "flow-7139c010d20e74bb:n5",
+          "target": "flow-7139c010d20e74bb:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-7139c010d20e74bb:e6",
+          "source": "flow-7139c010d20e74bb:n6",
+          "target": "flow-7139c010d20e74bb:n7",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-7139c010d20e74bb:e7",
+          "source": "flow-7139c010d20e74bb:n7",
+          "target": "flow-7139c010d20e74bb:n8",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-7139c010d20e74bb:e8",
+          "source": "flow-7139c010d20e74bb:n8",
+          "target": "flow-7139c010d20e74bb:n9",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-7139c010d20e74bb:e9",
+          "source": "flow-7139c010d20e74bb:n9",
+          "target": "flow-7139c010d20e74bb:n10",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-7139c010d20e74bb:e10",
+          "source": "flow-7139c010d20e74bb:n10",
+          "target": "flow-7139c010d20e74bb:n11",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-7139c010d20e74bb:e11",
+          "source": "flow-7139c010d20e74bb:n11",
+          "target": "flow-7139c010d20e74bb:n12",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-7139c010d20e74bb:e12",
+          "source": "flow-7139c010d20e74bb:n12",
+          "target": "flow-7139c010d20e74bb:n13",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-7139c010d20e74bb:e13",
+          "source": "flow-7139c010d20e74bb:n13",
+          "target": "flow-7139c010d20e74bb:n14",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-7139c010d20e74bb:e14",
+          "source": "flow-7139c010d20e74bb:n14",
+          "target": "flow-7139c010d20e74bb:n15",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-7139c010d20e74bb:e15",
+          "source": "flow-7139c010d20e74bb:n15",
+          "target": "flow-7139c010d20e74bb:n16",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-7139c010d20e74bb:e16",
+          "source": "flow-7139c010d20e74bb:n16",
+          "target": "flow-7139c010d20e74bb:n17",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-7139c010d20e74bb:e17",
+          "source": "flow-7139c010d20e74bb:n17",
+          "target": "flow-7139c010d20e74bb:n18",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "exported": true,
+        "default_export": false,
+        "test": false,
+        "performs_auth_check": false
+      }
+    }
+  ],
+  "enums": {},
+  "constants": {},
+  "dependencies": [
+    "bytescape-frontend/src/lib/api.ts"
+  ]
+}

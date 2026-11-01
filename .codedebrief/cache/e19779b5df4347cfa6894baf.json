@@ -1,0 +1,421 @@
+{
+  "path": "bytescape-frontend/src/components/profile/WidgetThemeEditor.tsx",
+  "language": "typescript",
+  "sha256": "43acd586a04365fafeb3ce373e49e6ca5418302a3bcf0957aa60527919067158",
+  "flows": [
+    {
+      "id": "flow-9f73aded6527bb3a",
+      "name": "WidgetThemeEditor",
+      "symbol": "bytescape-frontend.src.components.profile.WidgetThemeEditor:WidgetThemeEditor",
+      "language": "typescript",
+      "framework": "react",
+      "entry_kind": "component",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-frontend/src/components/profile/WidgetThemeEditor.tsx",
+        "start_line": 20,
+        "end_line": 116
+      },
+      "nodes": [
+        {
+          "id": "flow-9f73aded6527bb3a:n1",
+          "kind": "entry",
+          "label": "Component: WidgetThemeEditor",
+          "location": {
+            "path": "bytescape-frontend/src/components/profile/WidgetThemeEditor.tsx",
+            "start_line": 20,
+            "end_line": 116
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-frontend.src.components.profile.WidgetThemeEditor:WidgetThemeEditor",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-9f73aded6527bb3a:n2",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "bytescape-frontend/src/components/profile/WidgetThemeEditor.tsx",
+            "start_line": 21,
+            "end_line": 21
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [name, setName] = useState(theme?.name || 'Custom');",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.profile.WidgetThemeEditor:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-9f73aded6527bb3a:n3",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "bytescape-frontend/src/components/profile/WidgetThemeEditor.tsx",
+            "start_line": 22,
+            "end_line": 22
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [background, setBackground] = useState(theme?.background || '');",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.profile.WidgetThemeEditor:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-9f73aded6527bb3a:n4",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "bytescape-frontend/src/components/profile/WidgetThemeEditor.tsx",
+            "start_line": 23,
+            "end_line": 23
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [borderColor, setBorderColor] = useState(theme?.border_color || '');",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.profile.WidgetThemeEditor:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-9f73aded6527bb3a:n5",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "bytescape-frontend/src/components/profile/WidgetThemeEditor.tsx",
+            "start_line": 24,
+            "end_line": 24
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [borderRadius, setBorderRadius] = useState(theme?.border_radius || '4px');",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.profile.WidgetThemeEditor:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-9f73aded6527bb3a:n6",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "bytescape-frontend/src/components/profile/WidgetThemeEditor.tsx",
+            "start_line": 25,
+            "end_line": 25
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [textColor, setTextColor] = useState(theme?.text_color || '');",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.profile.WidgetThemeEditor:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-9f73aded6527bb3a:n7",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "bytescape-frontend/src/components/profile/WidgetThemeEditor.tsx",
+            "start_line": 26,
+            "end_line": 26
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [fontFamily, setFontFamily] = useState(theme?.font_family || '');",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.profile.WidgetThemeEditor:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-9f73aded6527bb3a:n8",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "bytescape-frontend/src/components/profile/WidgetThemeEditor.tsx",
+            "start_line": 27,
+            "end_line": 27
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [padding, setPadding] = useState(theme?.padding || '16px');",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.profile.WidgetThemeEditor:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-9f73aded6527bb3a:n9",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "bytescape-frontend/src/components/profile/WidgetThemeEditor.tsx",
+            "start_line": 28,
+            "end_line": 28
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [shadow, setShadow] = useState(theme?.shadow || '');",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.profile.WidgetThemeEditor:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-9f73aded6527bb3a:n10",
+          "kind": "call",
+          "label": "Call parseInt()",
+          "location": {
+            "path": "bytescape-frontend/src/components/profile/WidgetThemeEditor.tsx",
+            "start_line": 30,
+            "end_line": 30
+          },
+          "evidence": "VERIFIED",
+          "detail": "const radiusVal = parseInt(borderRadius) || 4;",
+          "metadata": {
+            "calls": [
+              "parseInt"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.profile.WidgetThemeEditor:parseInt"
+            ]
+          }
+        },
+        {
+          "id": "flow-9f73aded6527bb3a:n11",
+          "kind": "call",
+          "label": "Call parseInt()",
+          "location": {
+            "path": "bytescape-frontend/src/components/profile/WidgetThemeEditor.tsx",
+            "start_line": 31,
+            "end_line": 31
+          },
+          "evidence": "VERIFIED",
+          "detail": "const paddingVal = parseInt(padding) || 16;",
+          "metadata": {
+            "calls": [
+              "parseInt"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.profile.WidgetThemeEditor:parseInt"
+            ]
+          }
+        },
+        {
+          "id": "flow-9f73aded6527bb3a:n12",
+          "kind": "action",
+          "label": "Set handleSave",
+          "location": {
+            "path": "bytescape-frontend/src/components/profile/WidgetThemeEditor.tsx",
+            "start_line": 33,
+            "end_line": 46
+          },
+          "evidence": "VERIFIED",
+          "detail": "const handleSave = () => { const newTheme: WidgetTheme = { id: theme?.id || `theme_${Date.now()}`, name, background: background || undefined, border_color: borderColor || undefined, border_radius: borderRadius || undefined, text_color: textColor || undefined, font_family: fontFamily || undefined, padding: padding || undefined, shadow: shadow || undefined, }; onSave(newTheme); };",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-9f73aded6527bb3a:n13",
+          "kind": "call",
+          "label": "Call FONT_OPTIONS.map()",
+          "location": {
+            "path": "bytescape-frontend/src/components/profile/WidgetThemeEditor.tsx",
+            "start_line": 48,
+            "end_line": 115
+          },
+          "evidence": "VERIFIED",
+          "detail": "return ( <div className=\"modal-overlay\" onClick={onClose}> <div className=\"modal-box\" onClick={e => e.stopPropagation()} style={{ maxWidth: '550px' }}> <h2>🎨 Theme Editor</h2> <p style={{ marginBottom: '16px' }}>Customize the look of this widget</p> <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}> <div className=\"profile-edit-field\"> <label className=\"profile-edit-label\">Theme Name</label> <input className=\"profile-edit-input\" value={name} onChange={e => setName(e.target....",
+          "metadata": {
+            "calls": [
+              "FONT_OPTIONS.map"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.profile.WidgetThemeEditor:FONT_OPTIONS.map"
+            ]
+          }
+        },
+        {
+          "id": "flow-9f73aded6527bb3a:n14",
+          "kind": "terminal",
+          "label": "Return ( <div className=\"modal-overlay\" onClick={onClose}> <div className=\"modal-box\" onClick={e => e.stopPropagation()...",
+          "location": {
+            "path": "bytescape-frontend/src/components/profile/WidgetThemeEditor.tsx",
+            "start_line": 48,
+            "end_line": 115
+          },
+          "evidence": "VERIFIED",
+          "detail": "return ( <div className=\"modal-overlay\" onClick={onClose}> <div className=\"modal-box\" onClick={e => e.stopPropagation()} style={{ maxWidth: '550px' }}> <h2>🎨 Theme Editor</h2> <p style={{ marginBottom: '16px' }}>Customize the look of this widget</p> <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}> <div className=\"profile-edit-field\"> <label className=\"profile-edit-label\">Theme Name</label> <input className=\"profile-edit-input\" value={name} onChange={e => setName(e.target....",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-9f73aded6527bb3a:e1",
+          "source": "flow-9f73aded6527bb3a:n1",
+          "target": "flow-9f73aded6527bb3a:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-9f73aded6527bb3a:e2",
+          "source": "flow-9f73aded6527bb3a:n2",
+          "target": "flow-9f73aded6527bb3a:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-9f73aded6527bb3a:e3",
+          "source": "flow-9f73aded6527bb3a:n3",
+          "target": "flow-9f73aded6527bb3a:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-9f73aded6527bb3a:e4",
+          "source": "flow-9f73aded6527bb3a:n4",
+          "target": "flow-9f73aded6527bb3a:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-9f73aded6527bb3a:e5",
+          "source": "flow-9f73aded6527bb3a:n5",
+          "target": "flow-9f73aded6527bb3a:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-9f73aded6527bb3a:e6",
+          "source": "flow-9f73aded6527bb3a:n6",
+          "target": "flow-9f73aded6527bb3a:n7",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-9f73aded6527bb3a:e7",
+          "source": "flow-9f73aded6527bb3a:n7",
+          "target": "flow-9f73aded6527bb3a:n8",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-9f73aded6527bb3a:e8",
+          "source": "flow-9f73aded6527bb3a:n8",
+          "target": "flow-9f73aded6527bb3a:n9",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-9f73aded6527bb3a:e9",
+          "source": "flow-9f73aded6527bb3a:n9",
+          "target": "flow-9f73aded6527bb3a:n10",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-9f73aded6527bb3a:e10",
+          "source": "flow-9f73aded6527bb3a:n10",
+          "target": "flow-9f73aded6527bb3a:n11",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-9f73aded6527bb3a:e11",
+          "source": "flow-9f73aded6527bb3a:n11",
+          "target": "flow-9f73aded6527bb3a:n12",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-9f73aded6527bb3a:e12",
+          "source": "flow-9f73aded6527bb3a:n12",
+          "target": "flow-9f73aded6527bb3a:n13",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-9f73aded6527bb3a:e13",
+          "source": "flow-9f73aded6527bb3a:n13",
+          "target": "flow-9f73aded6527bb3a:n14",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "exported": true,
+        "default_export": true,
+        "test": false,
+        "performs_auth_check": false
+      }
+    }
+  ],
+  "enums": {},
+  "constants": {},
+  "dependencies": [
+    "bytescape-frontend/src/utils/api.ts"
+  ]
+}

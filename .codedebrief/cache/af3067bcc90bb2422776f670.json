@@ -1,0 +1,2629 @@
+{
+  "path": "bytescape-server/src/db/chat.rs",
+  "language": "rust",
+  "sha256": "27f6605c17e7966498dcf59b217394a85699b057ac1874e8e86aef8647139a5b",
+  "flows": [
+    {
+      "id": "flow-4451bea51d551cc1",
+      "name": "SpaceRow.upsert",
+      "symbol": "bytescape-server.src.db:SpaceRow.upsert",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/chat.rs",
+        "start_line": 19,
+        "end_line": 29
+      },
+      "nodes": [
+        {
+          "id": "flow-4451bea51d551cc1:n1",
+          "kind": "entry",
+          "label": "SpaceRow.upsert",
+          "location": {
+            "path": "bytescape-server/src/db/chat.rs",
+            "start_line": 19,
+            "end_line": 29
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:SpaceRow.upsert",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-4451bea51d551cc1:n2",
+          "kind": "call",
+          "label": "Call sqlx::query( \"INSERT INTO spaces (uri, cid, author_did, name, description, handle, member_count, created_at, index...",
+          "location": {
+            "path": "bytescape-server/src/db/chat.rs",
+            "start_line": 20,
+            "end_line": 27
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query( \"INSERT INTO spaces (uri, cid, author_did, name, description, handle, member_count, created_at, indexed_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, NOW()) ON CONFLICT (uri) DO UPDATE SET cid = $2, name = $4, description = $5, handle = $6, member_count = $7, indexed_at = NOW()\", ) .bind(&row.uri).bind(&row.cid).bind(&row.author_did).bind(&row.name) .bind(&row.description).bind(&row.handle).bind(row.member_count).bind(row.created_at) .execute(pool).await?",
+          "metadata": {
+            "calls": [
+              "sqlx::query( \"INSERT INTO spaces (uri, cid, author_did, name, description, handle, member_count, created_at, indexed_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, NOW()) ON CONFLICT (uri) DO UPDATE SET cid = $2, name = $4, description = $5, handle = $6, member_count = $7, indexed_at = NOW()\", ) .bind(&row.uri).bind(&row.cid).bind(&row.author_did).bind(&row.name) .bind(&row.description).bind(&row.handle).bind(row.member_count).bind(row.created_at) .execute",
+              "sqlx::query( \"INSERT INTO spaces (uri, cid, author_did, name, description, handle, member_count, created_at, indexed_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, NOW()) ON CONFLICT (uri) DO UPDATE SET cid = $2, name = $4, description = $5, handle = $6, member_count = $7, indexed_at = NOW()\", ) .bind(&row.uri).bind(&row.cid).bind(&row.author_did).bind(&row.name) .bind(&row.description).bind(&row.handle).bind(row.member_count).bind",
+              "sqlx::query( \"INSERT INTO spaces (uri, cid, author_did, name, description, handle, member_count, created_at, indexed_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, NOW()) ON CONFLICT (uri) DO UPDATE SET cid = $2, name = $4, description = $5, handle = $6, member_count = $7, indexed_at = NOW()\", ) .bind(&row.uri).bind(&row.cid).bind(&row.author_did).bind(&row.name) .bind(&row.description).bind(&row.handle).bind",
+              "sqlx::query( \"INSERT INTO spaces (uri, cid, author_did, name, description, handle, member_count, created_at, indexed_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, NOW()) ON CONFLICT (uri) DO UPDATE SET cid = $2, name = $4, description = $5, handle = $6, member_count = $7, indexed_at = NOW()\", ) .bind(&row.uri).bind(&row.cid).bind(&row.author_did).bind(&row.name) .bind(&row.description).bind",
+              "sqlx::query( \"INSERT INTO spaces (uri, cid, author_did, name, description, handle, member_count, created_at, indexed_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, NOW()) ON CONFLICT (uri) DO UPDATE SET cid = $2, name = $4, description = $5, handle = $6, member_count = $7, indexed_at = NOW()\", ) .bind(&row.uri).bind(&row.cid).bind(&row.author_did).bind(&row.name) .bind",
+              "sqlx::query( \"INSERT INTO spaces (uri, cid, author_did, name, description, handle, member_count, created_at, indexed_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, NOW()) ON CONFLICT (uri) DO UPDATE SET cid = $2, name = $4, description = $5, handle = $6, member_count = $7, indexed_at = NOW()\", ) .bind(&row.uri).bind(&row.cid).bind(&row.author_did).bind",
+              "sqlx::query( \"INSERT INTO spaces (uri, cid, author_did, name, description, handle, member_count, created_at, indexed_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, NOW()) ON CONFLICT (uri) DO UPDATE SET cid = $2, name = $4, description = $5, handle = $6, member_count = $7, indexed_at = NOW()\", ) .bind(&row.uri).bind(&row.cid).bind",
+              "sqlx::query( \"INSERT INTO spaces (uri, cid, author_did, name, description, handle, member_count, created_at, indexed_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, NOW()) ON CONFLICT (uri) DO UPDATE SET cid = $2, name = $4, description = $5, handle = $6, member_count = $7, indexed_at = NOW()\", ) .bind(&row.uri).bind",
+              "sqlx::query( \"INSERT INTO spaces (uri, cid, author_did, name, description, handle, member_count, created_at, indexed_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, NOW()) ON CONFLICT (uri) DO UPDATE SET cid = $2, name = $4, description = $5, handle = $6, member_count = $7, indexed_at = NOW()\", ) .bind",
+              "sqlx::query"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query( \"INSERT INTO spaces (uri, cid, author_did, name, description, handle, member_count, created_at, indexed_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, NOW()) ON CONFLICT (uri) DO UPDATE SET cid = $2, name = $4, description = $5, handle = $6, member_count = $7, indexed_at = NOW()\", ) .bind(&row.uri).bind(&row.cid).bind(&row.author_did).bind(&row.name) .bind(&row.description).bind(&row.handle).bind(row.member_count).bind(row.created_at) .execute",
+              "bytescape-server.src.db:sqlx::query( \"INSERT INTO spaces (uri, cid, author_did, name, description, handle, member_count, created_at, indexed_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, NOW()) ON CONFLICT (uri) DO UPDATE SET cid = $2, name = $4, description = $5, handle = $6, member_count = $7, indexed_at = NOW()\", ) .bind(&row.uri).bind(&row.cid).bind(&row.author_did).bind(&row.name) .bind(&row.description).bind(&row.handle).bind(row.member_count).bind",
+              "bytescape-server.src.db:sqlx::query( \"INSERT INTO spaces (uri, cid, author_did, name, description, handle, member_count, created_at, indexed_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, NOW()) ON CONFLICT (uri) DO UPDATE SET cid = $2, name = $4, description = $5, handle = $6, member_count = $7, indexed_at = NOW()\", ) .bind(&row.uri).bind(&row.cid).bind(&row.author_did).bind(&row.name) .bind(&row.description).bind(&row.handle).bind",
+              "bytescape-server.src.db:sqlx::query( \"INSERT INTO spaces (uri, cid, author_did, name, description, handle, member_count, created_at, indexed_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, NOW()) ON CONFLICT (uri) DO UPDATE SET cid = $2, name = $4, description = $5, handle = $6, member_count = $7, indexed_at = NOW()\", ) .bind(&row.uri).bind(&row.cid).bind(&row.author_did).bind(&row.name) .bind(&row.description).bind",
+              "bytescape-server.src.db:sqlx::query( \"INSERT INTO spaces (uri, cid, author_did, name, description, handle, member_count, created_at, indexed_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, NOW()) ON CONFLICT (uri) DO UPDATE SET cid = $2, name = $4, description = $5, handle = $6, member_count = $7, indexed_at = NOW()\", ) .bind(&row.uri).bind(&row.cid).bind(&row.author_did).bind(&row.name) .bind",
+              "bytescape-server.src.db:sqlx::query( \"INSERT INTO spaces (uri, cid, author_did, name, description, handle, member_count, created_at, indexed_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, NOW()) ON CONFLICT (uri) DO UPDATE SET cid = $2, name = $4, description = $5, handle = $6, member_count = $7, indexed_at = NOW()\", ) .bind(&row.uri).bind(&row.cid).bind(&row.author_did).bind",
+              "bytescape-server.src.db:sqlx::query( \"INSERT INTO spaces (uri, cid, author_did, name, description, handle, member_count, created_at, indexed_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, NOW()) ON CONFLICT (uri) DO UPDATE SET cid = $2, name = $4, description = $5, handle = $6, member_count = $7, indexed_at = NOW()\", ) .bind(&row.uri).bind(&row.cid).bind",
+              "bytescape-server.src.db:sqlx::query( \"INSERT INTO spaces (uri, cid, author_did, name, description, handle, member_count, created_at, indexed_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, NOW()) ON CONFLICT (uri) DO UPDATE SET cid = $2, name = $4, description = $5, handle = $6, member_count = $7, indexed_at = NOW()\", ) .bind(&row.uri).bind",
+              "bytescape-server.src.db:sqlx::query( \"INSERT INTO spaces (uri, cid, author_did, name, description, handle, member_count, created_at, indexed_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, NOW()) ON CONFLICT (uri) DO UPDATE SET cid = $2, name = $4, description = $5, handle = $6, member_count = $7, indexed_at = NOW()\", ) .bind",
+              "bytescape-server.src.db:sqlx::query"
+            ]
+          }
+        },
+        {
+          "id": "flow-4451bea51d551cc1:n3",
+          "kind": "call",
+          "label": "Call Ok()",
+          "location": {
+            "path": "bytescape-server/src/db/chat.rs",
+            "start_line": 28,
+            "end_line": 28
+          },
+          "evidence": "VERIFIED",
+          "detail": "Ok(())",
+          "metadata": {
+            "calls": [
+              "Ok"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:Ok"
+            ]
+          }
+        },
+        {
+          "id": "flow-4451bea51d551cc1:n4",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/chat.rs",
+            "start_line": 19,
+            "end_line": 29
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-4451bea51d551cc1:e1",
+          "source": "flow-4451bea51d551cc1:n1",
+          "target": "flow-4451bea51d551cc1:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-4451bea51d551cc1:e2",
+          "source": "flow-4451bea51d551cc1:n2",
+          "target": "flow-4451bea51d551cc1:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-4451bea51d551cc1:e3",
+          "source": "flow-4451bea51d551cc1:n3",
+          "target": "flow-4451bea51d551cc1:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-dedfdf58f2efa5f6",
+      "name": "SpaceRow.find_by_uri",
+      "symbol": "bytescape-server.src.db:SpaceRow.find_by_uri",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/chat.rs",
+        "start_line": 31,
+        "end_line": 33
+      },
+      "nodes": [
+        {
+          "id": "flow-dedfdf58f2efa5f6:n1",
+          "kind": "entry",
+          "label": "SpaceRow.find_by_uri",
+          "location": {
+            "path": "bytescape-server/src/db/chat.rs",
+            "start_line": 31,
+            "end_line": 33
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:SpaceRow.find_by_uri",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-dedfdf58f2efa5f6:n2",
+          "kind": "call",
+          "label": "Call sqlx::query_as(\"SELECT * FROM spaces WHERE uri = $1\").bind(uri).fetch_optional()",
+          "location": {
+            "path": "bytescape-server/src/db/chat.rs",
+            "start_line": 32,
+            "end_line": 32
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query_as(\"SELECT * FROM spaces WHERE uri = $1\").bind(uri).fetch_optional(pool).await",
+          "metadata": {
+            "calls": [
+              "sqlx::query_as(\"SELECT * FROM spaces WHERE uri = $1\").bind(uri).fetch_optional",
+              "sqlx::query_as(\"SELECT * FROM spaces WHERE uri = $1\").bind",
+              "sqlx::query_as"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query_as(\"SELECT * FROM spaces WHERE uri = $1\").bind(uri).fetch_optional",
+              "bytescape-server.src.db:sqlx::query_as(\"SELECT * FROM spaces WHERE uri = $1\").bind",
+              "bytescape-server.src.db:sqlx::query_as"
+            ]
+          }
+        },
+        {
+          "id": "flow-dedfdf58f2efa5f6:n3",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/chat.rs",
+            "start_line": 31,
+            "end_line": 33
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-dedfdf58f2efa5f6:e1",
+          "source": "flow-dedfdf58f2efa5f6:n1",
+          "target": "flow-dedfdf58f2efa5f6:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-dedfdf58f2efa5f6:e2",
+          "source": "flow-dedfdf58f2efa5f6:n2",
+          "target": "flow-dedfdf58f2efa5f6:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-0cb98b0e68983649",
+      "name": "SpaceRow.list_by_member",
+      "symbol": "bytescape-server.src.db:SpaceRow.list_by_member",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/chat.rs",
+        "start_line": 37,
+        "end_line": 47
+      },
+      "nodes": [
+        {
+          "id": "flow-0cb98b0e68983649:n1",
+          "kind": "entry",
+          "label": "SpaceRow.list_by_member",
+          "location": {
+            "path": "bytescape-server/src/db/chat.rs",
+            "start_line": 37,
+            "end_line": 47
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:SpaceRow.list_by_member",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-0cb98b0e68983649:n2",
+          "kind": "call",
+          "label": "Call sqlx::query_as( \"SELECT s.* FROM spaces s JOIN space_members m ON m.space_uri = s.uri WHERE m.member_did = $1 ORDE...",
+          "location": {
+            "path": "bytescape-server/src/db/chat.rs",
+            "start_line": 38,
+            "end_line": 46
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query_as( \"SELECT s.* FROM spaces s JOIN space_members m ON m.space_uri = s.uri WHERE m.member_did = $1 ORDER BY s.created_at DESC\", ) .bind(did) .fetch_all(pool) .await",
+          "metadata": {
+            "calls": [
+              "sqlx::query_as( \"SELECT s.* FROM spaces s JOIN space_members m ON m.space_uri = s.uri WHERE m.member_did = $1 ORDER BY s.created_at DESC\", ) .bind(did) .fetch_all",
+              "sqlx::query_as( \"SELECT s.* FROM spaces s JOIN space_members m ON m.space_uri = s.uri WHERE m.member_did = $1 ORDER BY s.created_at DESC\", ) .bind",
+              "sqlx::query_as"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query_as( \"SELECT s.* FROM spaces s JOIN space_members m ON m.space_uri = s.uri WHERE m.member_did = $1 ORDER BY s.created_at DESC\", ) .bind(did) .fetch_all",
+              "bytescape-server.src.db:sqlx::query_as( \"SELECT s.* FROM spaces s JOIN space_members m ON m.space_uri = s.uri WHERE m.member_did = $1 ORDER BY s.created_at DESC\", ) .bind",
+              "bytescape-server.src.db:sqlx::query_as"
+            ]
+          }
+        },
+        {
+          "id": "flow-0cb98b0e68983649:n3",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/chat.rs",
+            "start_line": 37,
+            "end_line": 47
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-0cb98b0e68983649:e1",
+          "source": "flow-0cb98b0e68983649:n1",
+          "target": "flow-0cb98b0e68983649:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-0cb98b0e68983649:e2",
+          "source": "flow-0cb98b0e68983649:n2",
+          "target": "flow-0cb98b0e68983649:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-b4c9c8594e73b542",
+      "name": "SpaceRow.list_recent",
+      "symbol": "bytescape-server.src.db:SpaceRow.list_recent",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/chat.rs",
+        "start_line": 51,
+        "end_line": 71
+      },
+      "nodes": [
+        {
+          "id": "flow-b4c9c8594e73b542:n1",
+          "kind": "entry",
+          "label": "SpaceRow.list_recent",
+          "location": {
+            "path": "bytescape-server/src/db/chat.rs",
+            "start_line": 51,
+            "end_line": 71
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:SpaceRow.list_recent",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-b4c9c8594e73b542:n2",
+          "kind": "decision",
+          "label": "Switch on cursor",
+          "location": {
+            "path": "bytescape-server/src/db/chat.rs",
+            "start_line": 56,
+            "end_line": 70
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "condition": "cursor",
+            "domain": "",
+            "values": [
+              "None",
+              "Some(c)"
+            ],
+            "subject": "cursor",
+            "operator": "switch",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Some(c)",
+                "outcome": "falls_through",
+                "implicit": false
+              },
+              {
+                "label": "None",
+                "outcome": "falls_through",
+                "implicit": false
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-b4c9c8594e73b542:n3",
+          "kind": "call",
+          "label": "Call sqlx::query_as( \"SELECT * FROM spaces WHERE created_at < $1 ORDER BY created_at DESC LIMIT $2\", ) .bind(c) .bind(l...",
+          "location": {
+            "path": "bytescape-server/src/db/chat.rs",
+            "start_line": 57,
+            "end_line": 63
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query_as( \"SELECT * FROM spaces WHERE created_at < $1 ORDER BY created_at DESC LIMIT $2\", ) .bind(c) .bind(limit) .fetch_all(pool) .await",
+          "metadata": {
+            "calls": [
+              "sqlx::query_as( \"SELECT * FROM spaces WHERE created_at < $1 ORDER BY created_at DESC LIMIT $2\", ) .bind(c) .bind(limit) .fetch_all",
+              "sqlx::query_as( \"SELECT * FROM spaces WHERE created_at < $1 ORDER BY created_at DESC LIMIT $2\", ) .bind(c) .bind",
+              "sqlx::query_as( \"SELECT * FROM spaces WHERE created_at < $1 ORDER BY created_at DESC LIMIT $2\", ) .bind",
+              "sqlx::query_as"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query_as( \"SELECT * FROM spaces WHERE created_at < $1 ORDER BY created_at DESC LIMIT $2\", ) .bind(c) .bind(limit) .fetch_all",
+              "bytescape-server.src.db:sqlx::query_as( \"SELECT * FROM spaces WHERE created_at < $1 ORDER BY created_at DESC LIMIT $2\", ) .bind(c) .bind",
+              "bytescape-server.src.db:sqlx::query_as( \"SELECT * FROM spaces WHERE created_at < $1 ORDER BY created_at DESC LIMIT $2\", ) .bind",
+              "bytescape-server.src.db:sqlx::query_as"
+            ]
+          }
+        },
+        {
+          "id": "flow-b4c9c8594e73b542:n4",
+          "kind": "call",
+          "label": "Call sqlx::query_as( \"SELECT * FROM spaces ORDER BY created_at DESC LIMIT $1\", ) .bind(limit) .fetch_all()",
+          "location": {
+            "path": "bytescape-server/src/db/chat.rs",
+            "start_line": 64,
+            "end_line": 69
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query_as( \"SELECT * FROM spaces ORDER BY created_at DESC LIMIT $1\", ) .bind(limit) .fetch_all(pool) .await",
+          "metadata": {
+            "calls": [
+              "sqlx::query_as( \"SELECT * FROM spaces ORDER BY created_at DESC LIMIT $1\", ) .bind(limit) .fetch_all",
+              "sqlx::query_as( \"SELECT * FROM spaces ORDER BY created_at DESC LIMIT $1\", ) .bind",
+              "sqlx::query_as"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query_as( \"SELECT * FROM spaces ORDER BY created_at DESC LIMIT $1\", ) .bind(limit) .fetch_all",
+              "bytescape-server.src.db:sqlx::query_as( \"SELECT * FROM spaces ORDER BY created_at DESC LIMIT $1\", ) .bind",
+              "bytescape-server.src.db:sqlx::query_as"
+            ]
+          }
+        },
+        {
+          "id": "flow-b4c9c8594e73b542:n5",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/chat.rs",
+            "start_line": 51,
+            "end_line": 71
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-b4c9c8594e73b542:e1",
+          "source": "flow-b4c9c8594e73b542:n1",
+          "target": "flow-b4c9c8594e73b542:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b4c9c8594e73b542:e2",
+          "source": "flow-b4c9c8594e73b542:n2",
+          "target": "flow-b4c9c8594e73b542:n3",
+          "label": "Some(c)",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b4c9c8594e73b542:e3",
+          "source": "flow-b4c9c8594e73b542:n2",
+          "target": "flow-b4c9c8594e73b542:n4",
+          "label": "None",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b4c9c8594e73b542:e4",
+          "source": "flow-b4c9c8594e73b542:n3",
+          "target": "flow-b4c9c8594e73b542:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b4c9c8594e73b542:e5",
+          "source": "flow-b4c9c8594e73b542:n4",
+          "target": "flow-b4c9c8594e73b542:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-ed5382175f0c1322",
+      "name": "SpaceRow.delete_by_uri",
+      "symbol": "bytescape-server.src.db:SpaceRow.delete_by_uri",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/chat.rs",
+        "start_line": 76,
+        "end_line": 79
+      },
+      "nodes": [
+        {
+          "id": "flow-ed5382175f0c1322:n1",
+          "kind": "entry",
+          "label": "SpaceRow.delete_by_uri",
+          "location": {
+            "path": "bytescape-server/src/db/chat.rs",
+            "start_line": 76,
+            "end_line": 79
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:SpaceRow.delete_by_uri",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-ed5382175f0c1322:n2",
+          "kind": "call",
+          "label": "Call sqlx::query(\"DELETE FROM spaces WHERE uri = $1\").bind(uri).execute()",
+          "location": {
+            "path": "bytescape-server/src/db/chat.rs",
+            "start_line": 77,
+            "end_line": 77
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query(\"DELETE FROM spaces WHERE uri = $1\").bind(uri).execute(pool).await?",
+          "metadata": {
+            "calls": [
+              "sqlx::query(\"DELETE FROM spaces WHERE uri = $1\").bind(uri).execute",
+              "sqlx::query(\"DELETE FROM spaces WHERE uri = $1\").bind",
+              "sqlx::query"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query(\"DELETE FROM spaces WHERE uri = $1\").bind(uri).execute",
+              "bytescape-server.src.db:sqlx::query(\"DELETE FROM spaces WHERE uri = $1\").bind",
+              "bytescape-server.src.db:sqlx::query"
+            ]
+          }
+        },
+        {
+          "id": "flow-ed5382175f0c1322:n3",
+          "kind": "call",
+          "label": "Call Ok()",
+          "location": {
+            "path": "bytescape-server/src/db/chat.rs",
+            "start_line": 78,
+            "end_line": 78
+          },
+          "evidence": "VERIFIED",
+          "detail": "Ok(())",
+          "metadata": {
+            "calls": [
+              "Ok"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:Ok"
+            ]
+          }
+        },
+        {
+          "id": "flow-ed5382175f0c1322:n4",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/chat.rs",
+            "start_line": 76,
+            "end_line": 79
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-ed5382175f0c1322:e1",
+          "source": "flow-ed5382175f0c1322:n1",
+          "target": "flow-ed5382175f0c1322:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ed5382175f0c1322:e2",
+          "source": "flow-ed5382175f0c1322:n2",
+          "target": "flow-ed5382175f0c1322:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ed5382175f0c1322:e3",
+          "source": "flow-ed5382175f0c1322:n3",
+          "target": "flow-ed5382175f0c1322:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-96ed874f2c2b74b9",
+      "name": "SpaceRow.update_member_count",
+      "symbol": "bytescape-server.src.db:SpaceRow.update_member_count",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/chat.rs",
+        "start_line": 83,
+        "end_line": 90
+      },
+      "nodes": [
+        {
+          "id": "flow-96ed874f2c2b74b9:n1",
+          "kind": "entry",
+          "label": "SpaceRow.update_member_count",
+          "location": {
+            "path": "bytescape-server/src/db/chat.rs",
+            "start_line": 83,
+            "end_line": 90
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:SpaceRow.update_member_count",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-96ed874f2c2b74b9:n2",
+          "kind": "call",
+          "label": "Call sqlx::query(\"UPDATE spaces SET member_count = $2, indexed_at = NOW() WHERE uri = $1\") .bind(uri) .bind(count as i3...",
+          "location": {
+            "path": "bytescape-server/src/db/chat.rs",
+            "start_line": 84,
+            "end_line": 88
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query(\"UPDATE spaces SET member_count = $2, indexed_at = NOW() WHERE uri = $1\") .bind(uri) .bind(count as i32) .execute(pool) .await?",
+          "metadata": {
+            "calls": [
+              "sqlx::query(\"UPDATE spaces SET member_count = $2, indexed_at = NOW() WHERE uri = $1\") .bind(uri) .bind(count as i32) .execute",
+              "sqlx::query(\"UPDATE spaces SET member_count = $2, indexed_at = NOW() WHERE uri = $1\") .bind(uri) .bind",
+              "sqlx::query(\"UPDATE spaces SET member_count = $2, indexed_at = NOW() WHERE uri = $1\") .bind",
+              "sqlx::query"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query(\"UPDATE spaces SET member_count = $2, indexed_at = NOW() WHERE uri = $1\") .bind(uri) .bind(count as i32) .execute",
+              "bytescape-server.src.db:sqlx::query(\"UPDATE spaces SET member_count = $2, indexed_at = NOW() WHERE uri = $1\") .bind(uri) .bind",
+              "bytescape-server.src.db:sqlx::query(\"UPDATE spaces SET member_count = $2, indexed_at = NOW() WHERE uri = $1\") .bind",
+              "bytescape-server.src.db:sqlx::query"
+            ]
+          }
+        },
+        {
+          "id": "flow-96ed874f2c2b74b9:n3",
+          "kind": "call",
+          "label": "Call Ok()",
+          "location": {
+            "path": "bytescape-server/src/db/chat.rs",
+            "start_line": 89,
+            "end_line": 89
+          },
+          "evidence": "VERIFIED",
+          "detail": "Ok(())",
+          "metadata": {
+            "calls": [
+              "Ok"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:Ok"
+            ]
+          }
+        },
+        {
+          "id": "flow-96ed874f2c2b74b9:n4",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/chat.rs",
+            "start_line": 83,
+            "end_line": 90
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-96ed874f2c2b74b9:e1",
+          "source": "flow-96ed874f2c2b74b9:n1",
+          "target": "flow-96ed874f2c2b74b9:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-96ed874f2c2b74b9:e2",
+          "source": "flow-96ed874f2c2b74b9:n2",
+          "target": "flow-96ed874f2c2b74b9:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-96ed874f2c2b74b9:e3",
+          "source": "flow-96ed874f2c2b74b9:n3",
+          "target": "flow-96ed874f2c2b74b9:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-2b2cf5a3d429f1cb",
+      "name": "SpaceMemberRow.upsert",
+      "symbol": "bytescape-server.src.db:SpaceMemberRow.upsert",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/chat.rs",
+        "start_line": 114,
+        "end_line": 125
+      },
+      "nodes": [
+        {
+          "id": "flow-2b2cf5a3d429f1cb:n1",
+          "kind": "entry",
+          "label": "SpaceMemberRow.upsert",
+          "location": {
+            "path": "bytescape-server/src/db/chat.rs",
+            "start_line": 114,
+            "end_line": 125
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:SpaceMemberRow.upsert",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-2b2cf5a3d429f1cb:n2",
+          "kind": "call",
+          "label": "Call sqlx::query( \"INSERT INTO space_members (uri, space_uri, member_did, role, joined_at) VALUES ($1, $2, $3, $4, $5)...",
+          "location": {
+            "path": "bytescape-server/src/db/chat.rs",
+            "start_line": 117,
+            "end_line": 123
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query( \"INSERT INTO space_members (uri, space_uri, member_did, role, joined_at) VALUES ($1, $2, $3, $4, $5) ON CONFLICT (space_uri, member_did) DO UPDATE SET role = $4\", ) .bind(uri).bind(space_uri).bind(member_did).bind(role).bind(joined_at) .execute(pool).await?",
+          "metadata": {
+            "calls": [
+              "sqlx::query( \"INSERT INTO space_members (uri, space_uri, member_did, role, joined_at) VALUES ($1, $2, $3, $4, $5) ON CONFLICT (space_uri, member_did) DO UPDATE SET role = $4\", ) .bind(uri).bind(space_uri).bind(member_did).bind(role).bind(joined_at) .execute",
+              "sqlx::query( \"INSERT INTO space_members (uri, space_uri, member_did, role, joined_at) VALUES ($1, $2, $3, $4, $5) ON CONFLICT (space_uri, member_did) DO UPDATE SET role = $4\", ) .bind(uri).bind(space_uri).bind(member_did).bind(role).bind",
+              "sqlx::query( \"INSERT INTO space_members (uri, space_uri, member_did, role, joined_at) VALUES ($1, $2, $3, $4, $5) ON CONFLICT (space_uri, member_did) DO UPDATE SET role = $4\", ) .bind(uri).bind(space_uri).bind(member_did).bind",
+              "sqlx::query( \"INSERT INTO space_members (uri, space_uri, member_did, role, joined_at) VALUES ($1, $2, $3, $4, $5) ON CONFLICT (space_uri, member_did) DO UPDATE SET role = $4\", ) .bind(uri).bind(space_uri).bind",
+              "sqlx::query( \"INSERT INTO space_members (uri, space_uri, member_did, role, joined_at) VALUES ($1, $2, $3, $4, $5) ON CONFLICT (space_uri, member_did) DO UPDATE SET role = $4\", ) .bind(uri).bind",
+              "sqlx::query( \"INSERT INTO space_members (uri, space_uri, member_did, role, joined_at) VALUES ($1, $2, $3, $4, $5) ON CONFLICT (space_uri, member_did) DO UPDATE SET role = $4\", ) .bind",
+              "sqlx::query"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query( \"INSERT INTO space_members (uri, space_uri, member_did, role, joined_at) VALUES ($1, $2, $3, $4, $5) ON CONFLICT (space_uri, member_did) DO UPDATE SET role = $4\", ) .bind(uri).bind(space_uri).bind(member_did).bind(role).bind(joined_at) .execute",
+              "bytescape-server.src.db:sqlx::query( \"INSERT INTO space_members (uri, space_uri, member_did, role, joined_at) VALUES ($1, $2, $3, $4, $5) ON CONFLICT (space_uri, member_did) DO UPDATE SET role = $4\", ) .bind(uri).bind(space_uri).bind(member_did).bind(role).bind",
+              "bytescape-server.src.db:sqlx::query( \"INSERT INTO space_members (uri, space_uri, member_did, role, joined_at) VALUES ($1, $2, $3, $4, $5) ON CONFLICT (space_uri, member_did) DO UPDATE SET role = $4\", ) .bind(uri).bind(space_uri).bind(member_did).bind",
+              "bytescape-server.src.db:sqlx::query( \"INSERT INTO space_members (uri, space_uri, member_did, role, joined_at) VALUES ($1, $2, $3, $4, $5) ON CONFLICT (space_uri, member_did) DO UPDATE SET role = $4\", ) .bind(uri).bind(space_uri).bind",
+              "bytescape-server.src.db:sqlx::query( \"INSERT INTO space_members (uri, space_uri, member_did, role, joined_at) VALUES ($1, $2, $3, $4, $5) ON CONFLICT (space_uri, member_did) DO UPDATE SET role = $4\", ) .bind(uri).bind",
+              "bytescape-server.src.db:sqlx::query( \"INSERT INTO space_members (uri, space_uri, member_did, role, joined_at) VALUES ($1, $2, $3, $4, $5) ON CONFLICT (space_uri, member_did) DO UPDATE SET role = $4\", ) .bind",
+              "bytescape-server.src.db:sqlx::query"
+            ]
+          }
+        },
+        {
+          "id": "flow-2b2cf5a3d429f1cb:n3",
+          "kind": "call",
+          "label": "Call Ok()",
+          "location": {
+            "path": "bytescape-server/src/db/chat.rs",
+            "start_line": 124,
+            "end_line": 124
+          },
+          "evidence": "VERIFIED",
+          "detail": "Ok(())",
+          "metadata": {
+            "calls": [
+              "Ok"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:Ok"
+            ]
+          }
+        },
+        {
+          "id": "flow-2b2cf5a3d429f1cb:n4",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/chat.rs",
+            "start_line": 114,
+            "end_line": 125
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-2b2cf5a3d429f1cb:e1",
+          "source": "flow-2b2cf5a3d429f1cb:n1",
+          "target": "flow-2b2cf5a3d429f1cb:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-2b2cf5a3d429f1cb:e2",
+          "source": "flow-2b2cf5a3d429f1cb:n2",
+          "target": "flow-2b2cf5a3d429f1cb:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-2b2cf5a3d429f1cb:e3",
+          "source": "flow-2b2cf5a3d429f1cb:n3",
+          "target": "flow-2b2cf5a3d429f1cb:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-2dce4b8106edab5f",
+      "name": "SpaceMemberRow.list_by_space",
+      "symbol": "bytescape-server.src.db:SpaceMemberRow.list_by_space",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/chat.rs",
+        "start_line": 127,
+        "end_line": 130
+      },
+      "nodes": [
+        {
+          "id": "flow-2dce4b8106edab5f:n1",
+          "kind": "entry",
+          "label": "SpaceMemberRow.list_by_space",
+          "location": {
+            "path": "bytescape-server/src/db/chat.rs",
+            "start_line": 127,
+            "end_line": 130
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:SpaceMemberRow.list_by_space",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-2dce4b8106edab5f:n2",
+          "kind": "call",
+          "label": "Call sqlx::query_as(\"SELECT * FROM space_members WHERE space_uri = $1 ORDER BY joined_at ASC\") .bind(space_uri).fetch_a...",
+          "location": {
+            "path": "bytescape-server/src/db/chat.rs",
+            "start_line": 128,
+            "end_line": 129
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query_as(\"SELECT * FROM space_members WHERE space_uri = $1 ORDER BY joined_at ASC\") .bind(space_uri).fetch_all(pool).await",
+          "metadata": {
+            "calls": [
+              "sqlx::query_as(\"SELECT * FROM space_members WHERE space_uri = $1 ORDER BY joined_at ASC\") .bind(space_uri).fetch_all",
+              "sqlx::query_as(\"SELECT * FROM space_members WHERE space_uri = $1 ORDER BY joined_at ASC\") .bind",
+              "sqlx::query_as"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query_as(\"SELECT * FROM space_members WHERE space_uri = $1 ORDER BY joined_at ASC\") .bind(space_uri).fetch_all",
+              "bytescape-server.src.db:sqlx::query_as(\"SELECT * FROM space_members WHERE space_uri = $1 ORDER BY joined_at ASC\") .bind",
+              "bytescape-server.src.db:sqlx::query_as"
+            ]
+          }
+        },
+        {
+          "id": "flow-2dce4b8106edab5f:n3",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/chat.rs",
+            "start_line": 127,
+            "end_line": 130
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-2dce4b8106edab5f:e1",
+          "source": "flow-2dce4b8106edab5f:n1",
+          "target": "flow-2dce4b8106edab5f:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-2dce4b8106edab5f:e2",
+          "source": "flow-2dce4b8106edab5f:n2",
+          "target": "flow-2dce4b8106edab5f:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-9b3b77c4d977009c",
+      "name": "SpaceMemberRow.find_by_space_member",
+      "symbol": "bytescape-server.src.db:SpaceMemberRow.find_by_space_member",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/chat.rs",
+        "start_line": 133,
+        "end_line": 143
+      },
+      "nodes": [
+        {
+          "id": "flow-9b3b77c4d977009c:n1",
+          "kind": "entry",
+          "label": "SpaceMemberRow.find_by_space_member",
+          "location": {
+            "path": "bytescape-server/src/db/chat.rs",
+            "start_line": 133,
+            "end_line": 143
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:SpaceMemberRow.find_by_space_member",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-9b3b77c4d977009c:n2",
+          "kind": "call",
+          "label": "Call sqlx::query_as(\"SELECT * FROM space_members WHERE space_uri = $1 AND member_did = $2\") .bind(space_uri) .bind(memb...",
+          "location": {
+            "path": "bytescape-server/src/db/chat.rs",
+            "start_line": 138,
+            "end_line": 142
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query_as(\"SELECT * FROM space_members WHERE space_uri = $1 AND member_did = $2\") .bind(space_uri) .bind(member_did) .fetch_optional(pool) .await",
+          "metadata": {
+            "calls": [
+              "sqlx::query_as(\"SELECT * FROM space_members WHERE space_uri = $1 AND member_did = $2\") .bind(space_uri) .bind(member_did) .fetch_optional",
+              "sqlx::query_as(\"SELECT * FROM space_members WHERE space_uri = $1 AND member_did = $2\") .bind(space_uri) .bind",
+              "sqlx::query_as(\"SELECT * FROM space_members WHERE space_uri = $1 AND member_did = $2\") .bind",
+              "sqlx::query_as"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query_as(\"SELECT * FROM space_members WHERE space_uri = $1 AND member_did = $2\") .bind(space_uri) .bind(member_did) .fetch_optional",
+              "bytescape-server.src.db:sqlx::query_as(\"SELECT * FROM space_members WHERE space_uri = $1 AND member_did = $2\") .bind(space_uri) .bind",
+              "bytescape-server.src.db:sqlx::query_as(\"SELECT * FROM space_members WHERE space_uri = $1 AND member_did = $2\") .bind",
+              "bytescape-server.src.db:sqlx::query_as"
+            ]
+          }
+        },
+        {
+          "id": "flow-9b3b77c4d977009c:n3",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/chat.rs",
+            "start_line": 133,
+            "end_line": 143
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-9b3b77c4d977009c:e1",
+          "source": "flow-9b3b77c4d977009c:n1",
+          "target": "flow-9b3b77c4d977009c:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-9b3b77c4d977009c:e2",
+          "source": "flow-9b3b77c4d977009c:n2",
+          "target": "flow-9b3b77c4d977009c:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-26dfe3b0bef9450c",
+      "name": "SpaceMemberRow.role_of",
+      "symbol": "bytescape-server.src.db:SpaceMemberRow.role_of",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/chat.rs",
+        "start_line": 146,
+        "end_line": 152
+      },
+      "nodes": [
+        {
+          "id": "flow-26dfe3b0bef9450c:n1",
+          "kind": "entry",
+          "label": "SpaceMemberRow.role_of",
+          "location": {
+            "path": "bytescape-server/src/db/chat.rs",
+            "start_line": 146,
+            "end_line": 152
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:SpaceMemberRow.role_of",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-26dfe3b0bef9450c:n2",
+          "kind": "call",
+          "label": "Call sqlx::query_scalar(\"SELECT role FROM space_members WHERE space_uri = $1 AND member_did = $2\") .bind(space_uri) .bi...",
+          "location": {
+            "path": "bytescape-server/src/db/chat.rs",
+            "start_line": 147,
+            "end_line": 151
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query_scalar(\"SELECT role FROM space_members WHERE space_uri = $1 AND member_did = $2\") .bind(space_uri) .bind(member_did) .fetch_optional(pool) .await",
+          "metadata": {
+            "calls": [
+              "sqlx::query_scalar(\"SELECT role FROM space_members WHERE space_uri = $1 AND member_did = $2\") .bind(space_uri) .bind(member_did) .fetch_optional",
+              "sqlx::query_scalar(\"SELECT role FROM space_members WHERE space_uri = $1 AND member_did = $2\") .bind(space_uri) .bind",
+              "sqlx::query_scalar(\"SELECT role FROM space_members WHERE space_uri = $1 AND member_did = $2\") .bind",
+              "sqlx::query_scalar"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query_scalar(\"SELECT role FROM space_members WHERE space_uri = $1 AND member_did = $2\") .bind(space_uri) .bind(member_did) .fetch_optional",
+              "bytescape-server.src.db:sqlx::query_scalar(\"SELECT role FROM space_members WHERE space_uri = $1 AND member_did = $2\") .bind(space_uri) .bind",
+              "bytescape-server.src.db:sqlx::query_scalar(\"SELECT role FROM space_members WHERE space_uri = $1 AND member_did = $2\") .bind",
+              "bytescape-server.src.db:sqlx::query_scalar"
+            ]
+          }
+        },
+        {
+          "id": "flow-26dfe3b0bef9450c:n3",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/chat.rs",
+            "start_line": 146,
+            "end_line": 152
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-26dfe3b0bef9450c:e1",
+          "source": "flow-26dfe3b0bef9450c:n1",
+          "target": "flow-26dfe3b0bef9450c:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-26dfe3b0bef9450c:e2",
+          "source": "flow-26dfe3b0bef9450c:n2",
+          "target": "flow-26dfe3b0bef9450c:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-f29ffb09d10c3d17",
+      "name": "SpaceMemberRow.count_by_space",
+      "symbol": "bytescape-server.src.db:SpaceMemberRow.count_by_space",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/chat.rs",
+        "start_line": 154,
+        "end_line": 159
+      },
+      "nodes": [
+        {
+          "id": "flow-f29ffb09d10c3d17:n1",
+          "kind": "entry",
+          "label": "SpaceMemberRow.count_by_space",
+          "location": {
+            "path": "bytescape-server/src/db/chat.rs",
+            "start_line": 154,
+            "end_line": 159
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:SpaceMemberRow.count_by_space",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-f29ffb09d10c3d17:n2",
+          "kind": "call",
+          "label": "Call sqlx::query_scalar(\"SELECT COUNT(*)::int8 FROM space_members WHERE space_uri = $1\") .bind(space_uri) .fetch_one()",
+          "location": {
+            "path": "bytescape-server/src/db/chat.rs",
+            "start_line": 155,
+            "end_line": 158
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query_scalar(\"SELECT COUNT(*)::int8 FROM space_members WHERE space_uri = $1\") .bind(space_uri) .fetch_one(pool) .await",
+          "metadata": {
+            "calls": [
+              "sqlx::query_scalar(\"SELECT COUNT(*)::int8 FROM space_members WHERE space_uri = $1\") .bind(space_uri) .fetch_one",
+              "sqlx::query_scalar(\"SELECT COUNT(*)::int8 FROM space_members WHERE space_uri = $1\") .bind",
+              "sqlx::query_scalar"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query_scalar(\"SELECT COUNT(*)::int8 FROM space_members WHERE space_uri = $1\") .bind(space_uri) .fetch_one",
+              "bytescape-server.src.db:sqlx::query_scalar(\"SELECT COUNT(*)::int8 FROM space_members WHERE space_uri = $1\") .bind",
+              "bytescape-server.src.db:sqlx::query_scalar"
+            ]
+          }
+        },
+        {
+          "id": "flow-f29ffb09d10c3d17:n3",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/chat.rs",
+            "start_line": 154,
+            "end_line": 159
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-f29ffb09d10c3d17:e1",
+          "source": "flow-f29ffb09d10c3d17:n1",
+          "target": "flow-f29ffb09d10c3d17:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-f29ffb09d10c3d17:e2",
+          "source": "flow-f29ffb09d10c3d17:n2",
+          "target": "flow-f29ffb09d10c3d17:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-3a1792848fdb5957",
+      "name": "SpaceMemberRow.delete_by_space_member",
+      "symbol": "bytescape-server.src.db:SpaceMemberRow.delete_by_space_member",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/chat.rs",
+        "start_line": 163,
+        "end_line": 174
+      },
+      "nodes": [
+        {
+          "id": "flow-3a1792848fdb5957:n1",
+          "kind": "entry",
+          "label": "SpaceMemberRow.delete_by_space_member",
+          "location": {
+            "path": "bytescape-server/src/db/chat.rs",
+            "start_line": 163,
+            "end_line": 174
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:SpaceMemberRow.delete_by_space_member",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-3a1792848fdb5957:n2",
+          "kind": "call",
+          "label": "Call sqlx::query(\"DELETE FROM space_members WHERE space_uri = $1 AND member_did = $2\") .bind(space_uri) .bind(member_di...",
+          "location": {
+            "path": "bytescape-server/src/db/chat.rs",
+            "start_line": 168,
+            "end_line": 172
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query(\"DELETE FROM space_members WHERE space_uri = $1 AND member_did = $2\") .bind(space_uri) .bind(member_did) .execute(pool) .await?",
+          "metadata": {
+            "calls": [
+              "sqlx::query(\"DELETE FROM space_members WHERE space_uri = $1 AND member_did = $2\") .bind(space_uri) .bind(member_did) .execute",
+              "sqlx::query(\"DELETE FROM space_members WHERE space_uri = $1 AND member_did = $2\") .bind(space_uri) .bind",
+              "sqlx::query(\"DELETE FROM space_members WHERE space_uri = $1 AND member_did = $2\") .bind",
+              "sqlx::query"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query(\"DELETE FROM space_members WHERE space_uri = $1 AND member_did = $2\") .bind(space_uri) .bind(member_did) .execute",
+              "bytescape-server.src.db:sqlx::query(\"DELETE FROM space_members WHERE space_uri = $1 AND member_did = $2\") .bind(space_uri) .bind",
+              "bytescape-server.src.db:sqlx::query(\"DELETE FROM space_members WHERE space_uri = $1 AND member_did = $2\") .bind",
+              "bytescape-server.src.db:sqlx::query"
+            ]
+          }
+        },
+        {
+          "id": "flow-3a1792848fdb5957:n3",
+          "kind": "call",
+          "label": "Call Ok()",
+          "location": {
+            "path": "bytescape-server/src/db/chat.rs",
+            "start_line": 173,
+            "end_line": 173
+          },
+          "evidence": "VERIFIED",
+          "detail": "Ok(())",
+          "metadata": {
+            "calls": [
+              "Ok"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:Ok"
+            ]
+          }
+        },
+        {
+          "id": "flow-3a1792848fdb5957:n4",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/chat.rs",
+            "start_line": 163,
+            "end_line": 174
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-3a1792848fdb5957:e1",
+          "source": "flow-3a1792848fdb5957:n1",
+          "target": "flow-3a1792848fdb5957:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-3a1792848fdb5957:e2",
+          "source": "flow-3a1792848fdb5957:n2",
+          "target": "flow-3a1792848fdb5957:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-3a1792848fdb5957:e3",
+          "source": "flow-3a1792848fdb5957:n3",
+          "target": "flow-3a1792848fdb5957:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-7e1fa9aabd49b29d",
+      "name": "RoomRow.upsert",
+      "symbol": "bytescape-server.src.db:RoomRow.upsert",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/chat.rs",
+        "start_line": 190,
+        "end_line": 200
+      },
+      "nodes": [
+        {
+          "id": "flow-7e1fa9aabd49b29d:n1",
+          "kind": "entry",
+          "label": "RoomRow.upsert",
+          "location": {
+            "path": "bytescape-server/src/db/chat.rs",
+            "start_line": 190,
+            "end_line": 200
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:RoomRow.upsert",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-7e1fa9aabd49b29d:n2",
+          "kind": "call",
+          "label": "Call sqlx::query( \"INSERT INTO rooms (uri, cid, space_uri, author_did, name, description, created_at, indexed_at) VALUE...",
+          "location": {
+            "path": "bytescape-server/src/db/chat.rs",
+            "start_line": 191,
+            "end_line": 198
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query( \"INSERT INTO rooms (uri, cid, space_uri, author_did, name, description, created_at, indexed_at) VALUES ($1, $2, $3, $4, $5, $6, $7, NOW()) ON CONFLICT (uri) DO UPDATE SET cid = $2, name = $5, description = $6, indexed_at = NOW()\", ) .bind(&row.uri).bind(&row.cid).bind(&row.space_uri).bind(&row.author_did) .bind(&row.name).bind(&row.description).bind(row.created_at) .execute(pool).await?",
+          "metadata": {
+            "calls": [
+              "sqlx::query( \"INSERT INTO rooms (uri, cid, space_uri, author_did, name, description, created_at, indexed_at) VALUES ($1, $2, $3, $4, $5, $6, $7, NOW()) ON CONFLICT (uri) DO UPDATE SET cid = $2, name = $5, description = $6, indexed_at = NOW()\", ) .bind(&row.uri).bind(&row.cid).bind(&row.space_uri).bind(&row.author_did) .bind(&row.name).bind(&row.description).bind(row.created_at) .execute",
+              "sqlx::query( \"INSERT INTO rooms (uri, cid, space_uri, author_did, name, description, created_at, indexed_at) VALUES ($1, $2, $3, $4, $5, $6, $7, NOW()) ON CONFLICT (uri) DO UPDATE SET cid = $2, name = $5, description = $6, indexed_at = NOW()\", ) .bind(&row.uri).bind(&row.cid).bind(&row.space_uri).bind(&row.author_did) .bind(&row.name).bind(&row.description).bind",
+              "sqlx::query( \"INSERT INTO rooms (uri, cid, space_uri, author_did, name, description, created_at, indexed_at) VALUES ($1, $2, $3, $4, $5, $6, $7, NOW()) ON CONFLICT (uri) DO UPDATE SET cid = $2, name = $5, description = $6, indexed_at = NOW()\", ) .bind(&row.uri).bind(&row.cid).bind(&row.space_uri).bind(&row.author_did) .bind(&row.name).bind",
+              "sqlx::query( \"INSERT INTO rooms (uri, cid, space_uri, author_did, name, description, created_at, indexed_at) VALUES ($1, $2, $3, $4, $5, $6, $7, NOW()) ON CONFLICT (uri) DO UPDATE SET cid = $2, name = $5, description = $6, indexed_at = NOW()\", ) .bind(&row.uri).bind(&row.cid).bind(&row.space_uri).bind(&row.author_did) .bind",
+              "sqlx::query( \"INSERT INTO rooms (uri, cid, space_uri, author_did, name, description, created_at, indexed_at) VALUES ($1, $2, $3, $4, $5, $6, $7, NOW()) ON CONFLICT (uri) DO UPDATE SET cid = $2, name = $5, description = $6, indexed_at = NOW()\", ) .bind(&row.uri).bind(&row.cid).bind(&row.space_uri).bind",
+              "sqlx::query( \"INSERT INTO rooms (uri, cid, space_uri, author_did, name, description, created_at, indexed_at) VALUES ($1, $2, $3, $4, $5, $6, $7, NOW()) ON CONFLICT (uri) DO UPDATE SET cid = $2, name = $5, description = $6, indexed_at = NOW()\", ) .bind(&row.uri).bind(&row.cid).bind",
+              "sqlx::query( \"INSERT INTO rooms (uri, cid, space_uri, author_did, name, description, created_at, indexed_at) VALUES ($1, $2, $3, $4, $5, $6, $7, NOW()) ON CONFLICT (uri) DO UPDATE SET cid = $2, name = $5, description = $6, indexed_at = NOW()\", ) .bind(&row.uri).bind",
+              "sqlx::query( \"INSERT INTO rooms (uri, cid, space_uri, author_did, name, description, created_at, indexed_at) VALUES ($1, $2, $3, $4, $5, $6, $7, NOW()) ON CONFLICT (uri) DO UPDATE SET cid = $2, name = $5, description = $6, indexed_at = NOW()\", ) .bind",
+              "sqlx::query"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query( \"INSERT INTO rooms (uri, cid, space_uri, author_did, name, description, created_at, indexed_at) VALUES ($1, $2, $3, $4, $5, $6, $7, NOW()) ON CONFLICT (uri) DO UPDATE SET cid = $2, name = $5, description = $6, indexed_at = NOW()\", ) .bind(&row.uri).bind(&row.cid).bind(&row.space_uri).bind(&row.author_did) .bind(&row.name).bind(&row.description).bind(row.created_at) .execute",
+              "bytescape-server.src.db:sqlx::query( \"INSERT INTO rooms (uri, cid, space_uri, author_did, name, description, created_at, indexed_at) VALUES ($1, $2, $3, $4, $5, $6, $7, NOW()) ON CONFLICT (uri) DO UPDATE SET cid = $2, name = $5, description = $6, indexed_at = NOW()\", ) .bind(&row.uri).bind(&row.cid).bind(&row.space_uri).bind(&row.author_did) .bind(&row.name).bind(&row.description).bind",
+              "bytescape-server.src.db:sqlx::query( \"INSERT INTO rooms (uri, cid, space_uri, author_did, name, description, created_at, indexed_at) VALUES ($1, $2, $3, $4, $5, $6, $7, NOW()) ON CONFLICT (uri) DO UPDATE SET cid = $2, name = $5, description = $6, indexed_at = NOW()\", ) .bind(&row.uri).bind(&row.cid).bind(&row.space_uri).bind(&row.author_did) .bind(&row.name).bind",
+              "bytescape-server.src.db:sqlx::query( \"INSERT INTO rooms (uri, cid, space_uri, author_did, name, description, created_at, indexed_at) VALUES ($1, $2, $3, $4, $5, $6, $7, NOW()) ON CONFLICT (uri) DO UPDATE SET cid = $2, name = $5, description = $6, indexed_at = NOW()\", ) .bind(&row.uri).bind(&row.cid).bind(&row.space_uri).bind(&row.author_did) .bind",
+              "bytescape-server.src.db:sqlx::query( \"INSERT INTO rooms (uri, cid, space_uri, author_did, name, description, created_at, indexed_at) VALUES ($1, $2, $3, $4, $5, $6, $7, NOW()) ON CONFLICT (uri) DO UPDATE SET cid = $2, name = $5, description = $6, indexed_at = NOW()\", ) .bind(&row.uri).bind(&row.cid).bind(&row.space_uri).bind",
+              "bytescape-server.src.db:sqlx::query( \"INSERT INTO rooms (uri, cid, space_uri, author_did, name, description, created_at, indexed_at) VALUES ($1, $2, $3, $4, $5, $6, $7, NOW()) ON CONFLICT (uri) DO UPDATE SET cid = $2, name = $5, description = $6, indexed_at = NOW()\", ) .bind(&row.uri).bind(&row.cid).bind",
+              "bytescape-server.src.db:sqlx::query( \"INSERT INTO rooms (uri, cid, space_uri, author_did, name, description, created_at, indexed_at) VALUES ($1, $2, $3, $4, $5, $6, $7, NOW()) ON CONFLICT (uri) DO UPDATE SET cid = $2, name = $5, description = $6, indexed_at = NOW()\", ) .bind(&row.uri).bind",
+              "bytescape-server.src.db:sqlx::query( \"INSERT INTO rooms (uri, cid, space_uri, author_did, name, description, created_at, indexed_at) VALUES ($1, $2, $3, $4, $5, $6, $7, NOW()) ON CONFLICT (uri) DO UPDATE SET cid = $2, name = $5, description = $6, indexed_at = NOW()\", ) .bind",
+              "bytescape-server.src.db:sqlx::query"
+            ]
+          }
+        },
+        {
+          "id": "flow-7e1fa9aabd49b29d:n3",
+          "kind": "call",
+          "label": "Call Ok()",
+          "location": {
+            "path": "bytescape-server/src/db/chat.rs",
+            "start_line": 199,
+            "end_line": 199
+          },
+          "evidence": "VERIFIED",
+          "detail": "Ok(())",
+          "metadata": {
+            "calls": [
+              "Ok"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:Ok"
+            ]
+          }
+        },
+        {
+          "id": "flow-7e1fa9aabd49b29d:n4",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/chat.rs",
+            "start_line": 190,
+            "end_line": 200
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-7e1fa9aabd49b29d:e1",
+          "source": "flow-7e1fa9aabd49b29d:n1",
+          "target": "flow-7e1fa9aabd49b29d:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-7e1fa9aabd49b29d:e2",
+          "source": "flow-7e1fa9aabd49b29d:n2",
+          "target": "flow-7e1fa9aabd49b29d:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-7e1fa9aabd49b29d:e3",
+          "source": "flow-7e1fa9aabd49b29d:n3",
+          "target": "flow-7e1fa9aabd49b29d:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-199f7075634f3949",
+      "name": "RoomRow.list_by_space",
+      "symbol": "bytescape-server.src.db:RoomRow.list_by_space",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/chat.rs",
+        "start_line": 202,
+        "end_line": 205
+      },
+      "nodes": [
+        {
+          "id": "flow-199f7075634f3949:n1",
+          "kind": "entry",
+          "label": "RoomRow.list_by_space",
+          "location": {
+            "path": "bytescape-server/src/db/chat.rs",
+            "start_line": 202,
+            "end_line": 205
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:RoomRow.list_by_space",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-199f7075634f3949:n2",
+          "kind": "call",
+          "label": "Call sqlx::query_as(\"SELECT * FROM rooms WHERE space_uri = $1 ORDER BY created_at ASC\") .bind(space_uri).fetch_all()",
+          "location": {
+            "path": "bytescape-server/src/db/chat.rs",
+            "start_line": 203,
+            "end_line": 204
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query_as(\"SELECT * FROM rooms WHERE space_uri = $1 ORDER BY created_at ASC\") .bind(space_uri).fetch_all(pool).await",
+          "metadata": {
+            "calls": [
+              "sqlx::query_as(\"SELECT * FROM rooms WHERE space_uri = $1 ORDER BY created_at ASC\") .bind(space_uri).fetch_all",
+              "sqlx::query_as(\"SELECT * FROM rooms WHERE space_uri = $1 ORDER BY created_at ASC\") .bind",
+              "sqlx::query_as"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query_as(\"SELECT * FROM rooms WHERE space_uri = $1 ORDER BY created_at ASC\") .bind(space_uri).fetch_all",
+              "bytescape-server.src.db:sqlx::query_as(\"SELECT * FROM rooms WHERE space_uri = $1 ORDER BY created_at ASC\") .bind",
+              "bytescape-server.src.db:sqlx::query_as"
+            ]
+          }
+        },
+        {
+          "id": "flow-199f7075634f3949:n3",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/chat.rs",
+            "start_line": 202,
+            "end_line": 205
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-199f7075634f3949:e1",
+          "source": "flow-199f7075634f3949:n1",
+          "target": "flow-199f7075634f3949:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-199f7075634f3949:e2",
+          "source": "flow-199f7075634f3949:n2",
+          "target": "flow-199f7075634f3949:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-f097270c888b621f",
+      "name": "RoomRow.find_by_uri",
+      "symbol": "bytescape-server.src.db:RoomRow.find_by_uri",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/chat.rs",
+        "start_line": 207,
+        "end_line": 209
+      },
+      "nodes": [
+        {
+          "id": "flow-f097270c888b621f:n1",
+          "kind": "entry",
+          "label": "RoomRow.find_by_uri",
+          "location": {
+            "path": "bytescape-server/src/db/chat.rs",
+            "start_line": 207,
+            "end_line": 209
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:RoomRow.find_by_uri",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-f097270c888b621f:n2",
+          "kind": "call",
+          "label": "Call sqlx::query_as(\"SELECT * FROM rooms WHERE uri = $1\").bind(uri).fetch_optional()",
+          "location": {
+            "path": "bytescape-server/src/db/chat.rs",
+            "start_line": 208,
+            "end_line": 208
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query_as(\"SELECT * FROM rooms WHERE uri = $1\").bind(uri).fetch_optional(pool).await",
+          "metadata": {
+            "calls": [
+              "sqlx::query_as(\"SELECT * FROM rooms WHERE uri = $1\").bind(uri).fetch_optional",
+              "sqlx::query_as(\"SELECT * FROM rooms WHERE uri = $1\").bind",
+              "sqlx::query_as"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query_as(\"SELECT * FROM rooms WHERE uri = $1\").bind(uri).fetch_optional",
+              "bytescape-server.src.db:sqlx::query_as(\"SELECT * FROM rooms WHERE uri = $1\").bind",
+              "bytescape-server.src.db:sqlx::query_as"
+            ]
+          }
+        },
+        {
+          "id": "flow-f097270c888b621f:n3",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/chat.rs",
+            "start_line": 207,
+            "end_line": 209
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-f097270c888b621f:e1",
+          "source": "flow-f097270c888b621f:n1",
+          "target": "flow-f097270c888b621f:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-f097270c888b621f:e2",
+          "source": "flow-f097270c888b621f:n2",
+          "target": "flow-f097270c888b621f:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-2963194612f6568e",
+      "name": "RoomRow.delete_by_uri",
+      "symbol": "bytescape-server.src.db:RoomRow.delete_by_uri",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/chat.rs",
+        "start_line": 213,
+        "end_line": 216
+      },
+      "nodes": [
+        {
+          "id": "flow-2963194612f6568e:n1",
+          "kind": "entry",
+          "label": "RoomRow.delete_by_uri",
+          "location": {
+            "path": "bytescape-server/src/db/chat.rs",
+            "start_line": 213,
+            "end_line": 216
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:RoomRow.delete_by_uri",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-2963194612f6568e:n2",
+          "kind": "call",
+          "label": "Call sqlx::query(\"DELETE FROM rooms WHERE uri = $1\").bind(uri).execute()",
+          "location": {
+            "path": "bytescape-server/src/db/chat.rs",
+            "start_line": 214,
+            "end_line": 214
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query(\"DELETE FROM rooms WHERE uri = $1\").bind(uri).execute(pool).await?",
+          "metadata": {
+            "calls": [
+              "sqlx::query(\"DELETE FROM rooms WHERE uri = $1\").bind(uri).execute",
+              "sqlx::query(\"DELETE FROM rooms WHERE uri = $1\").bind",
+              "sqlx::query"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query(\"DELETE FROM rooms WHERE uri = $1\").bind(uri).execute",
+              "bytescape-server.src.db:sqlx::query(\"DELETE FROM rooms WHERE uri = $1\").bind",
+              "bytescape-server.src.db:sqlx::query"
+            ]
+          }
+        },
+        {
+          "id": "flow-2963194612f6568e:n3",
+          "kind": "call",
+          "label": "Call Ok()",
+          "location": {
+            "path": "bytescape-server/src/db/chat.rs",
+            "start_line": 215,
+            "end_line": 215
+          },
+          "evidence": "VERIFIED",
+          "detail": "Ok(())",
+          "metadata": {
+            "calls": [
+              "Ok"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:Ok"
+            ]
+          }
+        },
+        {
+          "id": "flow-2963194612f6568e:n4",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/chat.rs",
+            "start_line": 213,
+            "end_line": 216
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-2963194612f6568e:e1",
+          "source": "flow-2963194612f6568e:n1",
+          "target": "flow-2963194612f6568e:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-2963194612f6568e:e2",
+          "source": "flow-2963194612f6568e:n2",
+          "target": "flow-2963194612f6568e:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-2963194612f6568e:e3",
+          "source": "flow-2963194612f6568e:n3",
+          "target": "flow-2963194612f6568e:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-c1f227bc4414bfcc",
+      "name": "RoomMessageRow.upsert",
+      "symbol": "bytescape-server.src.db:RoomMessageRow.upsert",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/chat.rs",
+        "start_line": 242,
+        "end_line": 252
+      },
+      "nodes": [
+        {
+          "id": "flow-c1f227bc4414bfcc:n1",
+          "kind": "entry",
+          "label": "RoomMessageRow.upsert",
+          "location": {
+            "path": "bytescape-server/src/db/chat.rs",
+            "start_line": 242,
+            "end_line": 252
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:RoomMessageRow.upsert",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-c1f227bc4414bfcc:n2",
+          "kind": "call",
+          "label": "Call sqlx::query( \"INSERT INTO room_messages (uri, cid, room_uri, author_did, content, reply_to, created_at, indexed_at...",
+          "location": {
+            "path": "bytescape-server/src/db/chat.rs",
+            "start_line": 243,
+            "end_line": 250
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query( \"INSERT INTO room_messages (uri, cid, room_uri, author_did, content, reply_to, created_at, indexed_at) VALUES ($1, $2, $3, $4, $5, $6, $7, NOW()) ON CONFLICT (uri) DO UPDATE SET cid = $2, content = $5, indexed_at = NOW()\", ) .bind(&row.uri).bind(&row.cid).bind(&row.room_uri).bind(&row.author_did) .bind(&row.content).bind(&row.reply_to).bind(row.created_at) .execute(pool).await?",
+          "metadata": {
+            "calls": [
+              "sqlx::query( \"INSERT INTO room_messages (uri, cid, room_uri, author_did, content, reply_to, created_at, indexed_at) VALUES ($1, $2, $3, $4, $5, $6, $7, NOW()) ON CONFLICT (uri) DO UPDATE SET cid = $2, content = $5, indexed_at = NOW()\", ) .bind(&row.uri).bind(&row.cid).bind(&row.room_uri).bind(&row.author_did) .bind(&row.content).bind(&row.reply_to).bind(row.created_at) .execute",
+              "sqlx::query( \"INSERT INTO room_messages (uri, cid, room_uri, author_did, content, reply_to, created_at, indexed_at) VALUES ($1, $2, $3, $4, $5, $6, $7, NOW()) ON CONFLICT (uri) DO UPDATE SET cid = $2, content = $5, indexed_at = NOW()\", ) .bind(&row.uri).bind(&row.cid).bind(&row.room_uri).bind(&row.author_did) .bind(&row.content).bind(&row.reply_to).bind",
+              "sqlx::query( \"INSERT INTO room_messages (uri, cid, room_uri, author_did, content, reply_to, created_at, indexed_at) VALUES ($1, $2, $3, $4, $5, $6, $7, NOW()) ON CONFLICT (uri) DO UPDATE SET cid = $2, content = $5, indexed_at = NOW()\", ) .bind(&row.uri).bind(&row.cid).bind(&row.room_uri).bind(&row.author_did) .bind(&row.content).bind",
+              "sqlx::query( \"INSERT INTO room_messages (uri, cid, room_uri, author_did, content, reply_to, created_at, indexed_at) VALUES ($1, $2, $3, $4, $5, $6, $7, NOW()) ON CONFLICT (uri) DO UPDATE SET cid = $2, content = $5, indexed_at = NOW()\", ) .bind(&row.uri).bind(&row.cid).bind(&row.room_uri).bind(&row.author_did) .bind",
+              "sqlx::query( \"INSERT INTO room_messages (uri, cid, room_uri, author_did, content, reply_to, created_at, indexed_at) VALUES ($1, $2, $3, $4, $5, $6, $7, NOW()) ON CONFLICT (uri) DO UPDATE SET cid = $2, content = $5, indexed_at = NOW()\", ) .bind(&row.uri).bind(&row.cid).bind(&row.room_uri).bind",
+              "sqlx::query( \"INSERT INTO room_messages (uri, cid, room_uri, author_did, content, reply_to, created_at, indexed_at) VALUES ($1, $2, $3, $4, $5, $6, $7, NOW()) ON CONFLICT (uri) DO UPDATE SET cid = $2, content = $5, indexed_at = NOW()\", ) .bind(&row.uri).bind(&row.cid).bind",
+              "sqlx::query( \"INSERT INTO room_messages (uri, cid, room_uri, author_did, content, reply_to, created_at, indexed_at) VALUES ($1, $2, $3, $4, $5, $6, $7, NOW()) ON CONFLICT (uri) DO UPDATE SET cid = $2, content = $5, indexed_at = NOW()\", ) .bind(&row.uri).bind",
+              "sqlx::query( \"INSERT INTO room_messages (uri, cid, room_uri, author_did, content, reply_to, created_at, indexed_at) VALUES ($1, $2, $3, $4, $5, $6, $7, NOW()) ON CONFLICT (uri) DO UPDATE SET cid = $2, content = $5, indexed_at = NOW()\", ) .bind",
+              "sqlx::query"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query( \"INSERT INTO room_messages (uri, cid, room_uri, author_did, content, reply_to, created_at, indexed_at) VALUES ($1, $2, $3, $4, $5, $6, $7, NOW()) ON CONFLICT (uri) DO UPDATE SET cid = $2, content = $5, indexed_at = NOW()\", ) .bind(&row.uri).bind(&row.cid).bind(&row.room_uri).bind(&row.author_did) .bind(&row.content).bind(&row.reply_to).bind(row.created_at) .execute",
+              "bytescape-server.src.db:sqlx::query( \"INSERT INTO room_messages (uri, cid, room_uri, author_did, content, reply_to, created_at, indexed_at) VALUES ($1, $2, $3, $4, $5, $6, $7, NOW()) ON CONFLICT (uri) DO UPDATE SET cid = $2, content = $5, indexed_at = NOW()\", ) .bind(&row.uri).bind(&row.cid).bind(&row.room_uri).bind(&row.author_did) .bind(&row.content).bind(&row.reply_to).bind",
+              "bytescape-server.src.db:sqlx::query( \"INSERT INTO room_messages (uri, cid, room_uri, author_did, content, reply_to, created_at, indexed_at) VALUES ($1, $2, $3, $4, $5, $6, $7, NOW()) ON CONFLICT (uri) DO UPDATE SET cid = $2, content = $5, indexed_at = NOW()\", ) .bind(&row.uri).bind(&row.cid).bind(&row.room_uri).bind(&row.author_did) .bind(&row.content).bind",
+              "bytescape-server.src.db:sqlx::query( \"INSERT INTO room_messages (uri, cid, room_uri, author_did, content, reply_to, created_at, indexed_at) VALUES ($1, $2, $3, $4, $5, $6, $7, NOW()) ON CONFLICT (uri) DO UPDATE SET cid = $2, content = $5, indexed_at = NOW()\", ) .bind(&row.uri).bind(&row.cid).bind(&row.room_uri).bind(&row.author_did) .bind",
+              "bytescape-server.src.db:sqlx::query( \"INSERT INTO room_messages (uri, cid, room_uri, author_did, content, reply_to, created_at, indexed_at) VALUES ($1, $2, $3, $4, $5, $6, $7, NOW()) ON CONFLICT (uri) DO UPDATE SET cid = $2, content = $5, indexed_at = NOW()\", ) .bind(&row.uri).bind(&row.cid).bind(&row.room_uri).bind",
+              "bytescape-server.src.db:sqlx::query( \"INSERT INTO room_messages (uri, cid, room_uri, author_did, content, reply_to, created_at, indexed_at) VALUES ($1, $2, $3, $4, $5, $6, $7, NOW()) ON CONFLICT (uri) DO UPDATE SET cid = $2, content = $5, indexed_at = NOW()\", ) .bind(&row.uri).bind(&row.cid).bind",
+              "bytescape-server.src.db:sqlx::query( \"INSERT INTO room_messages (uri, cid, room_uri, author_did, content, reply_to, created_at, indexed_at) VALUES ($1, $2, $3, $4, $5, $6, $7, NOW()) ON CONFLICT (uri) DO UPDATE SET cid = $2, content = $5, indexed_at = NOW()\", ) .bind(&row.uri).bind",
+              "bytescape-server.src.db:sqlx::query( \"INSERT INTO room_messages (uri, cid, room_uri, author_did, content, reply_to, created_at, indexed_at) VALUES ($1, $2, $3, $4, $5, $6, $7, NOW()) ON CONFLICT (uri) DO UPDATE SET cid = $2, content = $5, indexed_at = NOW()\", ) .bind",
+              "bytescape-server.src.db:sqlx::query"
+            ]
+          }
+        },
+        {
+          "id": "flow-c1f227bc4414bfcc:n3",
+          "kind": "call",
+          "label": "Call Ok()",
+          "location": {
+            "path": "bytescape-server/src/db/chat.rs",
+            "start_line": 251,
+            "end_line": 251
+          },
+          "evidence": "VERIFIED",
+          "detail": "Ok(())",
+          "metadata": {
+            "calls": [
+              "Ok"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:Ok"
+            ]
+          }
+        },
+        {
+          "id": "flow-c1f227bc4414bfcc:n4",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/chat.rs",
+            "start_line": 242,
+            "end_line": 252
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-c1f227bc4414bfcc:e1",
+          "source": "flow-c1f227bc4414bfcc:n1",
+          "target": "flow-c1f227bc4414bfcc:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-c1f227bc4414bfcc:e2",
+          "source": "flow-c1f227bc4414bfcc:n2",
+          "target": "flow-c1f227bc4414bfcc:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-c1f227bc4414bfcc:e3",
+          "source": "flow-c1f227bc4414bfcc:n3",
+          "target": "flow-c1f227bc4414bfcc:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-4f6a4050f84ec681",
+      "name": "RoomMessageRow.list_by_room",
+      "symbol": "bytescape-server.src.db:RoomMessageRow.list_by_room",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/chat.rs",
+        "start_line": 254,
+        "end_line": 266
+      },
+      "nodes": [
+        {
+          "id": "flow-4f6a4050f84ec681:n1",
+          "kind": "entry",
+          "label": "RoomMessageRow.list_by_room",
+          "location": {
+            "path": "bytescape-server/src/db/chat.rs",
+            "start_line": 254,
+            "end_line": 266
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:RoomMessageRow.list_by_room",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-4f6a4050f84ec681:n2",
+          "kind": "decision",
+          "label": "Switch on cursor",
+          "location": {
+            "path": "bytescape-server/src/db/chat.rs",
+            "start_line": 260,
+            "end_line": 265
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "condition": "cursor",
+            "domain": "",
+            "values": [
+              "None",
+              "Some(c)"
+            ],
+            "subject": "cursor",
+            "operator": "switch",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Some(c)",
+                "outcome": "falls_through",
+                "implicit": false
+              },
+              {
+                "label": "None",
+                "outcome": "falls_through",
+                "implicit": false
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-4f6a4050f84ec681:n3",
+          "kind": "call",
+          "label": "Call sqlx::query_as(\"SELECT * FROM room_messages WHERE room_uri = $1 AND created_at < $2 ORDER BY created_at DESC LIMIT...",
+          "location": {
+            "path": "bytescape-server/src/db/chat.rs",
+            "start_line": 261,
+            "end_line": 262
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query_as(\"SELECT * FROM room_messages WHERE room_uri = $1 AND created_at < $2 ORDER BY created_at DESC LIMIT $3\") .bind(room_uri).bind(c).bind(limit).fetch_all(pool).await",
+          "metadata": {
+            "calls": [
+              "sqlx::query_as(\"SELECT * FROM room_messages WHERE room_uri = $1 AND created_at < $2 ORDER BY created_at DESC LIMIT $3\") .bind(room_uri).bind(c).bind(limit).fetch_all",
+              "sqlx::query_as(\"SELECT * FROM room_messages WHERE room_uri = $1 AND created_at < $2 ORDER BY created_at DESC LIMIT $3\") .bind(room_uri).bind(c).bind",
+              "sqlx::query_as(\"SELECT * FROM room_messages WHERE room_uri = $1 AND created_at < $2 ORDER BY created_at DESC LIMIT $3\") .bind(room_uri).bind",
+              "sqlx::query_as(\"SELECT * FROM room_messages WHERE room_uri = $1 AND created_at < $2 ORDER BY created_at DESC LIMIT $3\") .bind",
+              "sqlx::query_as"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query_as(\"SELECT * FROM room_messages WHERE room_uri = $1 AND created_at < $2 ORDER BY created_at DESC LIMIT $3\") .bind(room_uri).bind(c).bind(limit).fetch_all",
+              "bytescape-server.src.db:sqlx::query_as(\"SELECT * FROM room_messages WHERE room_uri = $1 AND created_at < $2 ORDER BY created_at DESC LIMIT $3\") .bind(room_uri).bind(c).bind",
+              "bytescape-server.src.db:sqlx::query_as(\"SELECT * FROM room_messages WHERE room_uri = $1 AND created_at < $2 ORDER BY created_at DESC LIMIT $3\") .bind(room_uri).bind",
+              "bytescape-server.src.db:sqlx::query_as(\"SELECT * FROM room_messages WHERE room_uri = $1 AND created_at < $2 ORDER BY created_at DESC LIMIT $3\") .bind",
+              "bytescape-server.src.db:sqlx::query_as"
+            ]
+          }
+        },
+        {
+          "id": "flow-4f6a4050f84ec681:n4",
+          "kind": "call",
+          "label": "Call sqlx::query_as(\"SELECT * FROM room_messages WHERE room_uri = $1 ORDER BY created_at DESC LIMIT $2\") .bind(room_uri...",
+          "location": {
+            "path": "bytescape-server/src/db/chat.rs",
+            "start_line": 263,
+            "end_line": 264
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query_as(\"SELECT * FROM room_messages WHERE room_uri = $1 ORDER BY created_at DESC LIMIT $2\") .bind(room_uri).bind(limit).fetch_all(pool).await",
+          "metadata": {
+            "calls": [
+              "sqlx::query_as(\"SELECT * FROM room_messages WHERE room_uri = $1 ORDER BY created_at DESC LIMIT $2\") .bind(room_uri).bind(limit).fetch_all",
+              "sqlx::query_as(\"SELECT * FROM room_messages WHERE room_uri = $1 ORDER BY created_at DESC LIMIT $2\") .bind(room_uri).bind",
+              "sqlx::query_as(\"SELECT * FROM room_messages WHERE room_uri = $1 ORDER BY created_at DESC LIMIT $2\") .bind",
+              "sqlx::query_as"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query_as(\"SELECT * FROM room_messages WHERE room_uri = $1 ORDER BY created_at DESC LIMIT $2\") .bind(room_uri).bind(limit).fetch_all",
+              "bytescape-server.src.db:sqlx::query_as(\"SELECT * FROM room_messages WHERE room_uri = $1 ORDER BY created_at DESC LIMIT $2\") .bind(room_uri).bind",
+              "bytescape-server.src.db:sqlx::query_as(\"SELECT * FROM room_messages WHERE room_uri = $1 ORDER BY created_at DESC LIMIT $2\") .bind",
+              "bytescape-server.src.db:sqlx::query_as"
+            ]
+          }
+        },
+        {
+          "id": "flow-4f6a4050f84ec681:n5",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/chat.rs",
+            "start_line": 254,
+            "end_line": 266
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-4f6a4050f84ec681:e1",
+          "source": "flow-4f6a4050f84ec681:n1",
+          "target": "flow-4f6a4050f84ec681:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-4f6a4050f84ec681:e2",
+          "source": "flow-4f6a4050f84ec681:n2",
+          "target": "flow-4f6a4050f84ec681:n3",
+          "label": "Some(c)",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-4f6a4050f84ec681:e3",
+          "source": "flow-4f6a4050f84ec681:n2",
+          "target": "flow-4f6a4050f84ec681:n4",
+          "label": "None",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-4f6a4050f84ec681:e4",
+          "source": "flow-4f6a4050f84ec681:n3",
+          "target": "flow-4f6a4050f84ec681:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-4f6a4050f84ec681:e5",
+          "source": "flow-4f6a4050f84ec681:n4",
+          "target": "flow-4f6a4050f84ec681:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-4d57fa99075d9cc5",
+      "name": "RoomMessageRow.find_by_uri",
+      "symbol": "bytescape-server.src.db:RoomMessageRow.find_by_uri",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/chat.rs",
+        "start_line": 268,
+        "end_line": 270
+      },
+      "nodes": [
+        {
+          "id": "flow-4d57fa99075d9cc5:n1",
+          "kind": "entry",
+          "label": "RoomMessageRow.find_by_uri",
+          "location": {
+            "path": "bytescape-server/src/db/chat.rs",
+            "start_line": 268,
+            "end_line": 270
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:RoomMessageRow.find_by_uri",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-4d57fa99075d9cc5:n2",
+          "kind": "call",
+          "label": "Call sqlx::query_as(\"SELECT * FROM room_messages WHERE uri = $1\").bind(uri).fetch_optional()",
+          "location": {
+            "path": "bytescape-server/src/db/chat.rs",
+            "start_line": 269,
+            "end_line": 269
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query_as(\"SELECT * FROM room_messages WHERE uri = $1\").bind(uri).fetch_optional(pool).await",
+          "metadata": {
+            "calls": [
+              "sqlx::query_as(\"SELECT * FROM room_messages WHERE uri = $1\").bind(uri).fetch_optional",
+              "sqlx::query_as(\"SELECT * FROM room_messages WHERE uri = $1\").bind",
+              "sqlx::query_as"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query_as(\"SELECT * FROM room_messages WHERE uri = $1\").bind(uri).fetch_optional",
+              "bytescape-server.src.db:sqlx::query_as(\"SELECT * FROM room_messages WHERE uri = $1\").bind",
+              "bytescape-server.src.db:sqlx::query_as"
+            ]
+          }
+        },
+        {
+          "id": "flow-4d57fa99075d9cc5:n3",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/chat.rs",
+            "start_line": 268,
+            "end_line": 270
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-4d57fa99075d9cc5:e1",
+          "source": "flow-4d57fa99075d9cc5:n1",
+          "target": "flow-4d57fa99075d9cc5:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-4d57fa99075d9cc5:e2",
+          "source": "flow-4d57fa99075d9cc5:n2",
+          "target": "flow-4d57fa99075d9cc5:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-21235a4c2c1d3960",
+      "name": "RoomMessageRow.delete_by_uri",
+      "symbol": "bytescape-server.src.db:RoomMessageRow.delete_by_uri",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/chat.rs",
+        "start_line": 273,
+        "end_line": 276
+      },
+      "nodes": [
+        {
+          "id": "flow-21235a4c2c1d3960:n1",
+          "kind": "entry",
+          "label": "RoomMessageRow.delete_by_uri",
+          "location": {
+            "path": "bytescape-server/src/db/chat.rs",
+            "start_line": 273,
+            "end_line": 276
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:RoomMessageRow.delete_by_uri",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-21235a4c2c1d3960:n2",
+          "kind": "call",
+          "label": "Call sqlx::query(\"DELETE FROM room_messages WHERE uri = $1\").bind(uri).execute()",
+          "location": {
+            "path": "bytescape-server/src/db/chat.rs",
+            "start_line": 274,
+            "end_line": 274
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query(\"DELETE FROM room_messages WHERE uri = $1\").bind(uri).execute(pool).await?",
+          "metadata": {
+            "calls": [
+              "sqlx::query(\"DELETE FROM room_messages WHERE uri = $1\").bind(uri).execute",
+              "sqlx::query(\"DELETE FROM room_messages WHERE uri = $1\").bind",
+              "sqlx::query"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query(\"DELETE FROM room_messages WHERE uri = $1\").bind(uri).execute",
+              "bytescape-server.src.db:sqlx::query(\"DELETE FROM room_messages WHERE uri = $1\").bind",
+              "bytescape-server.src.db:sqlx::query"
+            ]
+          }
+        },
+        {
+          "id": "flow-21235a4c2c1d3960:n3",
+          "kind": "call",
+          "label": "Call Ok()",
+          "location": {
+            "path": "bytescape-server/src/db/chat.rs",
+            "start_line": 275,
+            "end_line": 275
+          },
+          "evidence": "VERIFIED",
+          "detail": "Ok(())",
+          "metadata": {
+            "calls": [
+              "Ok"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:Ok"
+            ]
+          }
+        },
+        {
+          "id": "flow-21235a4c2c1d3960:n4",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/chat.rs",
+            "start_line": 273,
+            "end_line": 276
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-21235a4c2c1d3960:e1",
+          "source": "flow-21235a4c2c1d3960:n1",
+          "target": "flow-21235a4c2c1d3960:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-21235a4c2c1d3960:e2",
+          "source": "flow-21235a4c2c1d3960:n2",
+          "target": "flow-21235a4c2c1d3960:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-21235a4c2c1d3960:e3",
+          "source": "flow-21235a4c2c1d3960:n3",
+          "target": "flow-21235a4c2c1d3960:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-a1d4c2641cd3ebaf",
+      "name": "RoomMessageRow.delete_by_room",
+      "symbol": "bytescape-server.src.db:RoomMessageRow.delete_by_room",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/chat.rs",
+        "start_line": 279,
+        "end_line": 282
+      },
+      "nodes": [
+        {
+          "id": "flow-a1d4c2641cd3ebaf:n1",
+          "kind": "entry",
+          "label": "RoomMessageRow.delete_by_room",
+          "location": {
+            "path": "bytescape-server/src/db/chat.rs",
+            "start_line": 279,
+            "end_line": 282
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:RoomMessageRow.delete_by_room",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-a1d4c2641cd3ebaf:n2",
+          "kind": "call",
+          "label": "Call sqlx::query(\"DELETE FROM room_messages WHERE room_uri = $1\").bind(room_uri).execute()",
+          "location": {
+            "path": "bytescape-server/src/db/chat.rs",
+            "start_line": 280,
+            "end_line": 280
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query(\"DELETE FROM room_messages WHERE room_uri = $1\").bind(room_uri).execute(pool).await?",
+          "metadata": {
+            "calls": [
+              "sqlx::query(\"DELETE FROM room_messages WHERE room_uri = $1\").bind(room_uri).execute",
+              "sqlx::query(\"DELETE FROM room_messages WHERE room_uri = $1\").bind",
+              "sqlx::query"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query(\"DELETE FROM room_messages WHERE room_uri = $1\").bind(room_uri).execute",
+              "bytescape-server.src.db:sqlx::query(\"DELETE FROM room_messages WHERE room_uri = $1\").bind",
+              "bytescape-server.src.db:sqlx::query"
+            ]
+          }
+        },
+        {
+          "id": "flow-a1d4c2641cd3ebaf:n3",
+          "kind": "call",
+          "label": "Call Ok()",
+          "location": {
+            "path": "bytescape-server/src/db/chat.rs",
+            "start_line": 281,
+            "end_line": 281
+          },
+          "evidence": "VERIFIED",
+          "detail": "Ok(())",
+          "metadata": {
+            "calls": [
+              "Ok"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:Ok"
+            ]
+          }
+        },
+        {
+          "id": "flow-a1d4c2641cd3ebaf:n4",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/chat.rs",
+            "start_line": 279,
+            "end_line": 282
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-a1d4c2641cd3ebaf:e1",
+          "source": "flow-a1d4c2641cd3ebaf:n1",
+          "target": "flow-a1d4c2641cd3ebaf:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-a1d4c2641cd3ebaf:e2",
+          "source": "flow-a1d4c2641cd3ebaf:n2",
+          "target": "flow-a1d4c2641cd3ebaf:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-a1d4c2641cd3ebaf:e3",
+          "source": "flow-a1d4c2641cd3ebaf:n3",
+          "target": "flow-a1d4c2641cd3ebaf:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    }
+  ],
+  "enums": {},
+  "constants": {},
+  "dependencies": []
+}

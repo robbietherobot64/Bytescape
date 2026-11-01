@@ -1,0 +1,4336 @@
+{
+  "path": "bytescape-server/src/db/users.rs",
+  "language": "rust",
+  "sha256": "0a8b01f8f44f391ca894a83f72edd3f501bb42a786291a195d94bfedb6e72941",
+  "flows": [
+    {
+      "id": "flow-6d4c47143a5a037e",
+      "name": "UserRow.find_by_id",
+      "symbol": "bytescape-server.src.db:UserRow.find_by_id",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/users.rs",
+        "start_line": 41,
+        "end_line": 46
+      },
+      "nodes": [
+        {
+          "id": "flow-6d4c47143a5a037e:n1",
+          "kind": "entry",
+          "label": "UserRow.find_by_id",
+          "location": {
+            "path": "bytescape-server/src/db/users.rs",
+            "start_line": 41,
+            "end_line": 46
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:UserRow.find_by_id",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-6d4c47143a5a037e:n2",
+          "kind": "call",
+          "label": "Call sqlx::query_as(&format!(\"SELECT {} FROM users WHERE id = $1\", Self::COLS)) .bind(id) .fetch_optional()",
+          "location": {
+            "path": "bytescape-server/src/db/users.rs",
+            "start_line": 42,
+            "end_line": 45
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query_as(&format!(\"SELECT {} FROM users WHERE id = $1\", Self::COLS)) .bind(id) .fetch_optional(pool) .await",
+          "metadata": {
+            "calls": [
+              "sqlx::query_as(&format!(\"SELECT {} FROM users WHERE id = $1\", Self::COLS)) .bind(id) .fetch_optional",
+              "sqlx::query_as(&format!(\"SELECT {} FROM users WHERE id = $1\", Self::COLS)) .bind",
+              "sqlx::query_as"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query_as(&format!(\"SELECT {} FROM users WHERE id = $1\", Self::COLS)) .bind(id) .fetch_optional",
+              "bytescape-server.src.db:sqlx::query_as(&format!(\"SELECT {} FROM users WHERE id = $1\", Self::COLS)) .bind",
+              "bytescape-server.src.db:sqlx::query_as"
+            ]
+          }
+        },
+        {
+          "id": "flow-6d4c47143a5a037e:n3",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/users.rs",
+            "start_line": 41,
+            "end_line": 46
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-6d4c47143a5a037e:e1",
+          "source": "flow-6d4c47143a5a037e:n1",
+          "target": "flow-6d4c47143a5a037e:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-6d4c47143a5a037e:e2",
+          "source": "flow-6d4c47143a5a037e:n2",
+          "target": "flow-6d4c47143a5a037e:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-998246befc410827",
+      "name": "UserRow.find_by_username",
+      "symbol": "bytescape-server.src.db:UserRow.find_by_username",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/users.rs",
+        "start_line": 48,
+        "end_line": 53
+      },
+      "nodes": [
+        {
+          "id": "flow-998246befc410827:n1",
+          "kind": "entry",
+          "label": "UserRow.find_by_username",
+          "location": {
+            "path": "bytescape-server/src/db/users.rs",
+            "start_line": 48,
+            "end_line": 53
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:UserRow.find_by_username",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-998246befc410827:n2",
+          "kind": "call",
+          "label": "Call sqlx::query_as(&format!(\"SELECT {} FROM users WHERE username = $1\", Self::COLS)) .bind(username) .fetch_optional()",
+          "location": {
+            "path": "bytescape-server/src/db/users.rs",
+            "start_line": 49,
+            "end_line": 52
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query_as(&format!(\"SELECT {} FROM users WHERE username = $1\", Self::COLS)) .bind(username) .fetch_optional(pool) .await",
+          "metadata": {
+            "calls": [
+              "sqlx::query_as(&format!(\"SELECT {} FROM users WHERE username = $1\", Self::COLS)) .bind(username) .fetch_optional",
+              "sqlx::query_as(&format!(\"SELECT {} FROM users WHERE username = $1\", Self::COLS)) .bind",
+              "sqlx::query_as"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query_as(&format!(\"SELECT {} FROM users WHERE username = $1\", Self::COLS)) .bind(username) .fetch_optional",
+              "bytescape-server.src.db:sqlx::query_as(&format!(\"SELECT {} FROM users WHERE username = $1\", Self::COLS)) .bind",
+              "bytescape-server.src.db:sqlx::query_as"
+            ]
+          }
+        },
+        {
+          "id": "flow-998246befc410827:n3",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/users.rs",
+            "start_line": 48,
+            "end_line": 53
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-998246befc410827:e1",
+          "source": "flow-998246befc410827:n1",
+          "target": "flow-998246befc410827:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-998246befc410827:e2",
+          "source": "flow-998246befc410827:n2",
+          "target": "flow-998246befc410827:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-585fb3417195438b",
+      "name": "UserRow.find_by_email",
+      "symbol": "bytescape-server.src.db:UserRow.find_by_email",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/users.rs",
+        "start_line": 55,
+        "end_line": 60
+      },
+      "nodes": [
+        {
+          "id": "flow-585fb3417195438b:n1",
+          "kind": "entry",
+          "label": "UserRow.find_by_email",
+          "location": {
+            "path": "bytescape-server/src/db/users.rs",
+            "start_line": 55,
+            "end_line": 60
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:UserRow.find_by_email",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-585fb3417195438b:n2",
+          "kind": "call",
+          "label": "Call sqlx::query_as(&format!(\"SELECT {} FROM users WHERE email = $1\", Self::COLS)) .bind(email) .fetch_optional()",
+          "location": {
+            "path": "bytescape-server/src/db/users.rs",
+            "start_line": 56,
+            "end_line": 59
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query_as(&format!(\"SELECT {} FROM users WHERE email = $1\", Self::COLS)) .bind(email) .fetch_optional(pool) .await",
+          "metadata": {
+            "calls": [
+              "sqlx::query_as(&format!(\"SELECT {} FROM users WHERE email = $1\", Self::COLS)) .bind(email) .fetch_optional",
+              "sqlx::query_as(&format!(\"SELECT {} FROM users WHERE email = $1\", Self::COLS)) .bind",
+              "sqlx::query_as"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query_as(&format!(\"SELECT {} FROM users WHERE email = $1\", Self::COLS)) .bind(email) .fetch_optional",
+              "bytescape-server.src.db:sqlx::query_as(&format!(\"SELECT {} FROM users WHERE email = $1\", Self::COLS)) .bind",
+              "bytescape-server.src.db:sqlx::query_as"
+            ]
+          }
+        },
+        {
+          "id": "flow-585fb3417195438b:n3",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/users.rs",
+            "start_line": 55,
+            "end_line": 60
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-585fb3417195438b:e1",
+          "source": "flow-585fb3417195438b:n1",
+          "target": "flow-585fb3417195438b:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-585fb3417195438b:e2",
+          "source": "flow-585fb3417195438b:n2",
+          "target": "flow-585fb3417195438b:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-270ee2f68443db9e",
+      "name": "UserRow.find_by_did",
+      "symbol": "bytescape-server.src.db:UserRow.find_by_did",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/users.rs",
+        "start_line": 62,
+        "end_line": 67
+      },
+      "nodes": [
+        {
+          "id": "flow-270ee2f68443db9e:n1",
+          "kind": "entry",
+          "label": "UserRow.find_by_did",
+          "location": {
+            "path": "bytescape-server/src/db/users.rs",
+            "start_line": 62,
+            "end_line": 67
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:UserRow.find_by_did",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-270ee2f68443db9e:n2",
+          "kind": "call",
+          "label": "Call sqlx::query_as(&format!(\"SELECT {} FROM users WHERE did = $1\", Self::COLS)) .bind(did) .fetch_optional()",
+          "location": {
+            "path": "bytescape-server/src/db/users.rs",
+            "start_line": 63,
+            "end_line": 66
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query_as(&format!(\"SELECT {} FROM users WHERE did = $1\", Self::COLS)) .bind(did) .fetch_optional(pool) .await",
+          "metadata": {
+            "calls": [
+              "sqlx::query_as(&format!(\"SELECT {} FROM users WHERE did = $1\", Self::COLS)) .bind(did) .fetch_optional",
+              "sqlx::query_as(&format!(\"SELECT {} FROM users WHERE did = $1\", Self::COLS)) .bind",
+              "sqlx::query_as"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query_as(&format!(\"SELECT {} FROM users WHERE did = $1\", Self::COLS)) .bind(did) .fetch_optional",
+              "bytescape-server.src.db:sqlx::query_as(&format!(\"SELECT {} FROM users WHERE did = $1\", Self::COLS)) .bind",
+              "bytescape-server.src.db:sqlx::query_as"
+            ]
+          }
+        },
+        {
+          "id": "flow-270ee2f68443db9e:n3",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/users.rs",
+            "start_line": 62,
+            "end_line": 67
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-270ee2f68443db9e:e1",
+          "source": "flow-270ee2f68443db9e:n1",
+          "target": "flow-270ee2f68443db9e:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-270ee2f68443db9e:e2",
+          "source": "flow-270ee2f68443db9e:n2",
+          "target": "flow-270ee2f68443db9e:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-ef9acf8d144d15c7",
+      "name": "UserRow.create",
+      "symbol": "bytescape-server.src.db:UserRow.create",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/users.rs",
+        "start_line": 69,
+        "end_line": 88
+      },
+      "nodes": [
+        {
+          "id": "flow-ef9acf8d144d15c7:n1",
+          "kind": "entry",
+          "label": "UserRow.create",
+          "location": {
+            "path": "bytescape-server/src/db/users.rs",
+            "start_line": 69,
+            "end_line": 88
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:UserRow.create",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-ef9acf8d144d15c7:n2",
+          "kind": "call",
+          "label": "Call sqlx::query_as(&format!( \"INSERT INTO users (username, email, password_hash, user_type, status) VALUES ($1, $2, $3...",
+          "location": {
+            "path": "bytescape-server/src/db/users.rs",
+            "start_line": 76,
+            "end_line": 87
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query_as(&format!( \"INSERT INTO users (username, email, password_hash, user_type, status) VALUES ($1, $2, $3, $4, 'pending') RETURNING {}\", Self::COLS )) .bind(username) .bind(email) .bind(password_hash) .bind(user_type) .fetch_one(pool) .await",
+          "metadata": {
+            "calls": [
+              "sqlx::query_as(&format!( \"INSERT INTO users (username, email, password_hash, user_type, status) VALUES ($1, $2, $3, $4, 'pending') RETURNING {}\", Self::COLS )) .bind(username) .bind(email) .bind(password_hash) .bind(user_type) .fetch_one",
+              "sqlx::query_as(&format!( \"INSERT INTO users (username, email, password_hash, user_type, status) VALUES ($1, $2, $3, $4, 'pending') RETURNING {}\", Self::COLS )) .bind(username) .bind(email) .bind(password_hash) .bind",
+              "sqlx::query_as(&format!( \"INSERT INTO users (username, email, password_hash, user_type, status) VALUES ($1, $2, $3, $4, 'pending') RETURNING {}\", Self::COLS )) .bind(username) .bind(email) .bind",
+              "sqlx::query_as(&format!( \"INSERT INTO users (username, email, password_hash, user_type, status) VALUES ($1, $2, $3, $4, 'pending') RETURNING {}\", Self::COLS )) .bind(username) .bind",
+              "sqlx::query_as(&format!( \"INSERT INTO users (username, email, password_hash, user_type, status) VALUES ($1, $2, $3, $4, 'pending') RETURNING {}\", Self::COLS )) .bind",
+              "sqlx::query_as"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query_as(&format!( \"INSERT INTO users (username, email, password_hash, user_type, status) VALUES ($1, $2, $3, $4, 'pending') RETURNING {}\", Self::COLS )) .bind(username) .bind(email) .bind(password_hash) .bind(user_type) .fetch_one",
+              "bytescape-server.src.db:sqlx::query_as(&format!( \"INSERT INTO users (username, email, password_hash, user_type, status) VALUES ($1, $2, $3, $4, 'pending') RETURNING {}\", Self::COLS )) .bind(username) .bind(email) .bind(password_hash) .bind",
+              "bytescape-server.src.db:sqlx::query_as(&format!( \"INSERT INTO users (username, email, password_hash, user_type, status) VALUES ($1, $2, $3, $4, 'pending') RETURNING {}\", Self::COLS )) .bind(username) .bind(email) .bind",
+              "bytescape-server.src.db:sqlx::query_as(&format!( \"INSERT INTO users (username, email, password_hash, user_type, status) VALUES ($1, $2, $3, $4, 'pending') RETURNING {}\", Self::COLS )) .bind(username) .bind",
+              "bytescape-server.src.db:sqlx::query_as(&format!( \"INSERT INTO users (username, email, password_hash, user_type, status) VALUES ($1, $2, $3, $4, 'pending') RETURNING {}\", Self::COLS )) .bind",
+              "bytescape-server.src.db:sqlx::query_as"
+            ]
+          }
+        },
+        {
+          "id": "flow-ef9acf8d144d15c7:n3",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/users.rs",
+            "start_line": 69,
+            "end_line": 88
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-ef9acf8d144d15c7:e1",
+          "source": "flow-ef9acf8d144d15c7:n1",
+          "target": "flow-ef9acf8d144d15c7:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ef9acf8d144d15c7:e2",
+          "source": "flow-ef9acf8d144d15c7:n2",
+          "target": "flow-ef9acf8d144d15c7:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-ae01b4d92928be04",
+      "name": "UserRow.create_oauth",
+      "symbol": "bytescape-server.src.db:UserRow.create_oauth",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/users.rs",
+        "start_line": 92,
+        "end_line": 109
+      },
+      "nodes": [
+        {
+          "id": "flow-ae01b4d92928be04:n1",
+          "kind": "entry",
+          "label": "UserRow.create_oauth",
+          "location": {
+            "path": "bytescape-server/src/db/users.rs",
+            "start_line": 92,
+            "end_line": 109
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:UserRow.create_oauth",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-ae01b4d92928be04:n2",
+          "kind": "call",
+          "label": "Call sqlx::query_as(&format!( \"INSERT INTO users (username, email, password_hash, user_type, status, did) VALUES ($1, N...",
+          "location": {
+            "path": "bytescape-server/src/db/users.rs",
+            "start_line": 98,
+            "end_line": 108
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query_as(&format!( \"INSERT INTO users (username, email, password_hash, user_type, status, did) VALUES ($1, NULL, NULL, $2, 'active', $3) RETURNING {}\", Self::COLS )) .bind(username) .bind(user_type) .bind(did) .fetch_one(pool) .await",
+          "metadata": {
+            "calls": [
+              "sqlx::query_as(&format!( \"INSERT INTO users (username, email, password_hash, user_type, status, did) VALUES ($1, NULL, NULL, $2, 'active', $3) RETURNING {}\", Self::COLS )) .bind(username) .bind(user_type) .bind(did) .fetch_one",
+              "sqlx::query_as(&format!( \"INSERT INTO users (username, email, password_hash, user_type, status, did) VALUES ($1, NULL, NULL, $2, 'active', $3) RETURNING {}\", Self::COLS )) .bind(username) .bind(user_type) .bind",
+              "sqlx::query_as(&format!( \"INSERT INTO users (username, email, password_hash, user_type, status, did) VALUES ($1, NULL, NULL, $2, 'active', $3) RETURNING {}\", Self::COLS )) .bind(username) .bind",
+              "sqlx::query_as(&format!( \"INSERT INTO users (username, email, password_hash, user_type, status, did) VALUES ($1, NULL, NULL, $2, 'active', $3) RETURNING {}\", Self::COLS )) .bind",
+              "sqlx::query_as"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query_as(&format!( \"INSERT INTO users (username, email, password_hash, user_type, status, did) VALUES ($1, NULL, NULL, $2, 'active', $3) RETURNING {}\", Self::COLS )) .bind(username) .bind(user_type) .bind(did) .fetch_one",
+              "bytescape-server.src.db:sqlx::query_as(&format!( \"INSERT INTO users (username, email, password_hash, user_type, status, did) VALUES ($1, NULL, NULL, $2, 'active', $3) RETURNING {}\", Self::COLS )) .bind(username) .bind(user_type) .bind",
+              "bytescape-server.src.db:sqlx::query_as(&format!( \"INSERT INTO users (username, email, password_hash, user_type, status, did) VALUES ($1, NULL, NULL, $2, 'active', $3) RETURNING {}\", Self::COLS )) .bind(username) .bind",
+              "bytescape-server.src.db:sqlx::query_as(&format!( \"INSERT INTO users (username, email, password_hash, user_type, status, did) VALUES ($1, NULL, NULL, $2, 'active', $3) RETURNING {}\", Self::COLS )) .bind",
+              "bytescape-server.src.db:sqlx::query_as"
+            ]
+          }
+        },
+        {
+          "id": "flow-ae01b4d92928be04:n3",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/users.rs",
+            "start_line": 92,
+            "end_line": 109
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-ae01b4d92928be04:e1",
+          "source": "flow-ae01b4d92928be04:n1",
+          "target": "flow-ae01b4d92928be04:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ae01b4d92928be04:e2",
+          "source": "flow-ae01b4d92928be04:n2",
+          "target": "flow-ae01b4d92928be04:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-e80cbef170aba27e",
+      "name": "UserRow.update_status",
+      "symbol": "bytescape-server.src.db:UserRow.update_status",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/users.rs",
+        "start_line": 111,
+        "end_line": 122
+      },
+      "nodes": [
+        {
+          "id": "flow-e80cbef170aba27e:n1",
+          "kind": "entry",
+          "label": "UserRow.update_status",
+          "location": {
+            "path": "bytescape-server/src/db/users.rs",
+            "start_line": 111,
+            "end_line": 122
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:UserRow.update_status",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-e80cbef170aba27e:n2",
+          "kind": "call",
+          "label": "Call sqlx::query(\"UPDATE users SET status = $1, updated_at = NOW() WHERE id = $2\") .bind(status) .bind(id) .execute()",
+          "location": {
+            "path": "bytescape-server/src/db/users.rs",
+            "start_line": 116,
+            "end_line": 120
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query(\"UPDATE users SET status = $1, updated_at = NOW() WHERE id = $2\") .bind(status) .bind(id) .execute(pool) .await?",
+          "metadata": {
+            "calls": [
+              "sqlx::query(\"UPDATE users SET status = $1, updated_at = NOW() WHERE id = $2\") .bind(status) .bind(id) .execute",
+              "sqlx::query(\"UPDATE users SET status = $1, updated_at = NOW() WHERE id = $2\") .bind(status) .bind",
+              "sqlx::query(\"UPDATE users SET status = $1, updated_at = NOW() WHERE id = $2\") .bind",
+              "sqlx::query"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query(\"UPDATE users SET status = $1, updated_at = NOW() WHERE id = $2\") .bind(status) .bind(id) .execute",
+              "bytescape-server.src.db:sqlx::query(\"UPDATE users SET status = $1, updated_at = NOW() WHERE id = $2\") .bind(status) .bind",
+              "bytescape-server.src.db:sqlx::query(\"UPDATE users SET status = $1, updated_at = NOW() WHERE id = $2\") .bind",
+              "bytescape-server.src.db:sqlx::query"
+            ]
+          }
+        },
+        {
+          "id": "flow-e80cbef170aba27e:n3",
+          "kind": "call",
+          "label": "Call Ok()",
+          "location": {
+            "path": "bytescape-server/src/db/users.rs",
+            "start_line": 121,
+            "end_line": 121
+          },
+          "evidence": "VERIFIED",
+          "detail": "Ok(())",
+          "metadata": {
+            "calls": [
+              "Ok"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:Ok"
+            ]
+          }
+        },
+        {
+          "id": "flow-e80cbef170aba27e:n4",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/users.rs",
+            "start_line": 111,
+            "end_line": 122
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-e80cbef170aba27e:e1",
+          "source": "flow-e80cbef170aba27e:n1",
+          "target": "flow-e80cbef170aba27e:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-e80cbef170aba27e:e2",
+          "source": "flow-e80cbef170aba27e:n2",
+          "target": "flow-e80cbef170aba27e:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-e80cbef170aba27e:e3",
+          "source": "flow-e80cbef170aba27e:n3",
+          "target": "flow-e80cbef170aba27e:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-5ce6b5c00b6e9f8a",
+      "name": "UserRow.set_did",
+      "symbol": "bytescape-server.src.db:UserRow.set_did",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/users.rs",
+        "start_line": 124,
+        "end_line": 135
+      },
+      "nodes": [
+        {
+          "id": "flow-5ce6b5c00b6e9f8a:n1",
+          "kind": "entry",
+          "label": "UserRow.set_did",
+          "location": {
+            "path": "bytescape-server/src/db/users.rs",
+            "start_line": 124,
+            "end_line": 135
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:UserRow.set_did",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-5ce6b5c00b6e9f8a:n2",
+          "kind": "call",
+          "label": "Call sqlx::query(\"UPDATE users SET did = $1, updated_at = NOW() WHERE id = $2\") .bind(did) .bind(id) .execute()",
+          "location": {
+            "path": "bytescape-server/src/db/users.rs",
+            "start_line": 129,
+            "end_line": 133
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query(\"UPDATE users SET did = $1, updated_at = NOW() WHERE id = $2\") .bind(did) .bind(id) .execute(pool) .await?",
+          "metadata": {
+            "calls": [
+              "sqlx::query(\"UPDATE users SET did = $1, updated_at = NOW() WHERE id = $2\") .bind(did) .bind(id) .execute",
+              "sqlx::query(\"UPDATE users SET did = $1, updated_at = NOW() WHERE id = $2\") .bind(did) .bind",
+              "sqlx::query(\"UPDATE users SET did = $1, updated_at = NOW() WHERE id = $2\") .bind",
+              "sqlx::query"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query(\"UPDATE users SET did = $1, updated_at = NOW() WHERE id = $2\") .bind(did) .bind(id) .execute",
+              "bytescape-server.src.db:sqlx::query(\"UPDATE users SET did = $1, updated_at = NOW() WHERE id = $2\") .bind(did) .bind",
+              "bytescape-server.src.db:sqlx::query(\"UPDATE users SET did = $1, updated_at = NOW() WHERE id = $2\") .bind",
+              "bytescape-server.src.db:sqlx::query"
+            ]
+          }
+        },
+        {
+          "id": "flow-5ce6b5c00b6e9f8a:n3",
+          "kind": "call",
+          "label": "Call Ok()",
+          "location": {
+            "path": "bytescape-server/src/db/users.rs",
+            "start_line": 134,
+            "end_line": 134
+          },
+          "evidence": "VERIFIED",
+          "detail": "Ok(())",
+          "metadata": {
+            "calls": [
+              "Ok"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:Ok"
+            ]
+          }
+        },
+        {
+          "id": "flow-5ce6b5c00b6e9f8a:n4",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/users.rs",
+            "start_line": 124,
+            "end_line": 135
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-5ce6b5c00b6e9f8a:e1",
+          "source": "flow-5ce6b5c00b6e9f8a:n1",
+          "target": "flow-5ce6b5c00b6e9f8a:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-5ce6b5c00b6e9f8a:e2",
+          "source": "flow-5ce6b5c00b6e9f8a:n2",
+          "target": "flow-5ce6b5c00b6e9f8a:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-5ce6b5c00b6e9f8a:e3",
+          "source": "flow-5ce6b5c00b6e9f8a:n3",
+          "target": "flow-5ce6b5c00b6e9f8a:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-2ee090cb8b849004",
+      "name": "UserRow.soft_delete",
+      "symbol": "bytescape-server.src.db:UserRow.soft_delete",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/users.rs",
+        "start_line": 137,
+        "end_line": 143
+      },
+      "nodes": [
+        {
+          "id": "flow-2ee090cb8b849004:n1",
+          "kind": "entry",
+          "label": "UserRow.soft_delete",
+          "location": {
+            "path": "bytescape-server/src/db/users.rs",
+            "start_line": 137,
+            "end_line": 143
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:UserRow.soft_delete",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-2ee090cb8b849004:n2",
+          "kind": "call",
+          "label": "Call sqlx::query(\"UPDATE users SET status = 'deleted', deleted_at = NOW(), updated_at = NOW() WHERE id = $1\") .bind(id)...",
+          "location": {
+            "path": "bytescape-server/src/db/users.rs",
+            "start_line": 138,
+            "end_line": 141
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query(\"UPDATE users SET status = 'deleted', deleted_at = NOW(), updated_at = NOW() WHERE id = $1\") .bind(id) .execute(pool) .await?",
+          "metadata": {
+            "calls": [
+              "sqlx::query(\"UPDATE users SET status = 'deleted', deleted_at = NOW(), updated_at = NOW() WHERE id = $1\") .bind(id) .execute",
+              "sqlx::query(\"UPDATE users SET status = 'deleted', deleted_at = NOW(), updated_at = NOW() WHERE id = $1\") .bind",
+              "sqlx::query"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query(\"UPDATE users SET status = 'deleted', deleted_at = NOW(), updated_at = NOW() WHERE id = $1\") .bind(id) .execute",
+              "bytescape-server.src.db:sqlx::query(\"UPDATE users SET status = 'deleted', deleted_at = NOW(), updated_at = NOW() WHERE id = $1\") .bind",
+              "bytescape-server.src.db:sqlx::query"
+            ]
+          }
+        },
+        {
+          "id": "flow-2ee090cb8b849004:n3",
+          "kind": "call",
+          "label": "Call Ok()",
+          "location": {
+            "path": "bytescape-server/src/db/users.rs",
+            "start_line": 142,
+            "end_line": 142
+          },
+          "evidence": "VERIFIED",
+          "detail": "Ok(())",
+          "metadata": {
+            "calls": [
+              "Ok"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:Ok"
+            ]
+          }
+        },
+        {
+          "id": "flow-2ee090cb8b849004:n4",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/users.rs",
+            "start_line": 137,
+            "end_line": 143
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-2ee090cb8b849004:e1",
+          "source": "flow-2ee090cb8b849004:n1",
+          "target": "flow-2ee090cb8b849004:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-2ee090cb8b849004:e2",
+          "source": "flow-2ee090cb8b849004:n2",
+          "target": "flow-2ee090cb8b849004:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-2ee090cb8b849004:e3",
+          "source": "flow-2ee090cb8b849004:n3",
+          "target": "flow-2ee090cb8b849004:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-53b1ce0dfa263d84",
+      "name": "UserRow.find_by_username_or_email",
+      "symbol": "bytescape-server.src.db:UserRow.find_by_username_or_email",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/users.rs",
+        "start_line": 145,
+        "end_line": 150
+      },
+      "nodes": [
+        {
+          "id": "flow-53b1ce0dfa263d84:n1",
+          "kind": "entry",
+          "label": "UserRow.find_by_username_or_email",
+          "location": {
+            "path": "bytescape-server/src/db/users.rs",
+            "start_line": 145,
+            "end_line": 150
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:UserRow.find_by_username_or_email",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-53b1ce0dfa263d84:n2",
+          "kind": "call",
+          "label": "Call sqlx::query_as(&format!(\"SELECT {} FROM users WHERE username = $1 OR email = $1\", Self::COLS)) .bind(identifier) ....",
+          "location": {
+            "path": "bytescape-server/src/db/users.rs",
+            "start_line": 146,
+            "end_line": 149
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query_as(&format!(\"SELECT {} FROM users WHERE username = $1 OR email = $1\", Self::COLS)) .bind(identifier) .fetch_optional(pool) .await",
+          "metadata": {
+            "calls": [
+              "sqlx::query_as(&format!(\"SELECT {} FROM users WHERE username = $1 OR email = $1\", Self::COLS)) .bind(identifier) .fetch_optional",
+              "sqlx::query_as(&format!(\"SELECT {} FROM users WHERE username = $1 OR email = $1\", Self::COLS)) .bind",
+              "sqlx::query_as"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query_as(&format!(\"SELECT {} FROM users WHERE username = $1 OR email = $1\", Self::COLS)) .bind(identifier) .fetch_optional",
+              "bytescape-server.src.db:sqlx::query_as(&format!(\"SELECT {} FROM users WHERE username = $1 OR email = $1\", Self::COLS)) .bind",
+              "bytescape-server.src.db:sqlx::query_as"
+            ]
+          }
+        },
+        {
+          "id": "flow-53b1ce0dfa263d84:n3",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/users.rs",
+            "start_line": 145,
+            "end_line": 150
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-53b1ce0dfa263d84:e1",
+          "source": "flow-53b1ce0dfa263d84:n1",
+          "target": "flow-53b1ce0dfa263d84:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-53b1ce0dfa263d84:e2",
+          "source": "flow-53b1ce0dfa263d84:n2",
+          "target": "flow-53b1ce0dfa263d84:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-9444e784a1860fc6",
+      "name": "UserRow.set_password_hash",
+      "symbol": "bytescape-server.src.db:UserRow.set_password_hash",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/users.rs",
+        "start_line": 152,
+        "end_line": 159
+      },
+      "nodes": [
+        {
+          "id": "flow-9444e784a1860fc6:n1",
+          "kind": "entry",
+          "label": "UserRow.set_password_hash",
+          "location": {
+            "path": "bytescape-server/src/db/users.rs",
+            "start_line": 152,
+            "end_line": 159
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:UserRow.set_password_hash",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-9444e784a1860fc6:n2",
+          "kind": "call",
+          "label": "Call sqlx::query(\"UPDATE users SET password_hash = $1, updated_at = NOW() WHERE id = $2\") .bind(password_hash) .bind(id...",
+          "location": {
+            "path": "bytescape-server/src/db/users.rs",
+            "start_line": 153,
+            "end_line": 157
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query(\"UPDATE users SET password_hash = $1, updated_at = NOW() WHERE id = $2\") .bind(password_hash) .bind(id) .execute(pool) .await?",
+          "metadata": {
+            "calls": [
+              "sqlx::query(\"UPDATE users SET password_hash = $1, updated_at = NOW() WHERE id = $2\") .bind(password_hash) .bind(id) .execute",
+              "sqlx::query(\"UPDATE users SET password_hash = $1, updated_at = NOW() WHERE id = $2\") .bind(password_hash) .bind",
+              "sqlx::query(\"UPDATE users SET password_hash = $1, updated_at = NOW() WHERE id = $2\") .bind",
+              "sqlx::query"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query(\"UPDATE users SET password_hash = $1, updated_at = NOW() WHERE id = $2\") .bind(password_hash) .bind(id) .execute",
+              "bytescape-server.src.db:sqlx::query(\"UPDATE users SET password_hash = $1, updated_at = NOW() WHERE id = $2\") .bind(password_hash) .bind",
+              "bytescape-server.src.db:sqlx::query(\"UPDATE users SET password_hash = $1, updated_at = NOW() WHERE id = $2\") .bind",
+              "bytescape-server.src.db:sqlx::query"
+            ]
+          }
+        },
+        {
+          "id": "flow-9444e784a1860fc6:n3",
+          "kind": "call",
+          "label": "Call Ok()",
+          "location": {
+            "path": "bytescape-server/src/db/users.rs",
+            "start_line": 158,
+            "end_line": 158
+          },
+          "evidence": "VERIFIED",
+          "detail": "Ok(())",
+          "metadata": {
+            "calls": [
+              "Ok"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:Ok"
+            ]
+          }
+        },
+        {
+          "id": "flow-9444e784a1860fc6:n4",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/users.rs",
+            "start_line": 152,
+            "end_line": 159
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-9444e784a1860fc6:e1",
+          "source": "flow-9444e784a1860fc6:n1",
+          "target": "flow-9444e784a1860fc6:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-9444e784a1860fc6:e2",
+          "source": "flow-9444e784a1860fc6:n2",
+          "target": "flow-9444e784a1860fc6:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-9444e784a1860fc6:e3",
+          "source": "flow-9444e784a1860fc6:n3",
+          "target": "flow-9444e784a1860fc6:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-444f45d7da517817",
+      "name": "UserRow.hard_delete",
+      "symbol": "bytescape-server.src.db:UserRow.hard_delete",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/users.rs",
+        "start_line": 166,
+        "end_line": 172
+      },
+      "nodes": [
+        {
+          "id": "flow-444f45d7da517817:n1",
+          "kind": "entry",
+          "label": "UserRow.hard_delete",
+          "location": {
+            "path": "bytescape-server/src/db/users.rs",
+            "start_line": 166,
+            "end_line": 172
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:UserRow.hard_delete",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-444f45d7da517817:n2",
+          "kind": "call",
+          "label": "Call sqlx::query(\"DELETE FROM users WHERE id = $1\") .bind(id) .execute()",
+          "location": {
+            "path": "bytescape-server/src/db/users.rs",
+            "start_line": 167,
+            "end_line": 170
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query(\"DELETE FROM users WHERE id = $1\") .bind(id) .execute(pool) .await?",
+          "metadata": {
+            "calls": [
+              "sqlx::query(\"DELETE FROM users WHERE id = $1\") .bind(id) .execute",
+              "sqlx::query(\"DELETE FROM users WHERE id = $1\") .bind",
+              "sqlx::query"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query(\"DELETE FROM users WHERE id = $1\") .bind(id) .execute",
+              "bytescape-server.src.db:sqlx::query(\"DELETE FROM users WHERE id = $1\") .bind",
+              "bytescape-server.src.db:sqlx::query"
+            ]
+          }
+        },
+        {
+          "id": "flow-444f45d7da517817:n3",
+          "kind": "call",
+          "label": "Call Ok()",
+          "location": {
+            "path": "bytescape-server/src/db/users.rs",
+            "start_line": 171,
+            "end_line": 171
+          },
+          "evidence": "VERIFIED",
+          "detail": "Ok(())",
+          "metadata": {
+            "calls": [
+              "Ok"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:Ok"
+            ]
+          }
+        },
+        {
+          "id": "flow-444f45d7da517817:n4",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/users.rs",
+            "start_line": 166,
+            "end_line": 172
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-444f45d7da517817:e1",
+          "source": "flow-444f45d7da517817:n1",
+          "target": "flow-444f45d7da517817:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-444f45d7da517817:e2",
+          "source": "flow-444f45d7da517817:n2",
+          "target": "flow-444f45d7da517817:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-444f45d7da517817:e3",
+          "source": "flow-444f45d7da517817:n3",
+          "target": "flow-444f45d7da517817:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-b028778d79e17b1b",
+      "name": "UserRow.cascade_delete",
+      "symbol": "bytescape-server.src.db:UserRow.cascade_delete",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/users.rs",
+        "start_line": 179,
+        "end_line": 233
+      },
+      "nodes": [
+        {
+          "id": "flow-b028778d79e17b1b:n1",
+          "kind": "entry",
+          "label": "UserRow.cascade_delete",
+          "location": {
+            "path": "bytescape-server/src/db/users.rs",
+            "start_line": 179,
+            "end_line": 233
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:UserRow.cascade_delete",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-b028778d79e17b1b:n2",
+          "kind": "action",
+          "label": "// ── DID-keyed rows (no FK → users, must be deleted explicitly) ────",
+          "location": {
+            "path": "bytescape-server/src/db/users.rs",
+            "start_line": 180,
+            "end_line": 180
+          },
+          "evidence": "VERIFIED",
+          "detail": "// ── DID-keyed rows (no FK → users, must be deleted explicitly) ────",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-b028778d79e17b1b:n3",
+          "kind": "action",
+          "label": "// AppView derived indexes",
+          "location": {
+            "path": "bytescape-server/src/db/users.rs",
+            "start_line": 182,
+            "end_line": 182
+          },
+          "evidence": "VERIFIED",
+          "detail": "// AppView derived indexes",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-b028778d79e17b1b:n4",
+          "kind": "call",
+          "label": "Call sqlx::query(\"DELETE FROM appview_likes WHERE actor_did = $1\").bind(did).execute()",
+          "location": {
+            "path": "bytescape-server/src/db/users.rs",
+            "start_line": 183,
+            "end_line": 183
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query(\"DELETE FROM appview_likes WHERE actor_did = $1\").bind(did).execute(pool).await?",
+          "metadata": {
+            "calls": [
+              "sqlx::query(\"DELETE FROM appview_likes WHERE actor_did = $1\").bind(did).execute",
+              "sqlx::query(\"DELETE FROM appview_likes WHERE actor_did = $1\").bind",
+              "sqlx::query"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query(\"DELETE FROM appview_likes WHERE actor_did = $1\").bind(did).execute",
+              "bytescape-server.src.db:sqlx::query(\"DELETE FROM appview_likes WHERE actor_did = $1\").bind",
+              "bytescape-server.src.db:sqlx::query"
+            ]
+          }
+        },
+        {
+          "id": "flow-b028778d79e17b1b:n5",
+          "kind": "call",
+          "label": "Call sqlx::query(\"DELETE FROM appview_reposts WHERE actor_did = $1\").bind(did).execute()",
+          "location": {
+            "path": "bytescape-server/src/db/users.rs",
+            "start_line": 184,
+            "end_line": 184
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query(\"DELETE FROM appview_reposts WHERE actor_did = $1\").bind(did).execute(pool).await?",
+          "metadata": {
+            "calls": [
+              "sqlx::query(\"DELETE FROM appview_reposts WHERE actor_did = $1\").bind(did).execute",
+              "sqlx::query(\"DELETE FROM appview_reposts WHERE actor_did = $1\").bind",
+              "sqlx::query"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query(\"DELETE FROM appview_reposts WHERE actor_did = $1\").bind(did).execute",
+              "bytescape-server.src.db:sqlx::query(\"DELETE FROM appview_reposts WHERE actor_did = $1\").bind",
+              "bytescape-server.src.db:sqlx::query"
+            ]
+          }
+        },
+        {
+          "id": "flow-b028778d79e17b1b:n6",
+          "kind": "call",
+          "label": "Call sqlx::query(\"DELETE FROM appview_follows WHERE actor_did = $1 OR subject_did = $1\").bind(did).execute()",
+          "location": {
+            "path": "bytescape-server/src/db/users.rs",
+            "start_line": 185,
+            "end_line": 185
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query(\"DELETE FROM appview_follows WHERE actor_did = $1 OR subject_did = $1\").bind(did).execute(pool).await?",
+          "metadata": {
+            "calls": [
+              "sqlx::query(\"DELETE FROM appview_follows WHERE actor_did = $1 OR subject_did = $1\").bind(did).execute",
+              "sqlx::query(\"DELETE FROM appview_follows WHERE actor_did = $1 OR subject_did = $1\").bind",
+              "sqlx::query"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query(\"DELETE FROM appview_follows WHERE actor_did = $1 OR subject_did = $1\").bind(did).execute",
+              "bytescape-server.src.db:sqlx::query(\"DELETE FROM appview_follows WHERE actor_did = $1 OR subject_did = $1\").bind",
+              "bytescape-server.src.db:sqlx::query"
+            ]
+          }
+        },
+        {
+          "id": "flow-b028778d79e17b1b:n7",
+          "kind": "call",
+          "label": "Call sqlx::query(\"DELETE FROM appview_posts WHERE author_did = $1\").bind(did).execute()",
+          "location": {
+            "path": "bytescape-server/src/db/users.rs",
+            "start_line": 186,
+            "end_line": 186
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query(\"DELETE FROM appview_posts WHERE author_did = $1\").bind(did).execute(pool).await?",
+          "metadata": {
+            "calls": [
+              "sqlx::query(\"DELETE FROM appview_posts WHERE author_did = $1\").bind(did).execute",
+              "sqlx::query(\"DELETE FROM appview_posts WHERE author_did = $1\").bind",
+              "sqlx::query"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query(\"DELETE FROM appview_posts WHERE author_did = $1\").bind(did).execute",
+              "bytescape-server.src.db:sqlx::query(\"DELETE FROM appview_posts WHERE author_did = $1\").bind",
+              "bytescape-server.src.db:sqlx::query"
+            ]
+          }
+        },
+        {
+          "id": "flow-b028778d79e17b1b:n8",
+          "kind": "call",
+          "label": "Call sqlx::query(\"DELETE FROM appview_profiles WHERE did = $1\").bind(did).execute()",
+          "location": {
+            "path": "bytescape-server/src/db/users.rs",
+            "start_line": 187,
+            "end_line": 187
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query(\"DELETE FROM appview_profiles WHERE did = $1\").bind(did).execute(pool).await?",
+          "metadata": {
+            "calls": [
+              "sqlx::query(\"DELETE FROM appview_profiles WHERE did = $1\").bind(did).execute",
+              "sqlx::query(\"DELETE FROM appview_profiles WHERE did = $1\").bind",
+              "sqlx::query"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query(\"DELETE FROM appview_profiles WHERE did = $1\").bind(did).execute",
+              "bytescape-server.src.db:sqlx::query(\"DELETE FROM appview_profiles WHERE did = $1\").bind",
+              "bytescape-server.src.db:sqlx::query"
+            ]
+          }
+        },
+        {
+          "id": "flow-b028778d79e17b1b:n9",
+          "kind": "action",
+          "label": "// Engagement (FR-15): reactions/comments the user authored, plus any",
+          "location": {
+            "path": "bytescape-server/src/db/users.rs",
+            "start_line": 189,
+            "end_line": 189
+          },
+          "evidence": "VERIFIED",
+          "detail": "// Engagement (FR-15): reactions/comments the user authored, plus any",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-b028778d79e17b1b:n10",
+          "kind": "action",
+          "label": "// reactions/comments left on the user's posts.",
+          "location": {
+            "path": "bytescape-server/src/db/users.rs",
+            "start_line": 190,
+            "end_line": 190
+          },
+          "evidence": "VERIFIED",
+          "detail": "// reactions/comments left on the user's posts.",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-b028778d79e17b1b:n11",
+          "kind": "call",
+          "label": "Call sqlx::query(\"DELETE FROM post_reactions WHERE actor_did = $1\").bind(did).execute()",
+          "location": {
+            "path": "bytescape-server/src/db/users.rs",
+            "start_line": 191,
+            "end_line": 191
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query(\"DELETE FROM post_reactions WHERE actor_did = $1\").bind(did).execute(pool).await?",
+          "metadata": {
+            "calls": [
+              "sqlx::query(\"DELETE FROM post_reactions WHERE actor_did = $1\").bind(did).execute",
+              "sqlx::query(\"DELETE FROM post_reactions WHERE actor_did = $1\").bind",
+              "sqlx::query"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query(\"DELETE FROM post_reactions WHERE actor_did = $1\").bind(did).execute",
+              "bytescape-server.src.db:sqlx::query(\"DELETE FROM post_reactions WHERE actor_did = $1\").bind",
+              "bytescape-server.src.db:sqlx::query"
+            ]
+          }
+        },
+        {
+          "id": "flow-b028778d79e17b1b:n12",
+          "kind": "call",
+          "label": "Call sqlx::query(\"DELETE FROM post_reactions WHERE post_uri LIKE $1\") .bind(format!(\"at://{did}/%\")) .execute()",
+          "location": {
+            "path": "bytescape-server/src/db/users.rs",
+            "start_line": 192,
+            "end_line": 195
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query(\"DELETE FROM post_reactions WHERE post_uri LIKE $1\") .bind(format!(\"at://{did}/%\")) .execute(pool) .await?",
+          "metadata": {
+            "calls": [
+              "sqlx::query(\"DELETE FROM post_reactions WHERE post_uri LIKE $1\") .bind(format!(\"at://{did}/%\")) .execute",
+              "sqlx::query(\"DELETE FROM post_reactions WHERE post_uri LIKE $1\") .bind",
+              "sqlx::query"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query(\"DELETE FROM post_reactions WHERE post_uri LIKE $1\") .bind(format!(\"at://{did}/%\")) .execute",
+              "bytescape-server.src.db:sqlx::query(\"DELETE FROM post_reactions WHERE post_uri LIKE $1\") .bind",
+              "bytescape-server.src.db:sqlx::query"
+            ]
+          }
+        },
+        {
+          "id": "flow-b028778d79e17b1b:n13",
+          "kind": "call",
+          "label": "Call sqlx::query(\"DELETE FROM post_comments WHERE author_did = $1\").bind(did).execute()",
+          "location": {
+            "path": "bytescape-server/src/db/users.rs",
+            "start_line": 196,
+            "end_line": 196
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query(\"DELETE FROM post_comments WHERE author_did = $1\").bind(did).execute(pool).await?",
+          "metadata": {
+            "calls": [
+              "sqlx::query(\"DELETE FROM post_comments WHERE author_did = $1\").bind(did).execute",
+              "sqlx::query(\"DELETE FROM post_comments WHERE author_did = $1\").bind",
+              "sqlx::query"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query(\"DELETE FROM post_comments WHERE author_did = $1\").bind(did).execute",
+              "bytescape-server.src.db:sqlx::query(\"DELETE FROM post_comments WHERE author_did = $1\").bind",
+              "bytescape-server.src.db:sqlx::query"
+            ]
+          }
+        },
+        {
+          "id": "flow-b028778d79e17b1b:n14",
+          "kind": "call",
+          "label": "Call sqlx::query(\"DELETE FROM post_comments WHERE post_uri LIKE $1\") .bind(format!(\"at://{did}/%\")) .execute()",
+          "location": {
+            "path": "bytescape-server/src/db/users.rs",
+            "start_line": 197,
+            "end_line": 200
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query(\"DELETE FROM post_comments WHERE post_uri LIKE $1\") .bind(format!(\"at://{did}/%\")) .execute(pool) .await?",
+          "metadata": {
+            "calls": [
+              "sqlx::query(\"DELETE FROM post_comments WHERE post_uri LIKE $1\") .bind(format!(\"at://{did}/%\")) .execute",
+              "sqlx::query(\"DELETE FROM post_comments WHERE post_uri LIKE $1\") .bind",
+              "sqlx::query"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query(\"DELETE FROM post_comments WHERE post_uri LIKE $1\") .bind(format!(\"at://{did}/%\")) .execute",
+              "bytescape-server.src.db:sqlx::query(\"DELETE FROM post_comments WHERE post_uri LIKE $1\") .bind",
+              "bytescape-server.src.db:sqlx::query"
+            ]
+          }
+        },
+        {
+          "id": "flow-b028778d79e17b1b:n15",
+          "kind": "action",
+          "label": "// Custom lexicon indexes",
+          "location": {
+            "path": "bytescape-server/src/db/users.rs",
+            "start_line": 202,
+            "end_line": 202
+          },
+          "evidence": "VERIFIED",
+          "detail": "// Custom lexicon indexes",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-b028778d79e17b1b:n16",
+          "kind": "call",
+          "label": "Call sqlx::query(\"DELETE FROM archive_posts WHERE author_did = $1\").bind(did).execute()",
+          "location": {
+            "path": "bytescape-server/src/db/users.rs",
+            "start_line": 203,
+            "end_line": 203
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query(\"DELETE FROM archive_posts WHERE author_did = $1\").bind(did).execute(pool).await?",
+          "metadata": {
+            "calls": [
+              "sqlx::query(\"DELETE FROM archive_posts WHERE author_did = $1\").bind(did).execute",
+              "sqlx::query(\"DELETE FROM archive_posts WHERE author_did = $1\").bind",
+              "sqlx::query"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query(\"DELETE FROM archive_posts WHERE author_did = $1\").bind(did).execute",
+              "bytescape-server.src.db:sqlx::query(\"DELETE FROM archive_posts WHERE author_did = $1\").bind",
+              "bytescape-server.src.db:sqlx::query"
+            ]
+          }
+        },
+        {
+          "id": "flow-b028778d79e17b1b:n17",
+          "kind": "call",
+          "label": "Call sqlx::query(\"DELETE FROM archive_contacts WHERE author_did = $1\").bind(did).execute()",
+          "location": {
+            "path": "bytescape-server/src/db/users.rs",
+            "start_line": 204,
+            "end_line": 204
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query(\"DELETE FROM archive_contacts WHERE author_did = $1\").bind(did).execute(pool).await?",
+          "metadata": {
+            "calls": [
+              "sqlx::query(\"DELETE FROM archive_contacts WHERE author_did = $1\").bind(did).execute",
+              "sqlx::query(\"DELETE FROM archive_contacts WHERE author_did = $1\").bind",
+              "sqlx::query"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query(\"DELETE FROM archive_contacts WHERE author_did = $1\").bind(did).execute",
+              "bytescape-server.src.db:sqlx::query(\"DELETE FROM archive_contacts WHERE author_did = $1\").bind",
+              "bytescape-server.src.db:sqlx::query"
+            ]
+          }
+        },
+        {
+          "id": "flow-b028778d79e17b1b:n18",
+          "kind": "call",
+          "label": "Call sqlx::query(\"DELETE FROM import_sessions WHERE user_did = $1\").bind(did).execute()",
+          "location": {
+            "path": "bytescape-server/src/db/users.rs",
+            "start_line": 205,
+            "end_line": 205
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query(\"DELETE FROM import_sessions WHERE user_did = $1\").bind(did).execute(pool).await?",
+          "metadata": {
+            "calls": [
+              "sqlx::query(\"DELETE FROM import_sessions WHERE user_did = $1\").bind(did).execute",
+              "sqlx::query(\"DELETE FROM import_sessions WHERE user_did = $1\").bind",
+              "sqlx::query"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query(\"DELETE FROM import_sessions WHERE user_did = $1\").bind(did).execute",
+              "bytescape-server.src.db:sqlx::query(\"DELETE FROM import_sessions WHERE user_did = $1\").bind",
+              "bytescape-server.src.db:sqlx::query"
+            ]
+          }
+        },
+        {
+          "id": "flow-b028778d79e17b1b:n19",
+          "kind": "call",
+          "label": "Call sqlx::query(\"DELETE FROM event_rsvps WHERE actor_did = $1\").bind(did).execute()",
+          "location": {
+            "path": "bytescape-server/src/db/users.rs",
+            "start_line": 206,
+            "end_line": 206
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query(\"DELETE FROM event_rsvps WHERE actor_did = $1\").bind(did).execute(pool).await?",
+          "metadata": {
+            "calls": [
+              "sqlx::query(\"DELETE FROM event_rsvps WHERE actor_did = $1\").bind(did).execute",
+              "sqlx::query(\"DELETE FROM event_rsvps WHERE actor_did = $1\").bind",
+              "sqlx::query"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query(\"DELETE FROM event_rsvps WHERE actor_did = $1\").bind(did).execute",
+              "bytescape-server.src.db:sqlx::query(\"DELETE FROM event_rsvps WHERE actor_did = $1\").bind",
+              "bytescape-server.src.db:sqlx::query"
+            ]
+          }
+        },
+        {
+          "id": "flow-b028778d79e17b1b:n20",
+          "kind": "call",
+          "label": "Call sqlx::query(\"DELETE FROM events WHERE author_did = $1\").bind(did).execute()",
+          "location": {
+            "path": "bytescape-server/src/db/users.rs",
+            "start_line": 207,
+            "end_line": 207
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query(\"DELETE FROM events WHERE author_did = $1\").bind(did).execute(pool).await?",
+          "metadata": {
+            "calls": [
+              "sqlx::query(\"DELETE FROM events WHERE author_did = $1\").bind(did).execute",
+              "sqlx::query(\"DELETE FROM events WHERE author_did = $1\").bind",
+              "sqlx::query"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query(\"DELETE FROM events WHERE author_did = $1\").bind(did).execute",
+              "bytescape-server.src.db:sqlx::query(\"DELETE FROM events WHERE author_did = $1\").bind",
+              "bytescape-server.src.db:sqlx::query"
+            ]
+          }
+        },
+        {
+          "id": "flow-b028778d79e17b1b:n21",
+          "kind": "call",
+          "label": "Call sqlx::query(\"DELETE FROM exchange_listings WHERE author_did = $1\").bind(did).execute()",
+          "location": {
+            "path": "bytescape-server/src/db/users.rs",
+            "start_line": 208,
+            "end_line": 208
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query(\"DELETE FROM exchange_listings WHERE author_did = $1\").bind(did).execute(pool).await?",
+          "metadata": {
+            "calls": [
+              "sqlx::query(\"DELETE FROM exchange_listings WHERE author_did = $1\").bind(did).execute",
+              "sqlx::query(\"DELETE FROM exchange_listings WHERE author_did = $1\").bind",
+              "sqlx::query"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query(\"DELETE FROM exchange_listings WHERE author_did = $1\").bind(did).execute",
+              "bytescape-server.src.db:sqlx::query(\"DELETE FROM exchange_listings WHERE author_did = $1\").bind",
+              "bytescape-server.src.db:sqlx::query"
+            ]
+          }
+        },
+        {
+          "id": "flow-b028778d79e17b1b:n22",
+          "kind": "action",
+          "label": "// Chat (messages first due to conceptual FK chain: message → room → space)",
+          "location": {
+            "path": "bytescape-server/src/db/users.rs",
+            "start_line": 210,
+            "end_line": 210
+          },
+          "evidence": "VERIFIED",
+          "detail": "// Chat (messages first due to conceptual FK chain: message → room → space)",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-b028778d79e17b1b:n23",
+          "kind": "call",
+          "label": "Call sqlx::query(\"DELETE FROM room_messages WHERE author_did = $1\").bind(did).execute()",
+          "location": {
+            "path": "bytescape-server/src/db/users.rs",
+            "start_line": 211,
+            "end_line": 211
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query(\"DELETE FROM room_messages WHERE author_did = $1\").bind(did).execute(pool).await?",
+          "metadata": {
+            "calls": [
+              "sqlx::query(\"DELETE FROM room_messages WHERE author_did = $1\").bind(did).execute",
+              "sqlx::query(\"DELETE FROM room_messages WHERE author_did = $1\").bind",
+              "sqlx::query"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query(\"DELETE FROM room_messages WHERE author_did = $1\").bind(did).execute",
+              "bytescape-server.src.db:sqlx::query(\"DELETE FROM room_messages WHERE author_did = $1\").bind",
+              "bytescape-server.src.db:sqlx::query"
+            ]
+          }
+        },
+        {
+          "id": "flow-b028778d79e17b1b:n24",
+          "kind": "call",
+          "label": "Call sqlx::query(\"DELETE FROM rooms WHERE author_did = $1\").bind(did).execute()",
+          "location": {
+            "path": "bytescape-server/src/db/users.rs",
+            "start_line": 212,
+            "end_line": 212
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query(\"DELETE FROM rooms WHERE author_did = $1\").bind(did).execute(pool).await?",
+          "metadata": {
+            "calls": [
+              "sqlx::query(\"DELETE FROM rooms WHERE author_did = $1\").bind(did).execute",
+              "sqlx::query(\"DELETE FROM rooms WHERE author_did = $1\").bind",
+              "sqlx::query"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query(\"DELETE FROM rooms WHERE author_did = $1\").bind(did).execute",
+              "bytescape-server.src.db:sqlx::query(\"DELETE FROM rooms WHERE author_did = $1\").bind",
+              "bytescape-server.src.db:sqlx::query"
+            ]
+          }
+        },
+        {
+          "id": "flow-b028778d79e17b1b:n25",
+          "kind": "call",
+          "label": "Call sqlx::query(\"DELETE FROM space_members WHERE member_did = $1\").bind(did).execute()",
+          "location": {
+            "path": "bytescape-server/src/db/users.rs",
+            "start_line": 213,
+            "end_line": 213
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query(\"DELETE FROM space_members WHERE member_did = $1\").bind(did).execute(pool).await?",
+          "metadata": {
+            "calls": [
+              "sqlx::query(\"DELETE FROM space_members WHERE member_did = $1\").bind(did).execute",
+              "sqlx::query(\"DELETE FROM space_members WHERE member_did = $1\").bind",
+              "sqlx::query"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query(\"DELETE FROM space_members WHERE member_did = $1\").bind(did).execute",
+              "bytescape-server.src.db:sqlx::query(\"DELETE FROM space_members WHERE member_did = $1\").bind",
+              "bytescape-server.src.db:sqlx::query"
+            ]
+          }
+        },
+        {
+          "id": "flow-b028778d79e17b1b:n26",
+          "kind": "call",
+          "label": "Call sqlx::query(\"DELETE FROM spaces WHERE author_did = $1\").bind(did).execute()",
+          "location": {
+            "path": "bytescape-server/src/db/users.rs",
+            "start_line": 214,
+            "end_line": 214
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query(\"DELETE FROM spaces WHERE author_did = $1\").bind(did).execute(pool).await?",
+          "metadata": {
+            "calls": [
+              "sqlx::query(\"DELETE FROM spaces WHERE author_did = $1\").bind(did).execute",
+              "sqlx::query(\"DELETE FROM spaces WHERE author_did = $1\").bind",
+              "sqlx::query"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query(\"DELETE FROM spaces WHERE author_did = $1\").bind(did).execute",
+              "bytescape-server.src.db:sqlx::query(\"DELETE FROM spaces WHERE author_did = $1\").bind",
+              "bytescape-server.src.db:sqlx::query"
+            ]
+          }
+        },
+        {
+          "id": "flow-b028778d79e17b1b:n27",
+          "kind": "action",
+          "label": "// Notifications and muted accounts (keyed by user_did TEXT)",
+          "location": {
+            "path": "bytescape-server/src/db/users.rs",
+            "start_line": 216,
+            "end_line": 216
+          },
+          "evidence": "VERIFIED",
+          "detail": "// Notifications and muted accounts (keyed by user_did TEXT)",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-b028778d79e17b1b:n28",
+          "kind": "call",
+          "label": "Call sqlx::query(\"DELETE FROM notifications WHERE user_did = $1\").bind(did).execute()",
+          "location": {
+            "path": "bytescape-server/src/db/users.rs",
+            "start_line": 217,
+            "end_line": 217
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query(\"DELETE FROM notifications WHERE user_did = $1\").bind(did).execute(pool).await?",
+          "metadata": {
+            "calls": [
+              "sqlx::query(\"DELETE FROM notifications WHERE user_did = $1\").bind(did).execute",
+              "sqlx::query(\"DELETE FROM notifications WHERE user_did = $1\").bind",
+              "sqlx::query"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query(\"DELETE FROM notifications WHERE user_did = $1\").bind(did).execute",
+              "bytescape-server.src.db:sqlx::query(\"DELETE FROM notifications WHERE user_did = $1\").bind",
+              "bytescape-server.src.db:sqlx::query"
+            ]
+          }
+        },
+        {
+          "id": "flow-b028778d79e17b1b:n29",
+          "kind": "call",
+          "label": "Call sqlx::query(\"DELETE FROM muted_accounts WHERE user_did = $1 OR muted_did = $1\").bind(did).execute()",
+          "location": {
+            "path": "bytescape-server/src/db/users.rs",
+            "start_line": 218,
+            "end_line": 218
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query(\"DELETE FROM muted_accounts WHERE user_did = $1 OR muted_did = $1\").bind(did).execute(pool).await?",
+          "metadata": {
+            "calls": [
+              "sqlx::query(\"DELETE FROM muted_accounts WHERE user_did = $1 OR muted_did = $1\").bind(did).execute",
+              "sqlx::query(\"DELETE FROM muted_accounts WHERE user_did = $1 OR muted_did = $1\").bind",
+              "sqlx::query"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query(\"DELETE FROM muted_accounts WHERE user_did = $1 OR muted_did = $1\").bind(did).execute",
+              "bytescape-server.src.db:sqlx::query(\"DELETE FROM muted_accounts WHERE user_did = $1 OR muted_did = $1\").bind",
+              "bytescape-server.src.db:sqlx::query"
+            ]
+          }
+        },
+        {
+          "id": "flow-b028778d79e17b1b:n30",
+          "kind": "action",
+          "label": "// PDS layer",
+          "location": {
+            "path": "bytescape-server/src/db/users.rs",
+            "start_line": 220,
+            "end_line": 220
+          },
+          "evidence": "VERIFIED",
+          "detail": "// PDS layer",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-b028778d79e17b1b:n31",
+          "kind": "call",
+          "label": "Call sqlx::query(\"DELETE FROM pds_indexed_records WHERE did = $1\").bind(did).execute()",
+          "location": {
+            "path": "bytescape-server/src/db/users.rs",
+            "start_line": 221,
+            "end_line": 221
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query(\"DELETE FROM pds_indexed_records WHERE did = $1\").bind(did).execute(pool).await?",
+          "metadata": {
+            "calls": [
+              "sqlx::query(\"DELETE FROM pds_indexed_records WHERE did = $1\").bind(did).execute",
+              "sqlx::query(\"DELETE FROM pds_indexed_records WHERE did = $1\").bind",
+              "sqlx::query"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query(\"DELETE FROM pds_indexed_records WHERE did = $1\").bind(did).execute",
+              "bytescape-server.src.db:sqlx::query(\"DELETE FROM pds_indexed_records WHERE did = $1\").bind",
+              "bytescape-server.src.db:sqlx::query"
+            ]
+          }
+        },
+        {
+          "id": "flow-b028778d79e17b1b:n32",
+          "kind": "call",
+          "label": "Call sqlx::query(\"DELETE FROM pds_firehose_seq WHERE did = $1\").bind(did).execute()",
+          "location": {
+            "path": "bytescape-server/src/db/users.rs",
+            "start_line": 222,
+            "end_line": 222
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query(\"DELETE FROM pds_firehose_seq WHERE did = $1\").bind(did).execute(pool).await?",
+          "metadata": {
+            "calls": [
+              "sqlx::query(\"DELETE FROM pds_firehose_seq WHERE did = $1\").bind(did).execute",
+              "sqlx::query(\"DELETE FROM pds_firehose_seq WHERE did = $1\").bind",
+              "sqlx::query"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query(\"DELETE FROM pds_firehose_seq WHERE did = $1\").bind(did).execute",
+              "bytescape-server.src.db:sqlx::query(\"DELETE FROM pds_firehose_seq WHERE did = $1\").bind",
+              "bytescape-server.src.db:sqlx::query"
+            ]
+          }
+        },
+        {
+          "id": "flow-b028778d79e17b1b:n33",
+          "kind": "call",
+          "label": "Call sqlx::query(\"DELETE FROM pds_ipld_blocks WHERE did = $1\").bind(did).execute()",
+          "location": {
+            "path": "bytescape-server/src/db/users.rs",
+            "start_line": 223,
+            "end_line": 223
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query(\"DELETE FROM pds_ipld_blocks WHERE did = $1\").bind(did).execute(pool).await?",
+          "metadata": {
+            "calls": [
+              "sqlx::query(\"DELETE FROM pds_ipld_blocks WHERE did = $1\").bind(did).execute",
+              "sqlx::query(\"DELETE FROM pds_ipld_blocks WHERE did = $1\").bind",
+              "sqlx::query"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query(\"DELETE FROM pds_ipld_blocks WHERE did = $1\").bind(did).execute",
+              "bytescape-server.src.db:sqlx::query(\"DELETE FROM pds_ipld_blocks WHERE did = $1\").bind",
+              "bytescape-server.src.db:sqlx::query"
+            ]
+          }
+        },
+        {
+          "id": "flow-b028778d79e17b1b:n34",
+          "kind": "call",
+          "label": "Call sqlx::query(\"DELETE FROM pds_repo_roots WHERE did = $1\").bind(did).execute()",
+          "location": {
+            "path": "bytescape-server/src/db/users.rs",
+            "start_line": 224,
+            "end_line": 224
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query(\"DELETE FROM pds_repo_roots WHERE did = $1\").bind(did).execute(pool).await?",
+          "metadata": {
+            "calls": [
+              "sqlx::query(\"DELETE FROM pds_repo_roots WHERE did = $1\").bind(did).execute",
+              "sqlx::query(\"DELETE FROM pds_repo_roots WHERE did = $1\").bind",
+              "sqlx::query"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query(\"DELETE FROM pds_repo_roots WHERE did = $1\").bind(did).execute",
+              "bytescape-server.src.db:sqlx::query(\"DELETE FROM pds_repo_roots WHERE did = $1\").bind",
+              "bytescape-server.src.db:sqlx::query"
+            ]
+          }
+        },
+        {
+          "id": "flow-b028778d79e17b1b:n35",
+          "kind": "action",
+          "label": "// ── Hard-delete user (FK CASCADE handles the rest) ───────────────",
+          "location": {
+            "path": "bytescape-server/src/db/users.rs",
+            "start_line": 226,
+            "end_line": 226
+          },
+          "evidence": "VERIFIED",
+          "detail": "// ── Hard-delete user (FK CASCADE handles the rest) ───────────────",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-b028778d79e17b1b:n36",
+          "kind": "action",
+          "label": "// refresh_tokens, email_verifications, password_resets,",
+          "location": {
+            "path": "bytescape-server/src/db/users.rs",
+            "start_line": 227,
+            "end_line": 227
+          },
+          "evidence": "VERIFIED",
+          "detail": "// refresh_tokens, email_verifications, password_resets,",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-b028778d79e17b1b:n37",
+          "kind": "action",
+          "label": "// invite_codes (created_by → SET NULL), linked_accounts,",
+          "location": {
+            "path": "bytescape-server/src/db/users.rs",
+            "start_line": 228,
+            "end_line": 228
+          },
+          "evidence": "VERIFIED",
+          "detail": "// invite_codes (created_by → SET NULL), linked_accounts,",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-b028778d79e17b1b:n38",
+          "kind": "action",
+          "label": "// pds_accounts, profile_comments, wall_posts",
+          "location": {
+            "path": "bytescape-server/src/db/users.rs",
+            "start_line": 229,
+            "end_line": 229
+          },
+          "evidence": "VERIFIED",
+          "detail": "// pds_accounts, profile_comments, wall_posts",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-b028778d79e17b1b:n39",
+          "kind": "call",
+          "label": "Call sqlx::query(\"DELETE FROM users WHERE id = $1\").bind(user_id).execute()",
+          "location": {
+            "path": "bytescape-server/src/db/users.rs",
+            "start_line": 230,
+            "end_line": 230
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query(\"DELETE FROM users WHERE id = $1\").bind(user_id).execute(pool).await?",
+          "metadata": {
+            "calls": [
+              "sqlx::query(\"DELETE FROM users WHERE id = $1\").bind(user_id).execute",
+              "sqlx::query(\"DELETE FROM users WHERE id = $1\").bind",
+              "sqlx::query"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query(\"DELETE FROM users WHERE id = $1\").bind(user_id).execute",
+              "bytescape-server.src.db:sqlx::query(\"DELETE FROM users WHERE id = $1\").bind",
+              "bytescape-server.src.db:sqlx::query"
+            ]
+          }
+        },
+        {
+          "id": "flow-b028778d79e17b1b:n40",
+          "kind": "call",
+          "label": "Call Ok()",
+          "location": {
+            "path": "bytescape-server/src/db/users.rs",
+            "start_line": 232,
+            "end_line": 232
+          },
+          "evidence": "VERIFIED",
+          "detail": "Ok(())",
+          "metadata": {
+            "calls": [
+              "Ok"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:Ok"
+            ]
+          }
+        },
+        {
+          "id": "flow-b028778d79e17b1b:n41",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/users.rs",
+            "start_line": 179,
+            "end_line": 233
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-b028778d79e17b1b:e1",
+          "source": "flow-b028778d79e17b1b:n1",
+          "target": "flow-b028778d79e17b1b:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b028778d79e17b1b:e2",
+          "source": "flow-b028778d79e17b1b:n2",
+          "target": "flow-b028778d79e17b1b:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b028778d79e17b1b:e3",
+          "source": "flow-b028778d79e17b1b:n3",
+          "target": "flow-b028778d79e17b1b:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b028778d79e17b1b:e4",
+          "source": "flow-b028778d79e17b1b:n4",
+          "target": "flow-b028778d79e17b1b:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b028778d79e17b1b:e5",
+          "source": "flow-b028778d79e17b1b:n5",
+          "target": "flow-b028778d79e17b1b:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b028778d79e17b1b:e6",
+          "source": "flow-b028778d79e17b1b:n6",
+          "target": "flow-b028778d79e17b1b:n7",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b028778d79e17b1b:e7",
+          "source": "flow-b028778d79e17b1b:n7",
+          "target": "flow-b028778d79e17b1b:n8",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b028778d79e17b1b:e8",
+          "source": "flow-b028778d79e17b1b:n8",
+          "target": "flow-b028778d79e17b1b:n9",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b028778d79e17b1b:e9",
+          "source": "flow-b028778d79e17b1b:n9",
+          "target": "flow-b028778d79e17b1b:n10",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b028778d79e17b1b:e10",
+          "source": "flow-b028778d79e17b1b:n10",
+          "target": "flow-b028778d79e17b1b:n11",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b028778d79e17b1b:e11",
+          "source": "flow-b028778d79e17b1b:n11",
+          "target": "flow-b028778d79e17b1b:n12",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b028778d79e17b1b:e12",
+          "source": "flow-b028778d79e17b1b:n12",
+          "target": "flow-b028778d79e17b1b:n13",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b028778d79e17b1b:e13",
+          "source": "flow-b028778d79e17b1b:n13",
+          "target": "flow-b028778d79e17b1b:n14",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b028778d79e17b1b:e14",
+          "source": "flow-b028778d79e17b1b:n14",
+          "target": "flow-b028778d79e17b1b:n15",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b028778d79e17b1b:e15",
+          "source": "flow-b028778d79e17b1b:n15",
+          "target": "flow-b028778d79e17b1b:n16",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b028778d79e17b1b:e16",
+          "source": "flow-b028778d79e17b1b:n16",
+          "target": "flow-b028778d79e17b1b:n17",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b028778d79e17b1b:e17",
+          "source": "flow-b028778d79e17b1b:n17",
+          "target": "flow-b028778d79e17b1b:n18",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b028778d79e17b1b:e18",
+          "source": "flow-b028778d79e17b1b:n18",
+          "target": "flow-b028778d79e17b1b:n19",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b028778d79e17b1b:e19",
+          "source": "flow-b028778d79e17b1b:n19",
+          "target": "flow-b028778d79e17b1b:n20",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b028778d79e17b1b:e20",
+          "source": "flow-b028778d79e17b1b:n20",
+          "target": "flow-b028778d79e17b1b:n21",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b028778d79e17b1b:e21",
+          "source": "flow-b028778d79e17b1b:n21",
+          "target": "flow-b028778d79e17b1b:n22",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b028778d79e17b1b:e22",
+          "source": "flow-b028778d79e17b1b:n22",
+          "target": "flow-b028778d79e17b1b:n23",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b028778d79e17b1b:e23",
+          "source": "flow-b028778d79e17b1b:n23",
+          "target": "flow-b028778d79e17b1b:n24",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b028778d79e17b1b:e24",
+          "source": "flow-b028778d79e17b1b:n24",
+          "target": "flow-b028778d79e17b1b:n25",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b028778d79e17b1b:e25",
+          "source": "flow-b028778d79e17b1b:n25",
+          "target": "flow-b028778d79e17b1b:n26",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b028778d79e17b1b:e26",
+          "source": "flow-b028778d79e17b1b:n26",
+          "target": "flow-b028778d79e17b1b:n27",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b028778d79e17b1b:e27",
+          "source": "flow-b028778d79e17b1b:n27",
+          "target": "flow-b028778d79e17b1b:n28",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b028778d79e17b1b:e28",
+          "source": "flow-b028778d79e17b1b:n28",
+          "target": "flow-b028778d79e17b1b:n29",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b028778d79e17b1b:e29",
+          "source": "flow-b028778d79e17b1b:n29",
+          "target": "flow-b028778d79e17b1b:n30",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b028778d79e17b1b:e30",
+          "source": "flow-b028778d79e17b1b:n30",
+          "target": "flow-b028778d79e17b1b:n31",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b028778d79e17b1b:e31",
+          "source": "flow-b028778d79e17b1b:n31",
+          "target": "flow-b028778d79e17b1b:n32",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b028778d79e17b1b:e32",
+          "source": "flow-b028778d79e17b1b:n32",
+          "target": "flow-b028778d79e17b1b:n33",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b028778d79e17b1b:e33",
+          "source": "flow-b028778d79e17b1b:n33",
+          "target": "flow-b028778d79e17b1b:n34",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b028778d79e17b1b:e34",
+          "source": "flow-b028778d79e17b1b:n34",
+          "target": "flow-b028778d79e17b1b:n35",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b028778d79e17b1b:e35",
+          "source": "flow-b028778d79e17b1b:n35",
+          "target": "flow-b028778d79e17b1b:n36",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b028778d79e17b1b:e36",
+          "source": "flow-b028778d79e17b1b:n36",
+          "target": "flow-b028778d79e17b1b:n37",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b028778d79e17b1b:e37",
+          "source": "flow-b028778d79e17b1b:n37",
+          "target": "flow-b028778d79e17b1b:n38",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b028778d79e17b1b:e38",
+          "source": "flow-b028778d79e17b1b:n38",
+          "target": "flow-b028778d79e17b1b:n39",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b028778d79e17b1b:e39",
+          "source": "flow-b028778d79e17b1b:n39",
+          "target": "flow-b028778d79e17b1b:n40",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b028778d79e17b1b:e40",
+          "source": "flow-b028778d79e17b1b:n40",
+          "target": "flow-b028778d79e17b1b:n41",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-86c1da5b6a51c972",
+      "name": "RefreshTokenRow.create",
+      "symbol": "bytescape-server.src.db:RefreshTokenRow.create",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/users.rs",
+        "start_line": 250,
+        "end_line": 267
+      },
+      "nodes": [
+        {
+          "id": "flow-86c1da5b6a51c972:n1",
+          "kind": "entry",
+          "label": "RefreshTokenRow.create",
+          "location": {
+            "path": "bytescape-server/src/db/users.rs",
+            "start_line": 250,
+            "end_line": 267
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:RefreshTokenRow.create",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-86c1da5b6a51c972:n2",
+          "kind": "call",
+          "label": "Call sqlx::query_as( \"INSERT INTO refresh_tokens (user_id, token_hash, family_id, expires_at) VALUES ($1, $2, $3, $4) R...",
+          "location": {
+            "path": "bytescape-server/src/db/users.rs",
+            "start_line": 257,
+            "end_line": 266
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query_as( \"INSERT INTO refresh_tokens (user_id, token_hash, family_id, expires_at) VALUES ($1, $2, $3, $4) RETURNING *\", ) .bind(user_id) .bind(token_hash) .bind(family_id) .bind(expires_at) .fetch_one(pool) .await",
+          "metadata": {
+            "calls": [
+              "sqlx::query_as( \"INSERT INTO refresh_tokens (user_id, token_hash, family_id, expires_at) VALUES ($1, $2, $3, $4) RETURNING *\", ) .bind(user_id) .bind(token_hash) .bind(family_id) .bind(expires_at) .fetch_one",
+              "sqlx::query_as( \"INSERT INTO refresh_tokens (user_id, token_hash, family_id, expires_at) VALUES ($1, $2, $3, $4) RETURNING *\", ) .bind(user_id) .bind(token_hash) .bind(family_id) .bind",
+              "sqlx::query_as( \"INSERT INTO refresh_tokens (user_id, token_hash, family_id, expires_at) VALUES ($1, $2, $3, $4) RETURNING *\", ) .bind(user_id) .bind(token_hash) .bind",
+              "sqlx::query_as( \"INSERT INTO refresh_tokens (user_id, token_hash, family_id, expires_at) VALUES ($1, $2, $3, $4) RETURNING *\", ) .bind(user_id) .bind",
+              "sqlx::query_as( \"INSERT INTO refresh_tokens (user_id, token_hash, family_id, expires_at) VALUES ($1, $2, $3, $4) RETURNING *\", ) .bind",
+              "sqlx::query_as"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query_as( \"INSERT INTO refresh_tokens (user_id, token_hash, family_id, expires_at) VALUES ($1, $2, $3, $4) RETURNING *\", ) .bind(user_id) .bind(token_hash) .bind(family_id) .bind(expires_at) .fetch_one",
+              "bytescape-server.src.db:sqlx::query_as( \"INSERT INTO refresh_tokens (user_id, token_hash, family_id, expires_at) VALUES ($1, $2, $3, $4) RETURNING *\", ) .bind(user_id) .bind(token_hash) .bind(family_id) .bind",
+              "bytescape-server.src.db:sqlx::query_as( \"INSERT INTO refresh_tokens (user_id, token_hash, family_id, expires_at) VALUES ($1, $2, $3, $4) RETURNING *\", ) .bind(user_id) .bind(token_hash) .bind",
+              "bytescape-server.src.db:sqlx::query_as( \"INSERT INTO refresh_tokens (user_id, token_hash, family_id, expires_at) VALUES ($1, $2, $3, $4) RETURNING *\", ) .bind(user_id) .bind",
+              "bytescape-server.src.db:sqlx::query_as( \"INSERT INTO refresh_tokens (user_id, token_hash, family_id, expires_at) VALUES ($1, $2, $3, $4) RETURNING *\", ) .bind",
+              "bytescape-server.src.db:sqlx::query_as"
+            ]
+          }
+        },
+        {
+          "id": "flow-86c1da5b6a51c972:n3",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/users.rs",
+            "start_line": 250,
+            "end_line": 267
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-86c1da5b6a51c972:e1",
+          "source": "flow-86c1da5b6a51c972:n1",
+          "target": "flow-86c1da5b6a51c972:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-86c1da5b6a51c972:e2",
+          "source": "flow-86c1da5b6a51c972:n2",
+          "target": "flow-86c1da5b6a51c972:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-49b2b9e071c412e9",
+      "name": "RefreshTokenRow.find_by_hash",
+      "symbol": "bytescape-server.src.db:RefreshTokenRow.find_by_hash",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/users.rs",
+        "start_line": 269,
+        "end_line": 274
+      },
+      "nodes": [
+        {
+          "id": "flow-49b2b9e071c412e9:n1",
+          "kind": "entry",
+          "label": "RefreshTokenRow.find_by_hash",
+          "location": {
+            "path": "bytescape-server/src/db/users.rs",
+            "start_line": 269,
+            "end_line": 274
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:RefreshTokenRow.find_by_hash",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-49b2b9e071c412e9:n2",
+          "kind": "call",
+          "label": "Call sqlx::query_as(\"SELECT * FROM refresh_tokens WHERE token_hash = $1\") .bind(token_hash) .fetch_optional()",
+          "location": {
+            "path": "bytescape-server/src/db/users.rs",
+            "start_line": 270,
+            "end_line": 273
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query_as(\"SELECT * FROM refresh_tokens WHERE token_hash = $1\") .bind(token_hash) .fetch_optional(pool) .await",
+          "metadata": {
+            "calls": [
+              "sqlx::query_as(\"SELECT * FROM refresh_tokens WHERE token_hash = $1\") .bind(token_hash) .fetch_optional",
+              "sqlx::query_as(\"SELECT * FROM refresh_tokens WHERE token_hash = $1\") .bind",
+              "sqlx::query_as"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query_as(\"SELECT * FROM refresh_tokens WHERE token_hash = $1\") .bind(token_hash) .fetch_optional",
+              "bytescape-server.src.db:sqlx::query_as(\"SELECT * FROM refresh_tokens WHERE token_hash = $1\") .bind",
+              "bytescape-server.src.db:sqlx::query_as"
+            ]
+          }
+        },
+        {
+          "id": "flow-49b2b9e071c412e9:n3",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/users.rs",
+            "start_line": 269,
+            "end_line": 274
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-49b2b9e071c412e9:e1",
+          "source": "flow-49b2b9e071c412e9:n1",
+          "target": "flow-49b2b9e071c412e9:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-49b2b9e071c412e9:e2",
+          "source": "flow-49b2b9e071c412e9:n2",
+          "target": "flow-49b2b9e071c412e9:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-25fe8c56d4d6bd6b",
+      "name": "RefreshTokenRow.revoke_family",
+      "symbol": "bytescape-server.src.db:RefreshTokenRow.revoke_family",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/users.rs",
+        "start_line": 276,
+        "end_line": 285
+      },
+      "nodes": [
+        {
+          "id": "flow-25fe8c56d4d6bd6b:n1",
+          "kind": "entry",
+          "label": "RefreshTokenRow.revoke_family",
+          "location": {
+            "path": "bytescape-server/src/db/users.rs",
+            "start_line": 276,
+            "end_line": 285
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:RefreshTokenRow.revoke_family",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-25fe8c56d4d6bd6b:n2",
+          "kind": "call",
+          "label": "Call sqlx::query(\"UPDATE refresh_tokens SET revoked = TRUE, revoked_at = NOW() WHERE family_id = $1 AND revoked = FALSE...",
+          "location": {
+            "path": "bytescape-server/src/db/users.rs",
+            "start_line": 280,
+            "end_line": 283
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query(\"UPDATE refresh_tokens SET revoked = TRUE, revoked_at = NOW() WHERE family_id = $1 AND revoked = FALSE\") .bind(family_id) .execute(pool) .await?",
+          "metadata": {
+            "calls": [
+              "sqlx::query(\"UPDATE refresh_tokens SET revoked = TRUE, revoked_at = NOW() WHERE family_id = $1 AND revoked = FALSE\") .bind(family_id) .execute",
+              "sqlx::query(\"UPDATE refresh_tokens SET revoked = TRUE, revoked_at = NOW() WHERE family_id = $1 AND revoked = FALSE\") .bind",
+              "sqlx::query"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query(\"UPDATE refresh_tokens SET revoked = TRUE, revoked_at = NOW() WHERE family_id = $1 AND revoked = FALSE\") .bind(family_id) .execute",
+              "bytescape-server.src.db:sqlx::query(\"UPDATE refresh_tokens SET revoked = TRUE, revoked_at = NOW() WHERE family_id = $1 AND revoked = FALSE\") .bind",
+              "bytescape-server.src.db:sqlx::query"
+            ]
+          }
+        },
+        {
+          "id": "flow-25fe8c56d4d6bd6b:n3",
+          "kind": "call",
+          "label": "Call Ok()",
+          "location": {
+            "path": "bytescape-server/src/db/users.rs",
+            "start_line": 284,
+            "end_line": 284
+          },
+          "evidence": "VERIFIED",
+          "detail": "Ok(())",
+          "metadata": {
+            "calls": [
+              "Ok"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:Ok"
+            ]
+          }
+        },
+        {
+          "id": "flow-25fe8c56d4d6bd6b:n4",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/users.rs",
+            "start_line": 276,
+            "end_line": 285
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-25fe8c56d4d6bd6b:e1",
+          "source": "flow-25fe8c56d4d6bd6b:n1",
+          "target": "flow-25fe8c56d4d6bd6b:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-25fe8c56d4d6bd6b:e2",
+          "source": "flow-25fe8c56d4d6bd6b:n2",
+          "target": "flow-25fe8c56d4d6bd6b:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-25fe8c56d4d6bd6b:e3",
+          "source": "flow-25fe8c56d4d6bd6b:n3",
+          "target": "flow-25fe8c56d4d6bd6b:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-d00d0d5e91182e0c",
+      "name": "RefreshTokenRow.revoke_all_for_user",
+      "symbol": "bytescape-server.src.db:RefreshTokenRow.revoke_all_for_user",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/users.rs",
+        "start_line": 287,
+        "end_line": 296
+      },
+      "nodes": [
+        {
+          "id": "flow-d00d0d5e91182e0c:n1",
+          "kind": "entry",
+          "label": "RefreshTokenRow.revoke_all_for_user",
+          "location": {
+            "path": "bytescape-server/src/db/users.rs",
+            "start_line": 287,
+            "end_line": 296
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:RefreshTokenRow.revoke_all_for_user",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-d00d0d5e91182e0c:n2",
+          "kind": "call",
+          "label": "Call sqlx::query(\"UPDATE refresh_tokens SET revoked = TRUE, revoked_at = NOW() WHERE user_id = $1 AND revoked = FALSE\")...",
+          "location": {
+            "path": "bytescape-server/src/db/users.rs",
+            "start_line": 291,
+            "end_line": 294
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query(\"UPDATE refresh_tokens SET revoked = TRUE, revoked_at = NOW() WHERE user_id = $1 AND revoked = FALSE\") .bind(user_id) .execute(pool) .await?",
+          "metadata": {
+            "calls": [
+              "sqlx::query(\"UPDATE refresh_tokens SET revoked = TRUE, revoked_at = NOW() WHERE user_id = $1 AND revoked = FALSE\") .bind(user_id) .execute",
+              "sqlx::query(\"UPDATE refresh_tokens SET revoked = TRUE, revoked_at = NOW() WHERE user_id = $1 AND revoked = FALSE\") .bind",
+              "sqlx::query"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query(\"UPDATE refresh_tokens SET revoked = TRUE, revoked_at = NOW() WHERE user_id = $1 AND revoked = FALSE\") .bind(user_id) .execute",
+              "bytescape-server.src.db:sqlx::query(\"UPDATE refresh_tokens SET revoked = TRUE, revoked_at = NOW() WHERE user_id = $1 AND revoked = FALSE\") .bind",
+              "bytescape-server.src.db:sqlx::query"
+            ]
+          }
+        },
+        {
+          "id": "flow-d00d0d5e91182e0c:n3",
+          "kind": "call",
+          "label": "Call Ok()",
+          "location": {
+            "path": "bytescape-server/src/db/users.rs",
+            "start_line": 295,
+            "end_line": 295
+          },
+          "evidence": "VERIFIED",
+          "detail": "Ok(())",
+          "metadata": {
+            "calls": [
+              "Ok"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:Ok"
+            ]
+          }
+        },
+        {
+          "id": "flow-d00d0d5e91182e0c:n4",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/users.rs",
+            "start_line": 287,
+            "end_line": 296
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-d00d0d5e91182e0c:e1",
+          "source": "flow-d00d0d5e91182e0c:n1",
+          "target": "flow-d00d0d5e91182e0c:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-d00d0d5e91182e0c:e2",
+          "source": "flow-d00d0d5e91182e0c:n2",
+          "target": "flow-d00d0d5e91182e0c:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-d00d0d5e91182e0c:e3",
+          "source": "flow-d00d0d5e91182e0c:n3",
+          "target": "flow-d00d0d5e91182e0c:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-aeab6ebcbdd4998c",
+      "name": "EmailVerificationRow.create",
+      "symbol": "bytescape-server.src.db:EmailVerificationRow.create",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/users.rs",
+        "start_line": 311,
+        "end_line": 326
+      },
+      "nodes": [
+        {
+          "id": "flow-aeab6ebcbdd4998c:n1",
+          "kind": "entry",
+          "label": "EmailVerificationRow.create",
+          "location": {
+            "path": "bytescape-server/src/db/users.rs",
+            "start_line": 311,
+            "end_line": 326
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:EmailVerificationRow.create",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-aeab6ebcbdd4998c:n2",
+          "kind": "call",
+          "label": "Call sqlx::query_as( \"INSERT INTO email_verifications (email, code, expires_at) VALUES ($1, $2, $3) RETURNING *\", ) .bi...",
+          "location": {
+            "path": "bytescape-server/src/db/users.rs",
+            "start_line": 317,
+            "end_line": 325
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query_as( \"INSERT INTO email_verifications (email, code, expires_at) VALUES ($1, $2, $3) RETURNING *\", ) .bind(email) .bind(code) .bind(expires_at) .fetch_one(pool) .await",
+          "metadata": {
+            "calls": [
+              "sqlx::query_as( \"INSERT INTO email_verifications (email, code, expires_at) VALUES ($1, $2, $3) RETURNING *\", ) .bind(email) .bind(code) .bind(expires_at) .fetch_one",
+              "sqlx::query_as( \"INSERT INTO email_verifications (email, code, expires_at) VALUES ($1, $2, $3) RETURNING *\", ) .bind(email) .bind(code) .bind",
+              "sqlx::query_as( \"INSERT INTO email_verifications (email, code, expires_at) VALUES ($1, $2, $3) RETURNING *\", ) .bind(email) .bind",
+              "sqlx::query_as( \"INSERT INTO email_verifications (email, code, expires_at) VALUES ($1, $2, $3) RETURNING *\", ) .bind",
+              "sqlx::query_as"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query_as( \"INSERT INTO email_verifications (email, code, expires_at) VALUES ($1, $2, $3) RETURNING *\", ) .bind(email) .bind(code) .bind(expires_at) .fetch_one",
+              "bytescape-server.src.db:sqlx::query_as( \"INSERT INTO email_verifications (email, code, expires_at) VALUES ($1, $2, $3) RETURNING *\", ) .bind(email) .bind(code) .bind",
+              "bytescape-server.src.db:sqlx::query_as( \"INSERT INTO email_verifications (email, code, expires_at) VALUES ($1, $2, $3) RETURNING *\", ) .bind(email) .bind",
+              "bytescape-server.src.db:sqlx::query_as( \"INSERT INTO email_verifications (email, code, expires_at) VALUES ($1, $2, $3) RETURNING *\", ) .bind",
+              "bytescape-server.src.db:sqlx::query_as"
+            ]
+          }
+        },
+        {
+          "id": "flow-aeab6ebcbdd4998c:n3",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/users.rs",
+            "start_line": 311,
+            "end_line": 326
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-aeab6ebcbdd4998c:e1",
+          "source": "flow-aeab6ebcbdd4998c:n1",
+          "target": "flow-aeab6ebcbdd4998c:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-aeab6ebcbdd4998c:e2",
+          "source": "flow-aeab6ebcbdd4998c:n2",
+          "target": "flow-aeab6ebcbdd4998c:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-63393ce1e57d63ea",
+      "name": "EmailVerificationRow.find_latest_by_email",
+      "symbol": "bytescape-server.src.db:EmailVerificationRow.find_latest_by_email",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/users.rs",
+        "start_line": 328,
+        "end_line": 333
+      },
+      "nodes": [
+        {
+          "id": "flow-63393ce1e57d63ea:n1",
+          "kind": "entry",
+          "label": "EmailVerificationRow.find_latest_by_email",
+          "location": {
+            "path": "bytescape-server/src/db/users.rs",
+            "start_line": 328,
+            "end_line": 333
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:EmailVerificationRow.find_latest_by_email",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-63393ce1e57d63ea:n2",
+          "kind": "call",
+          "label": "Call sqlx::query_as(\"SELECT * FROM email_verifications WHERE email = $1 ORDER BY created_at DESC LIMIT 1\") .bind(email)...",
+          "location": {
+            "path": "bytescape-server/src/db/users.rs",
+            "start_line": 329,
+            "end_line": 332
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query_as(\"SELECT * FROM email_verifications WHERE email = $1 ORDER BY created_at DESC LIMIT 1\") .bind(email) .fetch_optional(pool) .await",
+          "metadata": {
+            "calls": [
+              "sqlx::query_as(\"SELECT * FROM email_verifications WHERE email = $1 ORDER BY created_at DESC LIMIT 1\") .bind(email) .fetch_optional",
+              "sqlx::query_as(\"SELECT * FROM email_verifications WHERE email = $1 ORDER BY created_at DESC LIMIT 1\") .bind",
+              "sqlx::query_as"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query_as(\"SELECT * FROM email_verifications WHERE email = $1 ORDER BY created_at DESC LIMIT 1\") .bind(email) .fetch_optional",
+              "bytescape-server.src.db:sqlx::query_as(\"SELECT * FROM email_verifications WHERE email = $1 ORDER BY created_at DESC LIMIT 1\") .bind",
+              "bytescape-server.src.db:sqlx::query_as"
+            ]
+          }
+        },
+        {
+          "id": "flow-63393ce1e57d63ea:n3",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/users.rs",
+            "start_line": 328,
+            "end_line": 333
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-63393ce1e57d63ea:e1",
+          "source": "flow-63393ce1e57d63ea:n1",
+          "target": "flow-63393ce1e57d63ea:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-63393ce1e57d63ea:e2",
+          "source": "flow-63393ce1e57d63ea:n2",
+          "target": "flow-63393ce1e57d63ea:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-2cc919809b638f4a",
+      "name": "EmailVerificationRow.increment_attempts",
+      "symbol": "bytescape-server.src.db:EmailVerificationRow.increment_attempts",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/users.rs",
+        "start_line": 335,
+        "end_line": 341
+      },
+      "nodes": [
+        {
+          "id": "flow-2cc919809b638f4a:n1",
+          "kind": "entry",
+          "label": "EmailVerificationRow.increment_attempts",
+          "location": {
+            "path": "bytescape-server/src/db/users.rs",
+            "start_line": 335,
+            "end_line": 341
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:EmailVerificationRow.increment_attempts",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-2cc919809b638f4a:n2",
+          "kind": "call",
+          "label": "Call sqlx::query(\"UPDATE email_verifications SET attempts = attempts + 1 WHERE id = $1\") .bind(id) .execute()",
+          "location": {
+            "path": "bytescape-server/src/db/users.rs",
+            "start_line": 336,
+            "end_line": 339
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query(\"UPDATE email_verifications SET attempts = attempts + 1 WHERE id = $1\") .bind(id) .execute(pool) .await?",
+          "metadata": {
+            "calls": [
+              "sqlx::query(\"UPDATE email_verifications SET attempts = attempts + 1 WHERE id = $1\") .bind(id) .execute",
+              "sqlx::query(\"UPDATE email_verifications SET attempts = attempts + 1 WHERE id = $1\") .bind",
+              "sqlx::query"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query(\"UPDATE email_verifications SET attempts = attempts + 1 WHERE id = $1\") .bind(id) .execute",
+              "bytescape-server.src.db:sqlx::query(\"UPDATE email_verifications SET attempts = attempts + 1 WHERE id = $1\") .bind",
+              "bytescape-server.src.db:sqlx::query"
+            ]
+          }
+        },
+        {
+          "id": "flow-2cc919809b638f4a:n3",
+          "kind": "call",
+          "label": "Call Ok()",
+          "location": {
+            "path": "bytescape-server/src/db/users.rs",
+            "start_line": 340,
+            "end_line": 340
+          },
+          "evidence": "VERIFIED",
+          "detail": "Ok(())",
+          "metadata": {
+            "calls": [
+              "Ok"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:Ok"
+            ]
+          }
+        },
+        {
+          "id": "flow-2cc919809b638f4a:n4",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/users.rs",
+            "start_line": 335,
+            "end_line": 341
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-2cc919809b638f4a:e1",
+          "source": "flow-2cc919809b638f4a:n1",
+          "target": "flow-2cc919809b638f4a:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-2cc919809b638f4a:e2",
+          "source": "flow-2cc919809b638f4a:n2",
+          "target": "flow-2cc919809b638f4a:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-2cc919809b638f4a:e3",
+          "source": "flow-2cc919809b638f4a:n3",
+          "target": "flow-2cc919809b638f4a:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-1bc535ab289be745",
+      "name": "EmailVerificationRow.delete_by_email",
+      "symbol": "bytescape-server.src.db:EmailVerificationRow.delete_by_email",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/users.rs",
+        "start_line": 343,
+        "end_line": 349
+      },
+      "nodes": [
+        {
+          "id": "flow-1bc535ab289be745:n1",
+          "kind": "entry",
+          "label": "EmailVerificationRow.delete_by_email",
+          "location": {
+            "path": "bytescape-server/src/db/users.rs",
+            "start_line": 343,
+            "end_line": 349
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:EmailVerificationRow.delete_by_email",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-1bc535ab289be745:n2",
+          "kind": "call",
+          "label": "Call sqlx::query(\"DELETE FROM email_verifications WHERE email = $1\") .bind(email) .execute()",
+          "location": {
+            "path": "bytescape-server/src/db/users.rs",
+            "start_line": 344,
+            "end_line": 347
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query(\"DELETE FROM email_verifications WHERE email = $1\") .bind(email) .execute(pool) .await?",
+          "metadata": {
+            "calls": [
+              "sqlx::query(\"DELETE FROM email_verifications WHERE email = $1\") .bind(email) .execute",
+              "sqlx::query(\"DELETE FROM email_verifications WHERE email = $1\") .bind",
+              "sqlx::query"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query(\"DELETE FROM email_verifications WHERE email = $1\") .bind(email) .execute",
+              "bytescape-server.src.db:sqlx::query(\"DELETE FROM email_verifications WHERE email = $1\") .bind",
+              "bytescape-server.src.db:sqlx::query"
+            ]
+          }
+        },
+        {
+          "id": "flow-1bc535ab289be745:n3",
+          "kind": "call",
+          "label": "Call Ok()",
+          "location": {
+            "path": "bytescape-server/src/db/users.rs",
+            "start_line": 348,
+            "end_line": 348
+          },
+          "evidence": "VERIFIED",
+          "detail": "Ok(())",
+          "metadata": {
+            "calls": [
+              "Ok"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:Ok"
+            ]
+          }
+        },
+        {
+          "id": "flow-1bc535ab289be745:n4",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/users.rs",
+            "start_line": 343,
+            "end_line": 349
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-1bc535ab289be745:e1",
+          "source": "flow-1bc535ab289be745:n1",
+          "target": "flow-1bc535ab289be745:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-1bc535ab289be745:e2",
+          "source": "flow-1bc535ab289be745:n2",
+          "target": "flow-1bc535ab289be745:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-1bc535ab289be745:e3",
+          "source": "flow-1bc535ab289be745:n3",
+          "target": "flow-1bc535ab289be745:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-160358f6fa864d45",
+      "name": "InviteCodeRow.find_by_code",
+      "symbol": "bytescape-server.src.db:InviteCodeRow.find_by_code",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/users.rs",
+        "start_line": 365,
+        "end_line": 370
+      },
+      "nodes": [
+        {
+          "id": "flow-160358f6fa864d45:n1",
+          "kind": "entry",
+          "label": "InviteCodeRow.find_by_code",
+          "location": {
+            "path": "bytescape-server/src/db/users.rs",
+            "start_line": 365,
+            "end_line": 370
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:InviteCodeRow.find_by_code",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-160358f6fa864d45:n2",
+          "kind": "call",
+          "label": "Call sqlx::query_as(\"SELECT * FROM invite_codes WHERE code = $1\") .bind(code) .fetch_optional()",
+          "location": {
+            "path": "bytescape-server/src/db/users.rs",
+            "start_line": 366,
+            "end_line": 369
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query_as(\"SELECT * FROM invite_codes WHERE code = $1\") .bind(code) .fetch_optional(pool) .await",
+          "metadata": {
+            "calls": [
+              "sqlx::query_as(\"SELECT * FROM invite_codes WHERE code = $1\") .bind(code) .fetch_optional",
+              "sqlx::query_as(\"SELECT * FROM invite_codes WHERE code = $1\") .bind",
+              "sqlx::query_as"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query_as(\"SELECT * FROM invite_codes WHERE code = $1\") .bind(code) .fetch_optional",
+              "bytescape-server.src.db:sqlx::query_as(\"SELECT * FROM invite_codes WHERE code = $1\") .bind",
+              "bytescape-server.src.db:sqlx::query_as"
+            ]
+          }
+        },
+        {
+          "id": "flow-160358f6fa864d45:n3",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/users.rs",
+            "start_line": 365,
+            "end_line": 370
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-160358f6fa864d45:e1",
+          "source": "flow-160358f6fa864d45:n1",
+          "target": "flow-160358f6fa864d45:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-160358f6fa864d45:e2",
+          "source": "flow-160358f6fa864d45:n2",
+          "target": "flow-160358f6fa864d45:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-27c35883faf12c21",
+      "name": "InviteCodeRow.create",
+      "symbol": "bytescape-server.src.db:InviteCodeRow.create",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/users.rs",
+        "start_line": 372,
+        "end_line": 387
+      },
+      "nodes": [
+        {
+          "id": "flow-27c35883faf12c21:n1",
+          "kind": "entry",
+          "label": "InviteCodeRow.create",
+          "location": {
+            "path": "bytescape-server/src/db/users.rs",
+            "start_line": 372,
+            "end_line": 387
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:InviteCodeRow.create",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-27c35883faf12c21:n2",
+          "kind": "call",
+          "label": "Call sqlx::query_as( \"INSERT INTO invite_codes (code, max_uses, created_by) VALUES ($1, $2, $3) RETURNING *\", ) .bind(c...",
+          "location": {
+            "path": "bytescape-server/src/db/users.rs",
+            "start_line": 378,
+            "end_line": 386
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query_as( \"INSERT INTO invite_codes (code, max_uses, created_by) VALUES ($1, $2, $3) RETURNING *\", ) .bind(code) .bind(max_uses) .bind(created_by) .fetch_one(pool) .await",
+          "metadata": {
+            "calls": [
+              "sqlx::query_as( \"INSERT INTO invite_codes (code, max_uses, created_by) VALUES ($1, $2, $3) RETURNING *\", ) .bind(code) .bind(max_uses) .bind(created_by) .fetch_one",
+              "sqlx::query_as( \"INSERT INTO invite_codes (code, max_uses, created_by) VALUES ($1, $2, $3) RETURNING *\", ) .bind(code) .bind(max_uses) .bind",
+              "sqlx::query_as( \"INSERT INTO invite_codes (code, max_uses, created_by) VALUES ($1, $2, $3) RETURNING *\", ) .bind(code) .bind",
+              "sqlx::query_as( \"INSERT INTO invite_codes (code, max_uses, created_by) VALUES ($1, $2, $3) RETURNING *\", ) .bind",
+              "sqlx::query_as"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query_as( \"INSERT INTO invite_codes (code, max_uses, created_by) VALUES ($1, $2, $3) RETURNING *\", ) .bind(code) .bind(max_uses) .bind(created_by) .fetch_one",
+              "bytescape-server.src.db:sqlx::query_as( \"INSERT INTO invite_codes (code, max_uses, created_by) VALUES ($1, $2, $3) RETURNING *\", ) .bind(code) .bind(max_uses) .bind",
+              "bytescape-server.src.db:sqlx::query_as( \"INSERT INTO invite_codes (code, max_uses, created_by) VALUES ($1, $2, $3) RETURNING *\", ) .bind(code) .bind",
+              "bytescape-server.src.db:sqlx::query_as( \"INSERT INTO invite_codes (code, max_uses, created_by) VALUES ($1, $2, $3) RETURNING *\", ) .bind",
+              "bytescape-server.src.db:sqlx::query_as"
+            ]
+          }
+        },
+        {
+          "id": "flow-27c35883faf12c21:n3",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/users.rs",
+            "start_line": 372,
+            "end_line": 387
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-27c35883faf12c21:e1",
+          "source": "flow-27c35883faf12c21:n1",
+          "target": "flow-27c35883faf12c21:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-27c35883faf12c21:e2",
+          "source": "flow-27c35883faf12c21:n2",
+          "target": "flow-27c35883faf12c21:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-dd530664e4537798",
+      "name": "InviteCodeRow.consume",
+      "symbol": "bytescape-server.src.db:InviteCodeRow.consume",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/users.rs",
+        "start_line": 389,
+        "end_line": 402
+      },
+      "nodes": [
+        {
+          "id": "flow-dd530664e4537798:n1",
+          "kind": "entry",
+          "label": "InviteCodeRow.consume",
+          "location": {
+            "path": "bytescape-server/src/db/users.rs",
+            "start_line": 389,
+            "end_line": 402
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:InviteCodeRow.consume",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-dd530664e4537798:n2",
+          "kind": "action",
+          "label": "// Atomically increment use_count and deactivate if max reached",
+          "location": {
+            "path": "bytescape-server/src/db/users.rs",
+            "start_line": 390,
+            "end_line": 390
+          },
+          "evidence": "VERIFIED",
+          "detail": "// Atomically increment use_count and deactivate if max reached",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-dd530664e4537798:n3",
+          "kind": "call",
+          "label": "Call sqlx::query( \"UPDATE invite_codes SET use_count = use_count + 1, is_active = CASE WHEN use_count + 1 >= max_uses T...",
+          "location": {
+            "path": "bytescape-server/src/db/users.rs",
+            "start_line": 391,
+            "end_line": 399
+          },
+          "evidence": "VERIFIED",
+          "detail": "let result = sqlx::query( \"UPDATE invite_codes SET use_count = use_count + 1, is_active = CASE WHEN use_count + 1 >= max_uses THEN FALSE ELSE TRUE END WHERE code = $1 AND is_active = TRUE AND use_count < max_uses\", ) .bind(code) .execute(pool) .await?;",
+          "metadata": {
+            "calls": [
+              "sqlx::query( \"UPDATE invite_codes SET use_count = use_count + 1, is_active = CASE WHEN use_count + 1 >= max_uses THEN FALSE ELSE TRUE END WHERE code = $1 AND is_active = TRUE AND use_count < max_uses\", ) .bind(code) .execute",
+              "sqlx::query( \"UPDATE invite_codes SET use_count = use_count + 1, is_active = CASE WHEN use_count + 1 >= max_uses THEN FALSE ELSE TRUE END WHERE code = $1 AND is_active = TRUE AND use_count < max_uses\", ) .bind",
+              "sqlx::query"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query( \"UPDATE invite_codes SET use_count = use_count + 1, is_active = CASE WHEN use_count + 1 >= max_uses THEN FALSE ELSE TRUE END WHERE code = $1 AND is_active = TRUE AND use_count < max_uses\", ) .bind(code) .execute",
+              "bytescape-server.src.db:sqlx::query( \"UPDATE invite_codes SET use_count = use_count + 1, is_active = CASE WHEN use_count + 1 >= max_uses THEN FALSE ELSE TRUE END WHERE code = $1 AND is_active = TRUE AND use_count < max_uses\", ) .bind",
+              "bytescape-server.src.db:sqlx::query"
+            ]
+          }
+        },
+        {
+          "id": "flow-dd530664e4537798:n4",
+          "kind": "call",
+          "label": "Call Ok()",
+          "location": {
+            "path": "bytescape-server/src/db/users.rs",
+            "start_line": 401,
+            "end_line": 401
+          },
+          "evidence": "VERIFIED",
+          "detail": "Ok(result.rows_affected() > 0)",
+          "metadata": {
+            "calls": [
+              "Ok",
+              "result.rows_affected"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:Ok",
+              "bytescape-server.src.db:result.rows_affected"
+            ]
+          }
+        },
+        {
+          "id": "flow-dd530664e4537798:n5",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/users.rs",
+            "start_line": 389,
+            "end_line": 402
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-dd530664e4537798:e1",
+          "source": "flow-dd530664e4537798:n1",
+          "target": "flow-dd530664e4537798:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-dd530664e4537798:e2",
+          "source": "flow-dd530664e4537798:n2",
+          "target": "flow-dd530664e4537798:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-dd530664e4537798:e3",
+          "source": "flow-dd530664e4537798:n3",
+          "target": "flow-dd530664e4537798:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-dd530664e4537798:e4",
+          "source": "flow-dd530664e4537798:n4",
+          "target": "flow-dd530664e4537798:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-b8e50b7c71553b69",
+      "name": "PasswordResetRow.create",
+      "symbol": "bytescape-server.src.db:PasswordResetRow.create",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/users.rs",
+        "start_line": 418,
+        "end_line": 433
+      },
+      "nodes": [
+        {
+          "id": "flow-b8e50b7c71553b69:n1",
+          "kind": "entry",
+          "label": "PasswordResetRow.create",
+          "location": {
+            "path": "bytescape-server/src/db/users.rs",
+            "start_line": 418,
+            "end_line": 433
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:PasswordResetRow.create",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-b8e50b7c71553b69:n2",
+          "kind": "call",
+          "label": "Call sqlx::query_as( \"INSERT INTO password_resets (user_id, token_hash, expires_at) VALUES ($1, $2, $3) RETURNING *\", )...",
+          "location": {
+            "path": "bytescape-server/src/db/users.rs",
+            "start_line": 424,
+            "end_line": 432
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query_as( \"INSERT INTO password_resets (user_id, token_hash, expires_at) VALUES ($1, $2, $3) RETURNING *\", ) .bind(user_id) .bind(token_hash) .bind(expires_at) .fetch_one(pool) .await",
+          "metadata": {
+            "calls": [
+              "sqlx::query_as( \"INSERT INTO password_resets (user_id, token_hash, expires_at) VALUES ($1, $2, $3) RETURNING *\", ) .bind(user_id) .bind(token_hash) .bind(expires_at) .fetch_one",
+              "sqlx::query_as( \"INSERT INTO password_resets (user_id, token_hash, expires_at) VALUES ($1, $2, $3) RETURNING *\", ) .bind(user_id) .bind(token_hash) .bind",
+              "sqlx::query_as( \"INSERT INTO password_resets (user_id, token_hash, expires_at) VALUES ($1, $2, $3) RETURNING *\", ) .bind(user_id) .bind",
+              "sqlx::query_as( \"INSERT INTO password_resets (user_id, token_hash, expires_at) VALUES ($1, $2, $3) RETURNING *\", ) .bind",
+              "sqlx::query_as"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query_as( \"INSERT INTO password_resets (user_id, token_hash, expires_at) VALUES ($1, $2, $3) RETURNING *\", ) .bind(user_id) .bind(token_hash) .bind(expires_at) .fetch_one",
+              "bytescape-server.src.db:sqlx::query_as( \"INSERT INTO password_resets (user_id, token_hash, expires_at) VALUES ($1, $2, $3) RETURNING *\", ) .bind(user_id) .bind(token_hash) .bind",
+              "bytescape-server.src.db:sqlx::query_as( \"INSERT INTO password_resets (user_id, token_hash, expires_at) VALUES ($1, $2, $3) RETURNING *\", ) .bind(user_id) .bind",
+              "bytescape-server.src.db:sqlx::query_as( \"INSERT INTO password_resets (user_id, token_hash, expires_at) VALUES ($1, $2, $3) RETURNING *\", ) .bind",
+              "bytescape-server.src.db:sqlx::query_as"
+            ]
+          }
+        },
+        {
+          "id": "flow-b8e50b7c71553b69:n3",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/users.rs",
+            "start_line": 418,
+            "end_line": 433
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-b8e50b7c71553b69:e1",
+          "source": "flow-b8e50b7c71553b69:n1",
+          "target": "flow-b8e50b7c71553b69:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b8e50b7c71553b69:e2",
+          "source": "flow-b8e50b7c71553b69:n2",
+          "target": "flow-b8e50b7c71553b69:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-1cb2b6738f3528a1",
+      "name": "PasswordResetRow.find_by_hash",
+      "symbol": "bytescape-server.src.db:PasswordResetRow.find_by_hash",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/users.rs",
+        "start_line": 435,
+        "end_line": 440
+      },
+      "nodes": [
+        {
+          "id": "flow-1cb2b6738f3528a1:n1",
+          "kind": "entry",
+          "label": "PasswordResetRow.find_by_hash",
+          "location": {
+            "path": "bytescape-server/src/db/users.rs",
+            "start_line": 435,
+            "end_line": 440
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:PasswordResetRow.find_by_hash",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-1cb2b6738f3528a1:n2",
+          "kind": "call",
+          "label": "Call sqlx::query_as(\"SELECT * FROM password_resets WHERE token_hash = $1\") .bind(token_hash) .fetch_optional()",
+          "location": {
+            "path": "bytescape-server/src/db/users.rs",
+            "start_line": 436,
+            "end_line": 439
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query_as(\"SELECT * FROM password_resets WHERE token_hash = $1\") .bind(token_hash) .fetch_optional(pool) .await",
+          "metadata": {
+            "calls": [
+              "sqlx::query_as(\"SELECT * FROM password_resets WHERE token_hash = $1\") .bind(token_hash) .fetch_optional",
+              "sqlx::query_as(\"SELECT * FROM password_resets WHERE token_hash = $1\") .bind",
+              "sqlx::query_as"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query_as(\"SELECT * FROM password_resets WHERE token_hash = $1\") .bind(token_hash) .fetch_optional",
+              "bytescape-server.src.db:sqlx::query_as(\"SELECT * FROM password_resets WHERE token_hash = $1\") .bind",
+              "bytescape-server.src.db:sqlx::query_as"
+            ]
+          }
+        },
+        {
+          "id": "flow-1cb2b6738f3528a1:n3",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/users.rs",
+            "start_line": 435,
+            "end_line": 440
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-1cb2b6738f3528a1:e1",
+          "source": "flow-1cb2b6738f3528a1:n1",
+          "target": "flow-1cb2b6738f3528a1:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-1cb2b6738f3528a1:e2",
+          "source": "flow-1cb2b6738f3528a1:n2",
+          "target": "flow-1cb2b6738f3528a1:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-4a59c1d0cbadf0ce",
+      "name": "PasswordResetRow.mark_used",
+      "symbol": "bytescape-server.src.db:PasswordResetRow.mark_used",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/users.rs",
+        "start_line": 442,
+        "end_line": 448
+      },
+      "nodes": [
+        {
+          "id": "flow-4a59c1d0cbadf0ce:n1",
+          "kind": "entry",
+          "label": "PasswordResetRow.mark_used",
+          "location": {
+            "path": "bytescape-server/src/db/users.rs",
+            "start_line": 442,
+            "end_line": 448
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:PasswordResetRow.mark_used",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-4a59c1d0cbadf0ce:n2",
+          "kind": "call",
+          "label": "Call sqlx::query(\"UPDATE password_resets SET used = TRUE, used_at = NOW() WHERE id = $1\") .bind(id) .execute()",
+          "location": {
+            "path": "bytescape-server/src/db/users.rs",
+            "start_line": 443,
+            "end_line": 446
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query(\"UPDATE password_resets SET used = TRUE, used_at = NOW() WHERE id = $1\") .bind(id) .execute(pool) .await?",
+          "metadata": {
+            "calls": [
+              "sqlx::query(\"UPDATE password_resets SET used = TRUE, used_at = NOW() WHERE id = $1\") .bind(id) .execute",
+              "sqlx::query(\"UPDATE password_resets SET used = TRUE, used_at = NOW() WHERE id = $1\") .bind",
+              "sqlx::query"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query(\"UPDATE password_resets SET used = TRUE, used_at = NOW() WHERE id = $1\") .bind(id) .execute",
+              "bytescape-server.src.db:sqlx::query(\"UPDATE password_resets SET used = TRUE, used_at = NOW() WHERE id = $1\") .bind",
+              "bytescape-server.src.db:sqlx::query"
+            ]
+          }
+        },
+        {
+          "id": "flow-4a59c1d0cbadf0ce:n3",
+          "kind": "call",
+          "label": "Call Ok()",
+          "location": {
+            "path": "bytescape-server/src/db/users.rs",
+            "start_line": 447,
+            "end_line": 447
+          },
+          "evidence": "VERIFIED",
+          "detail": "Ok(())",
+          "metadata": {
+            "calls": [
+              "Ok"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:Ok"
+            ]
+          }
+        },
+        {
+          "id": "flow-4a59c1d0cbadf0ce:n4",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/users.rs",
+            "start_line": 442,
+            "end_line": 448
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-4a59c1d0cbadf0ce:e1",
+          "source": "flow-4a59c1d0cbadf0ce:n1",
+          "target": "flow-4a59c1d0cbadf0ce:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-4a59c1d0cbadf0ce:e2",
+          "source": "flow-4a59c1d0cbadf0ce:n2",
+          "target": "flow-4a59c1d0cbadf0ce:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-4a59c1d0cbadf0ce:e3",
+          "source": "flow-4a59c1d0cbadf0ce:n3",
+          "target": "flow-4a59c1d0cbadf0ce:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-ed0231f131279b8e",
+      "name": "PasswordResetRow.delete_all_for_user",
+      "symbol": "bytescape-server.src.db:PasswordResetRow.delete_all_for_user",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/users.rs",
+        "start_line": 451,
+        "end_line": 457
+      },
+      "nodes": [
+        {
+          "id": "flow-ed0231f131279b8e:n1",
+          "kind": "entry",
+          "label": "PasswordResetRow.delete_all_for_user",
+          "location": {
+            "path": "bytescape-server/src/db/users.rs",
+            "start_line": 451,
+            "end_line": 457
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:PasswordResetRow.delete_all_for_user",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-ed0231f131279b8e:n2",
+          "kind": "call",
+          "label": "Call sqlx::query(\"DELETE FROM password_resets WHERE user_id = $1\") .bind(user_id) .execute()",
+          "location": {
+            "path": "bytescape-server/src/db/users.rs",
+            "start_line": 452,
+            "end_line": 455
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query(\"DELETE FROM password_resets WHERE user_id = $1\") .bind(user_id) .execute(pool) .await?",
+          "metadata": {
+            "calls": [
+              "sqlx::query(\"DELETE FROM password_resets WHERE user_id = $1\") .bind(user_id) .execute",
+              "sqlx::query(\"DELETE FROM password_resets WHERE user_id = $1\") .bind",
+              "sqlx::query"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query(\"DELETE FROM password_resets WHERE user_id = $1\") .bind(user_id) .execute",
+              "bytescape-server.src.db:sqlx::query(\"DELETE FROM password_resets WHERE user_id = $1\") .bind",
+              "bytescape-server.src.db:sqlx::query"
+            ]
+          }
+        },
+        {
+          "id": "flow-ed0231f131279b8e:n3",
+          "kind": "call",
+          "label": "Call Ok()",
+          "location": {
+            "path": "bytescape-server/src/db/users.rs",
+            "start_line": 456,
+            "end_line": 456
+          },
+          "evidence": "VERIFIED",
+          "detail": "Ok(())",
+          "metadata": {
+            "calls": [
+              "Ok"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:Ok"
+            ]
+          }
+        },
+        {
+          "id": "flow-ed0231f131279b8e:n4",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/users.rs",
+            "start_line": 451,
+            "end_line": 457
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-ed0231f131279b8e:e1",
+          "source": "flow-ed0231f131279b8e:n1",
+          "target": "flow-ed0231f131279b8e:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ed0231f131279b8e:e2",
+          "source": "flow-ed0231f131279b8e:n2",
+          "target": "flow-ed0231f131279b8e:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ed0231f131279b8e:e3",
+          "source": "flow-ed0231f131279b8e:n3",
+          "target": "flow-ed0231f131279b8e:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    }
+  ],
+  "enums": {},
+  "constants": {},
+  "dependencies": []
+}

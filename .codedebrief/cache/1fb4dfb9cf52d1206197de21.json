@@ -1,0 +1,138 @@
+{
+  "path": "bytescape-frontend/src/components/profile/widgets/WidgetFriends.tsx",
+  "language": "typescript",
+  "sha256": "41d9e6aafb1b2583a11010c9c4a613f04c8489542ff4b750e73c8d86832bcddd",
+  "flows": [
+    {
+      "id": "flow-b758d3b7bc742393",
+      "name": "WidgetFriends",
+      "symbol": "bytescape-frontend.src.components.profile.widgets.WidgetFriends:WidgetFriends",
+      "language": "typescript",
+      "framework": "react",
+      "entry_kind": "component",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-frontend/src/components/profile/widgets/WidgetFriends.tsx",
+        "start_line": 10,
+        "end_line": 27
+      },
+      "nodes": [
+        {
+          "id": "flow-b758d3b7bc742393:n1",
+          "kind": "entry",
+          "label": "Component: WidgetFriends",
+          "location": {
+            "path": "bytescape-frontend/src/components/profile/widgets/WidgetFriends.tsx",
+            "start_line": 10,
+            "end_line": 27
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-frontend.src.components.profile.widgets.WidgetFriends:WidgetFriends",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-b758d3b7bc742393:n2",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "bytescape-frontend/src/components/profile/widgets/WidgetFriends.tsx",
+            "start_line": 11,
+            "end_line": 11
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [friends, setFriends] = useState<FriendView[]>([]);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.profile.widgets.WidgetFriends:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-b758d3b7bc742393:n3",
+          "kind": "call",
+          "label": "Call useEffect()",
+          "location": {
+            "path": "bytescape-frontend/src/components/profile/widgets/WidgetFriends.tsx",
+            "start_line": 13,
+            "end_line": 22
+          },
+          "evidence": "VERIFIED",
+          "detail": "useEffect(() => { api<{ did: string; handle: string; display_name: string | null; avatar: string | null; is_mutual: boolean }[]>('/api/feed/friends') .then(entries => setFriends(entries.map(e => ({ username: e.handle.replace(/^@+/, ''), handle: e.handle, display_name: e.display_name || undefined, avatar: e.avatar || undefined, })))) .catch(() => setFriends([])); }, [username]);",
+          "metadata": {
+            "calls": [
+              "useEffect"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.profile.widgets.WidgetFriends:useEffect"
+            ]
+          }
+        },
+        {
+          "id": "flow-b758d3b7bc742393:n4",
+          "kind": "terminal",
+          "label": "Return ( <ProfileSidebarLeft friends={friends} onViewProfile={onViewProfile} /> )",
+          "location": {
+            "path": "bytescape-frontend/src/components/profile/widgets/WidgetFriends.tsx",
+            "start_line": 24,
+            "end_line": 26
+          },
+          "evidence": "VERIFIED",
+          "detail": "return ( <ProfileSidebarLeft friends={friends} onViewProfile={onViewProfile} /> );",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-b758d3b7bc742393:e1",
+          "source": "flow-b758d3b7bc742393:n1",
+          "target": "flow-b758d3b7bc742393:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b758d3b7bc742393:e2",
+          "source": "flow-b758d3b7bc742393:n2",
+          "target": "flow-b758d3b7bc742393:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b758d3b7bc742393:e3",
+          "source": "flow-b758d3b7bc742393:n3",
+          "target": "flow-b758d3b7bc742393:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "exported": true,
+        "default_export": true,
+        "test": false,
+        "performs_auth_check": false
+      }
+    }
+  ],
+  "enums": {},
+  "constants": {},
+  "dependencies": [
+    "bytescape-frontend/src/utils/api.ts",
+    "bytescape-frontend/src/components/profile/ProfileSidebarLeft.tsx"
+  ]
+}

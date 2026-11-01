@@ -1,0 +1,313 @@
+{
+  "path": "bytescape-frontend/src/screens/GamesScreen.tsx",
+  "language": "typescript",
+  "sha256": "9ef19799f09babf79be76208ad7e09fa9a8f3105077e6e026b7e24f978021efc",
+  "flows": [
+    {
+      "id": "flow-ee9634c7cf2a7f9f",
+      "name": "GamesScreen",
+      "symbol": "bytescape-frontend.src.screens.GamesScreen:GamesScreen",
+      "language": "typescript",
+      "framework": "react",
+      "entry_kind": "component",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-frontend/src/screens/GamesScreen.tsx",
+        "start_line": 23,
+        "end_line": 117
+      },
+      "nodes": [
+        {
+          "id": "flow-ee9634c7cf2a7f9f:n1",
+          "kind": "entry",
+          "label": "Component: GamesScreen",
+          "location": {
+            "path": "bytescape-frontend/src/screens/GamesScreen.tsx",
+            "start_line": 23,
+            "end_line": 117
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-frontend.src.screens.GamesScreen:GamesScreen",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-ee9634c7cf2a7f9f:n2",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "bytescape-frontend/src/screens/GamesScreen.tsx",
+            "start_line": 24,
+            "end_line": 24
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [games, setGames] = useState<GameEntry[]>([]);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.screens.GamesScreen:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-ee9634c7cf2a7f9f:n3",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "bytescape-frontend/src/screens/GamesScreen.tsx",
+            "start_line": 25,
+            "end_line": 25
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [categories, setCategories] = useState<string[]>([]);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.screens.GamesScreen:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-ee9634c7cf2a7f9f:n4",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "bytescape-frontend/src/screens/GamesScreen.tsx",
+            "start_line": 26,
+            "end_line": 26
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [activeCategory, setActiveCategory] = useState('');",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.screens.GamesScreen:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-ee9634c7cf2a7f9f:n5",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "bytescape-frontend/src/screens/GamesScreen.tsx",
+            "start_line": 27,
+            "end_line": 27
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [loading, setLoading] = useState(true);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.screens.GamesScreen:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-ee9634c7cf2a7f9f:n6",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "bytescape-frontend/src/screens/GamesScreen.tsx",
+            "start_line": 28,
+            "end_line": 28
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [error, setError] = useState<string | null>(null);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.screens.GamesScreen:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-ee9634c7cf2a7f9f:n7",
+          "kind": "call",
+          "label": "Call useEffect()",
+          "location": {
+            "path": "bytescape-frontend/src/screens/GamesScreen.tsx",
+            "start_line": 30,
+            "end_line": 34
+          },
+          "evidence": "VERIFIED",
+          "detail": "useEffect(() => { api<CategoriesResponse>('/api/games/categories') .then(res => setCategories(res.categories || [])) .catch(() => {}); }, []);",
+          "metadata": {
+            "calls": [
+              "useEffect"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.screens.GamesScreen:useEffect"
+            ]
+          }
+        },
+        {
+          "id": "flow-ee9634c7cf2a7f9f:n8",
+          "kind": "call",
+          "label": "Call useEffect()",
+          "location": {
+            "path": "bytescape-frontend/src/screens/GamesScreen.tsx",
+            "start_line": 36,
+            "end_line": 46
+          },
+          "evidence": "VERIFIED",
+          "detail": "useEffect(() => { setLoading(true); setError(null); const url = activeCategory ? `/api/games?category=${encodeURIComponent(activeCategory)}` : '/api/games'; api<GamesResponse>(url) .then(res => setGames(res.games || [])) .catch((e: unknown) => setError(e instanceof Error ? e.message : 'Failed to load games')) .finally(() => setLoading(false)); }, [activeCategory]);",
+          "metadata": {
+            "calls": [
+              "useEffect"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.screens.GamesScreen:useEffect"
+            ]
+          }
+        },
+        {
+          "id": "flow-ee9634c7cf2a7f9f:n9",
+          "kind": "call",
+          "label": "Call categories.map()",
+          "location": {
+            "path": "bytescape-frontend/src/screens/GamesScreen.tsx",
+            "start_line": 48,
+            "end_line": 116
+          },
+          "evidence": "VERIFIED",
+          "detail": "return ( <div className=\"screen games-screen\"> <div className=\"games-header\"> <h1 className=\"games-title\">🎮 Games</h1> <p className=\"games-subtitle\"> AT Protocol games you can play with your Bluesky identity. Bytescape is a discovery portal — each game runs on its own site. </p> </div> {categories.length > 0 && ( <div className=\"games-categories\"> <button className={`games-cat-btn ${activeCategory === '' ? 'active' : ''}`} onClick={() => setActiveCategory('')} > All </button> {categories.map(ca...",
+          "metadata": {
+            "calls": [
+              "categories.map",
+              "games.map"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.screens.GamesScreen:categories.map",
+              "bytescape-frontend.src.screens.GamesScreen:games.map"
+            ]
+          }
+        },
+        {
+          "id": "flow-ee9634c7cf2a7f9f:n10",
+          "kind": "terminal",
+          "label": "Return ( <div className=\"screen games-screen\"> <div className=\"games-header\"> <h1 className=\"games-title\">🎮 Games</h1>...",
+          "location": {
+            "path": "bytescape-frontend/src/screens/GamesScreen.tsx",
+            "start_line": 48,
+            "end_line": 116
+          },
+          "evidence": "VERIFIED",
+          "detail": "return ( <div className=\"screen games-screen\"> <div className=\"games-header\"> <h1 className=\"games-title\">🎮 Games</h1> <p className=\"games-subtitle\"> AT Protocol games you can play with your Bluesky identity. Bytescape is a discovery portal — each game runs on its own site. </p> </div> {categories.length > 0 && ( <div className=\"games-categories\"> <button className={`games-cat-btn ${activeCategory === '' ? 'active' : ''}`} onClick={() => setActiveCategory('')} > All </button> {categories.map(ca...",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-ee9634c7cf2a7f9f:e1",
+          "source": "flow-ee9634c7cf2a7f9f:n1",
+          "target": "flow-ee9634c7cf2a7f9f:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ee9634c7cf2a7f9f:e2",
+          "source": "flow-ee9634c7cf2a7f9f:n2",
+          "target": "flow-ee9634c7cf2a7f9f:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ee9634c7cf2a7f9f:e3",
+          "source": "flow-ee9634c7cf2a7f9f:n3",
+          "target": "flow-ee9634c7cf2a7f9f:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ee9634c7cf2a7f9f:e4",
+          "source": "flow-ee9634c7cf2a7f9f:n4",
+          "target": "flow-ee9634c7cf2a7f9f:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ee9634c7cf2a7f9f:e5",
+          "source": "flow-ee9634c7cf2a7f9f:n5",
+          "target": "flow-ee9634c7cf2a7f9f:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ee9634c7cf2a7f9f:e6",
+          "source": "flow-ee9634c7cf2a7f9f:n6",
+          "target": "flow-ee9634c7cf2a7f9f:n7",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ee9634c7cf2a7f9f:e7",
+          "source": "flow-ee9634c7cf2a7f9f:n7",
+          "target": "flow-ee9634c7cf2a7f9f:n8",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ee9634c7cf2a7f9f:e8",
+          "source": "flow-ee9634c7cf2a7f9f:n8",
+          "target": "flow-ee9634c7cf2a7f9f:n9",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ee9634c7cf2a7f9f:e9",
+          "source": "flow-ee9634c7cf2a7f9f:n9",
+          "target": "flow-ee9634c7cf2a7f9f:n10",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "exported": true,
+        "default_export": true,
+        "test": false,
+        "performs_auth_check": false
+      }
+    }
+  ],
+  "enums": {},
+  "constants": {},
+  "dependencies": [
+    "bytescape-frontend/src/utils/api.ts"
+  ]
+}

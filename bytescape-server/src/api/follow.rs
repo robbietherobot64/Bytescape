@@ -16,7 +16,7 @@ pub fn routes() -> Router<AppState> {
         .route("/api/following", get(following_handler))
 }
 
-fn extract_user_id(headers: &HeaderMap, secret: &str) -> Result<Uuid, AppError> {
+pub(crate) fn extract_user_id(headers: &HeaderMap, secret: &str) -> Result<Uuid, AppError> {
     let auth = headers
         .get("Authorization")
         .and_then(|v| v.to_str().ok())

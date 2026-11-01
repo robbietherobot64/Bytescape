@@ -1,0 +1,490 @@
+{
+  "path": "bytescape-frontend/src/screens/FindFriendsScreen.tsx",
+  "language": "typescript",
+  "sha256": "10f414b578186a805a6cebe429abbdf9cbcb2edfcd737ac470e89c0a98e2cb5c",
+  "flows": [
+    {
+      "id": "flow-536a63080cc54995",
+      "name": "FindFriendsScreen",
+      "symbol": "bytescape-frontend.src.screens.FindFriendsScreen:FindFriendsScreen",
+      "language": "typescript",
+      "framework": "react",
+      "entry_kind": "component",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-frontend/src/screens/FindFriendsScreen.tsx",
+        "start_line": 22,
+        "end_line": 168
+      },
+      "nodes": [
+        {
+          "id": "flow-536a63080cc54995:n1",
+          "kind": "entry",
+          "label": "Component: FindFriendsScreen",
+          "location": {
+            "path": "bytescape-frontend/src/screens/FindFriendsScreen.tsx",
+            "start_line": 22,
+            "end_line": 168
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-frontend.src.screens.FindFriendsScreen:FindFriendsScreen",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-536a63080cc54995:n2",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "bytescape-frontend/src/screens/FindFriendsScreen.tsx",
+            "start_line": 23,
+            "end_line": 23
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [matches, setMatches] = useState<MatchEntry[]>([]);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.screens.FindFriendsScreen:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-536a63080cc54995:n3",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "bytescape-frontend/src/screens/FindFriendsScreen.tsx",
+            "start_line": 24,
+            "end_line": 24
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [totalContacts, setTotalContacts] = useState(0);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.screens.FindFriendsScreen:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-536a63080cc54995:n4",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "bytescape-frontend/src/screens/FindFriendsScreen.tsx",
+            "start_line": 25,
+            "end_line": 25
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [loading, setLoading] = useState(true);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.screens.FindFriendsScreen:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-536a63080cc54995:n5",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "bytescape-frontend/src/screens/FindFriendsScreen.tsx",
+            "start_line": 26,
+            "end_line": 26
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [error, setError] = useState<string | null>(null);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.screens.FindFriendsScreen:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-536a63080cc54995:n6",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "bytescape-frontend/src/screens/FindFriendsScreen.tsx",
+            "start_line": 27,
+            "end_line": 27
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [followed, setFollowed] = useState<Set<string>>(new Set());",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.screens.FindFriendsScreen:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-536a63080cc54995:n7",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "bytescape-frontend/src/screens/FindFriendsScreen.tsx",
+            "start_line": 28,
+            "end_line": 28
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [following, setFollowing] = useState<Set<string>>(new Set());",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.screens.FindFriendsScreen:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-536a63080cc54995:n8",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "bytescape-frontend/src/screens/FindFriendsScreen.tsx",
+            "start_line": 29,
+            "end_line": 29
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [followAllLoading, setFollowAllLoading] = useState(false);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.screens.FindFriendsScreen:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-536a63080cc54995:n9",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "bytescape-frontend/src/screens/FindFriendsScreen.tsx",
+            "start_line": 30,
+            "end_line": 30
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [followAllDone, setFollowAllDone] = useState(false);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.screens.FindFriendsScreen:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-536a63080cc54995:n10",
+          "kind": "call",
+          "label": "Call useCallback()",
+          "location": {
+            "path": "bytescape-frontend/src/screens/FindFriendsScreen.tsx",
+            "start_line": 32,
+            "end_line": 45
+          },
+          "evidence": "VERIFIED",
+          "detail": "const loadMatches = useCallback(async () => { setLoading(true); setError(null); try { const res = await api<MatchesResponse>('/api/social-graph/matches'); setMatches(res.matches || []); setTotalContacts(res.total_contacts || 0); setFollowed(new Set((res.matches || []).filter(m => m.already_following).map(m => m.did))); } catch (e: unknown) { setError(e instanceof Error ? e.message : 'Failed to load matches'); } finally { setLoading(false); } }, []);",
+          "metadata": {
+            "calls": [
+              "useCallback"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.screens.FindFriendsScreen:useCallback"
+            ]
+          }
+        },
+        {
+          "id": "flow-536a63080cc54995:n11",
+          "kind": "call",
+          "label": "Call useEffect()",
+          "location": {
+            "path": "bytescape-frontend/src/screens/FindFriendsScreen.tsx",
+            "start_line": 47,
+            "end_line": 49
+          },
+          "evidence": "VERIFIED",
+          "detail": "useEffect(() => { loadMatches(); }, [loadMatches]);",
+          "metadata": {
+            "calls": [
+              "useEffect"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.screens.FindFriendsScreen:useEffect"
+            ]
+          }
+        },
+        {
+          "id": "flow-536a63080cc54995:n12",
+          "kind": "action",
+          "label": "Set handleFollow",
+          "location": {
+            "path": "bytescape-frontend/src/screens/FindFriendsScreen.tsx",
+            "start_line": 51,
+            "end_line": 70
+          },
+          "evidence": "VERIFIED",
+          "detail": "const handleFollow = async (m: MatchEntry) => { if (followed.has(m.did) || following.has(m.did)) return; setFollowing(prev => new Set(prev).add(m.did)); try { await apiRaw('/api/social-graph/follow', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ did: m.did }), }); setFollowed(prev => new Set(prev).add(m.did)); } catch { // silent } finally { setFollowing(prev => { const next = new Set(prev); next.delete(m.did); return next; }); } };",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-536a63080cc54995:n13",
+          "kind": "action",
+          "label": "Set handleFollowAll",
+          "location": {
+            "path": "bytescape-frontend/src/screens/FindFriendsScreen.tsx",
+            "start_line": 72,
+            "end_line": 84
+          },
+          "evidence": "VERIFIED",
+          "detail": "const handleFollowAll = async () => { if (followAllLoading) return; setFollowAllLoading(true); try { await apiRaw('/api/social-graph/follow-all', { method: 'POST' }); setFollowed(new Set(matches.map(m => m.did))); setFollowAllDone(true); } catch { // silent } finally { setFollowAllLoading(false); } };",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-536a63080cc54995:n14",
+          "kind": "action",
+          "label": "Set confidenceLabel",
+          "location": {
+            "path": "bytescape-frontend/src/screens/FindFriendsScreen.tsx",
+            "start_line": 86,
+            "end_line": 92
+          },
+          "evidence": "VERIFIED",
+          "detail": "const confidenceLabel = (label: 'high' | 'medium' | 'low') => { switch (label) { case 'high': return 'High confidence'; case 'medium': return 'Medium confidence'; case 'low': return 'Low confidence'; } };",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-536a63080cc54995:n15",
+          "kind": "action",
+          "label": "Set matchedCount",
+          "location": {
+            "path": "bytescape-frontend/src/screens/FindFriendsScreen.tsx",
+            "start_line": 94,
+            "end_line": 94
+          },
+          "evidence": "VERIFIED",
+          "detail": "const matchedCount = matches.length;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-536a63080cc54995:n16",
+          "kind": "call",
+          "label": "Call matches.map()",
+          "location": {
+            "path": "bytescape-frontend/src/screens/FindFriendsScreen.tsx",
+            "start_line": 96,
+            "end_line": 167
+          },
+          "evidence": "VERIFIED",
+          "detail": "return ( <div className=\"screen find-friends-screen\"> <div className=\"find-friends-header\"> <h1 className=\"find-friends-title\">Find Friends</h1> <p className=\"find-friends-subtitle\"> {totalContacts > 0 ? `${matchedCount} of your ${totalContacts} imported contacts are on the open web. Follow them with one click.` : 'Import a Facebook, Instagram, or Threads archive to find your friends here.'} </p> </div> {loading ? ( <div className=\"find-friends-loading\">Finding your friends...</div> ) : error ?...",
+          "metadata": {
+            "calls": [
+              "matches.map"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.screens.FindFriendsScreen:matches.map"
+            ]
+          }
+        },
+        {
+          "id": "flow-536a63080cc54995:n17",
+          "kind": "terminal",
+          "label": "Return ( <div className=\"screen find-friends-screen\"> <div className=\"find-friends-header\"> <h1 className=\"find-friends...",
+          "location": {
+            "path": "bytescape-frontend/src/screens/FindFriendsScreen.tsx",
+            "start_line": 96,
+            "end_line": 167
+          },
+          "evidence": "VERIFIED",
+          "detail": "return ( <div className=\"screen find-friends-screen\"> <div className=\"find-friends-header\"> <h1 className=\"find-friends-title\">Find Friends</h1> <p className=\"find-friends-subtitle\"> {totalContacts > 0 ? `${matchedCount} of your ${totalContacts} imported contacts are on the open web. Follow them with one click.` : 'Import a Facebook, Instagram, or Threads archive to find your friends here.'} </p> </div> {loading ? ( <div className=\"find-friends-loading\">Finding your friends...</div> ) : error ?...",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-536a63080cc54995:e1",
+          "source": "flow-536a63080cc54995:n1",
+          "target": "flow-536a63080cc54995:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-536a63080cc54995:e2",
+          "source": "flow-536a63080cc54995:n2",
+          "target": "flow-536a63080cc54995:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-536a63080cc54995:e3",
+          "source": "flow-536a63080cc54995:n3",
+          "target": "flow-536a63080cc54995:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-536a63080cc54995:e4",
+          "source": "flow-536a63080cc54995:n4",
+          "target": "flow-536a63080cc54995:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-536a63080cc54995:e5",
+          "source": "flow-536a63080cc54995:n5",
+          "target": "flow-536a63080cc54995:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-536a63080cc54995:e6",
+          "source": "flow-536a63080cc54995:n6",
+          "target": "flow-536a63080cc54995:n7",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-536a63080cc54995:e7",
+          "source": "flow-536a63080cc54995:n7",
+          "target": "flow-536a63080cc54995:n8",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-536a63080cc54995:e8",
+          "source": "flow-536a63080cc54995:n8",
+          "target": "flow-536a63080cc54995:n9",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-536a63080cc54995:e9",
+          "source": "flow-536a63080cc54995:n9",
+          "target": "flow-536a63080cc54995:n10",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-536a63080cc54995:e10",
+          "source": "flow-536a63080cc54995:n10",
+          "target": "flow-536a63080cc54995:n11",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-536a63080cc54995:e11",
+          "source": "flow-536a63080cc54995:n11",
+          "target": "flow-536a63080cc54995:n12",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-536a63080cc54995:e12",
+          "source": "flow-536a63080cc54995:n12",
+          "target": "flow-536a63080cc54995:n13",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-536a63080cc54995:e13",
+          "source": "flow-536a63080cc54995:n13",
+          "target": "flow-536a63080cc54995:n14",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-536a63080cc54995:e14",
+          "source": "flow-536a63080cc54995:n14",
+          "target": "flow-536a63080cc54995:n15",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-536a63080cc54995:e15",
+          "source": "flow-536a63080cc54995:n15",
+          "target": "flow-536a63080cc54995:n16",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-536a63080cc54995:e16",
+          "source": "flow-536a63080cc54995:n16",
+          "target": "flow-536a63080cc54995:n17",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "exported": true,
+        "default_export": true,
+        "test": false,
+        "performs_auth_check": false
+      }
+    }
+  ],
+  "enums": {},
+  "constants": {},
+  "dependencies": [
+    "bytescape-frontend/src/utils/api.ts"
+  ]
+}

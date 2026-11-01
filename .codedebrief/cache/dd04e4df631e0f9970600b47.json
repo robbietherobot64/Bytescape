@@ -1,0 +1,790 @@
+{
+  "path": "bytescape-server/src/auth/password.rs",
+  "language": "rust",
+  "sha256": "97167626e8cbcf9cf808a559ee6a9aad4c8253370649f2207d12a50fe0608bbe",
+  "flows": [
+    {
+      "id": "flow-36fa4a955672b104",
+      "name": "hash_password",
+      "symbol": "bytescape-server.src.auth:hash_password",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/auth/password.rs",
+        "start_line": 12,
+        "end_line": 17
+      },
+      "nodes": [
+        {
+          "id": "flow-36fa4a955672b104:n1",
+          "kind": "entry",
+          "label": "hash_password",
+          "location": {
+            "path": "bytescape-server/src/auth/password.rs",
+            "start_line": 12,
+            "end_line": 17
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.auth:hash_password",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-36fa4a955672b104:n2",
+          "kind": "call",
+          "label": "Call SaltString::generate()",
+          "location": {
+            "path": "bytescape-server/src/auth/password.rs",
+            "start_line": 13,
+            "end_line": 13
+          },
+          "evidence": "VERIFIED",
+          "detail": "let salt = SaltString::generate(&mut OsRng);",
+          "metadata": {
+            "calls": [
+              "SaltString::generate"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.auth:SaltString::generate"
+            ]
+          }
+        },
+        {
+          "id": "flow-36fa4a955672b104:n3",
+          "kind": "call",
+          "label": "Call Argon2::default() .hash_password(password.as_bytes(), &salt) .map()",
+          "location": {
+            "path": "bytescape-server/src/auth/password.rs",
+            "start_line": 14,
+            "end_line": 16
+          },
+          "evidence": "VERIFIED",
+          "detail": "Argon2::default() .hash_password(password.as_bytes(), &salt) .map(|h| h.to_string())",
+          "metadata": {
+            "calls": [
+              "Argon2::default() .hash_password(password.as_bytes(), &salt) .map",
+              "Argon2::default() .hash_password",
+              "Argon2::default",
+              "password.as_bytes"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.auth:Argon2::default() .hash_password(password.as_bytes(), &salt) .map",
+              "bytescape-server.src.auth:Argon2::default() .hash_password",
+              "bytescape-server.src.auth:Argon2::default",
+              "bytescape-server.src.auth:password.as_bytes"
+            ]
+          }
+        },
+        {
+          "id": "flow-36fa4a955672b104:n4",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/auth/password.rs",
+            "start_line": 12,
+            "end_line": 17
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-36fa4a955672b104:e1",
+          "source": "flow-36fa4a955672b104:n1",
+          "target": "flow-36fa4a955672b104:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-36fa4a955672b104:e2",
+          "source": "flow-36fa4a955672b104:n2",
+          "target": "flow-36fa4a955672b104:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-36fa4a955672b104:e3",
+          "source": "flow-36fa4a955672b104:n3",
+          "target": "flow-36fa4a955672b104:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-c7062d2e86f02491",
+      "name": "verify_password",
+      "symbol": "bytescape-server.src.auth:verify_password",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/auth/password.rs",
+        "start_line": 23,
+        "end_line": 30
+      },
+      "nodes": [
+        {
+          "id": "flow-c7062d2e86f02491:n1",
+          "kind": "entry",
+          "label": "verify_password",
+          "location": {
+            "path": "bytescape-server/src/auth/password.rs",
+            "start_line": 23,
+            "end_line": 30
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.auth:verify_password",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-c7062d2e86f02491:n2",
+          "kind": "call",
+          "label": "Call PasswordHash::new()",
+          "location": {
+            "path": "bytescape-server/src/auth/password.rs",
+            "start_line": 24,
+            "end_line": 26
+          },
+          "evidence": "VERIFIED",
+          "detail": "let Ok(parsed) = PasswordHash::new(hash) else { return false; };",
+          "metadata": {
+            "calls": [
+              "PasswordHash::new"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.auth:PasswordHash::new"
+            ]
+          }
+        },
+        {
+          "id": "flow-c7062d2e86f02491:n3",
+          "kind": "call",
+          "label": "Call Argon2::default() .verify_password(password.as_bytes(), &parsed) .is_ok()",
+          "location": {
+            "path": "bytescape-server/src/auth/password.rs",
+            "start_line": 27,
+            "end_line": 29
+          },
+          "evidence": "VERIFIED",
+          "detail": "Argon2::default() .verify_password(password.as_bytes(), &parsed) .is_ok()",
+          "metadata": {
+            "calls": [
+              "Argon2::default() .verify_password(password.as_bytes(), &parsed) .is_ok",
+              "Argon2::default() .verify_password",
+              "Argon2::default",
+              "password.as_bytes"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.auth:Argon2::default() .verify_password(password.as_bytes(), &parsed) .is_ok",
+              "bytescape-server.src.auth:Argon2::default() .verify_password",
+              "bytescape-server.src.auth:Argon2::default",
+              "bytescape-server.src.auth:password.as_bytes"
+            ]
+          }
+        },
+        {
+          "id": "flow-c7062d2e86f02491:n4",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/auth/password.rs",
+            "start_line": 23,
+            "end_line": 30
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-c7062d2e86f02491:e1",
+          "source": "flow-c7062d2e86f02491:n1",
+          "target": "flow-c7062d2e86f02491:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-c7062d2e86f02491:e2",
+          "source": "flow-c7062d2e86f02491:n2",
+          "target": "flow-c7062d2e86f02491:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-c7062d2e86f02491:e3",
+          "source": "flow-c7062d2e86f02491:n3",
+          "target": "flow-c7062d2e86f02491:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-229849d4a2814d6f",
+      "name": "test_hash_and_verify_roundtrip",
+      "symbol": "bytescape-server.src.auth:test_hash_and_verify_roundtrip",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": false,
+      "location": {
+        "path": "bytescape-server/src/auth/password.rs",
+        "start_line": 37,
+        "end_line": 41
+      },
+      "nodes": [
+        {
+          "id": "flow-229849d4a2814d6f:n1",
+          "kind": "entry",
+          "label": "test_hash_and_verify_roundtrip",
+          "location": {
+            "path": "bytescape-server/src/auth/password.rs",
+            "start_line": 37,
+            "end_line": 41
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.auth:test_hash_and_verify_roundtrip",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-229849d4a2814d6f:n2",
+          "kind": "call",
+          "label": "Call hash_password(\"correct horse battery staple\").expect()",
+          "location": {
+            "path": "bytescape-server/src/auth/password.rs",
+            "start_line": 38,
+            "end_line": 38
+          },
+          "evidence": "VERIFIED",
+          "detail": "let hash = hash_password(\"correct horse battery staple\").expect(\"hash\");",
+          "metadata": {
+            "calls": [
+              "hash_password(\"correct horse battery staple\").expect",
+              "hash_password"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.auth:hash_password(\"correct horse battery staple\").expect",
+              "bytescape-server.src.auth:hash_password"
+            ]
+          }
+        },
+        {
+          "id": "flow-229849d4a2814d6f:n3",
+          "kind": "action",
+          "label": "assert!(hash.starts_with(\"$argon2id$\"), \"must be Argon2id PHC\")",
+          "location": {
+            "path": "bytescape-server/src/auth/password.rs",
+            "start_line": 39,
+            "end_line": 39
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert!(hash.starts_with(\"$argon2id$\"), \"must be Argon2id PHC\")",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-229849d4a2814d6f:n4",
+          "kind": "action",
+          "label": "assert!(verify_password(\"correct horse battery staple\", &hash))",
+          "location": {
+            "path": "bytescape-server/src/auth/password.rs",
+            "start_line": 40,
+            "end_line": 40
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert!(verify_password(\"correct horse battery staple\", &hash))",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-229849d4a2814d6f:n5",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/auth/password.rs",
+            "start_line": 37,
+            "end_line": 41
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-229849d4a2814d6f:e1",
+          "source": "flow-229849d4a2814d6f:n1",
+          "target": "flow-229849d4a2814d6f:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-229849d4a2814d6f:e2",
+          "source": "flow-229849d4a2814d6f:n2",
+          "target": "flow-229849d4a2814d6f:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-229849d4a2814d6f:e3",
+          "source": "flow-229849d4a2814d6f:n3",
+          "target": "flow-229849d4a2814d6f:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-229849d4a2814d6f:e4",
+          "source": "flow-229849d4a2814d6f:n4",
+          "target": "flow-229849d4a2814d6f:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-c6f08df038695353",
+      "name": "test_wrong_password_rejected",
+      "symbol": "bytescape-server.src.auth:test_wrong_password_rejected",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": false,
+      "location": {
+        "path": "bytescape-server/src/auth/password.rs",
+        "start_line": 44,
+        "end_line": 47
+      },
+      "nodes": [
+        {
+          "id": "flow-c6f08df038695353:n1",
+          "kind": "entry",
+          "label": "test_wrong_password_rejected",
+          "location": {
+            "path": "bytescape-server/src/auth/password.rs",
+            "start_line": 44,
+            "end_line": 47
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.auth:test_wrong_password_rejected",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-c6f08df038695353:n2",
+          "kind": "call",
+          "label": "Call hash_password(\"right-password\").expect()",
+          "location": {
+            "path": "bytescape-server/src/auth/password.rs",
+            "start_line": 45,
+            "end_line": 45
+          },
+          "evidence": "VERIFIED",
+          "detail": "let hash = hash_password(\"right-password\").expect(\"hash\");",
+          "metadata": {
+            "calls": [
+              "hash_password(\"right-password\").expect",
+              "hash_password"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.auth:hash_password(\"right-password\").expect",
+              "bytescape-server.src.auth:hash_password"
+            ]
+          }
+        },
+        {
+          "id": "flow-c6f08df038695353:n3",
+          "kind": "action",
+          "label": "assert!(!verify_password(\"wrong-password\", &hash))",
+          "location": {
+            "path": "bytescape-server/src/auth/password.rs",
+            "start_line": 46,
+            "end_line": 46
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert!(!verify_password(\"wrong-password\", &hash))",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-c6f08df038695353:n4",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/auth/password.rs",
+            "start_line": 44,
+            "end_line": 47
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-c6f08df038695353:e1",
+          "source": "flow-c6f08df038695353:n1",
+          "target": "flow-c6f08df038695353:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-c6f08df038695353:e2",
+          "source": "flow-c6f08df038695353:n2",
+          "target": "flow-c6f08df038695353:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-c6f08df038695353:e3",
+          "source": "flow-c6f08df038695353:n3",
+          "target": "flow-c6f08df038695353:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-43d5276857597fd4",
+      "name": "test_salts_are_unique",
+      "symbol": "bytescape-server.src.auth:test_salts_are_unique",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": false,
+      "location": {
+        "path": "bytescape-server/src/auth/password.rs",
+        "start_line": 50,
+        "end_line": 54
+      },
+      "nodes": [
+        {
+          "id": "flow-43d5276857597fd4:n1",
+          "kind": "entry",
+          "label": "test_salts_are_unique",
+          "location": {
+            "path": "bytescape-server/src/auth/password.rs",
+            "start_line": 50,
+            "end_line": 54
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.auth:test_salts_are_unique",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-43d5276857597fd4:n2",
+          "kind": "call",
+          "label": "Call hash_password(\"same-password\").expect()",
+          "location": {
+            "path": "bytescape-server/src/auth/password.rs",
+            "start_line": 51,
+            "end_line": 51
+          },
+          "evidence": "VERIFIED",
+          "detail": "let h1 = hash_password(\"same-password\").expect(\"hash\");",
+          "metadata": {
+            "calls": [
+              "hash_password(\"same-password\").expect",
+              "hash_password"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.auth:hash_password(\"same-password\").expect",
+              "bytescape-server.src.auth:hash_password"
+            ]
+          }
+        },
+        {
+          "id": "flow-43d5276857597fd4:n3",
+          "kind": "call",
+          "label": "Call hash_password(\"same-password\").expect()",
+          "location": {
+            "path": "bytescape-server/src/auth/password.rs",
+            "start_line": 52,
+            "end_line": 52
+          },
+          "evidence": "VERIFIED",
+          "detail": "let h2 = hash_password(\"same-password\").expect(\"hash\");",
+          "metadata": {
+            "calls": [
+              "hash_password(\"same-password\").expect",
+              "hash_password"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.auth:hash_password(\"same-password\").expect",
+              "bytescape-server.src.auth:hash_password"
+            ]
+          }
+        },
+        {
+          "id": "flow-43d5276857597fd4:n4",
+          "kind": "action",
+          "label": "assert_ne!(h1, h2, \"distinct salts produce distinct hashes\")",
+          "location": {
+            "path": "bytescape-server/src/auth/password.rs",
+            "start_line": 53,
+            "end_line": 53
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert_ne!(h1, h2, \"distinct salts produce distinct hashes\")",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-43d5276857597fd4:n5",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/auth/password.rs",
+            "start_line": 50,
+            "end_line": 54
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-43d5276857597fd4:e1",
+          "source": "flow-43d5276857597fd4:n1",
+          "target": "flow-43d5276857597fd4:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-43d5276857597fd4:e2",
+          "source": "flow-43d5276857597fd4:n2",
+          "target": "flow-43d5276857597fd4:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-43d5276857597fd4:e3",
+          "source": "flow-43d5276857597fd4:n3",
+          "target": "flow-43d5276857597fd4:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-43d5276857597fd4:e4",
+          "source": "flow-43d5276857597fd4:n4",
+          "target": "flow-43d5276857597fd4:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-d7e7359f369fd23d",
+      "name": "test_malformed_hash_returns_false",
+      "symbol": "bytescape-server.src.auth:test_malformed_hash_returns_false",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": false,
+      "location": {
+        "path": "bytescape-server/src/auth/password.rs",
+        "start_line": 57,
+        "end_line": 60
+      },
+      "nodes": [
+        {
+          "id": "flow-d7e7359f369fd23d:n1",
+          "kind": "entry",
+          "label": "test_malformed_hash_returns_false",
+          "location": {
+            "path": "bytescape-server/src/auth/password.rs",
+            "start_line": 57,
+            "end_line": 60
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.auth:test_malformed_hash_returns_false",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-d7e7359f369fd23d:n2",
+          "kind": "action",
+          "label": "assert!(!verify_password(\"whatever\", \"not-a-phc-hash\"))",
+          "location": {
+            "path": "bytescape-server/src/auth/password.rs",
+            "start_line": 58,
+            "end_line": 58
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert!(!verify_password(\"whatever\", \"not-a-phc-hash\"))",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-d7e7359f369fd23d:n3",
+          "kind": "action",
+          "label": "assert!(!verify_password(\"whatever\", \"\"))",
+          "location": {
+            "path": "bytescape-server/src/auth/password.rs",
+            "start_line": 59,
+            "end_line": 59
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert!(!verify_password(\"whatever\", \"\"))",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-d7e7359f369fd23d:n4",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/auth/password.rs",
+            "start_line": 57,
+            "end_line": 60
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-d7e7359f369fd23d:e1",
+          "source": "flow-d7e7359f369fd23d:n1",
+          "target": "flow-d7e7359f369fd23d:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-d7e7359f369fd23d:e2",
+          "source": "flow-d7e7359f369fd23d:n2",
+          "target": "flow-d7e7359f369fd23d:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-d7e7359f369fd23d:e3",
+          "source": "flow-d7e7359f369fd23d:n3",
+          "target": "flow-d7e7359f369fd23d:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    }
+  ],
+  "enums": {},
+  "constants": {},
+  "dependencies": []
+}

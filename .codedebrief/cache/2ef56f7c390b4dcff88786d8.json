@@ -1,0 +1,452 @@
+{
+  "path": "bytescape-frontend/src/components/onboarding/CoachMark.tsx",
+  "language": "typescript",
+  "sha256": "1d76ea6204c7f32ecc75d62ef5116d0477254a8d13952ff908674aed7fce868e",
+  "flows": [
+    {
+      "id": "flow-870d70087c3c0f66",
+      "name": "CoachMark",
+      "symbol": "bytescape-frontend.src.components.onboarding.CoachMark:CoachMark",
+      "language": "typescript",
+      "framework": "react",
+      "entry_kind": "component",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-frontend/src/components/onboarding/CoachMark.tsx",
+        "start_line": 28,
+        "end_line": 107
+      },
+      "nodes": [
+        {
+          "id": "flow-870d70087c3c0f66:n1",
+          "kind": "entry",
+          "label": "Component: CoachMark",
+          "location": {
+            "path": "bytescape-frontend/src/components/onboarding/CoachMark.tsx",
+            "start_line": 28,
+            "end_line": 107
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-frontend.src.components.onboarding.CoachMark:CoachMark",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-870d70087c3c0f66:n2",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "bytescape-frontend/src/components/onboarding/CoachMark.tsx",
+            "start_line": 29,
+            "end_line": 29
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [rect, setRect] = useState<Rect | null>(null);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.onboarding.CoachMark:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-870d70087c3c0f66:n3",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "bytescape-frontend/src/components/onboarding/CoachMark.tsx",
+            "start_line": 30,
+            "end_line": 30
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [missing, setMissing] = useState(false);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.onboarding.CoachMark:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-870d70087c3c0f66:n4",
+          "kind": "call",
+          "label": "Call useRef()",
+          "location": {
+            "path": "bytescape-frontend/src/components/onboarding/CoachMark.tsx",
+            "start_line": 31,
+            "end_line": 31
+          },
+          "evidence": "VERIFIED",
+          "detail": "const retries = useRef(0);",
+          "metadata": {
+            "calls": [
+              "useRef"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.onboarding.CoachMark:useRef"
+            ]
+          }
+        },
+        {
+          "id": "flow-870d70087c3c0f66:n5",
+          "kind": "action",
+          "label": "// Wait/retry for the target (3s), then skip to next step — never trap.",
+          "location": {
+            "path": "bytescape-frontend/src/components/onboarding/CoachMark.tsx",
+            "start_line": 33,
+            "end_line": 33
+          },
+          "evidence": "VERIFIED",
+          "detail": "// Wait/retry for the target (3s), then skip to next step — never trap.",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-870d70087c3c0f66:n6",
+          "kind": "call",
+          "label": "Call useEffect()",
+          "location": {
+            "path": "bytescape-frontend/src/components/onboarding/CoachMark.tsx",
+            "start_line": 34,
+            "end_line": 64
+          },
+          "evidence": "VERIFIED",
+          "detail": "useEffect(() => { let timer: ReturnType<typeof setTimeout>; const locate = () => { const el = document.querySelector<HTMLElement>(targetSelector); if (el) { const r = el.getBoundingClientRect(); setRect({ top: r.top, left: r.left, width: r.width, height: r.height }); setMissing(false); return; } retries.current += 1; if (retries.current >= 6) { setMissing(true); return; } timer = setTimeout(locate, 500); }; locate(); const onResize = () => { const el = document.querySelector<HTMLElement>(target...",
+          "metadata": {
+            "calls": [
+              "useEffect"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.onboarding.CoachMark:useEffect"
+            ]
+          }
+        },
+        {
+          "id": "flow-870d70087c3c0f66:n7",
+          "kind": "action",
+          "label": "// Escape skips the tour.",
+          "location": {
+            "path": "bytescape-frontend/src/components/onboarding/CoachMark.tsx",
+            "start_line": 66,
+            "end_line": 66
+          },
+          "evidence": "VERIFIED",
+          "detail": "// Escape skips the tour.",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-870d70087c3c0f66:n8",
+          "kind": "call",
+          "label": "Call useEffect()",
+          "location": {
+            "path": "bytescape-frontend/src/components/onboarding/CoachMark.tsx",
+            "start_line": 67,
+            "end_line": 73
+          },
+          "evidence": "VERIFIED",
+          "detail": "useEffect(() => { const onKey = (e: KeyboardEvent) => { if (e.key === \"Escape\") onSkip(); }; document.addEventListener(\"keydown\", onKey); return () => document.removeEventListener(\"keydown\", onKey); }, [onSkip]);",
+          "metadata": {
+            "calls": [
+              "useEffect"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.onboarding.CoachMark:useEffect"
+            ]
+          }
+        },
+        {
+          "id": "flow-870d70087c3c0f66:n9",
+          "kind": "decision",
+          "label": "missing",
+          "location": {
+            "path": "bytescape-frontend/src/components/onboarding/CoachMark.tsx",
+            "start_line": 75,
+            "end_line": 75
+          },
+          "evidence": "VERIFIED",
+          "detail": "missing",
+          "metadata": {
+            "condition": "missing",
+            "domain": "",
+            "values": [],
+            "subject": "missing",
+            "operator": "",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "returns",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-870d70087c3c0f66:n10",
+          "kind": "action",
+          "label": "// Target never appeared — fall through to next step (never trap).",
+          "location": {
+            "path": "bytescape-frontend/src/components/onboarding/CoachMark.tsx",
+            "start_line": 76,
+            "end_line": 76
+          },
+          "evidence": "VERIFIED",
+          "detail": "// Target never appeared — fall through to next step (never trap).",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-870d70087c3c0f66:n11",
+          "kind": "terminal",
+          "label": "Return null",
+          "location": {
+            "path": "bytescape-frontend/src/components/onboarding/CoachMark.tsx",
+            "start_line": 77,
+            "end_line": 77
+          },
+          "evidence": "VERIFIED",
+          "detail": "return null;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-870d70087c3c0f66:n12",
+          "kind": "decision",
+          "label": "!rect",
+          "location": {
+            "path": "bytescape-frontend/src/components/onboarding/CoachMark.tsx",
+            "start_line": 80,
+            "end_line": 80
+          },
+          "evidence": "VERIFIED",
+          "detail": "!rect",
+          "metadata": {
+            "condition": "!rect",
+            "domain": "",
+            "values": [],
+            "subject": "rect",
+            "operator": "",
+            "negation": true,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "returns",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-870d70087c3c0f66:n13",
+          "kind": "terminal",
+          "label": "Return null",
+          "location": {
+            "path": "bytescape-frontend/src/components/onboarding/CoachMark.tsx",
+            "start_line": 80,
+            "end_line": 80
+          },
+          "evidence": "VERIFIED",
+          "detail": "return null;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-870d70087c3c0f66:n14",
+          "kind": "call",
+          "label": "Call Math.min()",
+          "location": {
+            "path": "bytescape-frontend/src/components/onboarding/CoachMark.tsx",
+            "start_line": 82,
+            "end_line": 82
+          },
+          "evidence": "VERIFIED",
+          "detail": "const tooltipLeft = Math.min(Math.max(rect.left, 12), window.innerWidth - 320);",
+          "metadata": {
+            "calls": [
+              "Math.min",
+              "Math.max"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.onboarding.CoachMark:Math.min",
+              "bytescape-frontend.src.components.onboarding.CoachMark:Math.max"
+            ]
+          }
+        },
+        {
+          "id": "flow-870d70087c3c0f66:n15",
+          "kind": "terminal",
+          "label": "Return ( <> <div className=\"coachmark-overlay\" /> <div className=\"coachmark-highlight\" style={{ top: rect.top, left: re...",
+          "location": {
+            "path": "bytescape-frontend/src/components/onboarding/CoachMark.tsx",
+            "start_line": 84,
+            "end_line": 106
+          },
+          "evidence": "VERIFIED",
+          "detail": "return ( <> <div className=\"coachmark-overlay\" /> <div className=\"coachmark-highlight\" style={{ top: rect.top, left: rect.left, width: rect.width, height: rect.height }} /> <div className=\"coachmark-tooltip\" style={{ top: rect.top + rect.height + 12, left: tooltipLeft }}> <div className=\"cm-step\">Step {step} of {total}</div> <div className=\"cm-title\">{title}</div> <div className=\"cm-body\">{body}</div> <div className=\"cm-actions\"> <button className=\"cm-skip\" onClick={onSkip}>Skip tutorial</butto...",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-870d70087c3c0f66:e1",
+          "source": "flow-870d70087c3c0f66:n1",
+          "target": "flow-870d70087c3c0f66:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-870d70087c3c0f66:e2",
+          "source": "flow-870d70087c3c0f66:n2",
+          "target": "flow-870d70087c3c0f66:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-870d70087c3c0f66:e3",
+          "source": "flow-870d70087c3c0f66:n3",
+          "target": "flow-870d70087c3c0f66:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-870d70087c3c0f66:e4",
+          "source": "flow-870d70087c3c0f66:n4",
+          "target": "flow-870d70087c3c0f66:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-870d70087c3c0f66:e5",
+          "source": "flow-870d70087c3c0f66:n5",
+          "target": "flow-870d70087c3c0f66:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-870d70087c3c0f66:e6",
+          "source": "flow-870d70087c3c0f66:n6",
+          "target": "flow-870d70087c3c0f66:n7",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-870d70087c3c0f66:e7",
+          "source": "flow-870d70087c3c0f66:n7",
+          "target": "flow-870d70087c3c0f66:n8",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-870d70087c3c0f66:e8",
+          "source": "flow-870d70087c3c0f66:n8",
+          "target": "flow-870d70087c3c0f66:n9",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-870d70087c3c0f66:e9",
+          "source": "flow-870d70087c3c0f66:n9",
+          "target": "flow-870d70087c3c0f66:n10",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-870d70087c3c0f66:e10",
+          "source": "flow-870d70087c3c0f66:n10",
+          "target": "flow-870d70087c3c0f66:n11",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-870d70087c3c0f66:e11",
+          "source": "flow-870d70087c3c0f66:n9",
+          "target": "flow-870d70087c3c0f66:n12",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-870d70087c3c0f66:e12",
+          "source": "flow-870d70087c3c0f66:n12",
+          "target": "flow-870d70087c3c0f66:n13",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-870d70087c3c0f66:e13",
+          "source": "flow-870d70087c3c0f66:n12",
+          "target": "flow-870d70087c3c0f66:n14",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-870d70087c3c0f66:e14",
+          "source": "flow-870d70087c3c0f66:n14",
+          "target": "flow-870d70087c3c0f66:n15",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "exported": true,
+        "default_export": false,
+        "test": false,
+        "performs_auth_check": false
+      }
+    }
+  ],
+  "enums": {},
+  "constants": {},
+  "dependencies": []
+}

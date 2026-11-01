@@ -263,17 +263,10 @@ async fn process_frame(pool: &PgPool, data: &[u8], cursor: &mut i64) -> Result<(
                                 warn!("[AppView] Failed to upsert post {}: {}", uri, e);
                             }
 
-                            // Track reply engagement: increment reply_count on parent post
-                            if let Some(ref parent_uri) = reply_parent {
-                                if !parent_uri.is_empty() {
-                                    if let Err(e) = sqlx::query(
-                                        "UPDATE appview_posts SET reply_count = reply_count + 1 WHERE uri = $1"
-                                    )
-                                    .bind(parent_uri)
-                                    .execute(pool).await {
-                                        warn!("[AppView] Failed to increment reply_count for {}: {}", parent_uri, e);
-                                    }
-                                }
+                            // Track reply engagement: increment reply_count on the
+                            // parent record (post, story, or status card).
+                            if let Some(parent_uri) = &reply_parent {
+                                bump_interaction_count(pool, parent_uri, CountKind::Reply).await;
                             }
                         }
                     }
@@ -285,20 +278,97 @@ async fn process_frame(pool: &PgPool, data: &[u8], cursor: &mut i64) -> Result<(
                 }
             }
 
-            // Handle like events: increment like_count on the referenced post
+            // Handle story records (com.bytescape.story): flat stories index.
+            if path.starts_with("com.bytescape.story/") {
+                let uri = format!("at://{}/{}", did, path);
+                if action == "create" || action == "update" {
+                    if let Some(blocks_data) = &blocks_bytes {
+                        if let Some(record) = extract_record_from_car_by_field(blocks_data, "items") {
+                            let cid_str = match op {
+                                CborValue::Map(map) => map.get(&CborValue::Text("cid".to_string())).and_then(|v| if let CborValue::Bytes(b) = v { Some(b.as_slice()) } else { None }),
+                                _ => None,
+                            }.and_then(crate::oauth::bluesky::cid_from_bytes).unwrap_or_default();
+
+                            match parse_story_record(&record) {
+                                Some(s) => {
+                                    if let Err(e) = sqlx::query(
+                                        r#"INSERT INTO appview_stories (uri, cid, author_did, created_at, active_from, expires_at, pinned, text, media, can_react, can_reply)
+                                           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+                                           ON CONFLICT (uri) DO UPDATE SET
+                                             cid = EXCLUDED.cid, text = EXCLUDED.text, media = EXCLUDED.media,
+                                             active_from = EXCLUDED.active_from, expires_at = EXCLUDED.expires_at,
+                                             pinned = EXCLUDED.pinned, can_react = EXCLUDED.can_react, can_reply = EXCLUDED.can_reply,
+                                             updated_at = now()"#
+                                    )
+                                    .bind(&uri).bind(&cid_str).bind(did)
+                                    .bind(s.created_at).bind(s.active_from).bind(s.expires_at)
+                                    .bind(s.pinned).bind(s.text).bind(&s.items)
+                                    .bind(s.can_react).bind(s.can_reply)
+                                    .execute(pool).await {
+                                        warn!("[AppView] Failed to upsert story {}: {}", uri, e);
+                                    }
+                                }
+                                None => warn!("[AppView] Skipping malformed com.bytescape.story {}", uri),
+                            }
+                        }
+                    }
+                } else if action == "delete" {
+                    if let Err(e) = sqlx::query("DELETE FROM appview_stories WHERE uri = $1")
+                        .bind(&uri).execute(pool).await {
+                        warn!("[AppView] Failed to delete story {}: {}", uri, e);
+                    }
+                }
+            }
+
+            // Handle status records (app.bsky.actor.status): text status cards.
+            if path.starts_with("app.bsky.actor.status/") {
+                if action == "create" || action == "update" {
+                    if let Some(blocks_data) = &blocks_bytes {
+                        if let Some(record) = extract_record_from_car_by_field(blocks_data, "status") {
+                            let cid_str = match op {
+                                CborValue::Map(map) => map.get(&CborValue::Text("cid".to_string())).and_then(|v| if let CborValue::Bytes(b) = v { Some(b.as_slice()) } else { None }),
+                                _ => None,
+                            }.and_then(crate::oauth::bluesky::cid_from_bytes).unwrap_or_default();
+
+                            match parse_status_record(&record) {
+                                Some(s) => {
+                                    // Self-keyed: a new cid means a new status
+                                    // instance — interaction counts reset so
+                                    // they never stick to a replacement status.
+                                    if let Err(e) = sqlx::query(
+                                        r#"INSERT INTO appview_status (author_did, cid, status, music_url, expires_at)
+                                           VALUES ($1, $2, $3, $4, $5)
+                                           ON CONFLICT (author_did) DO UPDATE SET
+                                             cid = EXCLUDED.cid, status = EXCLUDED.status, music_url = EXCLUDED.music_url,
+                                             expires_at = EXCLUDED.expires_at, updated_at = now(),
+                                             like_count = CASE WHEN appview_status.cid = EXCLUDED.cid THEN appview_status.like_count ELSE 0 END,
+                                             repost_count = CASE WHEN appview_status.cid = EXCLUDED.cid THEN appview_status.repost_count ELSE 0 END,
+                                             reply_count = CASE WHEN appview_status.cid = EXCLUDED.cid THEN appview_status.reply_count ELSE 0 END"#
+                                    )
+                                    .bind(did).bind(&cid_str).bind(s.status)
+                                    .bind(s.music_url).bind(s.expires_at)
+                                    .execute(pool).await {
+                                        warn!("[AppView] Failed to upsert status {}: {}", did, e);
+                                    }
+                                }
+                                None => warn!("[AppView] Skipping malformed app.bsky.actor.status for {}", did),
+                            }
+                        }
+                    }
+                } else if action == "delete" {
+                    if let Err(e) = sqlx::query("DELETE FROM appview_status WHERE author_did = $1")
+                        .bind(did).execute(pool).await {
+                        warn!("[AppView] Failed to delete status {}: {}", did, e);
+                    }
+                }
+            }
+
+            // Handle like events: increment like_count on the referenced record
             if path.starts_with("app.bsky.feed.like/") && (action == "create" || action == "update") {
-                if let Some(ref blocks_data) = blocks_bytes {
+                if let Some(blocks_data) = &blocks_bytes {
                     if let Some(record) = extract_record_from_car_by_field(blocks_data, "subject") {
                         if let Some(subject_uri) = cbor_text_nested(&record, "subject", "uri") {
-                            if !subject_uri.is_empty() {
-                                if let Err(e) = sqlx::query(
-                                    "UPDATE appview_posts SET like_count = like_count + 1 WHERE uri = $1"
-                                )
-                                .bind(&subject_uri)
-                                .execute(pool).await {
-                                    warn!("[AppView] Failed to increment like_count for {}: {}", subject_uri, e);
-                                }
-                            }
+                            bump_interaction_count(pool, &subject_uri, CountKind::Like).await;
                         }
                     }
                 }
@@ -311,20 +381,12 @@ async fn process_frame(pool: &PgPool, data: &[u8], cursor: &mut i64) -> Result<(
                 // The like_count will be corrected by periodic re-indexing.
             }
 
-            // Handle repost events: increment repost_count on the referenced post
+            // Handle repost events: increment repost_count on the referenced record
             if path.starts_with("app.bsky.feed.repost/") && (action == "create" || action == "update") {
-                if let Some(ref blocks_data) = blocks_bytes {
+                if let Some(blocks_data) = &blocks_bytes {
                     if let Some(record) = extract_record_from_car_by_field(blocks_data, "subject") {
                         if let Some(subject_uri) = cbor_text_nested(&record, "subject", "uri") {
-                            if !subject_uri.is_empty() {
-                                if let Err(e) = sqlx::query(
-                                    "UPDATE appview_posts SET repost_count = repost_count + 1 WHERE uri = $1"
-                                )
-                                .bind(&subject_uri)
-                                .execute(pool).await {
-                                    warn!("[AppView] Failed to increment repost_count for {}: {}", subject_uri, e);
-                                }
-                            }
+                            bump_interaction_count(pool, &subject_uri, CountKind::Repost).await;
                         }
                     }
                 }
@@ -369,13 +431,16 @@ fn extract_record_from_car(data: &[u8]) -> Option<CborValue> {
 }
 
 /// Extract a record from CAR-encoded blocks by looking for a specific field name.
-/// Used for like/repost records which have a "subject" field instead of "text".
+/// Used for like/repost records ("subject") and story/status records
+/// ("items"/"status") where the field is not necessarily text. Matches on key
+/// presence, any value type.
 fn extract_record_from_car_by_field(data: &[u8], field_name: &str) -> Option<CborValue> {
     let mut pos = 0;
     let (header_len, n) = read_uvarint(&data[pos..])?;
     pos += n + header_len as usize;
     if pos >= data.len() { return None; }
 
+    let field_key = CborValue::Text(field_name.to_string());
     while pos < data.len() {
         let (entry_len, n) = match read_uvarint(&data[pos..]) {
             Some(v) => v, None => break,
@@ -389,7 +454,7 @@ fn extract_record_from_car_by_field(data: &[u8], field_name: &str) -> Option<Cbo
         for cid_len in [36, 38, 40, 32, 34, 42, 44, 48, 52].iter() {
             if *cid_len >= entry.len() { continue; }
             if let Ok(val) = serde_cbor::from_slice::<CborValue>(&entry[*cid_len..]) {
-                if cbor_text(&val, field_name).is_some() {
+                if matches!(&val, CborValue::Map(m) if m.contains_key(&field_key)) {
                     return Some(val);
                 }
             }
@@ -411,6 +476,173 @@ fn read_uvarint(data: &[u8]) -> Option<(u64, usize)> {
         if shift >= 64 { return None; }
     }
     None
+}
+
+// === Stories support (com.bytescape.story + app.bsky.actor.status) ===
+
+struct StoryRecord {
+    created_at: chrono::DateTime<chrono::Utc>,
+    active_from: Option<chrono::DateTime<chrono::Utc>>,
+    expires_at: Option<chrono::DateTime<chrono::Utc>>,
+    pinned: bool,
+    text: Option<String>,
+    items: serde_json::Value,
+    can_react: bool,
+    can_reply: bool,
+}
+
+struct StatusRecord {
+    status: String,
+    expires_at: chrono::DateTime<chrono::Utc>,
+    music_url: Option<String>,
+}
+
+fn parse_rfc3339(s: &str) -> Option<chrono::DateTime<chrono::Utc>> {
+    chrono::DateTime::parse_from_rfc3339(s).ok().map(|dt| dt.with_timezone(&chrono::Utc))
+}
+
+fn cbor_map_get<'a>(val: &'a CborValue, key: &str) -> Option<&'a CborValue> {
+    match val {
+        CborValue::Map(map) => map.get(&CborValue::Text(key.to_string())),
+        _ => None,
+    }
+}
+
+fn cbor_bool(val: &CborValue, key: &str) -> Option<bool> {
+    cbor_map_get(val, key).and_then(|v| if let CborValue::Bool(b) = v { Some(*b) } else { None })
+}
+
+/// Extract (cid, mime) from an AT Protocol blob value: either
+/// {"ref": {"$link": "bafy…"}, "mimeType": …} or {"ref": <CID bytes>}.
+fn blob_ref(blob: &CborValue) -> Option<(String, String)> {
+    let map = match blob {
+        CborValue::Map(m) => m,
+        _ => return None,
+    };
+    let cid = map.get(&CborValue::Text("ref".to_string())).and_then(|r| match r {
+        CborValue::Bytes(b) => Some(cid_bytes_to_string(b)),
+        CborValue::Map(ref_map) => ref_map
+            .get(&CborValue::Text("$link".to_string()))
+            .and_then(|l| if let CborValue::Text(s) = l { Some(s.clone()) } else { None }),
+        _ => None,
+    })?;
+    let mime = map
+        .get(&CborValue::Text("mimeType".to_string()))
+        .and_then(|v| if let CborValue::Text(s) = v { Some(s.clone()) } else { None })
+        .unwrap_or_default();
+    Some((cid, mime))
+}
+
+/// Parse a com.bytescape.story record. Malformed records (missing/invalid
+/// createdAt, invalid scheduling timestamps, zero usable media items) are
+/// rejected so they never reach the index.
+fn parse_story_record(record: &CborValue) -> Option<StoryRecord> {
+    let created_at = parse_rfc3339(cbor_text(record, "createdAt")?)?;
+    let active_from = match cbor_text(record, "activeFrom") {
+        Some(s) => Some(parse_rfc3339(s)?),
+        None => None,
+    };
+    let expires_at = match cbor_text(record, "expiresAt") {
+        Some(s) => Some(parse_rfc3339(s)?),
+        None => None,
+    };
+    let text = cbor_text(record, "text").map(|s| s.replace('\u{0}', "")).filter(|s| !s.is_empty());
+    let pinned = cbor_bool(record, "pinned").unwrap_or(false);
+    let can_react = cbor_bool(record, "canReact").unwrap_or(true);
+    let can_reply = cbor_bool(record, "canReply").unwrap_or(true);
+
+    let mut items = Vec::new();
+    if let Some(CborValue::Array(arr)) = cbor_map_get(record, "items") {
+        for it in arr {
+            if items.len() == 6 { break; }
+            let blob = ["image", "video", "blob"].iter().find_map(|k| cbor_map_get(it, k));
+            if let Some((cid, mime)) = blob.and_then(blob_ref) {
+                let kind = if mime.starts_with("video") { "video" } else { "image" };
+                let alt = cbor_text(it, "alt").unwrap_or("");
+                let duration = cbor_int(it, "duration").map(|d| d.clamp(1, 300));
+                items.push(serde_json::json!({
+                    "type": kind, "cid": cid, "mime_type": mime, "alt": alt, "duration": duration,
+                }));
+            }
+        }
+    }
+    if items.is_empty() {
+        return None;
+    }
+
+    Some(StoryRecord {
+        created_at,
+        active_from,
+        expires_at,
+        pinned,
+        text,
+        items: serde_json::Value::Array(items),
+        can_react,
+        can_reply,
+    })
+}
+
+/// Parse an app.bsky.actor.status record. Expiry is computed here:
+/// createdAt + durationMinutes, defaulting to 24h when the duration is absent.
+fn parse_status_record(record: &CborValue) -> Option<StatusRecord> {
+    let created_at = parse_rfc3339(cbor_text(record, "createdAt")?)?;
+    let minutes = cbor_int(record, "durationMinutes").unwrap_or(24 * 60).max(1);
+    let expires_at = created_at + chrono::Duration::minutes(minutes);
+    let music_url = cbor_map_get(record, "embed")
+        .and_then(|e| {
+            cbor_text(e, "uri").map(|s| s.to_string()).or_else(|| {
+                cbor_map_get(e, "external").and_then(|x| cbor_text(x, "uri").map(|s| s.to_string()))
+            })
+        })
+        .filter(|s| !s.is_empty());
+    let status = cbor_text(record, "status").unwrap_or("").replace('\u{0}', "");
+    Some(StatusRecord { status, expires_at, music_url })
+}
+
+#[derive(Clone, Copy, Debug)]
+enum CountKind {
+    Like,
+    Repost,
+    Reply,
+}
+
+/// Route an interaction bump to the right table by subject URI: story and
+/// status records count on their own rows, everything else is a post. No-op
+/// on empty URIs.
+async fn bump_interaction_count(pool: &PgPool, subject_uri: &str, kind: CountKind) {
+    if subject_uri.is_empty() {
+        return;
+    }
+    let (sql, key) = if subject_uri.contains("/com.bytescape.story/") {
+        let sql = match kind {
+            CountKind::Like => "UPDATE appview_stories SET like_count = like_count + 1 WHERE uri = $1",
+            CountKind::Repost => "UPDATE appview_stories SET repost_count = repost_count + 1 WHERE uri = $1",
+            CountKind::Reply => "UPDATE appview_stories SET reply_count = reply_count + 1 WHERE uri = $1",
+        };
+        (sql, subject_uri)
+    } else if subject_uri.contains("/app.bsky.actor.status/") {
+        // at://<did>/app.bsky.actor.status/self — rows are keyed by author DID.
+        let author_did = subject_uri
+            .strip_prefix("at://")
+            .and_then(|s| s.split('/').next())
+            .unwrap_or("");
+        let sql = match kind {
+            CountKind::Like => "UPDATE appview_status SET like_count = like_count + 1 WHERE author_did = $1",
+            CountKind::Repost => "UPDATE appview_status SET repost_count = repost_count + 1 WHERE author_did = $1",
+            CountKind::Reply => "UPDATE appview_status SET reply_count = reply_count + 1 WHERE author_did = $1",
+        };
+        (sql, author_did)
+    } else {
+        let sql = match kind {
+            CountKind::Like => "UPDATE appview_posts SET like_count = like_count + 1 WHERE uri = $1",
+            CountKind::Repost => "UPDATE appview_posts SET repost_count = repost_count + 1 WHERE uri = $1",
+            CountKind::Reply => "UPDATE appview_posts SET reply_count = reply_count + 1 WHERE uri = $1",
+        };
+        (sql, subject_uri)
+    };
+    if let Err(e) = sqlx::query(sql).bind(key).execute(pool).await {
+        warn!("[AppView] Failed to increment {:?} for {}: {}", kind, subject_uri, e);
+    }
 }
 
 // === CBOR helper functions ===
@@ -692,4 +924,289 @@ fn extract_embeds(record: &CborValue, author_did: &str) -> (Option<serde_json::V
     }
     
     (None, false)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+    use sqlx::Row;
+    use std::collections::BTreeMap;
+
+    fn uvarint(mut n: u64) -> Vec<u8> {
+        let mut out = vec![];
+        loop {
+            let b = (n & 0x7f) as u8;
+            n >>= 7;
+            out.push(if n == 0 { b } else { b | 0x80 });
+            if n == 0 {
+                break;
+            }
+        }
+        out
+    }
+
+    /// Synthetic CAR: one record block behind a stand-in 36-byte CID prefix.
+    fn car_with_record(record: &serde_json::Value) -> Vec<u8> {
+        let block = serde_cbor::to_vec(record).unwrap();
+        let header = serde_cbor::to_vec(&json!({"roots": [], "version": 1})).unwrap();
+        let mut car = uvarint(header.len() as u64);
+        car.extend(header);
+        let mut entry = vec![0u8; 36];
+        entry.extend(&block);
+        car.extend(uvarint(entry.len() as u64));
+        car.extend(entry);
+        car
+    }
+
+    /// A structurally valid CIDv1 (01 71 12 20 + 32-byte digest) with a
+    /// distinct digest per seed.
+    fn test_cid(seed: u8) -> Vec<u8> {
+        let mut v = vec![0x01, 0x71, 0x12, 0x20];
+        v.extend([seed; 32]);
+        v
+    }
+
+    /// Synthetic #commit frame carrying one record in its CAR blocks.
+    fn frame_for(did: &str, action: &str, path: &str, record: &serde_json::Value, cid_seed: u8) -> Vec<u8> {
+        let blocks = car_with_record(record);
+        let mut op = BTreeMap::new();
+        op.insert(CborValue::Text("action".into()), CborValue::Text(action.into()));
+        op.insert(CborValue::Text("path".into()), CborValue::Text(path.into()));
+        op.insert(CborValue::Text("cid".into()), CborValue::Bytes(test_cid(cid_seed)));
+        let mut body = BTreeMap::new();
+        body.insert(CborValue::Text("repo".into()), CborValue::Text(did.into()));
+        body.insert(CborValue::Text("ops".into()), CborValue::Array(vec![CborValue::Map(op)]));
+        body.insert(CborValue::Text("blocks".into()), CborValue::Bytes(blocks));
+        body.insert(CborValue::Text("seq".into()), CborValue::Integer(1));
+        let mut header = BTreeMap::new();
+        header.insert(CborValue::Text("t".into()), CborValue::Text("#commit".into()));
+        header.insert(CborValue::Text("op".into()), CborValue::Integer(1));
+        let mut out = serde_cbor::to_vec(&CborValue::Map(header)).unwrap();
+        out.extend(serde_cbor::to_vec(&CborValue::Map(body)).unwrap());
+        out
+    }
+
+    fn story_json() -> serde_json::Value {
+        json!({
+            "createdAt": "2026-11-01T12:00:00Z",
+            "expiresAt": "2026-11-02T12:00:00Z",
+            "activeFrom": "2026-11-01T11:00:00Z",
+            "pinned": true,
+            "text": "show flyer",
+            "canReact": false,
+            "items": [
+                {"image": {"ref": {"$link": "bafyimg"}, "mimeType": "image/jpeg"}, "alt": "flyer", "duration": 900},
+                {"video": {"ref": {"$link": "bafyvid"}, "mimeType": "video/mp4"}}
+            ]
+        })
+    }
+
+    #[test]
+    fn parse_story_record_full() {
+        let val = serde_cbor::from_slice::<CborValue>(&serde_cbor::to_vec(&story_json()).unwrap()).unwrap();
+        let s = parse_story_record(&val).expect("valid record parses");
+        assert_eq!(s.created_at.to_rfc3339(), "2026-11-01T12:00:00+00:00");
+        assert_eq!(s.expires_at.unwrap().to_rfc3339(), "2026-11-02T12:00:00+00:00");
+        assert_eq!(s.active_from.unwrap().to_rfc3339(), "2026-11-01T11:00:00+00:00");
+        assert!(s.pinned);
+        assert!(!s.can_react);
+        assert!(s.can_reply);
+        assert_eq!(s.text.as_deref(), Some("show flyer"));
+        let items = s.items.as_array().unwrap();
+        assert_eq!(items.len(), 2);
+        assert_eq!(items[0]["type"], "image");
+        assert_eq!(items[0]["cid"], "bafyimg");
+        assert_eq!(items[0]["duration"], 300); // clamped from 900
+        assert_eq!(items[1]["type"], "video");
+    }
+
+    #[test]
+    fn parse_story_record_defaults() {
+        let val = serde_cbor::from_slice::<CborValue>(
+            &serde_cbor::to_vec(&json!({
+                "createdAt": "2026-11-01T12:00:00Z",
+                "items": [{"image": {"ref": {"$link": "bafyimg"}, "mimeType": "image/png"}}]
+            })).unwrap(),
+        ).unwrap();
+        let s = parse_story_record(&val).expect("minimal record parses");
+        assert!(!s.pinned);
+        assert!(s.can_react && s.can_reply);
+        assert!(s.active_from.is_none() && s.expires_at.is_none());
+        assert!(s.text.is_none());
+    }
+
+    #[test]
+    fn parse_story_record_rejects_malformed() {
+        // Missing createdAt.
+        let v = serde_cbor::from_slice::<CborValue>(
+            &serde_cbor::to_vec(&json!({"items": [{"image": {"ref": {"$link": "b"}}}]})).unwrap(),
+        ).unwrap();
+        assert!(parse_story_record(&v).is_none());
+        // Bad timestamp.
+        let v = serde_cbor::from_slice::<CborValue>(
+            &serde_cbor::to_vec(&json!({"createdAt": "yesterday", "items": [{"image": {"ref": {"$link": "b"}}}]})).unwrap(),
+        ).unwrap();
+        assert!(parse_story_record(&v).is_none());
+        // Zero media items.
+        let v = serde_cbor::from_slice::<CborValue>(
+            &serde_cbor::to_vec(&json!({"createdAt": "2026-11-01T12:00:00Z", "items": []})).unwrap(),
+        ).unwrap();
+        assert!(parse_story_record(&v).is_none());
+        // Items present but no usable blobs.
+        let v = serde_cbor::from_slice::<CborValue>(
+            &serde_cbor::to_vec(&json!({"createdAt": "2026-11-01T12:00:00Z", "items": [{"alt": "x"}]})).unwrap(),
+        ).unwrap();
+        assert!(parse_story_record(&v).is_none());
+    }
+
+    #[test]
+    fn parse_status_record_expiry_and_music() {
+        // Explicit duration + embed with nested external link.
+        let v = serde_cbor::from_slice::<CborValue>(
+            &serde_cbor::to_vec(&json!({
+                "status": "listening to…",
+                "createdAt": "2026-11-01T12:00:00Z",
+                "durationMinutes": 60,
+                "embed": {"external": {"uri": "https://soundcloud.com/x"}}
+            })).unwrap(),
+        ).unwrap();
+        let s = parse_status_record(&v).expect("valid status parses");
+        assert_eq!(s.expires_at.to_rfc3339(), "2026-11-01T13:00:00+00:00");
+        assert_eq!(s.music_url.as_deref(), Some("https://soundcloud.com/x"));
+        assert_eq!(s.status, "listening to…");
+        // Missing duration defaults to 24h.
+        let v = serde_cbor::from_slice::<CborValue>(
+            &serde_cbor::to_vec(&json!({"status": "hi", "createdAt": "2026-11-01T12:00:00Z"})).unwrap(),
+        ).unwrap();
+        let s = parse_status_record(&v).unwrap();
+        assert_eq!(s.expires_at.to_rfc3339(), "2026-11-02T12:00:00+00:00");
+        assert!(s.music_url.is_none());
+        // Missing createdAt rejects.
+        let v = serde_cbor::from_slice::<CborValue>(&serde_cbor::to_vec(&json!({"status": "hi"})).unwrap()).unwrap();
+        assert!(parse_status_record(&v).is_none());
+    }
+
+    #[test]
+    fn by_field_matches_map_valued_keys() {
+        // Regression: likes/reposts carry "subject" as a map — the old
+        // text-only matcher never found them.
+        let car = car_with_record(&json!({"subject": {"uri": "at://did/x", "cid": "c"}}));
+        assert!(extract_record_from_car_by_field(&car, "subject").is_some());
+        // Story records may have no "text" field at all.
+        let car = car_with_record(&json!({"createdAt": "2026-11-01T12:00:00Z", "items": [{"image": {"ref": {"$link": "b"}}}]}));
+        assert!(extract_record_from_car_by_field(&car, "items").is_some());
+        // Key absence finds nothing.
+        assert!(extract_record_from_car_by_field(&car, "subject").is_none());
+    }
+
+    /// DB integration: synthetic commit frames index rows and interaction
+    /// frames bump counts. Skips without DATABASE_URL.
+    #[tokio::test]
+    async fn frame_indexes_story_status_and_interactions() {
+        let Ok(url) = std::env::var("DATABASE_URL") else {
+            eprintln!("DATABASE_URL unset — skipping DB integration test");
+            return;
+        };
+        let pool = PgPool::connect(&url).await.expect("db connect");
+        let stamp = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_millis();
+        let did = format!("did:plc:ctest{}", stamp);
+        let story_uri = format!("at://{}/com.bytescape.story/test", did);
+        let status_uri = format!("at://{}/app.bsky.actor.status/self", did);
+        let mut cursor = 0i64;
+
+        // Story create: row lands with clamped duration and pinned flag.
+        let frame = frame_for(&did, "create", "com.bytescape.story/test", &story_json(), 1);
+        process_frame(&pool, &frame, &mut cursor).await.expect("story frame");
+        let row = sqlx::query(
+            "SELECT pinned, text, expires_at, media FROM appview_stories WHERE uri = $1",
+        )
+        .bind(&story_uri)
+        .fetch_optional(&pool)
+        .await
+        .unwrap()
+        .expect("story row indexed");
+        let (pinned, text): (bool, String) = (row.get(0), row.get(1));
+        let expires: chrono::DateTime<chrono::Utc> = row.get(2);
+        let media: serde_json::Value = row.get(3);
+        assert!(pinned);
+        assert_eq!(text, "show flyer");
+        assert_eq!(expires.to_rfc3339(), "2026-11-02T12:00:00+00:00");
+        assert_eq!(media[0]["duration"], 300);
+        assert_eq!(media[1]["type"], "video");
+
+        // Like targeting the story bumps the story row.
+        let like = frame_for(&did, "create", "app.bsky.feed.like/l1",
+            &json!({"subject": {"uri": story_uri, "cid": "c"}}), 2);
+        process_frame(&pool, &like, &mut cursor).await.expect("like frame");
+        let likes: i64 = sqlx::query("SELECT like_count FROM appview_stories WHERE uri = $1")
+            .bind(&story_uri).fetch_one(&pool).await.unwrap().get(0);
+        assert_eq!(likes, 1);
+
+        // Repost (reshare) targeting the story bumps repost_count.
+        let repost = frame_for(&did, "create", "app.bsky.feed.repost/r0",
+            &json!({"subject": {"uri": story_uri, "cid": "c"}}), 8);
+        process_frame(&pool, &repost, &mut cursor).await.expect("repost frame");
+        let reposts: i64 = sqlx::query("SELECT repost_count FROM appview_stories WHERE uri = $1")
+            .bind(&story_uri).fetch_one(&pool).await.unwrap().get(0);
+        assert_eq!(reposts, 1);
+
+        // A reply whose parent is the story bumps the story's reply_count.
+        let reply = frame_for(&did, "create", "app.bsky.feed.post/r1",
+            &json!({
+                "text": "nice!", "createdAt": "2026-11-01T12:30:00Z",
+                "reply": {"parent": {"uri": story_uri, "cid": "c"}, "root": {"uri": story_uri, "cid": "c"}}
+            }), 3);
+        process_frame(&pool, &reply, &mut cursor).await.expect("reply frame");
+        let replies: i64 = sqlx::query("SELECT reply_count FROM appview_stories WHERE uri = $1")
+            .bind(&story_uri).fetch_one(&pool).await.unwrap().get(0);
+        assert_eq!(replies, 1);
+
+        // Status create: computed expiry + music link captured.
+        let status = frame_for(&did, "create", "app.bsky.actor.status/self",
+            &json!({
+                "status": "listening to…", "createdAt": "2026-11-01T12:00:00Z",
+                "durationMinutes": 60,
+                "embed": {"external": {"uri": "https://soundcloud.com/x"}}
+            }), 4);
+        process_frame(&pool, &status, &mut cursor).await.expect("status frame");
+        let row = sqlx::query("SELECT status, expires_at, music_url FROM appview_status WHERE author_did = $1")
+            .bind(&did).fetch_optional(&pool).await.unwrap().expect("status row indexed");
+        let (st, exp, music): (String, chrono::DateTime<chrono::Utc>, Option<String>) =
+            (row.get(0), row.get(1), row.get(2));
+        assert_eq!(st, "listening to…");
+        assert_eq!(exp.to_rfc3339(), "2026-11-01T13:00:00+00:00");
+        assert_eq!(music.as_deref(), Some("https://soundcloud.com/x"));
+
+        // Like on the status, then replacement (new cid) resets counts.
+        let like = frame_for(&did, "create", "app.bsky.feed.like/l2",
+            &json!({"subject": {"uri": status_uri, "cid": "c"}}), 5);
+        process_frame(&pool, &like, &mut cursor).await.expect("status like frame");
+        let likes: i64 = sqlx::query("SELECT like_count FROM appview_status WHERE author_did = $1")
+            .bind(&did).fetch_one(&pool).await.unwrap().get(0);
+        assert_eq!(likes, 1);
+        let status2 = frame_for(&did, "create", "app.bsky.actor.status/self",
+            &json!({"status": "writing", "createdAt": "2026-11-01T14:00:00Z"}), 6);
+        process_frame(&pool, &status2, &mut cursor).await.expect("status replace frame");
+        let row = sqlx::query("SELECT status, like_count FROM appview_status WHERE author_did = $1")
+            .bind(&did).fetch_one(&pool).await.unwrap();
+        let (st, likes): (String, i64) = (row.get(0), row.get(1));
+        assert_eq!(st, "writing");
+        assert_eq!(likes, 0, "counts reset on self-keyed replacement");
+
+        // Story delete removes the row.
+        let del = frame_for(&did, "delete", "com.bytescape.story/test", &json!({}), 7);
+        process_frame(&pool, &del, &mut cursor).await.expect("delete frame");
+        let gone = sqlx::query("SELECT 1 FROM appview_stories WHERE uri = $1")
+            .bind(&story_uri).fetch_optional(&pool).await.unwrap();
+        assert!(gone.is_none(), "deleted story row removed");
+
+        // Cleanup.
+        let _ = sqlx::query("DELETE FROM appview_status WHERE author_did = $1").bind(&did).execute(&pool).await;
+        let _ = sqlx::query("DELETE FROM appview_posts WHERE author_did = $1").bind(&did).execute(&pool).await;
+        let _ = sqlx::query("DELETE FROM appview_story_seen WHERE viewer_did = $1").bind(&did).execute(&pool).await;
+    }
 }

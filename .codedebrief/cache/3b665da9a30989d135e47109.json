@@ -1,0 +1,218 @@
+{
+  "path": "bytescape-server/src/api/did_doc.rs",
+  "language": "rust",
+  "sha256": "80e720ea1e9217ef9b5cd5a25d80da4c74464f51401d479044a2dba3934a2249",
+  "flows": [
+    {
+      "id": "flow-f6ca020f145e5a0f",
+      "name": "get_did_document",
+      "symbol": "bytescape-server.src.api:get_did_document",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/api/did_doc.rs",
+        "start_line": 13,
+        "end_line": 42
+      },
+      "nodes": [
+        {
+          "id": "flow-f6ca020f145e5a0f:n1",
+          "kind": "entry",
+          "label": "get_did_document",
+          "location": {
+            "path": "bytescape-server/src/api/did_doc.rs",
+            "start_line": 13,
+            "end_line": 42
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.api:get_did_document",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-f6ca020f145e5a0f:n2",
+          "kind": "action",
+          "label": "let domain = &state.config.domain",
+          "location": {
+            "path": "bytescape-server/src/api/did_doc.rs",
+            "start_line": 17,
+            "end_line": 17
+          },
+          "evidence": "VERIFIED",
+          "detail": "let domain = &state.config.domain;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-f6ca020f145e5a0f:n3",
+          "kind": "action",
+          "label": "// Look up the PDS account by handle",
+          "location": {
+            "path": "bytescape-server/src/api/did_doc.rs",
+            "start_line": 19,
+            "end_line": 19
+          },
+          "evidence": "VERIFIED",
+          "detail": "// Look up the PDS account by handle",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-f6ca020f145e5a0f:n4",
+          "kind": "call",
+          "label": "Call crate::db::pds::PdsAccountRow::find_by_handle()",
+          "location": {
+            "path": "bytescape-server/src/api/did_doc.rs",
+            "start_line": 20,
+            "end_line": 37
+          },
+          "evidence": "VERIFIED",
+          "detail": "let account = match crate::db::pds::PdsAccountRow::find_by_handle(&state.db, &handle).await { Ok(Some(account)) => account, Ok(None) => { return ( StatusCode::NOT_FOUND, Json(serde_json::json!({\"error\": \"not_found\", \"message\": \"handle not found\"})), ) .into_response(); } Err(e) => { tracing::error!(error = %e, handle = %handle, \"database error resolving handle\"); return ( StatusCode::INTERNAL_SERVER_ERROR, Json(serde_json::json!({\"error\": \"internal_error\", \"message\": \"internal server error\"})),...",
+          "metadata": {
+            "calls": [
+              "crate::db::pds::PdsAccountRow::find_by_handle",
+              "( StatusCode::NOT_FOUND, Json(serde_json::json!({\"error\": \"not_found\", \"message\": \"handle not found\"})), ) .into_response",
+              "Json",
+              "( StatusCode::INTERNAL_SERVER_ERROR, Json(serde_json::json!({\"error\": \"internal_error\", \"message\": \"internal server error\"})), ) .into_response",
+              "Json"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:crate::db::pds::PdsAccountRow::find_by_handle",
+              "bytescape-server.src.api:( StatusCode::NOT_FOUND, Json(serde_json::json!({\"error\": \"not_found\", \"message\": \"handle not found\"})), ) .into_response",
+              "bytescape-server.src.api:Json",
+              "bytescape-server.src.api:( StatusCode::INTERNAL_SERVER_ERROR, Json(serde_json::json!({\"error\": \"internal_error\", \"message\": \"internal server error\"})), ) .into_response",
+              "bytescape-server.src.api:Json"
+            ]
+          }
+        },
+        {
+          "id": "flow-f6ca020f145e5a0f:n5",
+          "kind": "call",
+          "label": "Call build_did_document()",
+          "location": {
+            "path": "bytescape-server/src/api/did_doc.rs",
+            "start_line": 39,
+            "end_line": 39
+          },
+          "evidence": "VERIFIED",
+          "detail": "let doc = build_did_document(&account.did, &handle, domain, &account.signing_key_public);",
+          "metadata": {
+            "calls": [
+              "build_did_document"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:build_did_document"
+            ]
+          }
+        },
+        {
+          "id": "flow-f6ca020f145e5a0f:n6",
+          "kind": "call",
+          "label": "Call (StatusCode::OK, Json(doc)).into_response()",
+          "location": {
+            "path": "bytescape-server/src/api/did_doc.rs",
+            "start_line": 41,
+            "end_line": 41
+          },
+          "evidence": "VERIFIED",
+          "detail": "(StatusCode::OK, Json(doc)).into_response()",
+          "metadata": {
+            "calls": [
+              "(StatusCode::OK, Json(doc)).into_response",
+              "Json"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:(StatusCode::OK, Json(doc)).into_response",
+              "bytescape-server.src.api:Json"
+            ]
+          }
+        },
+        {
+          "id": "flow-f6ca020f145e5a0f:n7",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/api/did_doc.rs",
+            "start_line": 13,
+            "end_line": 42
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-f6ca020f145e5a0f:e1",
+          "source": "flow-f6ca020f145e5a0f:n1",
+          "target": "flow-f6ca020f145e5a0f:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-f6ca020f145e5a0f:e2",
+          "source": "flow-f6ca020f145e5a0f:n2",
+          "target": "flow-f6ca020f145e5a0f:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-f6ca020f145e5a0f:e3",
+          "source": "flow-f6ca020f145e5a0f:n3",
+          "target": "flow-f6ca020f145e5a0f:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-f6ca020f145e5a0f:e4",
+          "source": "flow-f6ca020f145e5a0f:n4",
+          "target": "flow-f6ca020f145e5a0f:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-f6ca020f145e5a0f:e5",
+          "source": "flow-f6ca020f145e5a0f:n5",
+          "target": "flow-f6ca020f145e5a0f:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-f6ca020f145e5a0f:e6",
+          "source": "flow-f6ca020f145e5a0f:n6",
+          "target": "flow-f6ca020f145e5a0f:n7",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    }
+  ],
+  "enums": {},
+  "constants": {},
+  "dependencies": []
+}
