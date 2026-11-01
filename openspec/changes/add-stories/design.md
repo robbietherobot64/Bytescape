@@ -131,6 +131,19 @@ the cold-start reasoning.
     become text cards here for free, and statuses set here appear on Bluesky
     profiles — the ecosystem loop closes without an adapter.
 
+12. **Status card richness: music travels, background stays home.** Music
+    links (SoundCloud/Bandcamp) go in the official `app.bsky.actor.status`
+    `embed` field (an external link card) — portable across apps and reusing
+    the existing profile music-embed machinery (Bandcamp/SoundCloud/Spotify
+    detection) for inline playback. Backgrounds (color presets, image presets,
+    uploads) are Bytescape-side presentation stored app-side per author
+    (profile-customization precedent: `users.*` JSONB), overwritten with each
+    status publish. *Why:* the official record has no room for presentation,
+    and stuffing custom fields into a foreign record is a compat trap.
+    *Disclosed loss:* backgrounds don't export; other apps show text + link
+    card. *Alternative considered:* companion record for presentation —
+    rejected as overkill until cross-app backgrounds are actually needed.
+
 ## Cross-protocol compatibility (Pixelfed / ActivityPub)
 
 Pixelfed is the reference stories implementation on the fediverse: stories

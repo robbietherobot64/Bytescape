@@ -41,20 +41,27 @@ An author's group holds their media story items and at most one status card
 
 ### Requirement: Status cards (statuses are stories)
 Active `app.bsky.actor.status` records from followed and matched users SHALL
-render as plain-text story cards in the rail and viewer: full-bleed themed
-background, the status text at reading size, author attribution and age, and
-the optional embed rendered as a link card. They play, advance, and interact
-exactly like media cards.
+render as story cards in the rail and viewer: full-bleed background (chosen
+color or image), the status text at reading size, author attribution and age,
+an inline music player when a SoundCloud/Bandcamp link is embedded, and any
+other embed rendered as a link card. They play, advance, and interact exactly
+like media cards.
 
 #### Scenario: Status plays as a card
 - **WHEN** the viewer reaches a status item
-- **THEN** it shows the text card and auto-advances per its display duration
-  like any other card
+- **THEN** it shows the text card with its background and auto-advances per
+  its display duration like any other card
 
 #### Scenario: Status from another app
 - **WHEN** a followed user sets a status in any app (e.g., the Bluesky client)
 - **THEN** it appears in their group here as a text card within the ingestion
-  delay
+  delay, with the default background (their chosen background is
+  Bytescape-side presentation)
+
+#### Scenario: Music embed renders
+- **WHEN** a status carries a SoundCloud or Bandcamp link in its embed
+- **THEN** the card shows an inline playable music embed in our viewer (link
+  card in other apps)
 
 #### Scenario: Mirror dedupe
 - **WHEN** a status's text is identical to an active story by the same author
@@ -111,10 +118,14 @@ never creates feed posts.
   ingestion delay, and their status is refreshed from its caption
 
 ### Requirement: Composer — text mode (set status)
-The composer's text mode SHALL be a low-effort status setter: a text line with
-prompt chips (e.g., "Listening to…", "Reading…", "Working on…"), a duration
-choice (1h / 4h / 24h), and publishing writes an `app.bsky.actor.status`
-record (self-keyed: a new status replaces the author's previous one).
+The composer's text mode SHALL be a low-effort rich status setter: a text line
+with prompt chips (e.g., "Listening to…", "Reading…", "Working on…"), a
+duration choice (1h / 4h / 24h), a background picker (color presets, image
+presets, or an uploaded image), and an optional music link (SoundCloud or
+Bandcamp). Publishing writes an `app.bsky.actor.status` record (self-keyed: a
+new status replaces the author's previous one) carrying the music link in its
+official `embed` field; the background is stored as Bytescape-side
+presentation for the current status.
 
 #### Scenario: Publishing a status
 - **WHEN** the author publishes a status
@@ -123,7 +134,18 @@ record (self-keyed: a new status replaces the author's previous one).
 
 #### Scenario: Status replaces status
 - **WHEN** the author publishes a new status while an earlier one is active
-- **THEN** only the new status card remains
+- **THEN** only the new status card remains, with the new background and
+  embed
+
+#### Scenario: Music link travels with the record
+- **WHEN** the author embeds a SoundCloud or Bandcamp link
+- **THEN** the published record's `embed` carries the link (visible as a link
+  card in other apps) and our viewer plays it inline
+
+#### Scenario: Uploaded background
+- **WHEN** the author uploads a background image
+- **THEN** the image is stored in app-controlled storage and rendered as the
+  card background; it is not added to the public record
 
 ### Requirement: Honest empty state
 Empty rails SHALL never show synthetic or re-labeled permanent posts as stories;

@@ -46,11 +46,14 @@ ephemeral content (the status ring) while real stories grow.
   network, never interest-sourced). A minimal **text-mode composer** ("set
   status": prompt chips like "Listening to…", duration 1h/4h/24h) writes the
   native status record — visible on Bluesky profiles too, and any status set
-  in other apps appears here as a card. **Posting a media story also mirrors
-  its caption into a status** (24h, default phrase when caption-less) for
-  cross-app visibility; the mirror is suppressed in our rail when an
-  identical-text active story exists. Text cards carry the full interaction
-  bar like every card.
+  in other apps appears here as a card. **Rich status cards**: backgrounds
+  (color presets, image presets, uploaded images) and music embedding —
+  SoundCloud/Bandcamp links become an inline player here and ride the record's
+  official `embed` field so other apps show the link card. **Posting a media
+  story also mirrors its caption into a status** (24h, default phrase when
+  caption-less) for cross-app visibility; the mirror is suppressed in our rail
+  when an identical-text active story exists. Text cards carry the full
+  interaction bar like every card.
 - **BREAKING (UX):** nothing removed — the rail is additive chrome above the feed
   content. (Coordination note: the pending `feed-refocus` change reshapes the
   same column; the rail placement is reconciled at apply time.)
@@ -78,6 +81,11 @@ ephemeral content (the status ring) while real stories grow.
    composer writes `app.bsky.actor.status` (1h/4h/24h, self-replacing);
    media-story captions mirror into statuses for cross-app visibility with
    same-text dedupe in our own rail. Full interaction parity on text cards.
+5. **Rich status cards (2026-11-01):** status cards support background
+   selection (color presets, image presets, uploaded images) and music
+   embedding/linking (SoundCloud/Bandcamp). Music links travel in the official
+   `embed` field (portable); backgrounds are Bytescape-side presentation
+   (app-controlled, profile-customization precedent).
 
 ## Capabilities
 

@@ -6,9 +6,11 @@
   created_at, expires_at nullable, text, media JSONB payload-only, archived
   flag/state, interaction counts) with indexes `(author_did, created_at DESC)`
   and a partial active-stories index, plus `appview_status` (author_did PK,
-  status, expires_at, updated_at); register it in `db/mod.rs` like 068.
-  Verify: `cargo build --release` passes and psql `\\d appview_stories` shows
-  the columns and indexes on the dev DB after boot.
+  status, expires_at, updated_at, music_url nullable) and `users.status_style`
+  JSONB for status-card backgrounds (profile-customization precedent);
+  register it in `db/mod.rs` like 068. Verify: `cargo build --release` passes
+  and psql `\\d appview_stories` / `\\d appview_status` show the columns and
+  indexes on the dev DB after boot.
 
 ## 2. Consumer ingestion
 
@@ -20,8 +22,9 @@
   optional fields); a delete op removes it.
 - [ ] 2.2 Consumer arm for `app.bsky.actor.status/` (key `literal:self`):
   upsert `appview_status` with `expires_at = created_at + duration_minutes`
-  (default 24h when duration absent). Verify: synthetic frame test asserts
-  computed expiry and self-key upsert (new status replaces old).
+  (default 24h when duration absent) and capture any external embed link into
+  `music_url`. Verify: synthetic frame test asserts computed expiry, self-key
+  upsert (new status replaces old), and embed link capture.
 - [ ] 2.3 Interaction indexing: reactions (existing `db/reactions.rs`
   machinery), reposts (reshare), and reply posts (comments) whose subject or
   parent is a story URI are counted onto `appview_stories` like post
@@ -84,11 +87,14 @@
   never substitute content.
 - [ ] 6.2 Full-screen viewer over both card kinds with post-parity interaction
   bar: progress bar, auto-advance, tap-right/skip, tap-left/rewind, exit,
-  author + age; media cards show media + text, status cards render as
-  full-bleed text cards (avatar, age, optional link embed); emoji reactions,
-  comment thread (read + compose), and reshare work on both kinds. Verify in
-  browser: a mixed media+status group plays through; reacting, commenting,
-  and resharing work on a text card and counts update.
+  author + age; media cards show media + text; status cards render with their
+  chosen background (color/image via `users.status_style`, default when
+  absent) and an inline music player for SoundCloud/Bandcamp embeds (link
+  card for other embeds); emoji reactions, comment thread (read + compose),
+  and reshare work on both kinds. Verify in browser: a mixed media+status
+  group plays through; a status shows its background and plays its music
+  link; reacting, commenting, and resharing work on a text card and counts
+  update.
 - [ ] 6.3 Feed story-preview card: a reshared story renders in followers'
   feeds as a story-preview card linking to the viewer. Verify in browser: a
   reshared story appears in the follower's feed and opens the story.
@@ -102,12 +108,16 @@
   caption-less); no feed post is created. Verify in browser: publishing with
   the test account writes both records (visible in repo listings) and the
   story appears in the rail after ingest without a duplicate text card.
-- [ ] 7.2 Composer text mode (set status): prompt chips ("Listening to…",
+- [ ] 7.2 Composer text mode (rich status): prompt chips ("Listening to…",
   "Reading…", "Working on…"), free text, duration picker (1h/4h/24h),
-  publishes `app.bsky.actor.status` (self-keyed replace). Verify in browser:
-  publishing shows the text card in own and follower rails; a second status
-  replaces the first; the status is visible from the Bluesky side (profile
-  status) within propagation delay.
+  background picker (color presets, image presets, uploaded image), optional
+  SoundCloud/Bandcamp music link; publishes `app.bsky.actor.status` with the
+  link in its `embed` and stores the background in `users.status_style`
+  (self-keyed replace). Verify in browser: publishing shows the rich text
+  card in own and follower rails (background + inline player); a second
+  status replaces the first (new background/embed); the music link is visible
+  from the Bluesky side as a link card within propagation delay; the uploaded
+  background is not present in the public record.
 
 ## 8. Frontend — explorer and Vault archive
 

@@ -24,7 +24,8 @@ operations from the relay firehose into a stories index whose sortable keys
 ### Requirement: Firehose ingestion of status records
 The AppView consumer SHALL index `app.bsky.actor.status` records (one
 self-keyed record per account) into a status index carrying author, status
-text, and computed expiry.
+text, computed expiry, and any embedded external link (music links such as
+SoundCloud/Bandcamp).
 
 #### Scenario: Status set or cleared
 - **WHEN** an account sets or clears its status
@@ -33,6 +34,11 @@ text, and computed expiry.
 #### Scenario: Status expiry
 - **WHEN** a status record's duration has elapsed
 - **THEN** it stops being served as active
+
+#### Scenario: Embedded link captured
+- **WHEN** a status record carries an external embed (e.g., a SoundCloud or
+  Bandcamp link)
+- **THEN** the indexed status retains the link for the card's music player
 
 ### Requirement: Interaction indexing for stories
 Emoji reactions, reposts (reshare), and reply posts (comments) whose subject or
