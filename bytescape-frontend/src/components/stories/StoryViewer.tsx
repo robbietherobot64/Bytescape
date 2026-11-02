@@ -66,6 +66,9 @@ function StatusCardBody({ item }: { item: StoryItem }) {
     : { background: bg?.color || 'linear-gradient(135deg, #0a2a0a, #003311)' };
   return (
     <div className="story-status-card" style={style}>
+      {item.is_live && (
+        <div className="story-live-chip">🔴 Live · started {ageOf(item.created_at)} ago</div>
+      )}
       <div className="story-status-text">{item.text || '…'}</div>
       {item.music_url && (item.music_url.includes('soundcloud.com') || item.music_url.includes('bandcamp.com')) && (
         item.music_url.includes('soundcloud.com') ? (
@@ -91,8 +94,29 @@ function StatusCardBody({ item }: { item: StoryItem }) {
           </a>
         )
       )}
+      {item.music_url
+        && !item.music_url.includes('soundcloud.com')
+        && !item.music_url.includes('bandcamp.com') && (
+        <a
+          className="story-music-link"
+          href={item.music_url}
+          target="_blank"
+          rel="noreferrer"
+          onClick={(e) => e.stopPropagation()}
+        >
+          ▶ Watch on {hostOf(item.music_url)}
+        </a>
+      )}
     </div>
   );
+}
+
+function hostOf(url: string): string {
+  try {
+    return new URL(url).hostname.replace(/^www\./, '');
+  } catch {
+    return 'stream';
+  }
 }
 
 export default function StoryViewer({
@@ -249,7 +273,17 @@ export default function StoryViewer({
         </div>
 
         <div className="story-viewer-header">
-          <div className="story-viewer-author">
+          <div
+            className="story-viewer-author"
+            role="button"
+            style={{ cursor: 'pointer' }}
+            onClick={(e) => {
+              e.stopPropagation();
+              window.dispatchEvent(new CustomEvent('bytescape:viewProfile', {
+                detail: { handle: group.author.handle, source: 'bytescape' },
+              }));
+            }}
+          >
             {group.author.avatar ? (
               <img src={group.author.avatar} alt="" className="story-viewer-avatar" />
             ) : (

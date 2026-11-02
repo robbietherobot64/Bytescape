@@ -344,17 +344,17 @@ async fn process_frame(pool: &PgPool, data: &[u8], cursor: &mut i64) -> Result<(
                                     // instance — interaction counts reset so
                                     // they never stick to a replacement status.
                                     if let Err(e) = sqlx::query(
-                                        r#"INSERT INTO appview_status (author_did, cid, status, music_url, expires_at)
-                                           VALUES ($1, $2, $3, $4, $5)
+                                        r#"INSERT INTO appview_status (author_did, cid, status, music_url, expires_at, is_live)
+                                           VALUES ($1, $2, $3, $4, $5, $6)
                                            ON CONFLICT (author_did) DO UPDATE SET
                                              cid = EXCLUDED.cid, status = EXCLUDED.status, music_url = EXCLUDED.music_url,
-                                             expires_at = EXCLUDED.expires_at, updated_at = now(),
+                                             expires_at = EXCLUDED.expires_at, is_live = EXCLUDED.is_live, updated_at = now(),
                                              like_count = CASE WHEN appview_status.cid = EXCLUDED.cid THEN appview_status.like_count ELSE 0 END,
                                              repost_count = CASE WHEN appview_status.cid = EXCLUDED.cid THEN appview_status.repost_count ELSE 0 END,
                                              reply_count = CASE WHEN appview_status.cid = EXCLUDED.cid THEN appview_status.reply_count ELSE 0 END"#
                                     )
                                     .bind(did).bind(&cid_str).bind(s.status)
-                                    .bind(s.music_url).bind(s.expires_at)
+                                    .bind(s.music_url).bind(s.expires_at).bind(s.is_live)
                                     .execute(pool).await {
                                         warn!("[AppView] Failed to upsert status {}: {}", did, e);
                                     }
@@ -503,6 +503,7 @@ struct StatusRecord {
     status: String,
     expires_at: chrono::DateTime<chrono::Utc>,
     music_url: Option<String>,
+    is_live: bool,
 }
 
 fn parse_rfc3339(s: &str) -> Option<chrono::DateTime<chrono::Utc>> {
@@ -606,7 +607,8 @@ fn parse_status_record(record: &CborValue) -> Option<StatusRecord> {
     let status = cbor_text(record, "status").unwrap_or("").replace('\u{0}', "");
     // Bluesky's live statuses carry a sentinel ("app.bsky.actor.status#live")
     // as the status text; the human text lives in the embed's title.
-    let status = if status.starts_with("app.bsky.actor.status#") {
+    let is_live = status.starts_with("app.bsky.actor.status#");
+    let status = if is_live {
         cbor_map_get(record, "embed")
             .and_then(|e| Some(cbor_map_get(e, "external").unwrap_or(e)))
             .and_then(|x| cbor_text(x, "title"))
@@ -616,7 +618,7 @@ fn parse_status_record(record: &CborValue) -> Option<StatusRecord> {
     } else {
         status
     };
-    Some(StatusRecord { status, expires_at, music_url })
+    Some(StatusRecord { status, expires_at, music_url, is_live })
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -1266,13 +1268,14 @@ mod tests {
                 "embed": {"external": {"uri": "https://soundcloud.com/x"}}
             }), 4);
         process_frame(&pool, &status, &mut cursor).await.expect("status frame");
-        let row = sqlx::query("SELECT status, expires_at, music_url FROM appview_status WHERE author_did = $1")
+        let row = sqlx::query("SELECT status, expires_at, music_url, is_live FROM appview_status WHERE author_did = $1")
             .bind(&did).fetch_optional(&pool).await.unwrap().expect("status row indexed");
-        let (st, exp, music): (String, chrono::DateTime<chrono::Utc>, Option<String>) =
-            (row.get(0), row.get(1), row.get(2));
+        let (st, exp, music, live): (String, chrono::DateTime<chrono::Utc>, Option<String>, bool) =
+            (row.get(0), row.get(1), row.get(2), row.get(3));
         assert_eq!(st, "listening to…");
         assert_eq!(exp.to_rfc3339(), "2026-11-01T13:00:00+00:00");
         assert_eq!(music.as_deref(), Some("https://soundcloud.com/x"));
+        assert!(!live, "ordinary status must not be flagged live");
 
         // Like on the status, then replacement (new cid) resets counts.
         let like = frame_for(&did, "create", "app.bsky.feed.like/l2",
@@ -1297,11 +1300,12 @@ mod tests {
                     "external": {"title": "Walking through Shalgora", "uri": "https://www.twitch.tv/daggerwalk"}}
             }), 7);
         process_frame(&pool, &status3, &mut cursor).await.expect("live status frame");
-        let row = sqlx::query("SELECT status, music_url FROM appview_status WHERE author_did = $1")
+        let row = sqlx::query("SELECT status, music_url, is_live FROM appview_status WHERE author_did = $1")
             .bind(&did).fetch_one(&pool).await.unwrap();
-        let (st, music): (String, Option<String>) = (row.get(0), row.get(1));
+        let (st, music, live): (String, Option<String>, bool) = (row.get(0), row.get(1), row.get(2));
         assert_eq!(st, "Walking through Shalgora");
         assert_eq!(music.as_deref(), Some("https://www.twitch.tv/daggerwalk"));
+        assert!(live, "sentinel live status must be flagged");
         assert_eq!(likes, 0, "counts reset on self-keyed replacement");
 
         // Story delete removes the row.

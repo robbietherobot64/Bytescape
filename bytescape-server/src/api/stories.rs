@@ -56,6 +56,8 @@ pub struct StoryItem {
     pub text: Option<String>,
     pub media: Option<serde_json::Value>,
     pub music_url: Option<String>,
+    /// Bluesky "go live" status — label honestly and link out to the stream.
+    pub is_live: bool,
     pub style: Option<serde_json::Value>,
     pub can_react: bool,
     pub can_reply: bool,
@@ -334,6 +336,7 @@ fn story_row_to_item(row: StoryRow) -> StoryItem {
         text: row.text,
         media: if row.archived { row.archive_media.or(row.media) } else { row.media },
         music_url: None,
+        is_live: false,
         style: None,
         can_react: row.can_react,
         can_reply: row.can_reply,
@@ -385,9 +388,9 @@ async fn fetch_active_statuses(
     dids: &[String],
     styles: &HashMap<String, serde_json::Value>,
 ) -> Result<Vec<StoryItem>, AppError> {
-    let rows: Vec<(String, Option<String>, Option<String>, chrono::DateTime<chrono::Utc>, i64, i64, i64, chrono::DateTime<chrono::Utc>)> =
+    let rows: Vec<(String, Option<String>, Option<String>, chrono::DateTime<chrono::Utc>, i64, i64, i64, chrono::DateTime<chrono::Utc>, bool)> =
         sqlx::query_as(
-            "SELECT author_did, status, music_url, expires_at, like_count, repost_count, reply_count, updated_at
+            "SELECT author_did, status, music_url, expires_at, like_count, repost_count, reply_count, updated_at, is_live
              FROM appview_status
              WHERE author_did = ANY($1) AND expires_at > now()
              ORDER BY updated_at DESC",
@@ -397,7 +400,7 @@ async fn fetch_active_statuses(
         .await?;
     Ok(rows
         .into_iter()
-        .map(|(did, status, music_url, expires_at, like, repost, reply, updated)| StoryItem {
+        .map(|(did, status, music_url, expires_at, like, repost, reply, updated, is_live)| StoryItem {
             kind: "status".into(),
             uri: format!("at://{}/app.bsky.actor.status/self", did),
             author_did: did.clone(),
@@ -415,6 +418,7 @@ async fn fetch_active_statuses(
             }),
             media: None,
             music_url,
+            is_live,
             style: styles.get(&did).cloned(),
             can_react: true,
             can_reply: true,
@@ -969,10 +973,10 @@ async fn create_story_handler(
         } else {
             let expires = now + chrono::Duration::minutes(1440);
             let _ = sqlx::query(
-                "INSERT INTO appview_status (author_did, cid, status, expires_at)
-                 VALUES ($1, $2, $3, $4)
+                "INSERT INTO appview_status (author_did, cid, status, expires_at, is_live)
+                 VALUES ($1, $2, $3, $4, false)
                  ON CONFLICT (author_did) DO UPDATE SET
-                   cid = EXCLUDED.cid, status = EXCLUDED.status, expires_at = EXCLUDED.expires_at,
+                   cid = EXCLUDED.cid, status = EXCLUDED.status, expires_at = EXCLUDED.expires_at, is_live = false,
                    updated_at = now(), like_count = 0, repost_count = 0, reply_count = 0",
             )
             .bind(&author_did)
@@ -1034,10 +1038,10 @@ async fn set_status_handler(
     // New cid = new status instance: counts reset (the consumer arm enforces
     // the same rule when other apps replace the record).
     sqlx::query(
-        "INSERT INTO appview_status (author_did, cid, status, music_url, expires_at)
-         VALUES ($1, $2, $3, $4, $5)
+        "INSERT INTO appview_status (author_did, cid, status, music_url, expires_at, is_live)
+         VALUES ($1, $2, $3, $4, $5, false)
          ON CONFLICT (author_did) DO UPDATE SET
-           cid = EXCLUDED.cid, status = EXCLUDED.status, music_url = EXCLUDED.music_url,
+           cid = EXCLUDED.cid, status = EXCLUDED.status, music_url = EXCLUDED.music_url, is_live = false,
            expires_at = EXCLUDED.expires_at, updated_at = now(),
            like_count = 0, repost_count = 0, reply_count = 0",
     )
@@ -1483,6 +1487,7 @@ mod tests {
             text: text.map(|t| t.into()),
             media: None,
             music_url: None,
+            is_live: false,
             style: None,
             can_react: true,
             can_reply: true,

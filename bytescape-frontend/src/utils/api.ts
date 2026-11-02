@@ -985,6 +985,8 @@ export interface StoryItem {
   text: string | null;
   media: StoryMediaItem[] | null;
   music_url: string | null;
+  /** Bluesky "go live" status — render the honest live label + stream link. */
+  is_live: boolean;
   style: { bg?: { color?: string; image?: string } } | null;
   can_react: boolean;
   can_reply: boolean;
