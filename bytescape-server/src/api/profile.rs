@@ -759,9 +759,10 @@ async fn public_profile(
     Path(username): Path<String>,
     headers: HeaderMap,
 ) -> Result<Json<ProfileResponse>, AppError> {
-    let user = db::users::UserRow::find_by_username(&state.db, &username)
-        .await?
-        .ok_or_else(|| AppError::NotFound(format!("User {} not found", username)))?;
+    let user = match db::users::UserRow::find_by_username(&state.db, &username).await? {
+        Some(u) => u,
+        None => return remote_public_profile(&state, &username, headers).await,
+    };
 
     // Visitor counter: every page load counts — owner included. It is a
     // "times this page has been loaded" hit counter, not unique-visitor
@@ -786,9 +787,10 @@ async fn public_feed(
     Query(query): Query<FeedQuery>,
     headers: HeaderMap,
 ) -> Result<Json<FeedResponse>, AppError> {
-    let user = db::users::UserRow::find_by_username(&state.db, &username)
-        .await?
-        .ok_or_else(|| AppError::NotFound(format!("User {} not found", username)))?;
+    let user = match db::users::UserRow::find_by_username(&state.db, &username).await? {
+        Some(u) => u,
+        None => return remote_public_feed(&state, &username, &query).await,
+    };
 
     let viewer_id = extract_user_id(&headers, &state.config.jwt_secret).ok();
     let limit = query.limit.unwrap_or(20).min(100);
@@ -978,6 +980,135 @@ async fn public_feed(
     let returned = items.len() as i64;
     let has_more = offset + returned < total;
 
+    Ok(Json(FeedResponse {
+        items,
+        cursor: None,
+        has_more,
+        phase: None,
+    }))
+}
+
+/// Remote (Bluesky network) profile: the username is not a local account —
+/// resolve it through the public AppView so profile links for federated
+/// authors work instead of 404ing.
+async fn remote_public_profile(
+    state: &AppState,
+    username: &str,
+    headers: HeaderMap,
+) -> Result<Json<ProfileResponse>, AppError> {
+    let url = format!(
+        "https://api.bsky.app/xrpc/app.bsky.actor.getProfile?actor={}",
+        urlencoding::encode(username)
+    );
+    let resp = reqwest::Client::new()
+        .get(&url)
+        .timeout(std::time::Duration::from_secs(8))
+        .send()
+        .await
+        .map_err(|e| AppError::Internal(format!("profile lookup failed: {}", e)))?;
+    if !resp.status().is_success() {
+        return Err(AppError::NotFound(format!("User {} not found", username)));
+    }
+    let p: serde_json::Value = resp
+        .json()
+        .await
+        .map_err(|e| AppError::Internal(format!("bad profile JSON: {}", e)))?;
+    let handle = p["handle"].as_str().unwrap_or(username).to_string();
+
+    // Follow state follows the same actor-URL convention as the follows
+    // table (https://bsky.app/profile/<handle>).
+    let mut is_following = false;
+    if let Some(vid) = extract_optional_user_id(&headers, &state.config.jwt_secret) {
+        let actor = format!("https://bsky.app/profile/{}", handle);
+        is_following =
+            crate::db::follows::FollowRow::find_by_follower_and_actor(&state.db, vid, &actor)
+                .await
+                .map_err(AppError::Database)?
+                .is_some();
+    }
+
+    Ok(Json(ProfileResponse {
+        id: p["did"].as_str().unwrap_or_default().to_string(),
+        username: handle,
+        display_name: p["displayName"].as_str().unwrap_or(username).to_string(),
+        bio: p["description"].as_str().unwrap_or("").to_string(),
+        avatar_url: p["avatar"].as_str().map(|s| s.to_string()),
+        header_url: p["banner"].as_str().map(|s| s.to_string()),
+        theme: "default".into(),
+        location: None,
+        website: None,
+        pronouns: None,
+        relationship_status: None,
+        birthday: None,
+        occupation: None,
+        interests: vec![],
+        show_nsfw: false,
+        widget_layout: vec![],
+        widget_themes: vec![],
+        custom_profile_fields: vec![],
+        created_at: p["indexedAt"].as_str().unwrap_or("").to_string(),
+        posts_count: p["postsCount"].as_i64().unwrap_or(0),
+        followers_count: p["followersCount"].as_i64().unwrap_or(0) as i32,
+        following_count: p["followsCount"].as_i64().unwrap_or(0) as i32,
+        visitor_count: 0,
+        is_own_profile: false,
+        is_following,
+    }))
+}
+
+/// Remote profile feed: serve the author's public AppView feed. Reuses the
+/// same Bluesky item normalizer as the linked-account path.
+async fn remote_public_feed(
+    _state: &AppState,
+    username: &str,
+    query: &FeedQuery,
+) -> Result<Json<FeedResponse>, AppError> {
+    let limit = query.limit.unwrap_or(20).min(100);
+    let offset = query.offset.unwrap_or(0);
+    let result = crate::oauth::bluesky::BlueskyPublicApi::get_author_feed(
+        username,
+        (limit + offset).min(100) as u32,
+    )
+    .await
+    .map_err(|e| AppError::Internal(format!("author feed unavailable: {}", e)))?;
+
+    let mut posts: Vec<FeedPost> = Vec::new();
+    if let Some(feed) = result["feed"].as_array() {
+        for item in feed {
+            if let Some(post) = normalize_bluesky_post(item) {
+                posts.push(post);
+            }
+        }
+    }
+
+    if query.source.as_deref().map(|s| s != "bluesky").unwrap_or(false) {
+        posts.clear();
+    }
+    let date_from = query.date_from.as_deref().and_then(|d| {
+        chrono::NaiveDate::parse_from_str(d, "%Y-%m-%d")
+            .ok()
+            .and_then(|nd| nd.and_hms_opt(0, 0, 0).map(|t| t.and_utc()))
+    });
+    let date_to = query.date_to.as_deref().and_then(|d| {
+        chrono::NaiveDate::parse_from_str(d, "%Y-%m-%d")
+            .ok()
+            .and_then(|nd| nd.and_hms_opt(23, 59, 59).map(|t| t.and_utc()))
+    });
+    if date_from.is_some() || date_to.is_some() {
+        posts.retain(|p| {
+            p.created_at
+                .parse::<chrono::DateTime<chrono::Utc>>()
+                .map(|ts| {
+                    date_from.map(|df| ts >= df).unwrap_or(true)
+                        && date_to.map(|dt| ts <= dt).unwrap_or(true)
+                })
+                .unwrap_or(true)
+        });
+    }
+
+    let total = posts.len() as i64;
+    let items: Vec<FeedPost> = posts.into_iter().skip(offset as usize).take(limit as usize).collect();
+    let has_more = (offset + items.len() as i64) < total;
     Ok(Json(FeedResponse {
         items,
         cursor: None,
