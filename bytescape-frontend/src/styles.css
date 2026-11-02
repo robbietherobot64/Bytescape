@@ -6712,12 +6712,9 @@ button.action-btn {
 .stories-rail-empty { justify-content: flex-start; }
 .stories-empty-hint { color: var(--text-muted); font-size: 12px; }
 .stories-share-btn { border-style: dashed; }
-.stories-rail-scroller { display: flex; gap: 12px; overflow-x: auto; scroll-behavior: smooth; scrollbar-width: none; flex: 1; padding: 2px 26px; }
+.stories-rail-scroller { display: flex; gap: 12px; overflow-x: auto; scroll-behavior: smooth; scrollbar-width: none; flex: 1; padding: 2px 4px; }
 .stories-rail-scroller::-webkit-scrollbar { display: none; }
-.stories-arrow { position: absolute; top: 50%; transform: translateY(-50%); z-index: 2; background: var(--bg-secondary); border: 1px solid var(--border-dim); color: var(--accent); width: 22px; height: 40px; font-size: 18px; cursor: pointer; }
-.stories-arrow-left { left: 0; }
-.stories-arrow-right { right: 30px; }
-.stories-explore-btn { position: absolute; right: 0; top: 50%; transform: translateY(-50%); }
+.stories-arrow { background: var(--bg-secondary); border: 1px solid var(--border-dim); color: var(--accent); width: 22px; height: 40px; font-size: 18px; cursor: pointer; flex-shrink: 0; }
 .story-ring { display: flex; flex-direction: column; align-items: center; gap: 4px; background: none; border: none; cursor: pointer; width: 72px; flex-shrink: 0; color: var(--text-secondary); }
 .story-ring-avatar { width: 56px; height: 56px; border-radius: 50%; object-fit: cover; border: 2px solid var(--accent); padding: 2px; background: var(--bg-primary); }
 .story-ring-seen .story-ring-avatar { border-color: var(--border-dim); }
