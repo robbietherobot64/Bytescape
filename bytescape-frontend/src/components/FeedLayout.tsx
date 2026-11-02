@@ -1088,7 +1088,7 @@ export default function FeedLayout({ onNavigate, onLogout, onInterests, activeTa
         {/* Action bar — spec 2026-10-14: sort dropdown (New default), compose
             pinned right. Interests gear lives on the "Your sources" header in
             the right column; search lives above the sources panel. */}
-        <div className="feed-actionbar" style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '2px 2px 8px' }}>
+        <div className="feed-actionbar" style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '2px 0 8px' }}>
           {showDiscoverButton && (
             <button
               className="btn"

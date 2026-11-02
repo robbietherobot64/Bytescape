@@ -55,6 +55,27 @@ export default function StoriesRail({
   const all: StoryGroup[] = ownGroup ? [ownGroup, ...(groups || [])] : groups || [];
   const empty = !failed && all.length === 0;
 
+  // Ghost tiles fill the rail's spare width; scrolling activates only once
+  // real content overflows the available space.
+  const [ghostCount, setGhostCount] = useState(0);
+  const [scrollable, setScrollable] = useState(false);
+  useEffect(() => {
+    const el = scrollerRef.current;
+    if (!el || empty) return;
+    const TILE = 84; // 72px tile + 12px gap
+    const update = () => {
+      const real = el.querySelectorAll('.story-ring:not(.story-ring-ghost)');
+      let used = 0;
+      real.forEach((r) => { used += (r as HTMLElement).offsetWidth + 12; });
+      setGhostCount(Math.max(0, Math.floor((el.clientWidth - used + 12) / TILE)));
+      setScrollable(el.scrollWidth > el.clientWidth + 2);
+    };
+    update();
+    const ro = new ResizeObserver(update);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [all.length, ownGroup, empty]);
+
   return (
     <div className={`stories-rail${empty ? ' stories-rail-empty' : ''}`}>
       {empty && (
@@ -69,9 +90,11 @@ export default function StoriesRail({
       )}
       {!empty && (
         <>
-          <button className="stories-arrow stories-arrow-left" onClick={() => scrollBy(-320)} aria-label="Scroll stories left">
-            ‹
-          </button>
+          {scrollable && (
+            <button className="stories-arrow stories-arrow-left" onClick={() => scrollBy(-320)} aria-label="Scroll stories left">
+              ‹
+            </button>
+          )}
           <div className="stories-rail-scroller" ref={scrollerRef}>
             <div className="story-ring story-ring-own">
               <button
@@ -90,6 +113,14 @@ export default function StoriesRail({
                 +
               </button>
             </div>
+            <button
+              className="story-ring story-ring-explore"
+              onClick={onExplore}
+              title="Explore stories"
+            >
+              <span className="story-ring-avatar story-ring-avatar-fallback">✦</span>
+              <span className="story-ring-name">Explore</span>
+            </button>
             {(ownGroup ? all.slice(1) : all).map((g, idx) => {
               const name = g.author.display_name || g.author.handle;
               const gi = ownGroup ? idx + 1 : idx;
@@ -111,18 +142,18 @@ export default function StoriesRail({
                 </button>
               );
             })}
+            {Array.from({ length: ghostCount }, (_, i) => (
+              <div key={`ghost-${i}`} className="story-ring story-ring-ghost" aria-hidden="true">
+                <span className="story-ring-avatar" />
+                <span className="story-ring-ghost-line" />
+              </div>
+            ))}
           </div>
-          <button
-            className="story-ring story-ring-explore"
-            onClick={onExplore}
-            title="Explore stories"
-          >
-            <span className="story-ring-avatar story-ring-avatar-fallback">✦</span>
-            <span className="story-ring-name">Explore</span>
-          </button>
-          <button className="stories-arrow stories-arrow-right" onClick={() => scrollBy(320)} aria-label="Scroll stories right">
-            ›
-          </button>
+          {scrollable && (
+            <button className="stories-arrow stories-arrow-right" onClick={() => scrollBy(320)} aria-label="Scroll stories right">
+              ›
+            </button>
+          )}
         </>
       )}
     </div>
