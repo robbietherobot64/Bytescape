@@ -965,3 +965,125 @@ export const forumsApi = {
   listReplies: (topicId: string, params: string) =>
     api<ForumReplyData[]>(`/api/forums/topics/${encodeURIComponent(topicId)}/replies?${params}`),
 };
+
+// ── Stories ──
+export interface StoryMediaItem {
+  type: string; // "image" | "video"
+  cid: string;
+  mime_type: string;
+  alt: string;
+  duration: number | null;
+}
+export interface StoryItem {
+  kind: 'story' | 'status';
+  uri: string;
+  author_did: string;
+  created_at: string;
+  expires_at: string | null;
+  active_from: string | null;
+  pinned: boolean;
+  text: string | null;
+  media: StoryMediaItem[] | null;
+  music_url: string | null;
+  style: { bg?: { color?: string; image?: string } } | null;
+  can_react: boolean;
+  can_reply: boolean;
+  like_count: number;
+  repost_count: number;
+  reply_count: number;
+  state?: string; // mine only: active | scheduled | never | archived
+}
+export interface StoryGroupAuthor {
+  did: string;
+  handle: string;
+  display_name: string | null;
+  avatar: string | null;
+}
+export interface StoryGroup {
+  author: StoryGroupAuthor;
+  seen: boolean;
+  items: StoryItem[];
+}
+
+export function storyMediaUrl(authorDid: string, m: StoryMediaItem): string {
+  if (authorDid.startsWith('did:web:')) {
+    return `${API}/xrpc/com.atproto.sync.getBlob?did=${encodeURIComponent(authorDid)}&cid=${encodeURIComponent(m.cid)}`;
+  }
+  if (m.type === 'video') return `https://cdn.bsky.app/hls/${authorDid}/${m.cid}/playlist.m3u8`;
+  return `https://cdn.bsky.app/img/feed_fullsize/plain/${authorDid}/${m.cid}@jpeg`;
+}
+
+export function isStoryQuoteUri(uri?: string | null): boolean {
+  return !!uri && uri.includes('/com.bytescape.story/');
+}
+
+export interface CreateStoryData {
+  media_urls: string[];
+  alts?: string[];
+  durations?: (number | null)[];
+  text?: string | null;
+  expires_at?: string | null;
+  active_from?: string | null;
+  pinned?: boolean;
+}
+
+export interface SetStatusData {
+  text: string;
+  duration_minutes: number;
+  embed_uri?: string | null;
+  style?: { bg?: { color?: string; image?: string } } | null;
+}
+
+export interface StoryComment {
+  id: string;
+  author_handle: string;
+  author_avatar: string | null;
+  content: string;
+  created_at: string;
+  parent_id: string | null;
+  likes_count: number;
+}
+
+export const storiesApi = {
+  rail: () => api<{ groups: StoryGroup[] }>('/api/stories/rail'),
+  explorer: (params: { sort?: string; person?: string; kind?: string; limit?: number; offset?: number }) => {
+    const q = new URLSearchParams();
+    if (params.sort) q.set('sort', params.sort);
+    if (params.person) q.set('person', params.person);
+    if (params.kind) q.set('kind', params.kind);
+    if (params.limit) q.set('limit', String(params.limit));
+    if (params.offset) q.set('offset', String(params.offset));
+    return api<{ groups: StoryGroup[]; total: number }>(`/api/stories/explorer?${q.toString()}`);
+  },
+  mine: () => api<{ items: StoryItem[] }>('/api/stories/mine'),
+  seen: (uri: string) =>
+    api<{ ok: boolean }>('/api/stories/seen', { method: 'POST', body: JSON.stringify({ uri }) }),
+  item: (uri: string) => api<StoryItem>(`/api/stories/item?uri=${encodeURIComponent(uri)}`),
+  create: (data: CreateStoryData) =>
+    api<{ uri: string }>('/api/stories', { method: 'POST', body: JSON.stringify(data) }),
+  setStatus: (data: SetStatusData) =>
+    api<{ ok: boolean }>('/api/stories/status', { method: 'POST', body: JSON.stringify(data) }),
+  remove: (uri: string) =>
+    api<{ ok: boolean }>('/api/stories', { method: 'DELETE', body: JSON.stringify({ uri }) }),
+  archiveMediaUrl: (uri: string, cid: string) =>
+    `${API}/api/stories/archive/media?uri=${encodeURIComponent(uri)}&cid=${encodeURIComponent(cid)}`,
+  archiveDelete: (uri: string) =>
+    api<{ ok: boolean }>('/api/stories/archive', { method: 'DELETE', body: JSON.stringify({ uri }) }),
+  react: (uri: string, reaction: string) =>
+    api<{ reaction_counts?: Record<string, number>; user_reaction?: string | null }>('/api/feed/reaction', {
+      method: 'POST',
+      body: JSON.stringify({ post_id: uri, source: 'story', reaction }),
+    }),
+  comments: (uri: string) =>
+    api<StoryComment[]>(`/api/feed/comments?post_id=${encodeURIComponent(uri)}&source=story`),
+  comment: (uri: string, content: string) =>
+    api<{ ok: boolean; uri: string }>('/api/feed/comments', {
+      method: 'POST',
+      body: JSON.stringify({ post_id: uri, source: 'story', content }),
+    }),
+  reshare: (uri: string) =>
+    api<{ ok: boolean; post_id: string }>('/api/posts/repost', {
+      method: 'POST',
+      body: JSON.stringify({ post_id: uri }),
+    }),
+};

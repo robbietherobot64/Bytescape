@@ -1,0 +1,335 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import type { CSSProperties } from 'react';
+import { storiesApi, storyMediaUrl } from '../../utils/api';
+import type { StoryComment, StoryGroup, StoryItem, StoryMediaItem } from '../../utils/api';
+
+const REACTIONS = ['❤️', '🔥', '👍', '😂', '😮', '😢'];
+
+function ageOf(iso: string): string {
+  const mins = Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 60000));
+  if (mins < 60) return `${mins}m`;
+  const h = Math.floor(mins / 60);
+  if (h < 24) return `${h}h`;
+  return `${Math.floor(h / 24)}d`;
+}
+
+function StoryMedia({ authorDid, media }: { authorDid: string; media: StoryMediaItem }) {
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const [playing, setPlaying] = useState(true);
+  const url = storyMediaUrl(authorDid, media);
+
+  useEffect(() => {
+    const el = videoRef.current;
+    if (!el) return;
+    if (url.endsWith('.m3u8')) {
+      import('hls.js').then(({ default: Hls }) => {
+        if (Hls.isSupported()) {
+          const hls = new Hls();
+          hls.loadSource(url);
+          hls.attachMedia(el);
+          return () => hls.destroy();
+        }
+        el.src = url;
+      });
+    } else {
+      el.src = url;
+    }
+  }, [url]);
+
+  if (media.type === 'video') {
+    return (
+      <video
+        ref={videoRef}
+        className="story-media"
+        autoPlay
+        loop
+        muted
+        playsInline
+        onClick={(e) => {
+          e.stopPropagation();
+          const el = videoRef.current;
+          if (!el) return;
+          if (playing) el.pause();
+          else el.play();
+          setPlaying(!playing);
+        }}
+      />
+    );
+  }
+  return <img className="story-media" src={url} alt={media.alt || ''} />;
+}
+
+function StatusCardBody({ item }: { item: StoryItem }) {
+  const bg = item.style?.bg;
+  const style: CSSProperties = bg?.image
+    ? { backgroundImage: `url(${bg.image})`, backgroundSize: 'cover', backgroundPosition: 'center' }
+    : { background: bg?.color || 'linear-gradient(135deg, #0a2a0a, #003311)' };
+  return (
+    <div className="story-status-card" style={style}>
+      <div className="story-status-text">{item.text || '…'}</div>
+      {item.music_url && (item.music_url.includes('soundcloud.com') || item.music_url.includes('bandcamp.com')) && (
+        item.music_url.includes('soundcloud.com') ? (
+          <iframe
+            className="story-music-player"
+            title="music"
+            width="100%"
+            height="80"
+            scrolling="no"
+            frameBorder="no"
+            src={`https://w.soundcloud.com/player/?url=${encodeURIComponent(item.music_url)}&color=%2300ff41`}
+            onClick={(e) => e.stopPropagation()}
+          />
+        ) : (
+          <a
+            className="story-music-link"
+            href={item.music_url}
+            target="_blank"
+            rel="noreferrer"
+            onClick={(e) => e.stopPropagation()}
+          >
+            ♪ Listen on Bandcamp
+          </a>
+        )
+      )}
+    </div>
+  );
+}
+
+export default function StoryViewer({
+  groups,
+  startGroup,
+  startItem = 0,
+  onClose,
+}: {
+  groups: StoryGroup[];
+  startGroup: number;
+  startItem?: number;
+  onClose: () => void;
+}) {
+  const [gi, setGi] = useState(startGroup);
+  const [ii, setIi] = useState(startItem);
+  const [showComments, setShowComments] = useState(false);
+  const [comments, setComments] = useState<StoryComment[] | null>(null);
+  const [commentText, setCommentText] = useState('');
+  const [localCounts, setLocalCounts] = useState<Record<string, { like: number; repost: number; reply: number }>>({});
+  const [ownReactions, setOwnReactions] = useState<Record<string, string>>({});
+  const timerRef = useRef<number | null>(null);
+
+  const group = groups[gi];
+  const item: StoryItem | undefined = group?.items[ii];
+
+  const countsFor = (uri: string) => {
+    const l = localCounts[uri];
+    return {
+      like: (item && item.uri === uri ? item.like_count : 0) + (l?.like ?? 0),
+      repost: (item && item.uri === uri ? item.repost_count : 0) + (l?.repost ?? 0),
+      reply: (item && item.uri === uri ? item.reply_count : 0) + (l?.reply ?? 0),
+    };
+  };
+
+  const next = useCallback(() => {
+    setShowComments(false);
+    if (!group) return;
+    if (ii < group.items.length - 1) setIi(ii + 1);
+    else if (gi < groups.length - 1) {
+      setGi(gi + 1);
+      setIi(0);
+    } else onClose();
+  }, [gi, ii, group, groups.length, onClose]);
+
+  const prev = useCallback(() => {
+    setShowComments(false);
+    if (ii > 0) setIi(ii - 1);
+    else if (gi > 0) {
+      const p = gi - 1;
+      setGi(p);
+      setIi(Math.max(0, groups[p].items.length - 1));
+    }
+  }, [gi, ii, groups]);
+
+  // Auto-advance: per-item display duration (ms/1000) or default 5s (7s for
+  // status text cards); pauses while comments are open.
+  useEffect(() => {
+    if (!item || showComments) return;
+    const secs = item.kind === 'status' ? 7 : item.media?.[0]?.duration ? Math.min(30, item.media[0].duration) : 5;
+    timerRef.current = window.setTimeout(next, secs * 1000);
+    return () => {
+      if (timerRef.current) window.clearTimeout(timerRef.current);
+    };
+  }, [item, showComments, next]);
+
+  // Mark seen as items play.
+  useEffect(() => {
+    if (item) storiesApi.seen(item.uri).catch(() => {});
+  }, [item]);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+      if (e.key === 'ArrowRight') next();
+      if (e.key === 'ArrowLeft') prev();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [next, prev, onClose]);
+
+  if (!group || !item) return null;
+  const counts = countsFor(item.uri);
+  const authorName = group.author.display_name || group.author.handle;
+
+  const react = async (emoji: string) => {
+    if (!item.can_react) return;
+    try {
+      const res = await storiesApi.react(item.uri, emoji);
+      const total = Object.values(res.reaction_counts || {}).reduce((a, b) => a + b, 0);
+      setLocalCounts((m) => ({ ...m, [item.uri]: { like: total - item.like_count, repost: 0, reply: 0 } }));
+      setOwnReactions((m) => ({ ...m, [item.uri]: res.user_reaction || '' }));
+    } catch {
+      /* keep viewing */
+    }
+  };
+
+  const openComments = async () => {
+    if (!item.can_reply) return;
+    setShowComments(true);
+    if (comments === null) {
+      try {
+        setComments(await storiesApi.comments(item.uri));
+      } catch {
+        setComments([]);
+      }
+    }
+  };
+
+  const sendComment = async () => {
+    const text = commentText.trim();
+    if (!text || !item) return;
+    setCommentText('');
+    try {
+      await storiesApi.comment(item.uri, text);
+      setComments(await storiesApi.comments(item.uri));
+      setLocalCounts((m) => ({
+        ...m,
+        [item.uri]: {
+          like: m[item.uri]?.like ?? 0,
+          repost: m[item.uri]?.repost ?? 0,
+          reply: (m[item.uri]?.reply ?? 0) + 1,
+        },
+      }));
+    } catch {
+      /* keep viewing */
+    }
+  };
+
+  const reshare = async () => {
+    try {
+      await storiesApi.reshare(item.uri);
+      setLocalCounts((m) => ({
+        ...m,
+        [item.uri]: {
+          like: m[item.uri]?.like ?? 0,
+          repost: (m[item.uri]?.repost ?? 0) + 1,
+          reply: m[item.uri]?.reply ?? 0,
+        },
+      }));
+    } catch {
+      /* keep viewing */
+    }
+  };
+
+  return (
+    <div className="story-viewer-overlay" role="dialog" aria-label="Stories">
+      <div className="story-viewer">
+        <div className="story-progress-row">
+          {group.items.map((it, idx) => (
+            <div key={it.uri} className={`story-progress-seg${idx < ii ? ' done' : idx === ii ? ' active' : ''}`}>
+              <div className="story-progress-fill" />
+            </div>
+          ))}
+        </div>
+
+        <div className="story-viewer-header">
+          <div className="story-viewer-author">
+            {group.author.avatar ? (
+              <img src={group.author.avatar} alt="" className="story-viewer-avatar" />
+            ) : (
+              <span className="story-viewer-avatar story-viewer-avatar-fallback">
+                {authorName[1]?.toUpperCase() || '?'}
+              </span>
+            )}
+            <span className="story-viewer-name">{authorName}</span>
+            <span className="story-viewer-age">{ageOf(item.created_at)}</span>
+            {item.pinned && <span className="story-pin-badge" title="Pinned">📌</span>}
+          </div>
+          <button className="btn story-viewer-close" onClick={onClose} title="Close (Esc)">×</button>
+        </div>
+
+        <div className="story-viewer-body">
+          <button className="story-tap-zone story-tap-prev" onClick={prev} aria-label="Previous" />
+          <button className="story-tap-zone story-tap-next" onClick={next} aria-label="Next" />
+          {item.kind === 'status' ? (
+            <StatusCardBody item={item} />
+          ) : (
+            item.media?.[0] && <StoryMedia authorDid={item.author_did} media={item.media[0]} />
+          )}
+          {item.text && item.kind === 'story' && <div className="story-caption">{item.text}</div>}
+        </div>
+
+        <div className="story-viewer-footer">
+          <div className="story-counts">
+            {counts.like > 0 && <span>❤️ {counts.like}</span>}
+            {counts.repost > 0 && <span>🔁 {counts.repost}</span>}
+            {counts.reply > 0 && <span>💬 {counts.reply}</span>}
+          </div>
+          <div className="story-actions">
+            <div className="story-reaction-row">
+              {REACTIONS.map((e) => (
+                <button
+                  key={e}
+                  className={`btn story-react-btn${ownReactions[item.uri] === e ? ' active' : ''}`}
+                  onClick={() => react(e)}
+                  disabled={!item.can_react}
+                  title="React"
+                >
+                  {e}
+                </button>
+              ))}
+            </div>
+            <button className="btn" onClick={openComments} disabled={!item.can_reply} title="Comments">
+              💬
+            </button>
+            <button className="btn" onClick={reshare} title="Reshare">
+              🔁
+            </button>
+          </div>
+        </div>
+
+        {showComments && (
+          <div className="story-comments-panel" onClick={(e) => e.stopPropagation()}>
+            <div className="story-comments-list">
+              {(comments || []).length === 0 && <div className="story-comments-empty">No comments yet.</div>}
+              {(comments || []).map((c, idx) => (
+                <div key={idx} className="story-comment">
+                  <span className="story-comment-author">{c.author_handle}</span> {c.content}
+                </div>
+              ))}
+            </div>
+            <div className="story-comment-compose">
+              <input
+                className="story-comment-input"
+                value={commentText}
+                placeholder="Add a comment…"
+                onChange={(e) => setCommentText(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') sendComment();
+                  e.stopPropagation();
+                }}
+              />
+              <button className="btn" onClick={sendComment}>Send</button>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

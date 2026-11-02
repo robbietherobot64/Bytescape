@@ -263,6 +263,23 @@ async fn process_frame(pool: &PgPool, data: &[u8], cursor: &mut i64) -> Result<(
                                 warn!("[AppView] Failed to upsert post {}: {}", uri, e);
                             }
 
+                            // A quote embed targeting a story record counts as
+                            // that story's reshare (story reshares surface as
+                            // quote posts so they ride every feed path).
+                            if let Some(emb) = &embeds_json {
+                                if let Some(arr) = emb.as_array() {
+                                    for e in arr {
+                                        if e.get("type").and_then(|t| t.as_str()) == Some("quote") {
+                                            if let Some(q) = e.get("uri").and_then(|u| u.as_str()) {
+                                                if q.contains("/com.bytescape.story/") {
+                                                    bump_interaction_count(pool, q, CountKind::Repost).await;
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+
                             // Track reply engagement: increment reply_count on the
                             // parent record (post, story, or status card).
                             if let Some(parent_uri) = &reply_parent {
@@ -591,10 +608,42 @@ fn parse_status_record(record: &CborValue) -> Option<StatusRecord> {
 }
 
 #[derive(Clone, Copy, Debug)]
-enum CountKind {
+pub(crate) enum CountKind {
     Like,
     Repost,
     Reply,
+}
+
+/// Index a post row directly (self-index path for records written through
+/// our API — our PDS firehose is not guaranteed to loop back through
+/// bsky.network). Same column shape as the firehose arm.
+pub(crate) async fn upsert_appview_post(
+    pool: &PgPool,
+    uri: &str,
+    cid: &str,
+    author_did: &str,
+    text: &str,
+    reply_parent: Option<&str>,
+    embeds_json: Option<&serde_json::Value>,
+    created_at: chrono::DateTime<chrono::Utc>,
+) -> Result<(), sqlx::Error> {
+    sqlx::query(
+        r#"INSERT INTO appview_posts (uri, cid, author_did, author_handle, text, reply_parent, reply_root, created_at, embeds, has_media)
+           VALUES ($1, $2, $3, NULL, $4, $5, $5, $6, $7, false)
+           ON CONFLICT (uri) DO UPDATE SET
+             text = EXCLUDED.text, reply_parent = EXCLUDED.reply_parent,
+             embeds = EXCLUDED.embeds, indexed_at = now()"#,
+    )
+    .bind(uri)
+    .bind(cid)
+    .bind(author_did)
+    .bind(text.replace('\u{0}', ""))
+    .bind(reply_parent)
+    .bind(created_at)
+    .bind(embeds_json)
+    .execute(pool)
+    .await
+    .map(|_| ())
 }
 
 /// Upsert a story row (shared by the firehose arm, the create endpoint, and
@@ -641,7 +690,7 @@ pub(crate) async fn upsert_story_row(
 /// Route an interaction bump to the right table by subject URI: story and
 /// status records count on their own rows, everything else is a post. No-op
 /// on empty URIs.
-async fn bump_interaction_count(pool: &PgPool, subject_uri: &str, kind: CountKind) {
+pub(crate) async fn bump_interaction_count(pool: &PgPool, subject_uri: &str, kind: CountKind) {
     if subject_uri.is_empty() {
         return;
     }

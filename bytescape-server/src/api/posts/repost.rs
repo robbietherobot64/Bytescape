@@ -37,6 +37,100 @@ pub(super) async fn repost_handler(
 ) -> Result<Json<RepostResponse>, AppError> {
     let user_id = extract_user_id(&headers, &state.config.jwt_secret)?;
 
+    // Story/status reshare: quote-post embedding the record so the reshare
+    // rides every feed path; the consumer counts it as the record's repost.
+    if req.post_id.starts_with("at://") {
+        let story_uri = req.post_id.clone();
+        let mut row: Option<(String, String)> = sqlx::query_as(
+            "SELECT author_did, cid FROM appview_stories WHERE uri = $1",
+        )
+        .bind(&story_uri)
+        .fetch_optional(&state.db)
+        .await
+        .map_err(AppError::Database)?;
+        if row.is_none() {
+            // Status cards (self-keyed records keyed by author DID) reshare
+            // the same way — derive the author from the at:// URI.
+            let author = story_uri
+                .strip_prefix("at://")
+                .and_then(|s| s.split('/').next())
+                .unwrap_or("");
+            row = sqlx::query_as(
+                "SELECT author_did, cid FROM appview_status WHERE author_did = $1",
+            )
+            .bind(author)
+            .fetch_optional(&state.db)
+            .await
+            .map_err(AppError::Database)?;
+        }
+        let (author_did, story_cid) = row.ok_or_else(|| AppError::NotFound("Story not found".into()))?;
+        // Feed queries filter empty-text posts; carry the story's text like
+        // post reshares preserve content (fallback label for text-less cards).
+        let story_text: Option<String> = sqlx::query_scalar(
+            "SELECT COALESCE((SELECT text FROM appview_stories WHERE uri = $1),
+                             (SELECT status FROM appview_status WHERE author_did = $2))",
+        )
+        .bind(&story_uri)
+        .bind(&author_did)
+        .fetch_optional(&state.db)
+        .await
+        .map_err(AppError::Database)?
+        .flatten();
+        let post_text = story_text
+            .filter(|t| !t.trim().is_empty())
+            .unwrap_or_else(|| "Reshared a story".to_string());
+        let id = crate::api::stories::at_identity_for(&state.db, user_id)
+            .await?
+            .ok_or_else(|| AppError::BadRequest("no AT identity linked to this account".into()))?;
+        let did = match &id {
+            crate::api::stories::AtId::Native(d) => d.clone(),
+            crate::api::stories::AtId::Linked(a) => a.external_id.clone(),
+        };
+        let now = chrono::Utc::now();
+        let record = serde_json::json!({
+            "$type": "app.bsky.feed.post",
+            "text": post_text,
+            "createdAt": now.to_rfc3339(),
+            "embed": {
+                "$type": "app.bsky.embed.record",
+                "record": {"uri": story_uri, "cid": story_cid}
+            },
+        });
+        let rkey = {
+            use rsky_common::tid::Ticker;
+            Ticker::new().next(None).0
+        };
+        crate::api::stories::write_record(
+            &state.db, &state, &id, "app.bsky.feed.post", &rkey, &record,
+        )
+        .await?;
+        let uri = format!("at://{}/app.bsky.feed.post/{}", did, rkey);
+        let embeds = serde_json::json!([{"type": "quote", "uri": story_uri}]);
+        crate::appview::consumer::upsert_appview_post(
+            &state.db,
+            &uri,
+            &crate::api::stories::record_cid(&record),
+            &did,
+            &post_text,
+            None,
+            Some(&embeds),
+            now,
+        )
+        .await?;
+        crate::appview::consumer::bump_interaction_count(
+            &state.db,
+            &story_uri,
+            crate::appview::consumer::CountKind::Repost,
+        )
+        .await;
+        let _ = author_did;
+        return Ok(Json(RepostResponse {
+            ok: true,
+            message: "Story reshared".into(),
+            post_id: uri,
+        }));
+    }
+
     // Fetch the original post
     let original = sqlx::query_as::<_, db::posts::PostRow>(
         "SELECT * FROM posts WHERE id = $1"

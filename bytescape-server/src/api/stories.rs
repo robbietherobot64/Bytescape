@@ -27,6 +27,7 @@ pub fn routes() -> Router<AppState> {
         .route("/api/stories/explorer", get(explorer_handler))
         .route("/api/stories/mine", get(mine_handler))
         .route("/api/stories/seen", post(seen_handler))
+        .route("/api/stories/item", get(story_item_handler))
         .route("/api/stories", post(create_story_handler).delete(delete_story_handler))
         .route("/api/stories/status", post(set_status_handler))
         .route("/api/stories/archive/media", get(archive_media_handler))
@@ -577,6 +578,35 @@ async fn seen_handler(
     Ok(Json(serde_json::json!({"ok": true})))
 }
 
+#[derive(Debug, Deserialize)]
+pub struct StoryItemQuery {
+    pub uri: String,
+}
+
+/// GET /api/stories/item — one active story (for reshare preview cards).
+/// Social window enforced: scheduled/expired stories 404.
+async fn story_item_handler(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<StoryItemQuery>,
+) -> Result<Json<StoryItem>, AppError> {
+    let _user_id = extract_user_id(&headers, &state.config.jwt_secret)?;
+    let rows: Vec<StoryRow> = sqlx::query_as::<_, StoryRow>(&format!(
+        "SELECT {STORY_COLUMNS} FROM appview_stories
+         WHERE uri = $1 AND NOT archived
+           AND (active_from IS NULL OR active_from <= now())
+           AND (expires_at IS NULL OR expires_at > now())"
+    ))
+    .bind(&q.uri)
+    .fetch_all(&state.db)
+    .await?;
+    rows.into_iter()
+        .map(story_row_to_item)
+        .next()
+        .map(Json)
+        .ok_or_else(|| AppError::NotFound("story not found".into()))
+}
+
 // === Write side: PDS records + self-index ===
 //
 // Records go to the author's PDS (native or linked) and the appview row is
@@ -594,7 +624,7 @@ fn parse_rfc3339_opt(s: Option<&String>) -> Result<Option<chrono::DateTime<chron
 }
 
 /// The record's CID as the firehose computes it (dag-cbor bytes → CIDv1).
-fn record_cid(record: &serde_json::Value) -> String {
+pub(crate) fn record_cid(record: &serde_json::Value) -> String {
     let bytes = serde_ipld_dagcbor::to_vec(record).unwrap_or_default();
     let mut sha = sha2::Sha256::new();
     sha.update(&bytes);
@@ -606,14 +636,14 @@ fn record_cid(record: &serde_json::Value) -> String {
     .to_string()
 }
 
-enum AtId {
+pub(crate) enum AtId {
     Native(String),
     Linked(crate::db::accounts::LinkedAccountRow),
 }
 
 /// Resolve the user's AT identity: native Bytescape PDS account first, then a
 /// linked external account (same posture as post creation).
-async fn at_identity_for(db: &PgPool, user_id: Uuid) -> Result<Option<AtId>, AppError> {
+pub(crate) async fn at_identity_for(db: &PgPool, user_id: Uuid) -> Result<Option<AtId>, AppError> {
     let native: Option<(String,)> = sqlx::query_as("SELECT did FROM pds_accounts WHERE user_id = $1")
         .bind(user_id)
         .fetch_optional(db)
@@ -701,7 +731,7 @@ async fn upload_story_blob(
 /// Create (or replace, for repeated/self-keyed rkeys) a record on the
 /// author's PDS. Create-first, falling back to put semantics when the key
 /// already holds a value.
-async fn write_record(
+pub(crate) async fn write_record(
     db: &PgPool,
     state: &AppState,
     id: &AtId,
@@ -778,7 +808,7 @@ async fn delete_author_record(
 pub struct CreateStoryRequest {
     pub media_urls: Vec<String>,
     pub alts: Option<Vec<String>>,
-    pub durations: Option<Vec<i64>>,
+    pub durations: Option<Vec<Option<i64>>>,
     pub text: Option<String>,
     pub expires_at: Option<String>,
     pub active_from: Option<String>,
@@ -814,7 +844,7 @@ async fn create_story_handler(
         let (cid, size) = upload_story_blob(&state.db, &id, &bytes, &mime).await?;
         let kind = if mime.starts_with("video") { "video" } else { "image" };
         let alt = req.alts.as_ref().and_then(|a| a.get(i)).cloned().unwrap_or_default();
-        let duration = req.durations.as_ref().and_then(|d| d.get(i)).map(|d| (*d).clamp(1, 300));
+        let duration = req.durations.as_ref().and_then(|d| d.get(i).copied()).flatten().map(|d| d.clamp(1, 300));
         record_items.push(serde_json::json!({
             kind: {"$type": "blob", "ref": {"$link": cid}, "mimeType": mime, "size": size},
             "alt": alt,

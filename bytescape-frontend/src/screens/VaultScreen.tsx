@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
+import StoryArchiveList from '../components/stories/StoryArchiveList';
 import { vaultApi, MediaItem } from '../utils/api';
 
 export default function VaultScreen() {
@@ -51,6 +52,11 @@ export default function VaultScreen() {
         <h1 className="vault-title">Vault</h1>
         <span className="vault-count">{items.length} item{items.length !== 1 ? 's' : ''}</span>
       </div>
+      <div className="vault-stories-section">
+        <h2 className="stories-explorer-subtitle">Your story archive</h2>
+        <StoryArchiveList />
+      </div>
+
 
       {items.length === 0 ? (
         <div className="vault-empty">

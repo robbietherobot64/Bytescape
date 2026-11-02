@@ -79,7 +79,7 @@
 
 ## 6. Frontend — rail, viewer, interactions
 
-- [ ] 6.1 Stories rail below the tab row, bounded to the post column width
+- [x] 6.1 Stories rail below the tab row, bounded to the post column width
   (upper feed chrome, filters, and rail all align; horizontal scroll/arrow
   navigation reaches overflow rings): story groups (avatar rings, unseen
   state) holding media items and at most one text status card per author
@@ -88,7 +88,7 @@
   seeded stories and statuses as one card format at post width with working
   arrow navigation; a caption-mirrored status does not duplicate its story;
   empty state shows the composer affordance and never substitute content.
-- [ ] 6.2 Full-screen viewer over both card kinds with post-parity interaction
+- [x] 6.2 Full-screen viewer over both card kinds with post-parity interaction
   bar: progress bar, auto-advance, tap-right/skip, tap-left/rewind, exit,
   author + age; media cards show media + text; status cards render with their
   chosen background (color/image via `users.status_style`, default when
@@ -98,13 +98,13 @@
   group plays through; a status shows its background and plays its music
   link; reacting, commenting, and resharing work on a text card and counts
   update.
-- [ ] 6.3 Feed story-preview card: a reshared story renders in followers'
+- [x] 6.3 Feed story-preview card: a reshared story renders in followers'
   feeds as a story-preview card linking to the viewer. Verify in browser: a
   reshared story appears in the follower's feed and opens the story.
 
 ## 7. Frontend — composer
 
-- [ ] 7.1 Story composer, media mode: camera/gallery media pick (1–6 items),
+- [x] 7.1 Story composer, media mode: camera/gallery media pick (1–6 items),
   optional text (≤ 500 chars), flexible lifetime (presets 24h / 7d, "Until
   date…" end date, optional scheduled start, Never) and pin-to-front toggle
   shown before publishing, publishes `com.bytescape.story` to the user's PDS
@@ -114,7 +114,7 @@
   listings) and the story appears in the rail after ingest without a duplicate
   text card; a flyer set "Until date" + pinned leads the group; a scheduled
   story stays hidden to others and shows as scheduled to its author.
-- [ ] 7.2 Composer text mode (rich status): prompt chips ("Listening to…",
+- [x] 7.2 Composer text mode (rich status): prompt chips ("Listening to…",
   "Reading…", "Working on…"), free text, duration picker (1h/4h/24h),
   background picker (color presets, image presets, uploaded image), optional
   SoundCloud/Bandcamp music link; publishes `app.bsky.actor.status` with the
@@ -127,10 +127,10 @@
 
 ## 8. Frontend — explorer and Vault archive
 
-- [ ] 8.1 Stories explorer screen reachable from the rail header: sort
+- [x] 8.1 Stories explorer screen reachable from the rail header: sort
   (recent/author), filters (person search, kind), own-stories management view.
   Verify in browser: each sort/filter combination behaves per spec.
-- [ ] 8.2 Vault stories archive section (owner-only): browsable expired
+- [x] 8.2 Vault stories archive section (owner-only): browsable expired
   stories with lifetime metadata, reshare-from-archive ("as story" with fresh
   lifetime / "as post"), and permanent deletion. Verify in browser: archived
   story reshares as a new story and as a post; permanent deletion removes it;

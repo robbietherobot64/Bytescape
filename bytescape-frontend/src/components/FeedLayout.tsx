@@ -5,7 +5,11 @@ import FeedColumn, { loadSavedInterests, loadCachedInterests, saveInterests } fr
 import FeedCatalog from './FeedCatalog';
 import SourcesPanel from './SourcesPanel';
 import OAuthCallback from './OAuthCallback';
-import { feedApi, subscriptionApi, rssApi, profileApi, api as authedFetch, type FeedPost, type Subscription, type RssSubscription } from '../utils/api';
+import { feedApi, storiesApi, subscriptionApi, rssApi, profileApi, api as authedFetch, type FeedPost, type StoryGroup, type Subscription, type RssSubscription } from '../utils/api';
+import StoriesRail from './stories/StoriesRail';
+import StoryViewer from './stories/StoryViewer';
+import StoryComposer from './stories/StoryComposer';
+import StoriesExplorer from './stories/StoriesExplorer';
 
 const API = window.location.hostname === 'localhost' ? 'http://localhost:8080' : '';
 import {
@@ -139,6 +143,44 @@ export default function FeedLayout({ onNavigate, onLogout, onInterests, activeTa
     window.addEventListener('bytescape:openSourceView', handler);
     return () => window.removeEventListener('bytescape:openSourceView', handler);
     // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // ── Stories: rail + viewer/composer/explorer overlays ──
+  const [railKey, setRailKey] = useState(0);
+  const [storyViewer, setStoryViewer] = useState<{ groups: StoryGroup[]; index: number; item?: number } | null>(null);
+  const [storyComposerOpen, setStoryComposerOpen] = useState(false);
+  const [storyExplorerOpen, setStoryExplorerOpen] = useState(false);
+
+  // Deep link from feed story-preview cards (window-event convention).
+  useEffect(() => {
+    const openStory = (e: Event) => {
+      const uri = (e as CustomEvent<string>).detail;
+      storiesApi.rail().then(async (r) => {
+        for (let gi = 0; gi < r.groups.length; gi++) {
+          const ii = r.groups[gi].items.findIndex((i) => i.uri === uri);
+          if (ii >= 0) {
+            setStoryViewer({ groups: r.groups, index: gi, item: ii });
+            return;
+          }
+        }
+        // Own stories (and other non-circle items) resolve directly.
+        try {
+          const item = await storiesApi.item(uri);
+          setStoryViewer({
+            groups: [{
+              author: { did: item.author_did, handle: item.author_did, display_name: null, avatar: null },
+              seen: false,
+              items: [item],
+            }],
+            index: 0,
+          });
+        } catch {
+          /* expired or gone — stay put */
+        }
+      }).catch(() => {});
+    };
+    window.addEventListener('bytescape:openStory', openStory);
+    return () => window.removeEventListener('bytescape:openStory', openStory);
   }, []);
 
   const goHome = () => setActiveView({ kind: 'home' });
@@ -1015,6 +1057,33 @@ export default function FeedLayout({ onNavigate, onLogout, onInterests, activeTa
             </span>
           )}
         </div>
+
+        <StoriesRail
+          key={railKey}
+          onOpenGroup={(groups, index) => setStoryViewer({ groups, index })}
+          onOpenComposer={() => setStoryComposerOpen(true)}
+          onExplore={() => setStoryExplorerOpen(true)}
+        />
+        {storyViewer && (
+          <StoryViewer
+            groups={storyViewer.groups}
+            startGroup={storyViewer.index}
+            startItem={storyViewer.item ?? 0}
+            onClose={() => setStoryViewer(null)}
+          />
+        )}
+        {storyComposerOpen && (
+          <StoryComposer
+            onClose={() => setStoryComposerOpen(false)}
+            onPublished={() => setRailKey((k) => k + 1)}
+          />
+        )}
+        {storyExplorerOpen && (
+          <StoriesExplorer
+            onOpenGroup={(groups, index) => setStoryViewer({ groups, index })}
+            onClose={() => setStoryExplorerOpen(false)}
+          />
+        )}
 
         {/* Action bar — spec 2026-10-14: sort dropdown (New default), compose
             pinned right. Interests gear lives on the "Your sources" header in

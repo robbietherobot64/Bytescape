@@ -1,7 +1,8 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import Hls from 'hls.js';
 import type { EmbedInfo, FeedPost, MediaAttachment } from '../utils/api';
-import { api, feedApi, muteApi, interactionFailedToast } from '../utils/api';
+import { isStoryQuoteUri, api, feedApi, muteApi, interactionFailedToast } from '../utils/api';
+import StoryPreviewCard from './stories/StoryPreviewCard';
 import PostChips from './PostChips';
 import AuthorHoverCard from './AuthorHoverCard';
 
@@ -665,9 +666,17 @@ export default function PostCard({ post, currentUserHandle }: { post: FeedPost; 
             <LinkPreview key={`ct-link-${i}`} url={url} />
           ))}
 
-          {/* 9. Quote posts */}
+          {/* 9. Quote posts (story reshares render as story-preview cards) */}
           {quoteEmbeds.map((e, i) => (
-            <QuotePostEmbed key={`quote-${i}`} uri={e.url} />
+            isStoryQuoteUri(e.url) ? (
+              <StoryPreviewCard
+                key={`quote-${i}`}
+                embeds={post.embeds}
+                onOpenStory={(uri) => window.dispatchEvent(new CustomEvent('bytescape:openStory', { detail: uri }))}
+              />
+            ) : (
+              <QuotePostEmbed key={`quote-${i}`} uri={e.url} />
+            )
           ))}
           {post.quoted_post_uri && quoteEmbeds.length === 0 && (
             <QuotePostEmbed uri={post.quoted_post_uri} />

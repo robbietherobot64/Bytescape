@@ -3301,6 +3301,33 @@ async fn post_comments(
     State(_state): State<AppState>,
     Query(query): Query<CommentsQuery>,
 ) -> Result<Json<Vec<CommentItem>>, AppError> {
+    // Story/status cards: comments are reply posts whose parent is the
+    // record URI — indexed appview rows cover replies from any app.
+    if query.post_id.starts_with("at://") {
+        let rows: Vec<(String, String, Option<String>, Option<String>, Option<String>, Option<String>, chrono::DateTime<chrono::Utc>, i64)> =
+            sqlx::query_as(
+                "SELECT uri, author_did, author_handle, author_display_name, author_avatar, text, created_at, like_count::bigint
+                 FROM appview_posts WHERE reply_parent = $1 ORDER BY created_at ASC LIMIT 200",
+            )
+            .bind(&query.post_id)
+            .fetch_all(&_state.db)
+            .await?;
+        let comments = rows
+            .into_iter()
+            .map(|(uri, did, handle, display, avatar, text, created, likes)| CommentItem {
+                id: uri,
+                author_handle: handle.or(display).unwrap_or(did),
+                author_avatar: avatar,
+                content: text.unwrap_or_default(),
+                created_at: created.to_rfc3339(),
+                parent_id: None,
+                likes_count: likes as u32,
+                media: vec![],
+                embeds: vec![],
+            })
+            .collect();
+        return Ok(Json(comments));
+    }
     match query.source.as_str() {
         "bluesky" => {
             let at_uri = query.post_id.trim_start_matches("bluesky:");
@@ -3395,6 +3422,60 @@ async fn create_reply(
         .map_err(AppError::Database)?;
 
     match req.source.as_str() {
+        s if req.post_id.starts_with("at://") || s == "story" => {
+            // A story comment is a reply post whose parent is the story
+            // record: write the record, self-index it, bump the story.
+            let target = req.post_id.trim_start_matches("bluesky:").to_string();
+            let parent = req
+                .parent_reply_id
+                .clone()
+                .filter(|p| p.starts_with("at://"))
+                .unwrap_or_else(|| target.clone());
+            let id = crate::api::stories::at_identity_for(&state.db, user_id)
+                .await?
+                .ok_or_else(|| AppError::BadRequest("no AT identity linked to this account".into()))?;
+            let did = match &id {
+                crate::api::stories::AtId::Native(d) => d.clone(),
+                crate::api::stories::AtId::Linked(a) => a.external_id.clone(),
+            };
+            let now = chrono::Utc::now();
+            let record = serde_json::json!({
+                "$type": "app.bsky.feed.post",
+                "text": req.content,
+                "createdAt": now.to_rfc3339(),
+                "reply": {
+                    "root": {"uri": target, "cid": ""},
+                    "parent": {"uri": parent, "cid": ""}
+                },
+            });
+            let rkey = {
+                use rsky_common::tid::Ticker;
+                Ticker::new().next(None).0
+            };
+            crate::api::stories::write_record(
+                &state.db, &state, &id, "app.bsky.feed.post", &rkey, &record,
+            )
+            .await?;
+            let uri = format!("at://{}/app.bsky.feed.post/{}", did, rkey);
+            crate::appview::consumer::upsert_appview_post(
+                &state.db,
+                &uri,
+                &crate::api::stories::record_cid(&record),
+                &did,
+                &req.content,
+                Some(&parent),
+                None,
+                now,
+            )
+            .await?;
+            crate::appview::consumer::bump_interaction_count(
+                &state.db,
+                &parent,
+                crate::appview::consumer::CountKind::Reply,
+            )
+            .await;
+            Ok(Json(serde_json::json!({ "ok": true, "source": "story", "uri": uri })))
+        }
         "bluesky" => {
             let acct = accounts
                 .iter()
