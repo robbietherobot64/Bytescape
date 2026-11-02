@@ -1533,16 +1533,17 @@ body {
   height: 140px;
   border: none;
 }
-.story-live-chip {
-  align-self: flex-start;
-  padding: 2px 8px;
-  border-radius: 4px;
-  background: rgba(255, 40, 40, 0.22);
-  border: 1px solid rgba(255, 80, 80, 0.55);
-  color: #ff8a8a;
-  font-size: 11px;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+.story-status-title {
+  font-family: var(--font-retro);
+  font-size: 15px;
+  color: var(--text-muted);
+  text-align: center;
+  word-break: break-word;
+  max-width: 90%;
+}
+.story-ring-explore .story-ring-avatar {
+  border: 1px dashed var(--border-dim);
+  background: transparent;
 }
 .bandcamp-embed {
   width: 100%;

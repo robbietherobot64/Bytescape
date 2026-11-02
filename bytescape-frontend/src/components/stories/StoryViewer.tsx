@@ -66,10 +66,14 @@ function StatusCardBody({ item }: { item: StoryItem }) {
     : { background: bg?.color || 'linear-gradient(135deg, #0a2a0a, #003311)' };
   return (
     <div className="story-status-card" style={style}>
-      {item.is_live && (
-        <div className="story-live-chip">🔴 Live · started {ageOf(item.created_at)} ago</div>
+      {item.is_live ? (
+        <div className="story-status-text">🔴 Live · started {ageOf(item.created_at)} ago</div>
+      ) : (
+        <div className="story-status-text">{item.text || '…'}</div>
       )}
-      <div className="story-status-text">{item.text || '…'}</div>
+      {item.is_live && item.text && item.text !== 'Live now' && (
+        <div className="story-status-title">{item.text}</div>
+      )}
       {item.music_url && (item.music_url.includes('soundcloud.com') || item.music_url.includes('bandcamp.com')) && (
         item.music_url.includes('soundcloud.com') ? (
           <iframe

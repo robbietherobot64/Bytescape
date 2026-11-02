@@ -111,12 +111,17 @@ export default function StoriesRail({
                 </button>
               );
             })}
+            <button
+              className="story-ring story-ring-explore"
+              onClick={onExplore}
+              title="Explore stories"
+            >
+              <span className="story-ring-avatar story-ring-avatar-fallback">✦</span>
+              <span className="story-ring-name">Explore</span>
+            </button>
           </div>
           <button className="stories-arrow stories-arrow-right" onClick={() => scrollBy(320)} aria-label="Scroll stories right">
             ›
-          </button>
-          <button className="btn stories-explore-btn" onClick={onExplore} title="Explore stories">
-            ✦
           </button>
         </>
       )}
