@@ -41,7 +41,7 @@ async fn main() {
     let config = AppConfig::from_env().expect("Failed to load config");
     let db = db::connect(&config.database_url).await;
 
-    let use_local = config.s3_bucket.is_empty();
+    let use_local = !config.s3_enabled;
     if use_local {
         std::fs::create_dir_all("./uploads/avatars").ok();
         std::fs::create_dir_all("./uploads/headers").ok();

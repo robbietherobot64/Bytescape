@@ -10,6 +10,9 @@ pub struct AppConfig {
     pub s3_access_key: String,
     pub s3_secret_key: String,
     pub s3_bucket: String,
+    /// S3/R2 media storage is used only when explicitly configured via env;
+    /// otherwise media is written to the local uploads/ directory.
+    pub s3_enabled: bool,
     pub s3_public_base_url: String,
     pub domain: String,
     pub jwt_secret: String,
@@ -51,6 +54,7 @@ impl AppConfig {
             s3_access_key: env::var("S3_ACCESS_KEY").unwrap_or_else(|_| "minioadmin".to_string()),
             s3_secret_key: env::var("S3_SECRET_KEY").unwrap_or_else(|_| "minioadmin".to_string()),
             s3_bucket: env::var("S3_BUCKET").unwrap_or_else(|_| "bytescape-media".to_string()),
+            s3_enabled: env::var("S3_BUCKET").is_ok() || env::var("S3_ENDPOINT").is_ok(),
             s3_public_base_url: env::var("S3_PUBLIC_BASE_URL").unwrap_or_default(),
             domain: env::var("DOMAIN").unwrap_or_else(|_| "bytescape.social".to_string()),
             jwt_secret: env::var("JWT_SECRET").map_err(|_| "JWT_SECRET must be set".to_string())?,

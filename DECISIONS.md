@@ -164,3 +164,4 @@ from the Rust topic vocabulary — and no query may filter on
 `author_handle`; missing display handles resolve from the did→handle map
 or fall back to the DID. The topic vocabulary lives only in `feedgen.rs
 TOPICS` and syncs to the trigger at startup.
+- 2026-11-02 — Architectural shift: dual-protocol platform (native ActivityPub + AT Protocol), Wafrn as reference model. Unique features (stories/events/classifieds/groups) federate over ActivityPub to reuse the fediverse as their content network (Pixelfed stories, Mobilizon/Gancio events, Lemmy groups); Bluesky-class features stay AT Protocol. Plan: wiki/architecture/ap-pivot-plan.md

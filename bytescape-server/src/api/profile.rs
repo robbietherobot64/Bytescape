@@ -628,7 +628,7 @@ pub(crate) async fn handle_image_upload(
         .replace("jpeg", "jpg");
     let object_key = format!("{}/{}/{}.{}", folder, state.config.domain, Uuid::new_v4(), ext);
 
-    if state.config.s3_bucket.is_empty() {
+    if !state.config.s3_enabled {
         let file_path = format!("./uploads/{}", object_key);
         if let Some(parent) = std::path::Path::new(&file_path).parent() {
             std::fs::create_dir_all(parent).ok();
@@ -650,6 +650,7 @@ pub(crate) async fn handle_image_upload(
             "static",
         );
         let s3_config = aws_sdk_s3::Config::builder()
+            .behavior_version(aws_sdk_s3::config::BehaviorVersion::latest())
             .endpoint_url(&state.config.s3_endpoint)
             .region(aws_sdk_s3::config::Region::new("us-east-1"))
             .credentials_provider(credentials)
