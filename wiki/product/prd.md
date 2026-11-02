@@ -235,7 +235,7 @@ A full-featured post composition UI with modern social media functionality.
 **Consequences:**
 - Text content with rich formatting
 - Media attachments: images, video
-- [ASSUMPTION] Livestreams and stories/shorts: scope TBD pending AT Protocol capabilities. Stream.place is the reference for livestreaming on AT Protocol
+- [ASSUMPTION] Livestreams: scope TBD pending AT Protocol capabilities. Stream.place is the reference for livestreaming on AT Protocol. **Stories RESOLVED (2026-11-02):** shipped as `com.bytescape.story` records + `app.bsky.actor.status` text cards (see `wiki/architecture/stories-cross-protocol.md`)
 - Tagging users (mentions)
 - Location check-ins
 - Mood/status prefixes
@@ -545,7 +545,7 @@ The following must exist before public launch but are not blocking for beta:
 
 2. **Bluesky messaging spec** — The Bluesky team is actively developing messaging. What is the current state of the chat spec? How does `chat.bsky.conversation.*` evolve? What about E2EE support?
 
-3. **Livestreams and stories/shorts in post composer** — Are these feasible on AT Protocol? What lexicons would they use? Stream.place is a reference for livestreaming on AT Protocol — study their approach.
+3. ~~Livestreams and stories/shorts in post composer~~ — **Stories RESOLVED (2026-11-02):** feasible via custom lexicon; shipped as `com.bytescape.story` + official `app.bsky.actor.status` (see `wiki/architecture/stories-cross-protocol.md`). Livestreams remain open: Stream.place is the reference — study their approach.
 
 ### Resolved Questions
 
@@ -562,7 +562,7 @@ The following must exist before public launch but are not blocking for beta:
 - **[A1]** Threads archive exports are available from the same portal as Facebook/Instagram. If the format differs, a separate parser is needed.
 - **[A2]** Success metrics are measured in aggregate, not per-user, to respect user privacy preferences.
 - **[A3]** The feed refactor is a liberal refactoring of the existing implementation with strategic ergonomic improvements, not a full rebuild.
-- **[A4]** Livestreams and stories/shorts are desired in the post composer but scope depends on AT Protocol capabilities and existing ecosystem lexicons. Stream.place is a reference.
+- **[A4]** Stories delivered (2026-11-02) outside the post composer as a first-class surface (`com.bytescape.story` + `app.bsky.actor.status`). Livestreams remain desired but scope depends on AT Protocol capabilities; Stream.place is a reference.
 - **[A5]** Chat/DMs follow Bluesky's `chat.bsky.conversation.*` APIs for 1:1 messaging. Group chat uses `space.bytescape.*` custom lexicons. E2EE implementation depends on Bluesky's chat spec direction.
 - **[A6]** Data export (GDPR compliance) and bot-resistant registration (invite codes + CAPTCHA + email/2FA) must exist before public launch.
 - **[A7]** The import pipeline writes to the user's PDS via `AtProtoClient::apply_writes` (batched commits), not directly to PostgreSQL. Import session metadata stays in app state tables. (AD-08)

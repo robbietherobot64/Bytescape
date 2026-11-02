@@ -119,6 +119,21 @@ the approximation. Polyamory: 30 on-topic posts at 24ms warm / 1-2s
 cold (was 2-3 items). The historical keyword backfill (7-day window) is
 still draining in the background; speeds settle as it finishes.
 
+## What we just built (2026-11-02)
+
+**Stories shipped end-to-end** (OpenSpec `add-stories`, 21 tasks + interaction
+extensions). `com.bytescape.story` records on users' PDSes (real blob media via
+the new PDS blob store — stories follow the DID), flexible lifetimes (24h/7d/
+Until date/Never + scheduled start + pin-to-front), and **statuses are
+stories**: `app.bsky.actor.status` renders as rich text cards (backgrounds,
+SoundCloud/Bandcamp) in the same rail and viewer. Expiry is a transition, not
+erasure: media copies to private storage, the public record is deleted, and the
+story lives on in the owner-only Vault archive — reshareable (as story or
+post) or permanently deletable. Post-parity interactions (emoji reactions,
+comments, reshare) ride the existing post machinery against story URIs.
+Pixelfed/AP compatibility documented in
+`wiki/architecture/stories-cross-protocol.md`.
+
 ## What we just fixed (2026-10-14 to 16)
 
 A code review found 18 real problems in the interaction code. All the important ones are

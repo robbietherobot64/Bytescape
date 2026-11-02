@@ -138,13 +138,13 @@
 
 ## 9. Integration and docs
 
-- [ ] 9.1 End-to-end smoke: compose media story → appears in follower rail →
+- [x] 9.1 End-to-end smoke: compose media story → appears in follower rail →
   viewer interactions work (react/comment/reshare) → set a text status → it
   plays as a text card and mirrors dedupe holds → expiry hides items from
   social surfaces → archive item appears owner-only → reshare-from-archive
   works → permanent deletion destroys it. Verify: one scripted/browser run
   covering the full lifecycle on the test deployment.
-- [ ] 9.2 Update PRD (stories scope resolved — replaces open question 3;
+- [x] 9.2 Update PRD (stories scope resolved — replaces open question 3;
   expiry-to-private privacy disclosure), STATUS.md, wiki design screens index,
   and add the cross-protocol mapping document (Pixelfed PAE-06 / FEP target,
   per design.md's compatibility table) so a future AP adapter stays mechanical.

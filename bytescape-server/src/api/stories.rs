@@ -658,6 +658,53 @@ pub(crate) async fn at_identity_for(db: &PgPool, user_id: Uuid) -> Result<Option
     Ok(acct.map(AtId::Linked))
 }
 
+/// Load archived story media for a reshare: read the private copy from disk
+/// (the HTTP route is owner-auth'd and cannot be fetched server-side without
+/// credentials). Returns None when the URL is not an archive-media URL.
+async fn load_archive_media(
+    db: &PgPool,
+    user_id: Uuid,
+    url: &str,
+) -> Option<(Vec<u8>, String)> {
+    let rest = url.split("/api/stories/archive/media?").nth(1)?;
+    let mut uri = String::new();
+    let mut cid = String::new();
+    for pair in rest.split('&') {
+        let mut kv = pair.splitn(2, '=');
+        match (kv.next(), kv.next()) {
+            (Some("uri"), Some(v)) => uri = urlencoding::decode(v).ok()?.into_owned(),
+            (Some("cid"), Some(v)) => cid = urlencoding::decode(v).ok()?.into_owned(),
+            _ => {}
+        }
+    }
+    let (did, _collection, rkey) = split_at_uri(&uri)?;
+    let own = own_dids(db, user_id).await;
+    if !own.contains(&did) {
+        return None;
+    }
+    let row: Option<(Option<serde_json::Value>,)> =
+        sqlx::query_as("SELECT archive_media FROM appview_stories WHERE uri = $1 AND archived")
+            .bind(&uri)
+            .fetch_optional(db)
+            .await
+            .ok()
+            .flatten();
+    let entries = row
+        .and_then(|(v,)| v)
+        .and_then(|v| v.as_array().cloned())
+        .unwrap_or_default();
+    let entry = entries
+        .iter()
+        .find(|e| e.get("cid").and_then(|c| c.as_str()) == Some(cid.as_str()))?;
+    let mime = entry
+        .get("mime_type")
+        .and_then(|m| m.as_str())
+        .unwrap_or("image/jpeg")
+        .to_string();
+    let bytes = std::fs::read(format!("{}/{}", archive_dir(&did, &rkey), cid)).ok()?;
+    Some((bytes, mime))
+}
+
 /// Load uploaded media bytes for a media_url produced by /api/media/upload.
 async fn load_media_bytes(url: &str) -> Result<(Vec<u8>, String), AppError> {
     if let Some(key) = url.strip_prefix("/uploads/") {
@@ -840,7 +887,10 @@ async fn create_story_handler(
         if i == 6 {
             break;
         }
-        let (bytes, mime) = load_media_bytes(url).await?;
+        let (bytes, mime) = match load_archive_media(&state.db, user_id, url).await {
+            Some(pair) => pair,
+            None => load_media_bytes(url).await?,
+        };
         let (cid, size) = upload_story_blob(&state.db, &id, &bytes, &mime).await?;
         let kind = if mime.starts_with("video") { "video" } else { "image" };
         let alt = req.alts.as_ref().and_then(|a| a.get(i)).cloned().unwrap_or_default();

@@ -19,6 +19,13 @@ This index is the cross-cutting inventory produced by the methodical per-screen 
 
 ## Master inventory
 
+**Addendum (2026-11-02):** Stories — a cross-cutting surface, not a route: the
+rail (below the tab row, post-width-bounded), full-screen viewer with post
+interactions, composer (media + status modes), Stories explorer overlay, and
+the Vault story archive. Specs live in `openspec/changes/add-stories/specs/`
+(since synced); cross-protocol mapping in
+`wiki/architecture/stories-cross-protocol.md`.
+
 | # | Screen | Route | PRD FRs | Salvage | v1 sources (lines) | Spec |
 |---|---|---|---|---|---|---|
 | 1 | Profile | `/@{handle}` | FR-9, FR-11, FR-24 | **HIGH** — keep + refine | `ProfileScreen.tsx` (638), `components/profile/**` (~2,050), `components/profile/widgets/**` (~1,575) | `profile.md` |
