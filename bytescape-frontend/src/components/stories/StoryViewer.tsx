@@ -171,11 +171,13 @@ export default function StoryViewer({
     }
   }, [gi, ii, groups]);
 
-  // Auto-advance: per-item display duration (ms/1000) or default 5s (7s for
-  // status text cards); pauses while comments are open.
+  // Auto-advance: per-item display duration (ms/1000) or default 5s; pauses
+  // while comments are open. Status cards never auto-advance: they carry
+  // reading/link content and the timer would close the viewer mid-click.
   useEffect(() => {
     if (!item || showComments) return;
-    const secs = item.kind === 'status' ? 7 : item.media?.[0]?.duration ? Math.min(30, item.media[0].duration) : 5;
+    if (item.kind === 'status') return;
+    const secs = item.media?.[0]?.duration ? Math.min(30, item.media[0].duration) : 5;
     timerRef.current = window.setTimeout(next, secs * 1000);
     return () => {
       if (timerRef.current) window.clearTimeout(timerRef.current);
