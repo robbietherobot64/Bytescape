@@ -604,6 +604,18 @@ fn parse_status_record(record: &CborValue) -> Option<StatusRecord> {
         })
         .filter(|s| !s.is_empty());
     let status = cbor_text(record, "status").unwrap_or("").replace('\u{0}', "");
+    // Bluesky's live statuses carry a sentinel ("app.bsky.actor.status#live")
+    // as the status text; the human text lives in the embed's title.
+    let status = if status.starts_with("app.bsky.actor.status#") {
+        cbor_map_get(record, "embed")
+            .and_then(|e| Some(cbor_map_get(e, "external").unwrap_or(e)))
+            .and_then(|x| cbor_text(x, "title"))
+            .filter(|t| !t.is_empty())
+            .map(|t| t.to_string())
+            .unwrap_or_else(|| "Live now".to_string())
+    } else {
+        status
+    };
     Some(StatusRecord { status, expires_at, music_url })
 }
 
@@ -1276,6 +1288,20 @@ mod tests {
             .bind(&did).fetch_one(&pool).await.unwrap();
         let (st, likes): (String, i64) = (row.get(0), row.get(1));
         assert_eq!(st, "writing");
+
+        // Real-world Bluesky live status: sentinel text, human text in embed title.
+        let status3 = frame_for(&did, "create", "app.bsky.actor.status/self",
+            &json!({
+                "status": "app.bsky.actor.status#live", "createdAt": "2026-11-01T15:00:00Z",
+                "embed": {"$type": "app.bsky.embed.external",
+                    "external": {"title": "Walking through Shalgora", "uri": "https://www.twitch.tv/daggerwalk"}}
+            }), 7);
+        process_frame(&pool, &status3, &mut cursor).await.expect("live status frame");
+        let row = sqlx::query("SELECT status, music_url FROM appview_status WHERE author_did = $1")
+            .bind(&did).fetch_one(&pool).await.unwrap();
+        let (st, music): (String, Option<String>) = (row.get(0), row.get(1));
+        assert_eq!(st, "Walking through Shalgora");
+        assert_eq!(music.as_deref(), Some("https://www.twitch.tv/daggerwalk"));
         assert_eq!(likes, 0, "counts reset on self-keyed replacement");
 
         // Story delete removes the row.

@@ -405,7 +405,14 @@ async fn fetch_active_statuses(
             expires_at: Some(rfc3339(expires_at)),
             active_from: None,
             pinned: false,
-            text: status,
+            text: status.map(|s| {
+                if s.starts_with("app.bsky.actor.status#") {
+                    // Bluesky live-status sentinel — display the human label.
+                    "Live now".to_string()
+                } else {
+                    s
+                }
+            }),
             media: None,
             music_url,
             style: styles.get(&did).cloned(),
