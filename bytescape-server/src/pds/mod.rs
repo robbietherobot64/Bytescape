@@ -423,12 +423,55 @@ async fn get_blob(
     State(state): State<AppState>,
     axum::extract::Query(q): axum::extract::Query<GetBlobQuery>,
 ) -> Result<axum::response::Response, crate::error::AppError> {
-    let (mime, bytes) = get_blob_internal(&state.db, &q.did, &q.cid)
-        .await?
-        .ok_or_else(|| crate::error::AppError::NotFound("blob not found".into()))?;
+    if let Some((mime, bytes)) = get_blob_internal(&state.db, &q.did, &q.cid).await? {
+        return blob_response(mime, axum::body::Body::from(bytes));
+    }
+    // Linked Bluesky accounts keep blobs on their own PDS — relay them
+    // (streamed; story videos run to the full blob limit).
+    let acct: Option<crate::db::accounts::LinkedAccountRow> =
+        sqlx::query_as("SELECT * FROM linked_accounts WHERE external_id = $1 LIMIT 1")
+            .bind(&q.did)
+            .fetch_optional(&state.db)
+            .await
+            .map_err(|e| crate::error::AppError::Internal(format!("blob lookup failed: {e}")))?
+            .filter(|a: &crate::db::accounts::LinkedAccountRow| a.provider == "bluesky");
+    if let Some(acct) = acct {
+        let pds = crate::oauth::bluesky::get_pds_url(&acct.metadata);
+        let url = format!(
+            "{}/xrpc/com.atproto.sync.getBlob?did={}&cid={}",
+            pds,
+            urlencoding::encode(&q.did),
+            urlencoding::encode(&q.cid)
+        );
+        let resp = reqwest::Client::builder()
+            .connect_timeout(std::time::Duration::from_secs(10))
+            .timeout(std::time::Duration::from_secs(300))
+            .build()
+            .map_err(|e| crate::error::AppError::Internal(format!("client build failed: {e}")))?
+            .get(&url)
+            .send()
+            .await
+            .map_err(|e| crate::error::AppError::Internal(format!("remote blob fetch failed: {e}")))?;
+        if resp.status().is_success() {
+            let mime = resp
+                .headers()
+                .get(axum::http::header::CONTENT_TYPE)
+                .and_then(|v| v.to_str().ok())
+                .unwrap_or("application/octet-stream")
+                .to_string();
+            return blob_response(mime, axum::body::Body::from_stream(resp.bytes_stream()));
+        }
+    }
+    Err(crate::error::AppError::NotFound("blob not found".into()))
+}
+
+fn blob_response(
+    mime: String,
+    body: axum::body::Body,
+) -> Result<axum::response::Response, crate::error::AppError> {
     axum::response::Response::builder()
         .header(axum::http::header::CONTENT_TYPE, mime)
-        .body(axum::body::Body::from(bytes))
+        .body(body)
         .map_err(|e| crate::error::AppError::Internal(format!("response build failed: {e}")))
 }
 

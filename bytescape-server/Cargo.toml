@@ -37,7 +37,7 @@ url = "2"
 bs58 = "0.5"
 
 # HTTP client
-reqwest = { version = "0.12", features = ["json", "multipart"] }
+reqwest = { version = "0.12", features = ["json", "multipart", "stream"] }
 
 # Async utilities
 futures = "0.3"

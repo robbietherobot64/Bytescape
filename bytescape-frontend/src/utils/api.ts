@@ -1008,11 +1008,10 @@ export interface StoryGroup {
 }
 
 export function storyMediaUrl(authorDid: string, m: StoryMediaItem): string {
-  if (authorDid.startsWith('did:web:')) {
-    return `${API}/xrpc/com.atproto.sync.getBlob?did=${encodeURIComponent(authorDid)}&cid=${encodeURIComponent(m.cid)}`;
-  }
-  if (m.type === 'video') return `https://cdn.bsky.app/hls/${authorDid}/${m.cid}/playlist.m3u8`;
-  return `https://cdn.bsky.app/img/feed_fullsize/plain/${authorDid}/${m.cid}@jpeg`;
+  // One uniform path: our getBlob route serves native authors from the local
+  // blob store and relays linked authors' blobs from their own PDS. (Bluesky's
+  // CDN only serves feed-pipeline media — story blobs have no HLS rendition.)
+  return `${API}/xrpc/com.atproto.sync.getBlob?did=${encodeURIComponent(authorDid)}&cid=${encodeURIComponent(m.cid)}`;
 }
 
 export function isStoryQuoteUri(uri?: string | null): boolean {
