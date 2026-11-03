@@ -975,15 +975,19 @@ impl BlueskyApiClient {
     /// Upload a blob to Bluesky PDS with DPoP auth. Returns the blob reference.
     pub async fn upload_blob(&self, data: Vec<u8>, mime_type: &str) -> Result<serde_json::Value, String> {
         let url = format!("{}/xrpc/com.atproto.repo.uploadBlob", self.pds_url);
+        // Bytes so retry attempts share one buffer instead of copying a
+        // potentially huge video per attempt.
+        let body: bytes::Bytes = data.into();
 
         let resp = match &self.dpop_sk {
             Some(sk) => {
                 let http = &self.http;
                 let u = url.clone();
                 let at = &self.access_token;
-                let data_clone = data.clone();
+                let data_clone = body.clone();
                 self.send_dpop_request_with_retry(sk, "POST", &u, |dpop| {
                     http.post(&u)
+                        .timeout(std::time::Duration::from_secs(300))
                         .header("Authorization", format!("DPoP {}", at))
                         .header("DPoP", dpop)
                         .header("Content-Type", mime_type)
@@ -993,9 +997,10 @@ impl BlueskyApiClient {
             None => {
                 self.http
                     .post(&url)
+                    .timeout(std::time::Duration::from_secs(300))
                     .header("Authorization", format!("Bearer {}", self.access_token))
                     .header("Content-Type", mime_type)
-                    .body(data)
+                    .body(body)
                     .send()
                     .await
                     .map_err(|e| format!("Blob upload failed: {}", e))
