@@ -90,7 +90,15 @@ export default function StoryArchiveList() {
                 className="story-mine-thumb"
               />
             ) : item.media[0].type === 'video' ? (
-              <video src={storyMediaUrl(item.author_did, item.media[0])} className="story-mine-thumb" />
+              <video
+                src={storyMediaUrl(item.author_did, item.media[0])}
+                className="story-mine-thumb"
+                autoPlay
+                muted
+                loop
+                playsInline
+                preload="metadata"
+              />
             ) : (
               <img src={storyMediaUrl(item.author_did, item.media[0])} alt="" className="story-mine-thumb" />
             )

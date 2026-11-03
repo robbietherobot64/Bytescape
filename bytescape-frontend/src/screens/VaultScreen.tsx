@@ -45,6 +45,7 @@ export default function VaultScreen() {
   }
 
   const isImage = (mime: string) => mime.startsWith('image/');
+  const isVideo = (mime: string) => mime.startsWith('video/');
 
   return (
     <div className="screen vault-screen">
@@ -77,6 +78,14 @@ export default function VaultScreen() {
                   className="vault-item-img"
                   loading="lazy"
                 />
+              ) : isVideo(item.mime_type) ? (
+                <video
+                  src={item.storage_url}
+                  className="vault-item-img"
+                  muted
+                  playsInline
+                  preload="metadata"
+                />
               ) : (
                 <div className="vault-item-icon">
                   <span className="vault-mime-badge">{item.mime_type.split('/')[1]?.toUpperCase() || 'FILE'}</span>
@@ -102,6 +111,14 @@ export default function VaultScreen() {
               src={items[lightboxIndex].storage_url}
               alt={items[lightboxIndex].alt_text || ''}
               className="vault-lightbox-img"
+            />
+          ) : isVideo(items[lightboxIndex].mime_type) ? (
+            <video
+              src={items[lightboxIndex].storage_url}
+              className="vault-lightbox-img"
+              controls
+              autoPlay
+              playsInline
             />
           ) : (
             <div className="vault-lightbox-file">

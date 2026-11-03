@@ -253,15 +253,16 @@ fn story_state(item: &StoryItem) -> &'static str {
     if item.state.as_deref() == Some("archived") {
         return "archived";
     }
+    let now = chrono::Utc::now().to_rfc3339();
     if let Some(af) = &item.active_from {
-        if af > &chrono::Utc::now().to_rfc3339() {
+        if af > &now {
             return "scheduled";
         }
     }
-    if item.expires_at.is_none() {
-        "never"
-    } else {
-        "active"
+    match &item.expires_at {
+        None => "never",
+        Some(exp) if exp <= &now => "expired",
+        Some(_) => "active",
     }
 }
 
@@ -960,6 +961,25 @@ async fn create_story_handler(
         true,
     )
     .await?;
+
+    // Consume the transient upload rows: the story's media lives in the
+    // author's PDS repo now, and every composer attempt leaves a full-size
+    // `media` row that would otherwise clutter the Vault as an orphan file.
+    for url in &req.media_urls {
+        let Some(key) = url.strip_prefix("/uploads/") else {
+            continue;
+        };
+        let deleted: Option<(String,)> = sqlx::query_as(
+            "DELETE FROM media WHERE storage_url = $1 AND user_id = $2 AND post_id IS NULL RETURNING storage_url",
+        )
+        .bind(url)
+        .bind(user_id)
+        .fetch_optional(&state.db)
+        .await?;
+        if deleted.is_some() {
+            let _ = std::fs::remove_file(format!("./uploads/{}", key));
+        }
+    }
 
     // Caption mirror into the status (24h, cross-app visibility). Same-text
     // dedupe keeps it from doubling in our own rail.
