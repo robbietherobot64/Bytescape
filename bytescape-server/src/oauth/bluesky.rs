@@ -52,6 +52,11 @@ pub const BSKY_OAUTH_SCOPES: &str = concat!(
     " repo:app.bsky.feed.repost",
     " repo:app.bsky.graph.follow",
     " repo:app.bsky.feed.generator",
+    // Bytescape's own collections — custom lexicons are never covered by
+    // transition:generic:basic and need explicit repo grants, or PDS writes
+    // fail with ScopeMissingError.
+    " repo:com.bytescape.story",
+    " repo:app.bsky.actor.status",
     " blob:*/*",
     // Identity
     " rpc:com.atproto.identity.resolveHandle?aud=did:web:api.bsky.app%23bsky_appview",
@@ -1629,6 +1634,21 @@ pub async fn repo_write(
         .map_err(|e| format!("Bad DPoP key: {}", e))?;
     let client = BlueskyApiClient::new(&token, &seed, &get_pds_url(&acct.metadata))?;
     client.xrpc_post(nsid, body).await
+}
+
+/// The one blob-upload path for linked accounts — same refresh + DPoP
+/// posture as repo_write (plain Bearer is rejected with "Malformed token").
+pub async fn repo_upload_blob(
+    db: &crate::db::DbPool,
+    acct: &crate::db::accounts::LinkedAccountRow,
+    bytes: Vec<u8>,
+    mime: &str,
+) -> Result<serde_json::Value, String> {
+    let token = fresh_token(db, acct).await?;
+    let seed = hex::decode(acct.dpop_private_key.as_deref().unwrap_or(""))
+        .map_err(|e| format!("Bad DPoP key: {}", e))?;
+    let client = BlueskyApiClient::new(&token, &seed, &get_pds_url(&acct.metadata))?;
+    client.upload_blob(bytes, mime).await
 }
 
 pub(crate) async fn fresh_token(

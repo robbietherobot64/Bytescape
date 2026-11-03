@@ -760,16 +760,9 @@ async fn upload_story_blob(
     match id {
         AtId::Native(did) => crate::pds::put_blob_internal(db, did, bytes, mime).await,
         AtId::Linked(acct) => {
-            let pds = crate::oauth::bluesky::get_pds_url(&acct.metadata);
-            let resp = crate::oauth::bluesky::upload_blob_to_bluesky(
-                &reqwest::Client::new(),
-                &pds,
-                &acct.access_token,
-                bytes.to_vec(),
-                mime,
-            )
-            .await
-            .map_err(|e| AppError::Internal(format!("blob upload failed: {}", e)))?;
+            let resp = crate::oauth::bluesky::repo_upload_blob(db, acct, bytes.to_vec(), mime)
+                .await
+                .map_err(|e| AppError::Internal(format!("blob upload failed: {}", e)))?;
             let blob = resp.get("blob").cloned().unwrap_or(resp);
             let cid = blob
                 .get("ref")
@@ -821,7 +814,16 @@ pub(crate) async fn write_record(
             });
             crate::oauth::bluesky::repo_write(db, acct, "com.atproto.repo.createRecord", &body)
                 .await
-                .map_err(|e| AppError::Internal(format!("external createRecord failed: {}", e)))?;
+                .map_err(|e| {
+                    if e.contains("ScopeMissingError") {
+                        AppError::BadRequest(
+                            "Your Bluesky authorization is missing story permissions. Reconnect your Bluesky account (Accounts → Add → Bluesky) to grant them."
+                                .into(),
+                        )
+                    } else {
+                        AppError::Internal(format!("external createRecord failed: {}", e))
+                    }
+                })?;
             Ok(())
         }
     }
