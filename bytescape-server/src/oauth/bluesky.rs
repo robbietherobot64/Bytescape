@@ -2214,3 +2214,29 @@ pub async fn delete_record(
     Ok(())
 }
 
+
+
+// === Client metadata scope sync ===
+// The OAuth AS validates requested scopes against the client metadata served
+// from deploy/client-metadata.json (Caddy serves it statically). Keep both
+// repo copies byte-identical to BSKY_OAUTH_SCOPES or authorization fails
+// with "Scope ... is not declared in the client metadata".
+#[cfg(test)]
+mod scope_sync_tests {
+    #[test]
+    fn client_metadata_scopes_match_constant() {
+        let expected = super::BSKY_OAUTH_SCOPES;
+        for f in [
+            concat!(env!("CARGO_MANIFEST_DIR"), "/../deploy/client-metadata.json"),
+            concat!(env!("CARGO_MANIFEST_DIR"), "/../ops/client-metadata.json"),
+        ] {
+            let raw = std::fs::read_to_string(f).unwrap_or_else(|e| panic!("missing {f}: {e}"));
+            let v: serde_json::Value = serde_json::from_str(&raw).unwrap();
+            assert_eq!(
+                v["scope"].as_str().unwrap_or_default(),
+                expected,
+                "scope drift in {f} — regenerate it from BSKY_OAUTH_SCOPES"
+            );
+        }
+    }
+}
