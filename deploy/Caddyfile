@@ -15,7 +15,7 @@ bytescape.social {
 		file_server
 	}
 
-	@backend path /api/* /oauth/* /uploads/*
+	@backend path /api/* /oauth/* /uploads/* /xrpc/*
 	handle @backend {
 		reverse_proxy 127.0.0.1:8080
 	}

@@ -418,13 +418,19 @@ struct GetBlobQuery {
     cid: String,
 }
 
-/// com.atproto.sync.getBlob — public blob read.
+/// com.atproto.sync.getBlob — public blob read. Supports Range requests
+/// (video elements, iOS Safari especially, require them for playback).
 async fn get_blob(
     State(state): State<AppState>,
     axum::extract::Query(q): axum::extract::Query<GetBlobQuery>,
+    headers: axum::http::HeaderMap,
 ) -> Result<axum::response::Response, crate::error::AppError> {
+    let range = headers
+        .get(axum::http::header::RANGE)
+        .and_then(|v| v.to_str().ok())
+        .map(|s| s.to_string());
     if let Some((mime, bytes)) = get_blob_internal(&state.db, &q.did, &q.cid).await? {
-        return blob_response(mime, axum::body::Body::from(bytes));
+        return local_blob_response(mime, bytes, range.as_deref());
     }
     // Linked Bluesky accounts keep blobs on their own PDS — relay them
     // (streamed; story videos run to the full blob limit).
@@ -443,36 +449,88 @@ async fn get_blob(
             urlencoding::encode(&q.did),
             urlencoding::encode(&q.cid)
         );
-        let resp = reqwest::Client::builder()
+        let mut req = reqwest::Client::builder()
             .connect_timeout(std::time::Duration::from_secs(10))
             .timeout(std::time::Duration::from_secs(300))
             .build()
             .map_err(|e| crate::error::AppError::Internal(format!("client build failed: {e}")))?
-            .get(&url)
+            .get(&url);
+        if let Some(r) = &range {
+            req = req.header(axum::http::header::RANGE, r.as_str());
+        }
+        let resp = req
             .send()
             .await
             .map_err(|e| crate::error::AppError::Internal(format!("remote blob fetch failed: {e}")))?;
         if resp.status().is_success() {
+            let status = resp.status().as_u16();
             let mime = resp
                 .headers()
                 .get(axum::http::header::CONTENT_TYPE)
                 .and_then(|v| v.to_str().ok())
                 .unwrap_or("application/octet-stream")
                 .to_string();
-            return blob_response(mime, axum::body::Body::from_stream(resp.bytes_stream()));
+            let content_range = resp
+                .headers()
+                .get(axum::http::header::CONTENT_RANGE)
+                .and_then(|v| v.to_str().ok())
+                .map(|s| s.to_string());
+            let mut builder = axum::response::Response::builder()
+                .status(status)
+                .header(axum::http::header::CONTENT_TYPE, mime)
+                .header(axum::http::header::ACCEPT_RANGES, "bytes");
+            if let Some(cr) = content_range {
+                builder = builder.header(axum::http::header::CONTENT_RANGE, cr);
+            }
+            return builder
+                .body(axum::body::Body::from_stream(resp.bytes_stream()))
+                .map_err(|e| crate::error::AppError::Internal(format!("response build failed: {e}")));
         }
     }
     Err(crate::error::AppError::NotFound("blob not found".into()))
 }
 
-fn blob_response(
+fn local_blob_response(
     mime: String,
-    body: axum::body::Body,
+    bytes: Vec<u8>,
+    range: Option<&str>,
 ) -> Result<axum::response::Response, crate::error::AppError> {
+    let total = bytes.len() as u64;
+    if let Some((start, end)) = range.and_then(parse_range) {
+        let end = end.min(total.saturating_sub(1));
+        if start > end || start >= total {
+            return axum::response::Response::builder()
+                .status(416)
+                .header(axum::http::header::CONTENT_RANGE, format!("bytes */{total}"))
+                .body(axum::body::Body::empty())
+                .map_err(|e| crate::error::AppError::Internal(format!("response build failed: {e}")));
+        }
+        let slice = bytes[start as usize..=end as usize].to_vec();
+        return axum::response::Response::builder()
+            .status(206)
+            .header(axum::http::header::CONTENT_TYPE, mime)
+            .header(axum::http::header::ACCEPT_RANGES, "bytes")
+            .header(
+                axum::http::header::CONTENT_RANGE,
+                format!("bytes {start}-{end}/{total}"),
+            )
+            .body(axum::body::Body::from(slice))
+            .map_err(|e| crate::error::AppError::Internal(format!("response build failed: {e}")));
+    }
     axum::response::Response::builder()
         .header(axum::http::header::CONTENT_TYPE, mime)
-        .body(body)
+        .header(axum::http::header::ACCEPT_RANGES, "bytes")
+        .body(axum::body::Body::from(bytes))
         .map_err(|e| crate::error::AppError::Internal(format!("response build failed: {e}")))
+}
+
+/// Parse a single-range `bytes=start-end` header (end optional).
+fn parse_range(v: &str) -> Option<(u64, u64)> {
+    let spec = v.strip_prefix("bytes=")?;
+    let (a, b) = spec.split_once('-')?;
+    let start: u64 = a.parse().ok()?;
+    let end: u64 = if b.is_empty() { u64::MAX } else { b.parse().ok()? };
+    Some((start, end))
 }
 
 // ─── putRecord ───────────────────────────────────────────────────
