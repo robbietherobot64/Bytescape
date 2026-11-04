@@ -6752,7 +6752,7 @@ button.action-btn {
 .story-viewer-overlay { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.92); z-index: 1000; display: flex; align-items: center; justify-content: center; }
 .story-viewer { width: min(440px, 96vw); height: min(780px, 94vh); background: var(--bg-primary); border: 1px solid var(--border-color); display: flex; flex-direction: column; position: relative; overflow: hidden; }
 .story-progress-row { display: flex; gap: 4px; padding: 8px 10px 4px; }
-.story-progress-seg { flex: 1; height: 3px; background: var(--border-dim); overflow: hidden; }
+.story-progress-seg { flex: 1; height: 3px; background: var(--border-dim); overflow: hidden; cursor: pointer; }
 .story-progress-seg .story-progress-fill { height: 100%; width: 0; background: var(--accent); }
 .story-progress-seg.done .story-progress-fill { width: 100%; }
 .story-progress-seg.active .story-progress-fill { animation: story-progress 5s linear forwards; }
@@ -6766,9 +6766,6 @@ button.action-btn {
 .story-pin-badge { font-size: 11px; }
 .story-viewer-close { font-size: 18px; }
 .story-viewer-body { flex: 1; position: relative; display: flex; align-items: center; justify-content: center; background: var(--bg-secondary); overflow: hidden; }
-.story-tap-zone { position: absolute; top: 0; bottom: 0; width: 32%; background: none; border: none; z-index: 3; cursor: pointer; }
-.story-tap-prev { left: 0; }
-.story-tap-next { right: 0; width: 68%; }
 .story-media { max-width: 100%; max-height: 100%; object-fit: contain; }
 .story-caption { position: absolute; bottom: 12px; left: 12px; right: 12px; color: #fff; text-shadow: 0 1px 3px #000; font-size: 14px; z-index: 2; pointer-events: none; }
 .story-sound-toggle { position: absolute; top: 12px; right: 12px; z-index: 3; width: 36px; height: 36px; border-radius: 50%; border: none; background: rgba(0,0,0,0.55); color: #fff; font-size: 16px; cursor: pointer; display: flex; align-items: center; justify-content: center; }

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { CSSProperties } from 'react';
+import type { CSSProperties, MutableRefObject } from 'react';
 import { storiesApi, storyMediaUrl } from '../../utils/api';
 import type { StoryComment, StoryGroup, StoryItem, StoryMediaItem } from '../../utils/api';
 
@@ -13,9 +13,12 @@ function ageOf(iso: string): string {
   return `${Math.floor(h / 24)}d`;
 }
 
-function StoryMedia({ authorDid, media, onEnded }: { authorDid: string; media: StoryMediaItem; onEnded?: () => void }) {
-  const videoRef = useRef<HTMLVideoElement>(null);
-  const [playing, setPlaying] = useState(true);
+// Display/hold duration for a story item, in seconds.
+function displaySecs(it: StoryItem): number {
+  return it.media?.[0]?.duration || 5;
+}
+
+function StoryMedia({ authorDid, media, onEnded, videoRef, onTimeUpdate }: { authorDid: string; media: StoryMediaItem; onEnded?: () => void; videoRef: MutableRefObject<HTMLVideoElement | null>; onTimeUpdate?: (t: number, d: number) => void }) {
   const [muted, setMuted] = useState(true);
   const url = storyMediaUrl(authorDid, media);
 
@@ -47,6 +50,7 @@ function StoryMedia({ authorDid, media, onEnded }: { authorDid: string; media: S
           muted={muted}
           playsInline
           onEnded={onEnded}
+          onTimeUpdate={(e) => onTimeUpdate?.(e.currentTarget.currentTime, e.currentTarget.duration || 0)}
           onPlay={() => {
             // The viewer opens on a tap, so unmuted playback is allowed in
             // the gesture context. If the browser refuses, the toggle below
@@ -56,14 +60,6 @@ function StoryMedia({ authorDid, media, onEnded }: { authorDid: string; media: S
               el.muted = false;
               setMuted(false);
             }
-          }}
-          onClick={(e) => {
-            e.stopPropagation();
-            const el = videoRef.current;
-            if (!el) return;
-            if (playing) el.pause();
-            else el.play();
-            setPlaying(!playing);
           }}
         />
         <button
@@ -168,6 +164,36 @@ export default function StoryViewer({
   const [localCounts, setLocalCounts] = useState<Record<string, { like: number; repost: number; reply: number }>>({});
   const [ownReactions, setOwnReactions] = useState<Record<string, string>>({});
   const timerRef = useRef<number | null>(null);
+  const mediaRef = useRef<HTMLVideoElement | null>(null);
+  const [mt, setMt] = useState(0);
+  const [md, setMd] = useState(0);
+
+  const handleTime = useCallback((t: number, d: number) => {
+    setMt(t);
+    setMd(d);
+  }, []);
+
+  // Clicking the story (media or letterbox) pauses/resumes.
+  const togglePlayPause = () => {
+    const el = mediaRef.current;
+    if (!el) return;
+    if (el.paused) el.play().catch(() => {});
+    else el.pause();
+  };
+
+  // Clicking the tracker seeks within the current video item; clicking
+  // another item's segment jumps to that item.
+  const scrubTo = (e: React.MouseEvent<HTMLDivElement>, idx: number) => {
+    if (idx !== ii) {
+      setIi(idx);
+      return;
+    }
+    const el = mediaRef.current;
+    if (!el || !Number.isFinite(el.duration) || el.duration <= 0) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    const frac = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
+    el.currentTime = frac * el.duration;
+  };
 
   const group = groups[gi];
   const item: StoryItem | undefined = group?.items[ii];
@@ -210,15 +236,17 @@ export default function StoryViewer({
     // Videos advance when playback finishes (StoryMedia onEnded); images
     // and text hold for their duration or 5s.
     if (item.media?.[0]?.type === 'video') return;
-    const secs = item.media?.[0]?.duration ? Math.min(30, item.media[0].duration) : 5;
+    const secs = displaySecs(item);
     timerRef.current = window.setTimeout(next, secs * 1000);
     return () => {
       if (timerRef.current) window.clearTimeout(timerRef.current);
     };
   }, [item, showComments, next]);
 
-  // Mark seen as items play.
+  // Mark seen as items play; reset the tracker per item.
   useEffect(() => {
+    setMt(0);
+    setMd(0);
     if (item) storiesApi.seen(item.uri).catch(() => {});
   }, [item]);
 
@@ -297,14 +325,36 @@ export default function StoryViewer({
   };
 
   return (
-    <div className="story-viewer-overlay" role="dialog" aria-label="Stories">
+    <div
+      className="story-viewer-overlay"
+      role="dialog"
+      aria-label="Stories"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
       <div className="story-viewer">
         <div className="story-progress-row">
-          {group.items.map((it, idx) => (
-            <div key={it.uri} className={`story-progress-seg${idx < ii ? ' done' : idx === ii ? ' active' : ''}`}>
-              <div className="story-progress-fill" />
-            </div>
-          ))}
+          {group.items.map((it, idx) => {
+            const isVideo = it.media?.[0]?.type === 'video';
+            const fill =
+              idx < ii
+                ? { width: '100%' }
+                : idx === ii
+                  ? isVideo
+                    ? { width: `${md > 0 ? Math.min(100, (mt / md) * 100) : 0}%`, animation: 'none' }
+                    : { animationDuration: `${displaySecs(it)}s` }
+                  : undefined;
+            return (
+              <div
+                key={it.uri}
+                className={`story-progress-seg${idx < ii ? ' done' : idx === ii ? ' active' : ''}`}
+                onClick={(e) => scrubTo(e, idx)}
+              >
+                <div className="story-progress-fill" style={fill} />
+              </div>
+            );
+          })}
         </div>
 
         <div className="story-viewer-header">
@@ -333,13 +383,11 @@ export default function StoryViewer({
           <button className="btn story-viewer-close" onClick={onClose} title="Close (Esc)">×</button>
         </div>
 
-        <div className="story-viewer-body">
-          <button className="story-tap-zone story-tap-prev" onClick={prev} aria-label="Previous" />
-          <button className="story-tap-zone story-tap-next" onClick={next} aria-label="Next" />
+        <div className="story-viewer-body" onClick={togglePlayPause}>
           {item.kind === 'status' ? (
             <StatusCardBody item={item} />
           ) : (
-            item.media?.[0] && <StoryMedia authorDid={item.author_did} media={item.media[0]} onEnded={next} />
+            item.media?.[0] && <StoryMedia authorDid={item.author_did} media={item.media[0]} onEnded={next} videoRef={mediaRef} onTimeUpdate={handleTime} />
           )}
           {item.text && item.kind === 'story' && <div className="story-caption">{item.text}</div>}
         </div>

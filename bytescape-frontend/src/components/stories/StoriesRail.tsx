@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { storiesApi } from '../../utils/api';
+import { profileApi, storiesApi } from '../../utils/api';
 import type { StoryGroup } from '../../utils/api';
 
 export default function StoriesRail({
@@ -21,14 +21,18 @@ export default function StoriesRail({
       .rail()
       .then((r) => setGroups(r.groups))
       .catch(() => setFailed(true));
-    storiesApi
-      .mine()
-      .then((r) => {
+    Promise.all([storiesApi.mine(), profileApi.me().catch(() => null)])
+      .then(([r, prof]) => {
         const items = r.items.filter((i) => i.kind === 'story' || i.state !== 'archived');
         if (items.length > 0) {
           const me = items[0].author_did;
           setOwnGroup({
-            author: { did: me, handle: 'You', display_name: 'Your story', avatar: null },
+            author: {
+              did: me,
+              handle: prof?.username || 'You',
+              display_name: prof?.display_name || 'Your story',
+              avatar: prof?.avatar_url || null,
+            },
             seen: true,
             items,
           });
@@ -89,6 +93,14 @@ export default function StoriesRail({
             </button>
           )}
           <div className="stories-rail-scroller" ref={scrollerRef}>
+            <button
+              className="story-ring story-ring-explore"
+              onClick={onExplore}
+              title="Explore stories"
+            >
+              <span className="story-ring-avatar story-ring-avatar-fallback">✦</span>
+              <span className="story-ring-name">Explore</span>
+            </button>
             <div className="story-ring story-ring-own">
               <button
                 className="story-ring-btn"
@@ -96,7 +108,11 @@ export default function StoriesRail({
                 title={ownGroup ? 'View your story' : 'Share a moment'}
               >
                 {ownGroup ? (
-                  <span className="story-ring-avatar story-ring-avatar-fallback">Y</span>
+                  ownGroup.author.avatar ? (
+                    <img src={ownGroup.author.avatar} alt="" className="story-ring-avatar" />
+                  ) : (
+                    <span className="story-ring-avatar story-ring-avatar-fallback">Y</span>
+                  )
                 ) : (
                   <span className="story-ring-avatar story-ring-add">+</span>
                 )}
@@ -106,14 +122,6 @@ export default function StoriesRail({
                 +
               </button>
             </div>
-            <button
-              className="story-ring story-ring-explore"
-              onClick={onExplore}
-              title="Explore stories"
-            >
-              <span className="story-ring-avatar story-ring-avatar-fallback">✦</span>
-              <span className="story-ring-name">Explore</span>
-            </button>
             {(ownGroup ? all.slice(1) : all).map((g, idx) => {
               const name = g.author.display_name || g.author.handle;
               const gi = ownGroup ? idx + 1 : idx;
