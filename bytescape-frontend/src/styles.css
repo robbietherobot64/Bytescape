@@ -6771,6 +6771,7 @@ button.action-btn {
 .story-tap-next { right: 0; width: 68%; }
 .story-media { max-width: 100%; max-height: 100%; object-fit: contain; }
 .story-caption { position: absolute; bottom: 12px; left: 12px; right: 12px; color: #fff; text-shadow: 0 1px 3px #000; font-size: 14px; z-index: 2; pointer-events: none; }
+.story-sound-toggle { position: absolute; top: 12px; right: 12px; z-index: 3; width: 36px; height: 36px; border-radius: 50%; border: none; background: rgba(0,0,0,0.55); color: #fff; font-size: 16px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
 .story-status-card { width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: 24px; }
 .story-status-text { font-family: var(--font-retro); font-size: 30px; color: var(--text-primary); text-align: center; word-break: break-word; }
 .story-music-player { border: 1px solid var(--border-dim); width: 86%; position: relative; z-index: 4; }

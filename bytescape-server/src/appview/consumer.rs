@@ -349,6 +349,7 @@ async fn process_frame(pool: &PgPool, data: &[u8], cursor: &mut i64) -> Result<(
                                            ON CONFLICT (author_did) DO UPDATE SET
                                              cid = EXCLUDED.cid, status = EXCLUDED.status, music_url = EXCLUDED.music_url,
                                              expires_at = EXCLUDED.expires_at, is_live = EXCLUDED.is_live, updated_at = now(),
+                                             created_at = CASE WHEN appview_status.cid = EXCLUDED.cid THEN appview_status.created_at ELSE now() END,
                                              like_count = CASE WHEN appview_status.cid = EXCLUDED.cid THEN appview_status.like_count ELSE 0 END,
                                              repost_count = CASE WHEN appview_status.cid = EXCLUDED.cid THEN appview_status.repost_count ELSE 0 END,
                                              reply_count = CASE WHEN appview_status.cid = EXCLUDED.cid THEN appview_status.reply_count ELSE 0 END"#

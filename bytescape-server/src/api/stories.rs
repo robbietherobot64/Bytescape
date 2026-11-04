@@ -391,7 +391,7 @@ async fn fetch_active_statuses(
 ) -> Result<Vec<StoryItem>, AppError> {
     let rows: Vec<(String, Option<String>, Option<String>, chrono::DateTime<chrono::Utc>, i64, i64, i64, chrono::DateTime<chrono::Utc>, bool)> =
         sqlx::query_as(
-            "SELECT author_did, status, music_url, expires_at, like_count, repost_count, reply_count, updated_at, is_live
+            "SELECT author_did, status, music_url, expires_at, like_count, repost_count, reply_count, created_at, is_live
              FROM appview_status
              WHERE author_did = ANY($1) AND expires_at > now()
              ORDER BY updated_at DESC",
@@ -401,11 +401,11 @@ async fn fetch_active_statuses(
         .await?;
     Ok(rows
         .into_iter()
-        .map(|(did, status, music_url, expires_at, like, repost, reply, updated, is_live)| StoryItem {
+        .map(|(did, status, music_url, expires_at, like, repost, reply, created, is_live)| StoryItem {
             kind: "status".into(),
             uri: format!("at://{}/app.bsky.actor.status/self", did),
             author_did: did.clone(),
-            created_at: rfc3339(updated),
+            created_at: rfc3339(created),
             expires_at: Some(rfc3339(expires_at)),
             active_from: None,
             pinned: false,
@@ -999,7 +999,9 @@ async fn create_story_handler(
                  VALUES ($1, $2, $3, $4, false)
                  ON CONFLICT (author_did) DO UPDATE SET
                    cid = EXCLUDED.cid, status = EXCLUDED.status, expires_at = EXCLUDED.expires_at, is_live = false,
-                   updated_at = now(), like_count = 0, repost_count = 0, reply_count = 0",
+                   updated_at = now(), created_at = now(), like_count = 0, repost_count = 0, reply_count = 0
+                 WHERE appview_status.is_live = false
+                    OR appview_status.expires_at < now()",
             )
             .bind(&author_did)
             .bind(record_cid(&status_record))
@@ -1064,7 +1066,7 @@ async fn set_status_handler(
          VALUES ($1, $2, $3, $4, $5, false)
          ON CONFLICT (author_did) DO UPDATE SET
            cid = EXCLUDED.cid, status = EXCLUDED.status, music_url = EXCLUDED.music_url, is_live = false,
-           expires_at = EXCLUDED.expires_at, updated_at = now(),
+           expires_at = EXCLUDED.expires_at, updated_at = now(), created_at = now(),
            like_count = 0, repost_count = 0, reply_count = 0",
     )
     .bind(&author_did)
@@ -1222,31 +1224,55 @@ async fn archive_delete_handler(
 
 // === Expiry transition job (4.2) ===
 
-/// Fetch a blob for archival: our own store first, then the network relay.
+/// Fetch a blob for archival: our own store first, then the author's linked
+/// PDS, then the network entryway. Videos run to the full blob limit, so the
+/// fetch timeout is generous and the mime is taken from the response.
 async fn fetch_blob_for_archive(db: &PgPool, did: &str, cid: &str) -> Option<(String, Vec<u8>)> {
     if let Ok(Some(row)) = crate::pds::get_blob_internal(db, did, cid).await {
         return Some(row);
     }
-    let url = format!(
-        "https://bsky.network/xrpc/com.atproto.sync.getBlob?did={}&cid={}",
-        did, cid
-    );
-    let resp = reqwest::Client::new()
-        .get(&url)
-        .timeout(std::time::Duration::from_secs(15))
-        .send()
-        .await
-        .ok()?;
-    if !resp.status().is_success() {
-        return None;
+    let acct: Option<crate::db::accounts::LinkedAccountRow> =
+        sqlx::query_as("SELECT * FROM linked_accounts WHERE external_id = $1 LIMIT 1")
+            .bind(did)
+            .fetch_optional(db)
+            .await
+            .ok()
+            .flatten()
+            .filter(|a: &crate::db::accounts::LinkedAccountRow| a.provider == "bluesky");
+    let mut bases: Vec<String> = Vec::new();
+    if let Some(a) = &acct {
+        bases.push(crate::oauth::bluesky::get_pds_url(&a.metadata));
     }
-    let mime = resp
-        .headers()
-        .get(axum::http::header::CONTENT_TYPE)
-        .and_then(|v| v.to_str().ok())
-        .unwrap_or("image/jpeg")
-        .to_string();
-    Some((mime, resp.bytes().await.ok()?.to_vec()))
+    bases.push("https://bsky.network".to_string());
+    for base in bases {
+        let url = format!(
+            "{}/xrpc/com.atproto.sync.getBlob?did={}&cid={}",
+            base,
+            urlencoding::encode(did),
+            urlencoding::encode(cid)
+        );
+        let Ok(resp) = reqwest::Client::new()
+            .get(&url)
+            .timeout(std::time::Duration::from_secs(300))
+            .send()
+            .await
+        else {
+            continue;
+        };
+        if !resp.status().is_success() {
+            continue;
+        }
+        let mime = resp
+            .headers()
+            .get(axum::http::header::CONTENT_TYPE)
+            .and_then(|v| v.to_str().ok())
+            .unwrap_or("application/octet-stream")
+            .to_string();
+        if let Ok(bytes) = resp.bytes().await {
+            return Some((mime, bytes.to_vec()));
+        }
+    }
+    None
 }
 
 const TRANSITION_BATCH: i64 = 20;

@@ -475,12 +475,23 @@ async fn get_blob(
                 .get(axum::http::header::CONTENT_RANGE)
                 .and_then(|v| v.to_str().ok())
                 .map(|s| s.to_string());
+            // Pass the length through: chunked video responses without a
+            // Content-Length stall or refuse to play in stricter browsers
+            // (Safari especially).
+            let content_length = resp
+                .headers()
+                .get(axum::http::header::CONTENT_LENGTH)
+                .and_then(|v| v.to_str().ok())
+                .map(|s| s.to_string());
             let mut builder = axum::response::Response::builder()
                 .status(status)
                 .header(axum::http::header::CONTENT_TYPE, mime)
                 .header(axum::http::header::ACCEPT_RANGES, "bytes");
             if let Some(cr) = content_range {
                 builder = builder.header(axum::http::header::CONTENT_RANGE, cr);
+            }
+            if let Some(cl) = content_length {
+                builder = builder.header(axum::http::header::CONTENT_LENGTH, cl);
             }
             return builder
                 .body(axum::body::Body::from_stream(resp.bytes_stream()))

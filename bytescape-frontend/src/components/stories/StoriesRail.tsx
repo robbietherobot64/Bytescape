@@ -55,19 +55,12 @@ export default function StoriesRail({
   const all: StoryGroup[] = ownGroup ? [ownGroup, ...(groups || [])] : groups || [];
   const empty = !failed && all.length === 0;
 
-  // Ghost tiles fill the rail's spare width; scrolling activates only once
-  // real content overflows the available space.
-  const [ghostCount, setGhostCount] = useState(0);
+  // Scrolling activates only once real content overflows the available space.
   const [scrollable, setScrollable] = useState(false);
   useEffect(() => {
     const el = scrollerRef.current;
     if (!el || empty) return;
-    const TILE = 84; // 72px tile + 12px gap
     const update = () => {
-      const real = el.querySelectorAll('.story-ring:not(.story-ring-ghost)');
-      let used = 0;
-      real.forEach((r) => { used += (r as HTMLElement).offsetWidth + 12; });
-      setGhostCount(Math.max(0, Math.floor((el.clientWidth - used + 12) / TILE)));
       setScrollable(el.scrollWidth > el.clientWidth + 2);
     };
     update();
@@ -142,12 +135,6 @@ export default function StoriesRail({
                 </button>
               );
             })}
-            {Array.from({ length: ghostCount }, (_, i) => (
-              <div key={`ghost-${i}`} className="story-ring story-ring-ghost" aria-hidden="true">
-                <span className="story-ring-avatar" />
-                <span className="story-ring-ghost-line" />
-              </div>
-            ))}
           </div>
           {scrollable && (
             <button className="stories-arrow stories-arrow-right" onClick={() => scrollBy(320)} aria-label="Scroll stories right">

@@ -13,9 +13,10 @@ function ageOf(iso: string): string {
   return `${Math.floor(h / 24)}d`;
 }
 
-function StoryMedia({ authorDid, media }: { authorDid: string; media: StoryMediaItem }) {
+function StoryMedia({ authorDid, media, onEnded }: { authorDid: string; media: StoryMediaItem; onEnded?: () => void }) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const [playing, setPlaying] = useState(true);
+  const [muted, setMuted] = useState(true);
   const url = storyMediaUrl(authorDid, media);
 
   useEffect(() => {
@@ -38,22 +39,47 @@ function StoryMedia({ authorDid, media }: { authorDid: string; media: StoryMedia
 
   if (media.type === 'video') {
     return (
-      <video
-        ref={videoRef}
-        className="story-media"
-        autoPlay
-        loop
-        muted
-        playsInline
-        onClick={(e) => {
-          e.stopPropagation();
-          const el = videoRef.current;
-          if (!el) return;
-          if (playing) el.pause();
-          else el.play();
-          setPlaying(!playing);
-        }}
-      />
+      <>
+        <video
+          ref={videoRef}
+          className="story-media"
+          autoPlay
+          muted={muted}
+          playsInline
+          onEnded={onEnded}
+          onPlay={() => {
+            // The viewer opens on a tap, so unmuted playback is allowed in
+            // the gesture context. If the browser refuses, the toggle below
+            // still gives manual control.
+            const el = videoRef.current;
+            if (el && el.muted) {
+              el.muted = false;
+              setMuted(false);
+            }
+          }}
+          onClick={(e) => {
+            e.stopPropagation();
+            const el = videoRef.current;
+            if (!el) return;
+            if (playing) el.pause();
+            else el.play();
+            setPlaying(!playing);
+          }}
+        />
+        <button
+          className="story-sound-toggle"
+          title={muted ? 'Unmute' : 'Mute'}
+          onClick={(e) => {
+            e.stopPropagation();
+            const el = videoRef.current;
+            if (!el) return;
+            el.muted = !el.muted;
+            setMuted(el.muted);
+          }}
+        >
+          {muted ? '\u{1F507}' : '\u{1F50A}'}
+        </button>
+      </>
     );
   }
   return <img className="story-media" src={url} alt={media.alt || ''} />;
@@ -181,6 +207,9 @@ export default function StoryViewer({
   useEffect(() => {
     if (!item || showComments) return;
     if (item.kind === 'status') return;
+    // Videos advance when playback finishes (StoryMedia onEnded); images
+    // and text hold for their duration or 5s.
+    if (item.media?.[0]?.type === 'video') return;
     const secs = item.media?.[0]?.duration ? Math.min(30, item.media[0].duration) : 5;
     timerRef.current = window.setTimeout(next, secs * 1000);
     return () => {
@@ -310,7 +339,7 @@ export default function StoryViewer({
           {item.kind === 'status' ? (
             <StatusCardBody item={item} />
           ) : (
-            item.media?.[0] && <StoryMedia authorDid={item.author_did} media={item.media[0]} />
+            item.media?.[0] && <StoryMedia authorDid={item.author_did} media={item.media[0]} onEnded={next} />
           )}
           {item.text && item.kind === 'story' && <div className="story-caption">{item.text}</div>}
         </div>
