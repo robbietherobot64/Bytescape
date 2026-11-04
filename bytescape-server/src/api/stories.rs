@@ -194,7 +194,82 @@ async fn author_info(db: &PgPool, dids: &[String]) -> HashMap<String, AuthorInfo
             }
         }
     }
+    // Status-only authors have no ingested posts; fall back to the cached
+    // profile, backfilling from Bluesky's public profile API when missing.
+    let missing: Vec<String> = out
+        .iter()
+        .filter(|(_, a)| a.avatar.is_none() || a.display_name.is_none())
+        .map(|(d, _)| d.clone())
+        .collect();
+    if !missing.is_empty() {
+        let cached: Vec<(String, Option<String>, Option<String>)> = sqlx::query_as(
+            "SELECT did, display_name, avatar FROM appview_did_handle WHERE did = ANY($1) AND (display_name IS NOT NULL OR avatar IS NOT NULL)",
+        )
+        .bind(&missing)
+        .fetch_all(db)
+        .await
+        .unwrap_or_default();
+        for (did, display_name, avatar) in cached {
+            if let Some(a) = out.get_mut(&did) {
+                if a.display_name.is_none() {
+                    a.display_name = display_name;
+                }
+                if a.avatar.is_none() {
+                    a.avatar = avatar;
+                }
+            }
+        }
+        let still_missing: Vec<String> = out
+            .iter()
+            .filter(|(_, a)| a.avatar.is_none() || a.display_name.is_none())
+            .map(|(d, _)| d.clone())
+            .collect();
+        for did in still_missing {
+            if let Some((display_name, avatar)) = fetch_bluesky_profile(&did).await {
+                let _ = sqlx::query(
+                    "UPDATE appview_did_handle SET display_name = COALESCE(display_name, $2), avatar = COALESCE(avatar, $3) WHERE did = $1",
+                )
+                .bind(&did)
+                .bind(&display_name)
+                .bind(&avatar)
+                .execute(db)
+                .await;
+                if let Some(a) = out.get_mut(&did) {
+                    if a.display_name.is_none() {
+                        a.display_name = display_name;
+                    }
+                    if a.avatar.is_none() {
+                        a.avatar = avatar;
+                    }
+                }
+            }
+        }
+    }
     out
+}
+
+/// Best-effort profile lookup against Bluesky's public AppView. Returns
+/// (display_name, avatar) when the profile exists; never fails the caller.
+async fn fetch_bluesky_profile(did: &str) -> Option<(Option<String>, Option<String>)> {
+    let url = format!(
+        "https://public.api.bsky.app/xrpc/app.bsky.actor.getProfiles?actors={}",
+        urlencoding::encode(did)
+    );
+    let resp = reqwest::Client::new()
+        .get(&url)
+        .timeout(std::time::Duration::from_secs(8))
+        .send()
+        .await
+        .ok()?;
+    if !resp.status().is_success() {
+        return None;
+    }
+    let v: serde_json::Value = resp.json().await.ok()?;
+    let p = v.get("profiles")?.get(0)?;
+    Some((
+        p.get("displayName").and_then(|s| s.as_str()).map(String::from),
+        p.get("avatar").and_then(|s| s.as_str()).map(String::from),
+    ))
 }
 
 /// Bytescape-side status-card backgrounds keyed by author DID.
@@ -982,8 +1057,18 @@ async fn create_story_handler(
     }
 
     // Caption mirror into the status (24h, cross-app visibility). Same-text
-    // dedupe keeps it from doubling in our own rail.
-    if let Some(caption) = text.clone() {
+    // dedupe keeps it from doubling in our own rail. Skipped while a live
+    // status is active: the mirror writes an app.bsky.actor.status record to
+    // the PDS, which the firehose consumer re-upserts unconditionally, so a
+    // record-level skip is the only complete guard.
+    let live_status = sqlx::query_scalar::<_, bool>(
+        "SELECT EXISTS(SELECT 1 FROM appview_status WHERE author_did = $1 AND is_live AND expires_at > now())",
+    )
+    .bind(&author_did)
+    .fetch_one(&state.db)
+    .await
+    .unwrap_or(false);
+    if let (Some(caption), false) = (text.clone(), live_status) {
         let status_record = serde_json::json!({
             "$type": "app.bsky.actor.status",
             "status": caption,
