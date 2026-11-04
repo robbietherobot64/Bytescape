@@ -16,6 +16,12 @@ export default function StoryArchiveList() {
   }, []);
 
   const deleteStory = async (uri: string, archived: boolean) => {
+    const ok = window.confirm(
+      archived
+        ? 'Delete this story permanently? Its media will be removed from the archive.'
+        : 'Delete this story? It will be removed from your story and your Bluesky repo.'
+    );
+    if (!ok) return;
     setBusyUri(uri);
     try {
       if (archived) await storiesApi.archiveDelete(uri);
