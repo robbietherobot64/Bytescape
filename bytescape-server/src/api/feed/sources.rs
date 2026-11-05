@@ -44,10 +44,42 @@ pub async fn fill_missing_profiles(db: &sqlx::PgPool, posts: &mut [FeedPost]) {
             return;
         }
     };
-    let map: HashMap<String, (String, Option<String>, Option<String>)> = rows
+    let mut map: HashMap<String, (String, Option<String>, Option<String>)> = rows
         .into_iter()
         .map(|(did, handle, display_name, avatar)| (did, (handle, display_name, avatar)))
         .collect();
+
+    // DIDs the map doesn't know yet: native PDS accounts resolve locally,
+    // everything else goes through the Bluesky getProfiles batch (which
+    // also persists to appview_did_handle — the next request is a local hit).
+    let unresolved: Vec<String> = missing
+        .iter()
+        .filter(|d| !map.contains_key(d.as_str()))
+        .cloned()
+        .collect();
+    if !unresolved.is_empty() {
+        let native: Vec<(String, Option<String>, Option<String>, Option<String>)> =
+            sqlx::query_as(
+                "SELECT a.did, a.handle, u.display_name, u.avatar_url
+                 FROM pds_accounts a LEFT JOIN users u ON u.id = a.user_id
+                 WHERE a.did = ANY($1)",
+            )
+            .bind(&unresolved)
+            .fetch_all(db)
+            .await
+            .unwrap_or_default();
+        for (did, handle, display_name, avatar) in native {
+            if let Some(handle) = handle.filter(|h| !h.is_empty()) {
+                map.insert(did, (handle, display_name, avatar));
+            }
+        }
+        let remote: Vec<String> = unresolved
+            .iter()
+            .filter(|d| !map.contains_key(d.as_str()))
+            .cloned()
+            .collect();
+        map.extend(resolve_profiles_remote(db, &remote).await);
+    }
     for p in posts.iter_mut() {
         if !needs_identity(&p.author.handle) {
             continue;
@@ -664,6 +696,95 @@ pub async fn fetch_bluesky_search_tags(
     Ok(posts)
 }
 
+/// Batch-resolve profile identities (did -> handle, display name, avatar)
+/// via the Bluesky getProfiles API — accepts DIDs or handles. Budget-bounded
+/// and parallel (25 actors per request) to keep feed requests fast on cold
+/// caches; every hit is persisted to appview_did_handle so later requests
+/// resolve locally.
+pub async fn resolve_profiles_remote(
+    db: &sqlx::PgPool,
+    actors: &[String],
+) -> std::collections::HashMap<String, (String, Option<String>, Option<String>)> {
+    let mut out = std::collections::HashMap::new();
+    if actors.is_empty() {
+        return out;
+    }
+    let budget: Vec<&String> = actors.iter().take(75).collect();
+    let http = super::feed_http();
+    let futs: Vec<_> = budget
+        .chunks(25)
+        .map(|chunk| {
+            let http = &http;
+            let actors_query = chunk
+                .iter()
+                .map(|a| format!("actors={}", a))
+                .collect::<Vec<_>>()
+                .join("&");
+            let url = format!(
+                "https://api.bsky.app/xrpc/app.bsky.actor.getProfiles?{}",
+                actors_query
+            );
+            async move {
+                http.get(&url)
+                    .timeout(std::time::Duration::from_secs(3))
+                    .send()
+                    .await
+            }
+        })
+        .collect();
+    for result in futures::future::join_all(futs).await {
+        let resp = match result {
+            Ok(r) if r.status().is_success() => r,
+            Ok(r) => {
+                tracing::warn!("[FEED] getProfiles returned {}", r.status());
+                continue;
+            }
+            Err(e) => {
+                tracing::warn!("[FEED] getProfiles failed: {}", e);
+                continue;
+            }
+        };
+        if let Ok(json) = resp.json::<serde_json::Value>().await {
+            if let Some(profiles) = json.get("profiles").and_then(|p| p.as_array()) {
+                for profile in profiles {
+                    if let (Some(handle), Some(did)) = (
+                        profile.get("handle").and_then(|h| h.as_str()),
+                        profile.get("did").and_then(|d| d.as_str()),
+                    ) {
+                        let display_name = profile
+                            .get("displayName")
+                            .and_then(|v| v.as_str())
+                            .map(String::from);
+                        let avatar = profile
+                            .get("avatar")
+                            .and_then(|v| v.as_str())
+                            .map(String::from);
+                        let _ = sqlx::query(
+                            "INSERT INTO appview_did_handle (did, handle, display_name, avatar)
+                             VALUES ($1, $2, $3, $4)
+                             ON CONFLICT (did) DO UPDATE SET
+                               handle = EXCLUDED.handle,
+                               display_name = COALESCE(EXCLUDED.display_name, appview_did_handle.display_name),
+                               avatar = COALESCE(EXCLUDED.avatar, appview_did_handle.avatar)",
+                        )
+                        .bind(did)
+                        .bind(handle)
+                        .bind(&display_name)
+                        .bind(&avatar)
+                        .execute(db)
+                        .await;
+                        out.insert(
+                            did.to_string(),
+                            (handle.to_string(), display_name, avatar),
+                        );
+                    }
+                }
+            }
+        }
+    }
+    out
+}
+
 /// Resolve followed Bluesky handles to DIDs.
 /// Returns (followed_dids, did_to_handle_map).
 pub async fn resolve_followed_dids(
@@ -706,66 +827,11 @@ pub async fn resolve_followed_dids(
         }
     }
     if !unresolved.is_empty() {
-        // Budget + parallel: resolving 200+ cold-cache handles serially
-        // stalled every feed request (~20s of chunked getProfiles calls).
         // Resolutions persist to appview_did_handle, so later requests fill
-        // from the local table — the budget just bounds the worst case.
-        let http = super::feed_http();
-        let budget: Vec<String> = unresolved.into_iter().take(75).collect();
-        let futs: Vec<_> = budget
-            .chunks(25)
-            .map(|chunk| {
-                let http = &http;
-                let actors_query = chunk
-                    .iter()
-                    .map(|h| format!("actors={}", h))
-                    .collect::<Vec<_>>()
-                    .join("&");
-                let url = format!(
-                    "https://api.bsky.app/xrpc/app.bsky.actor.getProfiles?{}",
-                    actors_query
-                );
-                async move {
-                    http.get(&url)
-                        .timeout(std::time::Duration::from_secs(3))
-                        .send()
-                        .await
-                }
-            })
-            .collect();
-        for result in futures::future::join_all(futs).await {
-            let resp = match result {
-                Ok(r) if r.status().is_success() => r,
-                Ok(r) => {
-                    tracing::warn!("[FEED] getProfiles returned {}", r.status());
-                    continue;
-                }
-                Err(e) => {
-                    tracing::warn!("[FEED] getProfiles failed: {}", e);
-                    continue;
-                }
-            };
-            if let Ok(json) = resp.json::<serde_json::Value>().await {
-                if let Some(profiles) = json.get("profiles").and_then(|p| p.as_array()) {
-                    for profile in profiles {
-                        if let (Some(handle), Some(did)) = (
-                            profile.get("handle").and_then(|h| h.as_str()),
-                            profile.get("did").and_then(|d| d.as_str()),
-                        ) {
-                            let _ = sqlx::query(
-                                "INSERT INTO appview_did_handle (did, handle) VALUES ($1, $2)
-                                 ON CONFLICT (did) DO UPDATE SET handle = $2",
-                            )
-                            .bind(did)
-                            .bind(handle)
-                            .execute(db)
-                            .await;
-                            all_dids.push(did.to_string());
-                            did_to_handle.insert(did.to_string(), handle.to_string());
-                        }
-                    }
-                }
-            }
+        // from the local table — the remote budget just bounds the worst case.
+        for (did, (handle, _, _)) in resolve_profiles_remote(db, &unresolved).await {
+            all_dids.push(did.clone());
+            did_to_handle.insert(did, handle);
         }
     }
 
