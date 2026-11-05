@@ -483,6 +483,55 @@ async fn get_blob(
                 .get(axum::http::header::CONTENT_LENGTH)
                 .and_then(|v| v.to_str().ok())
                 .map(|s| s.to_string());
+            // Some upstream PDSes ignore Range on getBlob and answer 200
+            // with the full blob. Serve the requested window from the
+            // stream ourselves in that case.
+            if content_range.is_none() {
+                if let Some((start, end)) = range.as_deref().and_then(parse_range) {
+                    let total: u64 = content_length
+                        .as_deref()
+                        .and_then(|v| v.parse().ok())
+                        .unwrap_or(0);
+                    if total > 0 {
+                        let end = end.min(total - 1);
+                        if start > end || start >= total {
+                            return axum::response::Response::builder()
+                                .status(416)
+                                .header(
+                                    axum::http::header::CONTENT_RANGE,
+                                    format!("bytes */{total}"),
+                                )
+                                .body(axum::body::Body::empty())
+                                .map_err(|e| {
+                                    crate::error::AppError::Internal(format!(
+                                        "response build failed: {e}"
+                                    ))
+                                });
+                        }
+                        let len = end - start + 1;
+                        let stream = RangeSlice {
+                            inner: Box::pin(resp.bytes_stream()),
+                            skip: start,
+                            remaining: len,
+                        };
+                        return axum::response::Response::builder()
+                            .status(206)
+                            .header(axum::http::header::CONTENT_TYPE, mime)
+                            .header(axum::http::header::ACCEPT_RANGES, "bytes")
+                            .header(
+                                axum::http::header::CONTENT_RANGE,
+                                format!("bytes {start}-{end}/{total}"),
+                            )
+                            .header(axum::http::header::CONTENT_LENGTH, len.to_string())
+                            .body(axum::body::Body::from_stream(stream))
+                            .map_err(|e| {
+                                crate::error::AppError::Internal(format!(
+                                    "response build failed: {e}"
+                                ))
+                            });
+                    }
+                }
+            }
             let mut builder = axum::response::Response::builder()
                 .status(status)
                 .header(axum::http::header::CONTENT_TYPE, mime)
@@ -499,6 +548,57 @@ async fn get_blob(
         }
     }
     Err(crate::error::AppError::NotFound("blob not found".into()))
+}
+
+/// Serve a byte window out of a chunked upstream stream: discard `skip`
+/// bytes, then yield at most `remaining` bytes (sub-slicing chunks — no
+/// copying). Needed because upstream PDSes don't all honor Range on getBlob
+/// and a video element won't start playback on a full-size 200 response.
+struct RangeSlice<S> {
+    inner: std::pin::Pin<Box<S>>,
+    skip: u64,
+    remaining: u64,
+}
+
+impl<S, E> futures::Stream for RangeSlice<S>
+where
+    S: futures::Stream<Item = Result<bytes::Bytes, E>>,
+{
+    type Item = Result<bytes::Bytes, E>;
+
+    fn poll_next(
+        self: std::pin::Pin<&mut Self>,
+        cx: &mut std::task::Context<'_>,
+    ) -> std::task::Poll<Option<Self::Item>> {
+        let this = self.get_mut();
+        loop {
+            if this.remaining == 0 {
+                return std::task::Poll::Ready(None);
+            }
+            match this.inner.as_mut().poll_next(cx) {
+                std::task::Poll::Ready(Some(Ok(chunk))) => {
+                    let chunk = if this.skip > 0 {
+                        let n = std::cmp::min(this.skip, chunk.len() as u64) as usize;
+                        this.skip -= n as u64;
+                        chunk.slice(n..)
+                    } else {
+                        chunk
+                    };
+                    if chunk.is_empty() {
+                        continue;
+                    }
+                    let take = std::cmp::min(this.remaining, chunk.len() as u64) as usize;
+                    this.remaining -= take as u64;
+                    return std::task::Poll::Ready(Some(Ok(chunk.slice(..take))));
+                }
+                std::task::Poll::Ready(Some(Err(e))) => {
+                    return std::task::Poll::Ready(Some(Err(e)))
+                }
+                std::task::Poll::Ready(None) => return std::task::Poll::Ready(None),
+                std::task::Poll::Pending => return std::task::Poll::Pending,
+            }
+        }
+    }
 }
 
 fn local_blob_response(
