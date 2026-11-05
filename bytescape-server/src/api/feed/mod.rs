@@ -556,7 +556,7 @@ async fn combined_feed(
         && query.cursor.is_none()
     {
         if let Some(snap) = snapshots::load(&state.db, &snap_key).await {
-            if let Ok(resp_body) = serde_json::from_value::<FeedResponse>(snap.payload) {
+            if let Ok(mut resp_body) = serde_json::from_value::<FeedResponse>(snap.payload) {
                 if snap.age_secs > snapshots::STALE_SECS {
                     snapshots::spawn_rebuild(
                         state.clone(),
@@ -565,6 +565,7 @@ async fn combined_feed(
                         snap_key.clone(),
                     );
                 }
+                sources::fill_missing_profiles(&state.db, &mut resp_body.items).await;
                 let mut resp_headers = HeaderMap::new();
                 resp_headers.insert("Cache-Control", "no-store".parse().unwrap());
                 return Ok((resp_headers, Json(resp_body)));
@@ -580,7 +581,7 @@ async fn combined_feed(
                 Some(u) => get_muted_dids(&state.db, u).await.into_iter().collect(),
                 None => HashSet::new(),
             };
-            if let Some((items, cursor)) =
+            if let Some((mut items, cursor)) =
                 snapshots::approximate(&query, &interest_tags, &muted, viewer_show_nsfw)
             {
                 snapshots::spawn_rebuild(
@@ -589,6 +590,7 @@ async fn combined_feed(
                     query.clone(),
                     snap_key.clone(),
                 );
+                sources::fill_missing_profiles(&state.db, &mut items).await;
                 let mut resp_headers = HeaderMap::new();
                 resp_headers.insert("Cache-Control", "no-store".parse().unwrap());
                 return Ok((
@@ -682,7 +684,7 @@ async fn combined_feed(
 
     let ft_start = std::time::Instant::now();
     // Load followed DIDs (for seed phase)
-    let (followed_dids, did_to_handle) = if let Some(uid) = user_id {
+    let (followed_dids, _did_to_handle) = if let Some(uid) = user_id {
         let handles = sources::get_followed_handles(&state.db, uid).await;
         let mut resolved = sources::resolve_followed_dids(&state.db, &handles).await;
         // Filter muted DIDs from followed list
@@ -812,28 +814,15 @@ async fn combined_feed(
                     // Followed accounts' posts from AppView DB
                     async {
                         if cat_allowed("following") && !followed_dids.is_empty() {
-                            let mut got = sources::fetch_appview_follows(
+                            // Display identities are filled at the handler
+                            // boundary (sources::fill_missing_profiles).
+                            sources::fetch_appview_follows(
                                 &state.db,
                                 &followed_dids,
                                 sort,
                                 &cursor,
                                 100 * type_boost,
-                            ).await.unwrap_or_default();
-                            // Display handles come from the resolution map —
-                            // the query keys on did and must not require the
-                            // (slowly backfilled) author_handle column.
-                            for p in got.iter_mut() {
-                                if p.author.handle.is_empty() {
-                                    if let Some(h) = p
-                                        .author_external_id
-                                        .as_deref()
-                                        .and_then(|d| did_to_handle.get(d))
-                                    {
-                                        p.author.handle = h.clone();
-                                    }
-                                }
-                            }
-                            got
+                            ).await.unwrap_or_default()
                         } else {
                             Vec::new()
                         }
@@ -1085,6 +1074,7 @@ async fn combined_feed(
 
         tracing::debug!("[FEED-T] rest-after-personal {:?}", ft_tail.elapsed());
         tracing::info!("[FEED] seed phase returning {} posts", posts.len());
+        sources::fill_missing_profiles(&state.db, &mut posts).await;
         let mut resp_headers = HeaderMap::new();
         resp_headers.insert("Cache-Control", "no-store".parse().unwrap());
         let resp_body = FeedResponse {
@@ -1671,6 +1661,7 @@ async fn combined_feed(
     let has_more = response_cursor.is_some() && posts.len() >= 20;
 
     tracing::info!("[FEED] full phase returning {} posts", posts.len());
+    sources::fill_missing_profiles(&state.db, &mut posts).await;
     let mut resp_headers = HeaderMap::new();
     resp_headers.insert("Cache-Control", "no-store".parse().unwrap());
     Ok((
@@ -2049,6 +2040,7 @@ pub(crate) async fn build_aggregated(state: AppState, user_id: Uuid) -> Vec<Feed
     all_posts.retain(|post| post.is_own != Some(true));
 
     enrich_with_follow_status(&http, &state.db, &mut all_posts, user_id, &state.config.domain).await;
+    sources::fill_missing_profiles(&state.db, &mut all_posts).await;
 
     {
         let mut map = AGGREGATED_CACHE.lock();
@@ -2107,6 +2099,7 @@ async fn bluesky_feed(
         }
     }
 
+    sources::fill_missing_profiles(&state.db, &mut posts).await;
     Ok(Json(FeedResponse {
         cursor: None,
         has_more: false,
@@ -2123,7 +2116,7 @@ struct HashtagQuery {
 
 /// GET /api/feed/hashtag?tag=X — Search hashtag across platforms
 async fn hashtag_feed(
-    State(_state): State<AppState>,
+    State(state): State<AppState>,
     Query(query): Query<HashtagQuery>,
 ) -> Result<Json<FeedResponse>, AppError> {
     let mut all_posts: Vec<FeedPost> = Vec::new();
@@ -2142,6 +2135,7 @@ async fn hashtag_feed(
 
     all_posts.sort_by(|a, b| b.created_at.cmp(&a.created_at));
     all_posts.truncate(50);
+    sources::fill_missing_profiles(&state.db, &mut all_posts).await;
 
     Ok(Json(FeedResponse {
         cursor: None,
@@ -2157,7 +2151,10 @@ struct SearchQuery {
     q: String,
 }
 
-async fn search_feed(Query(query): Query<SearchQuery>) -> Result<Json<FeedResponse>, AppError> {
+async fn search_feed(
+    State(state): State<AppState>,
+    Query(query): Query<SearchQuery>,
+) -> Result<Json<FeedResponse>, AppError> {
     let mut all_posts: Vec<FeedPost> = Vec::new();
 
     if let Ok(result) = oauth::bluesky::BlueskyPublicApi::search_posts(&query.q, 20).await {
@@ -2172,6 +2169,7 @@ async fn search_feed(Query(query): Query<SearchQuery>) -> Result<Json<FeedRespon
 
     all_posts.sort_by(|a, b| b.created_at.cmp(&a.created_at));
     all_posts.truncate(50);
+    sources::fill_missing_profiles(&state.db, &mut all_posts).await;
 
     Ok(Json(FeedResponse {
         cursor: None,
@@ -2396,6 +2394,7 @@ async fn interest_feed(
         &mut all_posts,
         fetch_show_nsfw(&state.db, &headers, &state.config.jwt_secret).await,
     );
+    sources::fill_missing_profiles(&state.db, &mut all_posts).await;
 
     Ok(Json(FeedResponse {
         cursor: None,
@@ -2614,6 +2613,7 @@ async fn sources_feed(
         &mut all_posts,
         fetch_show_nsfw(&state.db, &headers, &state.config.jwt_secret).await,
     );
+    sources::fill_missing_profiles(&state.db, &mut all_posts).await;
 
     Ok(Json(FeedResponse {
         cursor: None,
@@ -2745,6 +2745,7 @@ async fn discover_feed_inner(pool: &sqlx::PgPool) -> Result<Json<FeedResponse>, 
 
     all_posts.sort_by(|a, b| b.created_at.cmp(&a.created_at));
     all_posts.truncate(50);
+    sources::fill_missing_profiles(pool, &mut all_posts).await;
 
     Ok(Json(FeedResponse {
         cursor: None,

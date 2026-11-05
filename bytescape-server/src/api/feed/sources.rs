@@ -7,6 +7,67 @@ use super::paginate::Cursor;
 use super::sort::SortMode;
 use super::FeedPost;
 
+/// Fill author display data (handle, display name, avatar) from the AppView
+/// identity map for posts whose author came through without one. The
+/// author_handle column is slowly backfilled and normalize_appview_post
+/// falls back to the raw DID when it is empty — which put raw DIDs in the
+/// UI for every author outside the viewer's own follow map. Runs at the
+/// handler boundary so all sources, including served caches and snapshots,
+/// are covered uniformly.
+pub async fn fill_missing_profiles(db: &sqlx::PgPool, posts: &mut [FeedPost]) {
+    use std::collections::{HashMap, HashSet};
+
+    fn needs_identity(handle: &str) -> bool {
+        handle.is_empty() || handle.starts_with("did:") || handle.starts_with("@did:")
+    }
+
+    let missing: Vec<String> = posts
+        .iter()
+        .filter(|p| needs_identity(&p.author.handle))
+        .filter_map(|p| p.author_external_id.clone())
+        .collect::<HashSet<String>>()
+        .into_iter()
+        .collect();
+    if missing.is_empty() {
+        return;
+    }
+    let rows: Vec<(String, String, Option<String>, Option<String>)> = match sqlx::query_as(
+        "SELECT did, handle, display_name, avatar FROM appview_did_handle WHERE did = ANY($1)",
+    )
+    .bind(&missing)
+    .fetch_all(db)
+    .await
+    {
+        Ok(rows) => rows,
+        Err(e) => {
+            tracing::warn!("[FEED] identity map lookup failed: {e}");
+            return;
+        }
+    };
+    let map: HashMap<String, (String, Option<String>, Option<String>)> = rows
+        .into_iter()
+        .map(|(did, handle, display_name, avatar)| (did, (handle, display_name, avatar)))
+        .collect();
+    for p in posts.iter_mut() {
+        if !needs_identity(&p.author.handle) {
+            continue;
+        }
+        let Some(did) = p.author_external_id.as_deref() else {
+            continue;
+        };
+        let Some((handle, display_name, avatar)) = map.get(did) else {
+            continue;
+        };
+        p.author.handle = normalize::format_handle(handle);
+        if p.author.display_name.is_none() {
+            p.author.display_name = display_name.clone().filter(|s| !s.is_empty());
+        }
+        if p.author.avatar.is_none() {
+            p.author.avatar = avatar.clone().filter(|s| !s.is_empty());
+        }
+    }
+}
+
 /// Fetch posts from AppView DB by followed accounts.
 /// Uses the author_did index for fast lookup.
 pub async fn fetch_appview_follows(
