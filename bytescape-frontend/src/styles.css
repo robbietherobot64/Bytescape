@@ -6567,6 +6567,7 @@ button.action-btn {
   width: 280px;
   height: min(70vh, 560px);
   z-index: 2;
+  pointer-events: auto; /* inside the pass-through anchor overlay */
   background: var(--bg-secondary, #0d120e);
   border: 1px solid var(--accent);
   border-radius: 12px;
