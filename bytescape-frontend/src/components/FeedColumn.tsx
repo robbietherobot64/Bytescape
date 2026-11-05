@@ -298,7 +298,7 @@ export default function FeedColumn({ posts, loading, error, feedMode, viewMode, 
 
   return (
     <div className="feed-column">
-      <div className="feed-column-header">
+      <div className="feed-column-header feed-chrome-mobile">
         <div className="feed-toolbar" ref={toolbarRef}>
           {/* Interests gear and sort moved to the action bar (2026-10-14) */}
 

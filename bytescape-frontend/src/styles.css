@@ -53,7 +53,8 @@ body {
 .app {
   height: 100%;
   display: flex;
-  flex-direction: column;
+  flex-direction: row;
+  justify-content: center;
 }
 /* ═══ Terminal Boot / Full Screen ═══ */
 .fullscreen {
@@ -211,7 +212,8 @@ body {
   color: var(--danger);
 }
 .tab-content {
-  flex: 1;
+  flex: 0 1 900px;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -275,7 +277,7 @@ body {
 /* ═══ 3-Column Feed Layout ═══ */
 .feed-layout {
   display: grid;
-  grid-template-columns: 1fr 300px;
+  grid-template-columns: minmax(0, 600px) 300px;
   flex: 1;
   min-height: 0;
   overflow: hidden;
@@ -416,6 +418,11 @@ body {
   border-bottom: 1px solid var(--border-dim);
   flex-shrink: 0;
 }
+/* The normal feed render wraps only the ≤550px mobile toolbar in this
+   header block — on desktop it is pure chrome + divider lines. */
+@media (min-width: 551px) {
+  .feed-chrome-mobile { display: none; }
+}
 .feed-header-row {
   display: flex;
   align-items: flex-start;
@@ -468,7 +475,7 @@ body {
 .feed-column-scroll {
   flex: 1;
   overflow-y: auto;
-  padding: 16px 20px;
+  padding: 4px 0 20px;
 }
 .feed-column-scroll .post-list {
   max-width: 600px;
@@ -6447,10 +6454,7 @@ button.action-btn {
 
 /* ═══ Global left nav rail (replaces the top tab bar) ═══ */
 .sidebar-nav {
-  position: fixed;
-  top: 0;
-  left: 0;
-  bottom: 0;
+  position: static;
   width: 232px;
   overflow-y: auto;
   z-index: 70;
@@ -6461,7 +6465,6 @@ button.action-btn {
   flex-direction: column;
   gap: 2px;
 }
-.tab-content { margin-left: 232px; }
 .sidebar-nav-item { display: flex; align-items: center; gap: 8px; position: relative; }
 .sidebar-nav-item.disabled {
   color: var(--text-muted);
@@ -6708,7 +6711,7 @@ button.action-btn {
 }
 
 /* ── Stories (rail, viewer, composer, explorer, archive) ── */
-.stories-rail { display: flex; align-items: center; gap: 6px; padding: 8px 0; border-bottom: 1px solid var(--border-dim); position: relative; width: 100%; }
+.stories-rail { display: flex; align-items: center; gap: 6px; padding: 8px 0; position: relative; width: 100%; }
 .stories-rail-empty { justify-content: flex-start; }
 .stories-empty-hint { color: var(--text-muted); font-size: 12px; }
 .stories-share-btn { border-style: dashed; }
