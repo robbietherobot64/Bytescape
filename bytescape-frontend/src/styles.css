@@ -823,6 +823,7 @@ body {
   font-size: 14px;
   color: var(--text-primary);
   line-height: 1.4;
+  overflow-wrap: anywhere; /* long URLs/strings wrap instead of clipping */
 }
 .chat-msg-ts {
   font-size: 10px;
@@ -6445,6 +6446,8 @@ button.action-btn {
   .chat-anchor-cluster { width: 100%; }
   .chat-anchor-nav, .chat-anchor-feed { display: none; }
   .chat-anchor-panel { flex: 1; }
+  .chat-dock { right: 0; max-width: 100%; }
+  .chat-selector { right: 8px; bottom: 72px; width: min(280px, calc(100vw - 16px)); }
   .feed-search-panel { width: 280px; }
 }
 
@@ -6555,13 +6558,15 @@ button.action-btn {
 .chat-launcher:hover { background: rgba(0, 255, 65, 0.1); }
 .chat-launcher-label { font-size: 13px; }
 
+/* Chat history pops up left of the launcher: its right side sits flush
+   against the sources panel, opening over the feed canvas. */
 .chat-selector {
-  position: fixed;
-  right: 8px;
+  position: absolute;
+  right: 100%;
   bottom: 16px;
-  width: 230px;
-  height: min(72vh, 640px);
-  z-index: 76;
+  width: 280px;
+  height: min(70vh, 560px);
+  z-index: 2;
   background: var(--bg-secondary, #0d120e);
   border: 1px solid var(--accent);
   border-radius: 12px;
@@ -6626,8 +6631,9 @@ button.action-btn {
   white-space: nowrap;
 }
 
-/* Open chats sit to the left of the launcher; each new one tiles further
-   left (row-reverse anchors the first popup nearest the launcher). */
+/* Open chats land left of the Messages button on the feed canvas; the strip
+   holds two windows and scrolls through the rest (row-reverse renders the
+   first child — the newest — rightmost, overflow spills leftward). */
 .chat-dock {
   position: absolute;
   right: 100%;
@@ -6636,14 +6642,14 @@ button.action-btn {
   flex-direction: row-reverse;
   align-items: flex-end;
   gap: 12px;
-  max-width: 75vw;
+  max-width: 600px;
   overflow-x: auto;
   overflow-y: hidden;
   pointer-events: none;
 }
 .chat-popup {
   pointer-events: auto;
-  flex: 0 0 320px;
+  flex: 0 0 290px;
   height: 420px;
   background: var(--bg-secondary, #0d120e);
   border: 1px solid var(--border-color);
@@ -6714,6 +6720,8 @@ button.action-btn {
   .chat-anchor-cluster { width: 100%; }
   .chat-anchor-nav, .chat-anchor-feed { display: none; }
   .chat-anchor-panel { flex: 1; }
+  .chat-dock { right: 0; max-width: 100%; }
+  .chat-selector { right: 8px; bottom: 72px; width: min(280px, calc(100vw - 16px)); }
   .tab-content { margin-left: 0; }
   .chat-dock,
   .chat-selector { left: 8px; right: 8px; }

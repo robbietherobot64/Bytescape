@@ -204,7 +204,9 @@ export default function ChatDock() {
   const unread = conversations.reduce((sum, c) => sum + unseenCount(c), 0);
 
   const openConvo = (convo: Conversation) => {
-    setOpenConvos((prev) => (prev.some((c) => c.id === convo.id) ? prev : [...prev, convo]));
+    // Newest window lands next to the Messages button (row-reverse renders
+    // the first child rightmost); reopening pulls it back to the front.
+    setOpenConvos((prev) => [convo, ...prev.filter((c) => c.id !== convo.id)]);
     setPanelOpen(false);
   };
 
@@ -245,11 +247,8 @@ export default function ChatDock() {
                 ))}
               </div>
             )}
-          </div>
-        </div>
-      </div>
 
-      {panelOpen && (
+            {panelOpen && (
         <div className="chat-selector">
           <div className="chat-selector-header">
             <strong>Messages</strong>
@@ -291,6 +290,9 @@ export default function ChatDock() {
           </div>
         </div>
       )}
+          </div>
+        </div>
+      </div>
 
     </>
   );
