@@ -134,6 +134,16 @@ export default function ChatDock() {
   const [results, setResults] = useState<{ handle: string; displayName?: string; avatar?: string }[]>([]);
   const [searching, setSearching] = useState(false);
   const [seenMap, setSeenMap] = useState<Record<string, string>>({});
+  const dockRef = useRef<HTMLDivElement>(null);
+  const prevOpenCount = useRef(0);
+
+  // When a chat opens and the strip overflows the canvas, keep the newest
+  // window (the row's end, next to the button) in view.
+  useEffect(() => {
+    const el = dockRef.current;
+    if (el && openConvos.length > prevOpenCount.current) el.scrollLeft = el.scrollWidth;
+    prevOpenCount.current = openConvos.length;
+  }, [openConvos]);
 
   const refresh = useCallback(() => {
     chatApi.conversations().then(setConversations).catch(() => {});
@@ -204,9 +214,9 @@ export default function ChatDock() {
   const unread = conversations.reduce((sum, c) => sum + unseenCount(c), 0);
 
   const openConvo = (convo: Conversation) => {
-    // Newest window lands next to the Messages button (row-reverse renders
-    // the first child rightmost); reopening pulls it back to the front.
-    setOpenConvos((prev) => [convo, ...prev.filter((c) => c.id !== convo.id)]);
+    // Appended at the row's end = the right side, next to the Messages
+    // button; reopening an open chat pulls it back to that slot.
+    setOpenConvos((prev) => [...prev.filter((c) => c.id !== convo.id), convo]);
     setPanelOpen(false);
   };
 
@@ -228,15 +238,9 @@ export default function ChatDock() {
       <div className="chat-anchor">
         <div className="chat-anchor-cluster">
           <div className="chat-anchor-nav" />
-          <div className="chat-anchor-feed" />
-          <div className="chat-anchor-panel">
-            <button className="chat-launcher" onClick={() => setPanelOpen((o) => !o)}>
-              <span className="chat-launcher-label">💬 Messages</span>
-              {unread > 0 && <span className="chat-launcher-badge">{unread > 99 ? '99+' : unread}</span>}
-            </button>
-
+          <div className="chat-anchor-feed">
             {openConvos.length > 0 && (
-              <div className="chat-dock">
+              <div className="chat-dock" ref={dockRef}>
                 {openConvos.map((c) => (
                   <ChatPopup
                     key={c.id}
@@ -247,6 +251,12 @@ export default function ChatDock() {
                 ))}
               </div>
             )}
+          </div>
+          <div className="chat-anchor-panel">
+            <button className="chat-launcher" onClick={() => setPanelOpen((o) => !o)}>
+              <span className="chat-launcher-label">💬 Messages</span>
+              {unread > 0 && <span className="chat-launcher-badge">{unread > 99 ? '99+' : unread}</span>}
+            </button>
 
             {panelOpen && (
         <div className="chat-selector">
