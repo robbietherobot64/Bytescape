@@ -278,11 +278,9 @@ export default function App() {
         activeTab={activeTab}
         onNavigate={selectTab}
         eventCount={eventCount}
+        onLogout={handleLogout}
       />
       <ChatDock />
-      <button className="logout-corner" onClick={handleLogout} title="Logout">
-        🚪 Logout
-      </button>
       <div className="tab-content">
         <Suspense fallback={<LoadingSpinner />}>
           {activeTab === 'Feed' && (

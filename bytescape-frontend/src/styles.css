@@ -6353,6 +6353,7 @@ button.action-btn {
   display: flex;
   flex-direction: column;
   min-height: 0;
+  padding-bottom: 60px; /* clear the messages launcher overlay */
 }
 .sources-search {
   padding: 10px;
@@ -6441,6 +6442,9 @@ button.action-btn {
 
 @media (max-width: 900px) {
   .sidebar-nav { display: none; }
+  .chat-anchor-cluster { width: 100%; }
+  .chat-anchor-nav, .chat-anchor-feed { display: none; }
+  .chat-anchor-panel { flex: 1; }
   .feed-search-panel { width: 280px; }
 }
 
@@ -6488,30 +6492,10 @@ button.action-btn {
   line-height: 1.5;
   pointer-events: none;
 }
-.chat-launcher { position: fixed; }
 .chat-launcher-badge { top: -8px; right: -8px; }
 
-/* Logout lives in the bottom-right corner, out of the nav rail. */
-.logout-corner {
-  position: fixed;
-  right: 16px;
-  bottom: 16px;
-  z-index: 75;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 10px 14px;
-  background: var(--bg-secondary, #101611);
-  border: 1px solid var(--border-color);
-  border-radius: 10px;
-  color: var(--text-muted);
-  cursor: pointer;
-  font-family: var(--font-mono);
-}
-.logout-corner:hover {
-  color: var(--text-primary);
-  border-color: var(--accent);
-}
+/* Logout pins to the bottom of the left nav rail. */
+.sidebar-logout { margin-top: auto; }
 
 /* "Your sources" header line carries the interests gear on its right. */
 .sources-panel-header {
@@ -6529,14 +6513,36 @@ button.action-btn {
 }
 .sources-panel-header .feed-gear-btn:hover { color: var(--accent); }
 
-/* ═══ Chat dock: launcher + selector panel + tiled popups ═══ */
-.chat-launcher {
+/* ═══ Chat dock: launcher on the sources panel + right-margin selector +
+   popups tiling leftward from the launcher ═══ */
+/* Fixed overlay mirroring the app cluster ([nav 232][feed 600][sources 300])
+   so the chat chrome tracks the sources panel at any viewport width. */
+.chat-anchor {
   position: fixed;
-  left: 12px;
-  bottom: 16px;
+  inset: 0;
   z-index: 75;
   display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+.chat-anchor-cluster {
+  display: flex;
+  width: 1132px;
+  max-width: 100%;
+}
+.chat-anchor-nav { flex: 0 0 232px; }
+.chat-anchor-feed { flex: 0 1 600px; min-width: 0; }
+.chat-anchor-panel { flex: 0 0 300px; position: relative; min-width: 0; }
+
+.chat-launcher {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 16px;
+  pointer-events: auto;
+  display: flex;
   align-items: center;
+  justify-content: center;
   gap: 8px;
   padding: 10px 14px;
   background: var(--bg-secondary, #101611);
@@ -6551,9 +6557,9 @@ button.action-btn {
 
 .chat-selector {
   position: fixed;
-  left: 244px;
+  right: 8px;
   bottom: 16px;
-  width: 320px;
+  width: 230px;
   height: min(72vh, 640px);
   z-index: 76;
   background: var(--bg-secondary, #0d120e);
@@ -6620,16 +6626,17 @@ button.action-btn {
   white-space: nowrap;
 }
 
+/* Open chats sit to the left of the launcher; each new one tiles further
+   left (row-reverse anchors the first popup nearest the launcher). */
 .chat-dock {
-  position: fixed;
-  left: 244px;
-  right: 0;
+  position: absolute;
+  right: 100%;
   bottom: 0;
-  z-index: 40;
   display: flex;
+  flex-direction: row-reverse;
   align-items: flex-end;
   gap: 12px;
-  padding: 0 12px;
+  max-width: 75vw;
   overflow-x: auto;
   overflow-y: hidden;
   pointer-events: none;
@@ -6704,6 +6711,9 @@ button.action-btn {
 
 @media (max-width: 900px) {
   .sidebar-nav { display: none; }
+  .chat-anchor-cluster { width: 100%; }
+  .chat-anchor-nav, .chat-anchor-feed { display: none; }
+  .chat-anchor-panel { flex: 1; }
   .tab-content { margin-left: 0; }
   .chat-dock,
   .chat-selector { left: 8px; right: 8px; }

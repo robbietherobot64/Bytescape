@@ -220,10 +220,34 @@ export default function ChatDock() {
 
   return (
     <>
-      <button className="chat-launcher" onClick={() => setPanelOpen((o) => !o)}>
-        <span className="chat-launcher-label">💬 Messages</span>
-        {unread > 0 && <span className="chat-launcher-badge">{unread > 99 ? '99+' : unread}</span>}
-      </button>
+      {/* Fixed overlay mirroring the app cluster ([nav 232][feed 600]
+          [sources 300]) so the launcher lands at the bottom of the sources
+          panel and popups tile leftward from it at any viewport width. */}
+      <div className="chat-anchor">
+        <div className="chat-anchor-cluster">
+          <div className="chat-anchor-nav" />
+          <div className="chat-anchor-feed" />
+          <div className="chat-anchor-panel">
+            <button className="chat-launcher" onClick={() => setPanelOpen((o) => !o)}>
+              <span className="chat-launcher-label">💬 Messages</span>
+              {unread > 0 && <span className="chat-launcher-badge">{unread > 99 ? '99+' : unread}</span>}
+            </button>
+
+            {openConvos.length > 0 && (
+              <div className="chat-dock">
+                {openConvos.map((c) => (
+                  <ChatPopup
+                    key={c.id}
+                    convo={c}
+                    onSeen={onSeen}
+                    onClose={(id) => setOpenConvos((prev) => prev.filter((x) => x.id !== id))}
+                  />
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
 
       {panelOpen && (
         <div className="chat-selector">
@@ -268,18 +292,6 @@ export default function ChatDock() {
         </div>
       )}
 
-      {openConvos.length > 0 && (
-        <div className="chat-dock">
-          {openConvos.map((c) => (
-            <ChatPopup
-              key={c.id}
-              convo={c}
-              onSeen={onSeen}
-              onClose={(id) => setOpenConvos((prev) => prev.filter((x) => x.id !== id))}
-            />
-          ))}
-        </div>
-      )}
     </>
   );
 }

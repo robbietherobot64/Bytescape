@@ -5,6 +5,7 @@ interface Props {
   onNavigate: (tab: TabName) => void;
   /** Situational events notification count (RSVPs, event updates). */
   eventCount?: number;
+  onLogout: () => void;
 }
 
 interface NavItem {
@@ -32,10 +33,11 @@ function Badge({ count }: { count?: number }) {
 /**
  * Global left navigation rail — the single top-level nav. Items highlight
  * based on the active page. Events/Classifieds/Groups are greyed-out stubs;
- * Events still carries a situational notification badge. Messages live on the
- * chat launcher (bottom-left); logout is a bottom-right corner button.
+ * Events still carries a situational notification badge. The Messages launcher
+ * anchors at the bottom of the right sources panel; logout sits at the bottom
+ * of this rail.
  */
-export default function SidebarNav({ activeTab, onNavigate, eventCount }: Props) {
+export default function SidebarNav({ activeTab, onNavigate, eventCount, onLogout }: Props) {
   return (
     <nav className="sidebar-nav">
       {NAV_ITEMS.map((item) => (
@@ -49,6 +51,9 @@ export default function SidebarNav({ activeTab, onNavigate, eventCount }: Props)
           {item.tab === 'Events' && <Badge count={eventCount} />}
         </button>
       ))}
+      <button className="sidebar-nav-item sidebar-logout" onClick={onLogout}>
+        <span className="sidebar-nav-icon">🚪</span> Logout
+      </button>
     </nav>
   );
 }
