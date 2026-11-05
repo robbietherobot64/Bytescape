@@ -65,20 +65,37 @@ const MIGRATIONS_028: &str = include_str!("../../migrations/028_imported_contact
 const MIGRATIONS_029: &str = include_str!("../../migrations/029_social_graph_matches.sql");
 const MIGRATIONS_030: &str = include_str!("../../migrations/030_archive_identities.sql");
 const MIGRATIONS_031: &str = include_str!("../../migrations/031_notifications.sql");
+const MIGRATIONS_032: &str = include_str!("../../migrations/032_add_reshared_post_id.sql");
+const MIGRATIONS_033: &str = include_str!("../../migrations/033_add_follow_source.sql");
+const MIGRATIONS_035: &str = include_str!("../../migrations/035_contact_category.sql");
 const MIGRATIONS_036: &str = include_str!("../../migrations/036_cross_posts.sql");
+const MIGRATIONS_037: &str = include_str!("../../migrations/037_cross_posts_external_id.sql");
 const MIGRATIONS_038: &str = include_str!("../../migrations/038_rsa_keys.sql");
 const MIGRATIONS_039: &str = include_str!("../../migrations/039_pds_tables.sql");
 const MIGRATIONS_040: &str = include_str!("../../migrations/040_firehose_tables.sql");
 const MIGRATIONS_041: &str = include_str!("../../migrations/041_oauth_tables.sql");
+const MIGRATIONS_042: &str = include_str!("../../migrations/042_invite_codes.sql");
+const MIGRATIONS_043: &str = include_str!("../../migrations/043_fix_original_platform_enum.sql");
+const MIGRATIONS_044: &str = include_str!("../../migrations/044_appview_posts.sql");
+const MIGRATIONS_045: &str = include_str!("../../migrations/045_appview_did_handle.sql");
+const MIGRATIONS_046: &str = include_str!("../../migrations/046_idx_appview_posts_created_uri.sql");
+const MIGRATIONS_047: &str = include_str!("../../migrations/047_idx_appview_posts_author_did_created.sql");
+const MIGRATIONS_048: &str = include_str!("../../migrations/048_appview_engagement.sql");
+const MIGRATIONS_049: &str = include_str!("../../migrations/049_muted_accounts.sql");
 const MIGRATIONS_050: &str = include_str!("../../migrations/050_posting_identities.sql");
 const MIGRATIONS_051: &str = include_str!("../../migrations/051_backfill_posting_identities.sql");
 const MIGRATIONS_052: &str = include_str!("../../migrations/052_pds_accounts_user_id.sql");
 const MIGRATIONS_053: &str = include_str!("../../migrations/053_drop_ap_tables.sql");
 const MIGRATIONS_054: &str = include_str!("../../migrations/054_identity_fk_constraints.sql");
 const MIGRATIONS_055: &str = include_str!("../../migrations/055_posts_v1_columns.sql");
+const MIGRATIONS_056: &str = include_str!("../../migrations/056_users_show_nsfw.sql");
+const MIGRATIONS_057: &str = include_str!("../../migrations/057_appview_posts_labels_has_media.sql");
+const MIGRATIONS_058: &str = include_str!("../../migrations/058_feed_combos.sql");
 const MIGRATIONS_059: &str = include_str!("../../migrations/059_published_feeds.sql");
 const MIGRATIONS_060: &str = include_str!("../../migrations/060_subscriptions_pinned.sql");
 const MIGRATIONS_061: &str = include_str!("../../migrations/061_appview_posts_created_at.sql");
+const MIGRATIONS_062: &str = include_str!("../../migrations/062_appview_posts_generic_idx.sql");
+const MIGRATIONS_063: &str = include_str!("../../migrations/063_appview_posts_author_profile.sql");
 const MIGRATIONS_064: &str = include_str!("../../migrations/064_post_tags.sql");
 const MIGRATIONS_065: &str = include_str!("../../migrations/065_index_nulls_order.sql");
 const MIGRATIONS_066: &str = include_str!("../../migrations/066_feed_snapshots.sql");
@@ -86,9 +103,13 @@ const MIGRATIONS_068: &str = include_str!("../../migrations/068_topic_terms.sql"
 const MIGRATIONS_069: &str = include_str!("../../migrations/069_stories.sql");
 const MIGRATIONS_070: &str = include_str!("../../migrations/070_pds_blobs.sql");
 const MIGRATIONS_071: &str = include_str!("../../migrations/071_status_live.sql");
-// 067 (text trigram indexes) is registered as separate statements below:
-// CREATE INDEX CONCURRENTLY cannot run inside a transaction block, and a
-// multi-statement raw_sql is one implicit block.
+const MIGRATIONS_072: &str = include_str!("../../migrations/072_status_created_at.sql");
+const MIGRATIONS_073: &str = include_str!("../../migrations/073_did_handle_profile.sql");
+const MIGRATIONS_074: &str = include_str!("../../migrations/074_schema_drift_catchup.sql");
+
+// 067_text_trgm.sql (text trigram indexes) is registered as separate
+// statements below: CREATE INDEX CONCURRENTLY cannot run inside a transaction
+// block, and a multi-statement raw_sql is one implicit block.
 
 /// Connect to Postgres and run migrations.
 pub async fn connect(database_url: &str) -> DbPool {
@@ -261,10 +282,30 @@ pub async fn run_migrations(pool: &DbPool) {
         .await
         .expect("Migration 031 failed");
 
+    sqlx::raw_sql(MIGRATIONS_032)
+        .execute(pool)
+        .await
+        .expect("Migration 032 failed");
+
+    sqlx::raw_sql(MIGRATIONS_033)
+        .execute(pool)
+        .await
+        .expect("Migration 033 failed");
+
+    sqlx::raw_sql(MIGRATIONS_035)
+        .execute(pool)
+        .await
+        .expect("Migration 035 failed");
+
     sqlx::raw_sql(MIGRATIONS_036)
         .execute(pool)
         .await
         .expect("Migration 036 failed");
+
+    sqlx::raw_sql(MIGRATIONS_037)
+        .execute(pool)
+        .await
+        .expect("Migration 037 failed");
 
     sqlx::raw_sql(MIGRATIONS_038)
         .execute(pool)
@@ -285,6 +326,46 @@ pub async fn run_migrations(pool: &DbPool) {
         .execute(pool)
         .await
         .expect("Migration 041 failed");
+
+    sqlx::raw_sql(MIGRATIONS_042)
+        .execute(pool)
+        .await
+        .expect("Migration 042 failed");
+
+    sqlx::raw_sql(MIGRATIONS_043)
+        .execute(pool)
+        .await
+        .expect("Migration 043 failed");
+
+    sqlx::raw_sql(MIGRATIONS_044)
+        .execute(pool)
+        .await
+        .expect("Migration 044 failed");
+
+    sqlx::raw_sql(MIGRATIONS_045)
+        .execute(pool)
+        .await
+        .expect("Migration 045 failed");
+
+    sqlx::raw_sql(MIGRATIONS_046)
+        .execute(pool)
+        .await
+        .expect("Migration 046 failed");
+
+    sqlx::raw_sql(MIGRATIONS_047)
+        .execute(pool)
+        .await
+        .expect("Migration 047 failed");
+
+    sqlx::raw_sql(MIGRATIONS_048)
+        .execute(pool)
+        .await
+        .expect("Migration 048 failed");
+
+    sqlx::raw_sql(MIGRATIONS_049)
+        .execute(pool)
+        .await
+        .expect("Migration 049 failed");
 
     sqlx::raw_sql(MIGRATIONS_050)
         .execute(pool)
@@ -316,6 +397,21 @@ pub async fn run_migrations(pool: &DbPool) {
         .await
         .expect("Migration 055 failed");
 
+    sqlx::raw_sql(MIGRATIONS_056)
+        .execute(pool)
+        .await
+        .expect("Migration 056 failed");
+
+    sqlx::raw_sql(MIGRATIONS_057)
+        .execute(pool)
+        .await
+        .expect("Migration 057 failed");
+
+    sqlx::raw_sql(MIGRATIONS_058)
+        .execute(pool)
+        .await
+        .expect("Migration 058 failed");
+
     sqlx::raw_sql(MIGRATIONS_059)
         .execute(pool)
         .await
@@ -330,6 +426,16 @@ pub async fn run_migrations(pool: &DbPool) {
         .execute(pool)
         .await
         .expect("Migration 061 failed");
+
+    sqlx::raw_sql(MIGRATIONS_062)
+        .execute(pool)
+        .await
+        .expect("Migration 062 failed");
+
+    sqlx::raw_sql(MIGRATIONS_063)
+        .execute(pool)
+        .await
+        .expect("Migration 063 failed");
 
     sqlx::raw_sql(MIGRATIONS_064)
         .execute(pool)
@@ -366,6 +472,22 @@ pub async fn run_migrations(pool: &DbPool) {
         .await
         .expect("Migration 071 failed");
 
+    sqlx::raw_sql(MIGRATIONS_072)
+        .execute(pool)
+        .await
+        .expect("Migration 072 failed");
+
+    sqlx::raw_sql(MIGRATIONS_073)
+        .execute(pool)
+        .await
+        .expect("Migration 073 failed");
+
+    sqlx::raw_sql(MIGRATIONS_074)
+        .execute(pool)
+        .await
+        .expect("Migration 074 failed");
+
+
     sqlx::raw_sql("CREATE EXTENSION IF NOT EXISTS pg_trgm;")
         .execute(pool)
         .await
@@ -390,4 +512,28 @@ pub async fn run_migrations(pool: &DbPool) {
     .expect("Migration 067 (handle trgm) failed");
 
     tracing::info!("Migrations applied successfully");
+}
+
+#[cfg(test)]
+mod migration_coverage_tests {
+    /// Every migrations/*.sql file must be registered in this module — either
+    /// as a MIGRATIONS_* include_str! or (special-cased files) named in a
+    /// comment. An unregistered migration boots fresh databases with a stale
+    /// schema while existing ones keep working — the worst failure mode.
+    #[test]
+    fn every_migration_file_is_registered() {
+        const SELF: &str = include_str!("mod.rs");
+        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("migrations");
+        let mut missing = Vec::new();
+        for entry in std::fs::read_dir(&dir).expect("migrations dir") {
+            let name = entry.expect("entry").file_name().to_string_lossy().to_string();
+            if !name.ends_with(".sql") {
+                continue;
+            }
+            if !SELF.contains(&name) {
+                missing.push(name);
+            }
+        }
+        assert!(missing.is_empty(), "migrations not registered in db/mod.rs: {missing:?}");
+    }
 }

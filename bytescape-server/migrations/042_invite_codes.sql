@@ -9,4 +9,4 @@ CREATE TABLE IF NOT EXISTS invite_codes (
     use_count INT NOT NULL DEFAULT 0,
     is_active BOOLEAN NOT NULL DEFAULT true
 );
-CREATE INDEX idx_invite_codes_code ON invite_codes(code);
+CREATE INDEX IF NOT EXISTS idx_invite_codes_code ON invite_codes(code);

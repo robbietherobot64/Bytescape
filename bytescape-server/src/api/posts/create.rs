@@ -127,10 +127,11 @@ pub(super) async fn create_post_handler(
             .flatten();
 
             if let Some((did,)) = pds_account {
+                let post_created = chrono::Utc::now();
                 let record = serde_json::json!({
                     "$type": "app.bsky.feed.post",
                     "text": &req.content,
-                    "createdAt": chrono::Utc::now().to_rfc3339(),
+                    "createdAt": post_created.to_rfc3339(),
                 });
 
                 let rkey = format!("{}", post.id);
@@ -139,6 +140,23 @@ pub(super) async fn create_post_handler(
                 ).await {
                     Ok((uri, cid, _rev)) => {
                         tracing::info!("PDS createRecord: {} (cid={})", uri, cid);
+                        // Self-index for feeds: our PDS writes do not loop
+                        // back through the network firehose (same reason as
+                        // story reshares self-index).
+                        if let Err(e) = crate::appview::consumer::upsert_appview_post(
+                            &state.db,
+                            &uri,
+                            &cid,
+                            &did,
+                            &req.content,
+                            None,
+                            None,
+                            post_created,
+                        )
+                        .await
+                        {
+                            tracing::warn!("feed self-index failed for {}: {}", uri, e);
+                        }
                     }
                     Err(e) => {
                         tracing::warn!("PDS createRecord failed (post still stored in DB): {}", e);

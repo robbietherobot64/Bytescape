@@ -8,5 +8,5 @@ CREATE TABLE IF NOT EXISTS muted_accounts (
     UNIQUE(user_id, muted_did)
 );
 
-CREATE INDEX idx_muted_accounts_user ON muted_accounts(user_id);
-CREATE INDEX idx_muted_accounts_user_did ON muted_accounts(user_id, muted_did);
+CREATE INDEX IF NOT EXISTS idx_muted_accounts_user ON muted_accounts(user_id);
+CREATE INDEX IF NOT EXISTS idx_muted_accounts_user_did ON muted_accounts(user_id, muted_did);
