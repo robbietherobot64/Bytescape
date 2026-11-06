@@ -2939,22 +2939,58 @@ async fn appview_search_multi_uncached(
     queries: &[String],
     limit: i64,
 ) -> Vec<FeedPost> {
-    let _permit = crate::api::feedgen::SCAN_SLOTS
-        .acquire()
-        .await
-        .expect("semaphore closed");
-    let patterns: Vec<String> = queries
+    // Hashtag lookups go through the extracted-tag index
+    // (appview_post_tags, migration 064) via per-tag bounded walks — the
+    // same pattern `sources.rs` uses. The regex-over-appview_posts shapes
+    // (even OR-expanded for the trigram index) fan out to table-scale
+    // bitmap scans once a feed aggregates many tags; those scans ran for
+    // hours on the 4M-row table and starved the whole DB pool.
+    let tags: Vec<String> = queries
         .iter()
-        .map(|q| {
-            let escaped = q
-                .replace('\\', "\\\\")
-                .replace('\'', "''")
-                .replace('%', "\\%")
-                .replace('_', "\\_");
-            format!("(^|\\s)#{}(\\s|$)", escaped)
-        })
+        .map(|q| q.trim().trim_start_matches('#').to_lowercase())
+        .filter(|t| !t.is_empty())
         .collect();
+    if tags.is_empty() {
+        return Vec::new();
+    }
 
+    // Per-tag `ORDER BY created_at DESC LIMIT n` walks the (tag,
+    // created_at) index and stops at n; merge the small results in memory.
+    let per_tag = ((limit / 4).max(8)) as i64;
+    let mut candidates: Vec<(String, chrono::DateTime<chrono::Utc>)> = Vec::new();
+    for batch in tags.chunks(32) {
+        let futs = batch.iter().map(|tag| async move {
+            sqlx::query_as::<_, (String, Option<chrono::DateTime<chrono::Utc>>)>(
+                r#"SELECT uri, created_at FROM appview_post_tags
+                   WHERE tag = $1
+                   ORDER BY created_at DESC NULLS LAST
+                   LIMIT $2"#,
+            )
+            .bind(tag)
+            .bind(per_tag)
+            .fetch_all(pool)
+            .await
+            .unwrap_or_default()
+        });
+        for rows in futures::future::join_all(futs).await {
+            for (uri, created) in rows {
+                candidates.push((uri, created.unwrap_or_default()));
+            }
+        }
+    }
+    candidates.sort_by(|a, b| b.1.cmp(&a.1));
+    candidates.dedup_by(|a, b| a.0 == b.0);
+    let candidate_uris: Vec<String> = candidates
+        .into_iter()
+        .map(|(uri, _)| uri)
+        .take((limit.max(0) as usize).saturating_mul(4).max(240))
+        .collect();
+    if candidate_uris.is_empty() {
+        return Vec::new();
+    }
+
+    // Hydrate the matched URIs in one indexed lookup, preserving the
+    // original row filters (no replies, clean labels).
     let rows = sqlx::query_as::<
         _,
         (
@@ -2974,9 +3010,10 @@ async fn appview_search_multi_uncached(
     >(
         r#"SELECT uri, cid, author_did, author_handle, author_avatar, author_display_name, text, created_at, embeds, like_count, repost_count, reply_count
            FROM appview_posts
-           WHERE text ~* ANY($1::text[]) AND text IS NOT NULL AND text != ''
+           WHERE uri = ANY($1::text[])
+             AND text IS NOT NULL AND text != ''
              AND reply_parent IS NULL
-                          AND created_at <= now()
+             AND created_at <= now()
              AND (labels IS NULL OR labels::text NOT LIKE '%nsfw%'
                   AND labels::text NOT LIKE '%porn%'
                   AND labels::text NOT LIKE '%sexual%'
@@ -2984,7 +3021,7 @@ async fn appview_search_multi_uncached(
            ORDER BY created_at DESC NULLS LAST
            LIMIT $2"#,
     )
-    .bind(&patterns)
+    .bind(&candidate_uris)
     .bind(limit)
     .fetch_all(pool)
     .await

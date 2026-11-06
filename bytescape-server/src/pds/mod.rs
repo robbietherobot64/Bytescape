@@ -432,8 +432,12 @@ async fn get_blob(
     if let Some((mime, bytes)) = get_blob_internal(&state.db, &q.did, &q.cid).await? {
         return local_blob_response(mime, bytes, range.as_deref());
     }
-    // Linked Bluesky accounts keep blobs on their own PDS — relay them
-    // (streamed; story videos run to the full blob limit).
+    // External authors keep blobs on their own PDS — relay them (streamed;
+    // story videos run to the full blob limit). Two resolution paths: a
+    // linked Bluesky account carries its PDS in the OAuth metadata (fast),
+    // every other DID resolves through its DID document. Without the
+    // document fallback, stories from plain followed accounts 404 — a dead
+    // black viewer.
     let acct: Option<crate::db::accounts::LinkedAccountRow> =
         sqlx::query_as("SELECT * FROM linked_accounts WHERE external_id = $1 LIMIT 1")
             .bind(&q.did)
@@ -441,8 +445,18 @@ async fn get_blob(
             .await
             .map_err(|e| crate::error::AppError::Internal(format!("blob lookup failed: {e}")))?
             .filter(|a: &crate::db::accounts::LinkedAccountRow| a.provider == "bluesky");
-    if let Some(acct) = acct {
-        let pds = crate::oauth::bluesky::get_pds_url(&acct.metadata);
+    let mut pds: Option<String> = acct
+        .as_ref()
+        .map(|a| crate::oauth::bluesky::get_pds_url(&a.metadata));
+    if pds.is_none() {
+        let http = reqwest::Client::builder()
+            .connect_timeout(std::time::Duration::from_secs(10))
+            .timeout(std::time::Duration::from_secs(30))
+            .build()
+            .map_err(|e| crate::error::AppError::Internal(format!("client build failed: {e}")))?;
+        pds = crate::oauth::bluesky::resolve_pds_endpoint(&http, &q.did).await.ok();
+    }
+    if let Some(pds) = pds {
         let url = format!(
             "{}/xrpc/com.atproto.sync.getBlob?did={}&cid={}",
             pds,

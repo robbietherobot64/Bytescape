@@ -531,8 +531,16 @@ async fn rail_handler(
         return Ok(Json(RailResponse { groups: vec![] }));
     }
     // Bounded catch-up for circle authors missing from the index (consumer
-    // downtime, new user); short-TTL dedup keeps it cheap.
-    catchup_stories_for(&state.db, &dids, state.config.port).await;
+    // downtime, new user); short-TTL dedup keeps it cheap. Detached: the
+    // sweep fetches over the network and must never gate the rail response.
+    {
+        let db = state.db.clone();
+        let dids = dids.clone();
+        let port = state.config.port;
+        tokio::spawn(async move {
+            catchup_stories_for(&db, &dids, port).await;
+        });
+    }
     let mut items = fetch_active_stories(&state.db, &dids).await?;
     let styles = status_styles(&state.db, &dids).await;
     items.extend(fetch_active_statuses(&state.db, &dids, &styles).await?);
@@ -1519,12 +1527,18 @@ pub async fn catchup_stories_for(db: &PgPool, dids: &[String], self_port: u16) {
     let missing: Vec<&String> = dids.iter().filter(|d| !have.contains(d)).collect();
     if !missing.is_empty() {
         warn!(
-            "[STORIES] catch-up: {} circle authors missing from index, trying up to 3",
+            "[STORIES] catch-up: {} circle authors missing from index, sweeping up to 40",
             missing.len()
         );
     }
 
-    let mut budget = 3usize;
+    // Sweep a real slice per pass and fetch in parallel. The old shape (3
+    // serial authors, 5s each) starved the crawl — with hundreds of circle
+    // authors the target story never got reached, so its ring "just wasn't
+    // there". The CATCHUP_TRIED cooldown makes each pass advance through
+    // fresh authors instead of re-trying the same head of the list.
+    let mut budget = 40usize;
+    let mut sweep: Vec<String> = Vec::new();
     for did in missing {
         if budget == 0 {
             break;
@@ -1544,28 +1558,48 @@ pub async fn catchup_stories_for(db: &PgPool, dids: &[String], self_port: u16) {
             tried.insert(did.clone(), std::time::Instant::now());
         }
         budget -= 1;
-        let native: Option<(String,)> =
-            sqlx::query_as("SELECT did FROM pds_accounts WHERE did = $1")
-                .bind(did)
-                .fetch_optional(db)
-                .await
-                .unwrap_or(None);
-        let base = if native.is_some() {
-            format!("http://127.0.0.1:{}", self_port)
-        } else {
-            "https://bsky.social".to_string()
-        };
-        let url = format!(
-            "{}/xrpc/com.atproto.repo.listRecords?repo={}&collection=com.bytescape.story&limit=50",
-            base, did
-        );
-        let resp = reqwest::Client::new()
-            .get(&url)
-            .timeout(std::time::Duration::from_secs(5))
-            .send()
-            .await;
-        match resp {
-            Ok(resp) if resp.status().is_success() => {
+        sweep.push(did.clone());
+    }
+    let futs = sweep
+        .into_iter()
+        .map(|did| catchup_one(db, did, self_port));
+    futures::future::join_all(futs).await;
+}
+
+/// Fetch one author's story records and upsert them into the index.
+async fn catchup_one(db: &PgPool, did: String, self_port: u16) {
+    let native: Option<(String,)> = sqlx::query_as("SELECT did FROM pds_accounts WHERE did = $1")
+        .bind(&did)
+        .fetch_optional(db)
+        .await
+        .unwrap_or(None);
+    let base = if native.is_some() {
+        format!("http://127.0.0.1:{}", self_port)
+    } else {
+        // Fetch from the author's actual PDS — bsky.social only serves
+        // repos it hosts, so asking it about foreign dids 400s and the
+        // story never enters the index.
+        let http = reqwest::Client::builder()
+            .connect_timeout(std::time::Duration::from_secs(10))
+            .timeout(std::time::Duration::from_secs(20))
+            .build()
+            .map(|c| c)
+            .unwrap_or_default();
+        crate::oauth::bluesky::resolve_pds_endpoint(&http, &did)
+            .await
+            .unwrap_or_else(|_| "https://bsky.social".to_string())
+    };
+    let url = format!(
+        "{}/xrpc/com.atproto.repo.listRecords?repo={}&collection=com.bytescape.story&limit=50",
+        base, did
+    );
+    let resp = reqwest::Client::new()
+        .get(&url)
+        .timeout(std::time::Duration::from_secs(15))
+        .send()
+        .await;
+    match resp {
+        Ok(resp) if resp.status().is_success() => {
                 match resp.json::<serde_json::Value>().await {
                     Ok(body) => {
                         if let Some(records) = body.get("records").and_then(|r| r.as_array()) {
@@ -1582,7 +1616,7 @@ pub async fn catchup_stories_for(db: &PgPool, dids: &[String], self_port: u16) {
                                             .to_string();
                                         let uri = format!("at://{}/com.bytescape.story/{}", did, rkey);
                                         if let Err(e) = crate::appview::consumer::upsert_story_row(
-                                            db, &uri, "", did, created, active_from, expires_at,
+                                            db, &uri, "", &did, created, active_from, expires_at,
                                             pinned, text, &items, can_react, can_reply,
                                         )
                                         .await
@@ -1597,10 +1631,9 @@ pub async fn catchup_stories_for(db: &PgPool, dids: &[String], self_port: u16) {
                     }
                     Err(e) => warn!("[STORIES] catch-up: bad listRecords body from {}: {}", did, e),
                 }
-            }
-            Ok(resp) => warn!("[STORIES] catch-up: listRecords {} for {}", resp.status(), did),
-            Err(e) => warn!("[STORIES] catch-up: listRecords fetch failed for {}: {}", did, e),
         }
+        Ok(resp) => warn!("[STORIES] catch-up: listRecords {} for {}", resp.status(), did),
+        Err(e) => warn!("[STORIES] catch-up: listRecords fetch failed for {}: {}", did, e),
     }
 }
 
