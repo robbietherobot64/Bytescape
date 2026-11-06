@@ -25,18 +25,26 @@ function StoryMedia({ authorDid, media, onEnded, videoRef, onTimeUpdate }: { aut
   useEffect(() => {
     const el = videoRef.current;
     if (!el) return;
+    // Kick playback explicitly: for large relayed videos Chrome defers the
+    // autoplay attribute well past canplay, leaving the story frozen on the
+    // first frame ("never loads"). play() starts the moment data allows —
+    // the element is still muted here, so autoplay policy permits it.
+    const kick = () => el.play().catch(() => {});
     if (url.endsWith('.m3u8')) {
       import('hls.js').then(({ default: Hls }) => {
         if (Hls.isSupported()) {
           const hls = new Hls();
           hls.loadSource(url);
           hls.attachMedia(el);
+          el.addEventListener('loadeddata', kick, { once: true });
           return () => hls.destroy();
         }
         el.src = url;
+        kick();
       });
     } else {
       el.src = url;
+      kick();
     }
   }, [url]);
 
@@ -47,6 +55,7 @@ function StoryMedia({ authorDid, media, onEnded, videoRef, onTimeUpdate }: { aut
           ref={videoRef}
           className="story-media"
           autoPlay
+          preload="auto"
           muted={muted}
           playsInline
           onEnded={onEnded}
