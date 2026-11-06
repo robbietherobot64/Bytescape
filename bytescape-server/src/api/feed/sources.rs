@@ -709,7 +709,32 @@ pub async fn resolve_profiles_remote(
     if actors.is_empty() {
         return out;
     }
-    let budget: Vec<&String> = actors.iter().take(75).collect();
+    // Negative cache: handles that getProfiles can't resolve (deleted
+    // accounts, typos in imported follows) used to be re-fetched on every
+    // request — each miss costs its network timeout and the rail crawled.
+    // Skip anything that failed within the TTL; it still resolves later if
+    // the account reappears.
+    static RECENTLY_UNRESOLVED: std::sync::LazyLock<
+        std::sync::Mutex<std::collections::HashMap<String, std::time::Instant>>,
+    > = std::sync::LazyLock::new(|| std::sync::Mutex::new(std::collections::HashMap::new()));
+    let budget: Vec<&String> = actors
+        .iter()
+        .filter(|a| {
+            RECENTLY_UNRESOLVED
+                .lock()
+                .map(|m| {
+                    m.get(a.as_str())
+                        .map(|t| t.elapsed() > std::time::Duration::from_secs(1800))
+                        .unwrap_or(true)
+                })
+                .unwrap_or(true)
+        })
+        .take(75)
+        .collect();
+    if budget.is_empty() {
+        return out;
+    }
+    let mut resolved_forms: std::collections::HashSet<String> = std::collections::HashSet::new();
     let http = super::feed_http();
     let futs: Vec<_> = budget
         .chunks(25)
@@ -773,12 +798,26 @@ pub async fn resolve_profiles_remote(
                         .bind(&avatar)
                         .execute(db)
                         .await;
+                        // The request actors can be handles or DIDs; mark
+                        // whichever form matched so only true misses get the
+                        // cooldown below.
+                        resolved_forms.insert(handle.to_string());
+                        resolved_forms.insert(did.to_string());
                         out.insert(
                             did.to_string(),
                             (handle.to_string(), display_name, avatar),
                         );
                     }
                 }
+            }
+        }
+    }
+    // Whatever the budget tried but didn't resolve gets a cooldown so the
+    // next request skips it instead of paying its timeout again.
+    if let Ok(mut failed) = RECENTLY_UNRESOLVED.lock() {
+        for actor in &budget {
+            if !resolved_forms.contains(actor.as_str()) {
+                failed.insert((*actor).clone(), std::time::Instant::now());
             }
         }
     }
@@ -917,6 +956,9 @@ pub fn spawn_aggregated_refresher(state: crate::AppState) {
                     .unwrap_or_default();
             for user_id in users {
                 super::build_aggregated(state.clone(), user_id).await;
+                // Pace the pass: back-to-back warm scans stacked up under
+                // load and each user's request queued behind the pile.
+                tokio::time::sleep(std::time::Duration::from_secs(1)).await;
             }
             tokio::time::sleep(std::time::Duration::from_secs(55)).await;
         }

@@ -642,30 +642,65 @@ pub async fn query_feed_rows(
     // Per-key lookup on the extracted tag table (tag, created_at DESC) —
     // the old shape matched a regex against post text and its candidate
     // set was every matching row in history (12-60s). A post matching
-    // several terms appears once (DISTINCT ON uri).
-    sqlx::query_as::<_, AppviewRow>(
+    // several terms appears once (DISTINCT ON uri). And `tag = ANY(...)`
+    // across many terms materializes millions of tag rows before the LIMIT
+    // (measured 21s+ on the 11M-row table), so walk each key's index with
+    // its own LIMIT and merge — same pattern as feed::sources.
+    let window = (limit.max(0) + offset.max(0)).max(8) as i64;
+    let mut candidates: Vec<(String, Option<chrono::DateTime<chrono::Utc>>)> = Vec::new();
+    let mut first_err: Option<sqlx::Error> = None;
+    for batch in terms.chunks(32) {
+        let futs = batch.iter().map(|tag| async move {
+            sqlx::query_as::<_, (String, Option<chrono::DateTime<chrono::Utc>>)>(
+                r#"SELECT uri, created_at FROM appview_post_tags
+                   WHERE tag = $1 AND created_at > now() - interval '7 days'
+                   ORDER BY created_at DESC NULLS LAST
+                   LIMIT $2"#,
+            )
+            .bind(tag)
+            .bind(window)
+            .fetch_all(db)
+            .await
+        });
+        for rows in futures::future::join_all(futs).await {
+            match rows {
+                Ok(rows) => candidates.extend(rows),
+                Err(e) => first_err = Some(e),
+            }
+        }
+    }
+    if let Some(e) = first_err {
+        return Err(e);
+    }
+    // One row per uri, keeping the newest match; then the requested page.
+    candidates.sort_by(|a, b| b.1.cmp(&a.1));
+    candidates.dedup_by(|a, b| a.0 == b.0);
+    let page: Vec<String> = candidates
+        .into_iter()
+        .skip(offset.max(0) as usize)
+        .take(limit.max(0) as usize)
+        .map(|(uri, _)| uri)
+        .collect();
+    if page.is_empty() {
+        return Ok(Vec::new());
+    }
+    let mut rows = sqlx::query_as::<_, AppviewRow>(
         r#"SELECT p.uri, p.cid, p.author_did, p.author_handle, p.author_avatar, p.author_display_name, p.text, p.created_at, p.embeds,
                   p.like_count::bigint, p.repost_count::bigint, p.reply_count::bigint
-           FROM (
-               SELECT DISTINCT ON (t.uri) t.uri, t.created_at AS matched_at
-               FROM appview_post_tags t
-               WHERE t.tag = ANY($1) AND t.created_at > now() - interval '7 days'
-               ORDER BY t.uri, t.created_at DESC
-           ) m
-           JOIN appview_posts p ON p.uri = m.uri
-           WHERE p.reply_parent IS NULL AND p.text IS NOT NULL AND p.text != ''
+           FROM appview_posts p
+           WHERE p.uri = ANY($1::text[])
+             AND p.reply_parent IS NULL AND p.text IS NOT NULL AND p.text != ''
              AND (p.labels IS NULL OR (p.labels::text NOT LIKE '%porn%'
                   AND p.labels::text NOT LIKE '%nsfw%'
                   AND p.labels::text NOT LIKE '%sexual%'
-                  AND p.labels::text NOT LIKE '%!warn%'))
-           ORDER BY m.matched_at DESC NULLS LAST
-           LIMIT $2 OFFSET $3"#,
+                  AND p.labels::text NOT LIKE '%!warn%'))"#,
     )
-    .bind(terms)
-    .bind(limit)
-    .bind(offset)
+    .bind(&page)
     .fetch_all(db)
-    .await
+    .await?;
+    // Hydration may drop filtered rows; keep the newest-first page order.
+    rows.sort_by(|a, b| b.created_at.cmp(&a.created_at));
+    Ok(rows)
 }
 
 /// Feed rows as internal FeedPosts (for the in-process feeds tier).

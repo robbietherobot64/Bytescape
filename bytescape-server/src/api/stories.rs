@@ -224,17 +224,17 @@ async fn author_info(db: &PgPool, dids: &[String]) -> HashMap<String, AuthorInfo
             .filter(|(_, a)| a.avatar.is_none() || a.display_name.is_none())
             .map(|(d, _)| d.clone())
             .collect();
-        for did in still_missing {
-            if let Some((display_name, avatar)) = fetch_bluesky_profile(&did).await {
-                let _ = sqlx::query(
-                    "UPDATE appview_did_handle SET display_name = COALESCE(display_name, $2), avatar = COALESCE(avatar, $3) WHERE did = $1",
-                )
-                .bind(&did)
-                .bind(&display_name)
-                .bind(&avatar)
-                .execute(db)
-                .await;
+        if !still_missing.is_empty() {
+            // Batch through the shared resolver (parallel, persisted, with a
+            // negative cache) — the old serial fetch_bluesky_profile loop
+            // paid an 8s timeout per missing author inside the request.
+            let resolved =
+                crate::api::feed::sources::resolve_profiles_remote(db, &still_missing).await;
+            for (did, (handle, display_name, avatar)) in resolved {
                 if let Some(a) = out.get_mut(&did) {
+                    if a.handle == did {
+                        a.handle = handle;
+                    }
                     if a.display_name.is_none() {
                         a.display_name = display_name;
                     }
@@ -246,30 +246,6 @@ async fn author_info(db: &PgPool, dids: &[String]) -> HashMap<String, AuthorInfo
         }
     }
     out
-}
-
-/// Best-effort profile lookup against Bluesky's public AppView. Returns
-/// (display_name, avatar) when the profile exists; never fails the caller.
-async fn fetch_bluesky_profile(did: &str) -> Option<(Option<String>, Option<String>)> {
-    let url = format!(
-        "https://public.api.bsky.app/xrpc/app.bsky.actor.getProfiles?actors={}",
-        urlencoding::encode(did)
-    );
-    let resp = reqwest::Client::new()
-        .get(&url)
-        .timeout(std::time::Duration::from_secs(8))
-        .send()
-        .await
-        .ok()?;
-    if !resp.status().is_success() {
-        return None;
-    }
-    let v: serde_json::Value = resp.json().await.ok()?;
-    let p = v.get("profiles")?.get(0)?;
-    Some((
-        p.get("displayName").and_then(|s| s.as_str()).map(String::from),
-        p.get("avatar").and_then(|s| s.as_str()).map(String::from),
-    ))
 }
 
 /// Bytescape-side status-card backgrounds keyed by author DID.
@@ -533,12 +509,25 @@ async fn rail_handler(
     // Bounded catch-up for circle authors missing from the index (consumer
     // downtime, new user); short-TTL dedup keeps it cheap. Detached: the
     // sweep fetches over the network and must never gate the rail response.
+    // One sweep at a time — every rail request used to spawn its own, and
+    // stacked sweeps swamped the DB pool the response needs.
+    static SWEEP_RUNNING: std::sync::LazyLock<std::sync::atomic::AtomicBool> =
+        std::sync::LazyLock::new(|| std::sync::atomic::AtomicBool::new(false));
+    if SWEEP_RUNNING
+        .compare_exchange(
+            false,
+            true,
+            std::sync::atomic::Ordering::SeqCst,
+            std::sync::atomic::Ordering::SeqCst,
+        )
+        .is_ok()
     {
         let db = state.db.clone();
         let dids = dids.clone();
         let port = state.config.port;
         tokio::spawn(async move {
             catchup_stories_for(&db, &dids, port).await;
+            SWEEP_RUNNING.store(false, std::sync::atomic::Ordering::SeqCst);
         });
     }
     let mut items = fetch_active_stories(&state.db, &dids).await?;
@@ -1560,10 +1549,15 @@ pub async fn catchup_stories_for(db: &PgPool, dids: &[String], self_port: u16) {
         budget -= 1;
         sweep.push(did.clone());
     }
-    let futs = sweep
-        .into_iter()
-        .map(|did| catchup_one(db, did, self_port));
-    futures::future::join_all(futs).await;
+    // Fetch in bounded parallel batches: a fully parallel sweep opens 40
+    // concurrent DB round-trips and starves the pool the rail response
+    // itself needs (queueing behind it cost 7-11s per request). Five at a
+    // time keeps the pool healthy while still sweeping far faster than the
+    // old serial crawl.
+    for batch in sweep.chunks(5) {
+        let futs = batch.iter().cloned().map(|did| catchup_one(db, did, self_port));
+        futures::future::join_all(futs).await;
+    }
 }
 
 /// Fetch one author's story records and upsert them into the index.
