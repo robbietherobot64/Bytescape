@@ -83,19 +83,32 @@ export default function App() {
         }
         setActiveTab(redirectTab as TabName);
       } else {
-        // New user onboarding: route to the Import screen so signup lands on
-        // the archive import flow first (the dedicated Import tab).
-        const onboarding = localStorage.getItem('onboarding_complete');
+        // Onboarding entry: route to the Import screen for accounts that have
+        // not completed onboarding. The AUTHORITATIVE signal is the server
+        // `users.onboarded` flag (via /api/profile/me) — localStorage
+        // 'onboarding_complete' is only a local hint and must not re-prompt a
+        // returning user who has already onboarded.
         // Route to Import at most once per browser session — without this
         // guard every reload snapped the user back to Import forever.
-        if (onboarding === 'false' && !sessionStorage.getItem('onboarding_route_done')) {
-          sessionStorage.setItem('onboarding_route_done', '1');
-          // Don't set onboarding_complete to 'true' here — the Import screen
-          // sets it when the user completes or skips.
-          if (!openTabs.includes('Import')) {
-            setOpenTabs(prev => [...prev, 'Import']);
-          }
-          setActiveTab('Import');
+        if (!sessionStorage.getItem('onboarding_route_done')) {
+          import('./utils/api').then(async ({ profileApi }) => {
+            let onboarded = false;
+            try {
+              const profile = await profileApi.me();
+              onboarded = profile.onboarded === true;
+            } catch {
+              // Server unreachable — fall back to the local hint.
+              onboarded = localStorage.getItem('onboarding_complete') === 'true';
+            }
+            // Checked once per session either way (avoids repeat profile fetches).
+            sessionStorage.setItem('onboarding_route_done', '1');
+            if (!onboarded) {
+              if (!openTabs.includes('Import')) {
+                setOpenTabs(prev => [...prev, 'Import']);
+              }
+              setActiveTab('Import');
+            }
+          });
         }
       }
     }

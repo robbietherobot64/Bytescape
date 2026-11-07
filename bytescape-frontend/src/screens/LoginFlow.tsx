@@ -41,12 +41,19 @@ export default function LoginFlow({ onComplete }: Props) {
       if (accessToken && refreshToken) {
         import('../utils/api').then(({ setTokens }) => {
           setTokens(accessToken, refreshToken);
-          // Fresh account session: drop any account-scoped cached state from a
-          // previous account so onboarding runs and interests aren't inherited.
-          localStorage.setItem('onboarding_complete', 'false');
-          localStorage.removeItem('bytescape_interests');
-          localStorage.removeItem('bytescape_interests_configured');
-          sessionStorage.removeItem('onboarding_route_done');
+          if (params.get('returning') === 'true') {
+            // Returning user login: keep their cached interests. Onboarding
+            // state is decided by the server `onboarded` flag — never reset it
+            // here, or every logout+login re-prompts onboarding.
+            sessionStorage.removeItem('onboarding_route_done');
+          } else {
+            // Fresh account session: drop any account-scoped cached state from
+            // a previous account so onboarding runs and interests aren't inherited.
+            localStorage.setItem('onboarding_complete', 'false');
+            localStorage.removeItem('bytescape_interests');
+            localStorage.removeItem('bytescape_interests_configured');
+            sessionStorage.removeItem('onboarding_route_done');
+          }
           setPhase('boot');
         });
       } else {

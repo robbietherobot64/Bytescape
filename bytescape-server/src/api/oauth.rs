@@ -292,7 +292,7 @@ async fn bluesky_callback(
         tracing::info!(user_id = %user.id, did = %did, handle = %handle, "Bluesky OAuth returning user logged in");
 
         Ok(Redirect::to(&format!(
-            "{}/?oauth_complete=true&access_token={}&refresh_token={}&username={}",
+            "{}/?oauth_complete=true&returning=true&access_token={}&refresh_token={}&username={}",
             state.config.frontend_url, encoded_access, encoded_refresh, urlencoding::encode(&user.username)
         )))
     } else if let Some(_user) = crate::db::users::UserRow::find_by_id(&state.db, pending.user_id).await? {
