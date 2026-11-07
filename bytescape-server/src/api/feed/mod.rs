@@ -571,41 +571,13 @@ async fn combined_feed(
                 return Ok((resp_headers, Json(resp_body)));
             }
             // Corrupt row: fall through — the inline computation re-stores.
-        } else {
-            // No personalized snapshot yet: approximate from the global
-            // recent cache and build the real one in the background.
-            snapshots::ensure_global(&state.db).await;
-            let interest_tags =
-                filter::get_interest_tags(&state.db, &headers, &state.config.jwt_secret).await;
-            let muted: HashSet<String> = match user_id {
-                Some(u) => get_muted_dids(&state.db, u).await.into_iter().collect(),
-                None => HashSet::new(),
-            };
-            if let Some((mut items, cursor)) =
-                snapshots::approximate(&query, &interest_tags, &muted, viewer_show_nsfw)
-            {
-                snapshots::spawn_rebuild(
-                    state.clone(),
-                    headers.clone(),
-                    query.clone(),
-                    snap_key.clone(),
-                );
-                sources::fill_missing_profiles(&state.db, &mut items).await;
-                let mut resp_headers = HeaderMap::new();
-                resp_headers.insert("Cache-Control", "no-store".parse().unwrap());
-                return Ok((
-                    resp_headers,
-                    Json(FeedResponse {
-                        items,
-                        cursor,
-                        has_more: true,
-                        phase: Some("seed".to_string()),
-                    }),
-                ));
-            }
-            // Boot-time cold start (global cache not filled yet): the
-            // inline computation below runs and stores its result.
         }
+        // No personalized snapshot yet: fall through to the inline pipeline
+        // below, which computes the REAL personalized feed (follows +
+        // subscribed feeds + interest hashtags) and stores it. We deliberately
+        // do NOT serve a global-recent approximation here: that leaked random
+        // posts from unrelated people into the home feed with no provenance.
+        // The frontend shows a loading state until the real feed is ready.
     }
 
     let mut interest_ids: Vec<String> = query

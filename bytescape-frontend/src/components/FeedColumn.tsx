@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import PostCard from './PostCard';
+import TerminalLoader from './TerminalLoader';
 import { INTEREST_CATEGORIES, getTotalInterestCount, MAX_INTERESTS } from '../utils/interests';
 import { currentUserHandle, subscriptionApi, type FeedPost } from '../utils/api';
 
@@ -165,9 +166,9 @@ export default function FeedColumn({ posts, loading, error, feedMode, viewMode, 
   if (loading) {
     return (
       <div className="feed-column">
-        <div className="feed-column-header"><h1>FEED</h1><p>Loading...</p></div>
+        <div className="feed-column-header"><h1>FEED</h1><p>Assembling your stream…</p></div>
         <div className="feed-column-scroll">
-          <div className="empty-feed"><h2>LOADING...</h2><p>Fetching content from your connected sources.</p></div>
+          <TerminalLoader sources={savedIds} />
         </div>
       </div>
     );
