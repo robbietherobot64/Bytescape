@@ -1,7 +1,7 @@
 {
   "path": "bytescape-frontend/src/components/OAuthCallback.tsx",
   "language": "typescript",
-  "sha256": "da2db58d5a8fa320c5da51f66002e2f1637688f40c7dad1882366ba03abcf1d3",
+  "sha256": "4516c96903f94b65dae467687f563ec09a0e58ae8246bdbcf37d13aedd1d4706",
   "flows": [
     {
       "id": "flow-09f4eccb17653a6b",
@@ -13,8 +13,8 @@
       "is_entrypoint": true,
       "location": {
         "path": "bytescape-frontend/src/components/OAuthCallback.tsx",
-        "start_line": 7,
-        "end_line": 37
+        "start_line": 8,
+        "end_line": 51
       },
       "nodes": [
         {
@@ -23,8 +23,8 @@
           "label": "Component: OAuthCallback",
           "location": {
             "path": "bytescape-frontend/src/components/OAuthCallback.tsx",
-            "start_line": 7,
-            "end_line": 37
+            "start_line": 8,
+            "end_line": 51
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -40,8 +40,8 @@
           "label": "Call useState()",
           "location": {
             "path": "bytescape-frontend/src/components/OAuthCallback.tsx",
-            "start_line": 8,
-            "end_line": 8
+            "start_line": 9,
+            "end_line": 9
           },
           "evidence": "VERIFIED",
           "detail": "const [status, setStatus] = useState('Connecting account...');",
@@ -62,11 +62,11 @@
           "label": "Call useEffect()",
           "location": {
             "path": "bytescape-frontend/src/components/OAuthCallback.tsx",
-            "start_line": 10,
-            "end_line": 27
+            "start_line": 11,
+            "end_line": 41
           },
           "evidence": "VERIFIED",
-          "detail": "useEffect(() => { const params = new URLSearchParams(window.location.search); const provider = params.get('provider'); const success = params.get('success'); if (!provider || success !== 'true') { setStatus('OAuth failed — missing parameters'); return; } // The backend redirects back to the SPA root with tokens in the URL // (?oauth_complete=true&access_token=…&refresh_token=…). If we're still // on the callback screen, the tokens were already consumed by LoginFlow; // just confirm and move on....",
+          "detail": "useEffect(() => { const params = new URLSearchParams(window.location.search); const provider = params.get('provider'); const success = params.get('success'); if (!provider || success !== 'true') { setStatus('OAuth failed — missing parameters'); return; } const check = async () => { // Poll briefly until the account is registered on server side for (let i = 0; i < 10; i++) { await new Promise(r => setTimeout(r, 500)); try { const checkFn = oauthApi.blueskyCheck; const result = await checkFn(); i...",
           "metadata": {
             "calls": [
               "useEffect"
@@ -84,8 +84,8 @@
           "label": "Return ( <div className=\"screen\"> <div className=\"empty-feed\"> <h2>OAUTH CALLBACK</h2> <p>{status}</p> </div> </div> )",
           "location": {
             "path": "bytescape-frontend/src/components/OAuthCallback.tsx",
-            "start_line": 29,
-            "end_line": 36
+            "start_line": 43,
+            "end_line": 50
           },
           "evidence": "VERIFIED",
           "detail": "return ( <div className=\"screen\"> <div className=\"empty-feed\"> <h2>OAUTH CALLBACK</h2> <p>{status}</p> </div> </div> );",
@@ -131,5 +131,7 @@
   ],
   "enums": {},
   "constants": {},
-  "dependencies": []
+  "dependencies": [
+    "bytescape-frontend/src/utils/api.ts"
+  ]
 }

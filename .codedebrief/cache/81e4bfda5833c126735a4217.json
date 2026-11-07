@@ -1,7 +1,7 @@
 {
   "path": "bytescape-frontend/src/components/InterestStep.tsx",
   "language": "typescript",
-  "sha256": "bca61db3eba258b80daf7d1785b1d2e014e8f8ccd4b8213237cd03c2f4652765",
+  "sha256": "82cedf0f8e5b918207746c48a406a2cca73c32aedaf9ca2e242010a78c6c6e20",
   "flows": [
     {
       "id": "flow-3df3c26310d9a10f",
@@ -13,8 +13,8 @@
       "is_entrypoint": true,
       "location": {
         "path": "bytescape-frontend/src/components/InterestStep.tsx",
-        "start_line": 11,
-        "end_line": 139
+        "start_line": 12,
+        "end_line": 142
       },
       "nodes": [
         {
@@ -23,8 +23,8 @@
           "label": "Component: InterestStep",
           "location": {
             "path": "bytescape-frontend/src/components/InterestStep.tsx",
-            "start_line": 11,
-            "end_line": 139
+            "start_line": 12,
+            "end_line": 142
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -40,8 +40,8 @@
           "label": "Call useState()",
           "location": {
             "path": "bytescape-frontend/src/components/InterestStep.tsx",
-            "start_line": 12,
-            "end_line": 12
+            "start_line": 13,
+            "end_line": 13
           },
           "evidence": "VERIFIED",
           "detail": "const [selectedInterests, setSelectedInterests] = useState<string[]>([]);",
@@ -62,8 +62,8 @@
           "label": "Call useState()",
           "location": {
             "path": "bytescape-frontend/src/components/InterestStep.tsx",
-            "start_line": 13,
-            "end_line": 13
+            "start_line": 14,
+            "end_line": 14
           },
           "evidence": "VERIFIED",
           "detail": "const [expandedCat, setExpandedCat] = useState<string | null>(INTEREST_CATEGORIES[0]?.id || null);",
@@ -84,11 +84,11 @@
           "label": "Set handleSave",
           "location": {
             "path": "bytescape-frontend/src/components/InterestStep.tsx",
-            "start_line": 15,
-            "end_line": 19
+            "start_line": 16,
+            "end_line": 20
           },
           "evidence": "VERIFIED",
-          "detail": "const handleSave = () => { if (selectedInterests.length < 3) return; localStorage.setItem('bytescape_interests', JSON.stringify(selectedInterests)); onComplete(); };",
+          "detail": "const handleSave = async () => { if (selectedInterests.length < 3) return; await saveInterests(selectedInterests); onComplete(); };",
           "metadata": {
             "reachable_from_entry": true,
             "reaches_terminal": true
@@ -100,8 +100,8 @@
           "label": "Call INTEREST_CATEGORIES.map()",
           "location": {
             "path": "bytescape-frontend/src/components/InterestStep.tsx",
-            "start_line": 21,
-            "end_line": 138
+            "start_line": 22,
+            "end_line": 141
           },
           "evidence": "VERIFIED",
           "detail": "return ( <div style={{ position: 'fixed', inset: 0, zIndex: 10003, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(0, 0, 0, 0.8)', }} > <div style={{ background: 'var(--bg-secondary, #1a1a2e)', border: '1px solid var(--accent)', borderRadius: 8, padding: 20, maxWidth: 520, width: '90%', maxHeight: '80vh', overflow: 'hidden', display: 'flex', flexDirection: 'column', }} > <div style={{ fontFamily: 'var(--font-retro)', fontSize: 20, color: 'var(--accent)', margi...",
@@ -122,8 +122,8 @@
           "label": "Return ( <div style={{ position: 'fixed', inset: 0, zIndex: 10003, display: 'flex', alignItems: 'center', justifyConten...",
           "location": {
             "path": "bytescape-frontend/src/components/InterestStep.tsx",
-            "start_line": 21,
-            "end_line": 138
+            "start_line": 22,
+            "end_line": 141
           },
           "evidence": "VERIFIED",
           "detail": "return ( <div style={{ position: 'fixed', inset: 0, zIndex: 10003, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(0, 0, 0, 0.8)', }} > <div style={{ background: 'var(--bg-secondary, #1a1a2e)', border: '1px solid var(--accent)', borderRadius: 8, padding: 20, maxWidth: 520, width: '90%', maxHeight: '80vh', overflow: 'hidden', display: 'flex', flexDirection: 'column', }} > <div style={{ fontFamily: 'var(--font-retro)', fontSize: 20, color: 'var(--accent)', margi...",
@@ -184,6 +184,7 @@
   "enums": {},
   "constants": {},
   "dependencies": [
-    "bytescape-frontend/src/utils/interests.ts"
+    "bytescape-frontend/src/utils/interests.ts",
+    "bytescape-frontend/src/components/FeedColumn.tsx"
   ]
 }

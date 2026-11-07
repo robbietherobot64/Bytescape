@@ -1,7 +1,7 @@
 {
   "path": "bytescape-frontend/src/components/profile/ProfileSidebarRight.tsx",
   "language": "typescript",
-  "sha256": "f3dff0ded7c6d76ba93d5ef0b291047bb5c5345cea03c35462ce95c1fa1b77bf",
+  "sha256": "33b75beab6f85163dc07575be23fdb6fda48c1a544358b9d8ef4b3a640f48ab4",
   "flows": [
     {
       "id": "flow-dac5632baeb99207",
@@ -13,8 +13,8 @@
       "is_entrypoint": true,
       "location": {
         "path": "bytescape-frontend/src/components/profile/ProfileSidebarRight.tsx",
-        "start_line": 10,
-        "end_line": 44
+        "start_line": 8,
+        "end_line": 42
       },
       "nodes": [
         {
@@ -23,8 +23,8 @@
           "label": "Component: ProfileSidebarRight",
           "location": {
             "path": "bytescape-frontend/src/components/profile/ProfileSidebarRight.tsx",
-            "start_line": 10,
-            "end_line": 44
+            "start_line": 8,
+            "end_line": 42
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -40,11 +40,11 @@
           "label": "Call following.map()",
           "location": {
             "path": "bytescape-frontend/src/components/profile/ProfileSidebarRight.tsx",
-            "start_line": 11,
-            "end_line": 43
+            "start_line": 9,
+            "end_line": 41
           },
           "evidence": "VERIFIED",
-          "detail": "return ( <div className=\"profile-sidebar-panel\"> <div className=\"profile-sidebar-title\">{title}</div> <div className=\"profile-sidebar-subtitle\">{following.length} accounts</div> <div className=\"profile-following-list\"> {following.length === 0 && ( <div className=\"profile-sidebar-empty\">{emptyText}</div> )} {following.map(f => ( <div key={f.handle} className=\"profile-following-item\" onClick={() => onViewProfile?.(f.username)} role=\"button\" tabIndex={0} > {f.avatar ? ( <img src={f.avatar} alt=\"\"....",
+          "detail": "return ( <div className=\"profile-sidebar-panel\"> <div className=\"profile-sidebar-title\">Following</div> <div className=\"profile-sidebar-subtitle\">{following.length} accounts</div> <div className=\"profile-following-list\"> {following.length === 0 && ( <div className=\"profile-sidebar-empty\">Not following anyone yet</div> )} {following.map(f => ( <div key={f.handle} className=\"profile-following-item\" onClick={() => onViewProfile?.(f.username)} role=\"button\" tabIndex={0} > {f.avatar ? ( <img src={f....",
           "metadata": {
             "calls": [
               "following.map"
@@ -59,14 +59,14 @@
         {
           "id": "flow-dac5632baeb99207:n3",
           "kind": "terminal",
-          "label": "Return ( <div className=\"profile-sidebar-panel\"> <div className=\"profile-sidebar-title\">{title}</div> <div className=\"p...",
+          "label": "Return ( <div className=\"profile-sidebar-panel\"> <div className=\"profile-sidebar-title\">Following</div> <div className=...",
           "location": {
             "path": "bytescape-frontend/src/components/profile/ProfileSidebarRight.tsx",
-            "start_line": 11,
-            "end_line": 43
+            "start_line": 9,
+            "end_line": 41
           },
           "evidence": "VERIFIED",
-          "detail": "return ( <div className=\"profile-sidebar-panel\"> <div className=\"profile-sidebar-title\">{title}</div> <div className=\"profile-sidebar-subtitle\">{following.length} accounts</div> <div className=\"profile-following-list\"> {following.length === 0 && ( <div className=\"profile-sidebar-empty\">{emptyText}</div> )} {following.map(f => ( <div key={f.handle} className=\"profile-following-item\" onClick={() => onViewProfile?.(f.username)} role=\"button\" tabIndex={0} > {f.avatar ? ( <img src={f.avatar} alt=\"\"....",
+          "detail": "return ( <div className=\"profile-sidebar-panel\"> <div className=\"profile-sidebar-title\">Following</div> <div className=\"profile-sidebar-subtitle\">{following.length} accounts</div> <div className=\"profile-following-list\"> {following.length === 0 && ( <div className=\"profile-sidebar-empty\">Not following anyone yet</div> )} {following.map(f => ( <div key={f.handle} className=\"profile-following-item\" onClick={() => onViewProfile?.(f.username)} role=\"button\" tabIndex={0} > {f.avatar ? ( <img src={f....",
           "metadata": {
             "reachable_from_entry": true,
             "reaches_terminal": true

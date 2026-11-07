@@ -3,11 +3,12 @@
 
 use axum::{
     Router,
-    extract::State,
+    extract::{Query, State},
     http::StatusCode,
     Json,
     routing::get,
 };
+use serde::Deserialize;
 use serde_json::json;
 use crate::AppState;
 pub mod matrix;
@@ -45,6 +46,7 @@ pub mod settings;
 pub fn routes() -> Router<AppState> {
     Router::new()
         .route("/.well-known/matrix/client", get(matrix::matrix_well_known))
+        .route("/caddy/ask", get(caddy_ask))
         .route("/api/health", get(health_check))
         .merge(auth::routes())
         .merge(profile::routes())
@@ -78,4 +80,32 @@ pub async fn health_check(State(state): State<AppState>) -> impl axum::response:
         Ok(_) => (StatusCode::OK, Json(json!({"status": "ok", "database": "connected"}))),
         Err(e) => (StatusCode::SERVICE_UNAVAILABLE, Json(json!({"status": "error", "message": e.to_string()}))),
     }
+}
+
+#[derive(Deserialize)]
+struct CaddyAskParams {
+    domain: String,
+}
+
+/// Caddy on-demand TLS `ask` endpoint. Returns 200 only for names we control:
+/// DOMAIN plus TLS_ASK_EXTRA_DOMAINS and their single-label subdomains — the
+/// set wildcard DNS already points at this box. Caddy refuses to issue a
+/// certificate for any name this rejects.
+pub async fn caddy_ask(
+    State(state): State<AppState>,
+    Query(params): Query<CaddyAskParams>,
+) -> StatusCode {
+    let mut apexes: Vec<&str> = vec![state.config.domain.as_str()];
+    apexes.extend(state.config.tls_ask_extra_domains.iter().map(String::as_str));
+    for apex in apexes {
+        if params.domain == apex {
+            return StatusCode::OK;
+        }
+        if let Some(label) = params.domain.strip_suffix(&format!(".{}", apex)) {
+            if !label.is_empty() && !label.contains('.') {
+                return StatusCode::OK;
+            }
+        }
+    }
+    StatusCode::NOT_FOUND
 }

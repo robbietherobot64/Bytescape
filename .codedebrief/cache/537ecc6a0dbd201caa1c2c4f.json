@@ -1,0 +1,891 @@
+{
+  "path": "bytescape-server/src/api/rss_sync.rs",
+  "language": "rust",
+  "sha256": "341c4e3e7746f6a0afdc962b8bd13230f6c5d17d0903d3ac639a97187d02f6d4",
+  "flows": [
+    {
+      "id": "flow-96654c12081d36d9",
+      "name": "start_rss_sync",
+      "symbol": "bytescape-server.src.api:start_rss_sync",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/api/rss_sync.rs",
+        "start_line": 8,
+        "end_line": 18
+      },
+      "nodes": [
+        {
+          "id": "flow-96654c12081d36d9:n1",
+          "kind": "entry",
+          "label": "start_rss_sync",
+          "location": {
+            "path": "bytescape-server/src/api/rss_sync.rs",
+            "start_line": 8,
+            "end_line": 18
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.api:start_rss_sync",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-96654c12081d36d9:n2",
+          "kind": "call",
+          "label": "Call tokio::spawn()",
+          "location": {
+            "path": "bytescape-server/src/api/rss_sync.rs",
+            "start_line": 9,
+            "end_line": 17
+          },
+          "evidence": "VERIFIED",
+          "detail": "tokio::spawn(async move { let mut interval = tokio::time::interval(Duration::from_secs(300)); loop { interval.tick().await; if let Err(e) = poll_all_rss_feeds(&state.db).await { tracing::warn!(\"RSS sync error: {}\", e); } } })",
+          "metadata": {
+            "calls": [
+              "tokio::spawn",
+              "tokio::time::interval",
+              "Duration::from_secs",
+              "interval.tick",
+              "poll_all_rss_feeds"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:tokio::spawn",
+              "bytescape-server.src.api:tokio::time::interval",
+              "bytescape-server.src.api:Duration::from_secs",
+              "bytescape-server.src.api:interval.tick",
+              "bytescape-server.src.api:poll_all_rss_feeds"
+            ]
+          }
+        },
+        {
+          "id": "flow-96654c12081d36d9:n3",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/api/rss_sync.rs",
+            "start_line": 8,
+            "end_line": 18
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-96654c12081d36d9:e1",
+          "source": "flow-96654c12081d36d9:n1",
+          "target": "flow-96654c12081d36d9:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-96654c12081d36d9:e2",
+          "source": "flow-96654c12081d36d9:n2",
+          "target": "flow-96654c12081d36d9:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-2e4189f3ea72435f",
+      "name": "poll_all_rss_feeds",
+      "symbol": "bytescape-server.src.api:poll_all_rss_feeds",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": false,
+      "location": {
+        "path": "bytescape-server/src/api/rss_sync.rs",
+        "start_line": 20,
+        "end_line": 51
+      },
+      "nodes": [
+        {
+          "id": "flow-2e4189f3ea72435f:n1",
+          "kind": "entry",
+          "label": "poll_all_rss_feeds",
+          "location": {
+            "path": "bytescape-server/src/api/rss_sync.rs",
+            "start_line": 20,
+            "end_line": 51
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.api:poll_all_rss_feeds",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-2e4189f3ea72435f:n2",
+          "kind": "call",
+          "label": "Call sqlx::query_as::<_, RssSubscription>( r#\" SELECT id, user_id, source_id AS url FROM subscriptions WHERE source = '...",
+          "location": {
+            "path": "bytescape-server/src/api/rss_sync.rs",
+            "start_line": 21,
+            "end_line": 30
+          },
+          "evidence": "VERIFIED",
+          "detail": "let rows = sqlx::query_as::<_, RssSubscription>( r#\" SELECT id, user_id, source_id AS url FROM subscriptions WHERE source = 'rss' AND enabled = true \"# ) .fetch_all(pool) .await .map_err(|e| format!(\"DB query failed: {}\", e))?;",
+          "metadata": {
+            "calls": [
+              "sqlx::query_as::<_, RssSubscription>( r#\" SELECT id, user_id, source_id AS url FROM subscriptions WHERE source = 'rss' AND enabled = true \"# ) .fetch_all(pool) .await .map_err",
+              "sqlx::query_as::<_, RssSubscription>( r#\" SELECT id, user_id, source_id AS url FROM subscriptions WHERE source = 'rss' AND enabled = true \"# ) .fetch_all",
+              "sqlx::query_as::<_, RssSubscription>"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.api:sqlx::query_as::<_, RssSubscription>( r#\" SELECT id, user_id, source_id AS url FROM subscriptions WHERE source = 'rss' AND enabled = true \"# ) .fetch_all(pool) .await .map_err",
+              "bytescape-server.src.api:sqlx::query_as::<_, RssSubscription>( r#\" SELECT id, user_id, source_id AS url FROM subscriptions WHERE source = 'rss' AND enabled = true \"# ) .fetch_all",
+              "bytescape-server.src.api:sqlx::query_as::<_, RssSubscription>"
+            ]
+          }
+        },
+        {
+          "id": "flow-2e4189f3ea72435f:n3",
+          "kind": "action",
+          "label": "Repeat: for sub in &rows",
+          "location": {
+            "path": "bytescape-server/src/api/rss_sync.rs",
+            "start_line": 32,
+            "end_line": 48
+          },
+          "evidence": "INFERRED",
+          "detail": "for sub in &rows { if let Err(e) = sync_one_feed(pool, sub.id, sub.user_id, &sub.url).await { tracing::warn!(\"RSS sync failed for sub {} ({}): {}\", sub.id, sub.url, e); sqlx::query(\"UPDATE subscriptions SET fetch_error = $1 WHERE id = $2\") .bind(&e) .bind(sub.id) .execute(pool) .await .ok(); } else { sqlx::query(\"UPDATE subscriptions SET last_fetched_at = NOW(), fetch_error = NULL WHERE id = $1\") .bind(sub.id) .execute(pool) .await .ok(); } }",
+          "metadata": {
+            "loop": true,
+            "body_outcome": "falls_through",
+            "has_else": false,
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-2e4189f3ea72435f:n4",
+          "kind": "decision",
+          "label": "let Err(e) = sync_one_feed(pool, sub.id, sub.user_id, &sub.url).await",
+          "location": {
+            "path": "bytescape-server/src/api/rss_sync.rs",
+            "start_line": 33,
+            "end_line": 33
+          },
+          "evidence": "VERIFIED",
+          "detail": "let Err(e) = sync_one_feed(pool, sub.id, sub.user_id, &sub.url).await",
+          "metadata": {
+            "condition": "let Err(e) = sync_one_feed(pool, sub.id, sub.user_id, &sub.url).await",
+            "domain": "",
+            "values": [],
+            "subject": "let Err(e) = sync_one_feed(pool, sub.id, sub.user_id, &sub.url).await",
+            "operator": "",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "falls_through",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": false
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-2e4189f3ea72435f:n5",
+          "kind": "action",
+          "label": "tracing::warn!(\"RSS sync failed for sub {} ({}): {}\", sub.id, sub.url, e)",
+          "location": {
+            "path": "bytescape-server/src/api/rss_sync.rs",
+            "start_line": 34,
+            "end_line": 34
+          },
+          "evidence": "VERIFIED",
+          "detail": "tracing::warn!(\"RSS sync failed for sub {} ({}): {}\", sub.id, sub.url, e)",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-2e4189f3ea72435f:n6",
+          "kind": "call",
+          "label": "Call sqlx::query(\"UPDATE subscriptions SET fetch_error = $1 WHERE id = $2\") .bind(&e) .bind(sub.id) .execute(pool) .awa...",
+          "location": {
+            "path": "bytescape-server/src/api/rss_sync.rs",
+            "start_line": 35,
+            "end_line": 40
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query(\"UPDATE subscriptions SET fetch_error = $1 WHERE id = $2\") .bind(&e) .bind(sub.id) .execute(pool) .await .ok()",
+          "metadata": {
+            "calls": [
+              "sqlx::query(\"UPDATE subscriptions SET fetch_error = $1 WHERE id = $2\") .bind(&e) .bind(sub.id) .execute(pool) .await .ok",
+              "sqlx::query(\"UPDATE subscriptions SET fetch_error = $1 WHERE id = $2\") .bind(&e) .bind(sub.id) .execute",
+              "sqlx::query(\"UPDATE subscriptions SET fetch_error = $1 WHERE id = $2\") .bind(&e) .bind",
+              "sqlx::query(\"UPDATE subscriptions SET fetch_error = $1 WHERE id = $2\") .bind",
+              "sqlx::query"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:sqlx::query(\"UPDATE subscriptions SET fetch_error = $1 WHERE id = $2\") .bind(&e) .bind(sub.id) .execute(pool) .await .ok",
+              "bytescape-server.src.api:sqlx::query(\"UPDATE subscriptions SET fetch_error = $1 WHERE id = $2\") .bind(&e) .bind(sub.id) .execute",
+              "bytescape-server.src.api:sqlx::query(\"UPDATE subscriptions SET fetch_error = $1 WHERE id = $2\") .bind(&e) .bind",
+              "bytescape-server.src.api:sqlx::query(\"UPDATE subscriptions SET fetch_error = $1 WHERE id = $2\") .bind",
+              "bytescape-server.src.api:sqlx::query"
+            ]
+          }
+        },
+        {
+          "id": "flow-2e4189f3ea72435f:n7",
+          "kind": "call",
+          "label": "Call sqlx::query(\"UPDATE subscriptions SET last_fetched_at = NOW(), fetch_error = NULL WHERE id = $1\") .bind(sub.id) .e...",
+          "location": {
+            "path": "bytescape-server/src/api/rss_sync.rs",
+            "start_line": 42,
+            "end_line": 46
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query(\"UPDATE subscriptions SET last_fetched_at = NOW(), fetch_error = NULL WHERE id = $1\") .bind(sub.id) .execute(pool) .await .ok()",
+          "metadata": {
+            "calls": [
+              "sqlx::query(\"UPDATE subscriptions SET last_fetched_at = NOW(), fetch_error = NULL WHERE id = $1\") .bind(sub.id) .execute(pool) .await .ok",
+              "sqlx::query(\"UPDATE subscriptions SET last_fetched_at = NOW(), fetch_error = NULL WHERE id = $1\") .bind(sub.id) .execute",
+              "sqlx::query(\"UPDATE subscriptions SET last_fetched_at = NOW(), fetch_error = NULL WHERE id = $1\") .bind",
+              "sqlx::query"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:sqlx::query(\"UPDATE subscriptions SET last_fetched_at = NOW(), fetch_error = NULL WHERE id = $1\") .bind(sub.id) .execute(pool) .await .ok",
+              "bytescape-server.src.api:sqlx::query(\"UPDATE subscriptions SET last_fetched_at = NOW(), fetch_error = NULL WHERE id = $1\") .bind(sub.id) .execute",
+              "bytescape-server.src.api:sqlx::query(\"UPDATE subscriptions SET last_fetched_at = NOW(), fetch_error = NULL WHERE id = $1\") .bind",
+              "bytescape-server.src.api:sqlx::query"
+            ]
+          }
+        },
+        {
+          "id": "flow-2e4189f3ea72435f:n8",
+          "kind": "call",
+          "label": "Call Ok()",
+          "location": {
+            "path": "bytescape-server/src/api/rss_sync.rs",
+            "start_line": 50,
+            "end_line": 50
+          },
+          "evidence": "VERIFIED",
+          "detail": "Ok(())",
+          "metadata": {
+            "calls": [
+              "Ok"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:Ok"
+            ]
+          }
+        },
+        {
+          "id": "flow-2e4189f3ea72435f:n9",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/api/rss_sync.rs",
+            "start_line": 20,
+            "end_line": 51
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-2e4189f3ea72435f:e1",
+          "source": "flow-2e4189f3ea72435f:n1",
+          "target": "flow-2e4189f3ea72435f:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-2e4189f3ea72435f:e2",
+          "source": "flow-2e4189f3ea72435f:n2",
+          "target": "flow-2e4189f3ea72435f:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-2e4189f3ea72435f:e3",
+          "source": "flow-2e4189f3ea72435f:n3",
+          "target": "flow-2e4189f3ea72435f:n4",
+          "label": "Iteration",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-2e4189f3ea72435f:e4",
+          "source": "flow-2e4189f3ea72435f:n4",
+          "target": "flow-2e4189f3ea72435f:n5",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-2e4189f3ea72435f:e5",
+          "source": "flow-2e4189f3ea72435f:n5",
+          "target": "flow-2e4189f3ea72435f:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-2e4189f3ea72435f:e6",
+          "source": "flow-2e4189f3ea72435f:n4",
+          "target": "flow-2e4189f3ea72435f:n7",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-2e4189f3ea72435f:e7",
+          "source": "flow-2e4189f3ea72435f:n3",
+          "target": "flow-2e4189f3ea72435f:n8",
+          "label": "Done",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-2e4189f3ea72435f:e8",
+          "source": "flow-2e4189f3ea72435f:n6",
+          "target": "flow-2e4189f3ea72435f:n8",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-2e4189f3ea72435f:e9",
+          "source": "flow-2e4189f3ea72435f:n7",
+          "target": "flow-2e4189f3ea72435f:n8",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-2e4189f3ea72435f:e10",
+          "source": "flow-2e4189f3ea72435f:n8",
+          "target": "flow-2e4189f3ea72435f:n9",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-7e1554ff3a72aa6f",
+      "name": "sync_one_feed",
+      "symbol": "bytescape-server.src.api:sync_one_feed",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": false,
+      "location": {
+        "path": "bytescape-server/src/api/rss_sync.rs",
+        "start_line": 53,
+        "end_line": 130
+      },
+      "nodes": [
+        {
+          "id": "flow-7e1554ff3a72aa6f:n1",
+          "kind": "entry",
+          "label": "sync_one_feed",
+          "location": {
+            "path": "bytescape-server/src/api/rss_sync.rs",
+            "start_line": 53,
+            "end_line": 130
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.api:sync_one_feed",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-7e1554ff3a72aa6f:n2",
+          "kind": "call",
+          "label": "Call reqwest::get(url) .await .map_err()",
+          "location": {
+            "path": "bytescape-server/src/api/rss_sync.rs",
+            "start_line": 54,
+            "end_line": 56
+          },
+          "evidence": "VERIFIED",
+          "detail": "let resp = reqwest::get(url) .await .map_err(|e| format!(\"HTTP error: {}\", e))?;",
+          "metadata": {
+            "calls": [
+              "reqwest::get(url) .await .map_err",
+              "reqwest::get"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:reqwest::get(url) .await .map_err",
+              "bytescape-server.src.api:reqwest::get"
+            ]
+          }
+        },
+        {
+          "id": "flow-7e1554ff3a72aa6f:n3",
+          "kind": "call",
+          "label": "Call resp.bytes() .await .map_err()",
+          "location": {
+            "path": "bytescape-server/src/api/rss_sync.rs",
+            "start_line": 58,
+            "end_line": 60
+          },
+          "evidence": "VERIFIED",
+          "detail": "let body = resp.bytes() .await .map_err(|e| format!(\"Read error: {}\", e))?;",
+          "metadata": {
+            "calls": [
+              "resp.bytes() .await .map_err",
+              "resp.bytes"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:resp.bytes() .await .map_err",
+              "bytescape-server.src.api:resp.bytes"
+            ]
+          }
+        },
+        {
+          "id": "flow-7e1554ff3a72aa6f:n4",
+          "kind": "action",
+          "label": "// Try RSS first",
+          "location": {
+            "path": "bytescape-server/src/api/rss_sync.rs",
+            "start_line": 62,
+            "end_line": 62
+          },
+          "evidence": "VERIFIED",
+          "detail": "// Try RSS first",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-7e1554ff3a72aa6f:n5",
+          "kind": "decision",
+          "label": "let Ok(channel) = rss::Channel::read_from(body.as_ref())",
+          "location": {
+            "path": "bytescape-server/src/api/rss_sync.rs",
+            "start_line": 63,
+            "end_line": 63
+          },
+          "evidence": "VERIFIED",
+          "detail": "let Ok(channel) = rss::Channel::read_from(body.as_ref())",
+          "metadata": {
+            "condition": "let Ok(channel) = rss::Channel::read_from(body.as_ref())",
+            "domain": "",
+            "values": [],
+            "subject": "let Ok(channel) = rss::Channel::read_from(body.as_ref())",
+            "operator": "",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "falls_through",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": false
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-7e1554ff3a72aa6f:n6",
+          "kind": "action",
+          "label": "Repeat: for item in channel.items()",
+          "location": {
+            "path": "bytescape-server/src/api/rss_sync.rs",
+            "start_line": 64,
+            "end_line": 93
+          },
+          "evidence": "INFERRED",
+          "detail": "for item in channel.items() { let guid = item.guid() .map(|g| g.value()) .or_else(|| item.link()) .unwrap_or(\"\"); if guid.is_empty() { continue; } let pub_date = item.pub_date() .and_then(|d| chrono::DateTime::parse_from_rfc2822(d).ok()) .map(|d| d.with_timezone(&chrono::Utc)) .unwrap_or_else(chrono::Utc::now); crate::db::rss::RssFeedItemRow::create( pool, subscription_id, user_id, guid, item.title(), item.link(), item.description(), item.author(), pub_date, item.content(), ) .await .map_err(|e...",
+          "metadata": {
+            "loop": true,
+            "body_outcome": "falls_through",
+            "has_else": false,
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-7e1554ff3a72aa6f:n7",
+          "kind": "call",
+          "label": "Call item.guid() .map(|g| g.value()) .or_else(|| item.link()) .unwrap_or()",
+          "location": {
+            "path": "bytescape-server/src/api/rss_sync.rs",
+            "start_line": 65,
+            "end_line": 68
+          },
+          "evidence": "VERIFIED",
+          "detail": "let guid = item.guid() .map(|g| g.value()) .or_else(|| item.link()) .unwrap_or(\"\");",
+          "metadata": {
+            "calls": [
+              "item.guid() .map(|g| g.value()) .or_else(|| item.link()) .unwrap_or",
+              "item.guid() .map(|g| g.value()) .or_else",
+              "item.guid() .map",
+              "item.guid"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:item.guid() .map(|g| g.value()) .or_else(|| item.link()) .unwrap_or",
+              "bytescape-server.src.api:item.guid() .map(|g| g.value()) .or_else",
+              "bytescape-server.src.api:item.guid() .map",
+              "bytescape-server.src.api:item.guid"
+            ]
+          }
+        },
+        {
+          "id": "flow-7e1554ff3a72aa6f:n8",
+          "kind": "action",
+          "label": "Handle internal condition: guid.is_empty()",
+          "location": {
+            "path": "bytescape-server/src/api/rss_sync.rs",
+            "start_line": 70,
+            "end_line": 72
+          },
+          "evidence": "INFERRED",
+          "detail": "if guid.is_empty() { continue; }",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-7e1554ff3a72aa6f:n9",
+          "kind": "call",
+          "label": "Call item.pub_date() .and_then(|d| chrono::DateTime::parse_from_rfc2822(d).ok()) .map(|d| d.with_timezone(&chrono::Utc)...",
+          "location": {
+            "path": "bytescape-server/src/api/rss_sync.rs",
+            "start_line": 74,
+            "end_line": 77
+          },
+          "evidence": "VERIFIED",
+          "detail": "let pub_date = item.pub_date() .and_then(|d| chrono::DateTime::parse_from_rfc2822(d).ok()) .map(|d| d.with_timezone(&chrono::Utc)) .unwrap_or_else(chrono::Utc::now);",
+          "metadata": {
+            "calls": [
+              "item.pub_date() .and_then(|d| chrono::DateTime::parse_from_rfc2822(d).ok()) .map(|d| d.with_timezone(&chrono::Utc)) .unwrap_or_else",
+              "item.pub_date() .and_then(|d| chrono::DateTime::parse_from_rfc2822(d).ok()) .map",
+              "item.pub_date() .and_then",
+              "item.pub_date"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:item.pub_date() .and_then(|d| chrono::DateTime::parse_from_rfc2822(d).ok()) .map(|d| d.with_timezone(&chrono::Utc)) .unwrap_or_else",
+              "bytescape-server.src.api:item.pub_date() .and_then(|d| chrono::DateTime::parse_from_rfc2822(d).ok()) .map",
+              "bytescape-server.src.api:item.pub_date() .and_then",
+              "bytescape-server.src.api:item.pub_date"
+            ]
+          }
+        },
+        {
+          "id": "flow-7e1554ff3a72aa6f:n10",
+          "kind": "call",
+          "label": "Call crate::db::rss::RssFeedItemRow::create( pool, subscription_id, user_id, guid, item.title(), item.link(), item.desc...",
+          "location": {
+            "path": "bytescape-server/src/api/rss_sync.rs",
+            "start_line": 79,
+            "end_line": 92
+          },
+          "evidence": "VERIFIED",
+          "detail": "crate::db::rss::RssFeedItemRow::create( pool, subscription_id, user_id, guid, item.title(), item.link(), item.description(), item.author(), pub_date, item.content(), ) .await .map_err(|e| format!(\"DB insert error: {}\", e))?",
+          "metadata": {
+            "calls": [
+              "crate::db::rss::RssFeedItemRow::create( pool, subscription_id, user_id, guid, item.title(), item.link(), item.description(), item.author(), pub_date, item.content(), ) .await .map_err",
+              "crate::db::rss::RssFeedItemRow::create",
+              "item.title",
+              "item.link",
+              "item.description",
+              "item.author",
+              "item.content"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:crate::db::rss::RssFeedItemRow::create( pool, subscription_id, user_id, guid, item.title(), item.link(), item.description(), item.author(), pub_date, item.content(), ) .await .map_err",
+              "bytescape-server.src.api:crate::db::rss::RssFeedItemRow::create",
+              "bytescape-server.src.api:item.title",
+              "bytescape-server.src.api:item.link",
+              "bytescape-server.src.api:item.description",
+              "bytescape-server.src.api:item.author",
+              "bytescape-server.src.api:item.content"
+            ]
+          }
+        },
+        {
+          "id": "flow-7e1554ff3a72aa6f:n11",
+          "kind": "call",
+          "label": "Call entry.published() .map(|d| d.with_timezone(&chrono::Utc)) .unwrap_or_else()",
+          "location": {
+            "path": "bytescape-server/src/api/rss_sync.rs",
+            "start_line": 94,
+            "end_line": 127
+          },
+          "evidence": "VERIFIED",
+          "detail": "else if let Ok(feed) = atom_syndication::Feed::read_from(body.as_ref()) { // Try Atom format (YouTube, some Mastodon instances) for entry in feed.entries() { let guid = entry.id(); if guid.is_empty() { continue; } let pub_date = entry.published() .map(|d| d.with_timezone(&chrono::Utc)) .unwrap_or_else(|| entry.updated().with_timezone(&chrono::Utc)); let title = entry.title().value.clone(); let link = entry.links().first().map(|l| l.href().to_string()); let content = entry.content().and_then(|c|...",
+          "metadata": {
+            "calls": [
+              "atom_syndication::Feed::read_from",
+              "body.as_ref",
+              "feed.entries",
+              "entry.id",
+              "guid.is_empty",
+              "entry.published() .map(|d| d.with_timezone(&chrono::Utc)) .unwrap_or_else",
+              "entry.published() .map",
+              "entry.published",
+              "entry.title().value.clone",
+              "entry.title",
+              "entry.links().first().map",
+              "entry.links().first",
+              "entry.links",
+              "entry.content().and_then",
+              "entry.content",
+              "entry.summary().map",
+              "entry.summary",
+              "crate::db::rss::RssFeedItemRow::create( pool, subscription_id, user_id, guid, Some(&title), link.as_deref(), summary.as_deref(), None, pub_date, content.as_deref(), ) .await .map_err",
+              "crate::db::rss::RssFeedItemRow::create",
+              "Some",
+              "link.as_deref",
+              "summary.as_deref",
+              "content.as_deref",
+              "Err",
+              "\"Not a valid RSS or Atom feed\".to_string"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:atom_syndication::Feed::read_from",
+              "bytescape-server.src.api:body.as_ref",
+              "bytescape-server.src.api:feed.entries",
+              "bytescape-server.src.api:entry.id",
+              "bytescape-server.src.api:guid.is_empty",
+              "bytescape-server.src.api:entry.published() .map(|d| d.with_timezone(&chrono::Utc)) .unwrap_or_else",
+              "bytescape-server.src.api:entry.published() .map",
+              "bytescape-server.src.api:entry.published",
+              "bytescape-server.src.api:entry.title().value.clone",
+              "bytescape-server.src.api:entry.title",
+              "bytescape-server.src.api:entry.links().first().map",
+              "bytescape-server.src.api:entry.links().first",
+              "bytescape-server.src.api:entry.links",
+              "bytescape-server.src.api:entry.content().and_then",
+              "bytescape-server.src.api:entry.content",
+              "bytescape-server.src.api:entry.summary().map",
+              "bytescape-server.src.api:entry.summary",
+              "bytescape-server.src.api:crate::db::rss::RssFeedItemRow::create( pool, subscription_id, user_id, guid, Some(&title), link.as_deref(), summary.as_deref(), None, pub_date, content.as_deref(), ) .await .map_err",
+              "bytescape-server.src.api:crate::db::rss::RssFeedItemRow::create",
+              "bytescape-server.src.api:Some",
+              "bytescape-server.src.api:link.as_deref",
+              "bytescape-server.src.api:summary.as_deref",
+              "bytescape-server.src.api:content.as_deref",
+              "bytescape-server.src.api:Err",
+              "bytescape-server.src.api:\"Not a valid RSS or Atom feed\".to_string"
+            ]
+          }
+        },
+        {
+          "id": "flow-7e1554ff3a72aa6f:n12",
+          "kind": "call",
+          "label": "Call Ok()",
+          "location": {
+            "path": "bytescape-server/src/api/rss_sync.rs",
+            "start_line": 129,
+            "end_line": 129
+          },
+          "evidence": "VERIFIED",
+          "detail": "Ok(())",
+          "metadata": {
+            "calls": [
+              "Ok"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:Ok"
+            ]
+          }
+        },
+        {
+          "id": "flow-7e1554ff3a72aa6f:n13",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/api/rss_sync.rs",
+            "start_line": 53,
+            "end_line": 130
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-7e1554ff3a72aa6f:e1",
+          "source": "flow-7e1554ff3a72aa6f:n1",
+          "target": "flow-7e1554ff3a72aa6f:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-7e1554ff3a72aa6f:e2",
+          "source": "flow-7e1554ff3a72aa6f:n2",
+          "target": "flow-7e1554ff3a72aa6f:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-7e1554ff3a72aa6f:e3",
+          "source": "flow-7e1554ff3a72aa6f:n3",
+          "target": "flow-7e1554ff3a72aa6f:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-7e1554ff3a72aa6f:e4",
+          "source": "flow-7e1554ff3a72aa6f:n4",
+          "target": "flow-7e1554ff3a72aa6f:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-7e1554ff3a72aa6f:e5",
+          "source": "flow-7e1554ff3a72aa6f:n5",
+          "target": "flow-7e1554ff3a72aa6f:n6",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-7e1554ff3a72aa6f:e6",
+          "source": "flow-7e1554ff3a72aa6f:n6",
+          "target": "flow-7e1554ff3a72aa6f:n7",
+          "label": "Iteration",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-7e1554ff3a72aa6f:e7",
+          "source": "flow-7e1554ff3a72aa6f:n7",
+          "target": "flow-7e1554ff3a72aa6f:n8",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-7e1554ff3a72aa6f:e8",
+          "source": "flow-7e1554ff3a72aa6f:n8",
+          "target": "flow-7e1554ff3a72aa6f:n9",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-7e1554ff3a72aa6f:e9",
+          "source": "flow-7e1554ff3a72aa6f:n9",
+          "target": "flow-7e1554ff3a72aa6f:n10",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-7e1554ff3a72aa6f:e10",
+          "source": "flow-7e1554ff3a72aa6f:n5",
+          "target": "flow-7e1554ff3a72aa6f:n11",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-7e1554ff3a72aa6f:e11",
+          "source": "flow-7e1554ff3a72aa6f:n6",
+          "target": "flow-7e1554ff3a72aa6f:n12",
+          "label": "Done",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-7e1554ff3a72aa6f:e12",
+          "source": "flow-7e1554ff3a72aa6f:n10",
+          "target": "flow-7e1554ff3a72aa6f:n12",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-7e1554ff3a72aa6f:e13",
+          "source": "flow-7e1554ff3a72aa6f:n11",
+          "target": "flow-7e1554ff3a72aa6f:n12",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-7e1554ff3a72aa6f:e14",
+          "source": "flow-7e1554ff3a72aa6f:n12",
+          "target": "flow-7e1554ff3a72aa6f:n13",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    }
+  ],
+  "enums": {},
+  "constants": {},
+  "dependencies": []
+}

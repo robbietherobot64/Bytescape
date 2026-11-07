@@ -1,0 +1,1168 @@
+{
+  "path": "bytescape-server/src/db/cached_posts.rs",
+  "language": "rust",
+  "sha256": "9c0698217f7dd3b3b9df270a313eca8476834ceb5cf6c6dd1bb3ef92d45e8b2a",
+  "flows": [
+    {
+      "id": "flow-4b87343b3cf288ec",
+      "name": "CachedPost.list",
+      "symbol": "bytescape-server.src.db:CachedPost.list",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/cached_posts.rs",
+        "start_line": 38,
+        "end_line": 99
+      },
+      "nodes": [
+        {
+          "id": "flow-4b87343b3cf288ec:n1",
+          "kind": "entry",
+          "label": "CachedPost.list",
+          "location": {
+            "path": "bytescape-server/src/db/cached_posts.rs",
+            "start_line": 38,
+            "end_line": 99
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:CachedPost.list",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-4b87343b3cf288ec:n2",
+          "kind": "call",
+          "label": "Call before.is_some()",
+          "location": {
+            "path": "bytescape-server/src/db/cached_posts.rs",
+            "start_line": 44,
+            "end_line": 62
+          },
+          "evidence": "VERIFIED",
+          "detail": "let query_str = if before.is_some() { r#\" SELECT id, source, external_id, author, author_handle, avatar, content, html_content, media_urls, source_url, created_at, fetched_at FROM cached_posts WHERE user_id = $1 AND created_at < $2 ORDER BY created_at DESC LIMIT $3 \"# } else { r#\" SELECT id, source, external_id, author, author_handle, avatar, content, html_content, media_urls, source_url, created_at, fetched_at FROM cached_posts WHERE user_id = $1 ORDER BY created_at DESC LIMIT $2 \"# };",
+          "metadata": {
+            "calls": [
+              "before.is_some"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:before.is_some"
+            ]
+          }
+        },
+        {
+          "id": "flow-4b87343b3cf288ec:n3",
+          "kind": "call",
+          "label": "Call sqlx::query(query_str) .bind(user_id) .bind(before_time) .bind(limit) .fetch_all()",
+          "location": {
+            "path": "bytescape-server/src/db/cached_posts.rs",
+            "start_line": 64,
+            "end_line": 77
+          },
+          "evidence": "VERIFIED",
+          "detail": "let rows = if let Some(before_time) = before { sqlx::query(query_str) .bind(user_id) .bind(before_time) .bind(limit) .fetch_all(pool) .await? } else { sqlx::query(query_str) .bind(user_id) .bind(limit) .fetch_all(pool) .await? };",
+          "metadata": {
+            "calls": [
+              "sqlx::query(query_str) .bind(user_id) .bind(before_time) .bind(limit) .fetch_all",
+              "sqlx::query(query_str) .bind(user_id) .bind(before_time) .bind",
+              "sqlx::query(query_str) .bind(user_id) .bind",
+              "sqlx::query(query_str) .bind",
+              "sqlx::query",
+              "sqlx::query(query_str) .bind(user_id) .bind(limit) .fetch_all",
+              "sqlx::query(query_str) .bind(user_id) .bind",
+              "sqlx::query(query_str) .bind",
+              "sqlx::query"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query(query_str) .bind(user_id) .bind(before_time) .bind(limit) .fetch_all",
+              "bytescape-server.src.db:sqlx::query(query_str) .bind(user_id) .bind(before_time) .bind",
+              "bytescape-server.src.db:sqlx::query(query_str) .bind(user_id) .bind",
+              "bytescape-server.src.db:sqlx::query(query_str) .bind",
+              "bytescape-server.src.db:sqlx::query",
+              "bytescape-server.src.db:sqlx::query(query_str) .bind(user_id) .bind(limit) .fetch_all",
+              "bytescape-server.src.db:sqlx::query(query_str) .bind(user_id) .bind",
+              "bytescape-server.src.db:sqlx::query(query_str) .bind",
+              "bytescape-server.src.db:sqlx::query"
+            ]
+          }
+        },
+        {
+          "id": "flow-4b87343b3cf288ec:n4",
+          "kind": "call",
+          "label": "Call Vec::with_capacity()",
+          "location": {
+            "path": "bytescape-server/src/db/cached_posts.rs",
+            "start_line": 79,
+            "end_line": 79
+          },
+          "evidence": "VERIFIED",
+          "detail": "let mut posts = Vec::with_capacity(rows.len());",
+          "metadata": {
+            "calls": [
+              "Vec::with_capacity",
+              "rows.len"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:Vec::with_capacity",
+              "bytescape-server.src.db:rows.len"
+            ]
+          }
+        },
+        {
+          "id": "flow-4b87343b3cf288ec:n5",
+          "kind": "action",
+          "label": "Repeat: for r in rows",
+          "location": {
+            "path": "bytescape-server/src/db/cached_posts.rs",
+            "start_line": 80,
+            "end_line": 96
+          },
+          "evidence": "INFERRED",
+          "detail": "for r in rows { let media_arr: Vec<Option<String>> = r.try_get(\"media_urls\").unwrap_or_default(); posts.push(CachedPost { id: r.try_get(\"id\").unwrap_or_default(), source: r.try_get(\"source\").unwrap_or_default(), external_id: r.try_get(\"external_id\").unwrap_or_default(), author: r.try_get(\"author\").unwrap_or_default(), author_handle: r.try_get(\"author_handle\").ok(), avatar: r.try_get(\"avatar\").ok(), content: r.try_get(\"content\").unwrap_or_default(), html_content: r.try_get(\"html_content\").ok(),....",
+          "metadata": {
+            "loop": true,
+            "body_outcome": "falls_through",
+            "has_else": false,
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-4b87343b3cf288ec:n6",
+          "kind": "call",
+          "label": "Call r.try_get(\"media_urls\").unwrap_or_default()",
+          "location": {
+            "path": "bytescape-server/src/db/cached_posts.rs",
+            "start_line": 81,
+            "end_line": 81
+          },
+          "evidence": "VERIFIED",
+          "detail": "let media_arr: Vec<Option<String>> = r.try_get(\"media_urls\").unwrap_or_default();",
+          "metadata": {
+            "calls": [
+              "r.try_get(\"media_urls\").unwrap_or_default",
+              "r.try_get"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:r.try_get(\"media_urls\").unwrap_or_default",
+              "bytescape-server.src.db:r.try_get"
+            ]
+          }
+        },
+        {
+          "id": "flow-4b87343b3cf288ec:n7",
+          "kind": "call",
+          "label": "Call r.try_get(\"created_at\").unwrap_or_default()",
+          "location": {
+            "path": "bytescape-server/src/db/cached_posts.rs",
+            "start_line": 82,
+            "end_line": 95
+          },
+          "evidence": "VERIFIED",
+          "detail": "posts.push(CachedPost { id: r.try_get(\"id\").unwrap_or_default(), source: r.try_get(\"source\").unwrap_or_default(), external_id: r.try_get(\"external_id\").unwrap_or_default(), author: r.try_get(\"author\").unwrap_or_default(), author_handle: r.try_get(\"author_handle\").ok(), avatar: r.try_get(\"avatar\").ok(), content: r.try_get(\"content\").unwrap_or_default(), html_content: r.try_get(\"html_content\").ok(), media_urls: media_arr.into_iter().flatten().collect(), source_url: r.try_get(\"source_url\").ok(), c...",
+          "metadata": {
+            "calls": [
+              "posts.push",
+              "r.try_get(\"id\").unwrap_or_default",
+              "r.try_get",
+              "r.try_get(\"source\").unwrap_or_default",
+              "r.try_get",
+              "r.try_get(\"external_id\").unwrap_or_default",
+              "r.try_get",
+              "r.try_get(\"author\").unwrap_or_default",
+              "r.try_get",
+              "r.try_get(\"author_handle\").ok",
+              "r.try_get",
+              "r.try_get(\"avatar\").ok",
+              "r.try_get",
+              "r.try_get(\"content\").unwrap_or_default",
+              "r.try_get",
+              "r.try_get(\"html_content\").ok",
+              "r.try_get",
+              "media_arr.into_iter().flatten().collect",
+              "media_arr.into_iter().flatten",
+              "media_arr.into_iter",
+              "r.try_get(\"source_url\").ok",
+              "r.try_get",
+              "r.try_get(\"created_at\").unwrap_or_default",
+              "r.try_get",
+              "r.try_get(\"fetched_at\").unwrap_or_default",
+              "r.try_get"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:posts.push",
+              "bytescape-server.src.db:r.try_get(\"id\").unwrap_or_default",
+              "bytescape-server.src.db:r.try_get",
+              "bytescape-server.src.db:r.try_get(\"source\").unwrap_or_default",
+              "bytescape-server.src.db:r.try_get",
+              "bytescape-server.src.db:r.try_get(\"external_id\").unwrap_or_default",
+              "bytescape-server.src.db:r.try_get",
+              "bytescape-server.src.db:r.try_get(\"author\").unwrap_or_default",
+              "bytescape-server.src.db:r.try_get",
+              "bytescape-server.src.db:r.try_get(\"author_handle\").ok",
+              "bytescape-server.src.db:r.try_get",
+              "bytescape-server.src.db:r.try_get(\"avatar\").ok",
+              "bytescape-server.src.db:r.try_get",
+              "bytescape-server.src.db:r.try_get(\"content\").unwrap_or_default",
+              "bytescape-server.src.db:r.try_get",
+              "bytescape-server.src.db:r.try_get(\"html_content\").ok",
+              "bytescape-server.src.db:r.try_get",
+              "bytescape-server.src.db:media_arr.into_iter().flatten().collect",
+              "bytescape-server.src.db:media_arr.into_iter().flatten",
+              "bytescape-server.src.db:media_arr.into_iter",
+              "bytescape-server.src.db:r.try_get(\"source_url\").ok",
+              "bytescape-server.src.db:r.try_get",
+              "bytescape-server.src.db:r.try_get(\"created_at\").unwrap_or_default",
+              "bytescape-server.src.db:r.try_get",
+              "bytescape-server.src.db:r.try_get(\"fetched_at\").unwrap_or_default",
+              "bytescape-server.src.db:r.try_get"
+            ]
+          }
+        },
+        {
+          "id": "flow-4b87343b3cf288ec:n8",
+          "kind": "call",
+          "label": "Call Ok()",
+          "location": {
+            "path": "bytescape-server/src/db/cached_posts.rs",
+            "start_line": 98,
+            "end_line": 98
+          },
+          "evidence": "VERIFIED",
+          "detail": "Ok(posts)",
+          "metadata": {
+            "calls": [
+              "Ok"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:Ok"
+            ]
+          }
+        },
+        {
+          "id": "flow-4b87343b3cf288ec:n9",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/cached_posts.rs",
+            "start_line": 38,
+            "end_line": 99
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-4b87343b3cf288ec:e1",
+          "source": "flow-4b87343b3cf288ec:n1",
+          "target": "flow-4b87343b3cf288ec:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-4b87343b3cf288ec:e2",
+          "source": "flow-4b87343b3cf288ec:n2",
+          "target": "flow-4b87343b3cf288ec:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-4b87343b3cf288ec:e3",
+          "source": "flow-4b87343b3cf288ec:n3",
+          "target": "flow-4b87343b3cf288ec:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-4b87343b3cf288ec:e4",
+          "source": "flow-4b87343b3cf288ec:n4",
+          "target": "flow-4b87343b3cf288ec:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-4b87343b3cf288ec:e5",
+          "source": "flow-4b87343b3cf288ec:n5",
+          "target": "flow-4b87343b3cf288ec:n6",
+          "label": "Iteration",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-4b87343b3cf288ec:e6",
+          "source": "flow-4b87343b3cf288ec:n6",
+          "target": "flow-4b87343b3cf288ec:n7",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-4b87343b3cf288ec:e7",
+          "source": "flow-4b87343b3cf288ec:n5",
+          "target": "flow-4b87343b3cf288ec:n8",
+          "label": "Done",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-4b87343b3cf288ec:e8",
+          "source": "flow-4b87343b3cf288ec:n7",
+          "target": "flow-4b87343b3cf288ec:n8",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-4b87343b3cf288ec:e9",
+          "source": "flow-4b87343b3cf288ec:n8",
+          "target": "flow-4b87343b3cf288ec:n9",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-40652f16f3605e8f",
+      "name": "upsert_one",
+      "symbol": "bytescape-server.src.db:upsert_one",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": false,
+      "location": {
+        "path": "bytescape-server/src/db/cached_posts.rs",
+        "start_line": 103,
+        "end_line": 143
+      },
+      "nodes": [
+        {
+          "id": "flow-40652f16f3605e8f:n1",
+          "kind": "entry",
+          "label": "upsert_one",
+          "location": {
+            "path": "bytescape-server/src/db/cached_posts.rs",
+            "start_line": 103,
+            "end_line": 143
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:upsert_one",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-40652f16f3605e8f:n2",
+          "kind": "call",
+          "label": "Call sqlx::query( r#\" INSERT INTO cached_posts (user_id, source, external_id, author, author_handle, avatar, content, h...",
+          "location": {
+            "path": "bytescape-server/src/db/cached_posts.rs",
+            "start_line": 109,
+            "end_line": 140
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query( r#\" INSERT INTO cached_posts (user_id, source, external_id, author, author_handle, avatar, content, html_content, media_urls, source_url, created_at, fetched_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, NOW()) ON CONFLICT (user_id, source, external_id) DO UPDATE SET author = EXCLUDED.author, author_handle = EXCLUDED.author_handle, avatar = EXCLUDED.avatar, content = EXCLUDED.content, html_content = EXCLUDED.html_content, media_urls = EXCLUDED.media_urls, source_url = E...",
+          "metadata": {
+            "calls": [
+              "sqlx::query( r#\" INSERT INTO cached_posts (user_id, source, external_id, author, author_handle, avatar, content, html_content, media_urls, source_url, created_at, fetched_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, NOW()) ON CONFLICT (user_id, source, external_id) DO UPDATE SET author = EXCLUDED.author, author_handle = EXCLUDED.author_handle, avatar = EXCLUDED.avatar, content = EXCLUDED.content, html_content = EXCLUDED.html_content, media_urls = EXCLUDED.media_urls, source_url = E...",
+              "sqlx::query( r#\" INSERT INTO cached_posts (user_id, source, external_id, author, author_handle, avatar, content, html_content, media_urls, source_url, created_at, fetched_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, NOW()) ON CONFLICT (user_id, source, external_id) DO UPDATE SET author = EXCLUDED.author, author_handle = EXCLUDED.author_handle, avatar = EXCLUDED.avatar, content = EXCLUDED.content, html_content = EXCLUDED.html_content, media_urls = EXCLUDED.media_urls, source_url = E...",
+              "sqlx::query( r#\" INSERT INTO cached_posts (user_id, source, external_id, author, author_handle, avatar, content, html_content, media_urls, source_url, created_at, fetched_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, NOW()) ON CONFLICT (user_id, source, external_id) DO UPDATE SET author = EXCLUDED.author, author_handle = EXCLUDED.author_handle, avatar = EXCLUDED.avatar, content = EXCLUDED.content, html_content = EXCLUDED.html_content, media_urls = EXCLUDED.media_urls, source_url = E...",
+              "sqlx::query( r#\" INSERT INTO cached_posts (user_id, source, external_id, author, author_handle, avatar, content, html_content, media_urls, source_url, created_at, fetched_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, NOW()) ON CONFLICT (user_id, source, external_id) DO UPDATE SET author = EXCLUDED.author, author_handle = EXCLUDED.author_handle, avatar = EXCLUDED.avatar, content = EXCLUDED.content, html_content = EXCLUDED.html_content, media_urls = EXCLUDED.media_urls, source_url = E...",
+              "sqlx::query( r#\" INSERT INTO cached_posts (user_id, source, external_id, author, author_handle, avatar, content, html_content, media_urls, source_url, created_at, fetched_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, NOW()) ON CONFLICT (user_id, source, external_id) DO UPDATE SET author = EXCLUDED.author, author_handle = EXCLUDED.author_handle, avatar = EXCLUDED.avatar, content = EXCLUDED.content, html_content = EXCLUDED.html_content, media_urls = EXCLUDED.media_urls, source_url = E...",
+              "sqlx::query( r#\" INSERT INTO cached_posts (user_id, source, external_id, author, author_handle, avatar, content, html_content, media_urls, source_url, created_at, fetched_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, NOW()) ON CONFLICT (user_id, source, external_id) DO UPDATE SET author = EXCLUDED.author, author_handle = EXCLUDED.author_handle, avatar = EXCLUDED.avatar, content = EXCLUDED.content, html_content = EXCLUDED.html_content, media_urls = EXCLUDED.media_urls, source_url = E...",
+              "sqlx::query( r#\" INSERT INTO cached_posts (user_id, source, external_id, author, author_handle, avatar, content, html_content, media_urls, source_url, created_at, fetched_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, NOW()) ON CONFLICT (user_id, source, external_id) DO UPDATE SET author = EXCLUDED.author, author_handle = EXCLUDED.author_handle, avatar = EXCLUDED.avatar, content = EXCLUDED.content, html_content = EXCLUDED.html_content, media_urls = EXCLUDED.media_urls, source_url = E...",
+              "sqlx::query( r#\" INSERT INTO cached_posts (user_id, source, external_id, author, author_handle, avatar, content, html_content, media_urls, source_url, created_at, fetched_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, NOW()) ON CONFLICT (user_id, source, external_id) DO UPDATE SET author = EXCLUDED.author, author_handle = EXCLUDED.author_handle, avatar = EXCLUDED.avatar, content = EXCLUDED.content, html_content = EXCLUDED.html_content, media_urls = EXCLUDED.media_urls, source_url = E...",
+              "sqlx::query( r#\" INSERT INTO cached_posts (user_id, source, external_id, author, author_handle, avatar, content, html_content, media_urls, source_url, created_at, fetched_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, NOW()) ON CONFLICT (user_id, source, external_id) DO UPDATE SET author = EXCLUDED.author, author_handle = EXCLUDED.author_handle, avatar = EXCLUDED.avatar, content = EXCLUDED.content, html_content = EXCLUDED.html_content, media_urls = EXCLUDED.media_urls, source_url = E...",
+              "sqlx::query( r#\" INSERT INTO cached_posts (user_id, source, external_id, author, author_handle, avatar, content, html_content, media_urls, source_url, created_at, fetched_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, NOW()) ON CONFLICT (user_id, source, external_id) DO UPDATE SET author = EXCLUDED.author, author_handle = EXCLUDED.author_handle, avatar = EXCLUDED.avatar, content = EXCLUDED.content, html_content = EXCLUDED.html_content, media_urls = EXCLUDED.media_urls, source_url = E...",
+              "sqlx::query( r#\" INSERT INTO cached_posts (user_id, source, external_id, author, author_handle, avatar, content, html_content, media_urls, source_url, created_at, fetched_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, NOW()) ON CONFLICT (user_id, source, external_id) DO UPDATE SET author = EXCLUDED.author, author_handle = EXCLUDED.author_handle, avatar = EXCLUDED.avatar, content = EXCLUDED.content, html_content = EXCLUDED.html_content, media_urls = EXCLUDED.media_urls, source_url = E...",
+              "sqlx::query( r#\" INSERT INTO cached_posts (user_id, source, external_id, author, author_handle, avatar, content, html_content, media_urls, source_url, created_at, fetched_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, NOW()) ON CONFLICT (user_id, source, external_id) DO UPDATE SET author = EXCLUDED.author, author_handle = EXCLUDED.author_handle, avatar = EXCLUDED.avatar, content = EXCLUDED.content, html_content = EXCLUDED.html_content, media_urls = EXCLUDED.media_urls, source_url = E...",
+              "sqlx::query"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query( r#\" INSERT INTO cached_posts (user_id, source, external_id, author, author_handle, avatar, content, html_content, media_urls, source_url, created_at, fetched_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, NOW()) ON CONFLICT (user_id, source, external_id) DO UPDATE SET author = EXCLUDED.author, author_handle = EXCLUDED.author_handle, avatar = EXCLUDED.avatar, content = EXCLUDED.content, html_content = EXCLUDED.html_content, media_urls = EXCLUDED.media_urls, source_url = E...",
+              "bytescape-server.src.db:sqlx::query( r#\" INSERT INTO cached_posts (user_id, source, external_id, author, author_handle, avatar, content, html_content, media_urls, source_url, created_at, fetched_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, NOW()) ON CONFLICT (user_id, source, external_id) DO UPDATE SET author = EXCLUDED.author, author_handle = EXCLUDED.author_handle, avatar = EXCLUDED.avatar, content = EXCLUDED.content, html_content = EXCLUDED.html_content, media_urls = EXCLUDED.media_urls, source_url = E...",
+              "bytescape-server.src.db:sqlx::query( r#\" INSERT INTO cached_posts (user_id, source, external_id, author, author_handle, avatar, content, html_content, media_urls, source_url, created_at, fetched_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, NOW()) ON CONFLICT (user_id, source, external_id) DO UPDATE SET author = EXCLUDED.author, author_handle = EXCLUDED.author_handle, avatar = EXCLUDED.avatar, content = EXCLUDED.content, html_content = EXCLUDED.html_content, media_urls = EXCLUDED.media_urls, source_url = E...",
+              "bytescape-server.src.db:sqlx::query( r#\" INSERT INTO cached_posts (user_id, source, external_id, author, author_handle, avatar, content, html_content, media_urls, source_url, created_at, fetched_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, NOW()) ON CONFLICT (user_id, source, external_id) DO UPDATE SET author = EXCLUDED.author, author_handle = EXCLUDED.author_handle, avatar = EXCLUDED.avatar, content = EXCLUDED.content, html_content = EXCLUDED.html_content, media_urls = EXCLUDED.media_urls, source_url = E...",
+              "bytescape-server.src.db:sqlx::query( r#\" INSERT INTO cached_posts (user_id, source, external_id, author, author_handle, avatar, content, html_content, media_urls, source_url, created_at, fetched_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, NOW()) ON CONFLICT (user_id, source, external_id) DO UPDATE SET author = EXCLUDED.author, author_handle = EXCLUDED.author_handle, avatar = EXCLUDED.avatar, content = EXCLUDED.content, html_content = EXCLUDED.html_content, media_urls = EXCLUDED.media_urls, source_url = E...",
+              "bytescape-server.src.db:sqlx::query( r#\" INSERT INTO cached_posts (user_id, source, external_id, author, author_handle, avatar, content, html_content, media_urls, source_url, created_at, fetched_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, NOW()) ON CONFLICT (user_id, source, external_id) DO UPDATE SET author = EXCLUDED.author, author_handle = EXCLUDED.author_handle, avatar = EXCLUDED.avatar, content = EXCLUDED.content, html_content = EXCLUDED.html_content, media_urls = EXCLUDED.media_urls, source_url = E...",
+              "bytescape-server.src.db:sqlx::query( r#\" INSERT INTO cached_posts (user_id, source, external_id, author, author_handle, avatar, content, html_content, media_urls, source_url, created_at, fetched_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, NOW()) ON CONFLICT (user_id, source, external_id) DO UPDATE SET author = EXCLUDED.author, author_handle = EXCLUDED.author_handle, avatar = EXCLUDED.avatar, content = EXCLUDED.content, html_content = EXCLUDED.html_content, media_urls = EXCLUDED.media_urls, source_url = E...",
+              "bytescape-server.src.db:sqlx::query( r#\" INSERT INTO cached_posts (user_id, source, external_id, author, author_handle, avatar, content, html_content, media_urls, source_url, created_at, fetched_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, NOW()) ON CONFLICT (user_id, source, external_id) DO UPDATE SET author = EXCLUDED.author, author_handle = EXCLUDED.author_handle, avatar = EXCLUDED.avatar, content = EXCLUDED.content, html_content = EXCLUDED.html_content, media_urls = EXCLUDED.media_urls, source_url = E...",
+              "bytescape-server.src.db:sqlx::query( r#\" INSERT INTO cached_posts (user_id, source, external_id, author, author_handle, avatar, content, html_content, media_urls, source_url, created_at, fetched_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, NOW()) ON CONFLICT (user_id, source, external_id) DO UPDATE SET author = EXCLUDED.author, author_handle = EXCLUDED.author_handle, avatar = EXCLUDED.avatar, content = EXCLUDED.content, html_content = EXCLUDED.html_content, media_urls = EXCLUDED.media_urls, source_url = E...",
+              "bytescape-server.src.db:sqlx::query( r#\" INSERT INTO cached_posts (user_id, source, external_id, author, author_handle, avatar, content, html_content, media_urls, source_url, created_at, fetched_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, NOW()) ON CONFLICT (user_id, source, external_id) DO UPDATE SET author = EXCLUDED.author, author_handle = EXCLUDED.author_handle, avatar = EXCLUDED.avatar, content = EXCLUDED.content, html_content = EXCLUDED.html_content, media_urls = EXCLUDED.media_urls, source_url = E...",
+              "bytescape-server.src.db:sqlx::query( r#\" INSERT INTO cached_posts (user_id, source, external_id, author, author_handle, avatar, content, html_content, media_urls, source_url, created_at, fetched_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, NOW()) ON CONFLICT (user_id, source, external_id) DO UPDATE SET author = EXCLUDED.author, author_handle = EXCLUDED.author_handle, avatar = EXCLUDED.avatar, content = EXCLUDED.content, html_content = EXCLUDED.html_content, media_urls = EXCLUDED.media_urls, source_url = E...",
+              "bytescape-server.src.db:sqlx::query( r#\" INSERT INTO cached_posts (user_id, source, external_id, author, author_handle, avatar, content, html_content, media_urls, source_url, created_at, fetched_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, NOW()) ON CONFLICT (user_id, source, external_id) DO UPDATE SET author = EXCLUDED.author, author_handle = EXCLUDED.author_handle, avatar = EXCLUDED.avatar, content = EXCLUDED.content, html_content = EXCLUDED.html_content, media_urls = EXCLUDED.media_urls, source_url = E...",
+              "bytescape-server.src.db:sqlx::query"
+            ]
+          }
+        },
+        {
+          "id": "flow-40652f16f3605e8f:n3",
+          "kind": "call",
+          "label": "Call Ok()",
+          "location": {
+            "path": "bytescape-server/src/db/cached_posts.rs",
+            "start_line": 142,
+            "end_line": 142
+          },
+          "evidence": "VERIFIED",
+          "detail": "Ok(())",
+          "metadata": {
+            "calls": [
+              "Ok"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:Ok"
+            ]
+          }
+        },
+        {
+          "id": "flow-40652f16f3605e8f:n4",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/cached_posts.rs",
+            "start_line": 103,
+            "end_line": 143
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-40652f16f3605e8f:e1",
+          "source": "flow-40652f16f3605e8f:n1",
+          "target": "flow-40652f16f3605e8f:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-40652f16f3605e8f:e2",
+          "source": "flow-40652f16f3605e8f:n2",
+          "target": "flow-40652f16f3605e8f:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-40652f16f3605e8f:e3",
+          "source": "flow-40652f16f3605e8f:n3",
+          "target": "flow-40652f16f3605e8f:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-a41d8031d9dc9521",
+      "name": "bulk_upsert",
+      "symbol": "bytescape-server.src.db:bulk_upsert",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/cached_posts.rs",
+        "start_line": 146,
+        "end_line": 159
+      },
+      "nodes": [
+        {
+          "id": "flow-a41d8031d9dc9521:n1",
+          "kind": "entry",
+          "label": "bulk_upsert",
+          "location": {
+            "path": "bytescape-server/src/db/cached_posts.rs",
+            "start_line": 146,
+            "end_line": 159
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:bulk_upsert",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-a41d8031d9dc9521:n2",
+          "kind": "decision",
+          "label": "posts.is_empty()",
+          "location": {
+            "path": "bytescape-server/src/db/cached_posts.rs",
+            "start_line": 152,
+            "end_line": 152
+          },
+          "evidence": "VERIFIED",
+          "detail": "posts.is_empty()",
+          "metadata": {
+            "condition": "posts.is_empty()",
+            "domain": "",
+            "values": [],
+            "subject": "posts.is_empty()",
+            "operator": "",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "falls_through",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-a41d8031d9dc9521:n3",
+          "kind": "call",
+          "label": "Call Ok()",
+          "location": {
+            "path": "bytescape-server/src/db/cached_posts.rs",
+            "start_line": 153,
+            "end_line": 153
+          },
+          "evidence": "VERIFIED",
+          "detail": "return Ok(())",
+          "metadata": {
+            "calls": [
+              "Ok"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:Ok"
+            ]
+          }
+        },
+        {
+          "id": "flow-a41d8031d9dc9521:n4",
+          "kind": "terminal",
+          "label": "Return Ok(())",
+          "location": {
+            "path": "bytescape-server/src/db/cached_posts.rs",
+            "start_line": 153,
+            "end_line": 153
+          },
+          "evidence": "VERIFIED",
+          "detail": "return Ok(())",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-a41d8031d9dc9521:n5",
+          "kind": "action",
+          "label": "Repeat: for post in posts",
+          "location": {
+            "path": "bytescape-server/src/db/cached_posts.rs",
+            "start_line": 155,
+            "end_line": 157
+          },
+          "evidence": "INFERRED",
+          "detail": "for post in posts { upsert_one(pool, user_id, source, post).await?; }",
+          "metadata": {
+            "loop": true,
+            "body_outcome": "falls_through",
+            "has_else": false,
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-a41d8031d9dc9521:n6",
+          "kind": "call",
+          "label": "Call upsert_one()",
+          "location": {
+            "path": "bytescape-server/src/db/cached_posts.rs",
+            "start_line": 156,
+            "end_line": 156
+          },
+          "evidence": "VERIFIED",
+          "detail": "upsert_one(pool, user_id, source, post).await?",
+          "metadata": {
+            "calls": [
+              "upsert_one"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_write"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.db:upsert_one"
+            ]
+          }
+        },
+        {
+          "id": "flow-a41d8031d9dc9521:n7",
+          "kind": "call",
+          "label": "Call Ok()",
+          "location": {
+            "path": "bytescape-server/src/db/cached_posts.rs",
+            "start_line": 158,
+            "end_line": 158
+          },
+          "evidence": "VERIFIED",
+          "detail": "Ok(())",
+          "metadata": {
+            "calls": [
+              "Ok"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:Ok"
+            ]
+          }
+        },
+        {
+          "id": "flow-a41d8031d9dc9521:n8",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/cached_posts.rs",
+            "start_line": 146,
+            "end_line": 159
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-a41d8031d9dc9521:e1",
+          "source": "flow-a41d8031d9dc9521:n1",
+          "target": "flow-a41d8031d9dc9521:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-a41d8031d9dc9521:e2",
+          "source": "flow-a41d8031d9dc9521:n2",
+          "target": "flow-a41d8031d9dc9521:n3",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-a41d8031d9dc9521:e3",
+          "source": "flow-a41d8031d9dc9521:n3",
+          "target": "flow-a41d8031d9dc9521:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-a41d8031d9dc9521:e4",
+          "source": "flow-a41d8031d9dc9521:n2",
+          "target": "flow-a41d8031d9dc9521:n5",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-a41d8031d9dc9521:e5",
+          "source": "flow-a41d8031d9dc9521:n5",
+          "target": "flow-a41d8031d9dc9521:n6",
+          "label": "Iteration",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-a41d8031d9dc9521:e6",
+          "source": "flow-a41d8031d9dc9521:n5",
+          "target": "flow-a41d8031d9dc9521:n7",
+          "label": "Done",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-a41d8031d9dc9521:e7",
+          "source": "flow-a41d8031d9dc9521:n6",
+          "target": "flow-a41d8031d9dc9521:n7",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-a41d8031d9dc9521:e8",
+          "source": "flow-a41d8031d9dc9521:n7",
+          "target": "flow-a41d8031d9dc9521:n8",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-759fcf7624f37560",
+      "name": "CachedPost.delete_by_id",
+      "symbol": "bytescape-server.src.db:CachedPost.delete_by_id",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/cached_posts.rs",
+        "start_line": 163,
+        "end_line": 176
+      },
+      "nodes": [
+        {
+          "id": "flow-759fcf7624f37560:n1",
+          "kind": "entry",
+          "label": "CachedPost.delete_by_id",
+          "location": {
+            "path": "bytescape-server/src/db/cached_posts.rs",
+            "start_line": 163,
+            "end_line": 176
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:CachedPost.delete_by_id",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-759fcf7624f37560:n2",
+          "kind": "call",
+          "label": "Call sqlx::query( \"DELETE FROM cached_posts WHERE id = $1 AND user_id = $2\" ) .bind(id) .bind(user_id) .execute()",
+          "location": {
+            "path": "bytescape-server/src/db/cached_posts.rs",
+            "start_line": 168,
+            "end_line": 174
+          },
+          "evidence": "VERIFIED",
+          "detail": "let result = sqlx::query( \"DELETE FROM cached_posts WHERE id = $1 AND user_id = $2\" ) .bind(id) .bind(user_id) .execute(pool) .await?;",
+          "metadata": {
+            "calls": [
+              "sqlx::query( \"DELETE FROM cached_posts WHERE id = $1 AND user_id = $2\" ) .bind(id) .bind(user_id) .execute",
+              "sqlx::query( \"DELETE FROM cached_posts WHERE id = $1 AND user_id = $2\" ) .bind(id) .bind",
+              "sqlx::query( \"DELETE FROM cached_posts WHERE id = $1 AND user_id = $2\" ) .bind",
+              "sqlx::query"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query( \"DELETE FROM cached_posts WHERE id = $1 AND user_id = $2\" ) .bind(id) .bind(user_id) .execute",
+              "bytescape-server.src.db:sqlx::query( \"DELETE FROM cached_posts WHERE id = $1 AND user_id = $2\" ) .bind(id) .bind",
+              "bytescape-server.src.db:sqlx::query( \"DELETE FROM cached_posts WHERE id = $1 AND user_id = $2\" ) .bind",
+              "bytescape-server.src.db:sqlx::query"
+            ]
+          }
+        },
+        {
+          "id": "flow-759fcf7624f37560:n3",
+          "kind": "call",
+          "label": "Call Ok()",
+          "location": {
+            "path": "bytescape-server/src/db/cached_posts.rs",
+            "start_line": 175,
+            "end_line": 175
+          },
+          "evidence": "VERIFIED",
+          "detail": "Ok(result.rows_affected())",
+          "metadata": {
+            "calls": [
+              "Ok",
+              "result.rows_affected"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:Ok",
+              "bytescape-server.src.db:result.rows_affected"
+            ]
+          }
+        },
+        {
+          "id": "flow-759fcf7624f37560:n4",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/cached_posts.rs",
+            "start_line": 163,
+            "end_line": 176
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-759fcf7624f37560:e1",
+          "source": "flow-759fcf7624f37560:n1",
+          "target": "flow-759fcf7624f37560:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-759fcf7624f37560:e2",
+          "source": "flow-759fcf7624f37560:n2",
+          "target": "flow-759fcf7624f37560:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-759fcf7624f37560:e3",
+          "source": "flow-759fcf7624f37560:n3",
+          "target": "flow-759fcf7624f37560:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-5e2b83292142a44f",
+      "name": "CachedPost.delete_old",
+      "symbol": "bytescape-server.src.db:CachedPost.delete_old",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/cached_posts.rs",
+        "start_line": 179,
+        "end_line": 190
+      },
+      "nodes": [
+        {
+          "id": "flow-5e2b83292142a44f:n1",
+          "kind": "entry",
+          "label": "CachedPost.delete_old",
+          "location": {
+            "path": "bytescape-server/src/db/cached_posts.rs",
+            "start_line": 179,
+            "end_line": 190
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:CachedPost.delete_old",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-5e2b83292142a44f:n2",
+          "kind": "action",
+          "label": "let query = format!( \"DELETE FROM cached_posts WHERE user_id = $1 AND fetched_at < NOW()...",
+          "location": {
+            "path": "bytescape-server/src/db/cached_posts.rs",
+            "start_line": 184,
+            "end_line": 187
+          },
+          "evidence": "VERIFIED",
+          "detail": "let query = format!( \"DELETE FROM cached_posts WHERE user_id = $1 AND fetched_at < NOW() - INTERVAL '${} days'\", days );",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-5e2b83292142a44f:n3",
+          "kind": "call",
+          "label": "Call sqlx::query(&query).bind(user_id).execute()",
+          "location": {
+            "path": "bytescape-server/src/db/cached_posts.rs",
+            "start_line": 188,
+            "end_line": 188
+          },
+          "evidence": "VERIFIED",
+          "detail": "let result = sqlx::query(&query).bind(user_id).execute(pool).await?;",
+          "metadata": {
+            "calls": [
+              "sqlx::query(&query).bind(user_id).execute",
+              "sqlx::query(&query).bind",
+              "sqlx::query"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query(&query).bind(user_id).execute",
+              "bytescape-server.src.db:sqlx::query(&query).bind",
+              "bytescape-server.src.db:sqlx::query"
+            ]
+          }
+        },
+        {
+          "id": "flow-5e2b83292142a44f:n4",
+          "kind": "call",
+          "label": "Call Ok()",
+          "location": {
+            "path": "bytescape-server/src/db/cached_posts.rs",
+            "start_line": 189,
+            "end_line": 189
+          },
+          "evidence": "VERIFIED",
+          "detail": "Ok(result.rows_affected())",
+          "metadata": {
+            "calls": [
+              "Ok",
+              "result.rows_affected"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:Ok",
+              "bytescape-server.src.db:result.rows_affected"
+            ]
+          }
+        },
+        {
+          "id": "flow-5e2b83292142a44f:n5",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/cached_posts.rs",
+            "start_line": 179,
+            "end_line": 190
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-5e2b83292142a44f:e1",
+          "source": "flow-5e2b83292142a44f:n1",
+          "target": "flow-5e2b83292142a44f:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-5e2b83292142a44f:e2",
+          "source": "flow-5e2b83292142a44f:n2",
+          "target": "flow-5e2b83292142a44f:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-5e2b83292142a44f:e3",
+          "source": "flow-5e2b83292142a44f:n3",
+          "target": "flow-5e2b83292142a44f:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-5e2b83292142a44f:e4",
+          "source": "flow-5e2b83292142a44f:n4",
+          "target": "flow-5e2b83292142a44f:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-1b7f9bbd900a5187",
+      "name": "CachedPost.count",
+      "symbol": "bytescape-server.src.db:CachedPost.count",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/cached_posts.rs",
+        "start_line": 193,
+        "end_line": 204
+      },
+      "nodes": [
+        {
+          "id": "flow-1b7f9bbd900a5187:n1",
+          "kind": "entry",
+          "label": "CachedPost.count",
+          "location": {
+            "path": "bytescape-server/src/db/cached_posts.rs",
+            "start_line": 193,
+            "end_line": 204
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:CachedPost.count",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-1b7f9bbd900a5187:n2",
+          "kind": "call",
+          "label": "Call sqlx::query_as( \"SELECT COUNT(*) FROM cached_posts WHERE user_id = $1\" ) .bind(user_id) .fetch_one()",
+          "location": {
+            "path": "bytescape-server/src/db/cached_posts.rs",
+            "start_line": 197,
+            "end_line": 202
+          },
+          "evidence": "VERIFIED",
+          "detail": "let row: (i64,) = sqlx::query_as( \"SELECT COUNT(*) FROM cached_posts WHERE user_id = $1\" ) .bind(user_id) .fetch_one(pool) .await?;",
+          "metadata": {
+            "calls": [
+              "sqlx::query_as( \"SELECT COUNT(*) FROM cached_posts WHERE user_id = $1\" ) .bind(user_id) .fetch_one",
+              "sqlx::query_as( \"SELECT COUNT(*) FROM cached_posts WHERE user_id = $1\" ) .bind",
+              "sqlx::query_as"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query_as( \"SELECT COUNT(*) FROM cached_posts WHERE user_id = $1\" ) .bind(user_id) .fetch_one",
+              "bytescape-server.src.db:sqlx::query_as( \"SELECT COUNT(*) FROM cached_posts WHERE user_id = $1\" ) .bind",
+              "bytescape-server.src.db:sqlx::query_as"
+            ]
+          }
+        },
+        {
+          "id": "flow-1b7f9bbd900a5187:n3",
+          "kind": "call",
+          "label": "Call Ok()",
+          "location": {
+            "path": "bytescape-server/src/db/cached_posts.rs",
+            "start_line": 203,
+            "end_line": 203
+          },
+          "evidence": "VERIFIED",
+          "detail": "Ok(row.0)",
+          "metadata": {
+            "calls": [
+              "Ok"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:Ok"
+            ]
+          }
+        },
+        {
+          "id": "flow-1b7f9bbd900a5187:n4",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/cached_posts.rs",
+            "start_line": 193,
+            "end_line": 204
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-1b7f9bbd900a5187:e1",
+          "source": "flow-1b7f9bbd900a5187:n1",
+          "target": "flow-1b7f9bbd900a5187:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-1b7f9bbd900a5187:e2",
+          "source": "flow-1b7f9bbd900a5187:n2",
+          "target": "flow-1b7f9bbd900a5187:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-1b7f9bbd900a5187:e3",
+          "source": "flow-1b7f9bbd900a5187:n3",
+          "target": "flow-1b7f9bbd900a5187:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    }
+  ],
+  "enums": {},
+  "constants": {},
+  "dependencies": []
+}

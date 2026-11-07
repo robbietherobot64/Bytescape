@@ -1,7 +1,7 @@
 {
   "path": "bytescape-frontend/src/components/profile/widgets/WidgetPosts.tsx",
   "language": "typescript",
-  "sha256": "1292f131da63bcc723d7552987064a2333c05dadbc3951318a62ed6f8600cd1c",
+  "sha256": "609fba32408ad86597289d866e22c2a3dfe1c781e169670566b9c0116ef020b2",
   "flows": [
     {
       "id": "flow-09d5a81cbcf2217f",
@@ -13,8 +13,8 @@
       "is_entrypoint": true,
       "location": {
         "path": "bytescape-frontend/src/components/profile/widgets/WidgetPosts.tsx",
-        "start_line": 15,
-        "end_line": 224
+        "start_line": 10,
+        "end_line": 48
       },
       "nodes": [
         {
@@ -23,8 +23,8 @@
           "label": "Component: WidgetPosts",
           "location": {
             "path": "bytescape-frontend/src/components/profile/widgets/WidgetPosts.tsx",
-            "start_line": 15,
-            "end_line": 224
+            "start_line": 10,
+            "end_line": 48
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -40,8 +40,8 @@
           "label": "Call useState()",
           "location": {
             "path": "bytescape-frontend/src/components/profile/widgets/WidgetPosts.tsx",
-            "start_line": 16,
-            "end_line": 16
+            "start_line": 11,
+            "end_line": 11
           },
           "evidence": "VERIFIED",
           "detail": "const [posts, setPosts] = useState<FeedPost[]>([]);",
@@ -62,8 +62,8 @@
           "label": "Call useState()",
           "location": {
             "path": "bytescape-frontend/src/components/profile/widgets/WidgetPosts.tsx",
-            "start_line": 17,
-            "end_line": 17
+            "start_line": 12,
+            "end_line": 12
           },
           "evidence": "VERIFIED",
           "detail": "const [hasMore, setHasMore] = useState(false);",
@@ -84,8 +84,8 @@
           "label": "Call useState()",
           "location": {
             "path": "bytescape-frontend/src/components/profile/widgets/WidgetPosts.tsx",
-            "start_line": 18,
-            "end_line": 18
+            "start_line": 13,
+            "end_line": 13
           },
           "evidence": "VERIFIED",
           "detail": "const [loading, setLoading] = useState(false);",
@@ -106,8 +106,8 @@
           "label": "Call useState()",
           "location": {
             "path": "bytescape-frontend/src/components/profile/widgets/WidgetPosts.tsx",
-            "start_line": 19,
-            "end_line": 19
+            "start_line": 14,
+            "end_line": 14
           },
           "evidence": "VERIFIED",
           "detail": "const [offset, setOffset] = useState(0);",
@@ -124,122 +124,28 @@
         },
         {
           "id": "flow-09d5a81cbcf2217f:n6",
-          "kind": "call",
-          "label": "Call useState()",
+          "kind": "action",
+          "label": "Set loadPosts",
           "location": {
             "path": "bytescape-frontend/src/components/profile/widgets/WidgetPosts.tsx",
-            "start_line": 20,
-            "end_line": 20
+            "start_line": 16,
+            "end_line": 34
           },
           "evidence": "VERIFIED",
-          "detail": "const [dropdownOpen, setDropdownOpen] = useState(false);",
+          "detail": "const loadPosts = async (reset = false) => { const off = reset ? 0 : offset; setLoading(true); try { const data = await profileApi.feed(username, 20, off); if (reset) { setPosts(data.items); setOffset(data.items.length); } else { setPosts(prev => [...prev, ...data.items]); setOffset(prev => prev + data.items.length); } setHasMore(data.has_more); } catch { setHasMore(false); } finally { setLoading(false); } };",
           "metadata": {
-            "calls": [
-              "useState"
-            ],
             "reachable_from_entry": true,
-            "reaches_terminal": true,
-            "qualified_calls": [
-              "bytescape-frontend.src.components.profile.widgets.WidgetPosts:useState"
-            ]
+            "reaches_terminal": true
           }
         },
         {
           "id": "flow-09d5a81cbcf2217f:n7",
           "kind": "call",
-          "label": "Call useState()",
-          "location": {
-            "path": "bytescape-frontend/src/components/profile/widgets/WidgetPosts.tsx",
-            "start_line": 21,
-            "end_line": 21
-          },
-          "evidence": "VERIFIED",
-          "detail": "const [showComposer, setShowComposer] = useState(false);",
-          "metadata": {
-            "calls": [
-              "useState"
-            ],
-            "reachable_from_entry": true,
-            "reaches_terminal": true,
-            "qualified_calls": [
-              "bytescape-frontend.src.components.profile.widgets.WidgetPosts:useState"
-            ]
-          }
-        },
-        {
-          "id": "flow-09d5a81cbcf2217f:n8",
-          "kind": "call",
-          "label": "Call useState()",
-          "location": {
-            "path": "bytescape-frontend/src/components/profile/widgets/WidgetPosts.tsx",
-            "start_line": 22,
-            "end_line": 22
-          },
-          "evidence": "VERIFIED",
-          "detail": "const [showImport, setShowImport] = useState(false);",
-          "metadata": {
-            "calls": [
-              "useState"
-            ],
-            "reachable_from_entry": true,
-            "reaches_terminal": true,
-            "qualified_calls": [
-              "bytescape-frontend.src.components.profile.widgets.WidgetPosts:useState"
-            ]
-          }
-        },
-        {
-          "id": "flow-09d5a81cbcf2217f:n9",
-          "kind": "call",
-          "label": "Call useRef()",
-          "location": {
-            "path": "bytescape-frontend/src/components/profile/widgets/WidgetPosts.tsx",
-            "start_line": 23,
-            "end_line": 23
-          },
-          "evidence": "VERIFIED",
-          "detail": "const dropdownRef = useRef<HTMLDivElement>(null);",
-          "metadata": {
-            "calls": [
-              "useRef"
-            ],
-            "reachable_from_entry": true,
-            "reaches_terminal": true,
-            "qualified_calls": [
-              "bytescape-frontend.src.components.profile.widgets.WidgetPosts:useRef"
-            ]
-          }
-        },
-        {
-          "id": "flow-09d5a81cbcf2217f:n10",
-          "kind": "call",
-          "label": "Call useCallback()",
-          "location": {
-            "path": "bytescape-frontend/src/components/profile/widgets/WidgetPosts.tsx",
-            "start_line": 25,
-            "end_line": 43
-          },
-          "evidence": "VERIFIED",
-          "detail": "const loadPosts = useCallback(async (reset = false) => { const off = reset ? 0 : offset; setLoading(true); try { const data = await profileApi.feed(username, 20, off); if (reset) { setPosts(data.items); setOffset(data.items.length); } else { setPosts(prev => [...prev, ...data.items]); setOffset(prev => prev + data.items.length); } setHasMore(data.has_more); } catch { setHasMore(false); } finally { setLoading(false); } }, [username, offset]);",
-          "metadata": {
-            "calls": [
-              "useCallback"
-            ],
-            "reachable_from_entry": true,
-            "reaches_terminal": true,
-            "qualified_calls": [
-              "bytescape-frontend.src.components.profile.widgets.WidgetPosts:useCallback"
-            ]
-          }
-        },
-        {
-          "id": "flow-09d5a81cbcf2217f:n11",
-          "kind": "call",
           "label": "Call useEffect()",
           "location": {
             "path": "bytescape-frontend/src/components/profile/widgets/WidgetPosts.tsx",
-            "start_line": 45,
-            "end_line": 47
+            "start_line": 36,
+            "end_line": 38
           },
           "evidence": "VERIFIED",
           "detail": "useEffect(() => { loadPosts(true); }, [username]);",
@@ -255,243 +161,16 @@
           }
         },
         {
-          "id": "flow-09d5a81cbcf2217f:n12",
-          "kind": "action",
-          "label": "// Close dropdown on outside click (skip during onboarding tour)",
-          "location": {
-            "path": "bytescape-frontend/src/components/profile/widgets/WidgetPosts.tsx",
-            "start_line": 49,
-            "end_line": 49
-          },
-          "evidence": "VERIFIED",
-          "detail": "// Close dropdown on outside click (skip during onboarding tour)",
-          "metadata": {
-            "reachable_from_entry": true,
-            "reaches_terminal": true
-          }
-        },
-        {
-          "id": "flow-09d5a81cbcf2217f:n13",
-          "kind": "call",
-          "label": "Call useEffect()",
-          "location": {
-            "path": "bytescape-frontend/src/components/profile/widgets/WidgetPosts.tsx",
-            "start_line": 50,
-            "end_line": 61
-          },
-          "evidence": "VERIFIED",
-          "detail": "useEffect(() => { if (!dropdownOpen) return; const isTourActive = localStorage.getItem('onboarding_complete') !== 'true'; const handleClick = (e: MouseEvent) => { if (isTourActive) return; // don't dismiss during tour if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) { setDropdownOpen(false); } }; document.addEventListener('mousedown', handleClick); return () => document.removeEventListener('mousedown', handleClick); }, [dropdownOpen]);",
-          "metadata": {
-            "calls": [
-              "useEffect"
-            ],
-            "reachable_from_entry": true,
-            "reaches_terminal": true,
-            "qualified_calls": [
-              "bytescape-frontend.src.components.profile.widgets.WidgetPosts:useEffect"
-            ]
-          }
-        },
-        {
-          "id": "flow-09d5a81cbcf2217f:n14",
-          "kind": "action",
-          "label": "// Close on escape",
-          "location": {
-            "path": "bytescape-frontend/src/components/profile/widgets/WidgetPosts.tsx",
-            "start_line": 63,
-            "end_line": 63
-          },
-          "evidence": "VERIFIED",
-          "detail": "// Close on escape",
-          "metadata": {
-            "reachable_from_entry": true,
-            "reaches_terminal": true
-          }
-        },
-        {
-          "id": "flow-09d5a81cbcf2217f:n15",
-          "kind": "call",
-          "label": "Call useEffect()",
-          "location": {
-            "path": "bytescape-frontend/src/components/profile/widgets/WidgetPosts.tsx",
-            "start_line": 64,
-            "end_line": 71
-          },
-          "evidence": "VERIFIED",
-          "detail": "useEffect(() => { if (!dropdownOpen) return; const handleKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setDropdownOpen(false); }; document.addEventListener('keydown', handleKey); return () => document.removeEventListener('keydown', handleKey); }, [dropdownOpen]);",
-          "metadata": {
-            "calls": [
-              "useEffect"
-            ],
-            "reachable_from_entry": true,
-            "reaches_terminal": true,
-            "qualified_calls": [
-              "bytescape-frontend.src.components.profile.widgets.WidgetPosts:useEffect"
-            ]
-          }
-        },
-        {
-          "id": "flow-09d5a81cbcf2217f:n16",
-          "kind": "action",
-          "label": "// Listen for tour-driven dropdown open",
-          "location": {
-            "path": "bytescape-frontend/src/components/profile/widgets/WidgetPosts.tsx",
-            "start_line": 73,
-            "end_line": 73
-          },
-          "evidence": "VERIFIED",
-          "detail": "// Listen for tour-driven dropdown open",
-          "metadata": {
-            "reachable_from_entry": true,
-            "reaches_terminal": true
-          }
-        },
-        {
-          "id": "flow-09d5a81cbcf2217f:n17",
-          "kind": "call",
-          "label": "Call useEffect()",
-          "location": {
-            "path": "bytescape-frontend/src/components/profile/widgets/WidgetPosts.tsx",
-            "start_line": 74,
-            "end_line": 82
-          },
-          "evidence": "VERIFIED",
-          "detail": "useEffect(() => { const handler = (e: Event) => { const detail = (e as CustomEvent).detail; if (detail?.action === 'openDropdown') setDropdownOpen(true); if (detail?.action === 'openImport') { setDropdownOpen(false); setShowImport(true); } }; window.addEventListener('bytescape:tourAction', handler); return () => window.removeEventListener('bytescape:tourAction', handler); }, []);",
-          "metadata": {
-            "calls": [
-              "useEffect"
-            ],
-            "reachable_from_entry": true,
-            "reaches_terminal": true,
-            "qualified_calls": [
-              "bytescape-frontend.src.components.profile.widgets.WidgetPosts:useEffect"
-            ]
-          }
-        },
-        {
-          "id": "flow-09d5a81cbcf2217f:n18",
-          "kind": "action",
-          "label": "// Listen for closeAllModals event (from tour advance)",
-          "location": {
-            "path": "bytescape-frontend/src/components/profile/widgets/WidgetPosts.tsx",
-            "start_line": 84,
-            "end_line": 84
-          },
-          "evidence": "VERIFIED",
-          "detail": "// Listen for closeAllModals event (from tour advance)",
-          "metadata": {
-            "reachable_from_entry": true,
-            "reaches_terminal": true
-          }
-        },
-        {
-          "id": "flow-09d5a81cbcf2217f:n19",
-          "kind": "call",
-          "label": "Call useEffect()",
-          "location": {
-            "path": "bytescape-frontend/src/components/profile/widgets/WidgetPosts.tsx",
-            "start_line": 85,
-            "end_line": 93
-          },
-          "evidence": "VERIFIED",
-          "detail": "useEffect(() => { const handler = () => { setDropdownOpen(false); setShowImport(false); setShowComposer(false); }; window.addEventListener('bytescape:closeAllModals', handler); return () => window.removeEventListener('bytescape:closeAllModals', handler); }, []);",
-          "metadata": {
-            "calls": [
-              "useEffect"
-            ],
-            "reachable_from_entry": true,
-            "reaches_terminal": true,
-            "qualified_calls": [
-              "bytescape-frontend.src.components.profile.widgets.WidgetPosts:useEffect"
-            ]
-          }
-        },
-        {
-          "id": "flow-09d5a81cbcf2217f:n20",
-          "kind": "action",
-          "label": "Set handlePosted",
-          "location": {
-            "path": "bytescape-frontend/src/components/profile/widgets/WidgetPosts.tsx",
-            "start_line": 95,
-            "end_line": 98
-          },
-          "evidence": "VERIFIED",
-          "detail": "const handlePosted = () => { setShowComposer(false); loadPosts(true); };",
-          "metadata": {
-            "reachable_from_entry": true,
-            "reaches_terminal": true
-          }
-        },
-        {
-          "id": "flow-09d5a81cbcf2217f:n21",
-          "kind": "action",
-          "label": "// Hide the [+] button in edit mode to avoid overlapping .widget-controls",
-          "location": {
-            "path": "bytescape-frontend/src/components/profile/widgets/WidgetPosts.tsx",
-            "start_line": 100,
-            "end_line": 100
-          },
-          "evidence": "VERIFIED",
-          "detail": "// Hide the [+] button in edit mode to avoid overlapping .widget-controls",
-          "metadata": {
-            "reachable_from_entry": true,
-            "reaches_terminal": true
-          }
-        },
-        {
-          "id": "flow-09d5a81cbcf2217f:n22",
-          "kind": "action",
-          "label": "Set showPlusButton",
-          "location": {
-            "path": "bytescape-frontend/src/components/profile/widgets/WidgetPosts.tsx",
-            "start_line": 101,
-            "end_line": 101
-          },
-          "evidence": "VERIFIED",
-          "detail": "const showPlusButton = isOwnProfile && !editing;",
-          "metadata": {
-            "reachable_from_entry": true,
-            "reaches_terminal": true
-          }
-        },
-        {
-          "id": "flow-09d5a81cbcf2217f:n23",
-          "kind": "call",
-          "label": "Call createPortal()",
-          "location": {
-            "path": "bytescape-frontend/src/components/profile/widgets/WidgetPosts.tsx",
-            "start_line": 103,
-            "end_line": 223
-          },
-          "evidence": "VERIFIED",
-          "detail": "return ( <div style={{ position: 'relative' }}> {/* [+] button — own profile view mode only, positioned top-left to avoid gear overlap */} {showPlusButton && ( <div ref={dropdownRef} style={{ position: 'absolute', top: 0, left: 0, zIndex: 20 }}> <button data-tour=\"import-button\" aria-label=\"Add post or import archive\" aria-haspopup=\"menu\" aria-expanded={dropdownOpen} title=\"Add post or import archive\" onClick={() => setDropdownOpen(prev => !prev)} style={{ width: 28, height: 28, borderRadius: 4...",
-          "metadata": {
-            "calls": [
-              "createPortal",
-              "createPortal"
-            ],
-            "reachable_from_entry": true,
-            "reaches_terminal": true,
-            "effects": [
-              "db_write"
-            ],
-            "qualified_calls": [
-              "bytescape-frontend.src.components.profile.widgets.WidgetPosts:createPortal",
-              "bytescape-frontend.src.components.profile.widgets.WidgetPosts:createPortal"
-            ]
-          }
-        },
-        {
-          "id": "flow-09d5a81cbcf2217f:n24",
+          "id": "flow-09d5a81cbcf2217f:n8",
           "kind": "terminal",
-          "label": "Return ( <div style={{ position: 'relative' }}> {/* [+] button — own profile view mode only, positioned top-left to avo...",
+          "label": "Return ( <ProfilePosts posts={posts} hasMore={hasMore} loading={loading} onLoadMore={() => loadPosts(false)} /> )",
           "location": {
             "path": "bytescape-frontend/src/components/profile/widgets/WidgetPosts.tsx",
-            "start_line": 103,
-            "end_line": 223
+            "start_line": 40,
+            "end_line": 47
           },
           "evidence": "VERIFIED",
-          "detail": "return ( <div style={{ position: 'relative' }}> {/* [+] button — own profile view mode only, positioned top-left to avoid gear overlap */} {showPlusButton && ( <div ref={dropdownRef} style={{ position: 'absolute', top: 0, left: 0, zIndex: 20 }}> <button data-tour=\"import-button\" aria-label=\"Add post or import archive\" aria-haspopup=\"menu\" aria-expanded={dropdownOpen} title=\"Add post or import archive\" onClick={() => setDropdownOpen(prev => !prev)} style={{ width: 28, height: 28, borderRadius: 4...",
+          "detail": "return ( <ProfilePosts posts={posts} hasMore={hasMore} loading={loading} onLoadMore={() => loadPosts(false)} /> );",
           "metadata": {
             "reachable_from_entry": true,
             "reaches_terminal": true
@@ -547,118 +226,6 @@
           "target": "flow-09d5a81cbcf2217f:n8",
           "label": "",
           "evidence": "VERIFIED"
-        },
-        {
-          "id": "flow-09d5a81cbcf2217f:e8",
-          "source": "flow-09d5a81cbcf2217f:n8",
-          "target": "flow-09d5a81cbcf2217f:n9",
-          "label": "",
-          "evidence": "VERIFIED"
-        },
-        {
-          "id": "flow-09d5a81cbcf2217f:e9",
-          "source": "flow-09d5a81cbcf2217f:n9",
-          "target": "flow-09d5a81cbcf2217f:n10",
-          "label": "",
-          "evidence": "VERIFIED"
-        },
-        {
-          "id": "flow-09d5a81cbcf2217f:e10",
-          "source": "flow-09d5a81cbcf2217f:n10",
-          "target": "flow-09d5a81cbcf2217f:n11",
-          "label": "",
-          "evidence": "VERIFIED"
-        },
-        {
-          "id": "flow-09d5a81cbcf2217f:e11",
-          "source": "flow-09d5a81cbcf2217f:n11",
-          "target": "flow-09d5a81cbcf2217f:n12",
-          "label": "",
-          "evidence": "VERIFIED"
-        },
-        {
-          "id": "flow-09d5a81cbcf2217f:e12",
-          "source": "flow-09d5a81cbcf2217f:n12",
-          "target": "flow-09d5a81cbcf2217f:n13",
-          "label": "",
-          "evidence": "VERIFIED"
-        },
-        {
-          "id": "flow-09d5a81cbcf2217f:e13",
-          "source": "flow-09d5a81cbcf2217f:n13",
-          "target": "flow-09d5a81cbcf2217f:n14",
-          "label": "",
-          "evidence": "VERIFIED"
-        },
-        {
-          "id": "flow-09d5a81cbcf2217f:e14",
-          "source": "flow-09d5a81cbcf2217f:n14",
-          "target": "flow-09d5a81cbcf2217f:n15",
-          "label": "",
-          "evidence": "VERIFIED"
-        },
-        {
-          "id": "flow-09d5a81cbcf2217f:e15",
-          "source": "flow-09d5a81cbcf2217f:n15",
-          "target": "flow-09d5a81cbcf2217f:n16",
-          "label": "",
-          "evidence": "VERIFIED"
-        },
-        {
-          "id": "flow-09d5a81cbcf2217f:e16",
-          "source": "flow-09d5a81cbcf2217f:n16",
-          "target": "flow-09d5a81cbcf2217f:n17",
-          "label": "",
-          "evidence": "VERIFIED"
-        },
-        {
-          "id": "flow-09d5a81cbcf2217f:e17",
-          "source": "flow-09d5a81cbcf2217f:n17",
-          "target": "flow-09d5a81cbcf2217f:n18",
-          "label": "",
-          "evidence": "VERIFIED"
-        },
-        {
-          "id": "flow-09d5a81cbcf2217f:e18",
-          "source": "flow-09d5a81cbcf2217f:n18",
-          "target": "flow-09d5a81cbcf2217f:n19",
-          "label": "",
-          "evidence": "VERIFIED"
-        },
-        {
-          "id": "flow-09d5a81cbcf2217f:e19",
-          "source": "flow-09d5a81cbcf2217f:n19",
-          "target": "flow-09d5a81cbcf2217f:n20",
-          "label": "",
-          "evidence": "VERIFIED"
-        },
-        {
-          "id": "flow-09d5a81cbcf2217f:e20",
-          "source": "flow-09d5a81cbcf2217f:n20",
-          "target": "flow-09d5a81cbcf2217f:n21",
-          "label": "",
-          "evidence": "VERIFIED"
-        },
-        {
-          "id": "flow-09d5a81cbcf2217f:e21",
-          "source": "flow-09d5a81cbcf2217f:n21",
-          "target": "flow-09d5a81cbcf2217f:n22",
-          "label": "",
-          "evidence": "VERIFIED"
-        },
-        {
-          "id": "flow-09d5a81cbcf2217f:e22",
-          "source": "flow-09d5a81cbcf2217f:n22",
-          "target": "flow-09d5a81cbcf2217f:n23",
-          "label": "",
-          "evidence": "VERIFIED"
-        },
-        {
-          "id": "flow-09d5a81cbcf2217f:e23",
-          "source": "flow-09d5a81cbcf2217f:n23",
-          "target": "flow-09d5a81cbcf2217f:n24",
-          "label": "",
-          "evidence": "VERIFIED"
         }
       ],
       "calls": [],
@@ -676,8 +243,6 @@
   "constants": {},
   "dependencies": [
     "bytescape-frontend/src/utils/api.ts",
-    "bytescape-frontend/src/components/profile/ProfilePosts.tsx",
-    "bytescape-frontend/src/components/ComposerModal.tsx",
-    "bytescape-frontend/src/components/ImportStep.tsx"
+    "bytescape-frontend/src/components/profile/ProfilePosts.tsx"
   ]
 }

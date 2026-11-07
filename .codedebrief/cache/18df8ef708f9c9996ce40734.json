@@ -1,0 +1,2451 @@
+{
+  "path": "bytescape-server/src/api/posts/repost.rs",
+  "language": "rust",
+  "sha256": "bdeaff1db4afe76e44b60a1e7723e6a975cfecc3ca3bd55861a678f32b37cb7a",
+  "flows": [
+    {
+      "id": "flow-93dd8cefb62ada44",
+      "name": "repost_handler",
+      "symbol": "bytescape-server.src.api.posts:repost_handler",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/api/posts/repost.rs",
+        "start_line": 33,
+        "end_line": 365
+      },
+      "nodes": [
+        {
+          "id": "flow-93dd8cefb62ada44:n1",
+          "kind": "entry",
+          "label": "repost_handler",
+          "location": {
+            "path": "bytescape-server/src/api/posts/repost.rs",
+            "start_line": 33,
+            "end_line": 365
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.api.posts:repost_handler",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-93dd8cefb62ada44:n2",
+          "kind": "call",
+          "label": "Call extract_user_id()",
+          "location": {
+            "path": "bytescape-server/src/api/posts/repost.rs",
+            "start_line": 38,
+            "end_line": 38
+          },
+          "evidence": "VERIFIED",
+          "detail": "let user_id = extract_user_id(&headers, &state.config.jwt_secret)?;",
+          "metadata": {
+            "calls": [
+              "extract_user_id"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api.posts:extract_user_id"
+            ]
+          }
+        },
+        {
+          "id": "flow-93dd8cefb62ada44:n3",
+          "kind": "action",
+          "label": "// Story/status reshare: quote-post embedding the record so the reshare",
+          "location": {
+            "path": "bytescape-server/src/api/posts/repost.rs",
+            "start_line": 40,
+            "end_line": 40
+          },
+          "evidence": "VERIFIED",
+          "detail": "// Story/status reshare: quote-post embedding the record so the reshare",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-93dd8cefb62ada44:n4",
+          "kind": "action",
+          "label": "// rides every feed path; the consumer counts it as the record's repost.",
+          "location": {
+            "path": "bytescape-server/src/api/posts/repost.rs",
+            "start_line": 41,
+            "end_line": 41
+          },
+          "evidence": "VERIFIED",
+          "detail": "// rides every feed path; the consumer counts it as the record's repost.",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-93dd8cefb62ada44:n5",
+          "kind": "decision",
+          "label": "req.post_id.starts_with(\"at://\")",
+          "location": {
+            "path": "bytescape-server/src/api/posts/repost.rs",
+            "start_line": 42,
+            "end_line": 42
+          },
+          "evidence": "VERIFIED",
+          "detail": "req.post_id.starts_with(\"at://\")",
+          "metadata": {
+            "condition": "req.post_id.starts_with(\"at://\")",
+            "domain": "",
+            "values": [],
+            "subject": "req.post_id.starts_with(\"at://\")",
+            "operator": "",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "falls_through",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-93dd8cefb62ada44:n6",
+          "kind": "call",
+          "label": "Call req.post_id.clone()",
+          "location": {
+            "path": "bytescape-server/src/api/posts/repost.rs",
+            "start_line": 43,
+            "end_line": 43
+          },
+          "evidence": "VERIFIED",
+          "detail": "let story_uri = req.post_id.clone();",
+          "metadata": {
+            "calls": [
+              "req.post_id.clone"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api.posts:req.post_id.clone"
+            ]
+          }
+        },
+        {
+          "id": "flow-93dd8cefb62ada44:n7",
+          "kind": "call",
+          "label": "Call sqlx::query_as( \"SELECT author_did, cid FROM appview_stories WHERE uri = $1\", ) .bind(&story_uri) .fetch_optional(...",
+          "location": {
+            "path": "bytescape-server/src/api/posts/repost.rs",
+            "start_line": 44,
+            "end_line": 50
+          },
+          "evidence": "VERIFIED",
+          "detail": "let mut row: Option<(String, String)> = sqlx::query_as( \"SELECT author_did, cid FROM appview_stories WHERE uri = $1\", ) .bind(&story_uri) .fetch_optional(&state.db) .await .map_err(AppError::Database)?;",
+          "metadata": {
+            "calls": [
+              "sqlx::query_as( \"SELECT author_did, cid FROM appview_stories WHERE uri = $1\", ) .bind(&story_uri) .fetch_optional(&state.db) .await .map_err",
+              "sqlx::query_as( \"SELECT author_did, cid FROM appview_stories WHERE uri = $1\", ) .bind(&story_uri) .fetch_optional",
+              "sqlx::query_as( \"SELECT author_did, cid FROM appview_stories WHERE uri = $1\", ) .bind",
+              "sqlx::query_as"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.api.posts:sqlx::query_as( \"SELECT author_did, cid FROM appview_stories WHERE uri = $1\", ) .bind(&story_uri) .fetch_optional(&state.db) .await .map_err",
+              "bytescape-server.src.api.posts:sqlx::query_as( \"SELECT author_did, cid FROM appview_stories WHERE uri = $1\", ) .bind(&story_uri) .fetch_optional",
+              "bytescape-server.src.api.posts:sqlx::query_as( \"SELECT author_did, cid FROM appview_stories WHERE uri = $1\", ) .bind",
+              "bytescape-server.src.api.posts:sqlx::query_as"
+            ]
+          }
+        },
+        {
+          "id": "flow-93dd8cefb62ada44:n8",
+          "kind": "decision",
+          "label": "row.is_none()",
+          "location": {
+            "path": "bytescape-server/src/api/posts/repost.rs",
+            "start_line": 51,
+            "end_line": 51
+          },
+          "evidence": "VERIFIED",
+          "detail": "row.is_none()",
+          "metadata": {
+            "condition": "row.is_none()",
+            "domain": "",
+            "values": [],
+            "subject": "row.is_none()",
+            "operator": "",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "falls_through",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-93dd8cefb62ada44:n9",
+          "kind": "action",
+          "label": "// Status cards (self-keyed records keyed by author DID) reshare",
+          "location": {
+            "path": "bytescape-server/src/api/posts/repost.rs",
+            "start_line": 52,
+            "end_line": 52
+          },
+          "evidence": "VERIFIED",
+          "detail": "// Status cards (self-keyed records keyed by author DID) reshare",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-93dd8cefb62ada44:n10",
+          "kind": "action",
+          "label": "// the same way — derive the author from the at:// URI.",
+          "location": {
+            "path": "bytescape-server/src/api/posts/repost.rs",
+            "start_line": 53,
+            "end_line": 53
+          },
+          "evidence": "VERIFIED",
+          "detail": "// the same way — derive the author from the at:// URI.",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-93dd8cefb62ada44:n11",
+          "kind": "call",
+          "label": "Call story_uri .strip_prefix(\"at://\") .and_then(|s| s.split('/').next()) .unwrap_or()",
+          "location": {
+            "path": "bytescape-server/src/api/posts/repost.rs",
+            "start_line": 54,
+            "end_line": 57
+          },
+          "evidence": "VERIFIED",
+          "detail": "let author = story_uri .strip_prefix(\"at://\") .and_then(|s| s.split('/').next()) .unwrap_or(\"\");",
+          "metadata": {
+            "calls": [
+              "story_uri .strip_prefix(\"at://\") .and_then(|s| s.split('/').next()) .unwrap_or",
+              "story_uri .strip_prefix(\"at://\") .and_then",
+              "story_uri .strip_prefix"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api.posts:story_uri .strip_prefix(\"at://\") .and_then(|s| s.split('/').next()) .unwrap_or",
+              "bytescape-server.src.api.posts:story_uri .strip_prefix(\"at://\") .and_then",
+              "bytescape-server.src.api.posts:story_uri .strip_prefix"
+            ]
+          }
+        },
+        {
+          "id": "flow-93dd8cefb62ada44:n12",
+          "kind": "call",
+          "label": "Call sqlx::query_as( \"SELECT author_did, cid FROM appview_status WHERE author_did = $1\", ) .bind(author) .fetch_optiona...",
+          "location": {
+            "path": "bytescape-server/src/api/posts/repost.rs",
+            "start_line": 58,
+            "end_line": 64
+          },
+          "evidence": "VERIFIED",
+          "detail": "row = sqlx::query_as( \"SELECT author_did, cid FROM appview_status WHERE author_did = $1\", ) .bind(author) .fetch_optional(&state.db) .await .map_err(AppError::Database)?",
+          "metadata": {
+            "calls": [
+              "sqlx::query_as( \"SELECT author_did, cid FROM appview_status WHERE author_did = $1\", ) .bind(author) .fetch_optional(&state.db) .await .map_err",
+              "sqlx::query_as( \"SELECT author_did, cid FROM appview_status WHERE author_did = $1\", ) .bind(author) .fetch_optional",
+              "sqlx::query_as( \"SELECT author_did, cid FROM appview_status WHERE author_did = $1\", ) .bind",
+              "sqlx::query_as"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.api.posts:sqlx::query_as( \"SELECT author_did, cid FROM appview_status WHERE author_did = $1\", ) .bind(author) .fetch_optional(&state.db) .await .map_err",
+              "bytescape-server.src.api.posts:sqlx::query_as( \"SELECT author_did, cid FROM appview_status WHERE author_did = $1\", ) .bind(author) .fetch_optional",
+              "bytescape-server.src.api.posts:sqlx::query_as( \"SELECT author_did, cid FROM appview_status WHERE author_did = $1\", ) .bind",
+              "bytescape-server.src.api.posts:sqlx::query_as"
+            ]
+          }
+        },
+        {
+          "id": "flow-93dd8cefb62ada44:n13",
+          "kind": "call",
+          "label": "Call row.ok_or_else()",
+          "location": {
+            "path": "bytescape-server/src/api/posts/repost.rs",
+            "start_line": 66,
+            "end_line": 66
+          },
+          "evidence": "VERIFIED",
+          "detail": "let (author_did, story_cid) = row.ok_or_else(|| AppError::NotFound(\"Story not found\".into()))?;",
+          "metadata": {
+            "calls": [
+              "row.ok_or_else"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api.posts:row.ok_or_else"
+            ]
+          }
+        },
+        {
+          "id": "flow-93dd8cefb62ada44:n14",
+          "kind": "action",
+          "label": "// Feed queries filter empty-text posts; carry the story's text like",
+          "location": {
+            "path": "bytescape-server/src/api/posts/repost.rs",
+            "start_line": 67,
+            "end_line": 67
+          },
+          "evidence": "VERIFIED",
+          "detail": "// Feed queries filter empty-text posts; carry the story's text like",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-93dd8cefb62ada44:n15",
+          "kind": "action",
+          "label": "// post reshares preserve content (fallback label for text-less cards).",
+          "location": {
+            "path": "bytescape-server/src/api/posts/repost.rs",
+            "start_line": 68,
+            "end_line": 68
+          },
+          "evidence": "VERIFIED",
+          "detail": "// post reshares preserve content (fallback label for text-less cards).",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-93dd8cefb62ada44:n16",
+          "kind": "call",
+          "label": "Call sqlx::query_scalar( \"SELECT COALESCE((SELECT text FROM appview_stories WHERE uri = $1), (SELECT status FROM appvie...",
+          "location": {
+            "path": "bytescape-server/src/api/posts/repost.rs",
+            "start_line": 69,
+            "end_line": 78
+          },
+          "evidence": "VERIFIED",
+          "detail": "let story_text: Option<String> = sqlx::query_scalar( \"SELECT COALESCE((SELECT text FROM appview_stories WHERE uri = $1), (SELECT status FROM appview_status WHERE author_did = $2))\", ) .bind(&story_uri) .bind(&author_did) .fetch_optional(&state.db) .await .map_err(AppError::Database)? .flatten();",
+          "metadata": {
+            "calls": [
+              "sqlx::query_scalar( \"SELECT COALESCE((SELECT text FROM appview_stories WHERE uri = $1), (SELECT status FROM appview_status WHERE author_did = $2))\", ) .bind(&story_uri) .bind(&author_did) .fetch_optional(&state.db) .await .map_err(AppError::Database)? .flatten",
+              "sqlx::query_scalar( \"SELECT COALESCE((SELECT text FROM appview_stories WHERE uri = $1), (SELECT status FROM appview_status WHERE author_did = $2))\", ) .bind(&story_uri) .bind(&author_did) .fetch_optional(&state.db) .await .map_err",
+              "sqlx::query_scalar( \"SELECT COALESCE((SELECT text FROM appview_stories WHERE uri = $1), (SELECT status FROM appview_status WHERE author_did = $2))\", ) .bind(&story_uri) .bind(&author_did) .fetch_optional",
+              "sqlx::query_scalar( \"SELECT COALESCE((SELECT text FROM appview_stories WHERE uri = $1), (SELECT status FROM appview_status WHERE author_did = $2))\", ) .bind(&story_uri) .bind",
+              "sqlx::query_scalar( \"SELECT COALESCE((SELECT text FROM appview_stories WHERE uri = $1), (SELECT status FROM appview_status WHERE author_did = $2))\", ) .bind",
+              "sqlx::query_scalar"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.api.posts:sqlx::query_scalar( \"SELECT COALESCE((SELECT text FROM appview_stories WHERE uri = $1), (SELECT status FROM appview_status WHERE author_did = $2))\", ) .bind(&story_uri) .bind(&author_did) .fetch_optional(&state.db) .await .map_err(AppError::Database)? .flatten",
+              "bytescape-server.src.api.posts:sqlx::query_scalar( \"SELECT COALESCE((SELECT text FROM appview_stories WHERE uri = $1), (SELECT status FROM appview_status WHERE author_did = $2))\", ) .bind(&story_uri) .bind(&author_did) .fetch_optional(&state.db) .await .map_err",
+              "bytescape-server.src.api.posts:sqlx::query_scalar( \"SELECT COALESCE((SELECT text FROM appview_stories WHERE uri = $1), (SELECT status FROM appview_status WHERE author_did = $2))\", ) .bind(&story_uri) .bind(&author_did) .fetch_optional",
+              "bytescape-server.src.api.posts:sqlx::query_scalar( \"SELECT COALESCE((SELECT text FROM appview_stories WHERE uri = $1), (SELECT status FROM appview_status WHERE author_did = $2))\", ) .bind(&story_uri) .bind",
+              "bytescape-server.src.api.posts:sqlx::query_scalar( \"SELECT COALESCE((SELECT text FROM appview_stories WHERE uri = $1), (SELECT status FROM appview_status WHERE author_did = $2))\", ) .bind",
+              "bytescape-server.src.api.posts:sqlx::query_scalar"
+            ]
+          }
+        },
+        {
+          "id": "flow-93dd8cefb62ada44:n17",
+          "kind": "call",
+          "label": "Call story_text .filter(|t| !t.trim().is_empty()) .unwrap_or_else()",
+          "location": {
+            "path": "bytescape-server/src/api/posts/repost.rs",
+            "start_line": 79,
+            "end_line": 81
+          },
+          "evidence": "VERIFIED",
+          "detail": "let post_text = story_text .filter(|t| !t.trim().is_empty()) .unwrap_or_else(|| \"Reshared a story\".to_string());",
+          "metadata": {
+            "calls": [
+              "story_text .filter(|t| !t.trim().is_empty()) .unwrap_or_else",
+              "story_text .filter"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api.posts:story_text .filter(|t| !t.trim().is_empty()) .unwrap_or_else",
+              "bytescape-server.src.api.posts:story_text .filter"
+            ]
+          }
+        },
+        {
+          "id": "flow-93dd8cefb62ada44:n18",
+          "kind": "call",
+          "label": "Call crate::api::stories::at_identity_for(&state.db, user_id) .await? .ok_or_else()",
+          "location": {
+            "path": "bytescape-server/src/api/posts/repost.rs",
+            "start_line": 82,
+            "end_line": 84
+          },
+          "evidence": "VERIFIED",
+          "detail": "let id = crate::api::stories::at_identity_for(&state.db, user_id) .await? .ok_or_else(|| AppError::BadRequest(\"no AT identity linked to this account\".into()))?;",
+          "metadata": {
+            "calls": [
+              "crate::api::stories::at_identity_for(&state.db, user_id) .await? .ok_or_else",
+              "crate::api::stories::at_identity_for"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api.posts:crate::api::stories::at_identity_for(&state.db, user_id) .await? .ok_or_else",
+              "bytescape-server.src.api.posts:crate::api::stories::at_identity_for"
+            ]
+          }
+        },
+        {
+          "id": "flow-93dd8cefb62ada44:n19",
+          "kind": "call",
+          "label": "Call d.clone()",
+          "location": {
+            "path": "bytescape-server/src/api/posts/repost.rs",
+            "start_line": 85,
+            "end_line": 88
+          },
+          "evidence": "VERIFIED",
+          "detail": "let did = match &id { crate::api::stories::AtId::Native(d) => d.clone(), crate::api::stories::AtId::Linked(a) => a.external_id.clone(), };",
+          "metadata": {
+            "calls": [
+              "d.clone",
+              "a.external_id.clone"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api.posts:d.clone",
+              "bytescape-server.src.api.posts:a.external_id.clone"
+            ]
+          }
+        },
+        {
+          "id": "flow-93dd8cefb62ada44:n20",
+          "kind": "call",
+          "label": "Call chrono::Utc::now()",
+          "location": {
+            "path": "bytescape-server/src/api/posts/repost.rs",
+            "start_line": 89,
+            "end_line": 89
+          },
+          "evidence": "VERIFIED",
+          "detail": "let now = chrono::Utc::now();",
+          "metadata": {
+            "calls": [
+              "chrono::Utc::now"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api.posts:chrono::Utc::now"
+            ]
+          }
+        },
+        {
+          "id": "flow-93dd8cefb62ada44:n21",
+          "kind": "action",
+          "label": "let record = serde_json::json!({ \"$type\": \"app.bsky.feed.post\", \"text\": post_text, \"creat...",
+          "location": {
+            "path": "bytescape-server/src/api/posts/repost.rs",
+            "start_line": 90,
+            "end_line": 98
+          },
+          "evidence": "VERIFIED",
+          "detail": "let record = serde_json::json!({ \"$type\": \"app.bsky.feed.post\", \"text\": post_text, \"createdAt\": now.to_rfc3339(), \"embed\": { \"$type\": \"app.bsky.embed.record\", \"record\": {\"uri\": story_uri, \"cid\": story_cid} }, });",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-93dd8cefb62ada44:n22",
+          "kind": "call",
+          "label": "Call Ticker::new().next()",
+          "location": {
+            "path": "bytescape-server/src/api/posts/repost.rs",
+            "start_line": 99,
+            "end_line": 102
+          },
+          "evidence": "VERIFIED",
+          "detail": "let rkey = { use rsky_common::tid::Ticker; Ticker::new().next(None).0 };",
+          "metadata": {
+            "calls": [
+              "Ticker::new().next",
+              "Ticker::new"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api.posts:Ticker::new().next",
+              "bytescape-server.src.api.posts:Ticker::new"
+            ]
+          }
+        },
+        {
+          "id": "flow-93dd8cefb62ada44:n23",
+          "kind": "call",
+          "label": "Call crate::api::stories::write_record()",
+          "location": {
+            "path": "bytescape-server/src/api/posts/repost.rs",
+            "start_line": 103,
+            "end_line": 106
+          },
+          "evidence": "VERIFIED",
+          "detail": "crate::api::stories::write_record( &state.db, &state, &id, \"app.bsky.feed.post\", &rkey, &record, ) .await?",
+          "metadata": {
+            "calls": [
+              "crate::api::stories::write_record"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api.posts:crate::api::stories::write_record"
+            ]
+          }
+        },
+        {
+          "id": "flow-93dd8cefb62ada44:n24",
+          "kind": "action",
+          "label": "let uri = format!(\"at://{}/app.bsky.feed.post/{}\", did, rkey)",
+          "location": {
+            "path": "bytescape-server/src/api/posts/repost.rs",
+            "start_line": 107,
+            "end_line": 107
+          },
+          "evidence": "VERIFIED",
+          "detail": "let uri = format!(\"at://{}/app.bsky.feed.post/{}\", did, rkey);",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-93dd8cefb62ada44:n25",
+          "kind": "action",
+          "label": "let embeds = serde_json::json!([{\"type\": \"quote\", \"uri\": story_uri}])",
+          "location": {
+            "path": "bytescape-server/src/api/posts/repost.rs",
+            "start_line": 108,
+            "end_line": 108
+          },
+          "evidence": "VERIFIED",
+          "detail": "let embeds = serde_json::json!([{\"type\": \"quote\", \"uri\": story_uri}]);",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-93dd8cefb62ada44:n26",
+          "kind": "call",
+          "label": "Call crate::appview::consumer::upsert_appview_post()",
+          "location": {
+            "path": "bytescape-server/src/api/posts/repost.rs",
+            "start_line": 109,
+            "end_line": 119
+          },
+          "evidence": "VERIFIED",
+          "detail": "crate::appview::consumer::upsert_appview_post( &state.db, &uri, &crate::api::stories::record_cid(&record), &did, &post_text, None, Some(&embeds), now, ) .await?",
+          "metadata": {
+            "calls": [
+              "crate::appview::consumer::upsert_appview_post",
+              "crate::api::stories::record_cid",
+              "Some"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api.posts:crate::appview::consumer::upsert_appview_post",
+              "bytescape-server.src.api.posts:crate::api::stories::record_cid",
+              "bytescape-server.src.api.posts:Some"
+            ]
+          }
+        },
+        {
+          "id": "flow-93dd8cefb62ada44:n27",
+          "kind": "call",
+          "label": "Call crate::appview::consumer::bump_interaction_count()",
+          "location": {
+            "path": "bytescape-server/src/api/posts/repost.rs",
+            "start_line": 120,
+            "end_line": 125
+          },
+          "evidence": "VERIFIED",
+          "detail": "crate::appview::consumer::bump_interaction_count( &state.db, &story_uri, crate::appview::consumer::CountKind::Repost, ) .await",
+          "metadata": {
+            "calls": [
+              "crate::appview::consumer::bump_interaction_count"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api.posts:crate::appview::consumer::bump_interaction_count"
+            ]
+          }
+        },
+        {
+          "id": "flow-93dd8cefb62ada44:n28",
+          "kind": "action",
+          "label": "let _ = author_did",
+          "location": {
+            "path": "bytescape-server/src/api/posts/repost.rs",
+            "start_line": 126,
+            "end_line": 126
+          },
+          "evidence": "VERIFIED",
+          "detail": "let _ = author_did;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-93dd8cefb62ada44:n29",
+          "kind": "call",
+          "label": "Call Ok()",
+          "location": {
+            "path": "bytescape-server/src/api/posts/repost.rs",
+            "start_line": 127,
+            "end_line": 131
+          },
+          "evidence": "VERIFIED",
+          "detail": "return Ok(Json(RepostResponse { ok: true, message: \"Story reshared\".into(), post_id: uri, }))",
+          "metadata": {
+            "calls": [
+              "Ok",
+              "Json",
+              "\"Story reshared\".into"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api.posts:Ok",
+              "bytescape-server.src.api.posts:Json",
+              "bytescape-server.src.api.posts:\"Story reshared\".into"
+            ]
+          }
+        },
+        {
+          "id": "flow-93dd8cefb62ada44:n30",
+          "kind": "terminal",
+          "label": "Return Ok(Json(RepostResponse { ok: true, message: \"Story reshared\".into(), post_id: uri, }))",
+          "location": {
+            "path": "bytescape-server/src/api/posts/repost.rs",
+            "start_line": 127,
+            "end_line": 131
+          },
+          "evidence": "VERIFIED",
+          "detail": "return Ok(Json(RepostResponse { ok: true, message: \"Story reshared\".into(), post_id: uri, }))",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-93dd8cefb62ada44:n31",
+          "kind": "action",
+          "label": "// Fetch the original post",
+          "location": {
+            "path": "bytescape-server/src/api/posts/repost.rs",
+            "start_line": 134,
+            "end_line": 134
+          },
+          "evidence": "VERIFIED",
+          "detail": "// Fetch the original post",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-93dd8cefb62ada44:n32",
+          "kind": "call",
+          "label": "Call sqlx::query_as::<_, db::posts::PostRow>( \"SELECT * FROM posts WHERE id = $1\" ) .bind(uuid::Uuid::parse_str(&req.po...",
+          "location": {
+            "path": "bytescape-server/src/api/posts/repost.rs",
+            "start_line": 135,
+            "end_line": 142
+          },
+          "evidence": "VERIFIED",
+          "detail": "let original = sqlx::query_as::<_, db::posts::PostRow>( \"SELECT * FROM posts WHERE id = $1\" ) .bind(uuid::Uuid::parse_str(&req.post_id).map_err(|_| AppError::BadRequest(\"Invalid post ID\".into()))?) .fetch_optional(&state.db) .await .map_err(AppError::Database)? .ok_or_else(|| AppError::NotFound(\"Post not found\".into()))?;",
+          "metadata": {
+            "calls": [
+              "sqlx::query_as::<_, db::posts::PostRow>( \"SELECT * FROM posts WHERE id = $1\" ) .bind(uuid::Uuid::parse_str(&req.post_id).map_err(|_| AppError::BadRequest(\"Invalid post ID\".into()))?) .fetch_optional(&state.db) .await .map_err(AppError::Database)? .ok_or_else",
+              "sqlx::query_as::<_, db::posts::PostRow>( \"SELECT * FROM posts WHERE id = $1\" ) .bind(uuid::Uuid::parse_str(&req.post_id).map_err(|_| AppError::BadRequest(\"Invalid post ID\".into()))?) .fetch_optional(&state.db) .await .map_err",
+              "sqlx::query_as::<_, db::posts::PostRow>( \"SELECT * FROM posts WHERE id = $1\" ) .bind(uuid::Uuid::parse_str(&req.post_id).map_err(|_| AppError::BadRequest(\"Invalid post ID\".into()))?) .fetch_optional",
+              "sqlx::query_as::<_, db::posts::PostRow>( \"SELECT * FROM posts WHERE id = $1\" ) .bind",
+              "sqlx::query_as::<_, db::posts::PostRow>",
+              "uuid::Uuid::parse_str(&req.post_id).map_err",
+              "uuid::Uuid::parse_str"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.api.posts:sqlx::query_as::<_, db::posts::PostRow>( \"SELECT * FROM posts WHERE id = $1\" ) .bind(uuid::Uuid::parse_str(&req.post_id).map_err(|_| AppError::BadRequest(\"Invalid post ID\".into()))?) .fetch_optional(&state.db) .await .map_err(AppError::Database)? .ok_or_else",
+              "bytescape-server.src.api.posts:sqlx::query_as::<_, db::posts::PostRow>( \"SELECT * FROM posts WHERE id = $1\" ) .bind(uuid::Uuid::parse_str(&req.post_id).map_err(|_| AppError::BadRequest(\"Invalid post ID\".into()))?) .fetch_optional(&state.db) .await .map_err",
+              "bytescape-server.src.api.posts:sqlx::query_as::<_, db::posts::PostRow>( \"SELECT * FROM posts WHERE id = $1\" ) .bind(uuid::Uuid::parse_str(&req.post_id).map_err(|_| AppError::BadRequest(\"Invalid post ID\".into()))?) .fetch_optional",
+              "bytescape-server.src.api.posts:sqlx::query_as::<_, db::posts::PostRow>( \"SELECT * FROM posts WHERE id = $1\" ) .bind",
+              "bytescape-server.src.api.posts:sqlx::query_as::<_, db::posts::PostRow>",
+              "bytescape-server.src.api.posts:uuid::Uuid::parse_str(&req.post_id).map_err",
+              "bytescape-server.src.api.posts:uuid::Uuid::parse_str"
+            ]
+          }
+        },
+        {
+          "id": "flow-93dd8cefb62ada44:n33",
+          "kind": "action",
+          "label": "// Get user info",
+          "location": {
+            "path": "bytescape-server/src/api/posts/repost.rs",
+            "start_line": 144,
+            "end_line": 144
+          },
+          "evidence": "VERIFIED",
+          "detail": "// Get user info",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-93dd8cefb62ada44:n34",
+          "kind": "call",
+          "label": "Call db::users::UserRow::find_by_id(&state.db, user_id) .await? .ok_or_else()",
+          "location": {
+            "path": "bytescape-server/src/api/posts/repost.rs",
+            "start_line": 145,
+            "end_line": 147
+          },
+          "evidence": "VERIFIED",
+          "detail": "let user = db::users::UserRow::find_by_id(&state.db, user_id) .await? .ok_or_else(|| AppError::NotFound(\"User not found\".into()))?;",
+          "metadata": {
+            "calls": [
+              "db::users::UserRow::find_by_id(&state.db, user_id) .await? .ok_or_else",
+              "db::users::UserRow::find_by_id"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api.posts:db::users::UserRow::find_by_id(&state.db, user_id) .await? .ok_or_else",
+              "bytescape-server.src.api.posts:db::users::UserRow::find_by_id"
+            ]
+          }
+        },
+        {
+          "id": "flow-93dd8cefb62ada44:n35",
+          "kind": "action",
+          "label": "// Build repost content — preserve original content and media",
+          "location": {
+            "path": "bytescape-server/src/api/posts/repost.rs",
+            "start_line": 149,
+            "end_line": 149
+          },
+          "evidence": "VERIFIED",
+          "detail": "// Build repost content — preserve original content and media",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-93dd8cefb62ada44:n36",
+          "kind": "call",
+          "label": "Call original.content.clone()",
+          "location": {
+            "path": "bytescape-server/src/api/posts/repost.rs",
+            "start_line": 150,
+            "end_line": 150
+          },
+          "evidence": "VERIFIED",
+          "detail": "let original_content = original.content.clone();",
+          "metadata": {
+            "calls": [
+              "original.content.clone"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api.posts:original.content.clone"
+            ]
+          }
+        },
+        {
+          "id": "flow-93dd8cefb62ada44:n37",
+          "kind": "call",
+          "label": "Call original.source.clone()",
+          "location": {
+            "path": "bytescape-server/src/api/posts/repost.rs",
+            "start_line": 151,
+            "end_line": 151
+          },
+          "evidence": "VERIFIED",
+          "detail": "let original_source = original.source.clone();",
+          "metadata": {
+            "calls": [
+              "original.source.clone"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api.posts:original.source.clone"
+            ]
+          }
+        },
+        {
+          "id": "flow-93dd8cefb62ada44:n38",
+          "kind": "call",
+          "label": "Call original.created_at.format(\"%B %d, %Y\").to_string()",
+          "location": {
+            "path": "bytescape-server/src/api/posts/repost.rs",
+            "start_line": 152,
+            "end_line": 152
+          },
+          "evidence": "VERIFIED",
+          "detail": "let original_date = original.created_at.format(\"%B %d, %Y\").to_string();",
+          "metadata": {
+            "calls": [
+              "original.created_at.format(\"%B %d, %Y\").to_string",
+              "original.created_at.format"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api.posts:original.created_at.format(\"%B %d, %Y\").to_string",
+              "bytescape-server.src.api.posts:original.created_at.format"
+            ]
+          }
+        },
+        {
+          "id": "flow-93dd8cefb62ada44:n39",
+          "kind": "action",
+          "label": "// Build optional user comment",
+          "location": {
+            "path": "bytescape-server/src/api/posts/repost.rs",
+            "start_line": 154,
+            "end_line": 154
+          },
+          "evidence": "VERIFIED",
+          "detail": "// Build optional user comment",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-93dd8cefb62ada44:n40",
+          "kind": "call",
+          "label": "Call req.comment.as_deref().unwrap_or(\"\").trim()",
+          "location": {
+            "path": "bytescape-server/src/api/posts/repost.rs",
+            "start_line": 155,
+            "end_line": 155
+          },
+          "evidence": "VERIFIED",
+          "detail": "let user_comment = req.comment.as_deref().unwrap_or(\"\").trim();",
+          "metadata": {
+            "calls": [
+              "req.comment.as_deref().unwrap_or(\"\").trim",
+              "req.comment.as_deref().unwrap_or",
+              "req.comment.as_deref"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api.posts:req.comment.as_deref().unwrap_or(\"\").trim",
+              "bytescape-server.src.api.posts:req.comment.as_deref().unwrap_or",
+              "bytescape-server.src.api.posts:req.comment.as_deref"
+            ]
+          }
+        },
+        {
+          "id": "flow-93dd8cefb62ada44:n41",
+          "kind": "action",
+          "label": "// Add attribution header to the reposted content",
+          "location": {
+            "path": "bytescape-server/src/api/posts/repost.rs",
+            "start_line": 157,
+            "end_line": 157
+          },
+          "evidence": "VERIFIED",
+          "detail": "// Add attribution header to the reposted content",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-93dd8cefb62ada44:n42",
+          "kind": "action",
+          "label": "let attribution = format!(\"Originally posted on {} on {}\", capitalize(&original_source),...",
+          "location": {
+            "path": "bytescape-server/src/api/posts/repost.rs",
+            "start_line": 158,
+            "end_line": 158
+          },
+          "evidence": "VERIFIED",
+          "detail": "let attribution = format!(\"Originally posted on {} on {}\", capitalize(&original_source), original_date);",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-93dd8cefb62ada44:n43",
+          "kind": "call",
+          "label": "Call original_content[\"text\"].as_str().unwrap_or()",
+          "location": {
+            "path": "bytescape-server/src/api/posts/repost.rs",
+            "start_line": 159,
+            "end_line": 159
+          },
+          "evidence": "VERIFIED",
+          "detail": "let original_text = original_content[\"text\"].as_str().unwrap_or(\"\");",
+          "metadata": {
+            "calls": [
+              "original_content[\"text\"].as_str().unwrap_or",
+              "original_content[\"text\"].as_str"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api.posts:original_content[\"text\"].as_str().unwrap_or",
+              "bytescape-server.src.api.posts:original_content[\"text\"].as_str"
+            ]
+          }
+        },
+        {
+          "id": "flow-93dd8cefb62ada44:n44",
+          "kind": "call",
+          "label": "Call user_comment.is_empty()",
+          "location": {
+            "path": "bytescape-server/src/api/posts/repost.rs",
+            "start_line": 161,
+            "end_line": 173
+          },
+          "evidence": "VERIFIED",
+          "detail": "let repost_text = if user_comment.is_empty() { if original_text.is_empty() { attribution } else { format!(\"{}\\n\\n{}\", attribution, original_text) } } else { if original_text.is_empty() { format!(\"{}\\n\\n{}\", user_comment, attribution) } else { format!(\"{}\\n\\n{}\\n\\n{}\", user_comment, attribution, original_text) } };",
+          "metadata": {
+            "calls": [
+              "user_comment.is_empty",
+              "original_text.is_empty",
+              "original_text.is_empty"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api.posts:user_comment.is_empty",
+              "bytescape-server.src.api.posts:original_text.is_empty",
+              "bytescape-server.src.api.posts:original_text.is_empty"
+            ]
+          }
+        },
+        {
+          "id": "flow-93dd8cefb62ada44:n45",
+          "kind": "action",
+          "label": "// Truncate to fit within 300 chars (Bluesky limit)",
+          "location": {
+            "path": "bytescape-server/src/api/posts/repost.rs",
+            "start_line": 175,
+            "end_line": 175
+          },
+          "evidence": "VERIFIED",
+          "detail": "// Truncate to fit within 300 chars (Bluesky limit)",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-93dd8cefb62ada44:n46",
+          "kind": "call",
+          "label": "Call repost_text.len()",
+          "location": {
+            "path": "bytescape-server/src/api/posts/repost.rs",
+            "start_line": 176,
+            "end_line": 180
+          },
+          "evidence": "VERIFIED",
+          "detail": "let repost_text = if repost_text.len() > 300 { format!(\"{}...\", &repost_text[..297]) } else { repost_text };",
+          "metadata": {
+            "calls": [
+              "repost_text.len"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api.posts:repost_text.len"
+            ]
+          }
+        },
+        {
+          "id": "flow-93dd8cefb62ada44:n47",
+          "kind": "action",
+          "label": "// Build content JSON with original media",
+          "location": {
+            "path": "bytescape-server/src/api/posts/repost.rs",
+            "start_line": 182,
+            "end_line": 182
+          },
+          "evidence": "VERIFIED",
+          "detail": "// Build content JSON with original media",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-93dd8cefb62ada44:n48",
+          "kind": "action",
+          "label": "let content_json = serde_json::json!({ \"text\": repost_text, \"mentions\": [], \"hashtags\": [...",
+          "location": {
+            "path": "bytescape-server/src/api/posts/repost.rs",
+            "start_line": 183,
+            "end_line": 189
+          },
+          "evidence": "VERIFIED",
+          "detail": "let content_json = serde_json::json!({ \"text\": repost_text, \"mentions\": [], \"hashtags\": [], \"links\": [], \"media_urls\": original_content[\"media_urls\"].as_array().cloned().unwrap_or_default(), });",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-93dd8cefb62ada44:n49",
+          "kind": "action",
+          "label": "// Create the repost as a new Bytescape post",
+          "location": {
+            "path": "bytescape-server/src/api/posts/repost.rs",
+            "start_line": 191,
+            "end_line": 191
+          },
+          "evidence": "VERIFIED",
+          "detail": "// Create the repost as a new Bytescape post",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-93dd8cefb62ada44:n50",
+          "kind": "call",
+          "label": "Call db::posts::PostRow::create()",
+          "location": {
+            "path": "bytescape-server/src/api/posts/repost.rs",
+            "start_line": 192,
+            "end_line": 208
+          },
+          "evidence": "VERIFIED",
+          "detail": "let post = db::posts::PostRow::create( &state.db, user_id, \"bytescape\", None, None, &content_json, \"short\", None, Some(original.id), None, chrono::Utc::now(), false, None, \"public\", ) .await?;",
+          "metadata": {
+            "calls": [
+              "db::posts::PostRow::create",
+              "Some",
+              "chrono::Utc::now"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api.posts:db::posts::PostRow::create",
+              "bytescape-server.src.api.posts:Some",
+              "bytescape-server.src.api.posts:chrono::Utc::now"
+            ]
+          }
+        },
+        {
+          "id": "flow-93dd8cefb62ada44:n51",
+          "kind": "call",
+          "label": "Call reqwest::Client::new()",
+          "location": {
+            "path": "bytescape-server/src/api/posts/repost.rs",
+            "start_line": 210,
+            "end_line": 210
+          },
+          "evidence": "VERIFIED",
+          "detail": "let http = reqwest::Client::new();",
+          "metadata": {
+            "calls": [
+              "reqwest::Client::new"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api.posts:reqwest::Client::new"
+            ]
+          }
+        },
+        {
+          "id": "flow-93dd8cefb62ada44:n52",
+          "kind": "action",
+          "label": "// ── Cross-post/error accumulators ──",
+          "location": {
+            "path": "bytescape-server/src/api/posts/repost.rs",
+            "start_line": 212,
+            "end_line": 212
+          },
+          "evidence": "VERIFIED",
+          "detail": "// ── Cross-post/error accumulators ──",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-93dd8cefb62ada44:n53",
+          "kind": "call",
+          "label": "Call Vec::new()",
+          "location": {
+            "path": "bytescape-server/src/api/posts/repost.rs",
+            "start_line": 213,
+            "end_line": 213
+          },
+          "evidence": "VERIFIED",
+          "detail": "let mut cross_posts: Vec<CrossPostResult> = Vec::new();",
+          "metadata": {
+            "calls": [
+              "Vec::new"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api.posts:Vec::new"
+            ]
+          }
+        },
+        {
+          "id": "flow-93dd8cefb62ada44:n54",
+          "kind": "call",
+          "label": "Call Vec::new()",
+          "location": {
+            "path": "bytescape-server/src/api/posts/repost.rs",
+            "start_line": 214,
+            "end_line": 214
+          },
+          "evidence": "VERIFIED",
+          "detail": "let mut errors: Vec<String> = Vec::new();",
+          "metadata": {
+            "calls": [
+              "Vec::new"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api.posts:Vec::new"
+            ]
+          }
+        },
+        {
+          "id": "flow-93dd8cefb62ada44:n55",
+          "kind": "action",
+          "label": "// ── A4-T14d: Load posting identities ──",
+          "location": {
+            "path": "bytescape-server/src/api/posts/repost.rs",
+            "start_line": 216,
+            "end_line": 216
+          },
+          "evidence": "VERIFIED",
+          "detail": "// ── A4-T14d: Load posting identities ──",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-93dd8cefb62ada44:n56",
+          "kind": "call",
+          "label": "Call db::posting_identities::PostingIdentityRow::find_by_user(&state.db, user_id) .await .unwrap_or_default()",
+          "location": {
+            "path": "bytescape-server/src/api/posts/repost.rs",
+            "start_line": 217,
+            "end_line": 219
+          },
+          "evidence": "VERIFIED",
+          "detail": "let posting_identities = db::posting_identities::PostingIdentityRow::find_by_user(&state.db, user_id) .await .unwrap_or_default();",
+          "metadata": {
+            "calls": [
+              "db::posting_identities::PostingIdentityRow::find_by_user(&state.db, user_id) .await .unwrap_or_default",
+              "db::posting_identities::PostingIdentityRow::find_by_user"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api.posts:db::posting_identities::PostingIdentityRow::find_by_user(&state.db, user_id) .await .unwrap_or_default",
+              "bytescape-server.src.api.posts:db::posting_identities::PostingIdentityRow::find_by_user"
+            ]
+          }
+        },
+        {
+          "id": "flow-93dd8cefb62ada44:n57",
+          "kind": "call",
+          "label": "Call posting_identities.iter().find()",
+          "location": {
+            "path": "bytescape-server/src/api/posts/repost.rs",
+            "start_line": 220,
+            "end_line": 220
+          },
+          "evidence": "VERIFIED",
+          "detail": "let at_identity = posting_identities.iter().find(|pi| pi.protocol == \"atproto\");",
+          "metadata": {
+            "calls": [
+              "posting_identities.iter().find",
+              "posting_identities.iter"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.api.posts:posting_identities.iter().find",
+              "bytescape-server.src.api.posts:posting_identities.iter"
+            ]
+          }
+        },
+        {
+          "id": "flow-93dd8cefb62ada44:n58",
+          "kind": "action",
+          "label": "// ── A4-T14a: AT Protocol path — PDS write or external Bluesky post ──",
+          "location": {
+            "path": "bytescape-server/src/api/posts/repost.rs",
+            "start_line": 222,
+            "end_line": 222
+          },
+          "evidence": "VERIFIED",
+          "detail": "// ── A4-T14a: AT Protocol path — PDS write or external Bluesky post ──",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-93dd8cefb62ada44:n59",
+          "kind": "call",
+          "label": "Call at_identity.map_or()",
+          "location": {
+            "path": "bytescape-server/src/api/posts/repost.rs",
+            "start_line": 223,
+            "end_line": 223
+          },
+          "evidence": "VERIFIED",
+          "detail": "let at_is_bytescape = at_identity.map_or(true, |pi| pi.identity_type == \"bytescape\");",
+          "metadata": {
+            "calls": [
+              "at_identity.map_or"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api.posts:at_identity.map_or"
+            ]
+          }
+        },
+        {
+          "id": "flow-93dd8cefb62ada44:n60",
+          "kind": "decision",
+          "label": "at_is_bytescape",
+          "location": {
+            "path": "bytescape-server/src/api/posts/repost.rs",
+            "start_line": 225,
+            "end_line": 225
+          },
+          "evidence": "VERIFIED",
+          "detail": "at_is_bytescape",
+          "metadata": {
+            "condition": "at_is_bytescape",
+            "domain": "",
+            "values": [],
+            "subject": "at_is_bytescape",
+            "operator": "",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "falls_through",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": false
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-93dd8cefb62ada44:n61",
+          "kind": "action",
+          "label": "// identity_type = 'bytescape' → existing PDS write path",
+          "location": {
+            "path": "bytescape-server/src/api/posts/repost.rs",
+            "start_line": 226,
+            "end_line": 226
+          },
+          "evidence": "VERIFIED",
+          "detail": "// identity_type = 'bytescape' → existing PDS write path",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-93dd8cefb62ada44:n62",
+          "kind": "action",
+          "label": "// createRecord triggers firehose → AP bridge → AP delivery",
+          "location": {
+            "path": "bytescape-server/src/api/posts/repost.rs",
+            "start_line": 227,
+            "end_line": 227
+          },
+          "evidence": "VERIFIED",
+          "detail": "// createRecord triggers firehose → AP bridge → AP delivery",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-93dd8cefb62ada44:n63",
+          "kind": "call",
+          "label": "Call sqlx::query_as::<_, (String,)>( \"SELECT did FROM pds_accounts WHERE user_id = $1\" ) .bind(user_id) .fetch_optional...",
+          "location": {
+            "path": "bytescape-server/src/api/posts/repost.rs",
+            "start_line": 228,
+            "end_line": 235
+          },
+          "evidence": "VERIFIED",
+          "detail": "let pds_account = sqlx::query_as::<_, (String,)>( \"SELECT did FROM pds_accounts WHERE user_id = $1\" ) .bind(user_id) .fetch_optional(&state.db) .await .ok() .flatten();",
+          "metadata": {
+            "calls": [
+              "sqlx::query_as::<_, (String,)>( \"SELECT did FROM pds_accounts WHERE user_id = $1\" ) .bind(user_id) .fetch_optional(&state.db) .await .ok() .flatten",
+              "sqlx::query_as::<_, (String,)>( \"SELECT did FROM pds_accounts WHERE user_id = $1\" ) .bind(user_id) .fetch_optional(&state.db) .await .ok",
+              "sqlx::query_as::<_, (String,)>( \"SELECT did FROM pds_accounts WHERE user_id = $1\" ) .bind(user_id) .fetch_optional",
+              "sqlx::query_as::<_, (String,)>( \"SELECT did FROM pds_accounts WHERE user_id = $1\" ) .bind",
+              "sqlx::query_as::<_, (String,)>"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.api.posts:sqlx::query_as::<_, (String,)>( \"SELECT did FROM pds_accounts WHERE user_id = $1\" ) .bind(user_id) .fetch_optional(&state.db) .await .ok() .flatten",
+              "bytescape-server.src.api.posts:sqlx::query_as::<_, (String,)>( \"SELECT did FROM pds_accounts WHERE user_id = $1\" ) .bind(user_id) .fetch_optional(&state.db) .await .ok",
+              "bytescape-server.src.api.posts:sqlx::query_as::<_, (String,)>( \"SELECT did FROM pds_accounts WHERE user_id = $1\" ) .bind(user_id) .fetch_optional",
+              "bytescape-server.src.api.posts:sqlx::query_as::<_, (String,)>( \"SELECT did FROM pds_accounts WHERE user_id = $1\" ) .bind",
+              "bytescape-server.src.api.posts:sqlx::query_as::<_, (String,)>"
+            ]
+          }
+        },
+        {
+          "id": "flow-93dd8cefb62ada44:n64",
+          "kind": "decision",
+          "label": "let Some((did,)) = pds_account",
+          "location": {
+            "path": "bytescape-server/src/api/posts/repost.rs",
+            "start_line": 237,
+            "end_line": 237
+          },
+          "evidence": "VERIFIED",
+          "detail": "let Some((did,)) = pds_account",
+          "metadata": {
+            "condition": "let Some((did,)) = pds_account",
+            "domain": "",
+            "values": [],
+            "subject": "let Some((did,)) = pds_account",
+            "operator": "",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "falls_through",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-93dd8cefb62ada44:n65",
+          "kind": "action",
+          "label": "let record = serde_json::json!({ \"$type\": \"app.bsky.feed.post\", \"text\": &repost_text, \"cr...",
+          "location": {
+            "path": "bytescape-server/src/api/posts/repost.rs",
+            "start_line": 238,
+            "end_line": 242
+          },
+          "evidence": "VERIFIED",
+          "detail": "let record = serde_json::json!({ \"$type\": \"app.bsky.feed.post\", \"text\": &repost_text, \"createdAt\": chrono::Utc::now().to_rfc3339(), });",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-93dd8cefb62ada44:n66",
+          "kind": "action",
+          "label": "let rkey = format!(\"{}\", post.id)",
+          "location": {
+            "path": "bytescape-server/src/api/posts/repost.rs",
+            "start_line": 244,
+            "end_line": 244
+          },
+          "evidence": "VERIFIED",
+          "detail": "let rkey = format!(\"{}\", post.id);",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-93dd8cefb62ada44:n67",
+          "kind": "decision",
+          "label": "Switch on crate::pds::create_record_internal( &state.db, &did, \"app.bsky.feed.post\", Some(&rkey), &record, Some(&state....",
+          "location": {
+            "path": "bytescape-server/src/api/posts/repost.rs",
+            "start_line": 245,
+            "end_line": 254
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "condition": "crate::pds::create_record_internal( &state.db, &did, \"app.bsky.feed.post\", Some(&rkey), &record, Some(&state.config.domain), ).await",
+            "domain": "state",
+            "values": [
+              "Err(e)",
+              "Ok((uri, cid, _rev))"
+            ],
+            "subject": "crate::pds::create_record_internal( &state.db, &did, \"app.bsky.feed.post\", Some(&rkey), &record, Some(&state.config.domain), ).await",
+            "operator": "switch",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Ok((uri, cid, _rev))",
+                "outcome": "falls_through",
+                "implicit": false
+              },
+              {
+                "label": "Err(e)",
+                "outcome": "falls_through",
+                "implicit": false
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-93dd8cefb62ada44:n68",
+          "kind": "action",
+          "label": "tracing::info!(\"PDS createRecord (repost): {} (cid={})\", uri, cid)",
+          "location": {
+            "path": "bytescape-server/src/api/posts/repost.rs",
+            "start_line": 249,
+            "end_line": 249
+          },
+          "evidence": "VERIFIED",
+          "detail": "tracing::info!(\"PDS createRecord (repost): {} (cid={})\", uri, cid)",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-93dd8cefb62ada44:n69",
+          "kind": "action",
+          "label": "tracing::warn!(\"PDS createRecord failed for repost (still stored in DB): {}\", e)",
+          "location": {
+            "path": "bytescape-server/src/api/posts/repost.rs",
+            "start_line": 252,
+            "end_line": 252
+          },
+          "evidence": "VERIFIED",
+          "detail": "tracing::warn!(\"PDS createRecord failed for repost (still stored in DB): {}\", e)",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-93dd8cefb62ada44:n70",
+          "kind": "call",
+          "label": "Call client.create_record()",
+          "location": {
+            "path": "bytescape-server/src/api/posts/repost.rs",
+            "start_line": 256,
+            "end_line": 356
+          },
+          "evidence": "VERIFIED",
+          "detail": "else if at_identity.is_some() { // A4-T14b: identity_type = 'linked' → post to external PDS via linked account's OAuth+DPoP tracing::info!(\"[bluesky_linked_repost] AT identity is linked, posting repost to external PDS\"); if let Some(linked_id) = at_identity.unwrap().linked_account_id { if let Ok(Some(acct)) = db::accounts::LinkedAccountRow::find_by_id(&state.db, linked_id).await { let pds = crate::oauth::bluesky::get_pds_url(&acct.metadata); let did = acct.metadata[\"did\"].as_str().unwrap_or(&ac...",
+          "metadata": {
+            "calls": [
+              "at_identity.is_some",
+              "at_identity.unwrap",
+              "db::accounts::LinkedAccountRow::find_by_id",
+              "crate::oauth::bluesky::get_pds_url",
+              "acct.metadata[\"did\"].as_str().unwrap_or",
+              "acct.metadata[\"did\"].as_str",
+              "chrono::Utc::now",
+              "oauth::bluesky::refresh_session",
+              "Some",
+              "acct.refresh_token.is_none",
+              "\"Bluesky token expired and no refresh token available. Please re-link your account.\".to_string",
+              "errors.push",
+              "cross_posts.push",
+              "\"bluesky\".into",
+              "Some",
+              "\"Token expired, re-link required\".into",
+              "Some",
+              "acct.access_token.clone",
+              "acct.refresh_token.is_none",
+              "Some",
+              "acct.access_token.clone",
+              "content_json[\"media_urls\"] .as_array() .cloned() .unwrap_or_default() .iter() .filter_map(|v| v.as_str().map(|s| s.to_string())) .collect",
+              "content_json[\"media_urls\"] .as_array() .cloned() .unwrap_or_default() .iter() .filter_map",
+              "content_json[\"media_urls\"] .as_array() .cloned() .unwrap_or_default() .iter",
+              "content_json[\"media_urls\"] .as_array() .cloned() .unwrap_or_default",
+              "content_json[\"media_urls\"] .as_array() .cloned",
+              "content_json[\"media_urls\"] .as_array",
+              "dpop_hex.is_empty",
+              "hex::decode",
+              "oauth::bluesky::BlueskyApiClient::new",
+              "client.create_record",
+              "Err",
+              "Err",
+              "oauth::bluesky::create_post",
+              "oauth::bluesky::create_post",
+              "db::cross_posts::CrossPostRow::create",
+              "Some",
+              "Some",
+              "cross_posts.push",
+              "\"bluesky\".into",
+              "Some",
+              "errors.push",
+              "cross_posts.push",
+              "\"bluesky\".into",
+              "Some"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_write"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.api.posts:at_identity.is_some",
+              "bytescape-server.src.api.posts:at_identity.unwrap",
+              "bytescape-server.src.api.posts:db::accounts::LinkedAccountRow::find_by_id",
+              "bytescape-server.src.api.posts:crate::oauth::bluesky::get_pds_url",
+              "bytescape-server.src.api.posts:acct.metadata[\"did\"].as_str().unwrap_or",
+              "bytescape-server.src.api.posts:acct.metadata[\"did\"].as_str",
+              "bytescape-server.src.api.posts:chrono::Utc::now",
+              "bytescape-server.src.api.posts:oauth::bluesky::refresh_session",
+              "bytescape-server.src.api.posts:Some",
+              "bytescape-server.src.api.posts:acct.refresh_token.is_none",
+              "bytescape-server.src.api.posts:\"Bluesky token expired and no refresh token available. Please re-link your account.\".to_string",
+              "bytescape-server.src.api.posts:errors.push",
+              "bytescape-server.src.api.posts:cross_posts.push",
+              "bytescape-server.src.api.posts:\"bluesky\".into",
+              "bytescape-server.src.api.posts:Some",
+              "bytescape-server.src.api.posts:\"Token expired, re-link required\".into",
+              "bytescape-server.src.api.posts:Some",
+              "bytescape-server.src.api.posts:acct.access_token.clone",
+              "bytescape-server.src.api.posts:acct.refresh_token.is_none",
+              "bytescape-server.src.api.posts:Some",
+              "bytescape-server.src.api.posts:acct.access_token.clone",
+              "bytescape-server.src.api.posts:content_json[\"media_urls\"] .as_array() .cloned() .unwrap_or_default() .iter() .filter_map(|v| v.as_str().map(|s| s.to_string())) .collect",
+              "bytescape-server.src.api.posts:content_json[\"media_urls\"] .as_array() .cloned() .unwrap_or_default() .iter() .filter_map",
+              "bytescape-server.src.api.posts:content_json[\"media_urls\"] .as_array() .cloned() .unwrap_or_default() .iter",
+              "bytescape-server.src.api.posts:content_json[\"media_urls\"] .as_array() .cloned() .unwrap_or_default",
+              "bytescape-server.src.api.posts:content_json[\"media_urls\"] .as_array() .cloned",
+              "bytescape-server.src.api.posts:content_json[\"media_urls\"] .as_array",
+              "bytescape-server.src.api.posts:dpop_hex.is_empty",
+              "bytescape-server.src.api.posts:hex::decode",
+              "bytescape-server.src.api.posts:oauth::bluesky::BlueskyApiClient::new",
+              "bytescape-server.src.api.posts:client.create_record",
+              "bytescape-server.src.api.posts:Err",
+              "bytescape-server.src.api.posts:Err",
+              "bytescape-server.src.api.posts:oauth::bluesky::create_post",
+              "bytescape-server.src.api.posts:oauth::bluesky::create_post",
+              "bytescape-server.src.api.posts:db::cross_posts::CrossPostRow::create",
+              "bytescape-server.src.api.posts:Some",
+              "bytescape-server.src.api.posts:Some",
+              "bytescape-server.src.api.posts:cross_posts.push",
+              "bytescape-server.src.api.posts:\"bluesky\".into",
+              "bytescape-server.src.api.posts:Some",
+              "bytescape-server.src.api.posts:errors.push",
+              "bytescape-server.src.api.posts:cross_posts.push",
+              "bytescape-server.src.api.posts:\"bluesky\".into",
+              "bytescape-server.src.api.posts:Some"
+            ]
+          }
+        },
+        {
+          "id": "flow-93dd8cefb62ada44:n71",
+          "kind": "action",
+          "label": "// AP federation repost removed — Sprint 1 (AP subtraction)",
+          "location": {
+            "path": "bytescape-server/src/api/posts/repost.rs",
+            "start_line": 358,
+            "end_line": 358
+          },
+          "evidence": "VERIFIED",
+          "detail": "// AP federation repost removed — Sprint 1 (AP subtraction)",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-93dd8cefb62ada44:n72",
+          "kind": "call",
+          "label": "Call Ok()",
+          "location": {
+            "path": "bytescape-server/src/api/posts/repost.rs",
+            "start_line": 360,
+            "end_line": 364
+          },
+          "evidence": "VERIFIED",
+          "detail": "Ok(Json(RepostResponse { ok: true, post_id: post.id.to_string(), message: \"Reshared!\".to_string(), }))",
+          "metadata": {
+            "calls": [
+              "Ok",
+              "Json",
+              "post.id.to_string",
+              "\"Reshared!\".to_string"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api.posts:Ok",
+              "bytescape-server.src.api.posts:Json",
+              "bytescape-server.src.api.posts:post.id.to_string",
+              "bytescape-server.src.api.posts:\"Reshared!\".to_string"
+            ]
+          }
+        },
+        {
+          "id": "flow-93dd8cefb62ada44:n73",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/api/posts/repost.rs",
+            "start_line": 33,
+            "end_line": 365
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-93dd8cefb62ada44:e1",
+          "source": "flow-93dd8cefb62ada44:n1",
+          "target": "flow-93dd8cefb62ada44:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-93dd8cefb62ada44:e2",
+          "source": "flow-93dd8cefb62ada44:n2",
+          "target": "flow-93dd8cefb62ada44:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-93dd8cefb62ada44:e3",
+          "source": "flow-93dd8cefb62ada44:n3",
+          "target": "flow-93dd8cefb62ada44:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-93dd8cefb62ada44:e4",
+          "source": "flow-93dd8cefb62ada44:n4",
+          "target": "flow-93dd8cefb62ada44:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-93dd8cefb62ada44:e5",
+          "source": "flow-93dd8cefb62ada44:n5",
+          "target": "flow-93dd8cefb62ada44:n6",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-93dd8cefb62ada44:e6",
+          "source": "flow-93dd8cefb62ada44:n6",
+          "target": "flow-93dd8cefb62ada44:n7",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-93dd8cefb62ada44:e7",
+          "source": "flow-93dd8cefb62ada44:n7",
+          "target": "flow-93dd8cefb62ada44:n8",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-93dd8cefb62ada44:e8",
+          "source": "flow-93dd8cefb62ada44:n8",
+          "target": "flow-93dd8cefb62ada44:n9",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-93dd8cefb62ada44:e9",
+          "source": "flow-93dd8cefb62ada44:n9",
+          "target": "flow-93dd8cefb62ada44:n10",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-93dd8cefb62ada44:e10",
+          "source": "flow-93dd8cefb62ada44:n10",
+          "target": "flow-93dd8cefb62ada44:n11",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-93dd8cefb62ada44:e11",
+          "source": "flow-93dd8cefb62ada44:n11",
+          "target": "flow-93dd8cefb62ada44:n12",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-93dd8cefb62ada44:e12",
+          "source": "flow-93dd8cefb62ada44:n12",
+          "target": "flow-93dd8cefb62ada44:n13",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-93dd8cefb62ada44:e13",
+          "source": "flow-93dd8cefb62ada44:n8",
+          "target": "flow-93dd8cefb62ada44:n13",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-93dd8cefb62ada44:e14",
+          "source": "flow-93dd8cefb62ada44:n13",
+          "target": "flow-93dd8cefb62ada44:n14",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-93dd8cefb62ada44:e15",
+          "source": "flow-93dd8cefb62ada44:n14",
+          "target": "flow-93dd8cefb62ada44:n15",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-93dd8cefb62ada44:e16",
+          "source": "flow-93dd8cefb62ada44:n15",
+          "target": "flow-93dd8cefb62ada44:n16",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-93dd8cefb62ada44:e17",
+          "source": "flow-93dd8cefb62ada44:n16",
+          "target": "flow-93dd8cefb62ada44:n17",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-93dd8cefb62ada44:e18",
+          "source": "flow-93dd8cefb62ada44:n17",
+          "target": "flow-93dd8cefb62ada44:n18",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-93dd8cefb62ada44:e19",
+          "source": "flow-93dd8cefb62ada44:n18",
+          "target": "flow-93dd8cefb62ada44:n19",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-93dd8cefb62ada44:e20",
+          "source": "flow-93dd8cefb62ada44:n19",
+          "target": "flow-93dd8cefb62ada44:n20",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-93dd8cefb62ada44:e21",
+          "source": "flow-93dd8cefb62ada44:n20",
+          "target": "flow-93dd8cefb62ada44:n21",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-93dd8cefb62ada44:e22",
+          "source": "flow-93dd8cefb62ada44:n21",
+          "target": "flow-93dd8cefb62ada44:n22",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-93dd8cefb62ada44:e23",
+          "source": "flow-93dd8cefb62ada44:n22",
+          "target": "flow-93dd8cefb62ada44:n23",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-93dd8cefb62ada44:e24",
+          "source": "flow-93dd8cefb62ada44:n23",
+          "target": "flow-93dd8cefb62ada44:n24",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-93dd8cefb62ada44:e25",
+          "source": "flow-93dd8cefb62ada44:n24",
+          "target": "flow-93dd8cefb62ada44:n25",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-93dd8cefb62ada44:e26",
+          "source": "flow-93dd8cefb62ada44:n25",
+          "target": "flow-93dd8cefb62ada44:n26",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-93dd8cefb62ada44:e27",
+          "source": "flow-93dd8cefb62ada44:n26",
+          "target": "flow-93dd8cefb62ada44:n27",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-93dd8cefb62ada44:e28",
+          "source": "flow-93dd8cefb62ada44:n27",
+          "target": "flow-93dd8cefb62ada44:n28",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-93dd8cefb62ada44:e29",
+          "source": "flow-93dd8cefb62ada44:n28",
+          "target": "flow-93dd8cefb62ada44:n29",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-93dd8cefb62ada44:e30",
+          "source": "flow-93dd8cefb62ada44:n29",
+          "target": "flow-93dd8cefb62ada44:n30",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-93dd8cefb62ada44:e31",
+          "source": "flow-93dd8cefb62ada44:n5",
+          "target": "flow-93dd8cefb62ada44:n31",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-93dd8cefb62ada44:e32",
+          "source": "flow-93dd8cefb62ada44:n31",
+          "target": "flow-93dd8cefb62ada44:n32",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-93dd8cefb62ada44:e33",
+          "source": "flow-93dd8cefb62ada44:n32",
+          "target": "flow-93dd8cefb62ada44:n33",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-93dd8cefb62ada44:e34",
+          "source": "flow-93dd8cefb62ada44:n33",
+          "target": "flow-93dd8cefb62ada44:n34",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-93dd8cefb62ada44:e35",
+          "source": "flow-93dd8cefb62ada44:n34",
+          "target": "flow-93dd8cefb62ada44:n35",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-93dd8cefb62ada44:e36",
+          "source": "flow-93dd8cefb62ada44:n35",
+          "target": "flow-93dd8cefb62ada44:n36",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-93dd8cefb62ada44:e37",
+          "source": "flow-93dd8cefb62ada44:n36",
+          "target": "flow-93dd8cefb62ada44:n37",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-93dd8cefb62ada44:e38",
+          "source": "flow-93dd8cefb62ada44:n37",
+          "target": "flow-93dd8cefb62ada44:n38",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-93dd8cefb62ada44:e39",
+          "source": "flow-93dd8cefb62ada44:n38",
+          "target": "flow-93dd8cefb62ada44:n39",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-93dd8cefb62ada44:e40",
+          "source": "flow-93dd8cefb62ada44:n39",
+          "target": "flow-93dd8cefb62ada44:n40",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-93dd8cefb62ada44:e41",
+          "source": "flow-93dd8cefb62ada44:n40",
+          "target": "flow-93dd8cefb62ada44:n41",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-93dd8cefb62ada44:e42",
+          "source": "flow-93dd8cefb62ada44:n41",
+          "target": "flow-93dd8cefb62ada44:n42",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-93dd8cefb62ada44:e43",
+          "source": "flow-93dd8cefb62ada44:n42",
+          "target": "flow-93dd8cefb62ada44:n43",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-93dd8cefb62ada44:e44",
+          "source": "flow-93dd8cefb62ada44:n43",
+          "target": "flow-93dd8cefb62ada44:n44",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-93dd8cefb62ada44:e45",
+          "source": "flow-93dd8cefb62ada44:n44",
+          "target": "flow-93dd8cefb62ada44:n45",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-93dd8cefb62ada44:e46",
+          "source": "flow-93dd8cefb62ada44:n45",
+          "target": "flow-93dd8cefb62ada44:n46",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-93dd8cefb62ada44:e47",
+          "source": "flow-93dd8cefb62ada44:n46",
+          "target": "flow-93dd8cefb62ada44:n47",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-93dd8cefb62ada44:e48",
+          "source": "flow-93dd8cefb62ada44:n47",
+          "target": "flow-93dd8cefb62ada44:n48",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-93dd8cefb62ada44:e49",
+          "source": "flow-93dd8cefb62ada44:n48",
+          "target": "flow-93dd8cefb62ada44:n49",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-93dd8cefb62ada44:e50",
+          "source": "flow-93dd8cefb62ada44:n49",
+          "target": "flow-93dd8cefb62ada44:n50",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-93dd8cefb62ada44:e51",
+          "source": "flow-93dd8cefb62ada44:n50",
+          "target": "flow-93dd8cefb62ada44:n51",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-93dd8cefb62ada44:e52",
+          "source": "flow-93dd8cefb62ada44:n51",
+          "target": "flow-93dd8cefb62ada44:n52",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-93dd8cefb62ada44:e53",
+          "source": "flow-93dd8cefb62ada44:n52",
+          "target": "flow-93dd8cefb62ada44:n53",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-93dd8cefb62ada44:e54",
+          "source": "flow-93dd8cefb62ada44:n53",
+          "target": "flow-93dd8cefb62ada44:n54",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-93dd8cefb62ada44:e55",
+          "source": "flow-93dd8cefb62ada44:n54",
+          "target": "flow-93dd8cefb62ada44:n55",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-93dd8cefb62ada44:e56",
+          "source": "flow-93dd8cefb62ada44:n55",
+          "target": "flow-93dd8cefb62ada44:n56",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-93dd8cefb62ada44:e57",
+          "source": "flow-93dd8cefb62ada44:n56",
+          "target": "flow-93dd8cefb62ada44:n57",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-93dd8cefb62ada44:e58",
+          "source": "flow-93dd8cefb62ada44:n57",
+          "target": "flow-93dd8cefb62ada44:n58",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-93dd8cefb62ada44:e59",
+          "source": "flow-93dd8cefb62ada44:n58",
+          "target": "flow-93dd8cefb62ada44:n59",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-93dd8cefb62ada44:e60",
+          "source": "flow-93dd8cefb62ada44:n59",
+          "target": "flow-93dd8cefb62ada44:n60",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-93dd8cefb62ada44:e61",
+          "source": "flow-93dd8cefb62ada44:n60",
+          "target": "flow-93dd8cefb62ada44:n61",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-93dd8cefb62ada44:e62",
+          "source": "flow-93dd8cefb62ada44:n61",
+          "target": "flow-93dd8cefb62ada44:n62",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-93dd8cefb62ada44:e63",
+          "source": "flow-93dd8cefb62ada44:n62",
+          "target": "flow-93dd8cefb62ada44:n63",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-93dd8cefb62ada44:e64",
+          "source": "flow-93dd8cefb62ada44:n63",
+          "target": "flow-93dd8cefb62ada44:n64",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-93dd8cefb62ada44:e65",
+          "source": "flow-93dd8cefb62ada44:n64",
+          "target": "flow-93dd8cefb62ada44:n65",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-93dd8cefb62ada44:e66",
+          "source": "flow-93dd8cefb62ada44:n65",
+          "target": "flow-93dd8cefb62ada44:n66",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-93dd8cefb62ada44:e67",
+          "source": "flow-93dd8cefb62ada44:n66",
+          "target": "flow-93dd8cefb62ada44:n67",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-93dd8cefb62ada44:e68",
+          "source": "flow-93dd8cefb62ada44:n67",
+          "target": "flow-93dd8cefb62ada44:n68",
+          "label": "Ok((uri, cid, _rev))",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-93dd8cefb62ada44:e69",
+          "source": "flow-93dd8cefb62ada44:n67",
+          "target": "flow-93dd8cefb62ada44:n69",
+          "label": "Err(e)",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-93dd8cefb62ada44:e70",
+          "source": "flow-93dd8cefb62ada44:n60",
+          "target": "flow-93dd8cefb62ada44:n70",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-93dd8cefb62ada44:e71",
+          "source": "flow-93dd8cefb62ada44:n68",
+          "target": "flow-93dd8cefb62ada44:n71",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-93dd8cefb62ada44:e72",
+          "source": "flow-93dd8cefb62ada44:n69",
+          "target": "flow-93dd8cefb62ada44:n71",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-93dd8cefb62ada44:e73",
+          "source": "flow-93dd8cefb62ada44:n64",
+          "target": "flow-93dd8cefb62ada44:n71",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-93dd8cefb62ada44:e74",
+          "source": "flow-93dd8cefb62ada44:n70",
+          "target": "flow-93dd8cefb62ada44:n71",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-93dd8cefb62ada44:e75",
+          "source": "flow-93dd8cefb62ada44:n71",
+          "target": "flow-93dd8cefb62ada44:n72",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-93dd8cefb62ada44:e76",
+          "source": "flow-93dd8cefb62ada44:n72",
+          "target": "flow-93dd8cefb62ada44:n73",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-fcc24aec1698a07f",
+      "name": "capitalize",
+      "symbol": "bytescape-server.src.api.posts:capitalize",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": false,
+      "location": {
+        "path": "bytescape-server/src/api/posts/repost.rs",
+        "start_line": 367,
+        "end_line": 373
+      },
+      "nodes": [
+        {
+          "id": "flow-fcc24aec1698a07f:n1",
+          "kind": "entry",
+          "label": "capitalize",
+          "location": {
+            "path": "bytescape-server/src/api/posts/repost.rs",
+            "start_line": 367,
+            "end_line": 373
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.api.posts:capitalize",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-fcc24aec1698a07f:n2",
+          "kind": "call",
+          "label": "Call s.chars()",
+          "location": {
+            "path": "bytescape-server/src/api/posts/repost.rs",
+            "start_line": 368,
+            "end_line": 368
+          },
+          "evidence": "VERIFIED",
+          "detail": "let mut chars = s.chars();",
+          "metadata": {
+            "calls": [
+              "s.chars"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api.posts:s.chars"
+            ]
+          }
+        },
+        {
+          "id": "flow-fcc24aec1698a07f:n3",
+          "kind": "decision",
+          "label": "Switch on chars.next()",
+          "location": {
+            "path": "bytescape-server/src/api/posts/repost.rs",
+            "start_line": 369,
+            "end_line": 372
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "condition": "chars.next()",
+            "domain": "",
+            "values": [
+              "None",
+              "Some(c)"
+            ],
+            "subject": "chars.next()",
+            "operator": "switch",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Some(c)",
+                "outcome": "falls_through",
+                "implicit": false
+              },
+              {
+                "label": "None",
+                "outcome": "falls_through",
+                "implicit": false
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-fcc24aec1698a07f:n4",
+          "kind": "call",
+          "label": "Call c.to_uppercase().collect::<String>()",
+          "location": {
+            "path": "bytescape-server/src/api/posts/repost.rs",
+            "start_line": 370,
+            "end_line": 370
+          },
+          "evidence": "VERIFIED",
+          "detail": "c.to_uppercase().collect::<String>() + chars.as_str()",
+          "metadata": {
+            "calls": [
+              "c.to_uppercase().collect::<String>",
+              "c.to_uppercase",
+              "chars.as_str"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api.posts:c.to_uppercase().collect::<String>",
+              "bytescape-server.src.api.posts:c.to_uppercase",
+              "bytescape-server.src.api.posts:chars.as_str"
+            ]
+          }
+        },
+        {
+          "id": "flow-fcc24aec1698a07f:n5",
+          "kind": "call",
+          "label": "Call String::new()",
+          "location": {
+            "path": "bytescape-server/src/api/posts/repost.rs",
+            "start_line": 371,
+            "end_line": 371
+          },
+          "evidence": "VERIFIED",
+          "detail": "String::new()",
+          "metadata": {
+            "calls": [
+              "String::new"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api.posts:String::new"
+            ]
+          }
+        },
+        {
+          "id": "flow-fcc24aec1698a07f:n6",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/api/posts/repost.rs",
+            "start_line": 367,
+            "end_line": 373
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-fcc24aec1698a07f:e1",
+          "source": "flow-fcc24aec1698a07f:n1",
+          "target": "flow-fcc24aec1698a07f:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-fcc24aec1698a07f:e2",
+          "source": "flow-fcc24aec1698a07f:n2",
+          "target": "flow-fcc24aec1698a07f:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-fcc24aec1698a07f:e3",
+          "source": "flow-fcc24aec1698a07f:n3",
+          "target": "flow-fcc24aec1698a07f:n4",
+          "label": "Some(c)",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-fcc24aec1698a07f:e4",
+          "source": "flow-fcc24aec1698a07f:n3",
+          "target": "flow-fcc24aec1698a07f:n5",
+          "label": "None",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-fcc24aec1698a07f:e5",
+          "source": "flow-fcc24aec1698a07f:n4",
+          "target": "flow-fcc24aec1698a07f:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-fcc24aec1698a07f:e6",
+          "source": "flow-fcc24aec1698a07f:n5",
+          "target": "flow-fcc24aec1698a07f:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    }
+  ],
+  "enums": {},
+  "constants": {},
+  "dependencies": []
+}

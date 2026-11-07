@@ -74,6 +74,14 @@ pub fn start_handle_resolver(db: PgPool) {
                                     let (Some(handle), Some(did)) = (handle, did) else {
                                         continue;
                                     };
+                                    // The AppView reports `handle.invalid` for
+                                    // accounts whose handle it cannot resolve
+                                    // (e.g. did:web users). That is a failure
+                                    // marker, not a handle — persisting it
+                                    // poisons by-handle lookups for real.
+                                    if handle == "handle.invalid" {
+                                        continue;
+                                    }
 
                                     // Cache in did_handle table.
                                     let _ = sqlx::query(

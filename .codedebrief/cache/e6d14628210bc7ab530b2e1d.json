@@ -1,7 +1,7 @@
 {
   "path": "bytescape-server/src/error.rs",
   "language": "rust",
-  "sha256": "c1c91f623cb7541d2d7d20dd866886adc5f8e416c2366a63e82c358178a48055",
+  "sha256": "5bd8ffb299d9799c5b0fd44e229424e2c3a764be8f3c03d272bd5031886582ff",
   "flows": [
     {
       "id": "flow-a0e5b2486c0a8bb0",
@@ -13,7 +13,7 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/error.rs",
-        "start_line": 44,
+        "start_line": 43,
         "end_line": 76
       },
       "nodes": [
@@ -23,7 +23,7 @@
           "label": "AppError.into_response",
           "location": {
             "path": "bytescape-server/src/error.rs",
-            "start_line": 44,
+            "start_line": 43,
             "end_line": 76
           },
           "evidence": "VERIFIED",
@@ -40,11 +40,11 @@
           "label": "Call msg.clone()",
           "location": {
             "path": "bytescape-server/src/error.rs",
-            "start_line": 45,
-            "end_line": 68
+            "start_line": 44,
+            "end_line": 72
           },
           "evidence": "VERIFIED",
-          "detail": "let (status, error_code, message) = match &self { AppError::Auth(msg) => (StatusCode::UNAUTHORIZED, \"auth_error\", msg.clone()), AppError::NotFound(msg) => (StatusCode::NOT_FOUND, \"not_found\", msg.clone()), AppError::BadRequest(msg) => (StatusCode::BAD_REQUEST, \"bad_request\", msg.clone()), AppError::Conflict(msg) => (StatusCode::CONFLICT, \"conflict\", msg.clone()), AppError::Forbidden(msg) => (StatusCode::FORBIDDEN, \"forbidden\", msg.clone()), AppError::Database(e) => { tracing::error!(error = %e,...",
+          "detail": "let (status, code, message) = match &self { AppError::Auth(msg) => (StatusCode::UNAUTHORIZED, \"auth_error\", msg.clone()), AppError::NotFound(msg) => (StatusCode::NOT_FOUND, \"not_found\", msg.clone()), AppError::BadRequest(msg) => (StatusCode::BAD_REQUEST, \"bad_request\", msg.clone()), AppError::Conflict(msg) => (StatusCode::CONFLICT, \"conflict\", msg.clone()), AppError::Forbidden(msg) => (StatusCode::FORBIDDEN, \"forbidden\", msg.clone()), AppError::Database(e) => { tracing::error!(\"Database error:....",
           "metadata": {
             "calls": [
               "msg.clone",
@@ -53,8 +53,13 @@
               "msg.clone",
               "msg.clone",
               "\"A database error occurred\".to_string",
+              "msg.contains",
+              "msg.contains",
+              "msg.contains",
+              "msg.contains",
               "msg.clone",
-              "\"An internal error occurred\".to_string"
+              "msg.clone",
+              "msg.clone"
             ],
             "reachable_from_entry": true,
             "reaches_terminal": true,
@@ -65,22 +70,27 @@
               "bytescape-server.src:msg.clone",
               "bytescape-server.src:msg.clone",
               "bytescape-server.src:\"A database error occurred\".to_string",
+              "bytescape-server.src:msg.contains",
+              "bytescape-server.src:msg.contains",
+              "bytescape-server.src:msg.contains",
+              "bytescape-server.src:msg.contains",
               "bytescape-server.src:msg.clone",
-              "bytescape-server.src:\"An internal error occurred\".to_string"
+              "bytescape-server.src:msg.clone",
+              "bytescape-server.src:msg.clone"
             ]
           }
         },
         {
           "id": "flow-a0e5b2486c0a8bb0:n3",
           "kind": "action",
-          "label": "let body = json!({ \"error\": error_code, \"message\": message, })",
+          "label": "let body = json!({ \"error\": code, \"message\": message })",
           "location": {
             "path": "bytescape-server/src/error.rs",
-            "start_line": 70,
-            "end_line": 73
+            "start_line": 74,
+            "end_line": 74
           },
           "evidence": "VERIFIED",
-          "detail": "let body = json!({ \"error\": error_code, \"message\": message, });",
+          "detail": "let body = json!({ \"error\": code, \"message\": message });",
           "metadata": {
             "reachable_from_entry": true,
             "reaches_terminal": true
@@ -116,7 +126,7 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/error.rs",
-            "start_line": 44,
+            "start_line": 43,
             "end_line": 76
           },
           "evidence": "INFERRED",
@@ -153,6 +163,476 @@
           "id": "flow-a0e5b2486c0a8bb0:e4",
           "source": "flow-a0e5b2486c0a8bb0:n4",
           "target": "flow-a0e5b2486c0a8bb0:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-1c354db3fe2f362f",
+      "name": "AppError.from",
+      "symbol": "bytescape-server.src:AppError.from",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": false,
+      "location": {
+        "path": "bytescape-server/src/error.rs",
+        "start_line": 80,
+        "end_line": 82
+      },
+      "nodes": [
+        {
+          "id": "flow-1c354db3fe2f362f:n1",
+          "kind": "entry",
+          "label": "AppError.from",
+          "location": {
+            "path": "bytescape-server/src/error.rs",
+            "start_line": 80,
+            "end_line": 82
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src:AppError.from",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-1c354db3fe2f362f:n2",
+          "kind": "call",
+          "label": "Call AppError::Internal()",
+          "location": {
+            "path": "bytescape-server/src/error.rs",
+            "start_line": 81,
+            "end_line": 81
+          },
+          "evidence": "VERIFIED",
+          "detail": "AppError::Internal(format!(\"Password hash error: {}\", e))",
+          "metadata": {
+            "calls": [
+              "AppError::Internal"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src:AppError::Internal"
+            ]
+          }
+        },
+        {
+          "id": "flow-1c354db3fe2f362f:n3",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/error.rs",
+            "start_line": 80,
+            "end_line": 82
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-1c354db3fe2f362f:e1",
+          "source": "flow-1c354db3fe2f362f:n1",
+          "target": "flow-1c354db3fe2f362f:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-1c354db3fe2f362f:e2",
+          "source": "flow-1c354db3fe2f362f:n2",
+          "target": "flow-1c354db3fe2f362f:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-1c354db3fe2f362f",
+      "name": "AppError.from",
+      "symbol": "bytescape-server.src:AppError.from",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": false,
+      "location": {
+        "path": "bytescape-server/src/error.rs",
+        "start_line": 86,
+        "end_line": 88
+      },
+      "nodes": [
+        {
+          "id": "flow-1c354db3fe2f362f:n1",
+          "kind": "entry",
+          "label": "AppError.from",
+          "location": {
+            "path": "bytescape-server/src/error.rs",
+            "start_line": 86,
+            "end_line": 88
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src:AppError.from",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-1c354db3fe2f362f:n2",
+          "kind": "call",
+          "label": "Call AppError::Internal()",
+          "location": {
+            "path": "bytescape-server/src/error.rs",
+            "start_line": 87,
+            "end_line": 87
+          },
+          "evidence": "VERIFIED",
+          "detail": "AppError::Internal(format!(\"JWT error: {}\", e))",
+          "metadata": {
+            "calls": [
+              "AppError::Internal"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src:AppError::Internal"
+            ]
+          }
+        },
+        {
+          "id": "flow-1c354db3fe2f362f:n3",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/error.rs",
+            "start_line": 86,
+            "end_line": 88
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-1c354db3fe2f362f:e1",
+          "source": "flow-1c354db3fe2f362f:n1",
+          "target": "flow-1c354db3fe2f362f:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-1c354db3fe2f362f:e2",
+          "source": "flow-1c354db3fe2f362f:n2",
+          "target": "flow-1c354db3fe2f362f:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-1c354db3fe2f362f",
+      "name": "AppError.from",
+      "symbol": "bytescape-server.src:AppError.from",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": false,
+      "location": {
+        "path": "bytescape-server/src/error.rs",
+        "start_line": 92,
+        "end_line": 94
+      },
+      "nodes": [
+        {
+          "id": "flow-1c354db3fe2f362f:n1",
+          "kind": "entry",
+          "label": "AppError.from",
+          "location": {
+            "path": "bytescape-server/src/error.rs",
+            "start_line": 92,
+            "end_line": 94
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src:AppError.from",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-1c354db3fe2f362f:n2",
+          "kind": "call",
+          "label": "Call AppError::Internal()",
+          "location": {
+            "path": "bytescape-server/src/error.rs",
+            "start_line": 93,
+            "end_line": 93
+          },
+          "evidence": "VERIFIED",
+          "detail": "AppError::Internal(format!(\"JSON error: {}\", e))",
+          "metadata": {
+            "calls": [
+              "AppError::Internal"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src:AppError::Internal"
+            ]
+          }
+        },
+        {
+          "id": "flow-1c354db3fe2f362f:n3",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/error.rs",
+            "start_line": 92,
+            "end_line": 94
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-1c354db3fe2f362f:e1",
+          "source": "flow-1c354db3fe2f362f:n1",
+          "target": "flow-1c354db3fe2f362f:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-1c354db3fe2f362f:e2",
+          "source": "flow-1c354db3fe2f362f:n2",
+          "target": "flow-1c354db3fe2f362f:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-1c354db3fe2f362f",
+      "name": "AppError.from",
+      "symbol": "bytescape-server.src:AppError.from",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": false,
+      "location": {
+        "path": "bytescape-server/src/error.rs",
+        "start_line": 98,
+        "end_line": 100
+      },
+      "nodes": [
+        {
+          "id": "flow-1c354db3fe2f362f:n1",
+          "kind": "entry",
+          "label": "AppError.from",
+          "location": {
+            "path": "bytescape-server/src/error.rs",
+            "start_line": 98,
+            "end_line": 100
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src:AppError.from",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-1c354db3fe2f362f:n2",
+          "kind": "call",
+          "label": "Call AppError::Internal()",
+          "location": {
+            "path": "bytescape-server/src/error.rs",
+            "start_line": 99,
+            "end_line": 99
+          },
+          "evidence": "VERIFIED",
+          "detail": "AppError::Internal(format!(\"HTTP client error: {}\", e))",
+          "metadata": {
+            "calls": [
+              "AppError::Internal"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src:AppError::Internal"
+            ]
+          }
+        },
+        {
+          "id": "flow-1c354db3fe2f362f:n3",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/error.rs",
+            "start_line": 98,
+            "end_line": 100
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-1c354db3fe2f362f:e1",
+          "source": "flow-1c354db3fe2f362f:n1",
+          "target": "flow-1c354db3fe2f362f:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-1c354db3fe2f362f:e2",
+          "source": "flow-1c354db3fe2f362f:n2",
+          "target": "flow-1c354db3fe2f362f:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-1c354db3fe2f362f",
+      "name": "AppError.from",
+      "symbol": "bytescape-server.src:AppError.from",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": false,
+      "location": {
+        "path": "bytescape-server/src/error.rs",
+        "start_line": 104,
+        "end_line": 106
+      },
+      "nodes": [
+        {
+          "id": "flow-1c354db3fe2f362f:n1",
+          "kind": "entry",
+          "label": "AppError.from",
+          "location": {
+            "path": "bytescape-server/src/error.rs",
+            "start_line": 104,
+            "end_line": 106
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src:AppError.from",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-1c354db3fe2f362f:n2",
+          "kind": "call",
+          "label": "Call AppError::Internal()",
+          "location": {
+            "path": "bytescape-server/src/error.rs",
+            "start_line": 105,
+            "end_line": 105
+          },
+          "evidence": "VERIFIED",
+          "detail": "AppError::Internal(s)",
+          "metadata": {
+            "calls": [
+              "AppError::Internal"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src:AppError::Internal"
+            ]
+          }
+        },
+        {
+          "id": "flow-1c354db3fe2f362f:n3",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/error.rs",
+            "start_line": 104,
+            "end_line": 106
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-1c354db3fe2f362f:e1",
+          "source": "flow-1c354db3fe2f362f:n1",
+          "target": "flow-1c354db3fe2f362f:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-1c354db3fe2f362f:e2",
+          "source": "flow-1c354db3fe2f362f:n2",
+          "target": "flow-1c354db3fe2f362f:n3",
           "label": "",
           "evidence": "VERIFIED"
         }

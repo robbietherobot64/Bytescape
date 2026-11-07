@@ -1,0 +1,450 @@
+{
+  "path": "bytescape-server/src/db/media.rs",
+  "language": "rust",
+  "sha256": "47c3206923e119bc96320d7964dc9bc7a13b95ad9375efe06068891e07f6ae37",
+  "flows": [
+    {
+      "id": "flow-bc2a9d9e2ec2e44a",
+      "name": "MediaRow.create",
+      "symbol": "bytescape-server.src.db:MediaRow.create",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/media.rs",
+        "start_line": 26,
+        "end_line": 60
+      },
+      "nodes": [
+        {
+          "id": "flow-bc2a9d9e2ec2e44a:n1",
+          "kind": "entry",
+          "label": "MediaRow.create",
+          "location": {
+            "path": "bytescape-server/src/db/media.rs",
+            "start_line": 26,
+            "end_line": 60
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:MediaRow.create",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-bc2a9d9e2ec2e44a:n2",
+          "kind": "call",
+          "label": "Call sqlx::query_as( r#\" INSERT INTO media (post_id, storage_url, thumbnail_url, mime_type, width, height, alt_text, ta...",
+          "location": {
+            "path": "bytescape-server/src/db/media.rs",
+            "start_line": 39,
+            "end_line": 59
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query_as( r#\" INSERT INTO media (post_id, storage_url, thumbnail_url, mime_type, width, height, alt_text, taken_at, file_size, content_hash) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) RETURNING * \"#, ) .bind(post_id) .bind(storage_url) .bind(thumbnail_url) .bind(mime_type) .bind(width) .bind(height) .bind(alt_text) .bind(taken_at) .bind(file_size) .bind(content_hash) .fetch_one(pool) .await",
+          "metadata": {
+            "calls": [
+              "sqlx::query_as( r#\" INSERT INTO media (post_id, storage_url, thumbnail_url, mime_type, width, height, alt_text, taken_at, file_size, content_hash) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) RETURNING * \"#, ) .bind(post_id) .bind(storage_url) .bind(thumbnail_url) .bind(mime_type) .bind(width) .bind(height) .bind(alt_text) .bind(taken_at) .bind(file_size) .bind(content_hash) .fetch_one",
+              "sqlx::query_as( r#\" INSERT INTO media (post_id, storage_url, thumbnail_url, mime_type, width, height, alt_text, taken_at, file_size, content_hash) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) RETURNING * \"#, ) .bind(post_id) .bind(storage_url) .bind(thumbnail_url) .bind(mime_type) .bind(width) .bind(height) .bind(alt_text) .bind(taken_at) .bind(file_size) .bind",
+              "sqlx::query_as( r#\" INSERT INTO media (post_id, storage_url, thumbnail_url, mime_type, width, height, alt_text, taken_at, file_size, content_hash) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) RETURNING * \"#, ) .bind(post_id) .bind(storage_url) .bind(thumbnail_url) .bind(mime_type) .bind(width) .bind(height) .bind(alt_text) .bind(taken_at) .bind",
+              "sqlx::query_as( r#\" INSERT INTO media (post_id, storage_url, thumbnail_url, mime_type, width, height, alt_text, taken_at, file_size, content_hash) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) RETURNING * \"#, ) .bind(post_id) .bind(storage_url) .bind(thumbnail_url) .bind(mime_type) .bind(width) .bind(height) .bind(alt_text) .bind",
+              "sqlx::query_as( r#\" INSERT INTO media (post_id, storage_url, thumbnail_url, mime_type, width, height, alt_text, taken_at, file_size, content_hash) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) RETURNING * \"#, ) .bind(post_id) .bind(storage_url) .bind(thumbnail_url) .bind(mime_type) .bind(width) .bind(height) .bind",
+              "sqlx::query_as( r#\" INSERT INTO media (post_id, storage_url, thumbnail_url, mime_type, width, height, alt_text, taken_at, file_size, content_hash) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) RETURNING * \"#, ) .bind(post_id) .bind(storage_url) .bind(thumbnail_url) .bind(mime_type) .bind(width) .bind",
+              "sqlx::query_as( r#\" INSERT INTO media (post_id, storage_url, thumbnail_url, mime_type, width, height, alt_text, taken_at, file_size, content_hash) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) RETURNING * \"#, ) .bind(post_id) .bind(storage_url) .bind(thumbnail_url) .bind(mime_type) .bind",
+              "sqlx::query_as( r#\" INSERT INTO media (post_id, storage_url, thumbnail_url, mime_type, width, height, alt_text, taken_at, file_size, content_hash) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) RETURNING * \"#, ) .bind(post_id) .bind(storage_url) .bind(thumbnail_url) .bind",
+              "sqlx::query_as( r#\" INSERT INTO media (post_id, storage_url, thumbnail_url, mime_type, width, height, alt_text, taken_at, file_size, content_hash) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) RETURNING * \"#, ) .bind(post_id) .bind(storage_url) .bind",
+              "sqlx::query_as( r#\" INSERT INTO media (post_id, storage_url, thumbnail_url, mime_type, width, height, alt_text, taken_at, file_size, content_hash) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) RETURNING * \"#, ) .bind(post_id) .bind",
+              "sqlx::query_as( r#\" INSERT INTO media (post_id, storage_url, thumbnail_url, mime_type, width, height, alt_text, taken_at, file_size, content_hash) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) RETURNING * \"#, ) .bind",
+              "sqlx::query_as"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query_as( r#\" INSERT INTO media (post_id, storage_url, thumbnail_url, mime_type, width, height, alt_text, taken_at, file_size, content_hash) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) RETURNING * \"#, ) .bind(post_id) .bind(storage_url) .bind(thumbnail_url) .bind(mime_type) .bind(width) .bind(height) .bind(alt_text) .bind(taken_at) .bind(file_size) .bind(content_hash) .fetch_one",
+              "bytescape-server.src.db:sqlx::query_as( r#\" INSERT INTO media (post_id, storage_url, thumbnail_url, mime_type, width, height, alt_text, taken_at, file_size, content_hash) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) RETURNING * \"#, ) .bind(post_id) .bind(storage_url) .bind(thumbnail_url) .bind(mime_type) .bind(width) .bind(height) .bind(alt_text) .bind(taken_at) .bind(file_size) .bind",
+              "bytescape-server.src.db:sqlx::query_as( r#\" INSERT INTO media (post_id, storage_url, thumbnail_url, mime_type, width, height, alt_text, taken_at, file_size, content_hash) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) RETURNING * \"#, ) .bind(post_id) .bind(storage_url) .bind(thumbnail_url) .bind(mime_type) .bind(width) .bind(height) .bind(alt_text) .bind(taken_at) .bind",
+              "bytescape-server.src.db:sqlx::query_as( r#\" INSERT INTO media (post_id, storage_url, thumbnail_url, mime_type, width, height, alt_text, taken_at, file_size, content_hash) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) RETURNING * \"#, ) .bind(post_id) .bind(storage_url) .bind(thumbnail_url) .bind(mime_type) .bind(width) .bind(height) .bind(alt_text) .bind",
+              "bytescape-server.src.db:sqlx::query_as( r#\" INSERT INTO media (post_id, storage_url, thumbnail_url, mime_type, width, height, alt_text, taken_at, file_size, content_hash) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) RETURNING * \"#, ) .bind(post_id) .bind(storage_url) .bind(thumbnail_url) .bind(mime_type) .bind(width) .bind(height) .bind",
+              "bytescape-server.src.db:sqlx::query_as( r#\" INSERT INTO media (post_id, storage_url, thumbnail_url, mime_type, width, height, alt_text, taken_at, file_size, content_hash) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) RETURNING * \"#, ) .bind(post_id) .bind(storage_url) .bind(thumbnail_url) .bind(mime_type) .bind(width) .bind",
+              "bytescape-server.src.db:sqlx::query_as( r#\" INSERT INTO media (post_id, storage_url, thumbnail_url, mime_type, width, height, alt_text, taken_at, file_size, content_hash) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) RETURNING * \"#, ) .bind(post_id) .bind(storage_url) .bind(thumbnail_url) .bind(mime_type) .bind",
+              "bytescape-server.src.db:sqlx::query_as( r#\" INSERT INTO media (post_id, storage_url, thumbnail_url, mime_type, width, height, alt_text, taken_at, file_size, content_hash) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) RETURNING * \"#, ) .bind(post_id) .bind(storage_url) .bind(thumbnail_url) .bind",
+              "bytescape-server.src.db:sqlx::query_as( r#\" INSERT INTO media (post_id, storage_url, thumbnail_url, mime_type, width, height, alt_text, taken_at, file_size, content_hash) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) RETURNING * \"#, ) .bind(post_id) .bind(storage_url) .bind",
+              "bytescape-server.src.db:sqlx::query_as( r#\" INSERT INTO media (post_id, storage_url, thumbnail_url, mime_type, width, height, alt_text, taken_at, file_size, content_hash) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) RETURNING * \"#, ) .bind(post_id) .bind",
+              "bytescape-server.src.db:sqlx::query_as( r#\" INSERT INTO media (post_id, storage_url, thumbnail_url, mime_type, width, height, alt_text, taken_at, file_size, content_hash) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) RETURNING * \"#, ) .bind",
+              "bytescape-server.src.db:sqlx::query_as"
+            ]
+          }
+        },
+        {
+          "id": "flow-bc2a9d9e2ec2e44a:n3",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/media.rs",
+            "start_line": 26,
+            "end_line": 60
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-bc2a9d9e2ec2e44a:e1",
+          "source": "flow-bc2a9d9e2ec2e44a:n1",
+          "target": "flow-bc2a9d9e2ec2e44a:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-bc2a9d9e2ec2e44a:e2",
+          "source": "flow-bc2a9d9e2ec2e44a:n2",
+          "target": "flow-bc2a9d9e2ec2e44a:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-014de6b7771f8971",
+      "name": "MediaRow.create_for_user",
+      "symbol": "bytescape-server.src.db:MediaRow.create_for_user",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/media.rs",
+        "start_line": 63,
+        "end_line": 93
+      },
+      "nodes": [
+        {
+          "id": "flow-014de6b7771f8971:n1",
+          "kind": "entry",
+          "label": "MediaRow.create_for_user",
+          "location": {
+            "path": "bytescape-server/src/db/media.rs",
+            "start_line": 63,
+            "end_line": 93
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:MediaRow.create_for_user",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-014de6b7771f8971:n2",
+          "kind": "call",
+          "label": "Call sqlx::query_as( r#\" INSERT INTO media (user_id, storage_url, thumbnail_url, mime_type, width, height, alt_text, fi...",
+          "location": {
+            "path": "bytescape-server/src/db/media.rs",
+            "start_line": 74,
+            "end_line": 92
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query_as( r#\" INSERT INTO media (user_id, storage_url, thumbnail_url, mime_type, width, height, alt_text, file_size) VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING * \"#, ) .bind(user_id) .bind(storage_url) .bind(thumbnail_url) .bind(mime_type) .bind(width) .bind(height) .bind(alt_text) .bind(file_size) .fetch_one(pool) .await",
+          "metadata": {
+            "calls": [
+              "sqlx::query_as( r#\" INSERT INTO media (user_id, storage_url, thumbnail_url, mime_type, width, height, alt_text, file_size) VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING * \"#, ) .bind(user_id) .bind(storage_url) .bind(thumbnail_url) .bind(mime_type) .bind(width) .bind(height) .bind(alt_text) .bind(file_size) .fetch_one",
+              "sqlx::query_as( r#\" INSERT INTO media (user_id, storage_url, thumbnail_url, mime_type, width, height, alt_text, file_size) VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING * \"#, ) .bind(user_id) .bind(storage_url) .bind(thumbnail_url) .bind(mime_type) .bind(width) .bind(height) .bind(alt_text) .bind",
+              "sqlx::query_as( r#\" INSERT INTO media (user_id, storage_url, thumbnail_url, mime_type, width, height, alt_text, file_size) VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING * \"#, ) .bind(user_id) .bind(storage_url) .bind(thumbnail_url) .bind(mime_type) .bind(width) .bind(height) .bind",
+              "sqlx::query_as( r#\" INSERT INTO media (user_id, storage_url, thumbnail_url, mime_type, width, height, alt_text, file_size) VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING * \"#, ) .bind(user_id) .bind(storage_url) .bind(thumbnail_url) .bind(mime_type) .bind(width) .bind",
+              "sqlx::query_as( r#\" INSERT INTO media (user_id, storage_url, thumbnail_url, mime_type, width, height, alt_text, file_size) VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING * \"#, ) .bind(user_id) .bind(storage_url) .bind(thumbnail_url) .bind(mime_type) .bind",
+              "sqlx::query_as( r#\" INSERT INTO media (user_id, storage_url, thumbnail_url, mime_type, width, height, alt_text, file_size) VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING * \"#, ) .bind(user_id) .bind(storage_url) .bind(thumbnail_url) .bind",
+              "sqlx::query_as( r#\" INSERT INTO media (user_id, storage_url, thumbnail_url, mime_type, width, height, alt_text, file_size) VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING * \"#, ) .bind(user_id) .bind(storage_url) .bind",
+              "sqlx::query_as( r#\" INSERT INTO media (user_id, storage_url, thumbnail_url, mime_type, width, height, alt_text, file_size) VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING * \"#, ) .bind(user_id) .bind",
+              "sqlx::query_as( r#\" INSERT INTO media (user_id, storage_url, thumbnail_url, mime_type, width, height, alt_text, file_size) VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING * \"#, ) .bind",
+              "sqlx::query_as"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query_as( r#\" INSERT INTO media (user_id, storage_url, thumbnail_url, mime_type, width, height, alt_text, file_size) VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING * \"#, ) .bind(user_id) .bind(storage_url) .bind(thumbnail_url) .bind(mime_type) .bind(width) .bind(height) .bind(alt_text) .bind(file_size) .fetch_one",
+              "bytescape-server.src.db:sqlx::query_as( r#\" INSERT INTO media (user_id, storage_url, thumbnail_url, mime_type, width, height, alt_text, file_size) VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING * \"#, ) .bind(user_id) .bind(storage_url) .bind(thumbnail_url) .bind(mime_type) .bind(width) .bind(height) .bind(alt_text) .bind",
+              "bytescape-server.src.db:sqlx::query_as( r#\" INSERT INTO media (user_id, storage_url, thumbnail_url, mime_type, width, height, alt_text, file_size) VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING * \"#, ) .bind(user_id) .bind(storage_url) .bind(thumbnail_url) .bind(mime_type) .bind(width) .bind(height) .bind",
+              "bytescape-server.src.db:sqlx::query_as( r#\" INSERT INTO media (user_id, storage_url, thumbnail_url, mime_type, width, height, alt_text, file_size) VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING * \"#, ) .bind(user_id) .bind(storage_url) .bind(thumbnail_url) .bind(mime_type) .bind(width) .bind",
+              "bytescape-server.src.db:sqlx::query_as( r#\" INSERT INTO media (user_id, storage_url, thumbnail_url, mime_type, width, height, alt_text, file_size) VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING * \"#, ) .bind(user_id) .bind(storage_url) .bind(thumbnail_url) .bind(mime_type) .bind",
+              "bytescape-server.src.db:sqlx::query_as( r#\" INSERT INTO media (user_id, storage_url, thumbnail_url, mime_type, width, height, alt_text, file_size) VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING * \"#, ) .bind(user_id) .bind(storage_url) .bind(thumbnail_url) .bind",
+              "bytescape-server.src.db:sqlx::query_as( r#\" INSERT INTO media (user_id, storage_url, thumbnail_url, mime_type, width, height, alt_text, file_size) VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING * \"#, ) .bind(user_id) .bind(storage_url) .bind",
+              "bytescape-server.src.db:sqlx::query_as( r#\" INSERT INTO media (user_id, storage_url, thumbnail_url, mime_type, width, height, alt_text, file_size) VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING * \"#, ) .bind(user_id) .bind",
+              "bytescape-server.src.db:sqlx::query_as( r#\" INSERT INTO media (user_id, storage_url, thumbnail_url, mime_type, width, height, alt_text, file_size) VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING * \"#, ) .bind",
+              "bytescape-server.src.db:sqlx::query_as"
+            ]
+          }
+        },
+        {
+          "id": "flow-014de6b7771f8971:n3",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/media.rs",
+            "start_line": 63,
+            "end_line": 93
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-014de6b7771f8971:e1",
+          "source": "flow-014de6b7771f8971:n1",
+          "target": "flow-014de6b7771f8971:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-014de6b7771f8971:e2",
+          "source": "flow-014de6b7771f8971:n2",
+          "target": "flow-014de6b7771f8971:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-010e41154ea018d0",
+      "name": "MediaRow.find_by_post_id",
+      "symbol": "bytescape-server.src.db:MediaRow.find_by_post_id",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/media.rs",
+        "start_line": 95,
+        "end_line": 100
+      },
+      "nodes": [
+        {
+          "id": "flow-010e41154ea018d0:n1",
+          "kind": "entry",
+          "label": "MediaRow.find_by_post_id",
+          "location": {
+            "path": "bytescape-server/src/db/media.rs",
+            "start_line": 95,
+            "end_line": 100
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:MediaRow.find_by_post_id",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-010e41154ea018d0:n2",
+          "kind": "call",
+          "label": "Call sqlx::query_as(\"SELECT * FROM media WHERE post_id = $1 ORDER BY created_at\") .bind(post_id) .fetch_all()",
+          "location": {
+            "path": "bytescape-server/src/db/media.rs",
+            "start_line": 96,
+            "end_line": 99
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query_as(\"SELECT * FROM media WHERE post_id = $1 ORDER BY created_at\") .bind(post_id) .fetch_all(pool) .await",
+          "metadata": {
+            "calls": [
+              "sqlx::query_as(\"SELECT * FROM media WHERE post_id = $1 ORDER BY created_at\") .bind(post_id) .fetch_all",
+              "sqlx::query_as(\"SELECT * FROM media WHERE post_id = $1 ORDER BY created_at\") .bind",
+              "sqlx::query_as"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query_as(\"SELECT * FROM media WHERE post_id = $1 ORDER BY created_at\") .bind(post_id) .fetch_all",
+              "bytescape-server.src.db:sqlx::query_as(\"SELECT * FROM media WHERE post_id = $1 ORDER BY created_at\") .bind",
+              "bytescape-server.src.db:sqlx::query_as"
+            ]
+          }
+        },
+        {
+          "id": "flow-010e41154ea018d0:n3",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/media.rs",
+            "start_line": 95,
+            "end_line": 100
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-010e41154ea018d0:e1",
+          "source": "flow-010e41154ea018d0:n1",
+          "target": "flow-010e41154ea018d0:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-010e41154ea018d0:e2",
+          "source": "flow-010e41154ea018d0:n2",
+          "target": "flow-010e41154ea018d0:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-98b0f0bb0bade410",
+      "name": "MediaRow.vault",
+      "symbol": "bytescape-server.src.db:MediaRow.vault",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/media.rs",
+        "start_line": 102,
+        "end_line": 123
+      },
+      "nodes": [
+        {
+          "id": "flow-98b0f0bb0bade410:n1",
+          "kind": "entry",
+          "label": "MediaRow.vault",
+          "location": {
+            "path": "bytescape-server/src/db/media.rs",
+            "start_line": 102,
+            "end_line": 123
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:MediaRow.vault",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-98b0f0bb0bade410:n2",
+          "kind": "call",
+          "label": "Call sqlx::query_as::<_, Self>( r#\" SELECT m.* FROM media m LEFT JOIN posts p ON m.post_id = p.id WHERE m.user_id = $1...",
+          "location": {
+            "path": "bytescape-server/src/db/media.rs",
+            "start_line": 109,
+            "end_line": 122
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query_as::<_, Self>( r#\" SELECT m.* FROM media m LEFT JOIN posts p ON m.post_id = p.id WHERE m.user_id = $1 OR p.user_id = $1 ORDER BY m.created_at DESC LIMIT $2 OFFSET $3 \"#, ) .bind(user_id) .bind(limit) .bind(offset) .fetch_all(pool) .await",
+          "metadata": {
+            "calls": [
+              "sqlx::query_as::<_, Self>( r#\" SELECT m.* FROM media m LEFT JOIN posts p ON m.post_id = p.id WHERE m.user_id = $1 OR p.user_id = $1 ORDER BY m.created_at DESC LIMIT $2 OFFSET $3 \"#, ) .bind(user_id) .bind(limit) .bind(offset) .fetch_all",
+              "sqlx::query_as::<_, Self>( r#\" SELECT m.* FROM media m LEFT JOIN posts p ON m.post_id = p.id WHERE m.user_id = $1 OR p.user_id = $1 ORDER BY m.created_at DESC LIMIT $2 OFFSET $3 \"#, ) .bind(user_id) .bind(limit) .bind",
+              "sqlx::query_as::<_, Self>( r#\" SELECT m.* FROM media m LEFT JOIN posts p ON m.post_id = p.id WHERE m.user_id = $1 OR p.user_id = $1 ORDER BY m.created_at DESC LIMIT $2 OFFSET $3 \"#, ) .bind(user_id) .bind",
+              "sqlx::query_as::<_, Self>( r#\" SELECT m.* FROM media m LEFT JOIN posts p ON m.post_id = p.id WHERE m.user_id = $1 OR p.user_id = $1 ORDER BY m.created_at DESC LIMIT $2 OFFSET $3 \"#, ) .bind",
+              "sqlx::query_as::<_, Self>"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query_as::<_, Self>( r#\" SELECT m.* FROM media m LEFT JOIN posts p ON m.post_id = p.id WHERE m.user_id = $1 OR p.user_id = $1 ORDER BY m.created_at DESC LIMIT $2 OFFSET $3 \"#, ) .bind(user_id) .bind(limit) .bind(offset) .fetch_all",
+              "bytescape-server.src.db:sqlx::query_as::<_, Self>( r#\" SELECT m.* FROM media m LEFT JOIN posts p ON m.post_id = p.id WHERE m.user_id = $1 OR p.user_id = $1 ORDER BY m.created_at DESC LIMIT $2 OFFSET $3 \"#, ) .bind(user_id) .bind(limit) .bind",
+              "bytescape-server.src.db:sqlx::query_as::<_, Self>( r#\" SELECT m.* FROM media m LEFT JOIN posts p ON m.post_id = p.id WHERE m.user_id = $1 OR p.user_id = $1 ORDER BY m.created_at DESC LIMIT $2 OFFSET $3 \"#, ) .bind(user_id) .bind",
+              "bytescape-server.src.db:sqlx::query_as::<_, Self>( r#\" SELECT m.* FROM media m LEFT JOIN posts p ON m.post_id = p.id WHERE m.user_id = $1 OR p.user_id = $1 ORDER BY m.created_at DESC LIMIT $2 OFFSET $3 \"#, ) .bind",
+              "bytescape-server.src.db:sqlx::query_as::<_, Self>"
+            ]
+          }
+        },
+        {
+          "id": "flow-98b0f0bb0bade410:n3",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/media.rs",
+            "start_line": 102,
+            "end_line": 123
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-98b0f0bb0bade410:e1",
+          "source": "flow-98b0f0bb0bade410:n1",
+          "target": "flow-98b0f0bb0bade410:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-98b0f0bb0bade410:e2",
+          "source": "flow-98b0f0bb0bade410:n2",
+          "target": "flow-98b0f0bb0bade410:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    }
+  ],
+  "enums": {},
+  "constants": {},
+  "dependencies": []
+}

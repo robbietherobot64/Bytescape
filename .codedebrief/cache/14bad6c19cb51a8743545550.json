@@ -1,124 +1,121 @@
 {
   "path": "bytescape-server/src/api/notifications.rs",
   "language": "rust",
-  "sha256": "c8465ef95b4608c544d84ba05909ba81ead39d48c9cb879d6533eb2103f46f88",
+  "sha256": "0c303f55e6955bfa91e5685132c70541d61dbababdbd742162e02087dc97a95a",
   "flows": [
     {
-      "id": "flow-c923a19bc1f6d20e",
-      "name": "viewer_did",
-      "symbol": "bytescape-server.src.api:viewer_did",
+      "id": "flow-df8711f2ed9416aa",
+      "name": "extract_user_id",
+      "symbol": "bytescape-server.src.api:extract_user_id",
       "language": "rust",
       "framework": "generic",
       "entry_kind": "function",
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/api/notifications.rs",
-        "start_line": 50,
-        "end_line": 59
+        "start_line": 12,
+        "end_line": 20
       },
       "nodes": [
         {
-          "id": "flow-c923a19bc1f6d20e:n1",
+          "id": "flow-df8711f2ed9416aa:n1",
           "kind": "entry",
-          "label": "viewer_did",
+          "label": "extract_user_id",
           "location": {
             "path": "bytescape-server/src/api/notifications.rs",
-            "start_line": 50,
-            "end_line": 59
+            "start_line": 12,
+            "end_line": 20
           },
           "evidence": "VERIFIED",
           "detail": "",
           "metadata": {
-            "symbol": "bytescape-server.src.api:viewer_did",
+            "symbol": "bytescape-server.src.api:extract_user_id",
             "reachable_from_entry": true,
             "reaches_terminal": true
           }
         },
         {
-          "id": "flow-c923a19bc1f6d20e:n2",
+          "id": "flow-df8711f2ed9416aa:n2",
           "kind": "call",
-          "label": "Call crate::api::profile::viewer_id_from_headers(state, headers) .ok_or_else()",
+          "label": "Call headers .get(\"Authorization\") .and_then(|h| h.to_str().ok()) .and_then(|v| v.strip_prefix(\"Bearer \")) .ok_or_else()",
           "location": {
             "path": "bytescape-server/src/api/notifications.rs",
-            "start_line": 51,
-            "end_line": 52
+            "start_line": 13,
+            "end_line": 17
           },
           "evidence": "VERIFIED",
-          "detail": "let user_id = crate::api::profile::viewer_id_from_headers(state, headers) .ok_or_else(|| AppError::Auth(\"Not authenticated\".into()))?;",
+          "detail": "let auth_header = headers .get(\"Authorization\") .and_then(|h| h.to_str().ok()) .and_then(|v| v.strip_prefix(\"Bearer \")) .ok_or_else(|| AppError::Auth(\"Missing or invalid Authorization header\".into()))?;",
           "metadata": {
             "calls": [
-              "crate::api::profile::viewer_id_from_headers(state, headers) .ok_or_else",
-              "crate::api::profile::viewer_id_from_headers"
+              "headers .get(\"Authorization\") .and_then(|h| h.to_str().ok()) .and_then(|v| v.strip_prefix(\"Bearer \")) .ok_or_else",
+              "headers .get(\"Authorization\") .and_then(|h| h.to_str().ok()) .and_then",
+              "headers .get(\"Authorization\") .and_then",
+              "headers .get"
             ],
             "reachable_from_entry": true,
             "reaches_terminal": true,
             "qualified_calls": [
-              "bytescape-server.src.api:crate::api::profile::viewer_id_from_headers(state, headers) .ok_or_else",
-              "bytescape-server.src.api:crate::api::profile::viewer_id_from_headers"
+              "bytescape-server.src.api:headers .get(\"Authorization\") .and_then(|h| h.to_str().ok()) .and_then(|v| v.strip_prefix(\"Bearer \")) .ok_or_else",
+              "bytescape-server.src.api:headers .get(\"Authorization\") .and_then(|h| h.to_str().ok()) .and_then",
+              "bytescape-server.src.api:headers .get(\"Authorization\") .and_then",
+              "bytescape-server.src.api:headers .get"
             ]
           }
         },
         {
-          "id": "flow-c923a19bc1f6d20e:n3",
+          "id": "flow-df8711f2ed9416aa:n3",
           "kind": "call",
-          "label": "Call sqlx::query_scalar(\"SELECT did FROM users WHERE id = $1\") .bind(user_id) .fetch_optional()",
+          "label": "Call auth::validate_token()",
           "location": {
             "path": "bytescape-server/src/api/notifications.rs",
-            "start_line": 53,
-            "end_line": 56
+            "start_line": 18,
+            "end_line": 18
           },
           "evidence": "VERIFIED",
-          "detail": "let did: Option<String> = sqlx::query_scalar(\"SELECT did FROM users WHERE id = $1\") .bind(user_id) .fetch_optional(&state.db) .await?;",
+          "detail": "let claims = auth::validate_token(auth_header, secret)?;",
           "metadata": {
             "calls": [
-              "sqlx::query_scalar(\"SELECT did FROM users WHERE id = $1\") .bind(user_id) .fetch_optional",
-              "sqlx::query_scalar(\"SELECT did FROM users WHERE id = $1\") .bind",
-              "sqlx::query_scalar"
-            ],
-            "reachable_from_entry": true,
-            "reaches_terminal": true,
-            "effects": [
-              "db_read"
-            ],
-            "qualified_calls": [
-              "bytescape-server.src.api:sqlx::query_scalar(\"SELECT did FROM users WHERE id = $1\") .bind(user_id) .fetch_optional",
-              "bytescape-server.src.api:sqlx::query_scalar(\"SELECT did FROM users WHERE id = $1\") .bind",
-              "bytescape-server.src.api:sqlx::query_scalar"
-            ]
-          }
-        },
-        {
-          "id": "flow-c923a19bc1f6d20e:n4",
-          "kind": "call",
-          "label": "Call did.filter(|d| !d.is_empty()) .ok_or_else()",
-          "location": {
-            "path": "bytescape-server/src/api/notifications.rs",
-            "start_line": 57,
-            "end_line": 58
-          },
-          "evidence": "VERIFIED",
-          "detail": "did.filter(|d| !d.is_empty()) .ok_or_else(|| AppError::Auth(\"Account has no AT DID\".into()))",
-          "metadata": {
-            "calls": [
-              "did.filter(|d| !d.is_empty()) .ok_or_else",
-              "did.filter"
+              "auth::validate_token"
             ],
             "reachable_from_entry": true,
             "reaches_terminal": true,
             "qualified_calls": [
-              "bytescape-server.src.api:did.filter(|d| !d.is_empty()) .ok_or_else",
-              "bytescape-server.src.api:did.filter"
+              "bytescape-server.src.api:auth::validate_token"
             ]
           }
         },
         {
-          "id": "flow-c923a19bc1f6d20e:n5",
+          "id": "flow-df8711f2ed9416aa:n4",
+          "kind": "call",
+          "label": "Call uuid::Uuid::parse_str(&claims.sub).map_err()",
+          "location": {
+            "path": "bytescape-server/src/api/notifications.rs",
+            "start_line": 19,
+            "end_line": 19
+          },
+          "evidence": "VERIFIED",
+          "detail": "uuid::Uuid::parse_str(&claims.sub).map_err(|_| AppError::Auth(\"Invalid user ID in token\".into()))",
+          "metadata": {
+            "calls": [
+              "uuid::Uuid::parse_str(&claims.sub).map_err",
+              "uuid::Uuid::parse_str"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:uuid::Uuid::parse_str(&claims.sub).map_err",
+              "bytescape-server.src.api:uuid::Uuid::parse_str"
+            ]
+          }
+        },
+        {
+          "id": "flow-df8711f2ed9416aa:n5",
           "kind": "terminal",
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/api/notifications.rs",
-            "start_line": 50,
-            "end_line": 59
+            "start_line": 12,
+            "end_line": 20
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -130,30 +127,30 @@
       ],
       "edges": [
         {
-          "id": "flow-c923a19bc1f6d20e:e1",
-          "source": "flow-c923a19bc1f6d20e:n1",
-          "target": "flow-c923a19bc1f6d20e:n2",
+          "id": "flow-df8711f2ed9416aa:e1",
+          "source": "flow-df8711f2ed9416aa:n1",
+          "target": "flow-df8711f2ed9416aa:n2",
           "label": "",
           "evidence": "VERIFIED"
         },
         {
-          "id": "flow-c923a19bc1f6d20e:e2",
-          "source": "flow-c923a19bc1f6d20e:n2",
-          "target": "flow-c923a19bc1f6d20e:n3",
+          "id": "flow-df8711f2ed9416aa:e2",
+          "source": "flow-df8711f2ed9416aa:n2",
+          "target": "flow-df8711f2ed9416aa:n3",
           "label": "",
           "evidence": "VERIFIED"
         },
         {
-          "id": "flow-c923a19bc1f6d20e:e3",
-          "source": "flow-c923a19bc1f6d20e:n3",
-          "target": "flow-c923a19bc1f6d20e:n4",
+          "id": "flow-df8711f2ed9416aa:e3",
+          "source": "flow-df8711f2ed9416aa:n3",
+          "target": "flow-df8711f2ed9416aa:n4",
           "label": "",
           "evidence": "VERIFIED"
         },
         {
-          "id": "flow-c923a19bc1f6d20e:e4",
-          "source": "flow-c923a19bc1f6d20e:n4",
-          "target": "flow-c923a19bc1f6d20e:n5",
+          "id": "flow-df8711f2ed9416aa:e4",
+          "source": "flow-df8711f2ed9416aa:n4",
+          "target": "flow-df8711f2ed9416aa:n5",
           "label": "",
           "evidence": "VERIFIED"
         }
@@ -167,388 +164,82 @@
       }
     },
     {
-      "id": "flow-aaee21cbf1c29c25",
-      "name": "actor_profile",
-      "symbol": "bytescape-server.src.api:actor_profile",
-      "language": "rust",
-      "framework": "generic",
-      "entry_kind": "function",
-      "is_entrypoint": false,
-      "location": {
-        "path": "bytescape-server/src/api/notifications.rs",
-        "start_line": 63,
-        "end_line": 90
-      },
-      "nodes": [
-        {
-          "id": "flow-aaee21cbf1c29c25:n1",
-          "kind": "entry",
-          "label": "actor_profile",
-          "location": {
-            "path": "bytescape-server/src/api/notifications.rs",
-            "start_line": 63,
-            "end_line": 90
-          },
-          "evidence": "VERIFIED",
-          "detail": "",
-          "metadata": {
-            "symbol": "bytescape-server.src.api:actor_profile",
-            "reachable_from_entry": true,
-            "reaches_terminal": true
-          }
-        },
-        {
-          "id": "flow-aaee21cbf1c29c25:n2",
-          "kind": "decision",
-          "label": "let Some(row) = sqlx::query_as::<_, (String, Option<String>, Option<String>)>( \"SELECT username, display_name, avatar_u...",
-          "location": {
-            "path": "bytescape-server/src/api/notifications.rs",
-            "start_line": 67,
-            "end_line": 74
-          },
-          "evidence": "VERIFIED",
-          "detail": "let Some(row) = sqlx::query_as::<_, (String, Option<String>, Option<String>)>( \"SELECT username, display_name, avatar_url FROM users WHERE did = $1\", ) .bind(actor_did) .fetch_optional(&state.db) .await .ok() .flatten()",
-          "metadata": {
-            "condition": "let Some(row) = sqlx::query_as::<_, (String, Option<String>, Option<String>)>( \"SELECT username, display_name, avatar_url FROM users WHERE did = $1\", ) .bind(actor_did) .fetch_optional(&state.db) .await .ok() .flatten()",
-            "domain": "state",
-            "values": [],
-            "subject": "let Some(row) = sqlx::query_as::<_, (String, Option<String>, Option<String>)>( \"SELECT username, display_name, avatar_url FROM users WHERE did = $1\", ) .bind(actor_did) .fetch_optional(&state.db) .await .ok() .flatten()",
-            "operator": "",
-            "negation": false,
-            "value_namespace": "",
-            "branches": [
-              {
-                "label": "Yes",
-                "outcome": "falls_through",
-                "implicit": false
-              },
-              {
-                "label": "No",
-                "outcome": "falls_through",
-                "implicit": true
-              }
-            ],
-            "reachable_from_entry": true,
-            "reaches_terminal": true
-          }
-        },
-        {
-          "id": "flow-aaee21cbf1c29c25:n3",
-          "kind": "terminal",
-          "label": "Return row",
-          "location": {
-            "path": "bytescape-server/src/api/notifications.rs",
-            "start_line": 76,
-            "end_line": 76
-          },
-          "evidence": "VERIFIED",
-          "detail": "return row",
-          "metadata": {
-            "reachable_from_entry": true,
-            "reaches_terminal": true
-          }
-        },
-        {
-          "id": "flow-aaee21cbf1c29c25:n4",
-          "kind": "call",
-          "label": "Call sqlx::query_as::<_, (String, Option<String>, Option<String>)>( \"SELECT dh.handle, pr.display_name, pr.avatar_url F...",
-          "location": {
-            "path": "bytescape-server/src/api/notifications.rs",
-            "start_line": 78,
-            "end_line": 89
-          },
-          "evidence": "VERIFIED",
-          "detail": "sqlx::query_as::<_, (String, Option<String>, Option<String>)>( \"SELECT dh.handle, pr.display_name, pr.avatar_url FROM appview_did_handle dh LEFT JOIN appview_profiles pr ON pr.did = dh.did WHERE dh.did = $1\", ) .bind(actor_did) .fetch_optional(&state.db) .await .ok() .flatten() .unwrap_or_else(|| (actor_did.to_string(), None, None))",
-          "metadata": {
-            "calls": [
-              "sqlx::query_as::<_, (String, Option<String>, Option<String>)>( \"SELECT dh.handle, pr.display_name, pr.avatar_url FROM appview_did_handle dh LEFT JOIN appview_profiles pr ON pr.did = dh.did WHERE dh.did = $1\", ) .bind(actor_did) .fetch_optional(&state.db) .await .ok() .flatten() .unwrap_or_else",
-              "sqlx::query_as::<_, (String, Option<String>, Option<String>)>( \"SELECT dh.handle, pr.display_name, pr.avatar_url FROM appview_did_handle dh LEFT JOIN appview_profiles pr ON pr.did = dh.did WHERE dh.did = $1\", ) .bind(actor_did) .fetch_optional(&state.db) .await .ok() .flatten",
-              "sqlx::query_as::<_, (String, Option<String>, Option<String>)>( \"SELECT dh.handle, pr.display_name, pr.avatar_url FROM appview_did_handle dh LEFT JOIN appview_profiles pr ON pr.did = dh.did WHERE dh.did = $1\", ) .bind(actor_did) .fetch_optional(&state.db) .await .ok",
-              "sqlx::query_as::<_, (String, Option<String>, Option<String>)>( \"SELECT dh.handle, pr.display_name, pr.avatar_url FROM appview_did_handle dh LEFT JOIN appview_profiles pr ON pr.did = dh.did WHERE dh.did = $1\", ) .bind(actor_did) .fetch_optional",
-              "sqlx::query_as::<_, (String, Option<String>, Option<String>)>( \"SELECT dh.handle, pr.display_name, pr.avatar_url FROM appview_did_handle dh LEFT JOIN appview_profiles pr ON pr.did = dh.did WHERE dh.did = $1\", ) .bind",
-              "sqlx::query_as::<_, (String, Option<String>, Option<String>)>"
-            ],
-            "reachable_from_entry": true,
-            "reaches_terminal": true,
-            "effects": [
-              "db_read"
-            ],
-            "qualified_calls": [
-              "bytescape-server.src.api:sqlx::query_as::<_, (String, Option<String>, Option<String>)>( \"SELECT dh.handle, pr.display_name, pr.avatar_url FROM appview_did_handle dh LEFT JOIN appview_profiles pr ON pr.did = dh.did WHERE dh.did = $1\", ) .bind(actor_did) .fetch_optional(&state.db) .await .ok() .flatten() .unwrap_or_else",
-              "bytescape-server.src.api:sqlx::query_as::<_, (String, Option<String>, Option<String>)>( \"SELECT dh.handle, pr.display_name, pr.avatar_url FROM appview_did_handle dh LEFT JOIN appview_profiles pr ON pr.did = dh.did WHERE dh.did = $1\", ) .bind(actor_did) .fetch_optional(&state.db) .await .ok() .flatten",
-              "bytescape-server.src.api:sqlx::query_as::<_, (String, Option<String>, Option<String>)>( \"SELECT dh.handle, pr.display_name, pr.avatar_url FROM appview_did_handle dh LEFT JOIN appview_profiles pr ON pr.did = dh.did WHERE dh.did = $1\", ) .bind(actor_did) .fetch_optional(&state.db) .await .ok",
-              "bytescape-server.src.api:sqlx::query_as::<_, (String, Option<String>, Option<String>)>( \"SELECT dh.handle, pr.display_name, pr.avatar_url FROM appview_did_handle dh LEFT JOIN appview_profiles pr ON pr.did = dh.did WHERE dh.did = $1\", ) .bind(actor_did) .fetch_optional",
-              "bytescape-server.src.api:sqlx::query_as::<_, (String, Option<String>, Option<String>)>( \"SELECT dh.handle, pr.display_name, pr.avatar_url FROM appview_did_handle dh LEFT JOIN appview_profiles pr ON pr.did = dh.did WHERE dh.did = $1\", ) .bind",
-              "bytescape-server.src.api:sqlx::query_as::<_, (String, Option<String>, Option<String>)>"
-            ]
-          }
-        },
-        {
-          "id": "flow-aaee21cbf1c29c25:n5",
-          "kind": "terminal",
-          "label": "Complete",
-          "location": {
-            "path": "bytescape-server/src/api/notifications.rs",
-            "start_line": 63,
-            "end_line": 90
-          },
-          "evidence": "INFERRED",
-          "detail": "",
-          "metadata": {
-            "reachable_from_entry": true,
-            "reaches_terminal": true
-          }
-        }
-      ],
-      "edges": [
-        {
-          "id": "flow-aaee21cbf1c29c25:e1",
-          "source": "flow-aaee21cbf1c29c25:n1",
-          "target": "flow-aaee21cbf1c29c25:n2",
-          "label": "",
-          "evidence": "VERIFIED"
-        },
-        {
-          "id": "flow-aaee21cbf1c29c25:e2",
-          "source": "flow-aaee21cbf1c29c25:n2",
-          "target": "flow-aaee21cbf1c29c25:n3",
-          "label": "Yes",
-          "evidence": "VERIFIED"
-        },
-        {
-          "id": "flow-aaee21cbf1c29c25:e3",
-          "source": "flow-aaee21cbf1c29c25:n2",
-          "target": "flow-aaee21cbf1c29c25:n4",
-          "label": "No",
-          "evidence": "VERIFIED"
-        },
-        {
-          "id": "flow-aaee21cbf1c29c25:e4",
-          "source": "flow-aaee21cbf1c29c25:n4",
-          "target": "flow-aaee21cbf1c29c25:n5",
-          "label": "",
-          "evidence": "VERIFIED"
-        }
-      ],
-      "calls": [],
-      "called_by": [],
-      "tests": [],
-      "metadata": {
-        "test": false,
-        "performs_auth_check": false
-      }
-    },
-    {
-      "id": "flow-3f1bf98e1dac0ac8",
-      "name": "row_to_entry",
-      "symbol": "bytescape-server.src.api:row_to_entry",
-      "language": "rust",
-      "framework": "generic",
-      "entry_kind": "function",
-      "is_entrypoint": false,
-      "location": {
-        "path": "bytescape-server/src/api/notifications.rs",
-        "start_line": 92,
-        "end_line": 107
-      },
-      "nodes": [
-        {
-          "id": "flow-3f1bf98e1dac0ac8:n1",
-          "kind": "entry",
-          "label": "row_to_entry",
-          "location": {
-            "path": "bytescape-server/src/api/notifications.rs",
-            "start_line": 92,
-            "end_line": 107
-          },
-          "evidence": "VERIFIED",
-          "detail": "",
-          "metadata": {
-            "symbol": "bytescape-server.src.api:row_to_entry",
-            "reachable_from_entry": true,
-            "reaches_terminal": true
-          }
-        },
-        {
-          "id": "flow-3f1bf98e1dac0ac8:n2",
-          "kind": "call",
-          "label": "Call actor_profile()",
-          "location": {
-            "path": "bytescape-server/src/api/notifications.rs",
-            "start_line": 93,
-            "end_line": 94
-          },
-          "evidence": "VERIFIED",
-          "detail": "let (actor_handle, actor_display_name, actor_avatar_url) = actor_profile(state, &row.actor_did).await;",
-          "metadata": {
-            "calls": [
-              "actor_profile"
-            ],
-            "reachable_from_entry": true,
-            "reaches_terminal": true,
-            "qualified_calls": [
-              "bytescape-server.src.api:actor_profile"
-            ]
-          }
-        },
-        {
-          "id": "flow-3f1bf98e1dac0ac8:n3",
-          "kind": "call",
-          "label": "Call row.created_at.to_rfc3339()",
-          "location": {
-            "path": "bytescape-server/src/api/notifications.rs",
-            "start_line": 95,
-            "end_line": 106
-          },
-          "evidence": "VERIFIED",
-          "detail": "NotificationEntry { id: row.id.to_string(), r#type: row.r#type, actor_did: row.actor_did, actor_handle, actor_display_name, actor_avatar_url, subject_uri: row.subject_uri, subject_text: row.subject_text, read: row.read, created_at: row.created_at.to_rfc3339(), }",
-          "metadata": {
-            "calls": [
-              "row.id.to_string",
-              "row.created_at.to_rfc3339"
-            ],
-            "reachable_from_entry": true,
-            "reaches_terminal": true,
-            "qualified_calls": [
-              "bytescape-server.src.api:row.id.to_string",
-              "bytescape-server.src.api:row.created_at.to_rfc3339"
-            ]
-          }
-        },
-        {
-          "id": "flow-3f1bf98e1dac0ac8:n4",
-          "kind": "terminal",
-          "label": "Complete",
-          "location": {
-            "path": "bytescape-server/src/api/notifications.rs",
-            "start_line": 92,
-            "end_line": 107
-          },
-          "evidence": "INFERRED",
-          "detail": "",
-          "metadata": {
-            "reachable_from_entry": true,
-            "reaches_terminal": true
-          }
-        }
-      ],
-      "edges": [
-        {
-          "id": "flow-3f1bf98e1dac0ac8:e1",
-          "source": "flow-3f1bf98e1dac0ac8:n1",
-          "target": "flow-3f1bf98e1dac0ac8:n2",
-          "label": "",
-          "evidence": "VERIFIED"
-        },
-        {
-          "id": "flow-3f1bf98e1dac0ac8:e2",
-          "source": "flow-3f1bf98e1dac0ac8:n2",
-          "target": "flow-3f1bf98e1dac0ac8:n3",
-          "label": "",
-          "evidence": "VERIFIED"
-        },
-        {
-          "id": "flow-3f1bf98e1dac0ac8:e3",
-          "source": "flow-3f1bf98e1dac0ac8:n3",
-          "target": "flow-3f1bf98e1dac0ac8:n4",
-          "label": "",
-          "evidence": "VERIFIED"
-        }
-      ],
-      "calls": [],
-      "called_by": [],
-      "tests": [],
-      "metadata": {
-        "test": false,
-        "performs_auth_check": false
-      }
-    },
-    {
-      "id": "flow-8ac77d02440ca837",
-      "name": "insert_notification",
-      "symbol": "bytescape-server.src.api:insert_notification",
+      "id": "flow-e0e86d93e560be78",
+      "name": "routes",
+      "symbol": "bytescape-server.src.api:routes",
       "language": "rust",
       "framework": "generic",
       "entry_kind": "function",
       "is_entrypoint": true,
       "location": {
         "path": "bytescape-server/src/api/notifications.rs",
-        "start_line": 115,
-        "end_line": 142
+        "start_line": 22,
+        "end_line": 28
       },
       "nodes": [
         {
-          "id": "flow-8ac77d02440ca837:n1",
+          "id": "flow-e0e86d93e560be78:n1",
           "kind": "entry",
-          "label": "insert_notification",
+          "label": "routes",
           "location": {
             "path": "bytescape-server/src/api/notifications.rs",
-            "start_line": 115,
-            "end_line": 142
+            "start_line": 22,
+            "end_line": 28
           },
           "evidence": "VERIFIED",
           "detail": "",
           "metadata": {
-            "symbol": "bytescape-server.src.api:insert_notification",
+            "symbol": "bytescape-server.src.api:routes",
             "reachable_from_entry": true,
             "reaches_terminal": true
           }
         },
         {
-          "id": "flow-8ac77d02440ca837:n2",
+          "id": "flow-e0e86d93e560be78:n2",
           "kind": "call",
-          "label": "Call NotificationRow::insert()",
+          "label": "Call axum::Router::new() .route(\"/api/notifications\", axum::routing::get(list_notifications)) .route(\"/api/notification...",
           "location": {
             "path": "bytescape-server/src/api/notifications.rs",
-            "start_line": 123,
-            "end_line": 134
+            "start_line": 23,
+            "end_line": 27
           },
           "evidence": "VERIFIED",
-          "detail": "let Ok(Some(row)) = NotificationRow::insert( &state.db, user_did, ntype, actor_did, subject_uri, subject_text, ) .await else { return; };",
+          "detail": "axum::Router::new() .route(\"/api/notifications\", axum::routing::get(list_notifications)) .route(\"/api/notifications/unread-count\", axum::routing::get(unread_count)) .route(\"/api/notifications/{id}/read\", axum::routing::post(mark_read)) .route(\"/api/notifications/read-all\", axum::routing::post(mark_all_read))",
           "metadata": {
             "calls": [
-              "NotificationRow::insert"
+              "axum::Router::new() .route(\"/api/notifications\", axum::routing::get(list_notifications)) .route(\"/api/notifications/unread-count\", axum::routing::get(unread_count)) .route(\"/api/notifications/{id}/read\", axum::routing::post(mark_read)) .route",
+              "axum::Router::new() .route(\"/api/notifications\", axum::routing::get(list_notifications)) .route(\"/api/notifications/unread-count\", axum::routing::get(unread_count)) .route",
+              "axum::Router::new() .route(\"/api/notifications\", axum::routing::get(list_notifications)) .route",
+              "axum::Router::new() .route",
+              "axum::Router::new",
+              "axum::routing::get",
+              "axum::routing::get",
+              "axum::routing::post",
+              "axum::routing::post"
             ],
             "reachable_from_entry": true,
             "reaches_terminal": true,
             "qualified_calls": [
-              "bytescape-server.src.api:NotificationRow::insert"
+              "bytescape-server.src.api:axum::Router::new() .route(\"/api/notifications\", axum::routing::get(list_notifications)) .route(\"/api/notifications/unread-count\", axum::routing::get(unread_count)) .route(\"/api/notifications/{id}/read\", axum::routing::post(mark_read)) .route",
+              "bytescape-server.src.api:axum::Router::new() .route(\"/api/notifications\", axum::routing::get(list_notifications)) .route(\"/api/notifications/unread-count\", axum::routing::get(unread_count)) .route",
+              "bytescape-server.src.api:axum::Router::new() .route(\"/api/notifications\", axum::routing::get(list_notifications)) .route",
+              "bytescape-server.src.api:axum::Router::new() .route",
+              "bytescape-server.src.api:axum::Router::new",
+              "bytescape-server.src.api:axum::routing::get",
+              "bytescape-server.src.api:axum::routing::get",
+              "bytescape-server.src.api:axum::routing::post",
+              "bytescape-server.src.api:axum::routing::post"
             ]
           }
         },
         {
-          "id": "flow-8ac77d02440ca837:n3",
-          "kind": "call",
-          "label": "Call state.notif_tx.send()",
-          "location": {
-            "path": "bytescape-server/src/api/notifications.rs",
-            "start_line": 135,
-            "end_line": 141
-          },
-          "evidence": "VERIFIED",
-          "detail": "let _ = state.notif_tx.send(serde_json::json!({ \"user_did\": user_did, \"id\": row.id, \"type\": ntype, \"actor_did\": actor_did, \"created_at\": row.created_at, }));",
-          "metadata": {
-            "calls": [
-              "state.notif_tx.send"
-            ],
-            "reachable_from_entry": true,
-            "reaches_terminal": true,
-            "effects": [
-              "network"
-            ],
-            "qualified_calls": [
-              "bytescape-server.src.api:state.notif_tx.send"
-            ]
-          }
-        },
-        {
-          "id": "flow-8ac77d02440ca837:n4",
+          "id": "flow-e0e86d93e560be78:n3",
           "kind": "terminal",
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/api/notifications.rs",
-            "start_line": 115,
-            "end_line": 142
+            "start_line": 22,
+            "end_line": 28
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -560,208 +251,16 @@
       ],
       "edges": [
         {
-          "id": "flow-8ac77d02440ca837:e1",
-          "source": "flow-8ac77d02440ca837:n1",
-          "target": "flow-8ac77d02440ca837:n2",
+          "id": "flow-e0e86d93e560be78:e1",
+          "source": "flow-e0e86d93e560be78:n1",
+          "target": "flow-e0e86d93e560be78:n2",
           "label": "",
           "evidence": "VERIFIED"
         },
         {
-          "id": "flow-8ac77d02440ca837:e2",
-          "source": "flow-8ac77d02440ca837:n2",
-          "target": "flow-8ac77d02440ca837:n3",
-          "label": "",
-          "evidence": "VERIFIED"
-        },
-        {
-          "id": "flow-8ac77d02440ca837:e3",
-          "source": "flow-8ac77d02440ca837:n3",
-          "target": "flow-8ac77d02440ca837:n4",
-          "label": "",
-          "evidence": "VERIFIED"
-        }
-      ],
-      "calls": [],
-      "called_by": [],
-      "tests": [],
-      "metadata": {
-        "test": false,
-        "performs_auth_check": false
-      }
-    },
-    {
-      "id": "flow-f1a08009f9132a14",
-      "name": "create_and_publish",
-      "symbol": "bytescape-server.src.api:create_and_publish",
-      "language": "rust",
-      "framework": "generic",
-      "entry_kind": "function",
-      "is_entrypoint": true,
-      "location": {
-        "path": "bytescape-server/src/api/notifications.rs",
-        "start_line": 169,
-        "end_line": 178
-      },
-      "nodes": [
-        {
-          "id": "flow-f1a08009f9132a14:n1",
-          "kind": "entry",
-          "label": "create_and_publish",
-          "location": {
-            "path": "bytescape-server/src/api/notifications.rs",
-            "start_line": 169,
-            "end_line": 178
-          },
-          "evidence": "VERIFIED",
-          "detail": "",
-          "metadata": {
-            "symbol": "bytescape-server.src.api:create_and_publish",
-            "reachable_from_entry": true,
-            "reaches_terminal": true
-          }
-        },
-        {
-          "id": "flow-f1a08009f9132a14:n2",
-          "kind": "call",
-          "label": "Call insert_notification()",
-          "location": {
-            "path": "bytescape-server/src/api/notifications.rs",
-            "start_line": 177,
-            "end_line": 177
-          },
-          "evidence": "VERIFIED",
-          "detail": "insert_notification(state, user_did, ntype, actor_did, subject_uri, subject_text).await",
-          "metadata": {
-            "calls": [
-              "insert_notification"
-            ],
-            "reachable_from_entry": true,
-            "reaches_terminal": true,
-            "effects": [
-              "db_write"
-            ],
-            "qualified_calls": [
-              "bytescape-server.src.api:insert_notification"
-            ]
-          }
-        },
-        {
-          "id": "flow-f1a08009f9132a14:n3",
-          "kind": "terminal",
-          "label": "Complete",
-          "location": {
-            "path": "bytescape-server/src/api/notifications.rs",
-            "start_line": 169,
-            "end_line": 178
-          },
-          "evidence": "INFERRED",
-          "detail": "",
-          "metadata": {
-            "reachable_from_entry": true,
-            "reaches_terminal": true
-          }
-        }
-      ],
-      "edges": [
-        {
-          "id": "flow-f1a08009f9132a14:e1",
-          "source": "flow-f1a08009f9132a14:n1",
-          "target": "flow-f1a08009f9132a14:n2",
-          "label": "",
-          "evidence": "VERIFIED"
-        },
-        {
-          "id": "flow-f1a08009f9132a14:e2",
-          "source": "flow-f1a08009f9132a14:n2",
-          "target": "flow-f1a08009f9132a14:n3",
-          "label": "",
-          "evidence": "VERIFIED"
-        }
-      ],
-      "calls": [],
-      "called_by": [],
-      "tests": [],
-      "metadata": {
-        "test": false,
-        "performs_auth_check": false
-      }
-    },
-    {
-      "id": "flow-d6001a9302abe412",
-      "name": "default_limit",
-      "symbol": "bytescape-server.src.api:default_limit",
-      "language": "rust",
-      "framework": "generic",
-      "entry_kind": "function",
-      "is_entrypoint": false,
-      "location": {
-        "path": "bytescape-server/src/api/notifications.rs",
-        "start_line": 193,
-        "end_line": 195
-      },
-      "nodes": [
-        {
-          "id": "flow-d6001a9302abe412:n1",
-          "kind": "entry",
-          "label": "default_limit",
-          "location": {
-            "path": "bytescape-server/src/api/notifications.rs",
-            "start_line": 193,
-            "end_line": 195
-          },
-          "evidence": "VERIFIED",
-          "detail": "",
-          "metadata": {
-            "symbol": "bytescape-server.src.api:default_limit",
-            "reachable_from_entry": true,
-            "reaches_terminal": true
-          }
-        },
-        {
-          "id": "flow-d6001a9302abe412:n2",
-          "kind": "action",
-          "label": "30",
-          "location": {
-            "path": "bytescape-server/src/api/notifications.rs",
-            "start_line": 194,
-            "end_line": 194
-          },
-          "evidence": "VERIFIED",
-          "detail": "30",
-          "metadata": {
-            "reachable_from_entry": true,
-            "reaches_terminal": true
-          }
-        },
-        {
-          "id": "flow-d6001a9302abe412:n3",
-          "kind": "terminal",
-          "label": "Complete",
-          "location": {
-            "path": "bytescape-server/src/api/notifications.rs",
-            "start_line": 193,
-            "end_line": 195
-          },
-          "evidence": "INFERRED",
-          "detail": "",
-          "metadata": {
-            "reachable_from_entry": true,
-            "reaches_terminal": true
-          }
-        }
-      ],
-      "edges": [
-        {
-          "id": "flow-d6001a9302abe412:e1",
-          "source": "flow-d6001a9302abe412:n1",
-          "target": "flow-d6001a9302abe412:n2",
-          "label": "",
-          "evidence": "VERIFIED"
-        },
-        {
-          "id": "flow-d6001a9302abe412:e2",
-          "source": "flow-d6001a9302abe412:n2",
-          "target": "flow-d6001a9302abe412:n3",
+          "id": "flow-e0e86d93e560be78:e2",
+          "source": "flow-e0e86d93e560be78:n2",
+          "target": "flow-e0e86d93e560be78:n3",
           "label": "",
           "evidence": "VERIFIED"
         }
@@ -781,11 +280,11 @@
       "language": "rust",
       "framework": "generic",
       "entry_kind": "function",
-      "is_entrypoint": true,
+      "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/api/notifications.rs",
-        "start_line": 197,
-        "end_line": 243
+        "start_line": 30,
+        "end_line": 37
       },
       "nodes": [
         {
@@ -794,8 +293,8 @@
           "label": "list_notifications",
           "location": {
             "path": "bytescape-server/src/api/notifications.rs",
-            "start_line": 197,
-            "end_line": 243
+            "start_line": 30,
+            "end_line": 37
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -808,265 +307,58 @@
         {
           "id": "flow-78b0cf741f1064be:n2",
           "kind": "call",
-          "label": "Call viewer_did()",
+          "label": "Call extract_user_id()",
           "location": {
             "path": "bytescape-server/src/api/notifications.rs",
-            "start_line": 202,
-            "end_line": 202
+            "start_line": 34,
+            "end_line": 34
           },
           "evidence": "VERIFIED",
-          "detail": "let did = viewer_did(&state, &headers).await?;",
+          "detail": "let user_id = extract_user_id(&headers, &state.config.jwt_secret)?;",
           "metadata": {
             "calls": [
-              "viewer_did"
+              "extract_user_id"
             ],
             "reachable_from_entry": true,
             "reaches_terminal": true,
             "qualified_calls": [
-              "bytescape-server.src.api:viewer_did"
+              "bytescape-server.src.api:extract_user_id"
             ]
           }
         },
         {
           "id": "flow-78b0cf741f1064be:n3",
-          "kind": "action",
-          "label": "// Whitelist the notification types (never trust input into SQL).",
+          "kind": "call",
+          "label": "Call NotificationRow::find_by_user()",
           "location": {
             "path": "bytescape-server/src/api/notifications.rs",
-            "start_line": 204,
-            "end_line": 204
+            "start_line": 35,
+            "end_line": 35
           },
           "evidence": "VERIFIED",
-          "detail": "// Whitelist the notification types (never trust input into SQL).",
+          "detail": "let notifications = NotificationRow::find_by_user(&state.db, user_id, 20).await?;",
           "metadata": {
+            "calls": [
+              "NotificationRow::find_by_user"
+            ],
             "reachable_from_entry": true,
-            "reaches_terminal": true
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:NotificationRow::find_by_user"
+            ]
           }
         },
         {
           "id": "flow-78b0cf741f1064be:n4",
           "kind": "call",
-          "label": "Call params.r#type.as_deref().filter()",
-          "location": {
-            "path": "bytescape-server/src/api/notifications.rs",
-            "start_line": 205,
-            "end_line": 211
-          },
-          "evidence": "VERIFIED",
-          "detail": "let ntype = params.r#type.as_deref().filter(|t| { matches!( *t, \"like\" | \"repost\" | \"follow\" | \"reply\" | \"mention\" | \"profile_comment\" | \"event_rsvp\" | \"event_comment\" | \"chat_message\" ) });",
-          "metadata": {
-            "calls": [
-              "params.r#type.as_deref().filter",
-              "params.r#type.as_deref"
-            ],
-            "reachable_from_entry": true,
-            "reaches_terminal": true,
-            "qualified_calls": [
-              "bytescape-server.src.api:params.r#type.as_deref().filter",
-              "bytescape-server.src.api:params.r#type.as_deref"
-            ]
-          }
-        },
-        {
-          "id": "flow-78b0cf741f1064be:n5",
-          "kind": "call",
-          "label": "Call chrono::DateTime::parse_from_rfc3339(c) .map_err(|_| { AppError::BadRequest(\"invalid cursor (expected ISO timestam...",
-          "location": {
-            "path": "bytescape-server/src/api/notifications.rs",
-            "start_line": 213,
-            "end_line": 222
-          },
-          "evidence": "VERIFIED",
-          "detail": "let cursor: Option<chrono::DateTime<chrono::Utc>> = match &params.cursor { Some(c) if !c.is_empty() => Some( chrono::DateTime::parse_from_rfc3339(c) .map_err(|_| { AppError::BadRequest(\"invalid cursor (expected ISO timestamp)\".into()) })? .with_timezone(&chrono::Utc), ), _ => None, };",
-          "metadata": {
-            "calls": [
-              "c.is_empty",
-              "Some",
-              "chrono::DateTime::parse_from_rfc3339(c) .map_err(|_| { AppError::BadRequest(\"invalid cursor (expected ISO timestamp)\".into()) })? .with_timezone",
-              "chrono::DateTime::parse_from_rfc3339(c) .map_err",
-              "chrono::DateTime::parse_from_rfc3339"
-            ],
-            "reachable_from_entry": true,
-            "reaches_terminal": true,
-            "qualified_calls": [
-              "bytescape-server.src.api:c.is_empty",
-              "bytescape-server.src.api:Some",
-              "bytescape-server.src.api:chrono::DateTime::parse_from_rfc3339(c) .map_err(|_| { AppError::BadRequest(\"invalid cursor (expected ISO timestamp)\".into()) })? .with_timezone",
-              "bytescape-server.src.api:chrono::DateTime::parse_from_rfc3339(c) .map_err",
-              "bytescape-server.src.api:chrono::DateTime::parse_from_rfc3339"
-            ]
-          }
-        },
-        {
-          "id": "flow-78b0cf741f1064be:n6",
-          "kind": "call",
-          "label": "Call NotificationRow::list_for_user()",
-          "location": {
-            "path": "bytescape-server/src/api/notifications.rs",
-            "start_line": 224,
-            "end_line": 224
-          },
-          "evidence": "VERIFIED",
-          "detail": "let rows = NotificationRow::list_for_user(&state.db, &did, ntype, params.limit, cursor).await?;",
-          "metadata": {
-            "calls": [
-              "NotificationRow::list_for_user"
-            ],
-            "reachable_from_entry": true,
-            "reaches_terminal": true,
-            "qualified_calls": [
-              "bytescape-server.src.api:NotificationRow::list_for_user"
-            ]
-          }
-        },
-        {
-          "id": "flow-78b0cf741f1064be:n7",
-          "kind": "call",
-          "label": "Call params.limit.clamp()",
-          "location": {
-            "path": "bytescape-server/src/api/notifications.rs",
-            "start_line": 225,
-            "end_line": 225
-          },
-          "evidence": "VERIFIED",
-          "detail": "let limit = params.limit.clamp(1, 100) as usize;",
-          "metadata": {
-            "calls": [
-              "params.limit.clamp"
-            ],
-            "reachable_from_entry": true,
-            "reaches_terminal": true,
-            "qualified_calls": [
-              "bytescape-server.src.api:params.limit.clamp"
-            ]
-          }
-        },
-        {
-          "id": "flow-78b0cf741f1064be:n8",
-          "kind": "call",
-          "label": "Call rows.len()",
-          "location": {
-            "path": "bytescape-server/src/api/notifications.rs",
-            "start_line": 226,
-            "end_line": 226
-          },
-          "evidence": "VERIFIED",
-          "detail": "let has_more = rows.len() > limit;",
-          "metadata": {
-            "calls": [
-              "rows.len"
-            ],
-            "reachable_from_entry": true,
-            "reaches_terminal": true,
-            "qualified_calls": [
-              "bytescape-server.src.api:rows.len"
-            ]
-          }
-        },
-        {
-          "id": "flow-78b0cf741f1064be:n9",
-          "kind": "call",
-          "label": "Call Vec::with_capacity()",
-          "location": {
-            "path": "bytescape-server/src/api/notifications.rs",
-            "start_line": 228,
-            "end_line": 228
-          },
-          "evidence": "VERIFIED",
-          "detail": "let mut notifications = Vec::with_capacity(rows.len().min(limit));",
-          "metadata": {
-            "calls": [
-              "Vec::with_capacity",
-              "rows.len().min",
-              "rows.len"
-            ],
-            "reachable_from_entry": true,
-            "reaches_terminal": true,
-            "qualified_calls": [
-              "bytescape-server.src.api:Vec::with_capacity",
-              "bytescape-server.src.api:rows.len().min",
-              "bytescape-server.src.api:rows.len"
-            ]
-          }
-        },
-        {
-          "id": "flow-78b0cf741f1064be:n10",
-          "kind": "action",
-          "label": "Repeat: for row in rows.into_iter().take(limit)",
-          "location": {
-            "path": "bytescape-server/src/api/notifications.rs",
-            "start_line": 229,
-            "end_line": 231
-          },
-          "evidence": "INFERRED",
-          "detail": "for row in rows.into_iter().take(limit) { notifications.push(row_to_entry(&state, row).await); }",
-          "metadata": {
-            "loop": true,
-            "body_outcome": "falls_through",
-            "has_else": false,
-            "reachable_from_entry": true,
-            "reaches_terminal": true
-          }
-        },
-        {
-          "id": "flow-78b0cf741f1064be:n11",
-          "kind": "call",
-          "label": "Call notifications.push()",
-          "location": {
-            "path": "bytescape-server/src/api/notifications.rs",
-            "start_line": 230,
-            "end_line": 230
-          },
-          "evidence": "VERIFIED",
-          "detail": "notifications.push(row_to_entry(&state, row).await)",
-          "metadata": {
-            "calls": [
-              "notifications.push",
-              "row_to_entry"
-            ],
-            "reachable_from_entry": true,
-            "reaches_terminal": true,
-            "qualified_calls": [
-              "bytescape-server.src.api:notifications.push",
-              "bytescape-server.src.api:row_to_entry"
-            ]
-          }
-        },
-        {
-          "id": "flow-78b0cf741f1064be:n12",
-          "kind": "call",
-          "label": "Call notifications.last().map()",
-          "location": {
-            "path": "bytescape-server/src/api/notifications.rs",
-            "start_line": 233,
-            "end_line": 237
-          },
-          "evidence": "VERIFIED",
-          "detail": "let next_cursor = if has_more { notifications.last().map(|n| n.created_at.clone()) } else { None };",
-          "metadata": {
-            "calls": [
-              "notifications.last().map",
-              "notifications.last"
-            ],
-            "reachable_from_entry": true,
-            "reaches_terminal": true,
-            "qualified_calls": [
-              "bytescape-server.src.api:notifications.last().map",
-              "bytescape-server.src.api:notifications.last"
-            ]
-          }
-        },
-        {
-          "id": "flow-78b0cf741f1064be:n13",
-          "kind": "call",
           "label": "Call Ok()",
           "location": {
             "path": "bytescape-server/src/api/notifications.rs",
-            "start_line": 239,
-            "end_line": 242
+            "start_line": 36,
+            "end_line": 36
           },
           "evidence": "VERIFIED",
-          "detail": "Ok(Json(NotificationListResponse { notifications, cursor: next_cursor, }))",
+          "detail": "Ok(Json(json!({ \"notifications\": notifications })))",
           "metadata": {
             "calls": [
               "Ok",
@@ -1081,13 +373,13 @@
           }
         },
         {
-          "id": "flow-78b0cf741f1064be:n14",
+          "id": "flow-78b0cf741f1064be:n5",
           "kind": "terminal",
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/api/notifications.rs",
-            "start_line": 197,
-            "end_line": 243
+            "start_line": 30,
+            "end_line": 37
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -1125,76 +417,6 @@
           "target": "flow-78b0cf741f1064be:n5",
           "label": "",
           "evidence": "VERIFIED"
-        },
-        {
-          "id": "flow-78b0cf741f1064be:e5",
-          "source": "flow-78b0cf741f1064be:n5",
-          "target": "flow-78b0cf741f1064be:n6",
-          "label": "",
-          "evidence": "VERIFIED"
-        },
-        {
-          "id": "flow-78b0cf741f1064be:e6",
-          "source": "flow-78b0cf741f1064be:n6",
-          "target": "flow-78b0cf741f1064be:n7",
-          "label": "",
-          "evidence": "VERIFIED"
-        },
-        {
-          "id": "flow-78b0cf741f1064be:e7",
-          "source": "flow-78b0cf741f1064be:n7",
-          "target": "flow-78b0cf741f1064be:n8",
-          "label": "",
-          "evidence": "VERIFIED"
-        },
-        {
-          "id": "flow-78b0cf741f1064be:e8",
-          "source": "flow-78b0cf741f1064be:n8",
-          "target": "flow-78b0cf741f1064be:n9",
-          "label": "",
-          "evidence": "VERIFIED"
-        },
-        {
-          "id": "flow-78b0cf741f1064be:e9",
-          "source": "flow-78b0cf741f1064be:n9",
-          "target": "flow-78b0cf741f1064be:n10",
-          "label": "",
-          "evidence": "VERIFIED"
-        },
-        {
-          "id": "flow-78b0cf741f1064be:e10",
-          "source": "flow-78b0cf741f1064be:n10",
-          "target": "flow-78b0cf741f1064be:n11",
-          "label": "Iteration",
-          "evidence": "VERIFIED"
-        },
-        {
-          "id": "flow-78b0cf741f1064be:e11",
-          "source": "flow-78b0cf741f1064be:n10",
-          "target": "flow-78b0cf741f1064be:n12",
-          "label": "Done",
-          "evidence": "VERIFIED"
-        },
-        {
-          "id": "flow-78b0cf741f1064be:e12",
-          "source": "flow-78b0cf741f1064be:n11",
-          "target": "flow-78b0cf741f1064be:n12",
-          "label": "",
-          "evidence": "VERIFIED"
-        },
-        {
-          "id": "flow-78b0cf741f1064be:e13",
-          "source": "flow-78b0cf741f1064be:n12",
-          "target": "flow-78b0cf741f1064be:n13",
-          "label": "",
-          "evidence": "VERIFIED"
-        },
-        {
-          "id": "flow-78b0cf741f1064be:e14",
-          "source": "flow-78b0cf741f1064be:n13",
-          "target": "flow-78b0cf741f1064be:n14",
-          "label": "",
-          "evidence": "VERIFIED"
         }
       ],
       "calls": [],
@@ -1212,11 +434,11 @@
       "language": "rust",
       "framework": "generic",
       "entry_kind": "function",
-      "is_entrypoint": true,
+      "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/api/notifications.rs",
-        "start_line": 247,
-        "end_line": 254
+        "start_line": 39,
+        "end_line": 46
       },
       "nodes": [
         {
@@ -1225,8 +447,8 @@
           "label": "unread_count",
           "location": {
             "path": "bytescape-server/src/api/notifications.rs",
-            "start_line": 247,
-            "end_line": 254
+            "start_line": 39,
+            "end_line": 46
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -1239,44 +461,44 @@
         {
           "id": "flow-671085b90d0f3469:n2",
           "kind": "call",
-          "label": "Call viewer_did()",
+          "label": "Call extract_user_id()",
           "location": {
             "path": "bytescape-server/src/api/notifications.rs",
-            "start_line": 251,
-            "end_line": 251
+            "start_line": 43,
+            "end_line": 43
           },
           "evidence": "VERIFIED",
-          "detail": "let did = viewer_did(&state, &headers).await?;",
+          "detail": "let user_id = extract_user_id(&headers, &state.config.jwt_secret)?;",
           "metadata": {
             "calls": [
-              "viewer_did"
+              "extract_user_id"
             ],
             "reachable_from_entry": true,
             "reaches_terminal": true,
             "qualified_calls": [
-              "bytescape-server.src.api:viewer_did"
+              "bytescape-server.src.api:extract_user_id"
             ]
           }
         },
         {
           "id": "flow-671085b90d0f3469:n3",
           "kind": "call",
-          "label": "Call NotificationRow::unread_count()",
+          "label": "Call NotificationRow::find_unread_count()",
           "location": {
             "path": "bytescape-server/src/api/notifications.rs",
-            "start_line": 252,
-            "end_line": 252
+            "start_line": 44,
+            "end_line": 44
           },
           "evidence": "VERIFIED",
-          "detail": "let count = NotificationRow::unread_count(&state.db, &did).await?;",
+          "detail": "let count = NotificationRow::find_unread_count(&state.db, user_id).await?;",
           "metadata": {
             "calls": [
-              "NotificationRow::unread_count"
+              "NotificationRow::find_unread_count"
             ],
             "reachable_from_entry": true,
             "reaches_terminal": true,
             "qualified_calls": [
-              "bytescape-server.src.api:NotificationRow::unread_count"
+              "bytescape-server.src.api:NotificationRow::find_unread_count"
             ]
           }
         },
@@ -1286,11 +508,11 @@
           "label": "Call Ok()",
           "location": {
             "path": "bytescape-server/src/api/notifications.rs",
-            "start_line": 253,
-            "end_line": 253
+            "start_line": 45,
+            "end_line": 45
           },
           "evidence": "VERIFIED",
-          "detail": "Ok(Json(serde_json::json!({ \"unread\": count })))",
+          "detail": "Ok(Json(json!({ \"count\": count })))",
           "metadata": {
             "calls": [
               "Ok",
@@ -1310,8 +532,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/api/notifications.rs",
-            "start_line": 247,
-            "end_line": 254
+            "start_line": 39,
+            "end_line": 46
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -1366,11 +588,11 @@
       "language": "rust",
       "framework": "generic",
       "entry_kind": "function",
-      "is_entrypoint": true,
+      "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/api/notifications.rs",
-        "start_line": 260,
-        "end_line": 277
+        "start_line": 48,
+        "end_line": 56
       },
       "nodes": [
         {
@@ -1379,8 +601,8 @@
           "label": "mark_read",
           "location": {
             "path": "bytescape-server/src/api/notifications.rs",
-            "start_line": 260,
-            "end_line": 277
+            "start_line": 48,
+            "end_line": 56
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -1393,165 +615,58 @@
         {
           "id": "flow-aabca45984aca037:n2",
           "kind": "call",
-          "label": "Call viewer_did()",
+          "label": "Call extract_user_id()",
           "location": {
             "path": "bytescape-server/src/api/notifications.rs",
-            "start_line": 265,
-            "end_line": 265
+            "start_line": 53,
+            "end_line": 53
           },
           "evidence": "VERIFIED",
-          "detail": "let did = viewer_did(&state, &headers).await?;",
+          "detail": "let user_id = extract_user_id(&headers, &state.config.jwt_secret)?;",
           "metadata": {
             "calls": [
-              "viewer_did"
+              "extract_user_id"
             ],
             "reachable_from_entry": true,
             "reaches_terminal": true,
             "qualified_calls": [
-              "bytescape-server.src.api:viewer_did"
+              "bytescape-server.src.api:extract_user_id"
             ]
           }
         },
         {
           "id": "flow-aabca45984aca037:n3",
           "kind": "call",
-          "label": "Call Uuid::parse_str(&id).map_err()",
+          "label": "Call NotificationRow::mark_read()",
           "location": {
             "path": "bytescape-server/src/api/notifications.rs",
-            "start_line": 266,
-            "end_line": 266
+            "start_line": 54,
+            "end_line": 54
           },
           "evidence": "VERIFIED",
-          "detail": "let id = Uuid::parse_str(&id).map_err(|_| AppError::BadRequest(\"invalid id\".into()))?;",
+          "detail": "NotificationRow::mark_read(&state.db, id, user_id).await?",
           "metadata": {
             "calls": [
-              "Uuid::parse_str(&id).map_err",
-              "Uuid::parse_str"
+              "NotificationRow::mark_read"
             ],
             "reachable_from_entry": true,
             "reaches_terminal": true,
             "qualified_calls": [
-              "bytescape-server.src.api:Uuid::parse_str(&id).map_err",
-              "bytescape-server.src.api:Uuid::parse_str"
+              "bytescape-server.src.api:NotificationRow::mark_read"
             ]
           }
         },
         {
           "id": "flow-aabca45984aca037:n4",
           "kind": "call",
-          "label": "Call sqlx::query(\"UPDATE notifications SET read = TRUE WHERE id = $1 AND user_did = $2\") .bind(id) .bind(&did) .execute...",
-          "location": {
-            "path": "bytescape-server/src/api/notifications.rs",
-            "start_line": 267,
-            "end_line": 272
-          },
-          "evidence": "VERIFIED",
-          "detail": "let updated = sqlx::query(\"UPDATE notifications SET read = TRUE WHERE id = $1 AND user_did = $2\") .bind(id) .bind(&did) .execute(&state.db) .await?;",
-          "metadata": {
-            "calls": [
-              "sqlx::query(\"UPDATE notifications SET read = TRUE WHERE id = $1 AND user_did = $2\") .bind(id) .bind(&did) .execute",
-              "sqlx::query(\"UPDATE notifications SET read = TRUE WHERE id = $1 AND user_did = $2\") .bind(id) .bind",
-              "sqlx::query(\"UPDATE notifications SET read = TRUE WHERE id = $1 AND user_did = $2\") .bind",
-              "sqlx::query"
-            ],
-            "reachable_from_entry": true,
-            "reaches_terminal": true,
-            "qualified_calls": [
-              "bytescape-server.src.api:sqlx::query(\"UPDATE notifications SET read = TRUE WHERE id = $1 AND user_did = $2\") .bind(id) .bind(&did) .execute",
-              "bytescape-server.src.api:sqlx::query(\"UPDATE notifications SET read = TRUE WHERE id = $1 AND user_did = $2\") .bind(id) .bind",
-              "bytescape-server.src.api:sqlx::query(\"UPDATE notifications SET read = TRUE WHERE id = $1 AND user_did = $2\") .bind",
-              "bytescape-server.src.api:sqlx::query"
-            ]
-          }
-        },
-        {
-          "id": "flow-aabca45984aca037:n5",
-          "kind": "decision",
-          "label": "updated.rows_affected() == 0",
-          "location": {
-            "path": "bytescape-server/src/api/notifications.rs",
-            "start_line": 273,
-            "end_line": 273
-          },
-          "evidence": "VERIFIED",
-          "detail": "updated.rows_affected() == 0",
-          "metadata": {
-            "condition": "updated.rows_affected() == 0",
-            "domain": "",
-            "values": [],
-            "subject": "updated.rows_affected()",
-            "operator": "==",
-            "negation": false,
-            "value_namespace": "",
-            "branches": [
-              {
-                "label": "Yes",
-                "outcome": "falls_through",
-                "implicit": false
-              },
-              {
-                "label": "No",
-                "outcome": "falls_through",
-                "implicit": true
-              }
-            ],
-            "reachable_from_entry": true,
-            "reaches_terminal": true
-          }
-        },
-        {
-          "id": "flow-aabca45984aca037:n6",
-          "kind": "call",
-          "label": "Call Err()",
-          "location": {
-            "path": "bytescape-server/src/api/notifications.rs",
-            "start_line": 274,
-            "end_line": 274
-          },
-          "evidence": "VERIFIED",
-          "detail": "return Err(AppError::NotFound(\"Notification not found\".into()))",
-          "metadata": {
-            "calls": [
-              "Err",
-              "AppError::NotFound",
-              "\"Notification not found\".into"
-            ],
-            "reachable_from_entry": true,
-            "reaches_terminal": true,
-            "qualified_calls": [
-              "bytescape-server.src.api:Err",
-              "bytescape-server.src.api:AppError::NotFound",
-              "bytescape-server.src.api:\"Notification not found\".into"
-            ]
-          }
-        },
-        {
-          "id": "flow-aabca45984aca037:n7",
-          "kind": "terminal",
-          "label": "Return Err(AppError::NotFound(\"Notification not found\".into()))",
-          "location": {
-            "path": "bytescape-server/src/api/notifications.rs",
-            "start_line": 274,
-            "end_line": 274
-          },
-          "evidence": "VERIFIED",
-          "detail": "return Err(AppError::NotFound(\"Notification not found\".into()))",
-          "metadata": {
-            "reachable_from_entry": true,
-            "reaches_terminal": true
-          }
-        },
-        {
-          "id": "flow-aabca45984aca037:n8",
-          "kind": "call",
           "label": "Call Ok()",
           "location": {
             "path": "bytescape-server/src/api/notifications.rs",
-            "start_line": 276,
-            "end_line": 276
+            "start_line": 55,
+            "end_line": 55
           },
           "evidence": "VERIFIED",
-          "detail": "Ok(Json(serde_json::json!({ \"ok\": true })))",
+          "detail": "Ok(Json(json!({ \"status\": \"read\" })))",
           "metadata": {
             "calls": [
               "Ok",
@@ -1566,13 +681,13 @@
           }
         },
         {
-          "id": "flow-aabca45984aca037:n9",
+          "id": "flow-aabca45984aca037:n5",
           "kind": "terminal",
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/api/notifications.rs",
-            "start_line": 260,
-            "end_line": 277
+            "start_line": 48,
+            "end_line": 56
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -1610,34 +725,6 @@
           "target": "flow-aabca45984aca037:n5",
           "label": "",
           "evidence": "VERIFIED"
-        },
-        {
-          "id": "flow-aabca45984aca037:e5",
-          "source": "flow-aabca45984aca037:n5",
-          "target": "flow-aabca45984aca037:n6",
-          "label": "Yes",
-          "evidence": "VERIFIED"
-        },
-        {
-          "id": "flow-aabca45984aca037:e6",
-          "source": "flow-aabca45984aca037:n6",
-          "target": "flow-aabca45984aca037:n7",
-          "label": "",
-          "evidence": "VERIFIED"
-        },
-        {
-          "id": "flow-aabca45984aca037:e7",
-          "source": "flow-aabca45984aca037:n5",
-          "target": "flow-aabca45984aca037:n8",
-          "label": "No",
-          "evidence": "VERIFIED"
-        },
-        {
-          "id": "flow-aabca45984aca037:e8",
-          "source": "flow-aabca45984aca037:n8",
-          "target": "flow-aabca45984aca037:n9",
-          "label": "",
-          "evidence": "VERIFIED"
         }
       ],
       "calls": [],
@@ -1655,11 +742,11 @@
       "language": "rust",
       "framework": "generic",
       "entry_kind": "function",
-      "is_entrypoint": true,
+      "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/api/notifications.rs",
-        "start_line": 281,
-        "end_line": 288
+        "start_line": 58,
+        "end_line": 65
       },
       "nodes": [
         {
@@ -1668,8 +755,8 @@
           "label": "mark_all_read",
           "location": {
             "path": "bytescape-server/src/api/notifications.rs",
-            "start_line": 281,
-            "end_line": 288
+            "start_line": 58,
+            "end_line": 65
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -1682,22 +769,22 @@
         {
           "id": "flow-555f714f92fbb4aa:n2",
           "kind": "call",
-          "label": "Call viewer_did()",
+          "label": "Call extract_user_id()",
           "location": {
             "path": "bytescape-server/src/api/notifications.rs",
-            "start_line": 285,
-            "end_line": 285
+            "start_line": 62,
+            "end_line": 62
           },
           "evidence": "VERIFIED",
-          "detail": "let did = viewer_did(&state, &headers).await?;",
+          "detail": "let user_id = extract_user_id(&headers, &state.config.jwt_secret)?;",
           "metadata": {
             "calls": [
-              "viewer_did"
+              "extract_user_id"
             ],
             "reachable_from_entry": true,
             "reaches_terminal": true,
             "qualified_calls": [
-              "bytescape-server.src.api:viewer_did"
+              "bytescape-server.src.api:extract_user_id"
             ]
           }
         },
@@ -1707,11 +794,11 @@
           "label": "Call NotificationRow::mark_all_read()",
           "location": {
             "path": "bytescape-server/src/api/notifications.rs",
-            "start_line": 286,
-            "end_line": 286
+            "start_line": 63,
+            "end_line": 63
           },
           "evidence": "VERIFIED",
-          "detail": "NotificationRow::mark_all_read(&state.db, &did).await?",
+          "detail": "NotificationRow::mark_all_read(&state.db, user_id).await?",
           "metadata": {
             "calls": [
               "NotificationRow::mark_all_read"
@@ -1729,11 +816,11 @@
           "label": "Call Ok()",
           "location": {
             "path": "bytescape-server/src/api/notifications.rs",
-            "start_line": 287,
-            "end_line": 287
+            "start_line": 64,
+            "end_line": 64
           },
           "evidence": "VERIFIED",
-          "detail": "Ok(Json(serde_json::json!({ \"ok\": true })))",
+          "detail": "Ok(Json(json!({ \"status\": \"all_read\" })))",
           "metadata": {
             "calls": [
               "Ok",
@@ -1753,8 +840,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/api/notifications.rs",
-            "start_line": 281,
-            "end_line": 288
+            "start_line": 58,
+            "end_line": 65
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -1790,421 +877,6 @@
           "id": "flow-555f714f92fbb4aa:e4",
           "source": "flow-555f714f92fbb4aa:n4",
           "target": "flow-555f714f92fbb4aa:n5",
-          "label": "",
-          "evidence": "VERIFIED"
-        }
-      ],
-      "calls": [],
-      "called_by": [],
-      "tests": [],
-      "metadata": {
-        "test": false,
-        "performs_auth_check": false
-      }
-    },
-    {
-      "id": "flow-fff06b3e844dbd37",
-      "name": "stream",
-      "symbol": "bytescape-server.src.api:stream",
-      "language": "rust",
-      "framework": "generic",
-      "entry_kind": "function",
-      "is_entrypoint": true,
-      "location": {
-        "path": "bytescape-server/src/api/notifications.rs",
-        "start_line": 303,
-        "end_line": 340
-      },
-      "nodes": [
-        {
-          "id": "flow-fff06b3e844dbd37:n1",
-          "kind": "entry",
-          "label": "stream",
-          "location": {
-            "path": "bytescape-server/src/api/notifications.rs",
-            "start_line": 303,
-            "end_line": 340
-          },
-          "evidence": "VERIFIED",
-          "detail": "",
-          "metadata": {
-            "symbol": "bytescape-server.src.api:stream",
-            "reachable_from_entry": true,
-            "reaches_terminal": true
-          }
-        },
-        {
-          "id": "flow-fff06b3e844dbd37:n2",
-          "kind": "call",
-          "label": "Call crate::auth::jwt::validate_access_token(&state.config.jwt_secret, &params.token) .map_err()",
-          "location": {
-            "path": "bytescape-server/src/api/notifications.rs",
-            "start_line": 307,
-            "end_line": 308
-          },
-          "evidence": "VERIFIED",
-          "detail": "let claims = crate::auth::jwt::validate_access_token(&state.config.jwt_secret, &params.token) .map_err(|_| AppError::Auth(\"invalid or expired token\".into()))?;",
-          "metadata": {
-            "calls": [
-              "crate::auth::jwt::validate_access_token(&state.config.jwt_secret, &params.token) .map_err",
-              "crate::auth::jwt::validate_access_token"
-            ],
-            "reachable_from_entry": true,
-            "reaches_terminal": true,
-            "qualified_calls": [
-              "bytescape-server.src.api:crate::auth::jwt::validate_access_token(&state.config.jwt_secret, &params.token) .map_err",
-              "bytescape-server.src.api:crate::auth::jwt::validate_access_token"
-            ]
-          }
-        },
-        {
-          "id": "flow-fff06b3e844dbd37:n3",
-          "kind": "call",
-          "label": "Call Uuid::parse_str(&claims.sub).map_err()",
-          "location": {
-            "path": "bytescape-server/src/api/notifications.rs",
-            "start_line": 309,
-            "end_line": 310
-          },
-          "evidence": "VERIFIED",
-          "detail": "let user_id = Uuid::parse_str(&claims.sub).map_err(|_| AppError::Auth(\"invalid token subject\".into()))?;",
-          "metadata": {
-            "calls": [
-              "Uuid::parse_str(&claims.sub).map_err",
-              "Uuid::parse_str"
-            ],
-            "reachable_from_entry": true,
-            "reaches_terminal": true,
-            "qualified_calls": [
-              "bytescape-server.src.api:Uuid::parse_str(&claims.sub).map_err",
-              "bytescape-server.src.api:Uuid::parse_str"
-            ]
-          }
-        },
-        {
-          "id": "flow-fff06b3e844dbd37:n4",
-          "kind": "call",
-          "label": "Call sqlx::query_scalar(\"SELECT did FROM users WHERE id = $1\") .bind(user_id) .fetch_optional()",
-          "location": {
-            "path": "bytescape-server/src/api/notifications.rs",
-            "start_line": 311,
-            "end_line": 314
-          },
-          "evidence": "VERIFIED",
-          "detail": "let did: Option<String> = sqlx::query_scalar(\"SELECT did FROM users WHERE id = $1\") .bind(user_id) .fetch_optional(&state.db) .await?;",
-          "metadata": {
-            "calls": [
-              "sqlx::query_scalar(\"SELECT did FROM users WHERE id = $1\") .bind(user_id) .fetch_optional",
-              "sqlx::query_scalar(\"SELECT did FROM users WHERE id = $1\") .bind",
-              "sqlx::query_scalar"
-            ],
-            "reachable_from_entry": true,
-            "reaches_terminal": true,
-            "effects": [
-              "db_read"
-            ],
-            "qualified_calls": [
-              "bytescape-server.src.api:sqlx::query_scalar(\"SELECT did FROM users WHERE id = $1\") .bind(user_id) .fetch_optional",
-              "bytescape-server.src.api:sqlx::query_scalar(\"SELECT did FROM users WHERE id = $1\") .bind",
-              "bytescape-server.src.api:sqlx::query_scalar"
-            ]
-          }
-        },
-        {
-          "id": "flow-fff06b3e844dbd37:n5",
-          "kind": "call",
-          "label": "Call Err()",
-          "location": {
-            "path": "bytescape-server/src/api/notifications.rs",
-            "start_line": 315,
-            "end_line": 317
-          },
-          "evidence": "VERIFIED",
-          "detail": "let Some(did) = did else { return Err(AppError::Auth(\"Account has no AT DID\".into())); };",
-          "metadata": {
-            "calls": [
-              "Err",
-              "AppError::Auth",
-              "\"Account has no AT DID\".into"
-            ],
-            "reachable_from_entry": true,
-            "reaches_terminal": true,
-            "qualified_calls": [
-              "bytescape-server.src.api:Err",
-              "bytescape-server.src.api:AppError::Auth",
-              "bytescape-server.src.api:\"Account has no AT DID\".into"
-            ]
-          }
-        },
-        {
-          "id": "flow-fff06b3e844dbd37:n6",
-          "kind": "call",
-          "label": "Call NotificationRow::unread_count()",
-          "location": {
-            "path": "bytescape-server/src/api/notifications.rs",
-            "start_line": 319,
-            "end_line": 319
-          },
-          "evidence": "VERIFIED",
-          "detail": "let unread = NotificationRow::unread_count(&state.db, &did).await?;",
-          "metadata": {
-            "calls": [
-              "NotificationRow::unread_count"
-            ],
-            "reachable_from_entry": true,
-            "reaches_terminal": true,
-            "qualified_calls": [
-              "bytescape-server.src.api:NotificationRow::unread_count"
-            ]
-          }
-        },
-        {
-          "id": "flow-fff06b3e844dbd37:n7",
-          "kind": "call",
-          "label": "Call Event::default() .event(\"ready\") .data()",
-          "location": {
-            "path": "bytescape-server/src/api/notifications.rs",
-            "start_line": 320,
-            "end_line": 322
-          },
-          "evidence": "VERIFIED",
-          "detail": "let ready = Event::default() .event(\"ready\") .data(serde_json::json!({ \"unread\": unread }).to_string());",
-          "metadata": {
-            "calls": [
-              "Event::default() .event(\"ready\") .data",
-              "Event::default() .event",
-              "Event::default",
-              "serde_json::json!({ \"unread\": unread }).to_string"
-            ],
-            "reachable_from_entry": true,
-            "reaches_terminal": true,
-            "qualified_calls": [
-              "bytescape-server.src.api:Event::default() .event(\"ready\") .data",
-              "bytescape-server.src.api:Event::default() .event",
-              "bytescape-server.src.api:Event::default",
-              "bytescape-server.src.api:serde_json::json!({ \"unread\": unread }).to_string"
-            ]
-          }
-        },
-        {
-          "id": "flow-fff06b3e844dbd37:n8",
-          "kind": "call",
-          "label": "Call state.notif_tx.subscribe()",
-          "location": {
-            "path": "bytescape-server/src/api/notifications.rs",
-            "start_line": 324,
-            "end_line": 324
-          },
-          "evidence": "VERIFIED",
-          "detail": "let rx = state.notif_tx.subscribe();",
-          "metadata": {
-            "calls": [
-              "state.notif_tx.subscribe"
-            ],
-            "reachable_from_entry": true,
-            "reaches_terminal": true,
-            "qualified_calls": [
-              "bytescape-server.src.api:state.notif_tx.subscribe"
-            ]
-          }
-        },
-        {
-          "id": "flow-fff06b3e844dbd37:n9",
-          "kind": "call",
-          "label": "Call did.clone()",
-          "location": {
-            "path": "bytescape-server/src/api/notifications.rs",
-            "start_line": 325,
-            "end_line": 325
-          },
-          "evidence": "VERIFIED",
-          "detail": "let did_clone = did.clone();",
-          "metadata": {
-            "calls": [
-              "did.clone"
-            ],
-            "reachable_from_entry": true,
-            "reaches_terminal": true,
-            "qualified_calls": [
-              "bytescape-server.src.api:did.clone"
-            ]
-          }
-        },
-        {
-          "id": "flow-fff06b3e844dbd37:n10",
-          "kind": "call",
-          "label": "Call tokio_stream::wrappers::BroadcastStream::new(rx).filter_map()",
-          "location": {
-            "path": "bytescape-server/src/api/notifications.rs",
-            "start_line": 326,
-            "end_line": 336
-          },
-          "evidence": "VERIFIED",
-          "detail": "let live = tokio_stream::wrappers::BroadcastStream::new(rx).filter_map(move |item| { let Ok(payload) = item else { return None }; if payload.get(\"user_did\").and_then(|v| v.as_str()) != Some(did_clone.as_str()) { return None; } Some(Ok::<_, std::convert::Infallible>( Event::default() .event(\"notification\") .data(payload.to_string()), )) });",
-          "metadata": {
-            "calls": [
-              "tokio_stream::wrappers::BroadcastStream::new(rx).filter_map",
-              "tokio_stream::wrappers::BroadcastStream::new"
-            ],
-            "reachable_from_entry": true,
-            "reaches_terminal": true,
-            "qualified_calls": [
-              "bytescape-server.src.api:tokio_stream::wrappers::BroadcastStream::new(rx).filter_map",
-              "bytescape-server.src.api:tokio_stream::wrappers::BroadcastStream::new"
-            ]
-          }
-        },
-        {
-          "id": "flow-fff06b3e844dbd37:n11",
-          "kind": "call",
-          "label": "Call tokio_stream::iter(vec![Ok::<_, std::convert::Infallible>(ready)]).chain()",
-          "location": {
-            "path": "bytescape-server/src/api/notifications.rs",
-            "start_line": 338,
-            "end_line": 338
-          },
-          "evidence": "VERIFIED",
-          "detail": "let stream = tokio_stream::iter(vec![Ok::<_, std::convert::Infallible>(ready)]).chain(live);",
-          "metadata": {
-            "calls": [
-              "tokio_stream::iter(vec![Ok::<_, std::convert::Infallible>(ready)]).chain",
-              "tokio_stream::iter"
-            ],
-            "reachable_from_entry": true,
-            "reaches_terminal": true,
-            "qualified_calls": [
-              "bytescape-server.src.api:tokio_stream::iter(vec![Ok::<_, std::convert::Infallible>(ready)]).chain",
-              "bytescape-server.src.api:tokio_stream::iter"
-            ]
-          }
-        },
-        {
-          "id": "flow-fff06b3e844dbd37:n12",
-          "kind": "call",
-          "label": "Call Ok()",
-          "location": {
-            "path": "bytescape-server/src/api/notifications.rs",
-            "start_line": 339,
-            "end_line": 339
-          },
-          "evidence": "VERIFIED",
-          "detail": "Ok(Sse::new(stream).keep_alive(KeepAlive::default()))",
-          "metadata": {
-            "calls": [
-              "Ok",
-              "Sse::new(stream).keep_alive",
-              "Sse::new",
-              "KeepAlive::default"
-            ],
-            "reachable_from_entry": true,
-            "reaches_terminal": true,
-            "qualified_calls": [
-              "bytescape-server.src.api:Ok",
-              "bytescape-server.src.api:Sse::new(stream).keep_alive",
-              "bytescape-server.src.api:Sse::new",
-              "bytescape-server.src.api:KeepAlive::default"
-            ]
-          }
-        },
-        {
-          "id": "flow-fff06b3e844dbd37:n13",
-          "kind": "terminal",
-          "label": "Complete",
-          "location": {
-            "path": "bytescape-server/src/api/notifications.rs",
-            "start_line": 303,
-            "end_line": 340
-          },
-          "evidence": "INFERRED",
-          "detail": "",
-          "metadata": {
-            "reachable_from_entry": true,
-            "reaches_terminal": true
-          }
-        }
-      ],
-      "edges": [
-        {
-          "id": "flow-fff06b3e844dbd37:e1",
-          "source": "flow-fff06b3e844dbd37:n1",
-          "target": "flow-fff06b3e844dbd37:n2",
-          "label": "",
-          "evidence": "VERIFIED"
-        },
-        {
-          "id": "flow-fff06b3e844dbd37:e2",
-          "source": "flow-fff06b3e844dbd37:n2",
-          "target": "flow-fff06b3e844dbd37:n3",
-          "label": "",
-          "evidence": "VERIFIED"
-        },
-        {
-          "id": "flow-fff06b3e844dbd37:e3",
-          "source": "flow-fff06b3e844dbd37:n3",
-          "target": "flow-fff06b3e844dbd37:n4",
-          "label": "",
-          "evidence": "VERIFIED"
-        },
-        {
-          "id": "flow-fff06b3e844dbd37:e4",
-          "source": "flow-fff06b3e844dbd37:n4",
-          "target": "flow-fff06b3e844dbd37:n5",
-          "label": "",
-          "evidence": "VERIFIED"
-        },
-        {
-          "id": "flow-fff06b3e844dbd37:e5",
-          "source": "flow-fff06b3e844dbd37:n5",
-          "target": "flow-fff06b3e844dbd37:n6",
-          "label": "",
-          "evidence": "VERIFIED"
-        },
-        {
-          "id": "flow-fff06b3e844dbd37:e6",
-          "source": "flow-fff06b3e844dbd37:n6",
-          "target": "flow-fff06b3e844dbd37:n7",
-          "label": "",
-          "evidence": "VERIFIED"
-        },
-        {
-          "id": "flow-fff06b3e844dbd37:e7",
-          "source": "flow-fff06b3e844dbd37:n7",
-          "target": "flow-fff06b3e844dbd37:n8",
-          "label": "",
-          "evidence": "VERIFIED"
-        },
-        {
-          "id": "flow-fff06b3e844dbd37:e8",
-          "source": "flow-fff06b3e844dbd37:n8",
-          "target": "flow-fff06b3e844dbd37:n9",
-          "label": "",
-          "evidence": "VERIFIED"
-        },
-        {
-          "id": "flow-fff06b3e844dbd37:e9",
-          "source": "flow-fff06b3e844dbd37:n9",
-          "target": "flow-fff06b3e844dbd37:n10",
-          "label": "",
-          "evidence": "VERIFIED"
-        },
-        {
-          "id": "flow-fff06b3e844dbd37:e10",
-          "source": "flow-fff06b3e844dbd37:n10",
-          "target": "flow-fff06b3e844dbd37:n11",
-          "label": "",
-          "evidence": "VERIFIED"
-        },
-        {
-          "id": "flow-fff06b3e844dbd37:e11",
-          "source": "flow-fff06b3e844dbd37:n11",
-          "target": "flow-fff06b3e844dbd37:n12",
-          "label": "",
-          "evidence": "VERIFIED"
-        },
-        {
-          "id": "flow-fff06b3e844dbd37:e12",
-          "source": "flow-fff06b3e844dbd37:n12",
-          "target": "flow-fff06b3e844dbd37:n13",
           "label": "",
           "evidence": "VERIFIED"
         }

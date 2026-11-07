@@ -1,0 +1,907 @@
+{
+  "path": "bytescape-server/src/db/imported_contacts.rs",
+  "language": "rust",
+  "sha256": "9b3f9125e7fae8a1e5f39050bc37bf2ef49f9ed0162d05bfe50727e2b9cfa830",
+  "flows": [
+    {
+      "id": "flow-3beefe712cb05c0b",
+      "name": "ImportedContactRow.create",
+      "symbol": "bytescape-server.src.db:ImportedContactRow.create",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/imported_contacts.rs",
+        "start_line": 20,
+        "end_line": 44
+      },
+      "nodes": [
+        {
+          "id": "flow-3beefe712cb05c0b:n1",
+          "kind": "entry",
+          "label": "ImportedContactRow.create",
+          "location": {
+            "path": "bytescape-server/src/db/imported_contacts.rs",
+            "start_line": 20,
+            "end_line": 44
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:ImportedContactRow.create",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-3beefe712cb05c0b:n2",
+          "kind": "call",
+          "label": "Call sqlx::query_as( r#\" INSERT INTO imported_contacts (user_id, contact_name, contact_handle, contact_platform_url, so...",
+          "location": {
+            "path": "bytescape-server/src/db/imported_contacts.rs",
+            "start_line": 29,
+            "end_line": 43
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query_as( r#\" INSERT INTO imported_contacts (user_id, contact_name, contact_handle, contact_platform_url, source, import_session_id) VALUES ($1, $2, $3, $4, $5, $6) RETURNING * \"#, ) .bind(user_id) .bind(contact_name) .bind(contact_handle) .bind(contact_platform_url) .bind(source) .bind(import_session_id) .fetch_one(pool) .await",
+          "metadata": {
+            "calls": [
+              "sqlx::query_as( r#\" INSERT INTO imported_contacts (user_id, contact_name, contact_handle, contact_platform_url, source, import_session_id) VALUES ($1, $2, $3, $4, $5, $6) RETURNING * \"#, ) .bind(user_id) .bind(contact_name) .bind(contact_handle) .bind(contact_platform_url) .bind(source) .bind(import_session_id) .fetch_one",
+              "sqlx::query_as( r#\" INSERT INTO imported_contacts (user_id, contact_name, contact_handle, contact_platform_url, source, import_session_id) VALUES ($1, $2, $3, $4, $5, $6) RETURNING * \"#, ) .bind(user_id) .bind(contact_name) .bind(contact_handle) .bind(contact_platform_url) .bind(source) .bind",
+              "sqlx::query_as( r#\" INSERT INTO imported_contacts (user_id, contact_name, contact_handle, contact_platform_url, source, import_session_id) VALUES ($1, $2, $3, $4, $5, $6) RETURNING * \"#, ) .bind(user_id) .bind(contact_name) .bind(contact_handle) .bind(contact_platform_url) .bind",
+              "sqlx::query_as( r#\" INSERT INTO imported_contacts (user_id, contact_name, contact_handle, contact_platform_url, source, import_session_id) VALUES ($1, $2, $3, $4, $5, $6) RETURNING * \"#, ) .bind(user_id) .bind(contact_name) .bind(contact_handle) .bind",
+              "sqlx::query_as( r#\" INSERT INTO imported_contacts (user_id, contact_name, contact_handle, contact_platform_url, source, import_session_id) VALUES ($1, $2, $3, $4, $5, $6) RETURNING * \"#, ) .bind(user_id) .bind(contact_name) .bind",
+              "sqlx::query_as( r#\" INSERT INTO imported_contacts (user_id, contact_name, contact_handle, contact_platform_url, source, import_session_id) VALUES ($1, $2, $3, $4, $5, $6) RETURNING * \"#, ) .bind(user_id) .bind",
+              "sqlx::query_as( r#\" INSERT INTO imported_contacts (user_id, contact_name, contact_handle, contact_platform_url, source, import_session_id) VALUES ($1, $2, $3, $4, $5, $6) RETURNING * \"#, ) .bind",
+              "sqlx::query_as"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query_as( r#\" INSERT INTO imported_contacts (user_id, contact_name, contact_handle, contact_platform_url, source, import_session_id) VALUES ($1, $2, $3, $4, $5, $6) RETURNING * \"#, ) .bind(user_id) .bind(contact_name) .bind(contact_handle) .bind(contact_platform_url) .bind(source) .bind(import_session_id) .fetch_one",
+              "bytescape-server.src.db:sqlx::query_as( r#\" INSERT INTO imported_contacts (user_id, contact_name, contact_handle, contact_platform_url, source, import_session_id) VALUES ($1, $2, $3, $4, $5, $6) RETURNING * \"#, ) .bind(user_id) .bind(contact_name) .bind(contact_handle) .bind(contact_platform_url) .bind(source) .bind",
+              "bytescape-server.src.db:sqlx::query_as( r#\" INSERT INTO imported_contacts (user_id, contact_name, contact_handle, contact_platform_url, source, import_session_id) VALUES ($1, $2, $3, $4, $5, $6) RETURNING * \"#, ) .bind(user_id) .bind(contact_name) .bind(contact_handle) .bind(contact_platform_url) .bind",
+              "bytescape-server.src.db:sqlx::query_as( r#\" INSERT INTO imported_contacts (user_id, contact_name, contact_handle, contact_platform_url, source, import_session_id) VALUES ($1, $2, $3, $4, $5, $6) RETURNING * \"#, ) .bind(user_id) .bind(contact_name) .bind(contact_handle) .bind",
+              "bytescape-server.src.db:sqlx::query_as( r#\" INSERT INTO imported_contacts (user_id, contact_name, contact_handle, contact_platform_url, source, import_session_id) VALUES ($1, $2, $3, $4, $5, $6) RETURNING * \"#, ) .bind(user_id) .bind(contact_name) .bind",
+              "bytescape-server.src.db:sqlx::query_as( r#\" INSERT INTO imported_contacts (user_id, contact_name, contact_handle, contact_platform_url, source, import_session_id) VALUES ($1, $2, $3, $4, $5, $6) RETURNING * \"#, ) .bind(user_id) .bind",
+              "bytescape-server.src.db:sqlx::query_as( r#\" INSERT INTO imported_contacts (user_id, contact_name, contact_handle, contact_platform_url, source, import_session_id) VALUES ($1, $2, $3, $4, $5, $6) RETURNING * \"#, ) .bind",
+              "bytescape-server.src.db:sqlx::query_as"
+            ]
+          }
+        },
+        {
+          "id": "flow-3beefe712cb05c0b:n3",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/imported_contacts.rs",
+            "start_line": 20,
+            "end_line": 44
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-3beefe712cb05c0b:e1",
+          "source": "flow-3beefe712cb05c0b:n1",
+          "target": "flow-3beefe712cb05c0b:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-3beefe712cb05c0b:e2",
+          "source": "flow-3beefe712cb05c0b:n2",
+          "target": "flow-3beefe712cb05c0b:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-c343490d54bfc38d",
+      "name": "ImportedContactRow.create_batch",
+      "symbol": "bytescape-server.src.db:ImportedContactRow.create_batch",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/imported_contacts.rs",
+        "start_line": 46,
+        "end_line": 72
+      },
+      "nodes": [
+        {
+          "id": "flow-c343490d54bfc38d:n1",
+          "kind": "entry",
+          "label": "ImportedContactRow.create_batch",
+          "location": {
+            "path": "bytescape-server/src/db/imported_contacts.rs",
+            "start_line": 46,
+            "end_line": 72
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:ImportedContactRow.create_batch",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-c343490d54bfc38d:n2",
+          "kind": "decision",
+          "label": "contacts.is_empty()",
+          "location": {
+            "path": "bytescape-server/src/db/imported_contacts.rs",
+            "start_line": 50,
+            "end_line": 50
+          },
+          "evidence": "VERIFIED",
+          "detail": "contacts.is_empty()",
+          "metadata": {
+            "condition": "contacts.is_empty()",
+            "domain": "",
+            "values": [],
+            "subject": "contacts.is_empty()",
+            "operator": "",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "falls_through",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-c343490d54bfc38d:n3",
+          "kind": "call",
+          "label": "Call Ok()",
+          "location": {
+            "path": "bytescape-server/src/db/imported_contacts.rs",
+            "start_line": 51,
+            "end_line": 51
+          },
+          "evidence": "VERIFIED",
+          "detail": "return Ok(0)",
+          "metadata": {
+            "calls": [
+              "Ok"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:Ok"
+            ]
+          }
+        },
+        {
+          "id": "flow-c343490d54bfc38d:n4",
+          "kind": "terminal",
+          "label": "Return Ok(0)",
+          "location": {
+            "path": "bytescape-server/src/db/imported_contacts.rs",
+            "start_line": 51,
+            "end_line": 51
+          },
+          "evidence": "VERIFIED",
+          "detail": "return Ok(0)",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-c343490d54bfc38d:n5",
+          "kind": "action",
+          "label": "let mut count = 0u64",
+          "location": {
+            "path": "bytescape-server/src/db/imported_contacts.rs",
+            "start_line": 53,
+            "end_line": 53
+          },
+          "evidence": "VERIFIED",
+          "detail": "let mut count = 0u64;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-c343490d54bfc38d:n6",
+          "kind": "action",
+          "label": "Repeat: for c in contacts",
+          "location": {
+            "path": "bytescape-server/src/db/imported_contacts.rs",
+            "start_line": 54,
+            "end_line": 70
+          },
+          "evidence": "INFERRED",
+          "detail": "for c in contacts { let _ = sqlx::query( r#\" INSERT INTO imported_contacts (user_id, contact_name, contact_handle, contact_platform_url, source, import_session_id) VALUES ($1, $2, $3, $4, $5, $6) \"#, ) .bind(c.user_id) .bind(&c.contact_name) .bind(c.contact_handle.as_deref()) .bind(c.contact_platform_url.as_deref()) .bind(&c.source) .bind(c.import_session_id) .execute(pool) .await?; count += 1; }",
+          "metadata": {
+            "loop": true,
+            "body_outcome": "falls_through",
+            "has_else": false,
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-c343490d54bfc38d:n7",
+          "kind": "call",
+          "label": "Call sqlx::query( r#\" INSERT INTO imported_contacts (user_id, contact_name, contact_handle, contact_platform_url, sourc...",
+          "location": {
+            "path": "bytescape-server/src/db/imported_contacts.rs",
+            "start_line": 55,
+            "end_line": 68
+          },
+          "evidence": "VERIFIED",
+          "detail": "let _ = sqlx::query( r#\" INSERT INTO imported_contacts (user_id, contact_name, contact_handle, contact_platform_url, source, import_session_id) VALUES ($1, $2, $3, $4, $5, $6) \"#, ) .bind(c.user_id) .bind(&c.contact_name) .bind(c.contact_handle.as_deref()) .bind(c.contact_platform_url.as_deref()) .bind(&c.source) .bind(c.import_session_id) .execute(pool) .await?;",
+          "metadata": {
+            "calls": [
+              "sqlx::query( r#\" INSERT INTO imported_contacts (user_id, contact_name, contact_handle, contact_platform_url, source, import_session_id) VALUES ($1, $2, $3, $4, $5, $6) \"#, ) .bind(c.user_id) .bind(&c.contact_name) .bind(c.contact_handle.as_deref()) .bind(c.contact_platform_url.as_deref()) .bind(&c.source) .bind(c.import_session_id) .execute",
+              "sqlx::query( r#\" INSERT INTO imported_contacts (user_id, contact_name, contact_handle, contact_platform_url, source, import_session_id) VALUES ($1, $2, $3, $4, $5, $6) \"#, ) .bind(c.user_id) .bind(&c.contact_name) .bind(c.contact_handle.as_deref()) .bind(c.contact_platform_url.as_deref()) .bind(&c.source) .bind",
+              "sqlx::query( r#\" INSERT INTO imported_contacts (user_id, contact_name, contact_handle, contact_platform_url, source, import_session_id) VALUES ($1, $2, $3, $4, $5, $6) \"#, ) .bind(c.user_id) .bind(&c.contact_name) .bind(c.contact_handle.as_deref()) .bind(c.contact_platform_url.as_deref()) .bind",
+              "sqlx::query( r#\" INSERT INTO imported_contacts (user_id, contact_name, contact_handle, contact_platform_url, source, import_session_id) VALUES ($1, $2, $3, $4, $5, $6) \"#, ) .bind(c.user_id) .bind(&c.contact_name) .bind(c.contact_handle.as_deref()) .bind",
+              "sqlx::query( r#\" INSERT INTO imported_contacts (user_id, contact_name, contact_handle, contact_platform_url, source, import_session_id) VALUES ($1, $2, $3, $4, $5, $6) \"#, ) .bind(c.user_id) .bind(&c.contact_name) .bind",
+              "sqlx::query( r#\" INSERT INTO imported_contacts (user_id, contact_name, contact_handle, contact_platform_url, source, import_session_id) VALUES ($1, $2, $3, $4, $5, $6) \"#, ) .bind(c.user_id) .bind",
+              "sqlx::query( r#\" INSERT INTO imported_contacts (user_id, contact_name, contact_handle, contact_platform_url, source, import_session_id) VALUES ($1, $2, $3, $4, $5, $6) \"#, ) .bind",
+              "sqlx::query",
+              "c.contact_handle.as_deref",
+              "c.contact_platform_url.as_deref"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query( r#\" INSERT INTO imported_contacts (user_id, contact_name, contact_handle, contact_platform_url, source, import_session_id) VALUES ($1, $2, $3, $4, $5, $6) \"#, ) .bind(c.user_id) .bind(&c.contact_name) .bind(c.contact_handle.as_deref()) .bind(c.contact_platform_url.as_deref()) .bind(&c.source) .bind(c.import_session_id) .execute",
+              "bytescape-server.src.db:sqlx::query( r#\" INSERT INTO imported_contacts (user_id, contact_name, contact_handle, contact_platform_url, source, import_session_id) VALUES ($1, $2, $3, $4, $5, $6) \"#, ) .bind(c.user_id) .bind(&c.contact_name) .bind(c.contact_handle.as_deref()) .bind(c.contact_platform_url.as_deref()) .bind(&c.source) .bind",
+              "bytescape-server.src.db:sqlx::query( r#\" INSERT INTO imported_contacts (user_id, contact_name, contact_handle, contact_platform_url, source, import_session_id) VALUES ($1, $2, $3, $4, $5, $6) \"#, ) .bind(c.user_id) .bind(&c.contact_name) .bind(c.contact_handle.as_deref()) .bind(c.contact_platform_url.as_deref()) .bind",
+              "bytescape-server.src.db:sqlx::query( r#\" INSERT INTO imported_contacts (user_id, contact_name, contact_handle, contact_platform_url, source, import_session_id) VALUES ($1, $2, $3, $4, $5, $6) \"#, ) .bind(c.user_id) .bind(&c.contact_name) .bind(c.contact_handle.as_deref()) .bind",
+              "bytescape-server.src.db:sqlx::query( r#\" INSERT INTO imported_contacts (user_id, contact_name, contact_handle, contact_platform_url, source, import_session_id) VALUES ($1, $2, $3, $4, $5, $6) \"#, ) .bind(c.user_id) .bind(&c.contact_name) .bind",
+              "bytescape-server.src.db:sqlx::query( r#\" INSERT INTO imported_contacts (user_id, contact_name, contact_handle, contact_platform_url, source, import_session_id) VALUES ($1, $2, $3, $4, $5, $6) \"#, ) .bind(c.user_id) .bind",
+              "bytescape-server.src.db:sqlx::query( r#\" INSERT INTO imported_contacts (user_id, contact_name, contact_handle, contact_platform_url, source, import_session_id) VALUES ($1, $2, $3, $4, $5, $6) \"#, ) .bind",
+              "bytescape-server.src.db:sqlx::query",
+              "bytescape-server.src.db:c.contact_handle.as_deref",
+              "bytescape-server.src.db:c.contact_platform_url.as_deref"
+            ]
+          }
+        },
+        {
+          "id": "flow-c343490d54bfc38d:n8",
+          "kind": "action",
+          "label": "count += 1",
+          "location": {
+            "path": "bytescape-server/src/db/imported_contacts.rs",
+            "start_line": 69,
+            "end_line": 69
+          },
+          "evidence": "VERIFIED",
+          "detail": "count += 1",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-c343490d54bfc38d:n9",
+          "kind": "call",
+          "label": "Call Ok()",
+          "location": {
+            "path": "bytescape-server/src/db/imported_contacts.rs",
+            "start_line": 71,
+            "end_line": 71
+          },
+          "evidence": "VERIFIED",
+          "detail": "Ok(count)",
+          "metadata": {
+            "calls": [
+              "Ok"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:Ok"
+            ]
+          }
+        },
+        {
+          "id": "flow-c343490d54bfc38d:n10",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/imported_contacts.rs",
+            "start_line": 46,
+            "end_line": 72
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-c343490d54bfc38d:e1",
+          "source": "flow-c343490d54bfc38d:n1",
+          "target": "flow-c343490d54bfc38d:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-c343490d54bfc38d:e2",
+          "source": "flow-c343490d54bfc38d:n2",
+          "target": "flow-c343490d54bfc38d:n3",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-c343490d54bfc38d:e3",
+          "source": "flow-c343490d54bfc38d:n3",
+          "target": "flow-c343490d54bfc38d:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-c343490d54bfc38d:e4",
+          "source": "flow-c343490d54bfc38d:n2",
+          "target": "flow-c343490d54bfc38d:n5",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-c343490d54bfc38d:e5",
+          "source": "flow-c343490d54bfc38d:n5",
+          "target": "flow-c343490d54bfc38d:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-c343490d54bfc38d:e6",
+          "source": "flow-c343490d54bfc38d:n6",
+          "target": "flow-c343490d54bfc38d:n7",
+          "label": "Iteration",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-c343490d54bfc38d:e7",
+          "source": "flow-c343490d54bfc38d:n7",
+          "target": "flow-c343490d54bfc38d:n8",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-c343490d54bfc38d:e8",
+          "source": "flow-c343490d54bfc38d:n6",
+          "target": "flow-c343490d54bfc38d:n9",
+          "label": "Done",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-c343490d54bfc38d:e9",
+          "source": "flow-c343490d54bfc38d:n8",
+          "target": "flow-c343490d54bfc38d:n9",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-c343490d54bfc38d:e10",
+          "source": "flow-c343490d54bfc38d:n9",
+          "target": "flow-c343490d54bfc38d:n10",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-c148099da36d9652",
+      "name": "ImportedContactRow.count_by_session",
+      "symbol": "bytescape-server.src.db:ImportedContactRow.count_by_session",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/imported_contacts.rs",
+        "start_line": 74,
+        "end_line": 84
+      },
+      "nodes": [
+        {
+          "id": "flow-c148099da36d9652:n1",
+          "kind": "entry",
+          "label": "ImportedContactRow.count_by_session",
+          "location": {
+            "path": "bytescape-server/src/db/imported_contacts.rs",
+            "start_line": 74,
+            "end_line": 84
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:ImportedContactRow.count_by_session",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-c148099da36d9652:n2",
+          "kind": "call",
+          "label": "Call sqlx::query_scalar( \"SELECT COUNT(*) FROM imported_contacts WHERE import_session_id = $1\", ) .bind(session_id) .fe...",
+          "location": {
+            "path": "bytescape-server/src/db/imported_contacts.rs",
+            "start_line": 78,
+            "end_line": 83
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query_scalar( \"SELECT COUNT(*) FROM imported_contacts WHERE import_session_id = $1\", ) .bind(session_id) .fetch_one(pool) .await",
+          "metadata": {
+            "calls": [
+              "sqlx::query_scalar( \"SELECT COUNT(*) FROM imported_contacts WHERE import_session_id = $1\", ) .bind(session_id) .fetch_one",
+              "sqlx::query_scalar( \"SELECT COUNT(*) FROM imported_contacts WHERE import_session_id = $1\", ) .bind",
+              "sqlx::query_scalar"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query_scalar( \"SELECT COUNT(*) FROM imported_contacts WHERE import_session_id = $1\", ) .bind(session_id) .fetch_one",
+              "bytescape-server.src.db:sqlx::query_scalar( \"SELECT COUNT(*) FROM imported_contacts WHERE import_session_id = $1\", ) .bind",
+              "bytescape-server.src.db:sqlx::query_scalar"
+            ]
+          }
+        },
+        {
+          "id": "flow-c148099da36d9652:n3",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/imported_contacts.rs",
+            "start_line": 74,
+            "end_line": 84
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-c148099da36d9652:e1",
+          "source": "flow-c148099da36d9652:n1",
+          "target": "flow-c148099da36d9652:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-c148099da36d9652:e2",
+          "source": "flow-c148099da36d9652:n2",
+          "target": "flow-c148099da36d9652:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-38cf3a6b572f3573",
+      "name": "ImportedContactRow.count_by_session_and_user",
+      "symbol": "bytescape-server.src.db:ImportedContactRow.count_by_session_and_user",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/imported_contacts.rs",
+        "start_line": 86,
+        "end_line": 98
+      },
+      "nodes": [
+        {
+          "id": "flow-38cf3a6b572f3573:n1",
+          "kind": "entry",
+          "label": "ImportedContactRow.count_by_session_and_user",
+          "location": {
+            "path": "bytescape-server/src/db/imported_contacts.rs",
+            "start_line": 86,
+            "end_line": 98
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:ImportedContactRow.count_by_session_and_user",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-38cf3a6b572f3573:n2",
+          "kind": "call",
+          "label": "Call sqlx::query_scalar( \"SELECT COUNT(*) FROM imported_contacts WHERE import_session_id = $1 AND user_id = $2\", ) .bin...",
+          "location": {
+            "path": "bytescape-server/src/db/imported_contacts.rs",
+            "start_line": 91,
+            "end_line": 97
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query_scalar( \"SELECT COUNT(*) FROM imported_contacts WHERE import_session_id = $1 AND user_id = $2\", ) .bind(session_id) .bind(user_id) .fetch_one(pool) .await",
+          "metadata": {
+            "calls": [
+              "sqlx::query_scalar( \"SELECT COUNT(*) FROM imported_contacts WHERE import_session_id = $1 AND user_id = $2\", ) .bind(session_id) .bind(user_id) .fetch_one",
+              "sqlx::query_scalar( \"SELECT COUNT(*) FROM imported_contacts WHERE import_session_id = $1 AND user_id = $2\", ) .bind(session_id) .bind",
+              "sqlx::query_scalar( \"SELECT COUNT(*) FROM imported_contacts WHERE import_session_id = $1 AND user_id = $2\", ) .bind",
+              "sqlx::query_scalar"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query_scalar( \"SELECT COUNT(*) FROM imported_contacts WHERE import_session_id = $1 AND user_id = $2\", ) .bind(session_id) .bind(user_id) .fetch_one",
+              "bytescape-server.src.db:sqlx::query_scalar( \"SELECT COUNT(*) FROM imported_contacts WHERE import_session_id = $1 AND user_id = $2\", ) .bind(session_id) .bind",
+              "bytescape-server.src.db:sqlx::query_scalar( \"SELECT COUNT(*) FROM imported_contacts WHERE import_session_id = $1 AND user_id = $2\", ) .bind",
+              "bytescape-server.src.db:sqlx::query_scalar"
+            ]
+          }
+        },
+        {
+          "id": "flow-38cf3a6b572f3573:n3",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/imported_contacts.rs",
+            "start_line": 86,
+            "end_line": 98
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-38cf3a6b572f3573:e1",
+          "source": "flow-38cf3a6b572f3573:n1",
+          "target": "flow-38cf3a6b572f3573:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-38cf3a6b572f3573:e2",
+          "source": "flow-38cf3a6b572f3573:n2",
+          "target": "flow-38cf3a6b572f3573:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-69e5f1d59617eaff",
+      "name": "ImportedContactRow.categorize_contacts",
+      "symbol": "bytescape-server.src.db:ImportedContactRow.categorize_contacts",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/imported_contacts.rs",
+        "start_line": 100,
+        "end_line": 147
+      },
+      "nodes": [
+        {
+          "id": "flow-69e5f1d59617eaff:n1",
+          "kind": "entry",
+          "label": "ImportedContactRow.categorize_contacts",
+          "location": {
+            "path": "bytescape-server/src/db/imported_contacts.rs",
+            "start_line": 100,
+            "end_line": 147
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:ImportedContactRow.categorize_contacts",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-69e5f1d59617eaff:n2",
+          "kind": "action",
+          "label": "// Mark matched contacts",
+          "location": {
+            "path": "bytescape-server/src/db/imported_contacts.rs",
+            "start_line": 105,
+            "end_line": 105
+          },
+          "evidence": "VERIFIED",
+          "detail": "// Mark matched contacts",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-69e5f1d59617eaff:n3",
+          "kind": "call",
+          "label": "Call sqlx::query( r#\"UPDATE imported_contacts SET category = 'matched' WHERE import_session_id = $1 AND user_id = $2 AN...",
+          "location": {
+            "path": "bytescape-server/src/db/imported_contacts.rs",
+            "start_line": 106,
+            "end_line": 118
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query( r#\"UPDATE imported_contacts SET category = 'matched' WHERE import_session_id = $1 AND user_id = $2 AND EXISTS ( SELECT 1 FROM social_graph_matches WHERE (user_a_id = $2 OR user_b_id = $2) AND source = imported_contacts.source )\"#, ) .bind(session_id) .bind(user_id) .execute(pool) .await?",
+          "metadata": {
+            "calls": [
+              "sqlx::query( r#\"UPDATE imported_contacts SET category = 'matched' WHERE import_session_id = $1 AND user_id = $2 AND EXISTS ( SELECT 1 FROM social_graph_matches WHERE (user_a_id = $2 OR user_b_id = $2) AND source = imported_contacts.source )\"#, ) .bind(session_id) .bind(user_id) .execute",
+              "sqlx::query( r#\"UPDATE imported_contacts SET category = 'matched' WHERE import_session_id = $1 AND user_id = $2 AND EXISTS ( SELECT 1 FROM social_graph_matches WHERE (user_a_id = $2 OR user_b_id = $2) AND source = imported_contacts.source )\"#, ) .bind(session_id) .bind",
+              "sqlx::query( r#\"UPDATE imported_contacts SET category = 'matched' WHERE import_session_id = $1 AND user_id = $2 AND EXISTS ( SELECT 1 FROM social_graph_matches WHERE (user_a_id = $2 OR user_b_id = $2) AND source = imported_contacts.source )\"#, ) .bind",
+              "sqlx::query"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query( r#\"UPDATE imported_contacts SET category = 'matched' WHERE import_session_id = $1 AND user_id = $2 AND EXISTS ( SELECT 1 FROM social_graph_matches WHERE (user_a_id = $2 OR user_b_id = $2) AND source = imported_contacts.source )\"#, ) .bind(session_id) .bind(user_id) .execute",
+              "bytescape-server.src.db:sqlx::query( r#\"UPDATE imported_contacts SET category = 'matched' WHERE import_session_id = $1 AND user_id = $2 AND EXISTS ( SELECT 1 FROM social_graph_matches WHERE (user_a_id = $2 OR user_b_id = $2) AND source = imported_contacts.source )\"#, ) .bind(session_id) .bind",
+              "bytescape-server.src.db:sqlx::query( r#\"UPDATE imported_contacts SET category = 'matched' WHERE import_session_id = $1 AND user_id = $2 AND EXISTS ( SELECT 1 FROM social_graph_matches WHERE (user_a_id = $2 OR user_b_id = $2) AND source = imported_contacts.source )\"#, ) .bind",
+              "bytescape-server.src.db:sqlx::query"
+            ]
+          }
+        },
+        {
+          "id": "flow-69e5f1d59617eaff:n4",
+          "kind": "action",
+          "label": "// Mark RSS candidates (Mastodon contacts with handles)",
+          "location": {
+            "path": "bytescape-server/src/db/imported_contacts.rs",
+            "start_line": 120,
+            "end_line": 120
+          },
+          "evidence": "VERIFIED",
+          "detail": "// Mark RSS candidates (Mastodon contacts with handles)",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-69e5f1d59617eaff:n5",
+          "kind": "call",
+          "label": "Call sqlx::query( r#\"UPDATE imported_contacts SET category = 'rss_candidate' WHERE import_session_id = $1 AND user_id =...",
+          "location": {
+            "path": "bytescape-server/src/db/imported_contacts.rs",
+            "start_line": 121,
+            "end_line": 131
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query( r#\"UPDATE imported_contacts SET category = 'rss_candidate' WHERE import_session_id = $1 AND user_id = $2 AND category = 'unreachable' AND source = 'mastodon' AND contact_handle IS NOT NULL\"#, ) .bind(session_id) .bind(user_id) .execute(pool) .await?",
+          "metadata": {
+            "calls": [
+              "sqlx::query( r#\"UPDATE imported_contacts SET category = 'rss_candidate' WHERE import_session_id = $1 AND user_id = $2 AND category = 'unreachable' AND source = 'mastodon' AND contact_handle IS NOT NULL\"#, ) .bind(session_id) .bind(user_id) .execute",
+              "sqlx::query( r#\"UPDATE imported_contacts SET category = 'rss_candidate' WHERE import_session_id = $1 AND user_id = $2 AND category = 'unreachable' AND source = 'mastodon' AND contact_handle IS NOT NULL\"#, ) .bind(session_id) .bind",
+              "sqlx::query( r#\"UPDATE imported_contacts SET category = 'rss_candidate' WHERE import_session_id = $1 AND user_id = $2 AND category = 'unreachable' AND source = 'mastodon' AND contact_handle IS NOT NULL\"#, ) .bind",
+              "sqlx::query"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query( r#\"UPDATE imported_contacts SET category = 'rss_candidate' WHERE import_session_id = $1 AND user_id = $2 AND category = 'unreachable' AND source = 'mastodon' AND contact_handle IS NOT NULL\"#, ) .bind(session_id) .bind(user_id) .execute",
+              "bytescape-server.src.db:sqlx::query( r#\"UPDATE imported_contacts SET category = 'rss_candidate' WHERE import_session_id = $1 AND user_id = $2 AND category = 'unreachable' AND source = 'mastodon' AND contact_handle IS NOT NULL\"#, ) .bind(session_id) .bind",
+              "bytescape-server.src.db:sqlx::query( r#\"UPDATE imported_contacts SET category = 'rss_candidate' WHERE import_session_id = $1 AND user_id = $2 AND category = 'unreachable' AND source = 'mastodon' AND contact_handle IS NOT NULL\"#, ) .bind",
+              "bytescape-server.src.db:sqlx::query"
+            ]
+          }
+        },
+        {
+          "id": "flow-69e5f1d59617eaff:n6",
+          "kind": "action",
+          "label": "// Mark Reddit contacts as RSS candidates",
+          "location": {
+            "path": "bytescape-server/src/db/imported_contacts.rs",
+            "start_line": 133,
+            "end_line": 133
+          },
+          "evidence": "VERIFIED",
+          "detail": "// Mark Reddit contacts as RSS candidates",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-69e5f1d59617eaff:n7",
+          "kind": "call",
+          "label": "Call sqlx::query( r#\"UPDATE imported_contacts SET category = 'rss_candidate' WHERE import_session_id = $1 AND user_id =...",
+          "location": {
+            "path": "bytescape-server/src/db/imported_contacts.rs",
+            "start_line": 134,
+            "end_line": 144
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query( r#\"UPDATE imported_contacts SET category = 'rss_candidate' WHERE import_session_id = $1 AND user_id = $2 AND category = 'unreachable' AND source = 'reddit' AND contact_handle IS NOT NULL\"#, ) .bind(session_id) .bind(user_id) .execute(pool) .await?",
+          "metadata": {
+            "calls": [
+              "sqlx::query( r#\"UPDATE imported_contacts SET category = 'rss_candidate' WHERE import_session_id = $1 AND user_id = $2 AND category = 'unreachable' AND source = 'reddit' AND contact_handle IS NOT NULL\"#, ) .bind(session_id) .bind(user_id) .execute",
+              "sqlx::query( r#\"UPDATE imported_contacts SET category = 'rss_candidate' WHERE import_session_id = $1 AND user_id = $2 AND category = 'unreachable' AND source = 'reddit' AND contact_handle IS NOT NULL\"#, ) .bind(session_id) .bind",
+              "sqlx::query( r#\"UPDATE imported_contacts SET category = 'rss_candidate' WHERE import_session_id = $1 AND user_id = $2 AND category = 'unreachable' AND source = 'reddit' AND contact_handle IS NOT NULL\"#, ) .bind",
+              "sqlx::query"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query( r#\"UPDATE imported_contacts SET category = 'rss_candidate' WHERE import_session_id = $1 AND user_id = $2 AND category = 'unreachable' AND source = 'reddit' AND contact_handle IS NOT NULL\"#, ) .bind(session_id) .bind(user_id) .execute",
+              "bytescape-server.src.db:sqlx::query( r#\"UPDATE imported_contacts SET category = 'rss_candidate' WHERE import_session_id = $1 AND user_id = $2 AND category = 'unreachable' AND source = 'reddit' AND contact_handle IS NOT NULL\"#, ) .bind(session_id) .bind",
+              "bytescape-server.src.db:sqlx::query( r#\"UPDATE imported_contacts SET category = 'rss_candidate' WHERE import_session_id = $1 AND user_id = $2 AND category = 'unreachable' AND source = 'reddit' AND contact_handle IS NOT NULL\"#, ) .bind",
+              "bytescape-server.src.db:sqlx::query"
+            ]
+          }
+        },
+        {
+          "id": "flow-69e5f1d59617eaff:n8",
+          "kind": "call",
+          "label": "Call Ok()",
+          "location": {
+            "path": "bytescape-server/src/db/imported_contacts.rs",
+            "start_line": 146,
+            "end_line": 146
+          },
+          "evidence": "VERIFIED",
+          "detail": "Ok(())",
+          "metadata": {
+            "calls": [
+              "Ok"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:Ok"
+            ]
+          }
+        },
+        {
+          "id": "flow-69e5f1d59617eaff:n9",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/imported_contacts.rs",
+            "start_line": 100,
+            "end_line": 147
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-69e5f1d59617eaff:e1",
+          "source": "flow-69e5f1d59617eaff:n1",
+          "target": "flow-69e5f1d59617eaff:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-69e5f1d59617eaff:e2",
+          "source": "flow-69e5f1d59617eaff:n2",
+          "target": "flow-69e5f1d59617eaff:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-69e5f1d59617eaff:e3",
+          "source": "flow-69e5f1d59617eaff:n3",
+          "target": "flow-69e5f1d59617eaff:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-69e5f1d59617eaff:e4",
+          "source": "flow-69e5f1d59617eaff:n4",
+          "target": "flow-69e5f1d59617eaff:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-69e5f1d59617eaff:e5",
+          "source": "flow-69e5f1d59617eaff:n5",
+          "target": "flow-69e5f1d59617eaff:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-69e5f1d59617eaff:e6",
+          "source": "flow-69e5f1d59617eaff:n6",
+          "target": "flow-69e5f1d59617eaff:n7",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-69e5f1d59617eaff:e7",
+          "source": "flow-69e5f1d59617eaff:n7",
+          "target": "flow-69e5f1d59617eaff:n8",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-69e5f1d59617eaff:e8",
+          "source": "flow-69e5f1d59617eaff:n8",
+          "target": "flow-69e5f1d59617eaff:n9",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    }
+  ],
+  "enums": {},
+  "constants": {},
+  "dependencies": []
+}

@@ -1,0 +1,813 @@
+{
+  "path": "bytescape-server/src/db/forums.rs",
+  "language": "rust",
+  "sha256": "b1aef6b5da6c426cbb83db669166642264ac3e324916e1cc4c10842ca11204a9",
+  "flows": [
+    {
+      "id": "flow-d93e0f8f8d140427",
+      "name": "TopicRow.create",
+      "symbol": "bytescape-server.src.db:TopicRow.create",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/forums.rs",
+        "start_line": 33,
+        "end_line": 55
+      },
+      "nodes": [
+        {
+          "id": "flow-d93e0f8f8d140427:n1",
+          "kind": "entry",
+          "label": "TopicRow.create",
+          "location": {
+            "path": "bytescape-server/src/db/forums.rs",
+            "start_line": 33,
+            "end_line": 55
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:TopicRow.create",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-d93e0f8f8d140427:n2",
+          "kind": "call",
+          "label": "Call sqlx::query_as( r#\" INSERT INTO forum_topics (user_id, title, content, community, tags) VALUES ($1, $2, $3, $4, $5...",
+          "location": {
+            "path": "bytescape-server/src/db/forums.rs",
+            "start_line": 41,
+            "end_line": 54
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query_as( r#\" INSERT INTO forum_topics (user_id, title, content, community, tags) VALUES ($1, $2, $3, $4, $5) RETURNING * \"#, ) .bind(user_id) .bind(title) .bind(content) .bind(community) .bind(tags) .fetch_one(pool) .await",
+          "metadata": {
+            "calls": [
+              "sqlx::query_as( r#\" INSERT INTO forum_topics (user_id, title, content, community, tags) VALUES ($1, $2, $3, $4, $5) RETURNING * \"#, ) .bind(user_id) .bind(title) .bind(content) .bind(community) .bind(tags) .fetch_one",
+              "sqlx::query_as( r#\" INSERT INTO forum_topics (user_id, title, content, community, tags) VALUES ($1, $2, $3, $4, $5) RETURNING * \"#, ) .bind(user_id) .bind(title) .bind(content) .bind(community) .bind",
+              "sqlx::query_as( r#\" INSERT INTO forum_topics (user_id, title, content, community, tags) VALUES ($1, $2, $3, $4, $5) RETURNING * \"#, ) .bind(user_id) .bind(title) .bind(content) .bind",
+              "sqlx::query_as( r#\" INSERT INTO forum_topics (user_id, title, content, community, tags) VALUES ($1, $2, $3, $4, $5) RETURNING * \"#, ) .bind(user_id) .bind(title) .bind",
+              "sqlx::query_as( r#\" INSERT INTO forum_topics (user_id, title, content, community, tags) VALUES ($1, $2, $3, $4, $5) RETURNING * \"#, ) .bind(user_id) .bind",
+              "sqlx::query_as( r#\" INSERT INTO forum_topics (user_id, title, content, community, tags) VALUES ($1, $2, $3, $4, $5) RETURNING * \"#, ) .bind",
+              "sqlx::query_as"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query_as( r#\" INSERT INTO forum_topics (user_id, title, content, community, tags) VALUES ($1, $2, $3, $4, $5) RETURNING * \"#, ) .bind(user_id) .bind(title) .bind(content) .bind(community) .bind(tags) .fetch_one",
+              "bytescape-server.src.db:sqlx::query_as( r#\" INSERT INTO forum_topics (user_id, title, content, community, tags) VALUES ($1, $2, $3, $4, $5) RETURNING * \"#, ) .bind(user_id) .bind(title) .bind(content) .bind(community) .bind",
+              "bytescape-server.src.db:sqlx::query_as( r#\" INSERT INTO forum_topics (user_id, title, content, community, tags) VALUES ($1, $2, $3, $4, $5) RETURNING * \"#, ) .bind(user_id) .bind(title) .bind(content) .bind",
+              "bytescape-server.src.db:sqlx::query_as( r#\" INSERT INTO forum_topics (user_id, title, content, community, tags) VALUES ($1, $2, $3, $4, $5) RETURNING * \"#, ) .bind(user_id) .bind(title) .bind",
+              "bytescape-server.src.db:sqlx::query_as( r#\" INSERT INTO forum_topics (user_id, title, content, community, tags) VALUES ($1, $2, $3, $4, $5) RETURNING * \"#, ) .bind(user_id) .bind",
+              "bytescape-server.src.db:sqlx::query_as( r#\" INSERT INTO forum_topics (user_id, title, content, community, tags) VALUES ($1, $2, $3, $4, $5) RETURNING * \"#, ) .bind",
+              "bytescape-server.src.db:sqlx::query_as"
+            ]
+          }
+        },
+        {
+          "id": "flow-d93e0f8f8d140427:n3",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/forums.rs",
+            "start_line": 33,
+            "end_line": 55
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-d93e0f8f8d140427:e1",
+          "source": "flow-d93e0f8f8d140427:n1",
+          "target": "flow-d93e0f8f8d140427:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-d93e0f8f8d140427:e2",
+          "source": "flow-d93e0f8f8d140427:n2",
+          "target": "flow-d93e0f8f8d140427:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-75053219e0e2ebf2",
+      "name": "TopicRow.list",
+      "symbol": "bytescape-server.src.db:TopicRow.list",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/forums.rs",
+        "start_line": 57,
+        "end_line": 90
+      },
+      "nodes": [
+        {
+          "id": "flow-75053219e0e2ebf2:n1",
+          "kind": "entry",
+          "label": "TopicRow.list",
+          "location": {
+            "path": "bytescape-server/src/db/forums.rs",
+            "start_line": 57,
+            "end_line": 90
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:TopicRow.list",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-75053219e0e2ebf2:n2",
+          "kind": "decision",
+          "label": "let Some(c) = community",
+          "location": {
+            "path": "bytescape-server/src/db/forums.rs",
+            "start_line": 63,
+            "end_line": 63
+          },
+          "evidence": "VERIFIED",
+          "detail": "let Some(c) = community",
+          "metadata": {
+            "condition": "let Some(c) = community",
+            "domain": "",
+            "values": [],
+            "subject": "let Some(c) = community",
+            "operator": "",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "falls_through",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": false
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-75053219e0e2ebf2:n3",
+          "kind": "call",
+          "label": "Call sqlx::query_as( r#\" SELECT * FROM forum_topics WHERE community = $1 ORDER BY pinned DESC, COALESCE(last_reply_at,...",
+          "location": {
+            "path": "bytescape-server/src/db/forums.rs",
+            "start_line": 64,
+            "end_line": 76
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query_as( r#\" SELECT * FROM forum_topics WHERE community = $1 ORDER BY pinned DESC, COALESCE(last_reply_at, created_at) DESC LIMIT $2 OFFSET $3 \"#, ) .bind(c) .bind(limit) .bind(offset) .fetch_all(pool) .await",
+          "metadata": {
+            "calls": [
+              "sqlx::query_as( r#\" SELECT * FROM forum_topics WHERE community = $1 ORDER BY pinned DESC, COALESCE(last_reply_at, created_at) DESC LIMIT $2 OFFSET $3 \"#, ) .bind(c) .bind(limit) .bind(offset) .fetch_all",
+              "sqlx::query_as( r#\" SELECT * FROM forum_topics WHERE community = $1 ORDER BY pinned DESC, COALESCE(last_reply_at, created_at) DESC LIMIT $2 OFFSET $3 \"#, ) .bind(c) .bind(limit) .bind",
+              "sqlx::query_as( r#\" SELECT * FROM forum_topics WHERE community = $1 ORDER BY pinned DESC, COALESCE(last_reply_at, created_at) DESC LIMIT $2 OFFSET $3 \"#, ) .bind(c) .bind",
+              "sqlx::query_as( r#\" SELECT * FROM forum_topics WHERE community = $1 ORDER BY pinned DESC, COALESCE(last_reply_at, created_at) DESC LIMIT $2 OFFSET $3 \"#, ) .bind",
+              "sqlx::query_as"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query_as( r#\" SELECT * FROM forum_topics WHERE community = $1 ORDER BY pinned DESC, COALESCE(last_reply_at, created_at) DESC LIMIT $2 OFFSET $3 \"#, ) .bind(c) .bind(limit) .bind(offset) .fetch_all",
+              "bytescape-server.src.db:sqlx::query_as( r#\" SELECT * FROM forum_topics WHERE community = $1 ORDER BY pinned DESC, COALESCE(last_reply_at, created_at) DESC LIMIT $2 OFFSET $3 \"#, ) .bind(c) .bind(limit) .bind",
+              "bytescape-server.src.db:sqlx::query_as( r#\" SELECT * FROM forum_topics WHERE community = $1 ORDER BY pinned DESC, COALESCE(last_reply_at, created_at) DESC LIMIT $2 OFFSET $3 \"#, ) .bind(c) .bind",
+              "bytescape-server.src.db:sqlx::query_as( r#\" SELECT * FROM forum_topics WHERE community = $1 ORDER BY pinned DESC, COALESCE(last_reply_at, created_at) DESC LIMIT $2 OFFSET $3 \"#, ) .bind",
+              "bytescape-server.src.db:sqlx::query_as"
+            ]
+          }
+        },
+        {
+          "id": "flow-75053219e0e2ebf2:n4",
+          "kind": "call",
+          "label": "Call sqlx::query_as( r#\" SELECT * FROM forum_topics ORDER BY pinned DESC, COALESCE(last_reply_at, created_at) DESC LIMI...",
+          "location": {
+            "path": "bytescape-server/src/db/forums.rs",
+            "start_line": 78,
+            "end_line": 88
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query_as( r#\" SELECT * FROM forum_topics ORDER BY pinned DESC, COALESCE(last_reply_at, created_at) DESC LIMIT $1 OFFSET $2 \"#, ) .bind(limit) .bind(offset) .fetch_all(pool) .await",
+          "metadata": {
+            "calls": [
+              "sqlx::query_as( r#\" SELECT * FROM forum_topics ORDER BY pinned DESC, COALESCE(last_reply_at, created_at) DESC LIMIT $1 OFFSET $2 \"#, ) .bind(limit) .bind(offset) .fetch_all",
+              "sqlx::query_as( r#\" SELECT * FROM forum_topics ORDER BY pinned DESC, COALESCE(last_reply_at, created_at) DESC LIMIT $1 OFFSET $2 \"#, ) .bind(limit) .bind",
+              "sqlx::query_as( r#\" SELECT * FROM forum_topics ORDER BY pinned DESC, COALESCE(last_reply_at, created_at) DESC LIMIT $1 OFFSET $2 \"#, ) .bind",
+              "sqlx::query_as"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query_as( r#\" SELECT * FROM forum_topics ORDER BY pinned DESC, COALESCE(last_reply_at, created_at) DESC LIMIT $1 OFFSET $2 \"#, ) .bind(limit) .bind(offset) .fetch_all",
+              "bytescape-server.src.db:sqlx::query_as( r#\" SELECT * FROM forum_topics ORDER BY pinned DESC, COALESCE(last_reply_at, created_at) DESC LIMIT $1 OFFSET $2 \"#, ) .bind(limit) .bind",
+              "bytescape-server.src.db:sqlx::query_as( r#\" SELECT * FROM forum_topics ORDER BY pinned DESC, COALESCE(last_reply_at, created_at) DESC LIMIT $1 OFFSET $2 \"#, ) .bind",
+              "bytescape-server.src.db:sqlx::query_as"
+            ]
+          }
+        },
+        {
+          "id": "flow-75053219e0e2ebf2:n5",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/forums.rs",
+            "start_line": 57,
+            "end_line": 90
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-75053219e0e2ebf2:e1",
+          "source": "flow-75053219e0e2ebf2:n1",
+          "target": "flow-75053219e0e2ebf2:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-75053219e0e2ebf2:e2",
+          "source": "flow-75053219e0e2ebf2:n2",
+          "target": "flow-75053219e0e2ebf2:n3",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-75053219e0e2ebf2:e3",
+          "source": "flow-75053219e0e2ebf2:n2",
+          "target": "flow-75053219e0e2ebf2:n4",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-75053219e0e2ebf2:e4",
+          "source": "flow-75053219e0e2ebf2:n3",
+          "target": "flow-75053219e0e2ebf2:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-75053219e0e2ebf2:e5",
+          "source": "flow-75053219e0e2ebf2:n4",
+          "target": "flow-75053219e0e2ebf2:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-e88ae03d05c9872d",
+      "name": "TopicRow.find_by_id",
+      "symbol": "bytescape-server.src.db:TopicRow.find_by_id",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/forums.rs",
+        "start_line": 92,
+        "end_line": 97
+      },
+      "nodes": [
+        {
+          "id": "flow-e88ae03d05c9872d:n1",
+          "kind": "entry",
+          "label": "TopicRow.find_by_id",
+          "location": {
+            "path": "bytescape-server/src/db/forums.rs",
+            "start_line": 92,
+            "end_line": 97
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:TopicRow.find_by_id",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-e88ae03d05c9872d:n2",
+          "kind": "call",
+          "label": "Call sqlx::query_as(\"SELECT * FROM forum_topics WHERE id = $1\") .bind(id) .fetch_optional()",
+          "location": {
+            "path": "bytescape-server/src/db/forums.rs",
+            "start_line": 93,
+            "end_line": 96
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query_as(\"SELECT * FROM forum_topics WHERE id = $1\") .bind(id) .fetch_optional(pool) .await",
+          "metadata": {
+            "calls": [
+              "sqlx::query_as(\"SELECT * FROM forum_topics WHERE id = $1\") .bind(id) .fetch_optional",
+              "sqlx::query_as(\"SELECT * FROM forum_topics WHERE id = $1\") .bind",
+              "sqlx::query_as"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query_as(\"SELECT * FROM forum_topics WHERE id = $1\") .bind(id) .fetch_optional",
+              "bytescape-server.src.db:sqlx::query_as(\"SELECT * FROM forum_topics WHERE id = $1\") .bind",
+              "bytescape-server.src.db:sqlx::query_as"
+            ]
+          }
+        },
+        {
+          "id": "flow-e88ae03d05c9872d:n3",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/forums.rs",
+            "start_line": 92,
+            "end_line": 97
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-e88ae03d05c9872d:e1",
+          "source": "flow-e88ae03d05c9872d:n1",
+          "target": "flow-e88ae03d05c9872d:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-e88ae03d05c9872d:e2",
+          "source": "flow-e88ae03d05c9872d:n2",
+          "target": "flow-e88ae03d05c9872d:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-612dc5881e00f0fe",
+      "name": "TopicRow.increment_view_count",
+      "symbol": "bytescape-server.src.db:TopicRow.increment_view_count",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/forums.rs",
+        "start_line": 99,
+        "end_line": 105
+      },
+      "nodes": [
+        {
+          "id": "flow-612dc5881e00f0fe:n1",
+          "kind": "entry",
+          "label": "TopicRow.increment_view_count",
+          "location": {
+            "path": "bytescape-server/src/db/forums.rs",
+            "start_line": 99,
+            "end_line": 105
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:TopicRow.increment_view_count",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-612dc5881e00f0fe:n2",
+          "kind": "call",
+          "label": "Call sqlx::query(\"UPDATE forum_topics SET view_count = view_count + 1 WHERE id = $1\") .bind(id) .execute()",
+          "location": {
+            "path": "bytescape-server/src/db/forums.rs",
+            "start_line": 100,
+            "end_line": 103
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query(\"UPDATE forum_topics SET view_count = view_count + 1 WHERE id = $1\") .bind(id) .execute(pool) .await?",
+          "metadata": {
+            "calls": [
+              "sqlx::query(\"UPDATE forum_topics SET view_count = view_count + 1 WHERE id = $1\") .bind(id) .execute",
+              "sqlx::query(\"UPDATE forum_topics SET view_count = view_count + 1 WHERE id = $1\") .bind",
+              "sqlx::query"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query(\"UPDATE forum_topics SET view_count = view_count + 1 WHERE id = $1\") .bind(id) .execute",
+              "bytescape-server.src.db:sqlx::query(\"UPDATE forum_topics SET view_count = view_count + 1 WHERE id = $1\") .bind",
+              "bytescape-server.src.db:sqlx::query"
+            ]
+          }
+        },
+        {
+          "id": "flow-612dc5881e00f0fe:n3",
+          "kind": "call",
+          "label": "Call Ok()",
+          "location": {
+            "path": "bytescape-server/src/db/forums.rs",
+            "start_line": 104,
+            "end_line": 104
+          },
+          "evidence": "VERIFIED",
+          "detail": "Ok(())",
+          "metadata": {
+            "calls": [
+              "Ok"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:Ok"
+            ]
+          }
+        },
+        {
+          "id": "flow-612dc5881e00f0fe:n4",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/forums.rs",
+            "start_line": 99,
+            "end_line": 105
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-612dc5881e00f0fe:e1",
+          "source": "flow-612dc5881e00f0fe:n1",
+          "target": "flow-612dc5881e00f0fe:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-612dc5881e00f0fe:e2",
+          "source": "flow-612dc5881e00f0fe:n2",
+          "target": "flow-612dc5881e00f0fe:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-612dc5881e00f0fe:e3",
+          "source": "flow-612dc5881e00f0fe:n3",
+          "target": "flow-612dc5881e00f0fe:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-05f4db313ee9089e",
+      "name": "ReplyRow.create",
+      "symbol": "bytescape-server.src.db:ReplyRow.create",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/forums.rs",
+        "start_line": 109,
+        "end_line": 142
+      },
+      "nodes": [
+        {
+          "id": "flow-05f4db313ee9089e:n1",
+          "kind": "entry",
+          "label": "ReplyRow.create",
+          "location": {
+            "path": "bytescape-server/src/db/forums.rs",
+            "start_line": 109,
+            "end_line": 142
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:ReplyRow.create",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-05f4db313ee9089e:n2",
+          "kind": "call",
+          "label": "Call sqlx::query_as( r#\" INSERT INTO forum_replies (topic_id, user_id, content, parent_reply_id) VALUES ($1, $2, $3, $4...",
+          "location": {
+            "path": "bytescape-server/src/db/forums.rs",
+            "start_line": 116,
+            "end_line": 128
+          },
+          "evidence": "VERIFIED",
+          "detail": "let row = sqlx::query_as( r#\" INSERT INTO forum_replies (topic_id, user_id, content, parent_reply_id) VALUES ($1, $2, $3, $4) RETURNING * \"#, ) .bind(topic_id) .bind(user_id) .bind(content) .bind(parent_id) .fetch_one(pool) .await?;",
+          "metadata": {
+            "calls": [
+              "sqlx::query_as( r#\" INSERT INTO forum_replies (topic_id, user_id, content, parent_reply_id) VALUES ($1, $2, $3, $4) RETURNING * \"#, ) .bind(topic_id) .bind(user_id) .bind(content) .bind(parent_id) .fetch_one",
+              "sqlx::query_as( r#\" INSERT INTO forum_replies (topic_id, user_id, content, parent_reply_id) VALUES ($1, $2, $3, $4) RETURNING * \"#, ) .bind(topic_id) .bind(user_id) .bind(content) .bind",
+              "sqlx::query_as( r#\" INSERT INTO forum_replies (topic_id, user_id, content, parent_reply_id) VALUES ($1, $2, $3, $4) RETURNING * \"#, ) .bind(topic_id) .bind(user_id) .bind",
+              "sqlx::query_as( r#\" INSERT INTO forum_replies (topic_id, user_id, content, parent_reply_id) VALUES ($1, $2, $3, $4) RETURNING * \"#, ) .bind(topic_id) .bind",
+              "sqlx::query_as( r#\" INSERT INTO forum_replies (topic_id, user_id, content, parent_reply_id) VALUES ($1, $2, $3, $4) RETURNING * \"#, ) .bind",
+              "sqlx::query_as"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query_as( r#\" INSERT INTO forum_replies (topic_id, user_id, content, parent_reply_id) VALUES ($1, $2, $3, $4) RETURNING * \"#, ) .bind(topic_id) .bind(user_id) .bind(content) .bind(parent_id) .fetch_one",
+              "bytescape-server.src.db:sqlx::query_as( r#\" INSERT INTO forum_replies (topic_id, user_id, content, parent_reply_id) VALUES ($1, $2, $3, $4) RETURNING * \"#, ) .bind(topic_id) .bind(user_id) .bind(content) .bind",
+              "bytescape-server.src.db:sqlx::query_as( r#\" INSERT INTO forum_replies (topic_id, user_id, content, parent_reply_id) VALUES ($1, $2, $3, $4) RETURNING * \"#, ) .bind(topic_id) .bind(user_id) .bind",
+              "bytescape-server.src.db:sqlx::query_as( r#\" INSERT INTO forum_replies (topic_id, user_id, content, parent_reply_id) VALUES ($1, $2, $3, $4) RETURNING * \"#, ) .bind(topic_id) .bind",
+              "bytescape-server.src.db:sqlx::query_as( r#\" INSERT INTO forum_replies (topic_id, user_id, content, parent_reply_id) VALUES ($1, $2, $3, $4) RETURNING * \"#, ) .bind",
+              "bytescape-server.src.db:sqlx::query_as"
+            ]
+          }
+        },
+        {
+          "id": "flow-05f4db313ee9089e:n3",
+          "kind": "call",
+          "label": "Call sqlx::query( r#\" UPDATE forum_topics SET reply_count = reply_count + 1, last_reply_at = NOW() WHERE id = $1 \"#, )...",
+          "location": {
+            "path": "bytescape-server/src/db/forums.rs",
+            "start_line": 130,
+            "end_line": 139
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query( r#\" UPDATE forum_topics SET reply_count = reply_count + 1, last_reply_at = NOW() WHERE id = $1 \"#, ) .bind(topic_id) .execute(pool) .await?",
+          "metadata": {
+            "calls": [
+              "sqlx::query( r#\" UPDATE forum_topics SET reply_count = reply_count + 1, last_reply_at = NOW() WHERE id = $1 \"#, ) .bind(topic_id) .execute",
+              "sqlx::query( r#\" UPDATE forum_topics SET reply_count = reply_count + 1, last_reply_at = NOW() WHERE id = $1 \"#, ) .bind",
+              "sqlx::query"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query( r#\" UPDATE forum_topics SET reply_count = reply_count + 1, last_reply_at = NOW() WHERE id = $1 \"#, ) .bind(topic_id) .execute",
+              "bytescape-server.src.db:sqlx::query( r#\" UPDATE forum_topics SET reply_count = reply_count + 1, last_reply_at = NOW() WHERE id = $1 \"#, ) .bind",
+              "bytescape-server.src.db:sqlx::query"
+            ]
+          }
+        },
+        {
+          "id": "flow-05f4db313ee9089e:n4",
+          "kind": "call",
+          "label": "Call Ok()",
+          "location": {
+            "path": "bytescape-server/src/db/forums.rs",
+            "start_line": 141,
+            "end_line": 141
+          },
+          "evidence": "VERIFIED",
+          "detail": "Ok(row)",
+          "metadata": {
+            "calls": [
+              "Ok"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:Ok"
+            ]
+          }
+        },
+        {
+          "id": "flow-05f4db313ee9089e:n5",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/forums.rs",
+            "start_line": 109,
+            "end_line": 142
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-05f4db313ee9089e:e1",
+          "source": "flow-05f4db313ee9089e:n1",
+          "target": "flow-05f4db313ee9089e:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-05f4db313ee9089e:e2",
+          "source": "flow-05f4db313ee9089e:n2",
+          "target": "flow-05f4db313ee9089e:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-05f4db313ee9089e:e3",
+          "source": "flow-05f4db313ee9089e:n3",
+          "target": "flow-05f4db313ee9089e:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-05f4db313ee9089e:e4",
+          "source": "flow-05f4db313ee9089e:n4",
+          "target": "flow-05f4db313ee9089e:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-c9be0f9ced59e03e",
+      "name": "ReplyRow.list_for_topic",
+      "symbol": "bytescape-server.src.db:ReplyRow.list_for_topic",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/forums.rs",
+        "start_line": 144,
+        "end_line": 163
+      },
+      "nodes": [
+        {
+          "id": "flow-c9be0f9ced59e03e:n1",
+          "kind": "entry",
+          "label": "ReplyRow.list_for_topic",
+          "location": {
+            "path": "bytescape-server/src/db/forums.rs",
+            "start_line": 144,
+            "end_line": 163
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:ReplyRow.list_for_topic",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-c9be0f9ced59e03e:n2",
+          "kind": "call",
+          "label": "Call sqlx::query_as( r#\" SELECT * FROM forum_replies WHERE topic_id = $1 ORDER BY created_at ASC LIMIT $2 OFFSET $3 \"#,...",
+          "location": {
+            "path": "bytescape-server/src/db/forums.rs",
+            "start_line": 150,
+            "end_line": 162
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query_as( r#\" SELECT * FROM forum_replies WHERE topic_id = $1 ORDER BY created_at ASC LIMIT $2 OFFSET $3 \"#, ) .bind(topic_id) .bind(limit) .bind(offset) .fetch_all(pool) .await",
+          "metadata": {
+            "calls": [
+              "sqlx::query_as( r#\" SELECT * FROM forum_replies WHERE topic_id = $1 ORDER BY created_at ASC LIMIT $2 OFFSET $3 \"#, ) .bind(topic_id) .bind(limit) .bind(offset) .fetch_all",
+              "sqlx::query_as( r#\" SELECT * FROM forum_replies WHERE topic_id = $1 ORDER BY created_at ASC LIMIT $2 OFFSET $3 \"#, ) .bind(topic_id) .bind(limit) .bind",
+              "sqlx::query_as( r#\" SELECT * FROM forum_replies WHERE topic_id = $1 ORDER BY created_at ASC LIMIT $2 OFFSET $3 \"#, ) .bind(topic_id) .bind",
+              "sqlx::query_as( r#\" SELECT * FROM forum_replies WHERE topic_id = $1 ORDER BY created_at ASC LIMIT $2 OFFSET $3 \"#, ) .bind",
+              "sqlx::query_as"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query_as( r#\" SELECT * FROM forum_replies WHERE topic_id = $1 ORDER BY created_at ASC LIMIT $2 OFFSET $3 \"#, ) .bind(topic_id) .bind(limit) .bind(offset) .fetch_all",
+              "bytescape-server.src.db:sqlx::query_as( r#\" SELECT * FROM forum_replies WHERE topic_id = $1 ORDER BY created_at ASC LIMIT $2 OFFSET $3 \"#, ) .bind(topic_id) .bind(limit) .bind",
+              "bytescape-server.src.db:sqlx::query_as( r#\" SELECT * FROM forum_replies WHERE topic_id = $1 ORDER BY created_at ASC LIMIT $2 OFFSET $3 \"#, ) .bind(topic_id) .bind",
+              "bytescape-server.src.db:sqlx::query_as( r#\" SELECT * FROM forum_replies WHERE topic_id = $1 ORDER BY created_at ASC LIMIT $2 OFFSET $3 \"#, ) .bind",
+              "bytescape-server.src.db:sqlx::query_as"
+            ]
+          }
+        },
+        {
+          "id": "flow-c9be0f9ced59e03e:n3",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/forums.rs",
+            "start_line": 144,
+            "end_line": 163
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-c9be0f9ced59e03e:e1",
+          "source": "flow-c9be0f9ced59e03e:n1",
+          "target": "flow-c9be0f9ced59e03e:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-c9be0f9ced59e03e:e2",
+          "source": "flow-c9be0f9ced59e03e:n2",
+          "target": "flow-c9be0f9ced59e03e:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    }
+  ],
+  "enums": {},
+  "constants": {},
+  "dependencies": []
+}

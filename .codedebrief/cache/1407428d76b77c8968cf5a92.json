@@ -1,0 +1,1332 @@
+{
+  "path": "bytescape-server/src/auth/oauth_signup.rs",
+  "language": "rust",
+  "sha256": "2d43b987a82fe35e1bb74f499e5ef5e82ed6a357f2fee1577c2a993876c4729a",
+  "flows": [
+    {
+      "id": "flow-50b11c4127b31076",
+      "name": "create_temp_token",
+      "symbol": "bytescape-server.src.auth:create_temp_token",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/auth/oauth_signup.rs",
+        "start_line": 31,
+        "end_line": 57
+      },
+      "nodes": [
+        {
+          "id": "flow-50b11c4127b31076:n1",
+          "kind": "entry",
+          "label": "create_temp_token",
+          "location": {
+            "path": "bytescape-server/src/auth/oauth_signup.rs",
+            "start_line": 31,
+            "end_line": 57
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.auth:create_temp_token",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-50b11c4127b31076:n2",
+          "kind": "call",
+          "label": "Call Utc::now().timestamp()",
+          "location": {
+            "path": "bytescape-server/src/auth/oauth_signup.rs",
+            "start_line": 39,
+            "end_line": 39
+          },
+          "evidence": "VERIFIED",
+          "detail": "let now = Utc::now().timestamp();",
+          "metadata": {
+            "calls": [
+              "Utc::now().timestamp",
+              "Utc::now"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.auth:Utc::now().timestamp",
+              "bytescape-server.src.auth:Utc::now"
+            ]
+          }
+        },
+        {
+          "id": "flow-50b11c4127b31076:n3",
+          "kind": "call",
+          "label": "Call Uuid::new_v4().to_string()",
+          "location": {
+            "path": "bytescape-server/src/auth/oauth_signup.rs",
+            "start_line": 40,
+            "end_line": 49
+          },
+          "evidence": "VERIFIED",
+          "detail": "let claims = TempTokenClaims { jti: Uuid::new_v4().to_string(), provider: provider.to_string(), external_id: external_id.to_string(), access_token: access_token.to_string(), refresh_token, metadata, iat: now, exp: now + 300, // 5 minutes };",
+          "metadata": {
+            "calls": [
+              "Uuid::new_v4().to_string",
+              "Uuid::new_v4",
+              "provider.to_string",
+              "external_id.to_string",
+              "access_token.to_string"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.auth:Uuid::new_v4().to_string",
+              "bytescape-server.src.auth:Uuid::new_v4",
+              "bytescape-server.src.auth:provider.to_string",
+              "bytescape-server.src.auth:external_id.to_string",
+              "bytescape-server.src.auth:access_token.to_string"
+            ]
+          }
+        },
+        {
+          "id": "flow-50b11c4127b31076:n4",
+          "kind": "call",
+          "label": "Call encode( &Header::default(), &claims, &EncodingKey::from_secret(secret.as_bytes()), ) .map_err()",
+          "location": {
+            "path": "bytescape-server/src/auth/oauth_signup.rs",
+            "start_line": 51,
+            "end_line": 56
+          },
+          "evidence": "VERIFIED",
+          "detail": "encode( &Header::default(), &claims, &EncodingKey::from_secret(secret.as_bytes()), ) .map_err(|e| AppError::Internal(format!(\"Temp token creation failed: {}\", e)))",
+          "metadata": {
+            "calls": [
+              "encode( &Header::default(), &claims, &EncodingKey::from_secret(secret.as_bytes()), ) .map_err",
+              "encode",
+              "Header::default",
+              "EncodingKey::from_secret",
+              "secret.as_bytes"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.auth:encode( &Header::default(), &claims, &EncodingKey::from_secret(secret.as_bytes()), ) .map_err",
+              "bytescape-server.src.auth:encode",
+              "bytescape-server.src.auth:Header::default",
+              "bytescape-server.src.auth:EncodingKey::from_secret",
+              "bytescape-server.src.auth:secret.as_bytes"
+            ]
+          }
+        },
+        {
+          "id": "flow-50b11c4127b31076:n5",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/auth/oauth_signup.rs",
+            "start_line": 31,
+            "end_line": 57
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-50b11c4127b31076:e1",
+          "source": "flow-50b11c4127b31076:n1",
+          "target": "flow-50b11c4127b31076:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-50b11c4127b31076:e2",
+          "source": "flow-50b11c4127b31076:n2",
+          "target": "flow-50b11c4127b31076:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-50b11c4127b31076:e3",
+          "source": "flow-50b11c4127b31076:n3",
+          "target": "flow-50b11c4127b31076:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-50b11c4127b31076:e4",
+          "source": "flow-50b11c4127b31076:n4",
+          "target": "flow-50b11c4127b31076:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-4d838915aa7af8ac",
+      "name": "validate_temp_token",
+      "symbol": "bytescape-server.src.auth:validate_temp_token",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/auth/oauth_signup.rs",
+        "start_line": 60,
+        "end_line": 68
+      },
+      "nodes": [
+        {
+          "id": "flow-4d838915aa7af8ac:n1",
+          "kind": "entry",
+          "label": "validate_temp_token",
+          "location": {
+            "path": "bytescape-server/src/auth/oauth_signup.rs",
+            "start_line": 60,
+            "end_line": 68
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.auth:validate_temp_token",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-4d838915aa7af8ac:n2",
+          "kind": "call",
+          "label": "Call decode::<TempTokenClaims>( token, &DecodingKey::from_secret(secret.as_bytes()), &Validation::default(), ) .map(|d|...",
+          "location": {
+            "path": "bytescape-server/src/auth/oauth_signup.rs",
+            "start_line": 61,
+            "end_line": 67
+          },
+          "evidence": "VERIFIED",
+          "detail": "decode::<TempTokenClaims>( token, &DecodingKey::from_secret(secret.as_bytes()), &Validation::default(), ) .map(|d| d.claims) .map_err(|e| AppError::BadRequest(format!(\"Invalid or expired temp token: {}\", e)))",
+          "metadata": {
+            "calls": [
+              "decode::<TempTokenClaims>( token, &DecodingKey::from_secret(secret.as_bytes()), &Validation::default(), ) .map(|d| d.claims) .map_err",
+              "decode::<TempTokenClaims>( token, &DecodingKey::from_secret(secret.as_bytes()), &Validation::default(), ) .map",
+              "decode::<TempTokenClaims>",
+              "DecodingKey::from_secret",
+              "secret.as_bytes",
+              "Validation::default"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.auth:decode::<TempTokenClaims>( token, &DecodingKey::from_secret(secret.as_bytes()), &Validation::default(), ) .map(|d| d.claims) .map_err",
+              "bytescape-server.src.auth:decode::<TempTokenClaims>( token, &DecodingKey::from_secret(secret.as_bytes()), &Validation::default(), ) .map",
+              "bytescape-server.src.auth:decode::<TempTokenClaims>",
+              "bytescape-server.src.auth:DecodingKey::from_secret",
+              "bytescape-server.src.auth:secret.as_bytes",
+              "bytescape-server.src.auth:Validation::default"
+            ]
+          }
+        },
+        {
+          "id": "flow-4d838915aa7af8ac:n3",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/auth/oauth_signup.rs",
+            "start_line": 60,
+            "end_line": 68
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-4d838915aa7af8ac:e1",
+          "source": "flow-4d838915aa7af8ac:n1",
+          "target": "flow-4d838915aa7af8ac:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-4d838915aa7af8ac:e2",
+          "source": "flow-4d838915aa7af8ac:n2",
+          "target": "flow-4d838915aa7af8ac:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-4455854a9107fa28",
+      "name": "consume_temp_token",
+      "symbol": "bytescape-server.src.auth:consume_temp_token",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/auth/oauth_signup.rs",
+        "start_line": 72,
+        "end_line": 135
+      },
+      "nodes": [
+        {
+          "id": "flow-4455854a9107fa28:n1",
+          "kind": "entry",
+          "label": "consume_temp_token",
+          "location": {
+            "path": "bytescape-server/src/auth/oauth_signup.rs",
+            "start_line": 72,
+            "end_line": 135
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.auth:consume_temp_token",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-4455854a9107fa28:n2",
+          "kind": "call",
+          "label": "Call validate_temp_token()",
+          "location": {
+            "path": "bytescape-server/src/auth/oauth_signup.rs",
+            "start_line": 81,
+            "end_line": 81
+          },
+          "evidence": "VERIFIED",
+          "detail": "let claims = validate_temp_token(token, secret)?;",
+          "metadata": {
+            "calls": [
+              "validate_temp_token"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.auth:validate_temp_token"
+            ]
+          }
+        },
+        {
+          "id": "flow-4455854a9107fa28:n3",
+          "kind": "action",
+          "label": "// Validate username",
+          "location": {
+            "path": "bytescape-server/src/auth/oauth_signup.rs",
+            "start_line": 83,
+            "end_line": 83
+          },
+          "evidence": "VERIFIED",
+          "detail": "// Validate username",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-4455854a9107fa28:n4",
+          "kind": "decision",
+          "label": "username.len() < 2 || username.len() > 32",
+          "location": {
+            "path": "bytescape-server/src/auth/oauth_signup.rs",
+            "start_line": 84,
+            "end_line": 84
+          },
+          "evidence": "VERIFIED",
+          "detail": "username.len() < 2 || username.len() > 32",
+          "metadata": {
+            "condition": "username.len() < 2 || username.len() > 32",
+            "domain": "",
+            "values": [],
+            "subject": "username.len() < 2 || username.len() > 32",
+            "operator": "",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "falls_through",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-4455854a9107fa28:n5",
+          "kind": "call",
+          "label": "Call Err()",
+          "location": {
+            "path": "bytescape-server/src/auth/oauth_signup.rs",
+            "start_line": 85,
+            "end_line": 85
+          },
+          "evidence": "VERIFIED",
+          "detail": "return Err(AppError::BadRequest(\"Username must be 2-32 characters\".into()))",
+          "metadata": {
+            "calls": [
+              "Err",
+              "AppError::BadRequest",
+              "\"Username must be 2-32 characters\".into"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "network"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.auth:Err",
+              "bytescape-server.src.auth:AppError::BadRequest",
+              "bytescape-server.src.auth:\"Username must be 2-32 characters\".into"
+            ]
+          }
+        },
+        {
+          "id": "flow-4455854a9107fa28:n6",
+          "kind": "terminal",
+          "label": "Return Err(AppError::BadRequest(\"Username must be 2-32 characters\".into()))",
+          "location": {
+            "path": "bytescape-server/src/auth/oauth_signup.rs",
+            "start_line": 85,
+            "end_line": 85
+          },
+          "evidence": "VERIFIED",
+          "detail": "return Err(AppError::BadRequest(\"Username must be 2-32 characters\".into()))",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-4455854a9107fa28:n7",
+          "kind": "decision",
+          "label": "!username.chars().all(|c| c.is_alphanumeric() || c == '_' || c == '-')",
+          "location": {
+            "path": "bytescape-server/src/auth/oauth_signup.rs",
+            "start_line": 87,
+            "end_line": 87
+          },
+          "evidence": "VERIFIED",
+          "detail": "!username.chars().all(|c| c.is_alphanumeric() || c == '_' || c == '-')",
+          "metadata": {
+            "condition": "!username.chars().all(|c| c.is_alphanumeric() || c == '_' || c == '-')",
+            "domain": "",
+            "values": [
+              "-",
+              "_"
+            ],
+            "subject": "username.chars().all(|c| c.is_alphanumeric() || c",
+            "operator": "==",
+            "negation": true,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "falls_through",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-4455854a9107fa28:n8",
+          "kind": "call",
+          "label": "Call Err()",
+          "location": {
+            "path": "bytescape-server/src/auth/oauth_signup.rs",
+            "start_line": 88,
+            "end_line": 88
+          },
+          "evidence": "VERIFIED",
+          "detail": "return Err(AppError::BadRequest(\"Username may only contain letters, numbers, hyphens, underscores\".into()))",
+          "metadata": {
+            "calls": [
+              "Err",
+              "AppError::BadRequest",
+              "\"Username may only contain letters, numbers, hyphens, underscores\".into"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "network"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.auth:Err",
+              "bytescape-server.src.auth:AppError::BadRequest",
+              "bytescape-server.src.auth:\"Username may only contain letters, numbers, hyphens, underscores\".into"
+            ]
+          }
+        },
+        {
+          "id": "flow-4455854a9107fa28:n9",
+          "kind": "terminal",
+          "label": "Return Err(AppError::BadRequest(\"Username may only contain letters, numbers, hyphens, underscores\".into()))",
+          "location": {
+            "path": "bytescape-server/src/auth/oauth_signup.rs",
+            "start_line": 88,
+            "end_line": 88
+          },
+          "evidence": "VERIFIED",
+          "detail": "return Err(AppError::BadRequest(\"Username may only contain letters, numbers, hyphens, underscores\".into()))",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-4455854a9107fa28:n10",
+          "kind": "action",
+          "label": "// Check username availability",
+          "location": {
+            "path": "bytescape-server/src/auth/oauth_signup.rs",
+            "start_line": 91,
+            "end_line": 91
+          },
+          "evidence": "VERIFIED",
+          "detail": "// Check username availability",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-4455854a9107fa28:n11",
+          "kind": "decision",
+          "label": "crate::db::users::UserRow::find_by_username(pool, username).await?.is_some()",
+          "location": {
+            "path": "bytescape-server/src/auth/oauth_signup.rs",
+            "start_line": 92,
+            "end_line": 92
+          },
+          "evidence": "VERIFIED",
+          "detail": "crate::db::users::UserRow::find_by_username(pool, username).await?.is_some()",
+          "metadata": {
+            "condition": "crate::db::users::UserRow::find_by_username(pool, username).await?.is_some()",
+            "domain": "",
+            "values": [],
+            "subject": "crate::db::users::UserRow::find_by_username(pool, username).await?.is_some()",
+            "operator": "",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "falls_through",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-4455854a9107fa28:n12",
+          "kind": "call",
+          "label": "Call Err()",
+          "location": {
+            "path": "bytescape-server/src/auth/oauth_signup.rs",
+            "start_line": 93,
+            "end_line": 93
+          },
+          "evidence": "VERIFIED",
+          "detail": "return Err(AppError::Conflict(\"Username already taken\".into()))",
+          "metadata": {
+            "calls": [
+              "Err",
+              "AppError::Conflict",
+              "\"Username already taken\".into"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.auth:Err",
+              "bytescape-server.src.auth:AppError::Conflict",
+              "bytescape-server.src.auth:\"Username already taken\".into"
+            ]
+          }
+        },
+        {
+          "id": "flow-4455854a9107fa28:n13",
+          "kind": "terminal",
+          "label": "Return Err(AppError::Conflict(\"Username already taken\".into()))",
+          "location": {
+            "path": "bytescape-server/src/auth/oauth_signup.rs",
+            "start_line": 93,
+            "end_line": 93
+          },
+          "evidence": "VERIFIED",
+          "detail": "return Err(AppError::Conflict(\"Username already taken\".into()))",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-4455854a9107fa28:n14",
+          "kind": "action",
+          "label": "// Create user with a random password (not usable for login — OAuth-only account)",
+          "location": {
+            "path": "bytescape-server/src/auth/oauth_signup.rs",
+            "start_line": 96,
+            "end_line": 96
+          },
+          "evidence": "VERIFIED",
+          "detail": "// Create user with a random password (not usable for login — OAuth-only account)",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-4455854a9107fa28:n15",
+          "kind": "call",
+          "label": "Call Uuid::new_v4().to_string()",
+          "location": {
+            "path": "bytescape-server/src/auth/oauth_signup.rs",
+            "start_line": 97,
+            "end_line": 97
+          },
+          "evidence": "VERIFIED",
+          "detail": "let random_password = Uuid::new_v4().to_string();",
+          "metadata": {
+            "calls": [
+              "Uuid::new_v4().to_string",
+              "Uuid::new_v4"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.auth:Uuid::new_v4().to_string",
+              "bytescape-server.src.auth:Uuid::new_v4"
+            ]
+          }
+        },
+        {
+          "id": "flow-4455854a9107fa28:n16",
+          "kind": "call",
+          "label": "Call crate::auth::hash_password()",
+          "location": {
+            "path": "bytescape-server/src/auth/oauth_signup.rs",
+            "start_line": 98,
+            "end_line": 98
+          },
+          "evidence": "VERIFIED",
+          "detail": "let password_hash = crate::auth::hash_password(&random_password)?;",
+          "metadata": {
+            "calls": [
+              "crate::auth::hash_password"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.auth:crate::auth::hash_password"
+            ]
+          }
+        },
+        {
+          "id": "flow-4455854a9107fa28:n17",
+          "kind": "action",
+          "label": "// Invite gate at the creation chokepoint — every OAuth signup path",
+          "location": {
+            "path": "bytescape-server/src/auth/oauth_signup.rs",
+            "start_line": 100,
+            "end_line": 100
+          },
+          "evidence": "VERIFIED",
+          "detail": "// Invite gate at the creation chokepoint — every OAuth signup path",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-4455854a9107fa28:n18",
+          "kind": "action",
+          "label": "// funnels through here (callback + oauth-complete).",
+          "location": {
+            "path": "bytescape-server/src/auth/oauth_signup.rs",
+            "start_line": 101,
+            "end_line": 101
+          },
+          "evidence": "VERIFIED",
+          "detail": "// funnels through here (callback + oauth-complete).",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-4455854a9107fa28:n19",
+          "kind": "decision",
+          "label": "require_invite",
+          "location": {
+            "path": "bytescape-server/src/auth/oauth_signup.rs",
+            "start_line": 102,
+            "end_line": 102
+          },
+          "evidence": "VERIFIED",
+          "detail": "require_invite",
+          "metadata": {
+            "condition": "require_invite",
+            "domain": "",
+            "values": [],
+            "subject": "require_invite",
+            "operator": "",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "falls_through",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-4455854a9107fa28:n20",
+          "kind": "decision",
+          "label": "invite_code.is_empty()",
+          "location": {
+            "path": "bytescape-server/src/auth/oauth_signup.rs",
+            "start_line": 103,
+            "end_line": 103
+          },
+          "evidence": "VERIFIED",
+          "detail": "invite_code.is_empty()",
+          "metadata": {
+            "condition": "invite_code.is_empty()",
+            "domain": "",
+            "values": [],
+            "subject": "invite_code.is_empty()",
+            "operator": "",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "falls_through",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-4455854a9107fa28:n21",
+          "kind": "call",
+          "label": "Call Err()",
+          "location": {
+            "path": "bytescape-server/src/auth/oauth_signup.rs",
+            "start_line": 104,
+            "end_line": 104
+          },
+          "evidence": "VERIFIED",
+          "detail": "return Err(AppError::BadRequest(\"Invite code required\".into()))",
+          "metadata": {
+            "calls": [
+              "Err",
+              "AppError::BadRequest",
+              "\"Invite code required\".into"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "network"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.auth:Err",
+              "bytescape-server.src.auth:AppError::BadRequest",
+              "bytescape-server.src.auth:\"Invite code required\".into"
+            ]
+          }
+        },
+        {
+          "id": "flow-4455854a9107fa28:n22",
+          "kind": "terminal",
+          "label": "Return Err(AppError::BadRequest(\"Invite code required\".into()))",
+          "location": {
+            "path": "bytescape-server/src/auth/oauth_signup.rs",
+            "start_line": 104,
+            "end_line": 104
+          },
+          "evidence": "VERIFIED",
+          "detail": "return Err(AppError::BadRequest(\"Invite code required\".into()))",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-4455854a9107fa28:n23",
+          "kind": "decision",
+          "label": "!crate::db::invite_codes::InviteCodeRow::is_valid(pool, invite_code).await?",
+          "location": {
+            "path": "bytescape-server/src/auth/oauth_signup.rs",
+            "start_line": 106,
+            "end_line": 106
+          },
+          "evidence": "VERIFIED",
+          "detail": "!crate::db::invite_codes::InviteCodeRow::is_valid(pool, invite_code).await?",
+          "metadata": {
+            "condition": "!crate::db::invite_codes::InviteCodeRow::is_valid(pool, invite_code).await?",
+            "domain": "",
+            "values": [],
+            "subject": "crate::db::invite_codes::InviteCodeRow::is_valid(pool, invite_code).await?",
+            "operator": "",
+            "negation": true,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "falls_through",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-4455854a9107fa28:n24",
+          "kind": "call",
+          "label": "Call Err()",
+          "location": {
+            "path": "bytescape-server/src/auth/oauth_signup.rs",
+            "start_line": 107,
+            "end_line": 107
+          },
+          "evidence": "VERIFIED",
+          "detail": "return Err(AppError::BadRequest(\"Invalid or expired invite code\".into()))",
+          "metadata": {
+            "calls": [
+              "Err",
+              "AppError::BadRequest",
+              "\"Invalid or expired invite code\".into"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "network"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.auth:Err",
+              "bytescape-server.src.auth:AppError::BadRequest",
+              "bytescape-server.src.auth:\"Invalid or expired invite code\".into"
+            ]
+          }
+        },
+        {
+          "id": "flow-4455854a9107fa28:n25",
+          "kind": "terminal",
+          "label": "Return Err(AppError::BadRequest(\"Invalid or expired invite code\".into()))",
+          "location": {
+            "path": "bytescape-server/src/auth/oauth_signup.rs",
+            "start_line": 107,
+            "end_line": 107
+          },
+          "evidence": "VERIFIED",
+          "detail": "return Err(AppError::BadRequest(\"Invalid or expired invite code\".into()))",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-4455854a9107fa28:n26",
+          "kind": "call",
+          "label": "Call crate::db::users::UserRow::create_active()",
+          "location": {
+            "path": "bytescape-server/src/auth/oauth_signup.rs",
+            "start_line": 110,
+            "end_line": 110
+          },
+          "evidence": "VERIFIED",
+          "detail": "let user = crate::db::users::UserRow::create_active(pool, username, \"\", &password_hash, public_key).await?;",
+          "metadata": {
+            "calls": [
+              "crate::db::users::UserRow::create_active"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.auth:crate::db::users::UserRow::create_active"
+            ]
+          }
+        },
+        {
+          "id": "flow-4455854a9107fa28:n27",
+          "kind": "decision",
+          "label": "require_invite && !invite_code.is_empty()",
+          "location": {
+            "path": "bytescape-server/src/auth/oauth_signup.rs",
+            "start_line": 111,
+            "end_line": 111
+          },
+          "evidence": "VERIFIED",
+          "detail": "require_invite && !invite_code.is_empty()",
+          "metadata": {
+            "condition": "require_invite && !invite_code.is_empty()",
+            "domain": "",
+            "values": [],
+            "subject": "require_invite && !invite_code.is_empty()",
+            "operator": "",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "falls_through",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-4455854a9107fa28:n28",
+          "kind": "call",
+          "label": "Call crate::db::invite_codes::InviteCodeRow::validate_and_consume()",
+          "location": {
+            "path": "bytescape-server/src/auth/oauth_signup.rs",
+            "start_line": 112,
+            "end_line": 112
+          },
+          "evidence": "VERIFIED",
+          "detail": "let _ = crate::db::invite_codes::InviteCodeRow::validate_and_consume(pool, invite_code, user.id).await;",
+          "metadata": {
+            "calls": [
+              "crate::db::invite_codes::InviteCodeRow::validate_and_consume"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.auth:crate::db::invite_codes::InviteCodeRow::validate_and_consume"
+            ]
+          }
+        },
+        {
+          "id": "flow-4455854a9107fa28:n29",
+          "kind": "action",
+          "label": "// Link the OAuth provider",
+          "location": {
+            "path": "bytescape-server/src/auth/oauth_signup.rs",
+            "start_line": 115,
+            "end_line": 115
+          },
+          "evidence": "VERIFIED",
+          "detail": "// Link the OAuth provider",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-4455854a9107fa28:n30",
+          "kind": "call",
+          "label": "Call claims.metadata.get(\"display_name\") .and_then(|v| v.as_str()) .unwrap_or()",
+          "location": {
+            "path": "bytescape-server/src/auth/oauth_signup.rs",
+            "start_line": 116,
+            "end_line": 118
+          },
+          "evidence": "VERIFIED",
+          "detail": "let display_name = claims.metadata.get(\"display_name\") .and_then(|v| v.as_str()) .unwrap_or(username);",
+          "metadata": {
+            "calls": [
+              "claims.metadata.get(\"display_name\") .and_then(|v| v.as_str()) .unwrap_or",
+              "claims.metadata.get(\"display_name\") .and_then",
+              "claims.metadata.get"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.auth:claims.metadata.get(\"display_name\") .and_then(|v| v.as_str()) .unwrap_or",
+              "bytescape-server.src.auth:claims.metadata.get(\"display_name\") .and_then",
+              "bytescape-server.src.auth:claims.metadata.get"
+            ]
+          }
+        },
+        {
+          "id": "flow-4455854a9107fa28:n31",
+          "kind": "call",
+          "label": "Call crate::db::accounts::LinkedAccountRow::create()",
+          "location": {
+            "path": "bytescape-server/src/auth/oauth_signup.rs",
+            "start_line": 120,
+            "end_line": 132
+          },
+          "evidence": "VERIFIED",
+          "detail": "let linked = crate::db::accounts::LinkedAccountRow::create( pool, user.id, &claims.provider, &claims.external_id, display_name, &claims.access_token, claims.refresh_token.as_deref(), None, Some(&claims.access_token), &claims.metadata, ) .await?;",
+          "metadata": {
+            "calls": [
+              "crate::db::accounts::LinkedAccountRow::create",
+              "claims.refresh_token.as_deref",
+              "Some"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.auth:crate::db::accounts::LinkedAccountRow::create",
+              "bytescape-server.src.auth:claims.refresh_token.as_deref",
+              "bytescape-server.src.auth:Some"
+            ]
+          }
+        },
+        {
+          "id": "flow-4455854a9107fa28:n32",
+          "kind": "call",
+          "label": "Call Ok()",
+          "location": {
+            "path": "bytescape-server/src/auth/oauth_signup.rs",
+            "start_line": 134,
+            "end_line": 134
+          },
+          "evidence": "VERIFIED",
+          "detail": "Ok((user, linked))",
+          "metadata": {
+            "calls": [
+              "Ok"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.auth:Ok"
+            ]
+          }
+        },
+        {
+          "id": "flow-4455854a9107fa28:n33",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/auth/oauth_signup.rs",
+            "start_line": 72,
+            "end_line": 135
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-4455854a9107fa28:e1",
+          "source": "flow-4455854a9107fa28:n1",
+          "target": "flow-4455854a9107fa28:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-4455854a9107fa28:e2",
+          "source": "flow-4455854a9107fa28:n2",
+          "target": "flow-4455854a9107fa28:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-4455854a9107fa28:e3",
+          "source": "flow-4455854a9107fa28:n3",
+          "target": "flow-4455854a9107fa28:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-4455854a9107fa28:e4",
+          "source": "flow-4455854a9107fa28:n4",
+          "target": "flow-4455854a9107fa28:n5",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-4455854a9107fa28:e5",
+          "source": "flow-4455854a9107fa28:n5",
+          "target": "flow-4455854a9107fa28:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-4455854a9107fa28:e6",
+          "source": "flow-4455854a9107fa28:n4",
+          "target": "flow-4455854a9107fa28:n7",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-4455854a9107fa28:e7",
+          "source": "flow-4455854a9107fa28:n7",
+          "target": "flow-4455854a9107fa28:n8",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-4455854a9107fa28:e8",
+          "source": "flow-4455854a9107fa28:n8",
+          "target": "flow-4455854a9107fa28:n9",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-4455854a9107fa28:e9",
+          "source": "flow-4455854a9107fa28:n7",
+          "target": "flow-4455854a9107fa28:n10",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-4455854a9107fa28:e10",
+          "source": "flow-4455854a9107fa28:n10",
+          "target": "flow-4455854a9107fa28:n11",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-4455854a9107fa28:e11",
+          "source": "flow-4455854a9107fa28:n11",
+          "target": "flow-4455854a9107fa28:n12",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-4455854a9107fa28:e12",
+          "source": "flow-4455854a9107fa28:n12",
+          "target": "flow-4455854a9107fa28:n13",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-4455854a9107fa28:e13",
+          "source": "flow-4455854a9107fa28:n11",
+          "target": "flow-4455854a9107fa28:n14",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-4455854a9107fa28:e14",
+          "source": "flow-4455854a9107fa28:n14",
+          "target": "flow-4455854a9107fa28:n15",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-4455854a9107fa28:e15",
+          "source": "flow-4455854a9107fa28:n15",
+          "target": "flow-4455854a9107fa28:n16",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-4455854a9107fa28:e16",
+          "source": "flow-4455854a9107fa28:n16",
+          "target": "flow-4455854a9107fa28:n17",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-4455854a9107fa28:e17",
+          "source": "flow-4455854a9107fa28:n17",
+          "target": "flow-4455854a9107fa28:n18",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-4455854a9107fa28:e18",
+          "source": "flow-4455854a9107fa28:n18",
+          "target": "flow-4455854a9107fa28:n19",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-4455854a9107fa28:e19",
+          "source": "flow-4455854a9107fa28:n19",
+          "target": "flow-4455854a9107fa28:n20",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-4455854a9107fa28:e20",
+          "source": "flow-4455854a9107fa28:n20",
+          "target": "flow-4455854a9107fa28:n21",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-4455854a9107fa28:e21",
+          "source": "flow-4455854a9107fa28:n21",
+          "target": "flow-4455854a9107fa28:n22",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-4455854a9107fa28:e22",
+          "source": "flow-4455854a9107fa28:n20",
+          "target": "flow-4455854a9107fa28:n23",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-4455854a9107fa28:e23",
+          "source": "flow-4455854a9107fa28:n23",
+          "target": "flow-4455854a9107fa28:n24",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-4455854a9107fa28:e24",
+          "source": "flow-4455854a9107fa28:n24",
+          "target": "flow-4455854a9107fa28:n25",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-4455854a9107fa28:e25",
+          "source": "flow-4455854a9107fa28:n23",
+          "target": "flow-4455854a9107fa28:n26",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-4455854a9107fa28:e26",
+          "source": "flow-4455854a9107fa28:n19",
+          "target": "flow-4455854a9107fa28:n26",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-4455854a9107fa28:e27",
+          "source": "flow-4455854a9107fa28:n26",
+          "target": "flow-4455854a9107fa28:n27",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-4455854a9107fa28:e28",
+          "source": "flow-4455854a9107fa28:n27",
+          "target": "flow-4455854a9107fa28:n28",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-4455854a9107fa28:e29",
+          "source": "flow-4455854a9107fa28:n28",
+          "target": "flow-4455854a9107fa28:n29",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-4455854a9107fa28:e30",
+          "source": "flow-4455854a9107fa28:n27",
+          "target": "flow-4455854a9107fa28:n29",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-4455854a9107fa28:e31",
+          "source": "flow-4455854a9107fa28:n29",
+          "target": "flow-4455854a9107fa28:n30",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-4455854a9107fa28:e32",
+          "source": "flow-4455854a9107fa28:n30",
+          "target": "flow-4455854a9107fa28:n31",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-4455854a9107fa28:e33",
+          "source": "flow-4455854a9107fa28:n31",
+          "target": "flow-4455854a9107fa28:n32",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-4455854a9107fa28:e34",
+          "source": "flow-4455854a9107fa28:n32",
+          "target": "flow-4455854a9107fa28:n33",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    }
+  ],
+  "enums": {},
+  "constants": {},
+  "dependencies": []
+}

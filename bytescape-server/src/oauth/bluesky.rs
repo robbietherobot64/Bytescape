@@ -230,26 +230,50 @@ pub struct BlueskyTokenResponse {
 // Resolve a DID to its DID document — shared helper for DID document fetching
 // ---------------------------------------------------------------------------
 async fn fetch_did_document(http: &reqwest::Client, did: &str) -> Result<Value, String> {
-    let doc_url = if did.starts_with("did:plc:") {
-        format!("https://plc.directory/{}", did)
-    } else if let Some(domain) = did.strip_prefix("did:web:") {
-        format!("https://{}/.well-known/did.json", domain)
+    let candidates: Vec<String> = if did.starts_with("did:plc:") {
+        vec![format!("https://plc.directory/{}", did)]
+    } else if let Some(host) = did.strip_prefix("did:web:") {
+        let mut urls = vec![format!("https://{}/.well-known/did.json", host)];
+        // Fallback (path form): Bytescape instances serve the same document at
+        // the apex, /{host}/.well-known/did.json — covers subdomains without
+        // their own TLS coverage.
+        if let Some((_, apex)) = host.split_once('.') {
+            if !apex.is_empty() {
+                urls.push(format!("https://{}/{}/.well-known/did.json", apex, host));
+            }
+        }
+        urls
     } else {
         return Err(format!("Unsupported DID method: {}", did));
     };
 
-    let resp = http
-        .get(&doc_url)
-        .send()
-        .await
-        .map_err(|e| format!("DID resolve request failed: {}", e))?;
-    let status = resp.status();
-    let text = resp.text().await.map_err(|e| format!("Read DID doc failed: {}", e))?;
-    if !status.is_success() {
-        return Err(format!("DID resolve error ({}): {}", status.as_u16(), text));
+    let mut last_err = format!("DID resolve failed for {}", did);
+    for url in candidates {
+        let resp = match http.get(&url).send().await {
+            Ok(r) => r,
+            Err(e) => {
+                last_err = format!("DID resolve request failed: {}", e);
+                continue;
+            }
+        };
+        let status = resp.status();
+        let text = match resp.text().await {
+            Ok(t) => t,
+            Err(e) => {
+                last_err = format!("Read DID doc failed: {}", e);
+                continue;
+            }
+        };
+        if !status.is_success() {
+            last_err = format!("DID resolve error ({}): {}", status.as_u16(), text);
+            continue;
+        }
+        match serde_json::from_str(&text) {
+            Ok(doc) => return Ok(doc),
+            Err(e) => last_err = format!("Parse DID doc failed: {}", e),
+        }
     }
-
-    serde_json::from_str(&text).map_err(|e| format!("Parse DID doc failed: {}", e))
+    Err(last_err)
 }
 
 // ---------------------------------------------------------------------------

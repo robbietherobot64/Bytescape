@@ -1,7 +1,7 @@
 {
   "path": "bytescape-frontend/src/components/profile/widgets/WidgetStats.tsx",
   "language": "typescript",
-  "sha256": "b3a5ca62c493e939059d2378c2af51dcb46c80d2c18307fab5baaeb70348813a",
+  "sha256": "6ccb19b6d3bd5ef30f6fe36675242ea0d2831b58bd9c6d07d423f3d84bfdf33f",
   "flows": [
     {
       "id": "flow-24b94183adac7bd1",
@@ -13,8 +13,8 @@
       "is_entrypoint": true,
       "location": {
         "path": "bytescape-frontend/src/components/profile/widgets/WidgetStats.tsx",
-        "start_line": 9,
-        "end_line": 17
+        "start_line": 8,
+        "end_line": 16
       },
       "nodes": [
         {
@@ -23,8 +23,8 @@
           "label": "Component: WidgetStats",
           "location": {
             "path": "bytescape-frontend/src/components/profile/widgets/WidgetStats.tsx",
-            "start_line": 9,
-            "end_line": 17
+            "start_line": 8,
+            "end_line": 16
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -36,55 +36,15 @@
         },
         {
           "id": "flow-24b94183adac7bd1:n2",
-          "kind": "action",
-          "label": "Set count",
-          "location": {
-            "path": "bytescape-frontend/src/components/profile/widgets/WidgetStats.tsx",
-            "start_line": 10,
-            "end_line": 10
-          },
-          "evidence": "VERIFIED",
-          "detail": "const count = profile.visitor_count ?? 0;",
-          "metadata": {
-            "reachable_from_entry": true,
-            "reaches_terminal": true
-          }
-        },
-        {
-          "id": "flow-24b94183adac7bd1:n3",
-          "kind": "call",
-          "label": "Call String(count).padStart()",
-          "location": {
-            "path": "bytescape-frontend/src/components/profile/widgets/WidgetStats.tsx",
-            "start_line": 11,
-            "end_line": 16
-          },
-          "evidence": "VERIFIED",
-          "detail": "return ( <div className=\"visitor-badge\"> <span className=\"visitor-badge-count\">{String(count).padStart(6, '0')}</span> <span className=\"visitor-badge-label\">visitors</span> </div> );",
-          "metadata": {
-            "calls": [
-              "String(count).padStart",
-              "String"
-            ],
-            "reachable_from_entry": true,
-            "reaches_terminal": true,
-            "qualified_calls": [
-              "bytescape-frontend.src.components.profile.widgets.WidgetStats:String(count).padStart",
-              "bytescape-frontend.src.components.profile.widgets.WidgetStats:String"
-            ]
-          }
-        },
-        {
-          "id": "flow-24b94183adac7bd1:n4",
           "kind": "terminal",
-          "label": "Return ( <div className=\"visitor-badge\"> <span className=\"visitor-badge-count\">{String(count).padStart(6, '0')}</span>...",
+          "label": "Return ( <div className=\"profile-stats\"> <span className=\"profile-stat\"><strong>{profile.posts_count}</strong> posts</s...",
           "location": {
             "path": "bytescape-frontend/src/components/profile/widgets/WidgetStats.tsx",
-            "start_line": 11,
-            "end_line": 16
+            "start_line": 9,
+            "end_line": 15
           },
           "evidence": "VERIFIED",
-          "detail": "return ( <div className=\"visitor-badge\"> <span className=\"visitor-badge-count\">{String(count).padStart(6, '0')}</span> <span className=\"visitor-badge-label\">visitors</span> </div> );",
+          "detail": "return ( <div className=\"profile-stats\"> <span className=\"profile-stat\"><strong>{profile.posts_count}</strong> posts</span> <span className=\"profile-stat\"><strong>{profile.followers_count}</strong> followers</span> <span className=\"profile-stat\"><strong>{profile.following_count}</strong> following</span> </div> );",
           "metadata": {
             "reachable_from_entry": true,
             "reaches_terminal": true
@@ -96,20 +56,6 @@
           "id": "flow-24b94183adac7bd1:e1",
           "source": "flow-24b94183adac7bd1:n1",
           "target": "flow-24b94183adac7bd1:n2",
-          "label": "",
-          "evidence": "VERIFIED"
-        },
-        {
-          "id": "flow-24b94183adac7bd1:e2",
-          "source": "flow-24b94183adac7bd1:n2",
-          "target": "flow-24b94183adac7bd1:n3",
-          "label": "",
-          "evidence": "VERIFIED"
-        },
-        {
-          "id": "flow-24b94183adac7bd1:e3",
-          "source": "flow-24b94183adac7bd1:n3",
-          "target": "flow-24b94183adac7bd1:n4",
           "label": "",
           "evidence": "VERIFIED"
         }

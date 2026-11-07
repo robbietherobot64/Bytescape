@@ -1,7 +1,7 @@
 {
   "path": "bytescape-frontend/src/App.tsx",
   "language": "typescript",
-  "sha256": "3d99136a6fc917900c739cdd2a741026144a9590fe7861f456f03b59f90be577",
+  "sha256": "66b43232983d1866f0670281e8fb967b1388ebfeb93544419bab67775e8ca827",
   "flows": [
     {
       "id": "flow-a1954dc052a5040a",
@@ -13,8 +13,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-frontend/src/App.tsx",
-        "start_line": 21,
-        "end_line": 27
+        "start_line": 17,
+        "end_line": 23
       },
       "nodes": [
         {
@@ -23,8 +23,8 @@
           "label": "Component: LoadingSpinner",
           "location": {
             "path": "bytescape-frontend/src/App.tsx",
-            "start_line": 21,
-            "end_line": 27
+            "start_line": 17,
+            "end_line": 23
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -40,8 +40,8 @@
           "label": "Return ( <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 40 }}> <div style={{ c...",
           "location": {
             "path": "bytescape-frontend/src/App.tsx",
-            "start_line": 22,
-            "end_line": 26
+            "start_line": 18,
+            "end_line": 22
           },
           "evidence": "VERIFIED",
           "detail": "return ( <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 40 }}> <div style={{ color: 'var(--text-muted)', fontSize: 14 }}>Loading...</div> </div> );",
@@ -80,8 +80,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-frontend/src/App.tsx",
-        "start_line": 32,
-        "end_line": 32
+        "start_line": 28,
+        "end_line": 28
       },
       "nodes": [
         {
@@ -90,8 +90,8 @@
           "label": "ErrorBoundary.constructor",
           "location": {
             "path": "bytescape-frontend/src/App.tsx",
-            "start_line": 32,
-            "end_line": 32
+            "start_line": 28,
+            "end_line": 28
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -107,8 +107,8 @@
           "label": "Call super()",
           "location": {
             "path": "bytescape-frontend/src/App.tsx",
-            "start_line": 32,
-            "end_line": 32
+            "start_line": 28,
+            "end_line": 28
           },
           "evidence": "VERIFIED",
           "detail": "super(props);",
@@ -129,8 +129,8 @@
           "label": "this.state = { error: null }",
           "location": {
             "path": "bytescape-frontend/src/App.tsx",
-            "start_line": 32,
-            "end_line": 32
+            "start_line": 28,
+            "end_line": 28
           },
           "evidence": "VERIFIED",
           "detail": "this.state = { error: null };",
@@ -145,8 +145,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-frontend/src/App.tsx",
-            "start_line": 32,
-            "end_line": 32
+            "start_line": 28,
+            "end_line": 28
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -199,8 +199,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-frontend/src/App.tsx",
-        "start_line": 33,
-        "end_line": 33
+        "start_line": 29,
+        "end_line": 29
       },
       "nodes": [
         {
@@ -209,8 +209,8 @@
           "label": "ErrorBoundary.getDerivedStateFromError",
           "location": {
             "path": "bytescape-frontend/src/App.tsx",
-            "start_line": 33,
-            "end_line": 33
+            "start_line": 29,
+            "end_line": 29
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -226,8 +226,8 @@
           "label": "Return { error }",
           "location": {
             "path": "bytescape-frontend/src/App.tsx",
-            "start_line": 33,
-            "end_line": 33
+            "start_line": 29,
+            "end_line": 29
           },
           "evidence": "VERIFIED",
           "detail": "return { error };",
@@ -266,8 +266,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-frontend/src/App.tsx",
-        "start_line": 34,
-        "end_line": 42
+        "start_line": 30,
+        "end_line": 38
       },
       "nodes": [
         {
@@ -276,8 +276,8 @@
           "label": "ErrorBoundary.render",
           "location": {
             "path": "bytescape-frontend/src/App.tsx",
-            "start_line": 34,
-            "end_line": 42
+            "start_line": 30,
+            "end_line": 38
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -293,8 +293,8 @@
           "label": "this.state.error",
           "location": {
             "path": "bytescape-frontend/src/App.tsx",
-            "start_line": 35,
-            "end_line": 35
+            "start_line": 31,
+            "end_line": 31
           },
           "evidence": "VERIFIED",
           "detail": "this.state.error",
@@ -328,8 +328,8 @@
           "label": "Return ( <div style={{ padding: 20, color: '#ff3333', background: '#111', height: '100%', fontFamily: 'monospace' }}> <...",
           "location": {
             "path": "bytescape-frontend/src/App.tsx",
-            "start_line": 35,
-            "end_line": 40
+            "start_line": 31,
+            "end_line": 36
           },
           "evidence": "VERIFIED",
           "detail": "return ( <div style={{ padding: 20, color: '#ff3333', background: '#111', height: '100%', fontFamily: 'monospace' }}> <h2>Component Crash</h2> <pre>{this.state.error.stack || this.state.error.message}</pre> </div> );",
@@ -344,8 +344,8 @@
           "label": "Return this.props.children",
           "location": {
             "path": "bytescape-frontend/src/App.tsx",
-            "start_line": 41,
-            "end_line": 41
+            "start_line": 37,
+            "end_line": 37
           },
           "evidence": "VERIFIED",
           "detail": "return this.props.children;",
@@ -398,8 +398,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-frontend/src/App.tsx",
-        "start_line": 47,
-        "end_line": 53
+        "start_line": 43,
+        "end_line": 49
       },
       "nodes": [
         {
@@ -408,8 +408,8 @@
           "label": "getInitialPhase",
           "location": {
             "path": "bytescape-frontend/src/App.tsx",
-            "start_line": 47,
-            "end_line": 53
+            "start_line": 43,
+            "end_line": 49
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -425,8 +425,8 @@
           "label": "Call localStorage.getItem()",
           "location": {
             "path": "bytescape-frontend/src/App.tsx",
-            "start_line": 48,
-            "end_line": 48
+            "start_line": 44,
+            "end_line": 44
           },
           "evidence": "VERIFIED",
           "detail": "const token = localStorage.getItem('bytescape_token');",
@@ -447,8 +447,8 @@
           "label": "token",
           "location": {
             "path": "bytescape-frontend/src/App.tsx",
-            "start_line": 49,
-            "end_line": 49
+            "start_line": 45,
+            "end_line": 45
           },
           "evidence": "VERIFIED",
           "detail": "token",
@@ -482,8 +482,8 @@
           "label": "Return 'app'",
           "location": {
             "path": "bytescape-frontend/src/App.tsx",
-            "start_line": 49,
-            "end_line": 49
+            "start_line": 45,
+            "end_line": 45
           },
           "evidence": "VERIFIED",
           "detail": "return 'app';",
@@ -498,8 +498,8 @@
           "label": "Call localStorage.getItem()",
           "location": {
             "path": "bytescape-frontend/src/App.tsx",
-            "start_line": 50,
-            "end_line": 50
+            "start_line": 46,
+            "end_line": 46
           },
           "evidence": "VERIFIED",
           "detail": "const refresh = localStorage.getItem('bytescape_refresh_token');",
@@ -520,8 +520,8 @@
           "label": "refresh",
           "location": {
             "path": "bytescape-frontend/src/App.tsx",
-            "start_line": 51,
-            "end_line": 51
+            "start_line": 47,
+            "end_line": 47
           },
           "evidence": "VERIFIED",
           "detail": "refresh",
@@ -555,8 +555,8 @@
           "label": "Return 'checking'",
           "location": {
             "path": "bytescape-frontend/src/App.tsx",
-            "start_line": 51,
-            "end_line": 51
+            "start_line": 47,
+            "end_line": 47
           },
           "evidence": "VERIFIED",
           "detail": "return 'checking';",
@@ -571,8 +571,8 @@
           "label": "Return 'login'",
           "location": {
             "path": "bytescape-frontend/src/App.tsx",
-            "start_line": 52,
-            "end_line": 52
+            "start_line": 48,
+            "end_line": 48
           },
           "evidence": "VERIFIED",
           "detail": "return 'login';",
@@ -653,8 +653,8 @@
       "is_entrypoint": true,
       "location": {
         "path": "bytescape-frontend/src/App.tsx",
-        "start_line": 55,
-        "end_line": 318
+        "start_line": 51,
+        "end_line": 348
       },
       "nodes": [
         {
@@ -663,8 +663,8 @@
           "label": "Component: App",
           "location": {
             "path": "bytescape-frontend/src/App.tsx",
-            "start_line": 55,
-            "end_line": 318
+            "start_line": 51,
+            "end_line": 348
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -680,8 +680,8 @@
           "label": "Call React.useState()",
           "location": {
             "path": "bytescape-frontend/src/App.tsx",
-            "start_line": 56,
-            "end_line": 56
+            "start_line": 52,
+            "end_line": 52
           },
           "evidence": "VERIFIED",
           "detail": "const [phase, setPhase] = React.useState<AppPhase>(getInitialPhase);",
@@ -702,8 +702,8 @@
           "label": "Call React.useState()",
           "location": {
             "path": "bytescape-frontend/src/App.tsx",
-            "start_line": 57,
-            "end_line": 57
+            "start_line": 53,
+            "end_line": 53
           },
           "evidence": "VERIFIED",
           "detail": "const [openTabs, setOpenTabs] = React.useState<TabName[]>(['Feed']);",
@@ -724,8 +724,8 @@
           "label": "Call React.useState()",
           "location": {
             "path": "bytescape-frontend/src/App.tsx",
-            "start_line": 58,
-            "end_line": 58
+            "start_line": 54,
+            "end_line": 54
           },
           "evidence": "VERIFIED",
           "detail": "const [activeTab, setActiveTab] = React.useState<TabName>('Feed');",
@@ -746,8 +746,8 @@
           "label": "Call useState()",
           "location": {
             "path": "bytescape-frontend/src/App.tsx",
-            "start_line": 59,
-            "end_line": 59
+            "start_line": 55,
+            "end_line": 55
           },
           "evidence": "VERIFIED",
           "detail": "const [notification, setNotification] = useState<string | null>(null);",
@@ -768,11 +768,11 @@
           "label": "Call useState()",
           "location": {
             "path": "bytescape-frontend/src/App.tsx",
-            "start_line": 60,
-            "end_line": 60
+            "start_line": 56,
+            "end_line": 56
           },
           "evidence": "VERIFIED",
-          "detail": "const [viewedProfile, setViewedProfile] = useState<string | null>(null);",
+          "detail": "const [toast, setToast] = useState<{ message: string; type: string } | null>(null);",
           "metadata": {
             "calls": [
               "useState"
@@ -790,8 +790,52 @@
           "label": "Call useState()",
           "location": {
             "path": "bytescape-frontend/src/App.tsx",
-            "start_line": 61,
-            "end_line": 61
+            "start_line": 57,
+            "end_line": 57
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [eventCount, setEventCount] = useState(0);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.App:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-723d18e006de30c1:n8",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "bytescape-frontend/src/App.tsx",
+            "start_line": 58,
+            "end_line": 58
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [viewedProfile, setViewedProfile] = useState<string | null>(null);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.App:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-723d18e006de30c1:n9",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "bytescape-frontend/src/App.tsx",
+            "start_line": 59,
+            "end_line": 59
           },
           "evidence": "VERIFIED",
           "detail": "const [mobileMoreOpen, setMobileMoreOpen] = useState(false);",
@@ -807,13 +851,13 @@
           }
         },
         {
-          "id": "flow-723d18e006de30c1:n8",
+          "id": "flow-723d18e006de30c1:n10",
           "kind": "action",
           "label": "// On mount: if no token but refresh token exists, try to auto-refresh",
           "location": {
             "path": "bytescape-frontend/src/App.tsx",
-            "start_line": 63,
-            "end_line": 63
+            "start_line": 61,
+            "end_line": 61
           },
           "evidence": "VERIFIED",
           "detail": "// On mount: if no token but refresh token exists, try to auto-refresh",
@@ -823,13 +867,13 @@
           }
         },
         {
-          "id": "flow-723d18e006de30c1:n9",
+          "id": "flow-723d18e006de30c1:n11",
           "kind": "call",
           "label": "Call useEffect()",
           "location": {
             "path": "bytescape-frontend/src/App.tsx",
-            "start_line": 64,
-            "end_line": 74
+            "start_line": 62,
+            "end_line": 72
           },
           "evidence": "VERIFIED",
           "detail": "useEffect(() => { if (phase === 'checking') { refreshAccessToken().then((newToken) => { if (newToken) { setPhase('app'); } else { setPhase('login'); } }); } }, []);",
@@ -845,13 +889,13 @@
           }
         },
         {
-          "id": "flow-723d18e006de30c1:n10",
+          "id": "flow-723d18e006de30c1:n12",
           "kind": "action",
           "label": "// On mount: check for redirect flags set by Welcome/first-session screen",
           "location": {
             "path": "bytescape-frontend/src/App.tsx",
-            "start_line": 76,
-            "end_line": 76
+            "start_line": 74,
+            "end_line": 74
           },
           "evidence": "VERIFIED",
           "detail": "// On mount: check for redirect flags set by Welcome/first-session screen",
@@ -861,60 +905,16 @@
           }
         },
         {
-          "id": "flow-723d18e006de30c1:n11",
-          "kind": "call",
-          "label": "Call useEffect()",
-          "location": {
-            "path": "bytescape-frontend/src/App.tsx",
-            "start_line": 77,
-            "end_line": 98
-          },
-          "evidence": "VERIFIED",
-          "detail": "useEffect(() => { if (phase === 'app') { const redirectTab = localStorage.getItem('bytescape_redirect_tab'); if (redirectTab) { localStorage.removeItem('bytescape_redirect_tab'); if (!openTabs.includes(redirectTab as TabName)) { setOpenTabs(prev => [...prev, redirectTab as TabName]); } setActiveTab(redirectTab as TabName); } else { // New user onboarding: route to Profile tab so the tour starts there const onboarding = localStorage.getItem('onboarding_complete'); if (onboarding === 'false') { /...",
-          "metadata": {
-            "calls": [
-              "useEffect"
-            ],
-            "reachable_from_entry": true,
-            "reaches_terminal": true,
-            "qualified_calls": [
-              "bytescape-frontend.src.App:useEffect"
-            ]
-          }
-        },
-        {
-          "id": "flow-723d18e006de30c1:n12",
-          "kind": "call",
-          "label": "Call useEffect()",
-          "location": {
-            "path": "bytescape-frontend/src/App.tsx",
-            "start_line": 100,
-            "end_line": 124
-          },
-          "evidence": "VERIFIED",
-          "detail": "useEffect(() => { const params = new URLSearchParams(window.location.search); const provider = params.get('provider'); const success = params.get('success'); const error = params.get('error'); if (provider && success === 'true') { window.history.replaceState({}, '', '/app'); const pName = provider.charAt(0).toUpperCase() + provider.slice(1); setNotification(`${pName} account linked successfully!`); if (!openTabs.includes('Accounts')) { setOpenTabs(prev => [...prev, 'Accounts']); } setActiveTab(...",
-          "metadata": {
-            "calls": [
-              "useEffect"
-            ],
-            "reachable_from_entry": true,
-            "reaches_terminal": true,
-            "qualified_calls": [
-              "bytescape-frontend.src.App:useEffect"
-            ]
-          }
-        },
-        {
           "id": "flow-723d18e006de30c1:n13",
           "kind": "call",
           "label": "Call useEffect()",
           "location": {
             "path": "bytescape-frontend/src/App.tsx",
-            "start_line": 126,
-            "end_line": 134
+            "start_line": 75,
+            "end_line": 99
           },
           "evidence": "VERIFIED",
-          "detail": "useEffect(() => { const handler = () => { const provider = localStorage.getItem('last_linked_provider') || 'Account'; setNotification(`${provider} linked successfully!`); setTimeout(() => setNotification(null), 5000); }; window.addEventListener('bytescape:accountLinked', handler); return () => window.removeEventListener('bytescape:accountLinked', handler); }, []);",
+          "detail": "useEffect(() => { if (phase === 'app') { const redirectTab = localStorage.getItem('bytescape_redirect_tab'); if (redirectTab) { localStorage.removeItem('bytescape_redirect_tab'); if (!openTabs.includes(redirectTab as TabName)) { setOpenTabs(prev => [...prev, redirectTab as TabName]); } setActiveTab(redirectTab as TabName); } else { // New user onboarding: route to Profile tab so the tour starts there const onboarding = localStorage.getItem('onboarding_complete'); // Route to Profile at most onc...",
           "metadata": {
             "calls": [
               "useEffect"
@@ -932,8 +932,106 @@
           "label": "Call useEffect()",
           "location": {
             "path": "bytescape-frontend/src/App.tsx",
-            "start_line": 136,
-            "end_line": 140
+            "start_line": 101,
+            "end_line": 125
+          },
+          "evidence": "VERIFIED",
+          "detail": "useEffect(() => { const params = new URLSearchParams(window.location.search); const provider = params.get('provider'); const success = params.get('success'); const error = params.get('error'); if (provider && success === 'true') { window.history.replaceState({}, '', '/app'); const pName = provider.charAt(0).toUpperCase() + provider.slice(1); setNotification(`${pName} account linked successfully!`); if (!openTabs.includes('Accounts')) { setOpenTabs(prev => [...prev, 'Accounts']); } setActiveTab(...",
+          "metadata": {
+            "calls": [
+              "useEffect"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.App:useEffect"
+            ]
+          }
+        },
+        {
+          "id": "flow-723d18e006de30c1:n15",
+          "kind": "action",
+          "label": "// Situational badge: events notifications (RSVPs, event updates) on the",
+          "location": {
+            "path": "bytescape-frontend/src/App.tsx",
+            "start_line": 127,
+            "end_line": 127
+          },
+          "evidence": "VERIFIED",
+          "detail": "// Situational badge: events notifications (RSVPs, event updates) on the",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-723d18e006de30c1:n16",
+          "kind": "action",
+          "label": "// Events nav item. Message unread counts badge the chat launcher itself.",
+          "location": {
+            "path": "bytescape-frontend/src/App.tsx",
+            "start_line": 128,
+            "end_line": 128
+          },
+          "evidence": "VERIFIED",
+          "detail": "// Events nav item. Message unread counts badge the chat launcher itself.",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-723d18e006de30c1:n17",
+          "kind": "call",
+          "label": "Call useEffect()",
+          "location": {
+            "path": "bytescape-frontend/src/App.tsx",
+            "start_line": 129,
+            "end_line": 150
+          },
+          "evidence": "VERIFIED",
+          "detail": "useEffect(() => { let alive = true; const poll = () => { api<Array<{ type?: string; read?: boolean }>>('/api/notifications') .then((list) => { if (!alive) return; const events = (Array.isArray(list) ? list : []).filter( (n) => !n.read && /event|rsvp|invite/i.test(n.type || ''), ); setEventCount(events.length); }) .catch(() => {}); }; poll(); const interval = setInterval(poll, 60000); window.addEventListener('bytescape:notificationsChanged', poll); return () => { alive = false; clearInterval(int...",
+          "metadata": {
+            "calls": [
+              "useEffect"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.App:useEffect"
+            ]
+          }
+        },
+        {
+          "id": "flow-723d18e006de30c1:n18",
+          "kind": "call",
+          "label": "Call useEffect()",
+          "location": {
+            "path": "bytescape-frontend/src/App.tsx",
+            "start_line": 152,
+            "end_line": 160
+          },
+          "evidence": "VERIFIED",
+          "detail": "useEffect(() => { const handler = () => { const provider = localStorage.getItem('last_linked_provider') || 'Account'; setNotification(`${provider} linked successfully!`); setTimeout(() => setNotification(null), 5000); }; window.addEventListener('bytescape:accountLinked', handler); return () => window.removeEventListener('bytescape:accountLinked', handler); }, []);",
+          "metadata": {
+            "calls": [
+              "useEffect"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.App:useEffect"
+            ]
+          }
+        },
+        {
+          "id": "flow-723d18e006de30c1:n19",
+          "kind": "call",
+          "label": "Call useEffect()",
+          "location": {
+            "path": "bytescape-frontend/src/App.tsx",
+            "start_line": 162,
+            "end_line": 166
           },
           "evidence": "VERIFIED",
           "detail": "useEffect(() => { const handler = () => setViewedProfile(null); window.addEventListener('bytescape:viewOwnProfile', handler); return () => window.removeEventListener('bytescape:viewOwnProfile', handler); }, []);",
@@ -949,13 +1047,83 @@
           }
         },
         {
-          "id": "flow-723d18e006de30c1:n15",
+          "id": "flow-723d18e006de30c1:n20",
+          "kind": "action",
+          "label": "// Interaction-failure toasts must work on every tab — this listener lives",
+          "location": {
+            "path": "bytescape-frontend/src/App.tsx",
+            "start_line": 168,
+            "end_line": 168
+          },
+          "evidence": "VERIFIED",
+          "detail": "// Interaction-failure toasts must work on every tab — this listener lives",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-723d18e006de30c1:n21",
+          "kind": "action",
+          "label": "// on the always-mounted App root (it was FeedLayout-only, which unmounts",
+          "location": {
+            "path": "bytescape-frontend/src/App.tsx",
+            "start_line": 169,
+            "end_line": 169
+          },
+          "evidence": "VERIFIED",
+          "detail": "// on the always-mounted App root (it was FeedLayout-only, which unmounts",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-723d18e006de30c1:n22",
+          "kind": "action",
+          "label": "// away from the Feed tab and silently dropped the errors).",
+          "location": {
+            "path": "bytescape-frontend/src/App.tsx",
+            "start_line": 170,
+            "end_line": 170
+          },
+          "evidence": "VERIFIED",
+          "detail": "// away from the Feed tab and silently dropped the errors).",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-723d18e006de30c1:n23",
+          "kind": "call",
+          "label": "Call useEffect()",
+          "location": {
+            "path": "bytescape-frontend/src/App.tsx",
+            "start_line": 171,
+            "end_line": 179
+          },
+          "evidence": "VERIFIED",
+          "detail": "useEffect(() => { const handler = (e: Event) => { const detail = (e as CustomEvent).detail; setToast(detail); setTimeout(() => setToast(null), 3000); }; window.addEventListener('bytescape:toast', handler); return () => window.removeEventListener('bytescape:toast', handler); }, []);",
+          "metadata": {
+            "calls": [
+              "useEffect"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.App:useEffect"
+            ]
+          }
+        },
+        {
+          "id": "flow-723d18e006de30c1:n24",
           "kind": "action",
           "label": "// Handle tour navigation to feed",
           "location": {
             "path": "bytescape-frontend/src/App.tsx",
-            "start_line": 142,
-            "end_line": 142
+            "start_line": 181,
+            "end_line": 181
           },
           "evidence": "VERIFIED",
           "detail": "// Handle tour navigation to feed",
@@ -965,13 +1133,13 @@
           }
         },
         {
-          "id": "flow-723d18e006de30c1:n16",
+          "id": "flow-723d18e006de30c1:n25",
           "kind": "call",
           "label": "Call useEffect()",
           "location": {
             "path": "bytescape-frontend/src/App.tsx",
-            "start_line": 143,
-            "end_line": 152
+            "start_line": 182,
+            "end_line": 191
           },
           "evidence": "VERIFIED",
           "detail": "useEffect(() => { const handler = () => { if (!openTabs.includes('Feed')) { setOpenTabs(prev => [...prev, 'Feed']); } setActiveTab('Feed'); }; window.addEventListener('bytescape:navigateToFeed', handler); return () => window.removeEventListener('bytescape:navigateToFeed', handler); }, [openTabs]);",
@@ -987,13 +1155,13 @@
           }
         },
         {
-          "id": "flow-723d18e006de30c1:n17",
+          "id": "flow-723d18e006de30c1:n26",
           "kind": "call",
           "label": "Call React.useCallback()",
           "location": {
             "path": "bytescape-frontend/src/App.tsx",
-            "start_line": 154,
-            "end_line": 158
+            "start_line": 193,
+            "end_line": 197
           },
           "evidence": "VERIFIED",
           "detail": "const openTab = React.useCallback((tab: TabName) => { setOpenTabs(prev => prev.includes(tab) ? prev : [...prev, tab]); setActiveTab(tab); if (tab === 'Profile') setViewedProfile(null); }, []);",
@@ -1009,35 +1177,13 @@
           }
         },
         {
-          "id": "flow-723d18e006de30c1:n18",
+          "id": "flow-723d18e006de30c1:n27",
           "kind": "call",
           "label": "Call React.useCallback()",
           "location": {
             "path": "bytescape-frontend/src/App.tsx",
-            "start_line": 160,
-            "end_line": 167
-          },
-          "evidence": "VERIFIED",
-          "detail": "const closeTab = React.useCallback((tab: TabName) => { setOpenTabs(prev => { const next = prev.filter(t => t !== tab); if (next.length === 0) next.push('Feed'); if (activeTab === tab) setActiveTab(next[next.length - 1]); return next; }); }, [activeTab]);",
-          "metadata": {
-            "calls": [
-              "React.useCallback"
-            ],
-            "reachable_from_entry": true,
-            "reaches_terminal": true,
-            "qualified_calls": [
-              "bytescape-frontend.src.App:React.useCallback"
-            ]
-          }
-        },
-        {
-          "id": "flow-723d18e006de30c1:n19",
-          "kind": "call",
-          "label": "Call React.useCallback()",
-          "location": {
-            "path": "bytescape-frontend/src/App.tsx",
-            "start_line": 169,
-            "end_line": 174
+            "start_line": 199,
+            "end_line": 204
           },
           "evidence": "VERIFIED",
           "detail": "const selectTab = React.useCallback((tab: TabName) => { setActiveTab(tab); if (!openTabs.includes(tab)) { setOpenTabs(prev => [...prev, tab]); } }, [openTabs]);",
@@ -1053,16 +1199,38 @@
           }
         },
         {
-          "id": "flow-723d18e006de30c1:n20",
+          "id": "flow-723d18e006de30c1:n28",
+          "kind": "call",
+          "label": "Call React.useState()",
+          "location": {
+            "path": "bytescape-frontend/src/App.tsx",
+            "start_line": 206,
+            "end_line": 206
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [interestsRequest, setInterestsRequest] = React.useState(0);",
+          "metadata": {
+            "calls": [
+              "React.useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.App:React.useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-723d18e006de30c1:n29",
           "kind": "call",
           "label": "Call React.useCallback()",
           "location": {
             "path": "bytescape-frontend/src/App.tsx",
-            "start_line": 176,
-            "end_line": 178
+            "start_line": 207,
+            "end_line": 215
           },
           "evidence": "VERIFIED",
-          "detail": "const expandChat = React.useCallback(() => { openTab('Chat'); }, [openTab]);",
+          "detail": "const handleInterests = React.useCallback(() => { if (!openTabs.includes('Feed')) openTab('Feed'); setActiveTab('Feed'); // Prop signal, not a window event: FeedScreen unmounts away from the // Feed tab, so a synchronous event fired here could land before the // listener existed and silently open nothing (the \"Edit interests // shows the feed\" bug). A prop arrives with the first render. setInterestsRequest(n => n + 1); }, [openTabs, openTab]);",
           "metadata": {
             "calls": [
               "React.useCallback"
@@ -1075,16 +1243,16 @@
           }
         },
         {
-          "id": "flow-723d18e006de30c1:n21",
+          "id": "flow-723d18e006de30c1:n30",
           "kind": "call",
           "label": "Call React.useCallback()",
           "location": {
             "path": "bytescape-frontend/src/App.tsx",
-            "start_line": 180,
-            "end_line": 184
+            "start_line": 217,
+            "end_line": 222
           },
           "evidence": "VERIFIED",
-          "detail": "const handleInterests = React.useCallback(() => { if (!openTabs.includes('Feed')) openTab('Feed'); setActiveTab('Feed'); window.dispatchEvent(new Event('bytescape:openInterests')); }, [openTabs, openTab]);",
+          "detail": "const handleLogout = React.useCallback(async () => { const { disposeMatrixClient } = await import('./utils/matrix'); disposeMatrixClient(); localStorage.clear(); window.location.reload(); }, []);",
           "metadata": {
             "calls": [
               "React.useCallback"
@@ -1097,35 +1265,13 @@
           }
         },
         {
-          "id": "flow-723d18e006de30c1:n22",
-          "kind": "call",
-          "label": "Call React.useCallback()",
-          "location": {
-            "path": "bytescape-frontend/src/App.tsx",
-            "start_line": 186,
-            "end_line": 193
-          },
-          "evidence": "VERIFIED",
-          "detail": "const handleLogout = React.useCallback(async () => { // Preserve the onboarding-complete flag so the tour doesn't re-run on // the next login (H2: tour must run once, first login only). const tourDone = localStorage.getItem('onboarding_complete'); localStorage.clear(); if (tourDone !== null) localStorage.setItem('onboarding_complete', tourDone); window.location.reload(); }, []);",
-          "metadata": {
-            "calls": [
-              "React.useCallback"
-            ],
-            "reachable_from_entry": true,
-            "reaches_terminal": true,
-            "qualified_calls": [
-              "bytescape-frontend.src.App:React.useCallback"
-            ]
-          }
-        },
-        {
-          "id": "flow-723d18e006de30c1:n23",
+          "id": "flow-723d18e006de30c1:n31",
           "kind": "call",
           "label": "Call useEffect()",
           "location": {
             "path": "bytescape-frontend/src/App.tsx",
-            "start_line": 195,
-            "end_line": 213
+            "start_line": 224,
+            "end_line": 242
           },
           "evidence": "VERIFIED",
           "detail": "useEffect(() => { const handler = (e: Event) => { const { handle, source } = (e as CustomEvent).detail; const cleanHandle = (handle || '').replace(/^@+/, '').trim(); if (!cleanHandle) return; const parts = cleanHandle.split('@').filter(Boolean); if (parts.length >= 2) { const username = parts[0]; const domain = parts[parts.length - 1]; window.open(`https://${domain}/@${username}`, '_blank'); } else { setViewedProfile(cleanHandle); setOpenTabs(prev => prev.includes('Profile') ? prev : [...prev,....",
@@ -1141,13 +1287,13 @@
           }
         },
         {
-          "id": "flow-723d18e006de30c1:n24",
+          "id": "flow-723d18e006de30c1:n32",
           "kind": "decision",
           "label": "phase === 'login'",
           "location": {
             "path": "bytescape-frontend/src/App.tsx",
-            "start_line": 215,
-            "end_line": 215
+            "start_line": 244,
+            "end_line": 244
           },
           "evidence": "VERIFIED",
           "detail": "phase === 'login'",
@@ -1178,13 +1324,13 @@
           }
         },
         {
-          "id": "flow-723d18e006de30c1:n25",
+          "id": "flow-723d18e006de30c1:n33",
           "kind": "terminal",
           "label": "Return ( <ErrorBoundary> <LoginFlow onComplete={() => setPhase('app')} /> </ErrorBoundary> )",
           "location": {
             "path": "bytescape-frontend/src/App.tsx",
-            "start_line": 216,
-            "end_line": 220
+            "start_line": 245,
+            "end_line": 249
           },
           "evidence": "VERIFIED",
           "detail": "return ( <ErrorBoundary> <LoginFlow onComplete={() => setPhase('app')} /> </ErrorBoundary> );",
@@ -1194,13 +1340,13 @@
           }
         },
         {
-          "id": "flow-723d18e006de30c1:n26",
+          "id": "flow-723d18e006de30c1:n34",
           "kind": "decision",
           "label": "phase === 'checking'",
           "location": {
             "path": "bytescape-frontend/src/App.tsx",
-            "start_line": 223,
-            "end_line": 223
+            "start_line": 252,
+            "end_line": 252
           },
           "evidence": "VERIFIED",
           "detail": "phase === 'checking'",
@@ -1231,13 +1377,13 @@
           }
         },
         {
-          "id": "flow-723d18e006de30c1:n27",
+          "id": "flow-723d18e006de30c1:n35",
           "kind": "terminal",
           "label": "Return ( <div className=\"fullscreen\" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', flexDire...",
           "location": {
             "path": "bytescape-frontend/src/App.tsx",
-            "start_line": 224,
-            "end_line": 229
+            "start_line": 253,
+            "end_line": 258
           },
           "evidence": "VERIFIED",
           "detail": "return ( <div className=\"fullscreen\" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', flexDirection: 'column' }}> <div className=\"terminal-title\" style={{ marginBottom: 16 }}>RESTORING SESSION</div> <div style={{ color: 'var(--text-muted)', fontSize: 14 }}>Checking credentials...</div> </div> );",
@@ -1247,16 +1393,16 @@
           }
         },
         {
-          "id": "flow-723d18e006de30c1:n28",
+          "id": "flow-723d18e006de30c1:n36",
           "kind": "terminal",
           "label": "Return ( <div className=\"app\"> {notification && ( <div className=\"notification\" style={{ position: 'fixed', top: 60, le...",
           "location": {
             "path": "bytescape-frontend/src/App.tsx",
-            "start_line": 232,
-            "end_line": 317
+            "start_line": 261,
+            "end_line": 347
           },
           "evidence": "VERIFIED",
-          "detail": "return ( <div className=\"app\"> {notification && ( <div className=\"notification\" style={{ position: 'fixed', top: 60, left: '50%', transform: 'translateX(-50%)', background: '#2d5a2d', color: '#fff', padding: '8px 16px', borderRadius: 8, zIndex: 1000, fontSize: 14, }}> {notification} </div> )} <TabBar openTabs={openTabs} activeTab={activeTab} onSelectTab={selectTab} onCloseTab={closeTab} onOpenTab={openTab} onLogout={handleLogout} onInterests={handleInterests} viewedProfile={viewedProfile} /> <d...",
+          "detail": "return ( <div className=\"app\"> {notification && ( <div className=\"notification\" style={{ position: 'fixed', top: 60, left: '50%', transform: 'translateX(-50%)', background: '#2d5a2d', color: '#fff', padding: '8px 16px', borderRadius: 8, zIndex: 1000, fontSize: 14, }}> {notification} </div> )} {toast && ( <div className={`toast toast-${toast.type}`}> {toast.message} </div> )} <SidebarNav activeTab={activeTab} onNavigate={selectTab} eventCount={eventCount} onLogout={handleLogout} /> <ChatDock />....",
           "metadata": {
             "reachable_from_entry": true,
             "reaches_terminal": true
@@ -1429,27 +1575,83 @@
           "id": "flow-723d18e006de30c1:e24",
           "source": "flow-723d18e006de30c1:n24",
           "target": "flow-723d18e006de30c1:n25",
-          "label": "Yes",
+          "label": "",
           "evidence": "VERIFIED"
         },
         {
           "id": "flow-723d18e006de30c1:e25",
-          "source": "flow-723d18e006de30c1:n24",
+          "source": "flow-723d18e006de30c1:n25",
           "target": "flow-723d18e006de30c1:n26",
-          "label": "No",
+          "label": "",
           "evidence": "VERIFIED"
         },
         {
           "id": "flow-723d18e006de30c1:e26",
           "source": "flow-723d18e006de30c1:n26",
           "target": "flow-723d18e006de30c1:n27",
-          "label": "Yes",
+          "label": "",
           "evidence": "VERIFIED"
         },
         {
           "id": "flow-723d18e006de30c1:e27",
-          "source": "flow-723d18e006de30c1:n26",
+          "source": "flow-723d18e006de30c1:n27",
           "target": "flow-723d18e006de30c1:n28",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-723d18e006de30c1:e28",
+          "source": "flow-723d18e006de30c1:n28",
+          "target": "flow-723d18e006de30c1:n29",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-723d18e006de30c1:e29",
+          "source": "flow-723d18e006de30c1:n29",
+          "target": "flow-723d18e006de30c1:n30",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-723d18e006de30c1:e30",
+          "source": "flow-723d18e006de30c1:n30",
+          "target": "flow-723d18e006de30c1:n31",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-723d18e006de30c1:e31",
+          "source": "flow-723d18e006de30c1:n31",
+          "target": "flow-723d18e006de30c1:n32",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-723d18e006de30c1:e32",
+          "source": "flow-723d18e006de30c1:n32",
+          "target": "flow-723d18e006de30c1:n33",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-723d18e006de30c1:e33",
+          "source": "flow-723d18e006de30c1:n32",
+          "target": "flow-723d18e006de30c1:n34",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-723d18e006de30c1:e34",
+          "source": "flow-723d18e006de30c1:n34",
+          "target": "flow-723d18e006de30c1:n35",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-723d18e006de30c1:e35",
+          "source": "flow-723d18e006de30c1:n34",
+          "target": "flow-723d18e006de30c1:n36",
           "label": "No",
           "evidence": "VERIFIED"
         }
@@ -1477,7 +1679,9 @@
     "bytescape-frontend/src/screens/LoginFlow.tsx",
     "bytescape-frontend/src/screens/FeedScreen.tsx",
     "bytescape-frontend/src/utils/api.ts",
-    "bytescape-frontend/src/components/TabBar.tsx",
+    "bytescape-frontend/src/components/SidebarNav.tsx",
+    "bytescape-frontend/src/components/ChatDock.tsx",
+    "bytescape-frontend/src/components/tabs.ts",
     "bytescape-frontend/src/components/MobileNav.tsx"
   ]
 }

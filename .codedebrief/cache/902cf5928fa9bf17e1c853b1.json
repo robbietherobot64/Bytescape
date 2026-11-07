@@ -1,0 +1,1549 @@
+{
+  "path": "bytescape-frontend/src/components/ChatDock.tsx",
+  "language": "typescript",
+  "sha256": "890fe0c8cc028cc6a25c3e599f0a9f218caedbe547a976459d1e66190e131ebb",
+  "flows": [
+    {
+      "id": "flow-72b1e53dc1014a42",
+      "name": "storedSeen",
+      "symbol": "bytescape-frontend.src.components.ChatDock:storedSeen",
+      "language": "typescript",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": false,
+      "location": {
+        "path": "bytescape-frontend/src/components/ChatDock.tsx",
+        "start_line": 11,
+        "end_line": 13
+      },
+      "nodes": [
+        {
+          "id": "flow-72b1e53dc1014a42:n1",
+          "kind": "entry",
+          "label": "storedSeen",
+          "location": {
+            "path": "bytescape-frontend/src/components/ChatDock.tsx",
+            "start_line": 11,
+            "end_line": 13
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-frontend.src.components.ChatDock:storedSeen",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-72b1e53dc1014a42:n2",
+          "kind": "call",
+          "label": "Call localStorage.getItem()",
+          "location": {
+            "path": "bytescape-frontend/src/components/ChatDock.tsx",
+            "start_line": 12,
+            "end_line": 12
+          },
+          "evidence": "VERIFIED",
+          "detail": "return localStorage.getItem(`chat_seen:${id}`) || '';",
+          "metadata": {
+            "calls": [
+              "localStorage.getItem"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.ChatDock:localStorage.getItem"
+            ]
+          }
+        },
+        {
+          "id": "flow-72b1e53dc1014a42:n3",
+          "kind": "terminal",
+          "label": "Return localStorage.getItem(`chat_seen:${id}`) || ''",
+          "location": {
+            "path": "bytescape-frontend/src/components/ChatDock.tsx",
+            "start_line": 12,
+            "end_line": 12
+          },
+          "evidence": "VERIFIED",
+          "detail": "return localStorage.getItem(`chat_seen:${id}`) || '';",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-72b1e53dc1014a42:e1",
+          "source": "flow-72b1e53dc1014a42:n1",
+          "target": "flow-72b1e53dc1014a42:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-72b1e53dc1014a42:e2",
+          "source": "flow-72b1e53dc1014a42:n2",
+          "target": "flow-72b1e53dc1014a42:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "exported": false,
+        "default_export": false,
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-98d516418e664691",
+      "name": "rememberSeen",
+      "symbol": "bytescape-frontend.src.components.ChatDock:rememberSeen",
+      "language": "typescript",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": false,
+      "location": {
+        "path": "bytescape-frontend/src/components/ChatDock.tsx",
+        "start_line": 15,
+        "end_line": 18
+      },
+      "nodes": [
+        {
+          "id": "flow-98d516418e664691:n1",
+          "kind": "entry",
+          "label": "rememberSeen",
+          "location": {
+            "path": "bytescape-frontend/src/components/ChatDock.tsx",
+            "start_line": 15,
+            "end_line": 18
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-frontend.src.components.ChatDock:rememberSeen",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-98d516418e664691:n2",
+          "kind": "decision",
+          "label": "!ts",
+          "location": {
+            "path": "bytescape-frontend/src/components/ChatDock.tsx",
+            "start_line": 16,
+            "end_line": 16
+          },
+          "evidence": "VERIFIED",
+          "detail": "!ts",
+          "metadata": {
+            "condition": "!ts",
+            "domain": "",
+            "values": [],
+            "subject": "ts",
+            "operator": "",
+            "negation": true,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "returns",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-98d516418e664691:n3",
+          "kind": "terminal",
+          "label": "Return",
+          "location": {
+            "path": "bytescape-frontend/src/components/ChatDock.tsx",
+            "start_line": 16,
+            "end_line": 16
+          },
+          "evidence": "VERIFIED",
+          "detail": "return;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-98d516418e664691:n4",
+          "kind": "action",
+          "label": "Handle internal condition: ts > storedSeen(id)",
+          "location": {
+            "path": "bytescape-frontend/src/components/ChatDock.tsx",
+            "start_line": 17,
+            "end_line": 17
+          },
+          "evidence": "INFERRED",
+          "detail": "if (ts > storedSeen(id)) localStorage.setItem(`chat_seen:${id}`, ts);",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-98d516418e664691:n5",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-frontend/src/components/ChatDock.tsx",
+            "start_line": 15,
+            "end_line": 18
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-98d516418e664691:e1",
+          "source": "flow-98d516418e664691:n1",
+          "target": "flow-98d516418e664691:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-98d516418e664691:e2",
+          "source": "flow-98d516418e664691:n2",
+          "target": "flow-98d516418e664691:n3",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-98d516418e664691:e3",
+          "source": "flow-98d516418e664691:n2",
+          "target": "flow-98d516418e664691:n4",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-98d516418e664691:e4",
+          "source": "flow-98d516418e664691:n4",
+          "target": "flow-98d516418e664691:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "exported": false,
+        "default_export": false,
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-fccaebce9a8fa427",
+      "name": "ChatPopup",
+      "symbol": "bytescape-frontend.src.components.ChatDock:ChatPopup",
+      "language": "typescript",
+      "framework": "react",
+      "entry_kind": "component",
+      "is_entrypoint": false,
+      "location": {
+        "path": "bytescape-frontend/src/components/ChatDock.tsx",
+        "start_line": 28,
+        "end_line": 124
+      },
+      "nodes": [
+        {
+          "id": "flow-fccaebce9a8fa427:n1",
+          "kind": "entry",
+          "label": "Component: ChatPopup",
+          "location": {
+            "path": "bytescape-frontend/src/components/ChatDock.tsx",
+            "start_line": 28,
+            "end_line": 124
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-frontend.src.components.ChatDock:ChatPopup",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-fccaebce9a8fa427:n2",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "bytescape-frontend/src/components/ChatDock.tsx",
+            "start_line": 29,
+            "end_line": 29
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [messages, setMessages] = useState<ChatMessage[]>([]);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.ChatDock:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-fccaebce9a8fa427:n3",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "bytescape-frontend/src/components/ChatDock.tsx",
+            "start_line": 30,
+            "end_line": 30
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [input, setInput] = useState('');",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.ChatDock:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-fccaebce9a8fa427:n4",
+          "kind": "call",
+          "label": "Call useRef()",
+          "location": {
+            "path": "bytescape-frontend/src/components/ChatDock.tsx",
+            "start_line": 31,
+            "end_line": 31
+          },
+          "evidence": "VERIFIED",
+          "detail": "const messagesEndRef = useRef<HTMLDivElement>(null);",
+          "metadata": {
+            "calls": [
+              "useRef"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.ChatDock:useRef"
+            ]
+          }
+        },
+        {
+          "id": "flow-fccaebce9a8fa427:n5",
+          "kind": "call",
+          "label": "Call useRef()",
+          "location": {
+            "path": "bytescape-frontend/src/components/ChatDock.tsx",
+            "start_line": 32,
+            "end_line": 32
+          },
+          "evidence": "VERIFIED",
+          "detail": "const prevLastId = useRef<string | null>(null);",
+          "metadata": {
+            "calls": [
+              "useRef"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.ChatDock:useRef"
+            ]
+          }
+        },
+        {
+          "id": "flow-fccaebce9a8fa427:n6",
+          "kind": "action",
+          "label": "// Poll: open windows must show incoming messages without a reopen, and",
+          "location": {
+            "path": "bytescape-frontend/src/components/ChatDock.tsx",
+            "start_line": 34,
+            "end_line": 34
+          },
+          "evidence": "VERIFIED",
+          "detail": "// Poll: open windows must show incoming messages without a reopen, and",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-fccaebce9a8fa427:n7",
+          "kind": "action",
+          "label": "// anything visible here counts as seen.",
+          "location": {
+            "path": "bytescape-frontend/src/components/ChatDock.tsx",
+            "start_line": 35,
+            "end_line": 35
+          },
+          "evidence": "VERIFIED",
+          "detail": "// anything visible here counts as seen.",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-fccaebce9a8fa427:n8",
+          "kind": "call",
+          "label": "Call useEffect()",
+          "location": {
+            "path": "bytescape-frontend/src/components/ChatDock.tsx",
+            "start_line": 36,
+            "end_line": 58
+          },
+          "evidence": "VERIFIED",
+          "detail": "useEffect(() => { let alive = true; const load = () => { chatApi .messages(convo.id) .then((msgs) => { if (!alive) return; setMessages(msgs); const latest = msgs[msgs.length - 1]?.sent_at; if (latest) { rememberSeen(convo.id, latest); onSeen(convo.id, latest); } }) .catch(() => {}); }; load(); const t = setInterval(load, 6000); return () => { alive = false; clearInterval(t); }; }, [convo.id, onSeen]);",
+          "metadata": {
+            "calls": [
+              "useEffect"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.ChatDock:useEffect"
+            ]
+          }
+        },
+        {
+          "id": "flow-fccaebce9a8fa427:n9",
+          "kind": "action",
+          "label": "// Pin to bottom only when the tail changes — polling must not yank the",
+          "location": {
+            "path": "bytescape-frontend/src/components/ChatDock.tsx",
+            "start_line": 60,
+            "end_line": 60
+          },
+          "evidence": "VERIFIED",
+          "detail": "// Pin to bottom only when the tail changes — polling must not yank the",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-fccaebce9a8fa427:n10",
+          "kind": "action",
+          "label": "// scroll position while reading history.",
+          "location": {
+            "path": "bytescape-frontend/src/components/ChatDock.tsx",
+            "start_line": 61,
+            "end_line": 61
+          },
+          "evidence": "VERIFIED",
+          "detail": "// scroll position while reading history.",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-fccaebce9a8fa427:n11",
+          "kind": "call",
+          "label": "Call useEffect()",
+          "location": {
+            "path": "bytescape-frontend/src/components/ChatDock.tsx",
+            "start_line": 62,
+            "end_line": 68
+          },
+          "evidence": "VERIFIED",
+          "detail": "useEffect(() => { const last = messages[messages.length - 1]; if (last && last.id !== prevLastId.current) { messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' }); } prevLastId.current = last?.id ?? null; }, [messages]);",
+          "metadata": {
+            "calls": [
+              "useEffect"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.ChatDock:useEffect"
+            ]
+          }
+        },
+        {
+          "id": "flow-fccaebce9a8fa427:n12",
+          "kind": "action",
+          "label": "Set send",
+          "location": {
+            "path": "bytescape-frontend/src/components/ChatDock.tsx",
+            "start_line": 70,
+            "end_line": 82
+          },
+          "evidence": "VERIFIED",
+          "detail": "const send = async () => { const text = input.trim(); if (!text) return; setInput(''); try { const msg = await chatApi.sendMessage(convo.id, text); setMessages((prev) => [...prev, msg]); rememberSeen(convo.id, msg.sent_at); onSeen(convo.id, msg.sent_at); } catch { setInput(text); } };",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-fccaebce9a8fa427:n13",
+          "kind": "call",
+          "label": "Call messages.map()",
+          "location": {
+            "path": "bytescape-frontend/src/components/ChatDock.tsx",
+            "start_line": 84,
+            "end_line": 123
+          },
+          "evidence": "VERIFIED",
+          "detail": "return ( <div className=\"chat-popup\"> <div className=\"chat-popup-header\"> <span className=\"chat-popup-name\"> {convo.is_group ? '👥 ' : ''} {convo.name} {convo.is_group && <span className=\"chat-popup-count\">{convo.member_count} members</span>} </span> <button className=\"chat-popup-close\" onClick={() => onClose(convo.id)} aria-label=\"Close chat\"> × </button> </div> <div className=\"chat-popup-messages\"> {messages.map((msg) => ( <div key={msg.id} className={`chat-msg${msg.sender_id === 'me' ? ' mine...",
+          "metadata": {
+            "calls": [
+              "messages.map",
+              "input.trim"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.ChatDock:messages.map",
+              "bytescape-frontend.src.components.ChatDock:input.trim"
+            ]
+          }
+        },
+        {
+          "id": "flow-fccaebce9a8fa427:n14",
+          "kind": "terminal",
+          "label": "Return ( <div className=\"chat-popup\"> <div className=\"chat-popup-header\"> <span className=\"chat-popup-name\"> {convo.is_...",
+          "location": {
+            "path": "bytescape-frontend/src/components/ChatDock.tsx",
+            "start_line": 84,
+            "end_line": 123
+          },
+          "evidence": "VERIFIED",
+          "detail": "return ( <div className=\"chat-popup\"> <div className=\"chat-popup-header\"> <span className=\"chat-popup-name\"> {convo.is_group ? '👥 ' : ''} {convo.name} {convo.is_group && <span className=\"chat-popup-count\">{convo.member_count} members</span>} </span> <button className=\"chat-popup-close\" onClick={() => onClose(convo.id)} aria-label=\"Close chat\"> × </button> </div> <div className=\"chat-popup-messages\"> {messages.map((msg) => ( <div key={msg.id} className={`chat-msg${msg.sender_id === 'me' ? ' mine...",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-fccaebce9a8fa427:e1",
+          "source": "flow-fccaebce9a8fa427:n1",
+          "target": "flow-fccaebce9a8fa427:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-fccaebce9a8fa427:e2",
+          "source": "flow-fccaebce9a8fa427:n2",
+          "target": "flow-fccaebce9a8fa427:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-fccaebce9a8fa427:e3",
+          "source": "flow-fccaebce9a8fa427:n3",
+          "target": "flow-fccaebce9a8fa427:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-fccaebce9a8fa427:e4",
+          "source": "flow-fccaebce9a8fa427:n4",
+          "target": "flow-fccaebce9a8fa427:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-fccaebce9a8fa427:e5",
+          "source": "flow-fccaebce9a8fa427:n5",
+          "target": "flow-fccaebce9a8fa427:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-fccaebce9a8fa427:e6",
+          "source": "flow-fccaebce9a8fa427:n6",
+          "target": "flow-fccaebce9a8fa427:n7",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-fccaebce9a8fa427:e7",
+          "source": "flow-fccaebce9a8fa427:n7",
+          "target": "flow-fccaebce9a8fa427:n8",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-fccaebce9a8fa427:e8",
+          "source": "flow-fccaebce9a8fa427:n8",
+          "target": "flow-fccaebce9a8fa427:n9",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-fccaebce9a8fa427:e9",
+          "source": "flow-fccaebce9a8fa427:n9",
+          "target": "flow-fccaebce9a8fa427:n10",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-fccaebce9a8fa427:e10",
+          "source": "flow-fccaebce9a8fa427:n10",
+          "target": "flow-fccaebce9a8fa427:n11",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-fccaebce9a8fa427:e11",
+          "source": "flow-fccaebce9a8fa427:n11",
+          "target": "flow-fccaebce9a8fa427:n12",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-fccaebce9a8fa427:e12",
+          "source": "flow-fccaebce9a8fa427:n12",
+          "target": "flow-fccaebce9a8fa427:n13",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-fccaebce9a8fa427:e13",
+          "source": "flow-fccaebce9a8fa427:n13",
+          "target": "flow-fccaebce9a8fa427:n14",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "exported": false,
+        "default_export": false,
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-02d78f65190dc8e1",
+      "name": "ChatDock",
+      "symbol": "bytescape-frontend.src.components.ChatDock:ChatDock",
+      "language": "typescript",
+      "framework": "react",
+      "entry_kind": "component",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-frontend/src/components/ChatDock.tsx",
+        "start_line": 128,
+        "end_line": 309
+      },
+      "nodes": [
+        {
+          "id": "flow-02d78f65190dc8e1:n1",
+          "kind": "entry",
+          "label": "Component: ChatDock",
+          "location": {
+            "path": "bytescape-frontend/src/components/ChatDock.tsx",
+            "start_line": 128,
+            "end_line": 309
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-frontend.src.components.ChatDock:ChatDock",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-02d78f65190dc8e1:n2",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "bytescape-frontend/src/components/ChatDock.tsx",
+            "start_line": 129,
+            "end_line": 129
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [panelOpen, setPanelOpen] = useState(false);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.ChatDock:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-02d78f65190dc8e1:n3",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "bytescape-frontend/src/components/ChatDock.tsx",
+            "start_line": 130,
+            "end_line": 130
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [conversations, setConversations] = useState<Conversation[]>([]);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.ChatDock:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-02d78f65190dc8e1:n4",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "bytescape-frontend/src/components/ChatDock.tsx",
+            "start_line": 131,
+            "end_line": 131
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [openConvos, setOpenConvos] = useState<Conversation[]>([]);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.ChatDock:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-02d78f65190dc8e1:n5",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "bytescape-frontend/src/components/ChatDock.tsx",
+            "start_line": 132,
+            "end_line": 132
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [loading, setLoading] = useState(false);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.ChatDock:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-02d78f65190dc8e1:n6",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "bytescape-frontend/src/components/ChatDock.tsx",
+            "start_line": 133,
+            "end_line": 133
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [query, setQuery] = useState('');",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.ChatDock:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-02d78f65190dc8e1:n7",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "bytescape-frontend/src/components/ChatDock.tsx",
+            "start_line": 134,
+            "end_line": 134
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [results, setResults] = useState<{ handle: string; displayName?: string; avatar?: string }[]>([]);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.ChatDock:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-02d78f65190dc8e1:n8",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "bytescape-frontend/src/components/ChatDock.tsx",
+            "start_line": 135,
+            "end_line": 135
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [searching, setSearching] = useState(false);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.ChatDock:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-02d78f65190dc8e1:n9",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "bytescape-frontend/src/components/ChatDock.tsx",
+            "start_line": 136,
+            "end_line": 136
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [seenMap, setSeenMap] = useState<Record<string, string>>({});",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.ChatDock:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-02d78f65190dc8e1:n10",
+          "kind": "call",
+          "label": "Call useRef()",
+          "location": {
+            "path": "bytescape-frontend/src/components/ChatDock.tsx",
+            "start_line": 137,
+            "end_line": 137
+          },
+          "evidence": "VERIFIED",
+          "detail": "const dockRef = useRef<HTMLDivElement>(null);",
+          "metadata": {
+            "calls": [
+              "useRef"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.ChatDock:useRef"
+            ]
+          }
+        },
+        {
+          "id": "flow-02d78f65190dc8e1:n11",
+          "kind": "call",
+          "label": "Call useRef()",
+          "location": {
+            "path": "bytescape-frontend/src/components/ChatDock.tsx",
+            "start_line": 138,
+            "end_line": 138
+          },
+          "evidence": "VERIFIED",
+          "detail": "const prevOpenCount = useRef(0);",
+          "metadata": {
+            "calls": [
+              "useRef"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.ChatDock:useRef"
+            ]
+          }
+        },
+        {
+          "id": "flow-02d78f65190dc8e1:n12",
+          "kind": "action",
+          "label": "// When a chat opens and the strip overflows the canvas, keep the newest",
+          "location": {
+            "path": "bytescape-frontend/src/components/ChatDock.tsx",
+            "start_line": 140,
+            "end_line": 140
+          },
+          "evidence": "VERIFIED",
+          "detail": "// When a chat opens and the strip overflows the canvas, keep the newest",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-02d78f65190dc8e1:n13",
+          "kind": "action",
+          "label": "// window (the row's end, next to the button) in view.",
+          "location": {
+            "path": "bytescape-frontend/src/components/ChatDock.tsx",
+            "start_line": 141,
+            "end_line": 141
+          },
+          "evidence": "VERIFIED",
+          "detail": "// window (the row's end, next to the button) in view.",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-02d78f65190dc8e1:n14",
+          "kind": "call",
+          "label": "Call useEffect()",
+          "location": {
+            "path": "bytescape-frontend/src/components/ChatDock.tsx",
+            "start_line": 142,
+            "end_line": 146
+          },
+          "evidence": "VERIFIED",
+          "detail": "useEffect(() => { const el = dockRef.current; if (el && openConvos.length > prevOpenCount.current) el.scrollLeft = el.scrollWidth; prevOpenCount.current = openConvos.length; }, [openConvos]);",
+          "metadata": {
+            "calls": [
+              "useEffect"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.ChatDock:useEffect"
+            ]
+          }
+        },
+        {
+          "id": "flow-02d78f65190dc8e1:n15",
+          "kind": "call",
+          "label": "Call useCallback()",
+          "location": {
+            "path": "bytescape-frontend/src/components/ChatDock.tsx",
+            "start_line": 148,
+            "end_line": 150
+          },
+          "evidence": "VERIFIED",
+          "detail": "const refresh = useCallback(() => { chatApi.conversations().then(setConversations).catch(() => {}); }, []);",
+          "metadata": {
+            "calls": [
+              "useCallback"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.ChatDock:useCallback"
+            ]
+          }
+        },
+        {
+          "id": "flow-02d78f65190dc8e1:n16",
+          "kind": "action",
+          "label": "// Conversation previews and badge stay live even with the panel closed.",
+          "location": {
+            "path": "bytescape-frontend/src/components/ChatDock.tsx",
+            "start_line": 152,
+            "end_line": 152
+          },
+          "evidence": "VERIFIED",
+          "detail": "// Conversation previews and badge stay live even with the panel closed.",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-02d78f65190dc8e1:n17",
+          "kind": "call",
+          "label": "Call useEffect()",
+          "location": {
+            "path": "bytescape-frontend/src/components/ChatDock.tsx",
+            "start_line": 153,
+            "end_line": 157
+          },
+          "evidence": "VERIFIED",
+          "detail": "useEffect(() => { refresh(); const t = setInterval(refresh, 30000); return () => clearInterval(t); }, [refresh]);",
+          "metadata": {
+            "calls": [
+              "useEffect"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.ChatDock:useEffect"
+            ]
+          }
+        },
+        {
+          "id": "flow-02d78f65190dc8e1:n18",
+          "kind": "call",
+          "label": "Call useEffect()",
+          "location": {
+            "path": "bytescape-frontend/src/components/ChatDock.tsx",
+            "start_line": 159,
+            "end_line": 165
+          },
+          "evidence": "VERIFIED",
+          "detail": "useEffect(() => { if (panelOpen) { setLoading(true); refresh(); setLoading(false); } }, [panelOpen, refresh]);",
+          "metadata": {
+            "calls": [
+              "useEffect"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.ChatDock:useEffect"
+            ]
+          }
+        },
+        {
+          "id": "flow-02d78f65190dc8e1:n19",
+          "kind": "call",
+          "label": "Call useCallback()",
+          "location": {
+            "path": "bytescape-frontend/src/components/ChatDock.tsx",
+            "start_line": 167,
+            "end_line": 169
+          },
+          "evidence": "VERIFIED",
+          "detail": "const onSeen = useCallback((id: string, ts: string) => { setSeenMap((prev) => (ts > (prev[id] || '') ? { ...prev, [id]: ts } : prev)); }, []);",
+          "metadata": {
+            "calls": [
+              "useCallback"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.ChatDock:useCallback"
+            ]
+          }
+        },
+        {
+          "id": "flow-02d78f65190dc8e1:n20",
+          "kind": "action",
+          "label": "// Hybrid read-state: Bluesky's unread_count is the authoritative baseline",
+          "location": {
+            "path": "bytescape-frontend/src/components/ChatDock.tsx",
+            "start_line": 171,
+            "end_line": 171
+          },
+          "evidence": "VERIFIED",
+          "detail": "// Hybrid read-state: Bluesky's unread_count is the authoritative baseline",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-02d78f65190dc8e1:n21",
+          "kind": "action",
+          "label": "// (it knows your whole history and what you've read on any client). Local",
+          "location": {
+            "path": "bytescape-frontend/src/components/ChatDock.tsx",
+            "start_line": 172,
+            "end_line": 172
+          },
+          "evidence": "VERIFIED",
+          "detail": "// (it knows your whole history and what you've read on any client). Local",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-02d78f65190dc8e1:n22",
+          "kind": "action",
+          "label": "// seen-timestamps only override it to 0 — when you've read the latest",
+          "location": {
+            "path": "bytescape-frontend/src/components/ChatDock.tsx",
+            "start_line": 173,
+            "end_line": 173
+          },
+          "evidence": "VERIFIED",
+          "detail": "// seen-timestamps only override it to 0 — when you've read the latest",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-02d78f65190dc8e1:n23",
+          "kind": "action",
+          "label": "// message in OUR popup, which we can't write back to Bluesky (updateRead",
+          "location": {
+            "path": "bytescape-frontend/src/components/ChatDock.tsx",
+            "start_line": 174,
+            "end_line": 174
+          },
+          "evidence": "VERIFIED",
+          "detail": "// message in OUR popup, which we can't write back to Bluesky (updateRead",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-02d78f65190dc8e1:n24",
+          "kind": "action",
+          "label": "// scope is not grantable). Never the other way around: a fresh local state",
+          "location": {
+            "path": "bytescape-frontend/src/components/ChatDock.tsx",
+            "start_line": 175,
+            "end_line": 175
+          },
+          "evidence": "VERIFIED",
+          "detail": "// scope is not grantable). Never the other way around: a fresh local state",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-02d78f65190dc8e1:n25",
+          "kind": "action",
+          "label": "// must not mark old history as unseen.",
+          "location": {
+            "path": "bytescape-frontend/src/components/ChatDock.tsx",
+            "start_line": 176,
+            "end_line": 176
+          },
+          "evidence": "VERIFIED",
+          "detail": "// must not mark old history as unseen.",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-02d78f65190dc8e1:n26",
+          "kind": "call",
+          "label": "Call useCallback()",
+          "location": {
+            "path": "bytescape-frontend/src/components/ChatDock.tsx",
+            "start_line": 177,
+            "end_line": 184
+          },
+          "evidence": "VERIFIED",
+          "detail": "const unseenCount = useCallback( (c: Conversation) => { const seen = seenMap[c.id] || storedSeen(c.id); if (c.last_sent_at && c.last_sent_at <= seen) return 0; return c.unread_count || 0; }, [seenMap], );",
+          "metadata": {
+            "calls": [
+              "useCallback"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.ChatDock:useCallback"
+            ]
+          }
+        },
+        {
+          "id": "flow-02d78f65190dc8e1:n27",
+          "kind": "action",
+          "label": "// user search for starting new chats",
+          "location": {
+            "path": "bytescape-frontend/src/components/ChatDock.tsx",
+            "start_line": 186,
+            "end_line": 186
+          },
+          "evidence": "VERIFIED",
+          "detail": "// user search for starting new chats",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-02d78f65190dc8e1:n28",
+          "kind": "call",
+          "label": "Call useEffect()",
+          "location": {
+            "path": "bytescape-frontend/src/components/ChatDock.tsx",
+            "start_line": 187,
+            "end_line": 212
+          },
+          "evidence": "VERIFIED",
+          "detail": "useEffect(() => { const q = query.trim(); if (q.length < 2) { setResults([]); return; } let cancelled = false; setSearching(true); const t = setTimeout(() => { feedApi .searchPeople(q) .then((people: { handle: string; displayName?: string; avatar?: string }[]) => { if (!cancelled) setResults(people.slice(0, 6)); }) .catch(() => { if (!cancelled) setResults([]); }) .finally(() => { if (!cancelled) setSearching(false); }); }, 350); return () => { cancelled = true; clearTimeout(t); }; }, [query]);",
+          "metadata": {
+            "calls": [
+              "useEffect"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.ChatDock:useEffect"
+            ]
+          }
+        },
+        {
+          "id": "flow-02d78f65190dc8e1:n29",
+          "kind": "call",
+          "label": "Call conversations.reduce()",
+          "location": {
+            "path": "bytescape-frontend/src/components/ChatDock.tsx",
+            "start_line": 214,
+            "end_line": 214
+          },
+          "evidence": "VERIFIED",
+          "detail": "const unread = conversations.reduce((sum, c) => sum + unseenCount(c), 0);",
+          "metadata": {
+            "calls": [
+              "conversations.reduce"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.ChatDock:conversations.reduce"
+            ]
+          }
+        },
+        {
+          "id": "flow-02d78f65190dc8e1:n30",
+          "kind": "action",
+          "label": "Set openConvo",
+          "location": {
+            "path": "bytescape-frontend/src/components/ChatDock.tsx",
+            "start_line": 216,
+            "end_line": 221
+          },
+          "evidence": "VERIFIED",
+          "detail": "const openConvo = (convo: Conversation) => { // Appended at the row's end = the right side, next to the Messages // button; reopening an open chat pulls it back to that slot. setOpenConvos((prev) => [...prev.filter((c) => c.id !== convo.id), convo]); setPanelOpen(false); };",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-02d78f65190dc8e1:n31",
+          "kind": "action",
+          "label": "Set startNew",
+          "location": {
+            "path": "bytescape-frontend/src/components/ChatDock.tsx",
+            "start_line": 223,
+            "end_line": 231
+          },
+          "evidence": "VERIFIED",
+          "detail": "const startNew = async (handle: string) => { try { const convo = await chatApi.startConversation(handle); setQuery(''); setResults([]); setConversations((prev) => (prev.some((c) => c.id === convo.id) ? prev : [convo, ...prev])); openConvo(convo); } catch {} };",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-02d78f65190dc8e1:n32",
+          "kind": "call",
+          "label": "Call openConvos.map()",
+          "location": {
+            "path": "bytescape-frontend/src/components/ChatDock.tsx",
+            "start_line": 233,
+            "end_line": 308
+          },
+          "evidence": "VERIFIED",
+          "detail": "return ( <> {/* Fixed overlay mirroring the app cluster ([nav 232][feed 600] [sources 300]) so the launcher lands at the bottom of the sources panel and popups tile leftward from it at any viewport width. */} <div className=\"chat-anchor\"> <div className=\"chat-anchor-cluster\"> <div className=\"chat-anchor-nav\" /> <div className=\"chat-anchor-feed\"> {openConvos.length > 0 && ( <div className=\"chat-dock\" ref={dockRef}> {openConvos.map((c) => ( <ChatPopup key={c.id} convo={c} onSeen={onSeen} onClose=...",
+          "metadata": {
+            "calls": [
+              "openConvos.map",
+              "results.map",
+              "conversations.map"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.ChatDock:openConvos.map",
+              "bytescape-frontend.src.components.ChatDock:results.map",
+              "bytescape-frontend.src.components.ChatDock:conversations.map"
+            ]
+          }
+        },
+        {
+          "id": "flow-02d78f65190dc8e1:n33",
+          "kind": "terminal",
+          "label": "Return ( <> {/* Fixed overlay mirroring the app cluster ([nav 232][feed 600] [sources 300]) so the launcher lands at th...",
+          "location": {
+            "path": "bytescape-frontend/src/components/ChatDock.tsx",
+            "start_line": 233,
+            "end_line": 308
+          },
+          "evidence": "VERIFIED",
+          "detail": "return ( <> {/* Fixed overlay mirroring the app cluster ([nav 232][feed 600] [sources 300]) so the launcher lands at the bottom of the sources panel and popups tile leftward from it at any viewport width. */} <div className=\"chat-anchor\"> <div className=\"chat-anchor-cluster\"> <div className=\"chat-anchor-nav\" /> <div className=\"chat-anchor-feed\"> {openConvos.length > 0 && ( <div className=\"chat-dock\" ref={dockRef}> {openConvos.map((c) => ( <ChatPopup key={c.id} convo={c} onSeen={onSeen} onClose=...",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-02d78f65190dc8e1:e1",
+          "source": "flow-02d78f65190dc8e1:n1",
+          "target": "flow-02d78f65190dc8e1:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-02d78f65190dc8e1:e2",
+          "source": "flow-02d78f65190dc8e1:n2",
+          "target": "flow-02d78f65190dc8e1:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-02d78f65190dc8e1:e3",
+          "source": "flow-02d78f65190dc8e1:n3",
+          "target": "flow-02d78f65190dc8e1:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-02d78f65190dc8e1:e4",
+          "source": "flow-02d78f65190dc8e1:n4",
+          "target": "flow-02d78f65190dc8e1:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-02d78f65190dc8e1:e5",
+          "source": "flow-02d78f65190dc8e1:n5",
+          "target": "flow-02d78f65190dc8e1:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-02d78f65190dc8e1:e6",
+          "source": "flow-02d78f65190dc8e1:n6",
+          "target": "flow-02d78f65190dc8e1:n7",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-02d78f65190dc8e1:e7",
+          "source": "flow-02d78f65190dc8e1:n7",
+          "target": "flow-02d78f65190dc8e1:n8",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-02d78f65190dc8e1:e8",
+          "source": "flow-02d78f65190dc8e1:n8",
+          "target": "flow-02d78f65190dc8e1:n9",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-02d78f65190dc8e1:e9",
+          "source": "flow-02d78f65190dc8e1:n9",
+          "target": "flow-02d78f65190dc8e1:n10",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-02d78f65190dc8e1:e10",
+          "source": "flow-02d78f65190dc8e1:n10",
+          "target": "flow-02d78f65190dc8e1:n11",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-02d78f65190dc8e1:e11",
+          "source": "flow-02d78f65190dc8e1:n11",
+          "target": "flow-02d78f65190dc8e1:n12",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-02d78f65190dc8e1:e12",
+          "source": "flow-02d78f65190dc8e1:n12",
+          "target": "flow-02d78f65190dc8e1:n13",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-02d78f65190dc8e1:e13",
+          "source": "flow-02d78f65190dc8e1:n13",
+          "target": "flow-02d78f65190dc8e1:n14",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-02d78f65190dc8e1:e14",
+          "source": "flow-02d78f65190dc8e1:n14",
+          "target": "flow-02d78f65190dc8e1:n15",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-02d78f65190dc8e1:e15",
+          "source": "flow-02d78f65190dc8e1:n15",
+          "target": "flow-02d78f65190dc8e1:n16",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-02d78f65190dc8e1:e16",
+          "source": "flow-02d78f65190dc8e1:n16",
+          "target": "flow-02d78f65190dc8e1:n17",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-02d78f65190dc8e1:e17",
+          "source": "flow-02d78f65190dc8e1:n17",
+          "target": "flow-02d78f65190dc8e1:n18",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-02d78f65190dc8e1:e18",
+          "source": "flow-02d78f65190dc8e1:n18",
+          "target": "flow-02d78f65190dc8e1:n19",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-02d78f65190dc8e1:e19",
+          "source": "flow-02d78f65190dc8e1:n19",
+          "target": "flow-02d78f65190dc8e1:n20",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-02d78f65190dc8e1:e20",
+          "source": "flow-02d78f65190dc8e1:n20",
+          "target": "flow-02d78f65190dc8e1:n21",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-02d78f65190dc8e1:e21",
+          "source": "flow-02d78f65190dc8e1:n21",
+          "target": "flow-02d78f65190dc8e1:n22",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-02d78f65190dc8e1:e22",
+          "source": "flow-02d78f65190dc8e1:n22",
+          "target": "flow-02d78f65190dc8e1:n23",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-02d78f65190dc8e1:e23",
+          "source": "flow-02d78f65190dc8e1:n23",
+          "target": "flow-02d78f65190dc8e1:n24",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-02d78f65190dc8e1:e24",
+          "source": "flow-02d78f65190dc8e1:n24",
+          "target": "flow-02d78f65190dc8e1:n25",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-02d78f65190dc8e1:e25",
+          "source": "flow-02d78f65190dc8e1:n25",
+          "target": "flow-02d78f65190dc8e1:n26",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-02d78f65190dc8e1:e26",
+          "source": "flow-02d78f65190dc8e1:n26",
+          "target": "flow-02d78f65190dc8e1:n27",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-02d78f65190dc8e1:e27",
+          "source": "flow-02d78f65190dc8e1:n27",
+          "target": "flow-02d78f65190dc8e1:n28",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-02d78f65190dc8e1:e28",
+          "source": "flow-02d78f65190dc8e1:n28",
+          "target": "flow-02d78f65190dc8e1:n29",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-02d78f65190dc8e1:e29",
+          "source": "flow-02d78f65190dc8e1:n29",
+          "target": "flow-02d78f65190dc8e1:n30",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-02d78f65190dc8e1:e30",
+          "source": "flow-02d78f65190dc8e1:n30",
+          "target": "flow-02d78f65190dc8e1:n31",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-02d78f65190dc8e1:e31",
+          "source": "flow-02d78f65190dc8e1:n31",
+          "target": "flow-02d78f65190dc8e1:n32",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-02d78f65190dc8e1:e32",
+          "source": "flow-02d78f65190dc8e1:n32",
+          "target": "flow-02d78f65190dc8e1:n33",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "exported": true,
+        "default_export": true,
+        "test": false,
+        "performs_auth_check": false
+      }
+    }
+  ],
+  "enums": {},
+  "constants": {},
+  "dependencies": [
+    "bytescape-frontend/src/utils/apiChat.ts",
+    "bytescape-frontend/src/utils/api.ts"
+  ]
+}

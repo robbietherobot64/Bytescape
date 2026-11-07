@@ -1,7 +1,7 @@
 {
   "path": "bytescape-frontend/src/components/profile/ProfileHeader.tsx",
   "language": "typescript",
-  "sha256": "f70ce0d96879314dec19a399c1c8e5af0b600d2d50f7d6f17fe76fdf0ab14ed3",
+  "sha256": "b0896b13e4360af1afab635d3dd64e93d1f016e8ae2e8ed1009042216e81670e",
   "flows": [
     {
       "id": "flow-8f289edb8c0085c8",
@@ -342,7 +342,7 @@
       "location": {
         "path": "bytescape-frontend/src/components/profile/ProfileHeader.tsx",
         "start_line": 22,
-        "end_line": 139
+        "end_line": 142
       },
       "nodes": [
         {
@@ -352,7 +352,7 @@
           "location": {
             "path": "bytescape-frontend/src/components/profile/ProfileHeader.tsx",
             "start_line": 22,
-            "end_line": 139
+            "end_line": 142
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -531,20 +531,22 @@
           "location": {
             "path": "bytescape-frontend/src/components/profile/ProfileHeader.tsx",
             "start_line": 53,
-            "end_line": 138
+            "end_line": 141
           },
           "evidence": "VERIFIED",
           "detail": "return ( <div className=\"profile-header\"> <div className=\"profile-banner\" style={headerUrl ? { backgroundImage: `url(${headerUrl})` } : undefined} > {profile.is_own_profile && editing && ( <div className=\"profile-banner-edit\" onClick={() => headerInputRef.current?.click()}> Change header </div> )} <div className=\"profile-banner-content\"> <div className=\"profile-header-main\"> <div className=\"profile-avatar\" onClick={() => { if (profile.is_own_profile && editing) avatarInputRef.current?.click();....",
           "metadata": {
             "calls": [
               "profile.username[0]?.toUpperCase",
-              "profile.website.replace"
+              "profile.website.replace",
+              "profile.interests.join"
             ],
             "reachable_from_entry": true,
             "reaches_terminal": true,
             "qualified_calls": [
               "bytescape-frontend.src.components.profile.ProfileHeader:profile.username[0]?.toUpperCase",
-              "bytescape-frontend.src.components.profile.ProfileHeader:profile.website.replace"
+              "bytescape-frontend.src.components.profile.ProfileHeader:profile.website.replace",
+              "bytescape-frontend.src.components.profile.ProfileHeader:profile.interests.join"
             ]
           }
         },
@@ -555,7 +557,7 @@
           "location": {
             "path": "bytescape-frontend/src/components/profile/ProfileHeader.tsx",
             "start_line": 53,
-            "end_line": 138
+            "end_line": 141
           },
           "evidence": "VERIFIED",
           "detail": "return ( <div className=\"profile-header\"> <div className=\"profile-banner\" style={headerUrl ? { backgroundImage: `url(${headerUrl})` } : undefined} > {profile.is_own_profile && editing && ( <div className=\"profile-banner-edit\" onClick={() => headerInputRef.current?.click()}> Change header </div> )} <div className=\"profile-banner-content\"> <div className=\"profile-header-main\"> <div className=\"profile-avatar\" onClick={() => { if (profile.is_own_profile && editing) avatarInputRef.current?.click();....",

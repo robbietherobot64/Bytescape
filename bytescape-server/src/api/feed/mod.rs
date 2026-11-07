@@ -685,7 +685,7 @@ async fn combined_feed(
     let ft_start = std::time::Instant::now();
     // Load followed DIDs (for seed phase)
     let (followed_dids, _did_to_handle) = if let Some(uid) = user_id {
-        let handles = sources::get_followed_handles(&state.db, uid).await;
+        let handles = sources::get_followed_handles(&state.db, uid, &state.config.domain).await;
         let mut resolved = sources::resolve_followed_dids(&state.db, &handles).await;
         // Filter muted DIDs from followed list
         resolved.0 = resolved
@@ -3850,6 +3850,20 @@ async fn feed_follow(
         .map_err(|e| AppError::Internal(format!("Bluesky follow failed: {}", e)))?;
 
         tracing::info!("[FOLLOW] Bluesky follow created: rkey={}", rkey);
+        // The story circle and feed read the follows table, not the repo:
+        // without this row a UI follow stays invisible until the next OAuth
+        // re-import rebuilds the rows from the repo records.
+        let actor_url = format!("https://bsky.app/profile/{}", handle);
+        if let Err(e) =
+            db::follows::FollowRow::create(&state.db, user_id, &actor_url, "bluesky_import", None)
+                .await
+        {
+            tracing::warn!("[FOLLOW] follows row create failed for {}: {}", actor_url, e);
+        } else if let Err(e) =
+            db::follows::FollowRow::set_accepted(&state.db, user_id, &actor_url).await
+        {
+            tracing::warn!("[FOLLOW] follows row accept failed for {}: {}", actor_url, e);
+        }
         Ok(Json(serde_json::json!({ "status": "following" })))
     } else {
         let username = handle.split('@').next().unwrap_or(handle);
@@ -3911,6 +3925,9 @@ async fn feed_unfollow(
                 })?;
 
         if !followed_dids.contains(&subject_did) {
+            // No record in the repo: any local row is stale.
+            let actor_url = format!("https://bsky.app/profile/{}", handle);
+            let _ = db::follows::FollowRow::delete_by_actor(&state.db, user_id, &actor_url).await;
             return Ok(Json(serde_json::json!({ "status": "none" })));
         }
 
@@ -3955,6 +3972,12 @@ async fn feed_unfollow(
         .await
         .map_err(|e| AppError::Internal(format!("Bluesky unfollow failed: {}", e)))?;
 
+        let actor_url = format!("https://bsky.app/profile/{}", handle);
+        if let Err(e) =
+            db::follows::FollowRow::delete_by_actor(&state.db, user_id, &actor_url).await
+        {
+            tracing::warn!("[UNFOLLOW] follows row delete failed for {}: {}", actor_url, e);
+        }
         Ok(Json(serde_json::json!({ "status": "none" })))
     } else {
         let username = handle.split('@').next().unwrap_or(handle);

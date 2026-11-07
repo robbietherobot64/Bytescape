@@ -11,57 +11,16 @@ use super::extract_user_id;
 /// Resolve the PDS URL from a DID by querying the PLC directory or did:web document.
 /// Falls back to `fallback_pds` if resolution fails.
 async fn resolve_pds_from_did(http: &reqwest::Client, did: &str, fallback_pds: &str) -> String {
-    if did.starts_with("did:plc:") {
-        let url = format!("https://plc.directory/{}", did);
-        match http.get(&url).send().await {
-            Ok(resp) => {
-                if let Ok(doc) = resp.json::<serde_json::Value>().await {
-                    if let Some(services) = doc["service"].as_array() {
-                        for svc in services {
-                            if let Some(id) = svc["id"].as_str() {
-                                if id.contains("#atproto_pds") {
-                                    if let Some(endpoint) = svc["serviceEndpoint"].as_str() {
-                                        tracing::info!("[bluesky_delete] Resolved PDS from PLC directory: {}", endpoint);
-                                        return endpoint.to_string();
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-                tracing::warn!("[bluesky_delete] PLC directory returned no PDS for {}, falling back to {}", did, fallback_pds);
-            }
-            Err(e) => {
-                tracing::warn!("[bluesky_delete] Failed to fetch PLC directory for {}: {}, falling back to {}", did, e, fallback_pds);
-            }
+    match crate::oauth::bluesky::resolve_pds_endpoint(http, did).await {
+        Ok(endpoint) => {
+            tracing::info!("[bluesky_delete] Resolved PDS for {}: {}", did, endpoint);
+            endpoint
         }
-    } else if did.starts_with("did:web:") {
-        let domain = did.strip_prefix("did:web:").unwrap_or("");
-        let url = format!("https://{}/.well-known/did.json", domain);
-        match http.get(&url).send().await {
-            Ok(resp) => {
-                if let Ok(doc) = resp.json::<serde_json::Value>().await {
-                    if let Some(services) = doc["service"].as_array() {
-                        for svc in services {
-                            if let Some(id) = svc["id"].as_str() {
-                                if id.contains("#atproto_pds") {
-                                    if let Some(endpoint) = svc["serviceEndpoint"].as_str() {
-                                        tracing::info!("[bluesky_delete] Resolved PDS from did:web: {}", endpoint);
-                                        return endpoint.to_string();
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-                tracing::warn!("[bluesky_delete] did:web: document returned no PDS for {}, falling back to {}", did, fallback_pds);
-            }
-            Err(e) => {
-                tracing::warn!("[bluesky_delete] Failed to fetch did:web: document for {}: {}, falling back to {}", did, e, fallback_pds);
-            }
+        Err(e) => {
+            tracing::warn!("[bluesky_delete] Failed to resolve PDS for {}: {}, falling back to {}", did, e, fallback_pds);
+            fallback_pds.to_string()
         }
     }
-    fallback_pds.to_string()
 }
 
 // ---------------------------------------------------------------------------

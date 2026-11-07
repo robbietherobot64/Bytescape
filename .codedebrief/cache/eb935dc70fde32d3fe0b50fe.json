@@ -1,7 +1,7 @@
 {
   "path": "bytescape-frontend/src/components/ComposerModal.tsx",
   "language": "typescript",
-  "sha256": "0572f2e0b7372fdd55e060fb5817b5c5c0152f88e9686c6e8bc917f103b8bc43",
+  "sha256": "f433c0c886e4745586f2f6920b20b0354a18348a4e020c71dffb52a453052533",
   "flows": [
     {
       "id": "flow-b130e604f0f5e0bb",
@@ -14,7 +14,7 @@
       "location": {
         "path": "bytescape-frontend/src/components/ComposerModal.tsx",
         "start_line": 11,
-        "end_line": 198
+        "end_line": 189
       },
       "nodes": [
         {
@@ -24,7 +24,7 @@
           "location": {
             "path": "bytescape-frontend/src/components/ComposerModal.tsx",
             "start_line": 11,
-            "end_line": 198
+            "end_line": 189
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -207,14 +207,14 @@
         {
           "id": "flow-b130e604f0f5e0bb:n10",
           "kind": "action",
-          "label": "// Escape closes the modal (PRD §8 accessibility floor)",
+          "label": "Set handleSubmit",
           "location": {
             "path": "bytescape-frontend/src/components/ComposerModal.tsx",
             "start_line": 21,
-            "end_line": 21
+            "end_line": 77
           },
           "evidence": "VERIFIED",
-          "detail": "// Escape closes the modal (PRD §8 accessibility floor)",
+          "detail": "const handleSubmit = async () => { if (!content.trim() && mediaFiles.length === 0) return; if (charCount > maxChars) return; setSubmitting(true); try { const token = localStorage.getItem('bytescape_token'); const mediaUrls: string[] = []; for (const file of mediaFiles) { const formData = new FormData(); formData.append('file', file); const res = await fetch(`${API}/api/media/upload`, { method: 'POST', headers: { Authorization: `Bearer ${token}` }, body: formData, }); if (res.ok) { const data =....",
           "metadata": {
             "reachable_from_entry": true,
             "reaches_terminal": true
@@ -223,52 +223,14 @@
         {
           "id": "flow-b130e604f0f5e0bb:n11",
           "kind": "call",
-          "label": "Call useEffect()",
-          "location": {
-            "path": "bytescape-frontend/src/components/ComposerModal.tsx",
-            "start_line": 22,
-            "end_line": 28
-          },
-          "evidence": "VERIFIED",
-          "detail": "useEffect(() => { const handler = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); }; window.addEventListener('keydown', handler); return () => window.removeEventListener('keydown', handler); }, [onClose]);",
-          "metadata": {
-            "calls": [
-              "useEffect"
-            ],
-            "reachable_from_entry": true,
-            "reaches_terminal": true,
-            "qualified_calls": [
-              "bytescape-frontend.src.components.ComposerModal:useEffect"
-            ]
-          }
-        },
-        {
-          "id": "flow-b130e604f0f5e0bb:n12",
-          "kind": "action",
-          "label": "Set handleSubmit",
-          "location": {
-            "path": "bytescape-frontend/src/components/ComposerModal.tsx",
-            "start_line": 30,
-            "end_line": 86
-          },
-          "evidence": "VERIFIED",
-          "detail": "const handleSubmit = async () => { if (!content.trim() && mediaFiles.length === 0) return; if (charCount > maxChars) return; setSubmitting(true); try { const token = localStorage.getItem('bytescape_token'); // Upload media → CIDs (backend expects images[].cid) const imageCids: { cid: string; alt?: string }[] = []; for (const file of mediaFiles) { const formData = new FormData(); formData.append('file', file); const res = await fetch(`${API}/api/media/upload`, { method: 'POST', headers: { Author...",
-          "metadata": {
-            "reachable_from_entry": true,
-            "reaches_terminal": true
-          }
-        },
-        {
-          "id": "flow-b130e604f0f5e0bb:n13",
-          "kind": "call",
           "label": "Call mediaFiles.map()",
           "location": {
             "path": "bytescape-frontend/src/components/ComposerModal.tsx",
-            "start_line": 88,
-            "end_line": 197
+            "start_line": 79,
+            "end_line": 188
           },
           "evidence": "VERIFIED",
-          "detail": "return ( <div className=\"composer-modal-overlay\" onClick={onClose}> <div className=\"composer-modal\" onClick={e => e.stopPropagation()}> <header className=\"composer-header\"> <h3>Compose Post</h3> <button onClick={onClose} className=\"composer-close\" aria-label=\"Close composer\">&times;</button> </header> <textarea className=\"composer-textarea\" placeholder=\"What's on your mind?\" value={content} onChange={e => { setContent(e.target.value); setCharCount(e.target.value.length); }} rows={5} disabled={s...",
+          "detail": "return ( <div className=\"composer-modal-overlay\" onClick={onClose}> <div className=\"composer-modal\" onClick={e => e.stopPropagation()}> <header className=\"composer-header\"> <h3>Compose Post</h3> <button onClick={onClose} className=\"composer-close\">&times;</button> </header> <textarea className=\"composer-textarea\" placeholder=\"What's on your mind?\" value={content} onChange={e => { setContent(e.target.value); setCharCount(e.target.value.length); }} rows={5} disabled={submitting} /> <div className...",
           "metadata": {
             "calls": [
               "mediaFiles.map",
@@ -285,16 +247,16 @@
           }
         },
         {
-          "id": "flow-b130e604f0f5e0bb:n14",
+          "id": "flow-b130e604f0f5e0bb:n12",
           "kind": "terminal",
           "label": "Return ( <div className=\"composer-modal-overlay\" onClick={onClose}> <div className=\"composer-modal\" onClick={e => e.sto...",
           "location": {
             "path": "bytescape-frontend/src/components/ComposerModal.tsx",
-            "start_line": 88,
-            "end_line": 197
+            "start_line": 79,
+            "end_line": 188
           },
           "evidence": "VERIFIED",
-          "detail": "return ( <div className=\"composer-modal-overlay\" onClick={onClose}> <div className=\"composer-modal\" onClick={e => e.stopPropagation()}> <header className=\"composer-header\"> <h3>Compose Post</h3> <button onClick={onClose} className=\"composer-close\" aria-label=\"Close composer\">&times;</button> </header> <textarea className=\"composer-textarea\" placeholder=\"What's on your mind?\" value={content} onChange={e => { setContent(e.target.value); setCharCount(e.target.value.length); }} rows={5} disabled={s...",
+          "detail": "return ( <div className=\"composer-modal-overlay\" onClick={onClose}> <div className=\"composer-modal\" onClick={e => e.stopPropagation()}> <header className=\"composer-header\"> <h3>Compose Post</h3> <button onClick={onClose} className=\"composer-close\">&times;</button> </header> <textarea className=\"composer-textarea\" placeholder=\"What's on your mind?\" value={content} onChange={e => { setContent(e.target.value); setCharCount(e.target.value.length); }} rows={5} disabled={submitting} /> <div className...",
           "metadata": {
             "reachable_from_entry": true,
             "reaches_terminal": true
@@ -376,20 +338,6 @@
           "id": "flow-b130e604f0f5e0bb:e11",
           "source": "flow-b130e604f0f5e0bb:n11",
           "target": "flow-b130e604f0f5e0bb:n12",
-          "label": "",
-          "evidence": "VERIFIED"
-        },
-        {
-          "id": "flow-b130e604f0f5e0bb:e12",
-          "source": "flow-b130e604f0f5e0bb:n12",
-          "target": "flow-b130e604f0f5e0bb:n13",
-          "label": "",
-          "evidence": "VERIFIED"
-        },
-        {
-          "id": "flow-b130e604f0f5e0bb:e13",
-          "source": "flow-b130e604f0f5e0bb:n13",
-          "target": "flow-b130e604f0f5e0bb:n14",
           "label": "",
           "evidence": "VERIFIED"
         }

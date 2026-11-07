@@ -1,7 +1,7 @@
 {
   "path": "bytescape-frontend/src/components/ImportResults.tsx",
   "language": "typescript",
-  "sha256": "5212f84ae401055609dae9707264ece5b0ef90ee11d59b3b66af19e893228159",
+  "sha256": "68ad3bf7b5e86e6e5c7adcf14e97aa94c13e15d272f7a73c116a0e2f729712f7",
   "flows": [
     {
       "id": "flow-667b95cc18260d2e",
@@ -14,7 +14,7 @@
       "location": {
         "path": "bytescape-frontend/src/components/ImportResults.tsx",
         "start_line": 23,
-        "end_line": 361
+        "end_line": 441
       },
       "nodes": [
         {
@@ -24,7 +24,7 @@
           "location": {
             "path": "bytescape-frontend/src/components/ImportResults.tsx",
             "start_line": 23,
-            "end_line": 361
+            "end_line": 441
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -234,12 +234,56 @@
         },
         {
           "id": "flow-667b95cc18260d2e:n11",
-          "kind": "action",
-          "label": "Set platformLabel",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "bytescape-frontend/src/components/ImportResults.tsx",
+            "start_line": 33,
+            "end_line": 33
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [rssSubscribed, setRssSubscribed] = useState<Set<string>>(new Set());",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.ImportResults:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-667b95cc18260d2e:n12",
+          "kind": "call",
+          "label": "Call useState()",
           "location": {
             "path": "bytescape-frontend/src/components/ImportResults.tsx",
             "start_line": 34,
             "end_line": 34
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [rssSubscribing, setRssSubscribing] = useState(false);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.ImportResults:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-667b95cc18260d2e:n13",
+          "kind": "action",
+          "label": "Set platformLabel",
+          "location": {
+            "path": "bytescape-frontend/src/components/ImportResults.tsx",
+            "start_line": 36,
+            "end_line": 36
           },
           "evidence": "VERIFIED",
           "detail": "const platformLabel = SOURCE_LABELS[source] || source || 'imported';",
@@ -249,13 +293,13 @@
           }
         },
         {
-          "id": "flow-667b95cc18260d2e:n12",
+          "id": "flow-667b95cc18260d2e:n14",
           "kind": "action",
           "label": "Set platformIcon",
           "location": {
             "path": "bytescape-frontend/src/components/ImportResults.tsx",
-            "start_line": 35,
-            "end_line": 35
+            "start_line": 37,
+            "end_line": 37
           },
           "evidence": "VERIFIED",
           "detail": "const platformIcon = SOURCE_ICONS[source] || '📦';",
@@ -265,13 +309,13 @@
           }
         },
         {
-          "id": "flow-667b95cc18260d2e:n13",
+          "id": "flow-667b95cc18260d2e:n15",
           "kind": "call",
           "label": "Call useEffect()",
           "location": {
             "path": "bytescape-frontend/src/components/ImportResults.tsx",
-            "start_line": 37,
-            "end_line": 40
+            "start_line": 39,
+            "end_line": 42
           },
           "evidence": "VERIFIED",
           "detail": "useEffect(() => { loadSocialGraph(); setTimeout(() => setAnimIn(true), 50); }, [sessionId]);",
@@ -287,13 +331,13 @@
           }
         },
         {
-          "id": "flow-667b95cc18260d2e:n14",
+          "id": "flow-667b95cc18260d2e:n16",
           "kind": "action",
           "label": "Set cardStyle",
           "location": {
             "path": "bytescape-frontend/src/components/ImportResults.tsx",
-            "start_line": 87,
-            "end_line": 92
+            "start_line": 109,
+            "end_line": 114
           },
           "evidence": "VERIFIED",
           "detail": "const cardStyle: React.CSSProperties = { border: '1px solid var(--border-color)', borderRadius: 8, padding: 20, background: 'var(--surface-secondary)', };",
@@ -303,13 +347,13 @@
           }
         },
         {
-          "id": "flow-667b95cc18260d2e:n15",
+          "id": "flow-667b95cc18260d2e:n17",
           "kind": "action",
           "label": "Set headingStyle",
           "location": {
             "path": "bytescape-frontend/src/components/ImportResults.tsx",
-            "start_line": 94,
-            "end_line": 99
+            "start_line": 116,
+            "end_line": 121
           },
           "evidence": "VERIFIED",
           "detail": "const headingStyle: React.CSSProperties = { fontFamily: 'var(--font-retro)', fontSize: 16, color: 'var(--text-primary)', marginBottom: 8, };",
@@ -319,13 +363,13 @@
           }
         },
         {
-          "id": "flow-667b95cc18260d2e:n16",
+          "id": "flow-667b95cc18260d2e:n18",
           "kind": "action",
           "label": "// ── Loading state ──",
           "location": {
             "path": "bytescape-frontend/src/components/ImportResults.tsx",
-            "start_line": 101,
-            "end_line": 101
+            "start_line": 123,
+            "end_line": 123
           },
           "evidence": "VERIFIED",
           "detail": "// ── Loading state ──",
@@ -335,13 +379,13 @@
           }
         },
         {
-          "id": "flow-667b95cc18260d2e:n17",
+          "id": "flow-667b95cc18260d2e:n19",
           "kind": "decision",
           "label": "loading",
           "location": {
             "path": "bytescape-frontend/src/components/ImportResults.tsx",
-            "start_line": 102,
-            "end_line": 102
+            "start_line": 124,
+            "end_line": 124
           },
           "evidence": "VERIFIED",
           "detail": "loading",
@@ -370,13 +414,13 @@
           }
         },
         {
-          "id": "flow-667b95cc18260d2e:n18",
+          "id": "flow-667b95cc18260d2e:n20",
           "kind": "terminal",
           "label": "Return ( <div className=\"fullscreen\" style={{ overflowY: 'auto', padding: '20px 16px' }}> <div style={{ maxWidth: 600,...",
           "location": {
             "path": "bytescape-frontend/src/components/ImportResults.tsx",
-            "start_line": 103,
-            "end_line": 114
+            "start_line": 125,
+            "end_line": 136
           },
           "evidence": "VERIFIED",
           "detail": "return ( <div className=\"fullscreen\" style={{ overflowY: 'auto', padding: '20px 16px' }}> <div style={{ maxWidth: 600, margin: '0 auto', textAlign: 'center', paddingTop: 40 }}> <div style={{ fontFamily: 'var(--font-mono)', fontSize: 14, color: 'var(--accent)' }}> {'>'} Loading your import results... </div> <div style={{ marginTop: 16, height: 3, background: 'var(--border-color)', borderRadius: 2, overflow: 'hidden', maxWidth: 200, marginLeft: 'auto', marginRight: 'auto' }}> <div style={{ height...",
@@ -386,35 +430,37 @@
           }
         },
         {
-          "id": "flow-667b95cc18260d2e:n19",
+          "id": "flow-667b95cc18260d2e:n21",
           "kind": "call",
           "label": "Call socialGraph.matches.map()",
           "location": {
             "path": "bytescape-frontend/src/components/ImportResults.tsx",
-            "start_line": 117,
-            "end_line": 360
+            "start_line": 139,
+            "end_line": 440
           },
           "evidence": "VERIFIED",
           "detail": "return ( <div style={{ overflowY: 'auto', padding: '16px 12px', width: '100%', maxWidth: 600, margin: '0 auto', minHeight: '100vh' }}> {/* ── Hero Stats ── */} <div style={{ textAlign: 'center', marginBottom: 20, opacity: animIn ? 1 : 0, transform: animIn ? 'translateY(0)' : 'translateY(20px)', transition: 'opacity 0.5s ease, transform 0.5s ease', }}> {socialGraph && socialGraph.matches.length > 0 && ( <div style={{ fontSize: 36, marginBottom: 4, display: 'inline-block', animation: animIn ? 'sc...",
           "metadata": {
             "calls": [
-              "socialGraph.matches.map"
+              "socialGraph.matches.map",
+              "socialGraph.rss_candidates.map"
             ],
             "reachable_from_entry": true,
             "reaches_terminal": true,
             "qualified_calls": [
-              "bytescape-frontend.src.components.ImportResults:socialGraph.matches.map"
+              "bytescape-frontend.src.components.ImportResults:socialGraph.matches.map",
+              "bytescape-frontend.src.components.ImportResults:socialGraph.rss_candidates.map"
             ]
           }
         },
         {
-          "id": "flow-667b95cc18260d2e:n20",
+          "id": "flow-667b95cc18260d2e:n22",
           "kind": "terminal",
           "label": "Return ( <div style={{ overflowY: 'auto', padding: '16px 12px', width: '100%', maxWidth: 600, margin: '0 auto', minHeig...",
           "location": {
             "path": "bytescape-frontend/src/components/ImportResults.tsx",
-            "start_line": 117,
-            "end_line": 360
+            "start_line": 139,
+            "end_line": 440
           },
           "evidence": "VERIFIED",
           "detail": "return ( <div style={{ overflowY: 'auto', padding: '16px 12px', width: '100%', maxWidth: 600, margin: '0 auto', minHeight: '100vh' }}> {/* ── Hero Stats ── */} <div style={{ textAlign: 'center', marginBottom: 20, opacity: animIn ? 1 : 0, transform: animIn ? 'translateY(0)' : 'translateY(20px)', transition: 'opacity 0.5s ease, transform 0.5s ease', }}> {socialGraph && socialGraph.matches.length > 0 && ( <div style={{ fontSize: 36, marginBottom: 4, display: 'inline-block', animation: animIn ? 'sc...",
@@ -541,20 +587,34 @@
           "id": "flow-667b95cc18260d2e:e17",
           "source": "flow-667b95cc18260d2e:n17",
           "target": "flow-667b95cc18260d2e:n18",
-          "label": "Yes",
+          "label": "",
           "evidence": "VERIFIED"
         },
         {
           "id": "flow-667b95cc18260d2e:e18",
-          "source": "flow-667b95cc18260d2e:n17",
+          "source": "flow-667b95cc18260d2e:n18",
           "target": "flow-667b95cc18260d2e:n19",
-          "label": "No",
+          "label": "",
           "evidence": "VERIFIED"
         },
         {
           "id": "flow-667b95cc18260d2e:e19",
           "source": "flow-667b95cc18260d2e:n19",
           "target": "flow-667b95cc18260d2e:n20",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-667b95cc18260d2e:e20",
+          "source": "flow-667b95cc18260d2e:n19",
+          "target": "flow-667b95cc18260d2e:n21",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-667b95cc18260d2e:e21",
+          "source": "flow-667b95cc18260d2e:n21",
+          "target": "flow-667b95cc18260d2e:n22",
           "label": "",
           "evidence": "VERIFIED"
         }

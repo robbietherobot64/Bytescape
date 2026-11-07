@@ -772,6 +772,12 @@ pub async fn resolve_profiles_remote(
         if let Ok(json) = resp.json::<serde_json::Value>().await {
             if let Some(profiles) = json.get("profiles").and_then(|p| p.as_array()) {
                 for profile in profiles {
+                    // `handle.invalid` is the AppView's unresolved-handle
+                    // sentinel — skip so the resolveHandle fallback below can
+                    // still map the actor correctly.
+                    if profile.get("handle").and_then(|h| h.as_str()) == Some("handle.invalid") {
+                        continue;
+                    }
                     if let (Some(handle), Some(did)) = (
                         profile.get("handle").and_then(|h| h.as_str()),
                         profile.get("did").and_then(|d| d.as_str()),
@@ -810,6 +816,55 @@ pub async fn resolve_profiles_remote(
                     }
                 }
             }
+        }
+    }
+    // getProfiles only sees actors the AppView has indexed — did:web users on
+    // other instances (or too fresh to index) come back empty there. Fall
+    // back to the identity resolver for the true misses so a follow-by-handle
+    // of a foreign Bytescape user still resolves to their DID.
+    let missing: Vec<&String> = budget
+        .iter()
+        .copied()
+        .filter(|a| !a.starts_with("did:") && !resolved_forms.contains(a.as_str()))
+        .collect();
+    for batch in missing.chunks(10) {
+        let futs = batch.iter().map(|actor| {
+            let http = &http;
+            let actor = (*actor).clone();
+            async move {
+                let url = format!(
+                    "https://api.bsky.app/xrpc/com.atproto.identity.resolveHandle?handle={}",
+                    actor
+                );
+                let res = http
+                    .get(&url)
+                    .timeout(std::time::Duration::from_secs(3))
+                    .send()
+                    .await;
+                (actor, res)
+            }
+        });
+        for (actor, res) in futures::future::join_all(futs).await {
+            let did = match res {
+                Ok(r) if r.status().is_success() => r
+                    .json::<serde_json::Value>()
+                    .await
+                    .ok()
+                    .and_then(|v| v.get("did").and_then(|d| d.as_str()).map(String::from)),
+                _ => None,
+            };
+            let Some(did) = did else { continue; };
+            let _ = sqlx::query(
+                "INSERT INTO appview_did_handle (did, handle) VALUES ($1, $2)
+                 ON CONFLICT (did) DO UPDATE SET handle = EXCLUDED.handle",
+            )
+            .bind(&did)
+            .bind(&actor)
+            .execute(db)
+            .await;
+            resolved_forms.insert(actor.clone());
+            resolved_forms.insert(did.clone());
+            out.insert(did, (actor, None, None));
         }
     }
     // Whatever the budget tried but didn't resolve gets a cooldown so the
@@ -907,12 +962,17 @@ pub async fn resolve_followed_dids(
     (all_dids, did_to_handle)
 }
 
-/// Get the user's followed Bluesky handles from the follows table.
+/// Get the user's followed actors from the follows table as handles or DIDs.
+/// Bluesky-import rows yield bsky handles (or dids). Native rows
+/// (`https://{domain}/@{user}`, written by UI follows and import matching)
+/// resolve to the target's AT identities locally: their native PDS did plus
+/// any linked account dids — stories may be authored under either.
 pub async fn get_followed_handles(
     db: &sqlx::PgPool,
     user_id: uuid::Uuid,
+    domain: &str,
 ) -> Vec<String> {
-    sqlx::query_scalar::<_, Option<String>>(
+    let mut out: Vec<String> = sqlx::query_scalar::<_, Option<String>>(
         "SELECT DISTINCT
             CASE
                 WHEN followed_actor LIKE 'https://bsky.app/profile/%' THEN
@@ -933,7 +993,40 @@ pub async fn get_followed_handles(
     .unwrap_or_default()
     .into_iter()
     .flatten()
-    .collect()
+    .collect();
+
+    // Native follows never reach the CASE above: resolve them to DIDs here.
+    // The exact-form join (`https://{domain}/@{username}`) keeps foreign `/@`
+    // URLs (e.g. legacy Mastodon rows) from colliding with a same-named local
+    // user.
+    let native: Vec<(String, Option<String>, Option<String>)> = sqlx::query_as(
+        "SELECT f.followed_actor, pa.did, la.external_id
+         FROM follows f
+         LEFT JOIN users u ON f.followed_actor = 'https://' || $2 || '/@' || u.username
+         LEFT JOIN pds_accounts pa ON pa.user_id = u.id
+         LEFT JOIN linked_accounts la ON la.user_id = u.id
+         WHERE f.follower_id = $1
+           AND f.follow_type = 'native'
+           AND f.followed_actor IS NOT NULL",
+    )
+    .bind(user_id)
+    .bind(domain)
+    .fetch_all(db)
+    .await
+    .unwrap_or_default();
+    for (actor, native_did, linked_did) in native {
+        // A did-shaped actor is already an identity. The rest contribute both
+        // their native did and their linked did (stories authored under either).
+        if actor.starts_with("did:") && !out.contains(&actor) {
+            out.push(actor);
+        }
+        for did in [native_did, linked_did].into_iter().flatten() {
+            if !out.contains(&did) {
+                out.push(did);
+            }
+        }
+    }
+    out
 }
 
 

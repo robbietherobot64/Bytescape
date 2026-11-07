@@ -1,104 +1,8 @@
 {
   "path": "bytescape-frontend/src/screens/VaultScreen.tsx",
   "language": "typescript",
-  "sha256": "060fc2996d0b68ac5dbc55df53f0683fb3609a8d29e4724a71f33e2395025fab",
+  "sha256": "93e3ae79f451766a95f99cd7bd0dd38dc6ffa9c3b5a352c489f890713482c399",
   "flows": [
-    {
-      "id": "flow-33614df913a19ccb",
-      "name": "blobUrl",
-      "symbol": "bytescape-frontend.src.screens.VaultScreen:blobUrl",
-      "language": "typescript",
-      "framework": "generic",
-      "entry_kind": "function",
-      "is_entrypoint": false,
-      "location": {
-        "path": "bytescape-frontend/src/screens/VaultScreen.tsx",
-        "start_line": 6,
-        "end_line": 8
-      },
-      "nodes": [
-        {
-          "id": "flow-33614df913a19ccb:n1",
-          "kind": "entry",
-          "label": "blobUrl",
-          "location": {
-            "path": "bytescape-frontend/src/screens/VaultScreen.tsx",
-            "start_line": 6,
-            "end_line": 8
-          },
-          "evidence": "VERIFIED",
-          "detail": "",
-          "metadata": {
-            "symbol": "bytescape-frontend.src.screens.VaultScreen:blobUrl",
-            "reachable_from_entry": true,
-            "reaches_terminal": true
-          }
-        },
-        {
-          "id": "flow-33614df913a19ccb:n2",
-          "kind": "call",
-          "label": "Call encodeURIComponent()",
-          "location": {
-            "path": "bytescape-frontend/src/screens/VaultScreen.tsx",
-            "start_line": 7,
-            "end_line": 7
-          },
-          "evidence": "VERIFIED",
-          "detail": "return `${API}/api/blobs/${encodeURIComponent(cid)}`;",
-          "metadata": {
-            "calls": [
-              "encodeURIComponent"
-            ],
-            "reachable_from_entry": true,
-            "reaches_terminal": true,
-            "qualified_calls": [
-              "bytescape-frontend.src.screens.VaultScreen:encodeURIComponent"
-            ]
-          }
-        },
-        {
-          "id": "flow-33614df913a19ccb:n3",
-          "kind": "terminal",
-          "label": "Return `${API}/api/blobs/${encodeURIComponent(cid)}`",
-          "location": {
-            "path": "bytescape-frontend/src/screens/VaultScreen.tsx",
-            "start_line": 7,
-            "end_line": 7
-          },
-          "evidence": "VERIFIED",
-          "detail": "return `${API}/api/blobs/${encodeURIComponent(cid)}`;",
-          "metadata": {
-            "reachable_from_entry": true,
-            "reaches_terminal": true
-          }
-        }
-      ],
-      "edges": [
-        {
-          "id": "flow-33614df913a19ccb:e1",
-          "source": "flow-33614df913a19ccb:n1",
-          "target": "flow-33614df913a19ccb:n2",
-          "label": "",
-          "evidence": "VERIFIED"
-        },
-        {
-          "id": "flow-33614df913a19ccb:e2",
-          "source": "flow-33614df913a19ccb:n2",
-          "target": "flow-33614df913a19ccb:n3",
-          "label": "",
-          "evidence": "VERIFIED"
-        }
-      ],
-      "calls": [],
-      "called_by": [],
-      "tests": [],
-      "metadata": {
-        "exported": false,
-        "default_export": false,
-        "test": false,
-        "performs_auth_check": false
-      }
-    },
     {
       "id": "flow-17d725c35c05eecc",
       "name": "VaultScreen",
@@ -109,8 +13,8 @@
       "is_entrypoint": true,
       "location": {
         "path": "bytescape-frontend/src/screens/VaultScreen.tsx",
-        "start_line": 10,
-        "end_line": 109
+        "start_line": 5,
+        "end_line": 133
       },
       "nodes": [
         {
@@ -119,8 +23,8 @@
           "label": "Component: VaultScreen",
           "location": {
             "path": "bytescape-frontend/src/screens/VaultScreen.tsx",
-            "start_line": 10,
-            "end_line": 109
+            "start_line": 5,
+            "end_line": 133
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -136,11 +40,11 @@
           "label": "Call useState()",
           "location": {
             "path": "bytescape-frontend/src/screens/VaultScreen.tsx",
-            "start_line": 11,
-            "end_line": 11
+            "start_line": 6,
+            "end_line": 6
           },
           "evidence": "VERIFIED",
-          "detail": "const [posts, setPosts] = useState<VaultPost[]>([]);",
+          "detail": "const [items, setItems] = useState<MediaItem[]>([]);",
           "metadata": {
             "calls": [
               "useState"
@@ -158,8 +62,8 @@
           "label": "Call useState()",
           "location": {
             "path": "bytescape-frontend/src/screens/VaultScreen.tsx",
-            "start_line": 12,
-            "end_line": 12
+            "start_line": 7,
+            "end_line": 7
           },
           "evidence": "VERIFIED",
           "detail": "const [loading, setLoading] = useState(true);",
@@ -180,8 +84,8 @@
           "label": "Call useState()",
           "location": {
             "path": "bytescape-frontend/src/screens/VaultScreen.tsx",
-            "start_line": 13,
-            "end_line": 13
+            "start_line": 8,
+            "end_line": 8
           },
           "evidence": "VERIFIED",
           "detail": "const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);",
@@ -202,8 +106,8 @@
           "label": "Call useEffect()",
           "location": {
             "path": "bytescape-frontend/src/screens/VaultScreen.tsx",
-            "start_line": 15,
-            "end_line": 17
+            "start_line": 10,
+            "end_line": 12
           },
           "evidence": "VERIFIED",
           "detail": "useEffect(() => { loadVault(); }, []);",
@@ -224,11 +128,11 @@
           "label": "Set loadVault",
           "location": {
             "path": "bytescape-frontend/src/screens/VaultScreen.tsx",
-            "start_line": 19,
-            "end_line": 28
+            "start_line": 14,
+            "end_line": 23
           },
           "evidence": "VERIFIED",
-          "detail": "const loadVault = async () => { try { const d = await vaultApi.list(50); setPosts(d.posts || []); } catch { // silent } finally { setLoading(false); } };",
+          "detail": "const loadVault = async () => { try { const d = await vaultApi.list(); setItems(d.items); } catch { // silent } finally { setLoading(false); } };",
           "metadata": {
             "reachable_from_entry": true,
             "reaches_terminal": true
@@ -240,8 +144,8 @@
           "label": "Call useCallback()",
           "location": {
             "path": "bytescape-frontend/src/screens/VaultScreen.tsx",
-            "start_line": 30,
-            "end_line": 32
+            "start_line": 25,
+            "end_line": 27
           },
           "evidence": "VERIFIED",
           "detail": "const openLightbox = useCallback((index: number) => { setLightboxIndex(index); }, []);",
@@ -262,8 +166,8 @@
           "label": "Call useCallback()",
           "location": {
             "path": "bytescape-frontend/src/screens/VaultScreen.tsx",
-            "start_line": 34,
-            "end_line": 36
+            "start_line": 29,
+            "end_line": 31
           },
           "evidence": "VERIFIED",
           "detail": "const closeLightbox = useCallback(() => { setLightboxIndex(null); }, []);",
@@ -284,11 +188,11 @@
           "label": "Call useCallback()",
           "location": {
             "path": "bytescape-frontend/src/screens/VaultScreen.tsx",
-            "start_line": 38,
-            "end_line": 41
+            "start_line": 33,
+            "end_line": 36
           },
           "evidence": "VERIFIED",
-          "detail": "const prevLightbox = useCallback((e: React.MouseEvent) => { e.stopPropagation(); setLightboxIndex(prev => prev !== null ? (prev - 1 + posts.length) % posts.length : null); }, [posts.length]);",
+          "detail": "const prevLightbox = useCallback((e: React.MouseEvent) => { e.stopPropagation(); setLightboxIndex(prev => prev !== null ? (prev - 1 + items.length) % items.length : null); }, [items.length]);",
           "metadata": {
             "calls": [
               "useCallback"
@@ -306,11 +210,11 @@
           "label": "Call useCallback()",
           "location": {
             "path": "bytescape-frontend/src/screens/VaultScreen.tsx",
-            "start_line": 43,
-            "end_line": 46
+            "start_line": 38,
+            "end_line": 41
           },
           "evidence": "VERIFIED",
-          "detail": "const nextLightbox = useCallback((e: React.MouseEvent) => { e.stopPropagation(); setLightboxIndex(prev => prev !== null ? (prev + 1) % posts.length : null); }, [posts.length]);",
+          "detail": "const nextLightbox = useCallback((e: React.MouseEvent) => { e.stopPropagation(); setLightboxIndex(prev => prev !== null ? (prev + 1) % items.length : null); }, [items.length]);",
           "metadata": {
             "calls": [
               "useCallback"
@@ -328,8 +232,8 @@
           "label": "loading",
           "location": {
             "path": "bytescape-frontend/src/screens/VaultScreen.tsx",
-            "start_line": 48,
-            "end_line": 48
+            "start_line": 43,
+            "end_line": 43
           },
           "evidence": "VERIFIED",
           "detail": "loading",
@@ -363,8 +267,8 @@
           "label": "Return <div className=\"screen vault-screen\"><p className=\"vault-loading\">Loading vault...</p></div>",
           "location": {
             "path": "bytescape-frontend/src/screens/VaultScreen.tsx",
-            "start_line": 49,
-            "end_line": 49
+            "start_line": 44,
+            "end_line": 44
           },
           "evidence": "VERIFIED",
           "detail": "return <div className=\"screen vault-screen\"><p className=\"vault-loading\">Loading vault...</p></div>;",
@@ -375,61 +279,73 @@
         },
         {
           "id": "flow-17d725c35c05eecc:n13",
-          "kind": "call",
-          "label": "Call posts.filter()",
+          "kind": "action",
+          "label": "Set isImage",
           "location": {
             "path": "bytescape-frontend/src/screens/VaultScreen.tsx",
-            "start_line": 52,
-            "end_line": 52
+            "start_line": 47,
+            "end_line": 47
           },
           "evidence": "VERIFIED",
-          "detail": "const mediaPosts = posts.filter(p => p.media.length > 0);",
+          "detail": "const isImage = (mime: string) => mime.startsWith('image/');",
           "metadata": {
-            "calls": [
-              "posts.filter"
-            ],
             "reachable_from_entry": true,
-            "reaches_terminal": true,
-            "qualified_calls": [
-              "bytescape-frontend.src.screens.VaultScreen:posts.filter"
-            ]
+            "reaches_terminal": true
           }
         },
         {
           "id": "flow-17d725c35c05eecc:n14",
-          "kind": "call",
-          "label": "Call mediaPosts.map()",
+          "kind": "action",
+          "label": "Set isVideo",
           "location": {
             "path": "bytescape-frontend/src/screens/VaultScreen.tsx",
-            "start_line": 54,
-            "end_line": 108
+            "start_line": 48,
+            "end_line": 48
           },
           "evidence": "VERIFIED",
-          "detail": "return ( <div className=\"screen vault-screen\"> <div className=\"vault-header\"> <h1 className=\"vault-title\">Vault</h1> <span className=\"vault-count\">{posts.length} post{posts.length !== 1 ? 's' : ''}</span> </div> {posts.length === 0 ? ( <div className=\"vault-empty\"> <p>No imported posts yet. Import a Facebook, Instagram, or Threads archive to see your history here.</p> </div> ) : ( <div className=\"vault-grid\"> {mediaPosts.map((post, i) => ( <div key={post.uri} className=\"vault-item\" onClick={()....",
+          "detail": "const isVideo = (mime: string) => mime.startsWith('video/');",
           "metadata": {
-            "calls": [
-              "mediaPosts.map",
-              "blobUrl"
-            ],
             "reachable_from_entry": true,
-            "reaches_terminal": true,
-            "qualified_calls": [
-              "bytescape-frontend.src.screens.VaultScreen:mediaPosts.map",
-              "bytescape-frontend.src.screens.VaultScreen:blobUrl"
-            ]
+            "reaches_terminal": true
           }
         },
         {
           "id": "flow-17d725c35c05eecc:n15",
+          "kind": "call",
+          "label": "Call items.map()",
+          "location": {
+            "path": "bytescape-frontend/src/screens/VaultScreen.tsx",
+            "start_line": 50,
+            "end_line": 132
+          },
+          "evidence": "VERIFIED",
+          "detail": "return ( <div className=\"screen vault-screen\"> <div className=\"vault-header\"> <h1 className=\"vault-title\">Vault</h1> <span className=\"vault-count\">{items.length} item{items.length !== 1 ? 's' : ''}</span> </div> <div className=\"vault-stories-section\"> <h2 className=\"stories-explorer-subtitle\">Your story archive</h2> <StoryArchiveList /> </div> {items.length === 0 ? ( <div className=\"vault-empty\"> <p>No media yet.</p> </div> ) : ( <div className=\"vault-grid\"> {items.map((item, i) => ( <div key={...",
+          "metadata": {
+            "calls": [
+              "items.map",
+              "isImage",
+              "isVideo"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.screens.VaultScreen:items.map",
+              "bytescape-frontend.src.screens.VaultScreen:isImage",
+              "bytescape-frontend.src.screens.VaultScreen:isVideo"
+            ]
+          }
+        },
+        {
+          "id": "flow-17d725c35c05eecc:n16",
           "kind": "terminal",
           "label": "Return ( <div className=\"screen vault-screen\"> <div className=\"vault-header\"> <h1 className=\"vault-title\">Vault</h1> <s...",
           "location": {
             "path": "bytescape-frontend/src/screens/VaultScreen.tsx",
-            "start_line": 54,
-            "end_line": 108
+            "start_line": 50,
+            "end_line": 132
           },
           "evidence": "VERIFIED",
-          "detail": "return ( <div className=\"screen vault-screen\"> <div className=\"vault-header\"> <h1 className=\"vault-title\">Vault</h1> <span className=\"vault-count\">{posts.length} post{posts.length !== 1 ? 's' : ''}</span> </div> {posts.length === 0 ? ( <div className=\"vault-empty\"> <p>No imported posts yet. Import a Facebook, Instagram, or Threads archive to see your history here.</p> </div> ) : ( <div className=\"vault-grid\"> {mediaPosts.map((post, i) => ( <div key={post.uri} className=\"vault-item\" onClick={()....",
+          "detail": "return ( <div className=\"screen vault-screen\"> <div className=\"vault-header\"> <h1 className=\"vault-title\">Vault</h1> <span className=\"vault-count\">{items.length} item{items.length !== 1 ? 's' : ''}</span> </div> <div className=\"vault-stories-section\"> <h2 className=\"stories-explorer-subtitle\">Your story archive</h2> <StoryArchiveList /> </div> {items.length === 0 ? ( <div className=\"vault-empty\"> <p>No media yet.</p> </div> ) : ( <div className=\"vault-grid\"> {items.map((item, i) => ( <div key={...",
           "metadata": {
             "reachable_from_entry": true,
             "reaches_terminal": true
@@ -534,6 +450,13 @@
           "target": "flow-17d725c35c05eecc:n15",
           "label": "",
           "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-17d725c35c05eecc:e15",
+          "source": "flow-17d725c35c05eecc:n15",
+          "target": "flow-17d725c35c05eecc:n16",
+          "label": "",
+          "evidence": "VERIFIED"
         }
       ],
       "calls": [],
@@ -550,6 +473,7 @@
   "enums": {},
   "constants": {},
   "dependencies": [
+    "bytescape-frontend/src/components/stories/StoryArchiveList.tsx",
     "bytescape-frontend/src/utils/api.ts"
   ]
 }

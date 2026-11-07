@@ -43,6 +43,10 @@ pub struct AppConfig {
 
     // Admin token for protected endpoints (log viewer, etc.)
     pub admin_token: String,
+
+    // Extra apexes the on-demand TLS ask endpoint vouches for (comma
+    // separated) beyond DOMAIN — e.g. the staging domain on the shared box.
+    pub tls_ask_extra_domains: Vec<String>,
 }
 
 impl AppConfig {
@@ -80,6 +84,12 @@ impl AppConfig {
             hcaptcha_site_key: env::var("HCAPTCHA_SITE_KEY").unwrap_or_default(),
             require_invite_code: env::var("REQUIRE_INVITE_CODE").unwrap_or_else(|_| "true".to_string()) == "true",
             admin_token: env::var("ADMIN_TOKEN").unwrap_or_else(|_| "changeme-admin-token".to_string()),
+            tls_ask_extra_domains: env::var("TLS_ASK_EXTRA_DOMAINS")
+                .unwrap_or_default()
+                .split(',')
+                .map(|s| s.trim().to_string())
+                .filter(|s| !s.is_empty())
+                .collect(),
         })
     }
 }

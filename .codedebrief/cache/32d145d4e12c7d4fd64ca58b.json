@@ -1,7 +1,7 @@
 {
   "path": "bytescape-frontend/src/components/profile/ProfileNav.tsx",
   "language": "typescript",
-  "sha256": "0ce120ee4df33349b1ffa1d0abca5abdc6fa7ff6a64d3d0cfb9b8b024abc11cb",
+  "sha256": "0beb52cd911a8f54a09db9bb2587a3e145cf1cc0b609a7383a216c65e28c46e2",
   "flows": [
     {
       "id": "flow-d67225170d5bfb2a",
@@ -14,7 +14,7 @@
       "location": {
         "path": "bytescape-frontend/src/components/profile/ProfileNav.tsx",
         "start_line": 21,
-        "end_line": 213
+        "end_line": 211
       },
       "nodes": [
         {
@@ -24,7 +24,7 @@
           "location": {
             "path": "bytescape-frontend/src/components/profile/ProfileNav.tsx",
             "start_line": 21,
-            "end_line": 213
+            "end_line": 211
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -123,10 +123,10 @@
           "location": {
             "path": "bytescape-frontend/src/components/profile/ProfileNav.tsx",
             "start_line": 41,
-            "end_line": 212
+            "end_line": 210
           },
           "evidence": "VERIFIED",
-          "detail": "return ( <nav style={{ background: 'transparent', border: 'none', borderRadius: 0, padding: '12px 0', fontFamily: 'var(--widget-font, var(--font-mono))', fontSize: 13, height: '100%', overflow: 'auto', }} > <style>{` .profile-nav-item:hover { background: rgba(128, 128, 128, 0.08); } .profile-nav-item.active:hover { background: rgba(128, 128, 128, 0.12); } .profile-nav-remove:hover { opacity: 1 !important; } `}</style> <div style={{ padding: '10px 16px', fontFamily: 'var(--widget-font, var(--fon...",
+          "detail": "return ( <nav style={{ background: 'var(--surface)', border: '1px solid var(--border-color)', borderRadius: 6, padding: '12px 0', fontFamily: 'var(--font-mono)', fontSize: 13, }} > <style>{` .profile-nav-item:hover { background: rgba(255,255,255,0.03); } .profile-nav-item.active:hover { background: rgba(0, 255, 65, 0.06); } .profile-nav-remove:hover { opacity: 1 !important; } `}</style> <div style={{ padding: '10px 16px', fontFamily: 'var(--font-retro)', fontSize: 15, color: 'var(--text-primary...",
           "metadata": {
             "calls": [
               "items.map",
@@ -151,14 +151,14 @@
         {
           "id": "flow-d67225170d5bfb2a:n7",
           "kind": "terminal",
-          "label": "Return ( <nav style={{ background: 'transparent', border: 'none', borderRadius: 0, padding: '12px 0', fontFamily: 'var(...",
+          "label": "Return ( <nav style={{ background: 'var(--surface)', border: '1px solid var(--border-color)', borderRadius: 6, padding:...",
           "location": {
             "path": "bytescape-frontend/src/components/profile/ProfileNav.tsx",
             "start_line": 41,
-            "end_line": 212
+            "end_line": 210
           },
           "evidence": "VERIFIED",
-          "detail": "return ( <nav style={{ background: 'transparent', border: 'none', borderRadius: 0, padding: '12px 0', fontFamily: 'var(--widget-font, var(--font-mono))', fontSize: 13, height: '100%', overflow: 'auto', }} > <style>{` .profile-nav-item:hover { background: rgba(128, 128, 128, 0.08); } .profile-nav-item.active:hover { background: rgba(128, 128, 128, 0.12); } .profile-nav-remove:hover { opacity: 1 !important; } `}</style> <div style={{ padding: '10px 16px', fontFamily: 'var(--widget-font, var(--fon...",
+          "detail": "return ( <nav style={{ background: 'var(--surface)', border: '1px solid var(--border-color)', borderRadius: 6, padding: '12px 0', fontFamily: 'var(--font-mono)', fontSize: 13, }} > <style>{` .profile-nav-item:hover { background: rgba(255,255,255,0.03); } .profile-nav-item.active:hover { background: rgba(0, 255, 65, 0.06); } .profile-nav-remove:hover { opacity: 1 !important; } `}</style> <div style={{ padding: '10px 16px', fontFamily: 'var(--font-retro)', fontSize: 15, color: 'var(--text-primary...",
           "metadata": {
             "reachable_from_entry": true,
             "reaches_terminal": true

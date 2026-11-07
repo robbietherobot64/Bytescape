@@ -1,7 +1,7 @@
 {
   "path": "bytescape-frontend/src/screens/ProfileScreen.tsx",
   "language": "typescript",
-  "sha256": "f8921d2830f7867a9a1001bf43d94a0ee00bbc1933394895b1bf93add2a87c0a",
+  "sha256": "9cc9c7bf060ffbd5ad8541d476061f97bb7ff23dc6efca7deba5e56c6bbf9260",
   "flows": [
     {
       "id": "flow-a1ea61af1c33dc2f",
@@ -338,7 +338,7 @@
       "location": {
         "path": "bytescape-frontend/src/screens/ProfileScreen.tsx",
         "start_line": 116,
-        "end_line": 667
+        "end_line": 695
       },
       "nodes": [
         {
@@ -348,7 +348,7 @@
           "location": {
             "path": "bytescape-frontend/src/screens/ProfileScreen.tsx",
             "start_line": 116,
-            "end_line": 667
+            "end_line": 695
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -706,31 +706,15 @@
         },
         {
           "id": "flow-95751bce0897b326:n18",
-          "kind": "action",
-          "label": "// Simple profile form state (for avatar/name/bio editing)",
-          "location": {
-            "path": "bytescape-frontend/src/screens/ProfileScreen.tsx",
-            "start_line": 135,
-            "end_line": 135
-          },
-          "evidence": "VERIFIED",
-          "detail": "// Simple profile form state (for avatar/name/bio editing)",
-          "metadata": {
-            "reachable_from_entry": true,
-            "reaches_terminal": true
-          }
-        },
-        {
-          "id": "flow-95751bce0897b326:n19",
           "kind": "call",
           "label": "Call useState()",
           "location": {
             "path": "bytescape-frontend/src/screens/ProfileScreen.tsx",
-            "start_line": 136,
-            "end_line": 136
+            "start_line": 134,
+            "end_line": 134
           },
           "evidence": "VERIFIED",
-          "detail": "const [showInfoForm, setShowInfoForm] = useState(false);",
+          "detail": "const [showImport, setShowImport] = useState(false);",
           "metadata": {
             "calls": [
               "useState"
@@ -743,6 +727,22 @@
           }
         },
         {
+          "id": "flow-95751bce0897b326:n19",
+          "kind": "action",
+          "label": "// Simple profile form state (for avatar/name/bio editing)",
+          "location": {
+            "path": "bytescape-frontend/src/screens/ProfileScreen.tsx",
+            "start_line": 136,
+            "end_line": 136
+          },
+          "evidence": "VERIFIED",
+          "detail": "// Simple profile form state (for avatar/name/bio editing)",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
           "id": "flow-95751bce0897b326:n20",
           "kind": "call",
           "label": "Call useState()",
@@ -752,7 +752,7 @@
             "end_line": 137
           },
           "evidence": "VERIFIED",
-          "detail": "const [infoForm, setInfoForm] = useState<UpdateProfileRequest>({});",
+          "detail": "const [showInfoForm, setShowInfoForm] = useState(false);",
           "metadata": {
             "calls": [
               "useState"
@@ -774,7 +774,7 @@
             "end_line": 138
           },
           "evidence": "VERIFIED",
-          "detail": "const [editSaving, setEditSaving] = useState(false);",
+          "detail": "const [infoForm, setInfoForm] = useState<UpdateProfileRequest>({});",
           "metadata": {
             "calls": [
               "useState"
@@ -792,11 +792,11 @@
           "label": "Call useState()",
           "location": {
             "path": "bytescape-frontend/src/screens/ProfileScreen.tsx",
-            "start_line": 140,
-            "end_line": 140
+            "start_line": 139,
+            "end_line": 139
           },
           "evidence": "VERIFIED",
-          "detail": "const [followLoading, setFollowLoading] = useState(false);",
+          "detail": "const [editSaving, setEditSaving] = useState(false);",
           "metadata": {
             "calls": [
               "useState"
@@ -818,7 +818,7 @@
             "end_line": 141
           },
           "evidence": "VERIFIED",
-          "detail": "const [hamburgerOpen, setHamburgerOpen] = useState(false);",
+          "detail": "const [followLoading, setFollowLoading] = useState(false);",
           "metadata": {
             "calls": [
               "useState"
@@ -833,14 +833,36 @@
         {
           "id": "flow-95751bce0897b326:n24",
           "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "bytescape-frontend/src/screens/ProfileScreen.tsx",
+            "start_line": 142,
+            "end_line": 142
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [hamburgerOpen, setHamburgerOpen] = useState(false);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.screens.ProfileScreen:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-95751bce0897b326:n25",
+          "kind": "call",
           "label": "Call useCallback()",
           "location": {
             "path": "bytescape-frontend/src/screens/ProfileScreen.tsx",
-            "start_line": 143,
-            "end_line": 189
+            "start_line": 144,
+            "end_line": 163
           },
           "evidence": "VERIFIED",
-          "detail": "const loadProfile = useCallback(async () => { setLoading(true); setError(null); try { const data = username ? await profileApi.get(username) : await profileApi.me(); setProfile(data); // Sync widget layout/themes from persisted profile so view mode // reflects the saved state (not just DEFAULT_LAYOUT). const savedLayout = data.widget_layout; const savedThemes = data.widget_themes; if (savedLayout && Array.isArray(savedLayout) && savedLayout.length > 0) { // Merge in any missing essential widget...",
+          "detail": "const loadProfile = useCallback(async () => { setLoading(true); setError(null); try { const data = username ? await profileApi.get(username) : await profileApi.me(); setProfile(data); // Restore custom nav from localStorage const stored = localStorage.getItem('bytescape_nav_items'); if (stored && !username) { try { const parsed = JSON.parse(stored); if (Array.isArray(parsed)) setNavItems(parsed); } catch {} } } catch (e: any) { setError(e.message || 'Failed to load profile'); } finally { setLoa...",
           "metadata": {
             "calls": [
               "useCallback"
@@ -853,13 +875,13 @@
           }
         },
         {
-          "id": "flow-95751bce0897b326:n25",
+          "id": "flow-95751bce0897b326:n26",
           "kind": "call",
           "label": "Call useEffect()",
           "location": {
             "path": "bytescape-frontend/src/screens/ProfileScreen.tsx",
-            "start_line": 191,
-            "end_line": 197
+            "start_line": 165,
+            "end_line": 171
           },
           "evidence": "VERIFIED",
           "detail": "useEffect(() => { loadProfile(); setEditMode(false); setPreviewMode(false); setShowInfoForm(false); setActiveNav('profile'); }, [username]);",
@@ -875,13 +897,13 @@
           }
         },
         {
-          "id": "flow-95751bce0897b326:n26",
+          "id": "flow-95751bce0897b326:n27",
           "kind": "action",
           "label": "Set handleAddPage",
           "location": {
             "path": "bytescape-frontend/src/screens/ProfileScreen.tsx",
-            "start_line": 199,
-            "end_line": 209
+            "start_line": 173,
+            "end_line": 183
           },
           "evidence": "VERIFIED",
           "detail": "const handleAddPage = (name: string, type: string) => { const newItem: NavItem = { id: `custom_${Date.now()}`, label: name, type: 'custom', icon: type === 'Blog' ? '📝' : type === 'Gallery' ? '🖼️' : '🔗', }; const updated = [...navItems, newItem]; setNavItems(updated); localStorage.setItem('bytescape_nav_items', JSON.stringify(updated)); };",
@@ -891,13 +913,13 @@
           }
         },
         {
-          "id": "flow-95751bce0897b326:n27",
+          "id": "flow-95751bce0897b326:n28",
           "kind": "action",
           "label": "Set handleRemovePage",
           "location": {
             "path": "bytescape-frontend/src/screens/ProfileScreen.tsx",
-            "start_line": 211,
-            "end_line": 216
+            "start_line": 185,
+            "end_line": 190
           },
           "evidence": "VERIFIED",
           "detail": "const handleRemovePage = (id: string) => { const updated = navItems.filter(i => i.id !== id); setNavItems(updated); localStorage.setItem('bytescape_nav_items', JSON.stringify(updated)); if (activeNav === id) setActiveNav('profile'); };",
@@ -907,13 +929,13 @@
           }
         },
         {
-          "id": "flow-95751bce0897b326:n28",
+          "id": "flow-95751bce0897b326:n29",
           "kind": "action",
           "label": "Set handleFollow",
           "location": {
             "path": "bytescape-frontend/src/screens/ProfileScreen.tsx",
-            "start_line": 218,
-            "end_line": 234
+            "start_line": 192,
+            "end_line": 208
           },
           "evidence": "VERIFIED",
           "detail": "const handleFollow = async () => { if (!profile) return; setFollowLoading(true); try { if (profile.is_following) { await profileApi.unfollow(profile.username); setProfile(prev => prev ? { ...prev, is_following: false, followers_count: prev.followers_count - 1 } : null); } else { await profileApi.follow(profile.username); setProfile(prev => prev ? { ...prev, is_following: true, followers_count: prev.followers_count + 1 } : null); } } catch (e: any) { setError(e.message || 'Action failed'); } fin...",
@@ -923,13 +945,13 @@
           }
         },
         {
-          "id": "flow-95751bce0897b326:n29",
+          "id": "flow-95751bce0897b326:n30",
           "kind": "action",
           "label": "// ── Widget grid editing ──",
           "location": {
             "path": "bytescape-frontend/src/screens/ProfileScreen.tsx",
-            "start_line": 236,
-            "end_line": 236
+            "start_line": 210,
+            "end_line": 210
           },
           "evidence": "VERIFIED",
           "detail": "// ── Widget grid editing ──",
@@ -939,13 +961,29 @@
           }
         },
         {
-          "id": "flow-95751bce0897b326:n30",
+          "id": "flow-95751bce0897b326:n31",
+          "kind": "action",
+          "label": "Set handleShowNsfwChange",
+          "location": {
+            "path": "bytescape-frontend/src/screens/ProfileScreen.tsx",
+            "start_line": 211,
+            "end_line": 221
+          },
+          "evidence": "VERIFIED",
+          "detail": "const handleShowNsfwChange = async (next: boolean) => { if (!profile) return; const prevValue = profile.show_nsfw; setProfile({ ...profile, show_nsfw: next }); try { await profileApi.update({ show_nsfw: next }); } catch (e: any) { setProfile({ ...profile, show_nsfw: prevValue }); setError(e.message || 'Failed to save NSFW preference'); } };",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-95751bce0897b326:n32",
           "kind": "action",
           "label": "Set handleEditProfile",
           "location": {
             "path": "bytescape-frontend/src/screens/ProfileScreen.tsx",
-            "start_line": 237,
-            "end_line": 248
+            "start_line": 223,
+            "end_line": 234
           },
           "evidence": "VERIFIED",
           "detail": "const handleEditProfile = () => { if (!profile) return; setEditMode(true); setPreviewMode(false); const currentLayout = profile.widget_layout?.length ? profile.widget_layout : DEFAULT_LAYOUT; const currentThemes = profile.widget_themes || []; setLayout([...currentLayout]); setThemes([...currentThemes]); setSavedLayout([...currentLayout]); setSavedThemes([...currentThemes]); setThemeEditorWidgetId(null); };",
@@ -955,29 +993,29 @@
           }
         },
         {
-          "id": "flow-95751bce0897b326:n31",
+          "id": "flow-95751bce0897b326:n33",
           "kind": "action",
           "label": "Set handleSaveProfile",
           "location": {
             "path": "bytescape-frontend/src/screens/ProfileScreen.tsx",
-            "start_line": 250,
-            "end_line": 289
+            "start_line": 236,
+            "end_line": 255
           },
           "evidence": "VERIFIED",
-          "detail": "const handleSaveProfile = async () => { setSaving(true); try { // Include identity fields edited in the header widget (display_name, // bio, avatar, header) — previously dropped, so edits only lived in // client state and vanished on logout (C5). const identityFields: Record<string, unknown> = {}; if (editForm.display_name !== undefined) identityFields.display_name = editForm.display_name; if (editForm.bio !== undefined) identityFields.bio = editForm.bio; if (editForm.avatar_url !== undefined)....",
+          "detail": "const handleSaveProfile = async () => { setSaving(true); try { const updated = await profileApi.update({ widget_layout: layout, widget_themes: themes, }); setProfile(updated); setSavedLayout([...layout]); setSavedThemes([...themes]); setEditMode(false); setPreviewMode(false); window.dispatchEvent(new Event('bytescape:refreshFeed')); window.dispatchEvent(new Event('bytescape:profileUpdated')); } catch (e: any) { setError(e.message || 'Save failed'); } finally { setSaving(false); } };",
           "metadata": {
             "reachable_from_entry": true,
             "reaches_terminal": true
           }
         },
         {
-          "id": "flow-95751bce0897b326:n32",
+          "id": "flow-95751bce0897b326:n34",
           "kind": "action",
           "label": "Set handleCancelEdit",
           "location": {
             "path": "bytescape-frontend/src/screens/ProfileScreen.tsx",
-            "start_line": 291,
-            "end_line": 297
+            "start_line": 257,
+            "end_line": 263
           },
           "evidence": "VERIFIED",
           "detail": "const handleCancelEdit = () => { setLayout([...savedLayout]); setThemes([...savedThemes]); setEditMode(false); setPreviewMode(false); setThemeEditorWidgetId(null); };",
@@ -987,29 +1025,29 @@
           }
         },
         {
-          "id": "flow-95751bce0897b326:n33",
+          "id": "flow-95751bce0897b326:n35",
           "kind": "action",
           "label": "Set handleAddWidget",
           "location": {
             "path": "bytescape-frontend/src/screens/ProfileScreen.tsx",
-            "start_line": 299,
-            "end_line": 312
+            "start_line": 265,
+            "end_line": 277
           },
           "evidence": "VERIFIED",
-          "detail": "const handleAddWidget = (type: WidgetType) => { const size = WIDGET_DEFAULT_SIZE[type] || { w: 10, h: 6 }; const newWidget: Widget = { id: `widget_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`, widget_type: type, x: 0, y: Infinity, // place at bottom w: size.w, h: size.h, data: {}, theme_id: 'default', }; setLayout(prev => [...prev, newWidget]); };",
+          "detail": "const handleAddWidget = (type: WidgetType) => { const newWidget: Widget = { id: `widget_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`, widget_type: type, x: 0, y: Infinity, // place at bottom w: 10, h: 6, data: {}, theme_id: 'default', }; setLayout(prev => [...prev, newWidget]); };",
           "metadata": {
             "reachable_from_entry": true,
             "reaches_terminal": true
           }
         },
         {
-          "id": "flow-95751bce0897b326:n34",
+          "id": "flow-95751bce0897b326:n36",
           "kind": "action",
           "label": "Set handleDeleteWidget",
           "location": {
             "path": "bytescape-frontend/src/screens/ProfileScreen.tsx",
-            "start_line": 314,
-            "end_line": 316
+            "start_line": 279,
+            "end_line": 281
           },
           "evidence": "VERIFIED",
           "detail": "const handleDeleteWidget = (widgetId: string) => { setLayout(prev => prev.filter(w => w.id !== widgetId)); };",
@@ -1019,13 +1057,13 @@
           }
         },
         {
-          "id": "flow-95751bce0897b326:n35",
+          "id": "flow-95751bce0897b326:n37",
           "kind": "action",
           "label": "Set handleResetLayout",
           "location": {
             "path": "bytescape-frontend/src/screens/ProfileScreen.tsx",
-            "start_line": 318,
-            "end_line": 321
+            "start_line": 283,
+            "end_line": 286
           },
           "evidence": "VERIFIED",
           "detail": "const handleResetLayout = () => { setLayout([...savedLayout]); setThemes([...savedThemes]); };",
@@ -1035,13 +1073,13 @@
           }
         },
         {
-          "id": "flow-95751bce0897b326:n36",
+          "id": "flow-95751bce0897b326:n38",
           "kind": "action",
           "label": "Set handlePreview",
           "location": {
             "path": "bytescape-frontend/src/screens/ProfileScreen.tsx",
-            "start_line": 323,
-            "end_line": 325
+            "start_line": 288,
+            "end_line": 290
           },
           "evidence": "VERIFIED",
           "detail": "const handlePreview = () => { setPreviewMode(prev => !prev); };",
@@ -1051,13 +1089,13 @@
           }
         },
         {
-          "id": "flow-95751bce0897b326:n37",
+          "id": "flow-95751bce0897b326:n39",
           "kind": "action",
           "label": "Set handleWidgetDataChange",
           "location": {
             "path": "bytescape-frontend/src/screens/ProfileScreen.tsx",
-            "start_line": 327,
-            "end_line": 329
+            "start_line": 292,
+            "end_line": 294
           },
           "evidence": "VERIFIED",
           "detail": "const handleWidgetDataChange = (widgetId: string, data: Record<string, unknown>) => { setLayout(prev => prev.map(w => w.id === widgetId ? { ...w, data: { ...w.data, ...data } } : w)); };",
@@ -1067,13 +1105,13 @@
           }
         },
         {
-          "id": "flow-95751bce0897b326:n38",
+          "id": "flow-95751bce0897b326:n40",
           "kind": "action",
           "label": "Set handleLayoutChange",
           "location": {
             "path": "bytescape-frontend/src/screens/ProfileScreen.tsx",
-            "start_line": 331,
-            "end_line": 333
+            "start_line": 296,
+            "end_line": 298
           },
           "evidence": "VERIFIED",
           "detail": "const handleLayoutChange = (newLayout: Widget[]) => { setLayout(newLayout); };",
@@ -1083,13 +1121,45 @@
           }
         },
         {
-          "id": "flow-95751bce0897b326:n39",
+          "id": "flow-95751bce0897b326:n41",
+          "kind": "action",
+          "label": "// ── Preset theme (saved immediately on pick) ──",
+          "location": {
+            "path": "bytescape-frontend/src/screens/ProfileScreen.tsx",
+            "start_line": 300,
+            "end_line": 300
+          },
+          "evidence": "VERIFIED",
+          "detail": "// ── Preset theme (saved immediately on pick) ──",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-95751bce0897b326:n42",
+          "kind": "action",
+          "label": "Set handleThemeChange",
+          "location": {
+            "path": "bytescape-frontend/src/screens/ProfileScreen.tsx",
+            "start_line": 301,
+            "end_line": 308
+          },
+          "evidence": "VERIFIED",
+          "detail": "const handleThemeChange = async (nextTheme: string) => { try { const updated = await profileApi.update({ theme: nextTheme }); setProfile(updated); } catch (e) { console.error('Theme save failed:', e); } };",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-95751bce0897b326:n43",
           "kind": "action",
           "label": "// ── Simple info editing (avatar/name/bio) ──",
           "location": {
             "path": "bytescape-frontend/src/screens/ProfileScreen.tsx",
-            "start_line": 335,
-            "end_line": 335
+            "start_line": 310,
+            "end_line": 310
           },
           "evidence": "VERIFIED",
           "detail": "// ── Simple info editing (avatar/name/bio) ──",
@@ -1099,13 +1169,13 @@
           }
         },
         {
-          "id": "flow-95751bce0897b326:n40",
+          "id": "flow-95751bce0897b326:n44",
           "kind": "action",
           "label": "Set handleOpenInfoForm",
           "location": {
             "path": "bytescape-frontend/src/screens/ProfileScreen.tsx",
-            "start_line": 336,
-            "end_line": 353
+            "start_line": 311,
+            "end_line": 328
           },
           "evidence": "VERIFIED",
           "detail": "const handleOpenInfoForm = () => { if (!profile) return; setShowInfoForm(true); setInfoForm({ display_name: profile.display_name, bio: profile.bio, avatar_url: profile.avatar_url || undefined, header_url: profile.header_url || undefined, location: profile.location, website: profile.website, pronouns: profile.pronouns, relationship_status: profile.relationship_status, birthday: profile.birthday, occupation: profile.occupation, interests: profile.interests, custom_profile_fields: profile.custom_p...",
@@ -1115,29 +1185,29 @@
           }
         },
         {
-          "id": "flow-95751bce0897b326:n41",
+          "id": "flow-95751bce0897b326:n45",
           "kind": "action",
           "label": "Set handleSaveInfo",
           "location": {
             "path": "bytescape-frontend/src/screens/ProfileScreen.tsx",
-            "start_line": 355,
-            "end_line": 372
+            "start_line": 330,
+            "end_line": 347
           },
           "evidence": "VERIFIED",
-          "detail": "const handleSaveInfo = async () => { setEditSaving(true); try { const updated = await profileApi.update(infoForm); setProfile(updated); setShowInfoForm(false); setInfoForm({}); if (updated.interests) { localStorage.setItem('bytescape_interests', JSON.stringify(updated.interests)); } window.dispatchEvent(new Event('bytescape:refreshFeed')); window.dispatchEvent(new Event('bytescape:profileUpdated')); } catch (e: any) { setError(e.message || 'Save failed'); } finally { setEditSaving(false); } };",
+          "detail": "const handleSaveInfo = async () => { setEditSaving(true); try { const updated = await profileApi.update(infoForm); setProfile(updated); setShowInfoForm(false); setInfoForm({}); if (updated.interests) { cacheInterests(updated.interests); } window.dispatchEvent(new Event('bytescape:refreshFeed')); window.dispatchEvent(new Event('bytescape:profileUpdated')); } catch (e: any) { setError(e.message || 'Save failed'); } finally { setEditSaving(false); } };",
           "metadata": {
             "reachable_from_entry": true,
             "reaches_terminal": true
           }
         },
         {
-          "id": "flow-95751bce0897b326:n42",
+          "id": "flow-95751bce0897b326:n46",
           "kind": "action",
           "label": "Set handleCancelInfo",
           "location": {
             "path": "bytescape-frontend/src/screens/ProfileScreen.tsx",
-            "start_line": 374,
-            "end_line": 377
+            "start_line": 349,
+            "end_line": 352
           },
           "evidence": "VERIFIED",
           "detail": "const handleCancelInfo = () => { setShowInfoForm(false); setInfoForm({}); };",
@@ -1147,13 +1217,13 @@
           }
         },
         {
-          "id": "flow-95751bce0897b326:n43",
+          "id": "flow-95751bce0897b326:n47",
           "kind": "action",
           "label": "Set handleTourComplete",
           "location": {
             "path": "bytescape-frontend/src/screens/ProfileScreen.tsx",
-            "start_line": 379,
-            "end_line": 379
+            "start_line": 354,
+            "end_line": 354
           },
           "evidence": "VERIFIED",
           "detail": "const handleTourComplete = () => {};",
@@ -1163,32 +1233,48 @@
           }
         },
         {
-          "id": "flow-95751bce0897b326:n44",
+          "id": "flow-95751bce0897b326:n48",
           "kind": "action",
-          "label": "// Listen for tour events",
+          "label": "// Listen for tour + toolbar events (named handler: add/removeEventListener",
           "location": {
             "path": "bytescape-frontend/src/screens/ProfileScreen.tsx",
-            "start_line": 381,
-            "end_line": 381
+            "start_line": 356,
+            "end_line": 356
           },
           "evidence": "VERIFIED",
-          "detail": "// Listen for tour events",
+          "detail": "// Listen for tour + toolbar events (named handler: add/removeEventListener",
           "metadata": {
             "reachable_from_entry": true,
             "reaches_terminal": true
           }
         },
         {
-          "id": "flow-95751bce0897b326:n45",
+          "id": "flow-95751bce0897b326:n49",
+          "kind": "action",
+          "label": "// pairs need a stable reference for cleanup)",
+          "location": {
+            "path": "bytescape-frontend/src/screens/ProfileScreen.tsx",
+            "start_line": 357,
+            "end_line": 357
+          },
+          "evidence": "VERIFIED",
+          "detail": "// pairs need a stable reference for cleanup)",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-95751bce0897b326:n50",
           "kind": "call",
           "label": "Call useEffect()",
           "location": {
             "path": "bytescape-frontend/src/screens/ProfileScreen.tsx",
-            "start_line": 382,
-            "end_line": 386
+            "start_line": 358,
+            "end_line": 369
           },
           "evidence": "VERIFIED",
-          "detail": "useEffect(() => { const handleEditProfileEvent = () => handleEditProfile(); window.addEventListener('bytescape:editProfile', handleEditProfileEvent); return () => window.removeEventListener('bytescape:editProfile', handleEditProfileEvent); }, [profile]);",
+          "detail": "useEffect(() => { const handleProfileEvent = (e: Event) => { if (e.type === 'bytescape:editProfile') handleEditProfile(); if (e.type === 'bytescape:openImport') setShowImport(true); }; window.addEventListener('bytescape:editProfile', handleProfileEvent); window.addEventListener('bytescape:openImport', handleProfileEvent); return () => { window.removeEventListener('bytescape:editProfile', handleProfileEvent); window.removeEventListener('bytescape:openImport', handleProfileEvent); }; }, [profile]...",
           "metadata": {
             "calls": [
               "useEffect"
@@ -1201,13 +1287,13 @@
           }
         },
         {
-          "id": "flow-95751bce0897b326:n46",
+          "id": "flow-95751bce0897b326:n51",
           "kind": "decision",
           "label": "loading",
           "location": {
             "path": "bytescape-frontend/src/screens/ProfileScreen.tsx",
-            "start_line": 388,
-            "end_line": 388
+            "start_line": 371,
+            "end_line": 371
           },
           "evidence": "VERIFIED",
           "detail": "loading",
@@ -1236,13 +1322,13 @@
           }
         },
         {
-          "id": "flow-95751bce0897b326:n47",
+          "id": "flow-95751bce0897b326:n52",
           "kind": "terminal",
           "label": "Return <div className=\"profile-screen\"><div className=\"profile-loading\">Loading...</div></div>",
           "location": {
             "path": "bytescape-frontend/src/screens/ProfileScreen.tsx",
-            "start_line": 388,
-            "end_line": 388
+            "start_line": 371,
+            "end_line": 371
           },
           "evidence": "VERIFIED",
           "detail": "return <div className=\"profile-screen\"><div className=\"profile-loading\">Loading...</div></div>;",
@@ -1252,13 +1338,13 @@
           }
         },
         {
-          "id": "flow-95751bce0897b326:n48",
+          "id": "flow-95751bce0897b326:n53",
           "kind": "decision",
           "label": "error",
           "location": {
             "path": "bytescape-frontend/src/screens/ProfileScreen.tsx",
-            "start_line": 389,
-            "end_line": 389
+            "start_line": 372,
+            "end_line": 372
           },
           "evidence": "VERIFIED",
           "detail": "error",
@@ -1287,13 +1373,13 @@
           }
         },
         {
-          "id": "flow-95751bce0897b326:n49",
+          "id": "flow-95751bce0897b326:n54",
           "kind": "terminal",
           "label": "Return <div className=\"profile-screen\"><div className=\"profile-error\">{error}</div></div>",
           "location": {
             "path": "bytescape-frontend/src/screens/ProfileScreen.tsx",
-            "start_line": 389,
-            "end_line": 389
+            "start_line": 372,
+            "end_line": 372
           },
           "evidence": "VERIFIED",
           "detail": "return <div className=\"profile-screen\"><div className=\"profile-error\">{error}</div></div>;",
@@ -1303,13 +1389,13 @@
           }
         },
         {
-          "id": "flow-95751bce0897b326:n50",
+          "id": "flow-95751bce0897b326:n55",
           "kind": "decision",
           "label": "!profile",
           "location": {
             "path": "bytescape-frontend/src/screens/ProfileScreen.tsx",
-            "start_line": 390,
-            "end_line": 390
+            "start_line": 373,
+            "end_line": 373
           },
           "evidence": "VERIFIED",
           "detail": "!profile",
@@ -1338,13 +1424,13 @@
           }
         },
         {
-          "id": "flow-95751bce0897b326:n51",
+          "id": "flow-95751bce0897b326:n56",
           "kind": "terminal",
           "label": "Return <div className=\"profile-screen\"><div className=\"profile-error\">Profile not found</div></div>",
           "location": {
             "path": "bytescape-frontend/src/screens/ProfileScreen.tsx",
-            "start_line": 390,
-            "end_line": 390
+            "start_line": 373,
+            "end_line": 373
           },
           "evidence": "VERIFIED",
           "detail": "return <div className=\"profile-screen\"><div className=\"profile-error\">Profile not found</div></div>;",
@@ -1354,13 +1440,13 @@
           }
         },
         {
-          "id": "flow-95751bce0897b326:n52",
+          "id": "flow-95751bce0897b326:n57",
           "kind": "action",
           "label": "Set isOwn",
           "location": {
             "path": "bytescape-frontend/src/screens/ProfileScreen.tsx",
-            "start_line": 392,
-            "end_line": 392
+            "start_line": 375,
+            "end_line": 375
           },
           "evidence": "VERIFIED",
           "detail": "const isOwn = profile.is_own_profile;",
@@ -1370,13 +1456,54 @@
           }
         },
         {
-          "id": "flow-95751bce0897b326:n53",
+          "id": "flow-95751bce0897b326:n58",
+          "kind": "action",
+          "label": "Set themeClass",
+          "location": {
+            "path": "bytescape-frontend/src/screens/ProfileScreen.tsx",
+            "start_line": 376,
+            "end_line": 376
+          },
+          "evidence": "VERIFIED",
+          "detail": "const themeClass = profile.theme && profile.theme !== 'default' ? `profile-theme theme-${profile.theme}` : '';",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-95751bce0897b326:n59",
+          "kind": "call",
+          "label": "Call createPortal()",
+          "location": {
+            "path": "bytescape-frontend/src/screens/ProfileScreen.tsx",
+            "start_line": 377,
+            "end_line": 383
+          },
+          "evidence": "VERIFIED",
+          "detail": "const importModal = isOwn && showImport && createPortal( <ImportStep onComplete={() => { setShowImport(false); }} onSkip={() => setShowImport(false)} />, document.body );",
+          "metadata": {
+            "calls": [
+              "createPortal"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_write"
+            ],
+            "qualified_calls": [
+              "bytescape-frontend.src.screens.ProfileScreen:createPortal"
+            ]
+          }
+        },
+        {
+          "id": "flow-95751bce0897b326:n60",
           "kind": "action",
           "label": "Set isMobile",
           "location": {
             "path": "bytescape-frontend/src/screens/ProfileScreen.tsx",
-            "start_line": 393,
-            "end_line": 393
+            "start_line": 384,
+            "end_line": 384
           },
           "evidence": "VERIFIED",
           "detail": "const isMobile = bp === 'mobile';",
@@ -1386,13 +1513,13 @@
           }
         },
         {
-          "id": "flow-95751bce0897b326:n54",
+          "id": "flow-95751bce0897b326:n61",
           "kind": "action",
           "label": "Set isTablet",
           "location": {
             "path": "bytescape-frontend/src/screens/ProfileScreen.tsx",
-            "start_line": 394,
-            "end_line": 394
+            "start_line": 385,
+            "end_line": 385
           },
           "evidence": "VERIFIED",
           "detail": "const isTablet = bp === 'tablet';",
@@ -1402,99 +1529,13 @@
           }
         },
         {
-          "id": "flow-95751bce0897b326:n55",
-          "kind": "action",
-          "label": "// Theme class: profile.theme is a JSON value (string id or {name}) —",
-          "location": {
-            "path": "bytescape-frontend/src/screens/ProfileScreen.tsx",
-            "start_line": 396,
-            "end_line": 396
-          },
-          "evidence": "VERIFIED",
-          "detail": "// Theme class: profile.theme is a JSON value (string id or {name}) —",
-          "metadata": {
-            "reachable_from_entry": true,
-            "reaches_terminal": true
-          }
-        },
-        {
-          "id": "flow-95751bce0897b326:n56",
-          "kind": "action",
-          "label": "// \"default\" maps to the 1999 aesthetic (user direction 5.7: the house",
-          "location": {
-            "path": "bytescape-frontend/src/screens/ProfileScreen.tsx",
-            "start_line": 397,
-            "end_line": 397
-          },
-          "evidence": "VERIFIED",
-          "detail": "// \"default\" maps to the 1999 aesthetic (user direction 5.7: the house",
-          "metadata": {
-            "reachable_from_entry": true,
-            "reaches_terminal": true
-          }
-        },
-        {
-          "id": "flow-95751bce0897b326:n57",
-          "kind": "action",
-          "label": "// style is top-of-the-line 1999 web design). Unknown ids fall back to 1999.",
-          "location": {
-            "path": "bytescape-frontend/src/screens/ProfileScreen.tsx",
-            "start_line": 398,
-            "end_line": 398
-          },
-          "evidence": "VERIFIED",
-          "detail": "// style is top-of-the-line 1999 web design). Unknown ids fall back to 1999.",
-          "metadata": {
-            "reachable_from_entry": true,
-            "reaches_terminal": true
-          }
-        },
-        {
-          "id": "flow-95751bce0897b326:n58",
-          "kind": "call",
-          "label": "Call (() => { const raw = profile.theme; if (typeof raw === 'string') return raw; if (raw && typeof raw === 'object' &&...",
-          "location": {
-            "path": "bytescape-frontend/src/screens/ProfileScreen.tsx",
-            "start_line": 399,
-            "end_line": 407
-          },
-          "evidence": "VERIFIED",
-          "detail": "const themeId = (() => { const raw = profile.theme; if (typeof raw === 'string') return raw; if (raw && typeof raw === 'object' && 'name' in raw) { const name = (raw as { name?: unknown }).name; if (typeof name === 'string') return name; } return 'default'; })();",
-          "metadata": {
-            "calls": [
-              "(() => { const raw = profile.theme; if (typeof raw === 'string') return raw; if (raw && typeof raw === 'object' && 'name' in raw) { const name = (raw as { name?: unknown }).name; if (typeof name === 'string') return name; } return 'default'; })"
-            ],
-            "reachable_from_entry": true,
-            "reaches_terminal": true,
-            "qualified_calls": [
-              "bytescape-frontend.src.screens.ProfileScreen:(() => { const raw = profile.theme; if (typeof raw === 'string') return raw; if (raw && typeof raw === 'object' && 'name' in raw) { const name = (raw as { name?: unknown }).name; if (typeof name === 'string') return name; } return 'default'; })"
-            ]
-          }
-        },
-        {
-          "id": "flow-95751bce0897b326:n59",
-          "kind": "action",
-          "label": "Set themeClass",
-          "location": {
-            "path": "bytescape-frontend/src/screens/ProfileScreen.tsx",
-            "start_line": 408,
-            "end_line": 408
-          },
-          "evidence": "VERIFIED",
-          "detail": "const themeClass = themeId === 'default' || themeId === 'terminal' ? 'theme-1999' : `theme-${themeId}`;",
-          "metadata": {
-            "reachable_from_entry": true,
-            "reaches_terminal": true
-          }
-        },
-        {
-          "id": "flow-95751bce0897b326:n60",
+          "id": "flow-95751bce0897b326:n62",
           "kind": "action",
           "label": "// Main content area — edit mode vs view mode",
           "location": {
             "path": "bytescape-frontend/src/screens/ProfileScreen.tsx",
-            "start_line": 410,
-            "end_line": 410
+            "start_line": 387,
+            "end_line": 387
           },
           "evidence": "VERIFIED",
           "detail": "// Main content area — edit mode vs view mode",
@@ -1504,29 +1545,29 @@
           }
         },
         {
-          "id": "flow-95751bce0897b326:n61",
+          "id": "flow-95751bce0897b326:n63",
           "kind": "action",
           "label": "Set renderCenter",
           "location": {
             "path": "bytescape-frontend/src/screens/ProfileScreen.tsx",
-            "start_line": 411,
-            "end_line": 533
+            "start_line": 388,
+            "end_line": 497
           },
           "evidence": "VERIFIED",
-          "detail": "const renderCenter = () => { if (editMode) { return ( <> <ProfileToolbar isOwn={isOwn} editMode={editMode} previewMode={previewMode} saving={saving} onEdit={() => {}} onPreview={handlePreview} onSave={handleSaveProfile} onCancel={handleCancelEdit} onAddWidget={handleAddWidget} onResetLayout={handleResetLayout} onEditTheme={() => { if (layout.length > 0) setThemeEditorWidgetId(layout[0].id); }} /> <ProfileGrid widgets={layout} themes={themes} profile={profile} editing={!previewMode} onViewProfil...",
+          "detail": "const renderCenter = () => { if (editMode) { return ( <> <ProfileToolbar isOwn={isOwn} editMode={editMode} previewMode={previewMode} saving={saving} onEdit={() => {}} onPreview={handlePreview} onSave={handleSaveProfile} onCancel={handleCancelEdit} onAddWidget={handleAddWidget} theme={profile.theme} onThemeChange={handleThemeChange} showNsfw={profile.show_nsfw} onShowNsfwChange={handleShowNsfwChange} onResetLayout={handleResetLayout} /> <ProfileGrid widgets={layout} themes={themes} profile={prof...",
           "metadata": {
             "reachable_from_entry": true,
             "reaches_terminal": true
           }
         },
         {
-          "id": "flow-95751bce0897b326:n62",
+          "id": "flow-95751bce0897b326:n64",
           "kind": "action",
           "label": "// Mobile layout — hamburger nav + widget grid",
           "location": {
             "path": "bytescape-frontend/src/screens/ProfileScreen.tsx",
-            "start_line": 535,
-            "end_line": 535
+            "start_line": 499,
+            "end_line": 499
           },
           "evidence": "VERIFIED",
           "detail": "// Mobile layout — hamburger nav + widget grid",
@@ -1536,13 +1577,13 @@
           }
         },
         {
-          "id": "flow-95751bce0897b326:n63",
+          "id": "flow-95751bce0897b326:n65",
           "kind": "decision",
           "label": "isMobile",
           "location": {
             "path": "bytescape-frontend/src/screens/ProfileScreen.tsx",
-            "start_line": 536,
-            "end_line": 536
+            "start_line": 500,
+            "end_line": 500
           },
           "evidence": "VERIFIED",
           "detail": "isMobile",
@@ -1571,16 +1612,16 @@
           }
         },
         {
-          "id": "flow-95751bce0897b326:n64",
+          "id": "flow-95751bce0897b326:n66",
           "kind": "call",
           "label": "Call navItems.map()",
           "location": {
             "path": "bytescape-frontend/src/screens/ProfileScreen.tsx",
-            "start_line": 537,
-            "end_line": 610
+            "start_line": 501,
+            "end_line": 575
           },
           "evidence": "VERIFIED",
-          "detail": "return ( <div className={`profile-screen profile-screen-widgets ${themeClass}`} style={{ padding: '0 12px 24px' }}> {isOwn && !username && <OnboardingTour onComplete={handleTourComplete} />} {username && <BackButton />} {/* Hamburger nav */} <div style={{ position: 'relative', marginBottom: 12 }}> <button onClick={() => setHamburgerOpen(prev => !prev)} style={{ background: 'var(--surface)', border: '1px solid var(--border-color)', borderRadius: 4, color: 'var(--text-secondary)', padding: '8px 1...",
+          "detail": "return ( <div className={`profile-screen profile-screen-widgets ${themeClass}`} style={{ padding: '0 12px 24px' }}> {isOwn && !username && <OnboardingTour onComplete={handleTourComplete} />} {importModal} {username && <BackButton />} {/* Hamburger nav */} <div style={{ position: 'relative', marginBottom: 12 }}> <button onClick={() => setHamburgerOpen(prev => !prev)} style={{ background: 'var(--surface)', border: '1px solid var(--border-color)', borderRadius: 4, color: 'var(--text-secondary)', p...",
           "metadata": {
             "calls": [
               "navItems.map",
@@ -1595,29 +1636,29 @@
           }
         },
         {
-          "id": "flow-95751bce0897b326:n65",
+          "id": "flow-95751bce0897b326:n67",
           "kind": "terminal",
           "label": "Return ( <div className={`profile-screen profile-screen-widgets ${themeClass}`} style={{ padding: '0 12px 24px' }}> {is...",
           "location": {
             "path": "bytescape-frontend/src/screens/ProfileScreen.tsx",
-            "start_line": 537,
-            "end_line": 610
+            "start_line": 501,
+            "end_line": 575
           },
           "evidence": "VERIFIED",
-          "detail": "return ( <div className={`profile-screen profile-screen-widgets ${themeClass}`} style={{ padding: '0 12px 24px' }}> {isOwn && !username && <OnboardingTour onComplete={handleTourComplete} />} {username && <BackButton />} {/* Hamburger nav */} <div style={{ position: 'relative', marginBottom: 12 }}> <button onClick={() => setHamburgerOpen(prev => !prev)} style={{ background: 'var(--surface)', border: '1px solid var(--border-color)', borderRadius: 4, color: 'var(--text-secondary)', padding: '8px 1...",
+          "detail": "return ( <div className={`profile-screen profile-screen-widgets ${themeClass}`} style={{ padding: '0 12px 24px' }}> {isOwn && !username && <OnboardingTour onComplete={handleTourComplete} />} {importModal} {username && <BackButton />} {/* Hamburger nav */} <div style={{ position: 'relative', marginBottom: 12 }}> <button onClick={() => setHamburgerOpen(prev => !prev)} style={{ background: 'var(--surface)', border: '1px solid var(--border-color)', borderRadius: 4, color: 'var(--text-secondary)', p...",
           "metadata": {
             "reachable_from_entry": true,
             "reaches_terminal": true
           }
         },
         {
-          "id": "flow-95751bce0897b326:n66",
+          "id": "flow-95751bce0897b326:n68",
           "kind": "action",
           "label": "// Tablet layout — horizontal nav + widget grid",
           "location": {
             "path": "bytescape-frontend/src/screens/ProfileScreen.tsx",
-            "start_line": 613,
-            "end_line": 613
+            "start_line": 578,
+            "end_line": 578
           },
           "evidence": "VERIFIED",
           "detail": "// Tablet layout — horizontal nav + widget grid",
@@ -1627,13 +1668,13 @@
           }
         },
         {
-          "id": "flow-95751bce0897b326:n67",
+          "id": "flow-95751bce0897b326:n69",
           "kind": "decision",
           "label": "isTablet",
           "location": {
             "path": "bytescape-frontend/src/screens/ProfileScreen.tsx",
-            "start_line": 614,
-            "end_line": 614
+            "start_line": 579,
+            "end_line": 579
           },
           "evidence": "VERIFIED",
           "detail": "isTablet",
@@ -1662,16 +1703,16 @@
           }
         },
         {
-          "id": "flow-95751bce0897b326:n68",
+          "id": "flow-95751bce0897b326:n70",
           "kind": "call",
           "label": "Call navItems.map()",
           "location": {
             "path": "bytescape-frontend/src/screens/ProfileScreen.tsx",
-            "start_line": 615,
-            "end_line": 656
+            "start_line": 580,
+            "end_line": 622
           },
           "evidence": "VERIFIED",
-          "detail": "return ( <div className={`profile-screen profile-screen-widgets ${themeClass}`} style={{ padding: '0 16px 24px' }}> {isOwn && !username && <OnboardingTour onComplete={handleTourComplete} />} {username && <BackButton />} {/* Top nav bar for tablet */} <div style={{ display: 'flex', gap: 4, marginBottom: 16, overflowX: 'auto', paddingBottom: 4, }}> {navItems.map(item => ( <button key={item.id} onClick={() => setActiveNav(item.id)} style={{ padding: '6px 12px', background: activeNav === item.id ?....",
+          "detail": "return ( <div className={`profile-screen profile-screen-widgets ${themeClass}`} style={{ padding: '0 16px 24px' }}> {isOwn && !username && <OnboardingTour onComplete={handleTourComplete} />} {importModal} {username && <BackButton />} {/* Top nav bar for tablet */} <div style={{ display: 'flex', gap: 4, marginBottom: 16, overflowX: 'auto', paddingBottom: 4, }}> {navItems.map(item => ( <button key={item.id} onClick={() => setActiveNav(item.id)} style={{ padding: '6px 12px', background: activeNav....",
           "metadata": {
             "calls": [
               "navItems.map",
@@ -1686,70 +1727,70 @@
           }
         },
         {
-          "id": "flow-95751bce0897b326:n69",
+          "id": "flow-95751bce0897b326:n71",
           "kind": "terminal",
           "label": "Return ( <div className={`profile-screen profile-screen-widgets ${themeClass}`} style={{ padding: '0 16px 24px' }}> {is...",
           "location": {
             "path": "bytescape-frontend/src/screens/ProfileScreen.tsx",
-            "start_line": 615,
-            "end_line": 656
+            "start_line": 580,
+            "end_line": 622
           },
           "evidence": "VERIFIED",
-          "detail": "return ( <div className={`profile-screen profile-screen-widgets ${themeClass}`} style={{ padding: '0 16px 24px' }}> {isOwn && !username && <OnboardingTour onComplete={handleTourComplete} />} {username && <BackButton />} {/* Top nav bar for tablet */} <div style={{ display: 'flex', gap: 4, marginBottom: 16, overflowX: 'auto', paddingBottom: 4, }}> {navItems.map(item => ( <button key={item.id} onClick={() => setActiveNav(item.id)} style={{ padding: '6px 12px', background: activeNav === item.id ?....",
+          "detail": "return ( <div className={`profile-screen profile-screen-widgets ${themeClass}`} style={{ padding: '0 16px 24px' }}> {isOwn && !username && <OnboardingTour onComplete={handleTourComplete} />} {importModal} {username && <BackButton />} {/* Top nav bar for tablet */} <div style={{ display: 'flex', gap: 4, marginBottom: 16, overflowX: 'auto', paddingBottom: 4, }}> {navItems.map(item => ( <button key={item.id} onClick={() => setActiveNav(item.id)} style={{ padding: '6px 12px', background: activeNav....",
           "metadata": {
             "reachable_from_entry": true,
             "reaches_terminal": true
-          }
-        },
-        {
-          "id": "flow-95751bce0897b326:n70",
-          "kind": "action",
-          "label": "// Desktop — uses renderCenter() so activeNav switching works on all breakpoints",
-          "location": {
-            "path": "bytescape-frontend/src/screens/ProfileScreen.tsx",
-            "start_line": 659,
-            "end_line": 659
-          },
-          "evidence": "VERIFIED",
-          "detail": "// Desktop — uses renderCenter() so activeNav switching works on all breakpoints",
-          "metadata": {
-            "reachable_from_entry": true,
-            "reaches_terminal": true
-          }
-        },
-        {
-          "id": "flow-95751bce0897b326:n71",
-          "kind": "call",
-          "label": "Call renderCenter()",
-          "location": {
-            "path": "bytescape-frontend/src/screens/ProfileScreen.tsx",
-            "start_line": 660,
-            "end_line": 666
-          },
-          "evidence": "VERIFIED",
-          "detail": "return ( <div className={`profile-screen profile-screen-widgets ${themeClass}`}> {isOwn && !username && <OnboardingTour onComplete={handleTourComplete} />} {username && <BackButton />} {renderCenter()} </div> );",
-          "metadata": {
-            "calls": [
-              "renderCenter"
-            ],
-            "reachable_from_entry": true,
-            "reaches_terminal": true,
-            "qualified_calls": [
-              "bytescape-frontend.src.screens.ProfileScreen:renderCenter"
-            ]
           }
         },
         {
           "id": "flow-95751bce0897b326:n72",
+          "kind": "action",
+          "label": "// Desktop — just widget grid, no sidebar",
+          "location": {
+            "path": "bytescape-frontend/src/screens/ProfileScreen.tsx",
+            "start_line": 625,
+            "end_line": 625
+          },
+          "evidence": "VERIFIED",
+          "detail": "// Desktop — just widget grid, no sidebar",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-95751bce0897b326:n73",
+          "kind": "call",
+          "label": "Call (() => { const widget = layout.find(w => w.id === themeEditorWidgetId); if (!widget) return null; const widgetThem...",
+          "location": {
+            "path": "bytescape-frontend/src/screens/ProfileScreen.tsx",
+            "start_line": 626,
+            "end_line": 694
+          },
+          "evidence": "VERIFIED",
+          "detail": "return ( <div className={`profile-screen profile-screen-widgets ${themeClass}`}> {isOwn && !username && <OnboardingTour onComplete={handleTourComplete} />} {importModal} {username && <BackButton />} <ProfileToolbar isOwn={isOwn} editMode={editMode} previewMode={previewMode} saving={saving} onEdit={editMode ? () => {} : handleEditProfile} onPreview={handlePreview} onSave={handleSaveProfile} onCancel={handleCancelEdit} onAddWidget={handleAddWidget} theme={profile.theme} onThemeChange={handleTheme...",
+          "metadata": {
+            "calls": [
+              "(() => { const widget = layout.find(w => w.id === themeEditorWidgetId); if (!widget) return null; const widgetTheme = themes.find(t => t.id === widget.theme_id); return ( <WidgetThemeEditor widget={widget} theme={widgetTheme || DEFAULT_WIDGET_THEME} themes={themes} onSave={(newTheme) => { setThemes(prev => { const idx = prev.findIndex(t => t.id === newTheme.id); if (idx >= 0) { const updated = [...prev]; updated[idx] = newTheme; return updated; } return [...prev, newTheme]; }); setLayout(prev =..."
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.screens.ProfileScreen:(() => { const widget = layout.find(w => w.id === themeEditorWidgetId); if (!widget) return null; const widgetTheme = themes.find(t => t.id === widget.theme_id); return ( <WidgetThemeEditor widget={widget} theme={widgetTheme || DEFAULT_WIDGET_THEME} themes={themes} onSave={(newTheme) => { setThemes(prev => { const idx = prev.findIndex(t => t.id === newTheme.id); if (idx >= 0) { const updated = [...prev]; updated[idx] = newTheme; return updated; } return [...prev, newTheme]; }); setLayout(prev =..."
+            ]
+          }
+        },
+        {
+          "id": "flow-95751bce0897b326:n74",
           "kind": "terminal",
           "label": "Return ( <div className={`profile-screen profile-screen-widgets ${themeClass}`}> {isOwn && !username && <OnboardingTour...",
           "location": {
             "path": "bytescape-frontend/src/screens/ProfileScreen.tsx",
-            "start_line": 660,
-            "end_line": 666
+            "start_line": 626,
+            "end_line": 694
           },
           "evidence": "VERIFIED",
-          "detail": "return ( <div className={`profile-screen profile-screen-widgets ${themeClass}`}> {isOwn && !username && <OnboardingTour onComplete={handleTourComplete} />} {username && <BackButton />} {renderCenter()} </div> );",
+          "detail": "return ( <div className={`profile-screen profile-screen-widgets ${themeClass}`}> {isOwn && !username && <OnboardingTour onComplete={handleTourComplete} />} {importModal} {username && <BackButton />} <ProfileToolbar isOwn={isOwn} editMode={editMode} previewMode={previewMode} saving={saving} onEdit={editMode ? () => {} : handleEditProfile} onPreview={handlePreview} onSave={handleSaveProfile} onCancel={handleCancelEdit} onAddWidget={handleAddWidget} theme={profile.theme} onThemeChange={handleTheme...",
           "metadata": {
             "reachable_from_entry": true,
             "reaches_terminal": true
@@ -2076,77 +2117,77 @@
           "id": "flow-95751bce0897b326:e46",
           "source": "flow-95751bce0897b326:n46",
           "target": "flow-95751bce0897b326:n47",
-          "label": "Yes",
+          "label": "",
           "evidence": "VERIFIED"
         },
         {
           "id": "flow-95751bce0897b326:e47",
-          "source": "flow-95751bce0897b326:n46",
+          "source": "flow-95751bce0897b326:n47",
           "target": "flow-95751bce0897b326:n48",
-          "label": "No",
+          "label": "",
           "evidence": "VERIFIED"
         },
         {
           "id": "flow-95751bce0897b326:e48",
           "source": "flow-95751bce0897b326:n48",
           "target": "flow-95751bce0897b326:n49",
-          "label": "Yes",
+          "label": "",
           "evidence": "VERIFIED"
         },
         {
           "id": "flow-95751bce0897b326:e49",
-          "source": "flow-95751bce0897b326:n48",
+          "source": "flow-95751bce0897b326:n49",
           "target": "flow-95751bce0897b326:n50",
-          "label": "No",
+          "label": "",
           "evidence": "VERIFIED"
         },
         {
           "id": "flow-95751bce0897b326:e50",
           "source": "flow-95751bce0897b326:n50",
           "target": "flow-95751bce0897b326:n51",
-          "label": "Yes",
+          "label": "",
           "evidence": "VERIFIED"
         },
         {
           "id": "flow-95751bce0897b326:e51",
-          "source": "flow-95751bce0897b326:n50",
+          "source": "flow-95751bce0897b326:n51",
           "target": "flow-95751bce0897b326:n52",
-          "label": "No",
+          "label": "Yes",
           "evidence": "VERIFIED"
         },
         {
           "id": "flow-95751bce0897b326:e52",
-          "source": "flow-95751bce0897b326:n52",
+          "source": "flow-95751bce0897b326:n51",
           "target": "flow-95751bce0897b326:n53",
-          "label": "",
+          "label": "No",
           "evidence": "VERIFIED"
         },
         {
           "id": "flow-95751bce0897b326:e53",
           "source": "flow-95751bce0897b326:n53",
           "target": "flow-95751bce0897b326:n54",
-          "label": "",
+          "label": "Yes",
           "evidence": "VERIFIED"
         },
         {
           "id": "flow-95751bce0897b326:e54",
-          "source": "flow-95751bce0897b326:n54",
+          "source": "flow-95751bce0897b326:n53",
           "target": "flow-95751bce0897b326:n55",
-          "label": "",
+          "label": "No",
           "evidence": "VERIFIED"
         },
         {
           "id": "flow-95751bce0897b326:e55",
           "source": "flow-95751bce0897b326:n55",
           "target": "flow-95751bce0897b326:n56",
-          "label": "",
+          "label": "Yes",
           "evidence": "VERIFIED"
         },
         {
           "id": "flow-95751bce0897b326:e56",
-          "source": "flow-95751bce0897b326:n56",
+          "source": "flow-95751bce0897b326:n55",
           "target": "flow-95751bce0897b326:n57",
-          "label": "",
+          "label": "No",
           "evidence": "VERIFIED"
         },
         {
@@ -2195,7 +2236,7 @@
           "id": "flow-95751bce0897b326:e63",
           "source": "flow-95751bce0897b326:n63",
           "target": "flow-95751bce0897b326:n64",
-          "label": "Yes",
+          "label": "",
           "evidence": "VERIFIED"
         },
         {
@@ -2207,9 +2248,9 @@
         },
         {
           "id": "flow-95751bce0897b326:e65",
-          "source": "flow-95751bce0897b326:n63",
+          "source": "flow-95751bce0897b326:n65",
           "target": "flow-95751bce0897b326:n66",
-          "label": "No",
+          "label": "Yes",
           "evidence": "VERIFIED"
         },
         {
@@ -2221,9 +2262,9 @@
         },
         {
           "id": "flow-95751bce0897b326:e67",
-          "source": "flow-95751bce0897b326:n67",
+          "source": "flow-95751bce0897b326:n65",
           "target": "flow-95751bce0897b326:n68",
-          "label": "Yes",
+          "label": "No",
           "evidence": "VERIFIED"
         },
         {
@@ -2235,9 +2276,9 @@
         },
         {
           "id": "flow-95751bce0897b326:e69",
-          "source": "flow-95751bce0897b326:n67",
+          "source": "flow-95751bce0897b326:n69",
           "target": "flow-95751bce0897b326:n70",
-          "label": "No",
+          "label": "Yes",
           "evidence": "VERIFIED"
         },
         {
@@ -2249,8 +2290,22 @@
         },
         {
           "id": "flow-95751bce0897b326:e71",
-          "source": "flow-95751bce0897b326:n71",
+          "source": "flow-95751bce0897b326:n69",
           "target": "flow-95751bce0897b326:n72",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-95751bce0897b326:e72",
+          "source": "flow-95751bce0897b326:n72",
+          "target": "flow-95751bce0897b326:n73",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-95751bce0897b326:e73",
+          "source": "flow-95751bce0897b326:n73",
+          "target": "flow-95751bce0897b326:n74",
           "label": "",
           "evidence": "VERIFIED"
         }
@@ -2269,14 +2324,14 @@
   "enums": {},
   "constants": {},
   "dependencies": [
+    "bytescape-frontend/src/components/FeedColumn.tsx",
     "bytescape-frontend/src/utils/api.ts",
     "bytescape-frontend/src/components/profile/ProfileNav.tsx",
     "bytescape-frontend/src/components/profile/ProfileGrid.tsx",
     "bytescape-frontend/src/components/profile/ProfileToolbar.tsx",
     "bytescape-frontend/src/components/profile/WidgetThemeEditor.tsx",
-    "bytescape-frontend/src/components/profile/widgets/WidgetFollowers.tsx",
-    "bytescape-frontend/src/components/profile/widgets/WidgetFollowing.tsx",
     "bytescape-frontend/src/components/profile/widgetTypes.ts",
-    "bytescape-frontend/src/components/OnboardingTour.tsx"
+    "bytescape-frontend/src/components/OnboardingTour.tsx",
+    "bytescape-frontend/src/components/ImportStep.tsx"
   ]
 }

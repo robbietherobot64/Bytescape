@@ -1,7 +1,7 @@
 {
   "path": "bytescape-frontend/src/components/MobileNav.tsx",
   "language": "typescript",
-  "sha256": "34d9bcd0e664a5860ddce514cafe10ee931058f34e2a396359a751ff073ba87b",
+  "sha256": "b229511a10ba9b95008affe70d20cd319b1badf05f4f4f152f69b61d41347184",
   "flows": [
     {
       "id": "flow-9d936b0fa48a8aed",
@@ -14,7 +14,7 @@
       "location": {
         "path": "bytescape-frontend/src/components/MobileNav.tsx",
         "start_line": 9,
-        "end_line": 50
+        "end_line": 49
       },
       "nodes": [
         {
@@ -24,7 +24,7 @@
           "location": {
             "path": "bytescape-frontend/src/components/MobileNav.tsx",
             "start_line": 9,
-            "end_line": 50
+            "end_line": 49
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -57,7 +57,7 @@
           "location": {
             "path": "bytescape-frontend/src/components/MobileNav.tsx",
             "start_line": 14,
-            "end_line": 49
+            "end_line": 48
           },
           "evidence": "VERIFIED",
           "detail": "return ( <div className=\"mobile-bottom-nav\"> <button className={`mobile-nav-item ${activeTab === 'Feed' ? 'active' : ''}`} onClick={() => onSelectTab('Feed')} > <span className=\"mobile-nav-icon\">📰</span> <span className=\"mobile-nav-label\">Feed</span> </button> <button className={`mobile-nav-item ${activeTab === 'Profile' ? 'active' : ''}`} onClick={() => onSelectTab('Profile')} > <span className=\"mobile-nav-icon\">👤</span> <span className=\"mobile-nav-label\">Profile</span> </button> <button class...",
@@ -97,6 +97,6 @@
   "enums": {},
   "constants": {},
   "dependencies": [
-    "bytescape-frontend/src/components/TabBar.tsx"
+    "bytescape-frontend/src/components/tabs.ts"
   ]
 }

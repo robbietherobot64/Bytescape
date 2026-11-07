@@ -1,0 +1,1588 @@
+{
+  "path": "bytescape-server/src/auth/refresh_token.rs",
+  "language": "rust",
+  "sha256": "4809f368ebe5675d77621a43a9eccd13a27c5c5db9e89ab6e41a2abec64af72f",
+  "flows": [
+    {
+      "id": "flow-7216555283e98753",
+      "name": "RefreshTokenManager.create",
+      "symbol": "bytescape-server.src.auth:RefreshTokenManager.create",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/auth/refresh_token.rs",
+        "start_line": 23,
+        "end_line": 43
+      },
+      "nodes": [
+        {
+          "id": "flow-7216555283e98753:n1",
+          "kind": "entry",
+          "label": "RefreshTokenManager.create",
+          "location": {
+            "path": "bytescape-server/src/auth/refresh_token.rs",
+            "start_line": 23,
+            "end_line": 43
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.auth:RefreshTokenManager.create",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-7216555283e98753:n2",
+          "kind": "call",
+          "label": "Call generate_token()",
+          "location": {
+            "path": "bytescape-server/src/auth/refresh_token.rs",
+            "start_line": 24,
+            "end_line": 24
+          },
+          "evidence": "VERIFIED",
+          "detail": "let raw = generate_token();",
+          "metadata": {
+            "calls": [
+              "generate_token"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.auth:generate_token"
+            ]
+          }
+        },
+        {
+          "id": "flow-7216555283e98753:n3",
+          "kind": "call",
+          "label": "Call hash_token()",
+          "location": {
+            "path": "bytescape-server/src/auth/refresh_token.rs",
+            "start_line": 25,
+            "end_line": 25
+          },
+          "evidence": "VERIFIED",
+          "detail": "let hash = hash_token(&raw);",
+          "metadata": {
+            "calls": [
+              "hash_token"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.auth:hash_token"
+            ]
+          }
+        },
+        {
+          "id": "flow-7216555283e98753:n4",
+          "kind": "call",
+          "label": "Call Uuid::new_v4()",
+          "location": {
+            "path": "bytescape-server/src/auth/refresh_token.rs",
+            "start_line": 26,
+            "end_line": 26
+          },
+          "evidence": "VERIFIED",
+          "detail": "let family_id = Uuid::new_v4();",
+          "metadata": {
+            "calls": [
+              "Uuid::new_v4"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.auth:Uuid::new_v4"
+            ]
+          }
+        },
+        {
+          "id": "flow-7216555283e98753:n5",
+          "kind": "call",
+          "label": "Call Utc::now()",
+          "location": {
+            "path": "bytescape-server/src/auth/refresh_token.rs",
+            "start_line": 27,
+            "end_line": 27
+          },
+          "evidence": "VERIFIED",
+          "detail": "let expires_at = Utc::now() + Duration::days(30);",
+          "metadata": {
+            "calls": [
+              "Utc::now",
+              "Duration::days"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.auth:Utc::now",
+              "bytescape-server.src.auth:Duration::days"
+            ]
+          }
+        },
+        {
+          "id": "flow-7216555283e98753:n6",
+          "kind": "call",
+          "label": "Call sqlx::query( r#\" INSERT INTO refresh_tokens (user_id, token_hash, family_id, expires_at) VALUES ($1, $2, $3, $4) \"...",
+          "location": {
+            "path": "bytescape-server/src/auth/refresh_token.rs",
+            "start_line": 29,
+            "end_line": 40
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query( r#\" INSERT INTO refresh_tokens (user_id, token_hash, family_id, expires_at) VALUES ($1, $2, $3, $4) \"#, ) .bind(user_id) .bind(&hash) .bind(family_id) .bind(expires_at) .execute(&self.db) .await?",
+          "metadata": {
+            "calls": [
+              "sqlx::query( r#\" INSERT INTO refresh_tokens (user_id, token_hash, family_id, expires_at) VALUES ($1, $2, $3, $4) \"#, ) .bind(user_id) .bind(&hash) .bind(family_id) .bind(expires_at) .execute",
+              "sqlx::query( r#\" INSERT INTO refresh_tokens (user_id, token_hash, family_id, expires_at) VALUES ($1, $2, $3, $4) \"#, ) .bind(user_id) .bind(&hash) .bind(family_id) .bind",
+              "sqlx::query( r#\" INSERT INTO refresh_tokens (user_id, token_hash, family_id, expires_at) VALUES ($1, $2, $3, $4) \"#, ) .bind(user_id) .bind(&hash) .bind",
+              "sqlx::query( r#\" INSERT INTO refresh_tokens (user_id, token_hash, family_id, expires_at) VALUES ($1, $2, $3, $4) \"#, ) .bind(user_id) .bind",
+              "sqlx::query( r#\" INSERT INTO refresh_tokens (user_id, token_hash, family_id, expires_at) VALUES ($1, $2, $3, $4) \"#, ) .bind",
+              "sqlx::query"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.auth:sqlx::query( r#\" INSERT INTO refresh_tokens (user_id, token_hash, family_id, expires_at) VALUES ($1, $2, $3, $4) \"#, ) .bind(user_id) .bind(&hash) .bind(family_id) .bind(expires_at) .execute",
+              "bytescape-server.src.auth:sqlx::query( r#\" INSERT INTO refresh_tokens (user_id, token_hash, family_id, expires_at) VALUES ($1, $2, $3, $4) \"#, ) .bind(user_id) .bind(&hash) .bind(family_id) .bind",
+              "bytescape-server.src.auth:sqlx::query( r#\" INSERT INTO refresh_tokens (user_id, token_hash, family_id, expires_at) VALUES ($1, $2, $3, $4) \"#, ) .bind(user_id) .bind(&hash) .bind",
+              "bytescape-server.src.auth:sqlx::query( r#\" INSERT INTO refresh_tokens (user_id, token_hash, family_id, expires_at) VALUES ($1, $2, $3, $4) \"#, ) .bind(user_id) .bind",
+              "bytescape-server.src.auth:sqlx::query( r#\" INSERT INTO refresh_tokens (user_id, token_hash, family_id, expires_at) VALUES ($1, $2, $3, $4) \"#, ) .bind",
+              "bytescape-server.src.auth:sqlx::query"
+            ]
+          }
+        },
+        {
+          "id": "flow-7216555283e98753:n7",
+          "kind": "call",
+          "label": "Call Ok()",
+          "location": {
+            "path": "bytescape-server/src/auth/refresh_token.rs",
+            "start_line": 42,
+            "end_line": 42
+          },
+          "evidence": "VERIFIED",
+          "detail": "Ok((raw, family_id))",
+          "metadata": {
+            "calls": [
+              "Ok"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.auth:Ok"
+            ]
+          }
+        },
+        {
+          "id": "flow-7216555283e98753:n8",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/auth/refresh_token.rs",
+            "start_line": 23,
+            "end_line": 43
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-7216555283e98753:e1",
+          "source": "flow-7216555283e98753:n1",
+          "target": "flow-7216555283e98753:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-7216555283e98753:e2",
+          "source": "flow-7216555283e98753:n2",
+          "target": "flow-7216555283e98753:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-7216555283e98753:e3",
+          "source": "flow-7216555283e98753:n3",
+          "target": "flow-7216555283e98753:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-7216555283e98753:e4",
+          "source": "flow-7216555283e98753:n4",
+          "target": "flow-7216555283e98753:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-7216555283e98753:e5",
+          "source": "flow-7216555283e98753:n5",
+          "target": "flow-7216555283e98753:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-7216555283e98753:e6",
+          "source": "flow-7216555283e98753:n6",
+          "target": "flow-7216555283e98753:n7",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-7216555283e98753:e7",
+          "source": "flow-7216555283e98753:n7",
+          "target": "flow-7216555283e98753:n8",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false,
+        "parse_error": {
+          "language": "rust",
+          "path": "bytescape-server/src/auth/refresh_token.rs",
+          "line": 25,
+          "kind": "ERROR",
+          "reason": "rust parse error in bytescape-server/src/auth/refresh_token.rs:25 near ERROR"
+        }
+      }
+    },
+    {
+      "id": "flow-73341673a09fd011",
+      "name": "RefreshTokenManager.validate",
+      "symbol": "bytescape-server.src.auth:RefreshTokenManager.validate",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/auth/refresh_token.rs",
+        "start_line": 45,
+        "end_line": 67
+      },
+      "nodes": [
+        {
+          "id": "flow-73341673a09fd011:n1",
+          "kind": "entry",
+          "label": "RefreshTokenManager.validate",
+          "location": {
+            "path": "bytescape-server/src/auth/refresh_token.rs",
+            "start_line": 45,
+            "end_line": 67
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.auth:RefreshTokenManager.validate",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-73341673a09fd011:n2",
+          "kind": "call",
+          "label": "Call hash_token()",
+          "location": {
+            "path": "bytescape-server/src/auth/refresh_token.rs",
+            "start_line": 46,
+            "end_line": 46
+          },
+          "evidence": "VERIFIED",
+          "detail": "let hash = hash_token(raw_token);",
+          "metadata": {
+            "calls": [
+              "hash_token"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.auth:hash_token"
+            ]
+          }
+        },
+        {
+          "id": "flow-73341673a09fd011:n3",
+          "kind": "call",
+          "label": "Call sqlx::query_as::<_, RefreshTokenRecord>( r#\" SELECT id, user_id, family_id, expires_at, revoked FROM refresh_token...",
+          "location": {
+            "path": "bytescape-server/src/auth/refresh_token.rs",
+            "start_line": 47,
+            "end_line": 57
+          },
+          "evidence": "VERIFIED",
+          "detail": "let record = sqlx::query_as::<_, RefreshTokenRecord>( r#\" SELECT id, user_id, family_id, expires_at, revoked FROM refresh_tokens WHERE token_hash = $1 \"#, ) .bind(&hash) .fetch_optional(&self.db) .await? .ok_or_else(|| AppError::Auth(\"Invalid refresh token\".into()))?;",
+          "metadata": {
+            "calls": [
+              "sqlx::query_as::<_, RefreshTokenRecord>( r#\" SELECT id, user_id, family_id, expires_at, revoked FROM refresh_tokens WHERE token_hash = $1 \"#, ) .bind(&hash) .fetch_optional(&self.db) .await? .ok_or_else",
+              "sqlx::query_as::<_, RefreshTokenRecord>( r#\" SELECT id, user_id, family_id, expires_at, revoked FROM refresh_tokens WHERE token_hash = $1 \"#, ) .bind(&hash) .fetch_optional",
+              "sqlx::query_as::<_, RefreshTokenRecord>( r#\" SELECT id, user_id, family_id, expires_at, revoked FROM refresh_tokens WHERE token_hash = $1 \"#, ) .bind",
+              "sqlx::query_as::<_, RefreshTokenRecord>"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.auth:sqlx::query_as::<_, RefreshTokenRecord>( r#\" SELECT id, user_id, family_id, expires_at, revoked FROM refresh_tokens WHERE token_hash = $1 \"#, ) .bind(&hash) .fetch_optional(&self.db) .await? .ok_or_else",
+              "bytescape-server.src.auth:sqlx::query_as::<_, RefreshTokenRecord>( r#\" SELECT id, user_id, family_id, expires_at, revoked FROM refresh_tokens WHERE token_hash = $1 \"#, ) .bind(&hash) .fetch_optional",
+              "bytescape-server.src.auth:sqlx::query_as::<_, RefreshTokenRecord>( r#\" SELECT id, user_id, family_id, expires_at, revoked FROM refresh_tokens WHERE token_hash = $1 \"#, ) .bind",
+              "bytescape-server.src.auth:sqlx::query_as::<_, RefreshTokenRecord>"
+            ]
+          }
+        },
+        {
+          "id": "flow-73341673a09fd011:n4",
+          "kind": "decision",
+          "label": "record.revoked",
+          "location": {
+            "path": "bytescape-server/src/auth/refresh_token.rs",
+            "start_line": 59,
+            "end_line": 59
+          },
+          "evidence": "VERIFIED",
+          "detail": "record.revoked",
+          "metadata": {
+            "condition": "record.revoked",
+            "domain": "",
+            "values": [],
+            "subject": "record.revoked",
+            "operator": "",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "falls_through",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-73341673a09fd011:n5",
+          "kind": "call",
+          "label": "Call Err()",
+          "location": {
+            "path": "bytescape-server/src/auth/refresh_token.rs",
+            "start_line": 60,
+            "end_line": 60
+          },
+          "evidence": "VERIFIED",
+          "detail": "return Err(AppError::Auth(\"Refresh token revoked\".into()))",
+          "metadata": {
+            "calls": [
+              "Err",
+              "AppError::Auth",
+              "\"Refresh token revoked\".into"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.auth:Err",
+              "bytescape-server.src.auth:AppError::Auth",
+              "bytescape-server.src.auth:\"Refresh token revoked\".into"
+            ]
+          }
+        },
+        {
+          "id": "flow-73341673a09fd011:n6",
+          "kind": "terminal",
+          "label": "Return Err(AppError::Auth(\"Refresh token revoked\".into()))",
+          "location": {
+            "path": "bytescape-server/src/auth/refresh_token.rs",
+            "start_line": 60,
+            "end_line": 60
+          },
+          "evidence": "VERIFIED",
+          "detail": "return Err(AppError::Auth(\"Refresh token revoked\".into()))",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-73341673a09fd011:n7",
+          "kind": "decision",
+          "label": "record.expires_at < Utc::now()",
+          "location": {
+            "path": "bytescape-server/src/auth/refresh_token.rs",
+            "start_line": 62,
+            "end_line": 62
+          },
+          "evidence": "VERIFIED",
+          "detail": "record.expires_at < Utc::now()",
+          "metadata": {
+            "condition": "record.expires_at < Utc::now()",
+            "domain": "",
+            "values": [],
+            "subject": "record.expires_at < Utc::now()",
+            "operator": "",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "falls_through",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-73341673a09fd011:n8",
+          "kind": "call",
+          "label": "Call Err()",
+          "location": {
+            "path": "bytescape-server/src/auth/refresh_token.rs",
+            "start_line": 63,
+            "end_line": 63
+          },
+          "evidence": "VERIFIED",
+          "detail": "return Err(AppError::Auth(\"Refresh token expired\".into()))",
+          "metadata": {
+            "calls": [
+              "Err",
+              "AppError::Auth",
+              "\"Refresh token expired\".into"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.auth:Err",
+              "bytescape-server.src.auth:AppError::Auth",
+              "bytescape-server.src.auth:\"Refresh token expired\".into"
+            ]
+          }
+        },
+        {
+          "id": "flow-73341673a09fd011:n9",
+          "kind": "terminal",
+          "label": "Return Err(AppError::Auth(\"Refresh token expired\".into()))",
+          "location": {
+            "path": "bytescape-server/src/auth/refresh_token.rs",
+            "start_line": 63,
+            "end_line": 63
+          },
+          "evidence": "VERIFIED",
+          "detail": "return Err(AppError::Auth(\"Refresh token expired\".into()))",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-73341673a09fd011:n10",
+          "kind": "call",
+          "label": "Call Ok()",
+          "location": {
+            "path": "bytescape-server/src/auth/refresh_token.rs",
+            "start_line": 66,
+            "end_line": 66
+          },
+          "evidence": "VERIFIED",
+          "detail": "Ok(record)",
+          "metadata": {
+            "calls": [
+              "Ok"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.auth:Ok"
+            ]
+          }
+        },
+        {
+          "id": "flow-73341673a09fd011:n11",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/auth/refresh_token.rs",
+            "start_line": 45,
+            "end_line": 67
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-73341673a09fd011:e1",
+          "source": "flow-73341673a09fd011:n1",
+          "target": "flow-73341673a09fd011:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-73341673a09fd011:e2",
+          "source": "flow-73341673a09fd011:n2",
+          "target": "flow-73341673a09fd011:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-73341673a09fd011:e3",
+          "source": "flow-73341673a09fd011:n3",
+          "target": "flow-73341673a09fd011:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-73341673a09fd011:e4",
+          "source": "flow-73341673a09fd011:n4",
+          "target": "flow-73341673a09fd011:n5",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-73341673a09fd011:e5",
+          "source": "flow-73341673a09fd011:n5",
+          "target": "flow-73341673a09fd011:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-73341673a09fd011:e6",
+          "source": "flow-73341673a09fd011:n4",
+          "target": "flow-73341673a09fd011:n7",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-73341673a09fd011:e7",
+          "source": "flow-73341673a09fd011:n7",
+          "target": "flow-73341673a09fd011:n8",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-73341673a09fd011:e8",
+          "source": "flow-73341673a09fd011:n8",
+          "target": "flow-73341673a09fd011:n9",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-73341673a09fd011:e9",
+          "source": "flow-73341673a09fd011:n7",
+          "target": "flow-73341673a09fd011:n10",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-73341673a09fd011:e10",
+          "source": "flow-73341673a09fd011:n10",
+          "target": "flow-73341673a09fd011:n11",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false,
+        "parse_error": {
+          "language": "rust",
+          "path": "bytescape-server/src/auth/refresh_token.rs",
+          "line": 25,
+          "kind": "ERROR",
+          "reason": "rust parse error in bytescape-server/src/auth/refresh_token.rs:25 near ERROR"
+        }
+      }
+    },
+    {
+      "id": "flow-82e696538a3d895c",
+      "name": "RefreshTokenManager.get_username",
+      "symbol": "bytescape-server.src.auth:RefreshTokenManager.get_username",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/auth/refresh_token.rs",
+        "start_line": 69,
+        "end_line": 76
+      },
+      "nodes": [
+        {
+          "id": "flow-82e696538a3d895c:n1",
+          "kind": "entry",
+          "label": "RefreshTokenManager.get_username",
+          "location": {
+            "path": "bytescape-server/src/auth/refresh_token.rs",
+            "start_line": 69,
+            "end_line": 76
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.auth:RefreshTokenManager.get_username",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-82e696538a3d895c:n2",
+          "kind": "call",
+          "label": "Call sqlx::query_as::<_, (String,)>(\"SELECT username FROM users WHERE id = $1\") .bind(user_id) .fetch_optional(&self.db...",
+          "location": {
+            "path": "bytescape-server/src/auth/refresh_token.rs",
+            "start_line": 70,
+            "end_line": 74
+          },
+          "evidence": "VERIFIED",
+          "detail": "let user = sqlx::query_as::<_, (String,)>(\"SELECT username FROM users WHERE id = $1\") .bind(user_id) .fetch_optional(&self.db) .await? .ok_or_else(|| AppError::NotFound(\"User not found\".into()))?;",
+          "metadata": {
+            "calls": [
+              "sqlx::query_as::<_, (String,)>(\"SELECT username FROM users WHERE id = $1\") .bind(user_id) .fetch_optional(&self.db) .await? .ok_or_else",
+              "sqlx::query_as::<_, (String,)>(\"SELECT username FROM users WHERE id = $1\") .bind(user_id) .fetch_optional",
+              "sqlx::query_as::<_, (String,)>(\"SELECT username FROM users WHERE id = $1\") .bind",
+              "sqlx::query_as::<_, (String,)>"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.auth:sqlx::query_as::<_, (String,)>(\"SELECT username FROM users WHERE id = $1\") .bind(user_id) .fetch_optional(&self.db) .await? .ok_or_else",
+              "bytescape-server.src.auth:sqlx::query_as::<_, (String,)>(\"SELECT username FROM users WHERE id = $1\") .bind(user_id) .fetch_optional",
+              "bytescape-server.src.auth:sqlx::query_as::<_, (String,)>(\"SELECT username FROM users WHERE id = $1\") .bind",
+              "bytescape-server.src.auth:sqlx::query_as::<_, (String,)>"
+            ]
+          }
+        },
+        {
+          "id": "flow-82e696538a3d895c:n3",
+          "kind": "call",
+          "label": "Call Ok()",
+          "location": {
+            "path": "bytescape-server/src/auth/refresh_token.rs",
+            "start_line": 75,
+            "end_line": 75
+          },
+          "evidence": "VERIFIED",
+          "detail": "Ok(user.0)",
+          "metadata": {
+            "calls": [
+              "Ok"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.auth:Ok"
+            ]
+          }
+        },
+        {
+          "id": "flow-82e696538a3d895c:n4",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/auth/refresh_token.rs",
+            "start_line": 69,
+            "end_line": 76
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-82e696538a3d895c:e1",
+          "source": "flow-82e696538a3d895c:n1",
+          "target": "flow-82e696538a3d895c:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-82e696538a3d895c:e2",
+          "source": "flow-82e696538a3d895c:n2",
+          "target": "flow-82e696538a3d895c:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-82e696538a3d895c:e3",
+          "source": "flow-82e696538a3d895c:n3",
+          "target": "flow-82e696538a3d895c:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false,
+        "parse_error": {
+          "language": "rust",
+          "path": "bytescape-server/src/auth/refresh_token.rs",
+          "line": 25,
+          "kind": "ERROR",
+          "reason": "rust parse error in bytescape-server/src/auth/refresh_token.rs:25 near ERROR"
+        }
+      }
+    },
+    {
+      "id": "flow-8036056b3c904cae",
+      "name": "RefreshTokenManager.rotate",
+      "symbol": "bytescape-server.src.auth:RefreshTokenManager.rotate",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/auth/refresh_token.rs",
+        "start_line": 78,
+        "end_line": 89
+      },
+      "nodes": [
+        {
+          "id": "flow-8036056b3c904cae:n1",
+          "kind": "entry",
+          "label": "RefreshTokenManager.rotate",
+          "location": {
+            "path": "bytescape-server/src/auth/refresh_token.rs",
+            "start_line": 78,
+            "end_line": 89
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.auth:RefreshTokenManager.rotate",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-8036056b3c904cae:n2",
+          "kind": "call",
+          "label": "Call self.validate()",
+          "location": {
+            "path": "bytescape-server/src/auth/refresh_token.rs",
+            "start_line": 79,
+            "end_line": 79
+          },
+          "evidence": "VERIFIED",
+          "detail": "let old = self.validate(raw_token).await?;",
+          "metadata": {
+            "calls": [
+              "self.validate"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.auth:self.validate"
+            ]
+          }
+        },
+        {
+          "id": "flow-8036056b3c904cae:n3",
+          "kind": "call",
+          "label": "Call sqlx::query( \"UPDATE refresh_tokens SET revoked = TRUE, revoked_at = NOW() WHERE family_id = $1\", ) .bind(old.fami...",
+          "location": {
+            "path": "bytescape-server/src/auth/refresh_token.rs",
+            "start_line": 81,
+            "end_line": 86
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query( \"UPDATE refresh_tokens SET revoked = TRUE, revoked_at = NOW() WHERE family_id = $1\", ) .bind(old.family_id) .execute(&self.db) .await?",
+          "metadata": {
+            "calls": [
+              "sqlx::query( \"UPDATE refresh_tokens SET revoked = TRUE, revoked_at = NOW() WHERE family_id = $1\", ) .bind(old.family_id) .execute",
+              "sqlx::query( \"UPDATE refresh_tokens SET revoked = TRUE, revoked_at = NOW() WHERE family_id = $1\", ) .bind",
+              "sqlx::query"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.auth:sqlx::query( \"UPDATE refresh_tokens SET revoked = TRUE, revoked_at = NOW() WHERE family_id = $1\", ) .bind(old.family_id) .execute",
+              "bytescape-server.src.auth:sqlx::query( \"UPDATE refresh_tokens SET revoked = TRUE, revoked_at = NOW() WHERE family_id = $1\", ) .bind",
+              "bytescape-server.src.auth:sqlx::query"
+            ]
+          }
+        },
+        {
+          "id": "flow-8036056b3c904cae:n4",
+          "kind": "call",
+          "label": "Call self.create_with_family()",
+          "location": {
+            "path": "bytescape-server/src/auth/refresh_token.rs",
+            "start_line": 88,
+            "end_line": 88
+          },
+          "evidence": "VERIFIED",
+          "detail": "self.create_with_family(old.user_id, old.family_id).await",
+          "metadata": {
+            "calls": [
+              "self.create_with_family"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_write"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.auth:self.create_with_family"
+            ]
+          }
+        },
+        {
+          "id": "flow-8036056b3c904cae:n5",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/auth/refresh_token.rs",
+            "start_line": 78,
+            "end_line": 89
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-8036056b3c904cae:e1",
+          "source": "flow-8036056b3c904cae:n1",
+          "target": "flow-8036056b3c904cae:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-8036056b3c904cae:e2",
+          "source": "flow-8036056b3c904cae:n2",
+          "target": "flow-8036056b3c904cae:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-8036056b3c904cae:e3",
+          "source": "flow-8036056b3c904cae:n3",
+          "target": "flow-8036056b3c904cae:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-8036056b3c904cae:e4",
+          "source": "flow-8036056b3c904cae:n4",
+          "target": "flow-8036056b3c904cae:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false,
+        "parse_error": {
+          "language": "rust",
+          "path": "bytescape-server/src/auth/refresh_token.rs",
+          "line": 25,
+          "kind": "ERROR",
+          "reason": "rust parse error in bytescape-server/src/auth/refresh_token.rs:25 near ERROR"
+        }
+      }
+    },
+    {
+      "id": "flow-e11fb9c52e731af2",
+      "name": "RefreshTokenManager.create_with_family",
+      "symbol": "bytescape-server.src.auth:RefreshTokenManager.create_with_family",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": false,
+      "location": {
+        "path": "bytescape-server/src/auth/refresh_token.rs",
+        "start_line": 91,
+        "end_line": 110
+      },
+      "nodes": [
+        {
+          "id": "flow-e11fb9c52e731af2:n1",
+          "kind": "entry",
+          "label": "RefreshTokenManager.create_with_family",
+          "location": {
+            "path": "bytescape-server/src/auth/refresh_token.rs",
+            "start_line": 91,
+            "end_line": 110
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.auth:RefreshTokenManager.create_with_family",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-e11fb9c52e731af2:n2",
+          "kind": "call",
+          "label": "Call generate_token()",
+          "location": {
+            "path": "bytescape-server/src/auth/refresh_token.rs",
+            "start_line": 92,
+            "end_line": 92
+          },
+          "evidence": "VERIFIED",
+          "detail": "let raw = generate_token();",
+          "metadata": {
+            "calls": [
+              "generate_token"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.auth:generate_token"
+            ]
+          }
+        },
+        {
+          "id": "flow-e11fb9c52e731af2:n3",
+          "kind": "call",
+          "label": "Call hash_token()",
+          "location": {
+            "path": "bytescape-server/src/auth/refresh_token.rs",
+            "start_line": 93,
+            "end_line": 93
+          },
+          "evidence": "VERIFIED",
+          "detail": "let hash = hash_token(&raw);",
+          "metadata": {
+            "calls": [
+              "hash_token"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.auth:hash_token"
+            ]
+          }
+        },
+        {
+          "id": "flow-e11fb9c52e731af2:n4",
+          "kind": "call",
+          "label": "Call Utc::now()",
+          "location": {
+            "path": "bytescape-server/src/auth/refresh_token.rs",
+            "start_line": 94,
+            "end_line": 94
+          },
+          "evidence": "VERIFIED",
+          "detail": "let expires_at = Utc::now() + Duration::days(30);",
+          "metadata": {
+            "calls": [
+              "Utc::now",
+              "Duration::days"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.auth:Utc::now",
+              "bytescape-server.src.auth:Duration::days"
+            ]
+          }
+        },
+        {
+          "id": "flow-e11fb9c52e731af2:n5",
+          "kind": "call",
+          "label": "Call sqlx::query( r#\" INSERT INTO refresh_tokens (user_id, token_hash, family_id, expires_at) VALUES ($1, $2, $3, $4) \"...",
+          "location": {
+            "path": "bytescape-server/src/auth/refresh_token.rs",
+            "start_line": 96,
+            "end_line": 107
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query( r#\" INSERT INTO refresh_tokens (user_id, token_hash, family_id, expires_at) VALUES ($1, $2, $3, $4) \"#, ) .bind(user_id) .bind(&hash) .bind(family_id) .bind(expires_at) .execute(&self.db) .await?",
+          "metadata": {
+            "calls": [
+              "sqlx::query( r#\" INSERT INTO refresh_tokens (user_id, token_hash, family_id, expires_at) VALUES ($1, $2, $3, $4) \"#, ) .bind(user_id) .bind(&hash) .bind(family_id) .bind(expires_at) .execute",
+              "sqlx::query( r#\" INSERT INTO refresh_tokens (user_id, token_hash, family_id, expires_at) VALUES ($1, $2, $3, $4) \"#, ) .bind(user_id) .bind(&hash) .bind(family_id) .bind",
+              "sqlx::query( r#\" INSERT INTO refresh_tokens (user_id, token_hash, family_id, expires_at) VALUES ($1, $2, $3, $4) \"#, ) .bind(user_id) .bind(&hash) .bind",
+              "sqlx::query( r#\" INSERT INTO refresh_tokens (user_id, token_hash, family_id, expires_at) VALUES ($1, $2, $3, $4) \"#, ) .bind(user_id) .bind",
+              "sqlx::query( r#\" INSERT INTO refresh_tokens (user_id, token_hash, family_id, expires_at) VALUES ($1, $2, $3, $4) \"#, ) .bind",
+              "sqlx::query"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.auth:sqlx::query( r#\" INSERT INTO refresh_tokens (user_id, token_hash, family_id, expires_at) VALUES ($1, $2, $3, $4) \"#, ) .bind(user_id) .bind(&hash) .bind(family_id) .bind(expires_at) .execute",
+              "bytescape-server.src.auth:sqlx::query( r#\" INSERT INTO refresh_tokens (user_id, token_hash, family_id, expires_at) VALUES ($1, $2, $3, $4) \"#, ) .bind(user_id) .bind(&hash) .bind(family_id) .bind",
+              "bytescape-server.src.auth:sqlx::query( r#\" INSERT INTO refresh_tokens (user_id, token_hash, family_id, expires_at) VALUES ($1, $2, $3, $4) \"#, ) .bind(user_id) .bind(&hash) .bind",
+              "bytescape-server.src.auth:sqlx::query( r#\" INSERT INTO refresh_tokens (user_id, token_hash, family_id, expires_at) VALUES ($1, $2, $3, $4) \"#, ) .bind(user_id) .bind",
+              "bytescape-server.src.auth:sqlx::query( r#\" INSERT INTO refresh_tokens (user_id, token_hash, family_id, expires_at) VALUES ($1, $2, $3, $4) \"#, ) .bind",
+              "bytescape-server.src.auth:sqlx::query"
+            ]
+          }
+        },
+        {
+          "id": "flow-e11fb9c52e731af2:n6",
+          "kind": "call",
+          "label": "Call Ok()",
+          "location": {
+            "path": "bytescape-server/src/auth/refresh_token.rs",
+            "start_line": 109,
+            "end_line": 109
+          },
+          "evidence": "VERIFIED",
+          "detail": "Ok((raw, family_id))",
+          "metadata": {
+            "calls": [
+              "Ok"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.auth:Ok"
+            ]
+          }
+        },
+        {
+          "id": "flow-e11fb9c52e731af2:n7",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/auth/refresh_token.rs",
+            "start_line": 91,
+            "end_line": 110
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-e11fb9c52e731af2:e1",
+          "source": "flow-e11fb9c52e731af2:n1",
+          "target": "flow-e11fb9c52e731af2:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-e11fb9c52e731af2:e2",
+          "source": "flow-e11fb9c52e731af2:n2",
+          "target": "flow-e11fb9c52e731af2:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-e11fb9c52e731af2:e3",
+          "source": "flow-e11fb9c52e731af2:n3",
+          "target": "flow-e11fb9c52e731af2:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-e11fb9c52e731af2:e4",
+          "source": "flow-e11fb9c52e731af2:n4",
+          "target": "flow-e11fb9c52e731af2:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-e11fb9c52e731af2:e5",
+          "source": "flow-e11fb9c52e731af2:n5",
+          "target": "flow-e11fb9c52e731af2:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-e11fb9c52e731af2:e6",
+          "source": "flow-e11fb9c52e731af2:n6",
+          "target": "flow-e11fb9c52e731af2:n7",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false,
+        "parse_error": {
+          "language": "rust",
+          "path": "bytescape-server/src/auth/refresh_token.rs",
+          "line": 25,
+          "kind": "ERROR",
+          "reason": "rust parse error in bytescape-server/src/auth/refresh_token.rs:25 near ERROR"
+        }
+      }
+    },
+    {
+      "id": "flow-4df73372a6a8c323",
+      "name": "RefreshTokenManager.revoke_all_for_user",
+      "symbol": "bytescape-server.src.auth:RefreshTokenManager.revoke_all_for_user",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/auth/refresh_token.rs",
+        "start_line": 112,
+        "end_line": 120
+      },
+      "nodes": [
+        {
+          "id": "flow-4df73372a6a8c323:n1",
+          "kind": "entry",
+          "label": "RefreshTokenManager.revoke_all_for_user",
+          "location": {
+            "path": "bytescape-server/src/auth/refresh_token.rs",
+            "start_line": 112,
+            "end_line": 120
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.auth:RefreshTokenManager.revoke_all_for_user",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-4df73372a6a8c323:n2",
+          "kind": "call",
+          "label": "Call sqlx::query( \"UPDATE refresh_tokens SET revoked = TRUE, revoked_at = NOW() WHERE user_id = $1 AND revoked = FALSE\"...",
+          "location": {
+            "path": "bytescape-server/src/auth/refresh_token.rs",
+            "start_line": 113,
+            "end_line": 118
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query( \"UPDATE refresh_tokens SET revoked = TRUE, revoked_at = NOW() WHERE user_id = $1 AND revoked = FALSE\", ) .bind(user_id) .execute(&self.db) .await?",
+          "metadata": {
+            "calls": [
+              "sqlx::query( \"UPDATE refresh_tokens SET revoked = TRUE, revoked_at = NOW() WHERE user_id = $1 AND revoked = FALSE\", ) .bind(user_id) .execute",
+              "sqlx::query( \"UPDATE refresh_tokens SET revoked = TRUE, revoked_at = NOW() WHERE user_id = $1 AND revoked = FALSE\", ) .bind",
+              "sqlx::query"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.auth:sqlx::query( \"UPDATE refresh_tokens SET revoked = TRUE, revoked_at = NOW() WHERE user_id = $1 AND revoked = FALSE\", ) .bind(user_id) .execute",
+              "bytescape-server.src.auth:sqlx::query( \"UPDATE refresh_tokens SET revoked = TRUE, revoked_at = NOW() WHERE user_id = $1 AND revoked = FALSE\", ) .bind",
+              "bytescape-server.src.auth:sqlx::query"
+            ]
+          }
+        },
+        {
+          "id": "flow-4df73372a6a8c323:n3",
+          "kind": "call",
+          "label": "Call Ok()",
+          "location": {
+            "path": "bytescape-server/src/auth/refresh_token.rs",
+            "start_line": 119,
+            "end_line": 119
+          },
+          "evidence": "VERIFIED",
+          "detail": "Ok(())",
+          "metadata": {
+            "calls": [
+              "Ok"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.auth:Ok"
+            ]
+          }
+        },
+        {
+          "id": "flow-4df73372a6a8c323:n4",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/auth/refresh_token.rs",
+            "start_line": 112,
+            "end_line": 120
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-4df73372a6a8c323:e1",
+          "source": "flow-4df73372a6a8c323:n1",
+          "target": "flow-4df73372a6a8c323:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-4df73372a6a8c323:e2",
+          "source": "flow-4df73372a6a8c323:n2",
+          "target": "flow-4df73372a6a8c323:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-4df73372a6a8c323:e3",
+          "source": "flow-4df73372a6a8c323:n3",
+          "target": "flow-4df73372a6a8c323:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false,
+        "parse_error": {
+          "language": "rust",
+          "path": "bytescape-server/src/auth/refresh_token.rs",
+          "line": 25,
+          "kind": "ERROR",
+          "reason": "rust parse error in bytescape-server/src/auth/refresh_token.rs:25 near ERROR"
+        }
+      }
+    },
+    {
+      "id": "flow-7640a27d5df175c0",
+      "name": "generate_token",
+      "symbol": "bytescape-server.src.auth:generate_token",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": false,
+      "location": {
+        "path": "bytescape-server/src/auth/refresh_token.rs",
+        "start_line": 123,
+        "end_line": 126
+      },
+      "nodes": [
+        {
+          "id": "flow-7640a27d5df175c0:n1",
+          "kind": "entry",
+          "label": "generate_token",
+          "location": {
+            "path": "bytescape-server/src/auth/refresh_token.rs",
+            "start_line": 123,
+            "end_line": 126
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.auth:generate_token",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-7640a27d5df175c0:n2",
+          "kind": "call",
+          "label": "Call rand::random()",
+          "location": {
+            "path": "bytescape-server/src/auth/refresh_token.rs",
+            "start_line": 124,
+            "end_line": 124
+          },
+          "evidence": "VERIFIED",
+          "detail": "let bytes: [u8; 32] = rand::random();",
+          "metadata": {
+            "calls": [
+              "rand::random"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.auth:rand::random"
+            ]
+          }
+        },
+        {
+          "id": "flow-7640a27d5df175c0:n3",
+          "kind": "call",
+          "label": "Call base64::engine::general_purpose::URL_SAFE_NO_PAD.encode()",
+          "location": {
+            "path": "bytescape-server/src/auth/refresh_token.rs",
+            "start_line": 125,
+            "end_line": 125
+          },
+          "evidence": "VERIFIED",
+          "detail": "base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(bytes)",
+          "metadata": {
+            "calls": [
+              "base64::engine::general_purpose::URL_SAFE_NO_PAD.encode"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.auth:base64::engine::general_purpose::URL_SAFE_NO_PAD.encode"
+            ]
+          }
+        },
+        {
+          "id": "flow-7640a27d5df175c0:n4",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/auth/refresh_token.rs",
+            "start_line": 123,
+            "end_line": 126
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-7640a27d5df175c0:e1",
+          "source": "flow-7640a27d5df175c0:n1",
+          "target": "flow-7640a27d5df175c0:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-7640a27d5df175c0:e2",
+          "source": "flow-7640a27d5df175c0:n2",
+          "target": "flow-7640a27d5df175c0:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-7640a27d5df175c0:e3",
+          "source": "flow-7640a27d5df175c0:n3",
+          "target": "flow-7640a27d5df175c0:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false,
+        "parse_error": {
+          "language": "rust",
+          "path": "bytescape-server/src/auth/refresh_token.rs",
+          "line": 25,
+          "kind": "ERROR",
+          "reason": "rust parse error in bytescape-server/src/auth/refresh_token.rs:25 near ERROR"
+        }
+      }
+    },
+    {
+      "id": "flow-9d21686f93db5e08",
+      "name": "hash_token",
+      "symbol": "bytescape-server.src.auth:hash_token",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": false,
+      "location": {
+        "path": "bytescape-server/src/auth/refresh_token.rs",
+        "start_line": 128,
+        "end_line": 132
+      },
+      "nodes": [
+        {
+          "id": "flow-9d21686f93db5e08:n1",
+          "kind": "entry",
+          "label": "hash_token",
+          "location": {
+            "path": "bytescape-server/src/auth/refresh_token.rs",
+            "start_line": 128,
+            "end_line": 132
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.auth:hash_token",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-9d21686f93db5e08:n2",
+          "kind": "call",
+          "label": "Call Sha256::new()",
+          "location": {
+            "path": "bytescape-server/src/auth/refresh_token.rs",
+            "start_line": 129,
+            "end_line": 129
+          },
+          "evidence": "VERIFIED",
+          "detail": "let mut hasher = Sha256::new();",
+          "metadata": {
+            "calls": [
+              "Sha256::new"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.auth:Sha256::new"
+            ]
+          }
+        },
+        {
+          "id": "flow-9d21686f93db5e08:n3",
+          "kind": "call",
+          "label": "Call hasher.update()",
+          "location": {
+            "path": "bytescape-server/src/auth/refresh_token.rs",
+            "start_line": 130,
+            "end_line": 130
+          },
+          "evidence": "VERIFIED",
+          "detail": "hasher.update(token.as_bytes())",
+          "metadata": {
+            "calls": [
+              "hasher.update",
+              "token.as_bytes"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_write"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.auth:hasher.update",
+              "bytescape-server.src.auth:token.as_bytes"
+            ]
+          }
+        },
+        {
+          "id": "flow-9d21686f93db5e08:n4",
+          "kind": "action",
+          "label": "format!(\"{:x}\", hasher.finalize())",
+          "location": {
+            "path": "bytescape-server/src/auth/refresh_token.rs",
+            "start_line": 131,
+            "end_line": 131
+          },
+          "evidence": "VERIFIED",
+          "detail": "format!(\"{:x}\", hasher.finalize())",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-9d21686f93db5e08:n5",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/auth/refresh_token.rs",
+            "start_line": 128,
+            "end_line": 132
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-9d21686f93db5e08:e1",
+          "source": "flow-9d21686f93db5e08:n1",
+          "target": "flow-9d21686f93db5e08:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-9d21686f93db5e08:e2",
+          "source": "flow-9d21686f93db5e08:n2",
+          "target": "flow-9d21686f93db5e08:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-9d21686f93db5e08:e3",
+          "source": "flow-9d21686f93db5e08:n3",
+          "target": "flow-9d21686f93db5e08:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-9d21686f93db5e08:e4",
+          "source": "flow-9d21686f93db5e08:n4",
+          "target": "flow-9d21686f93db5e08:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false,
+        "parse_error": {
+          "language": "rust",
+          "path": "bytescape-server/src/auth/refresh_token.rs",
+          "line": 25,
+          "kind": "ERROR",
+          "reason": "rust parse error in bytescape-server/src/auth/refresh_token.rs:25 near ERROR"
+        }
+      }
+    }
+  ],
+  "enums": {},
+  "constants": {},
+  "dependencies": []
+}

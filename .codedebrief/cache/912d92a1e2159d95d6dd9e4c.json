@@ -1,0 +1,430 @@
+{
+  "path": "bytescape-server/src/db/archive_identities.rs",
+  "language": "rust",
+  "sha256": "d0654665509abca5d05593ede2a784552218d1e4fc716e21b3b9668bae5d4440",
+  "flows": [
+    {
+      "id": "flow-88d0a843588bf858",
+      "name": "ArchiveIdentityRow.create",
+      "symbol": "bytescape-server.src.db:ArchiveIdentityRow.create",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/archive_identities.rs",
+        "start_line": 26,
+        "end_line": 44
+      },
+      "nodes": [
+        {
+          "id": "flow-88d0a843588bf858:n1",
+          "kind": "entry",
+          "label": "ArchiveIdentityRow.create",
+          "location": {
+            "path": "bytescape-server/src/db/archive_identities.rs",
+            "start_line": 26,
+            "end_line": 44
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:ArchiveIdentityRow.create",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-88d0a843588bf858:n2",
+          "kind": "call",
+          "label": "Call sqlx::query_as::<_, ArchiveIdentityRow>( r#\"INSERT INTO archive_identities (user_id, platform, handle, display_nam...",
+          "location": {
+            "path": "bytescape-server/src/db/archive_identities.rs",
+            "start_line": 30,
+            "end_line": 43
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query_as::<_, ArchiveIdentityRow>( r#\"INSERT INTO archive_identities (user_id, platform, handle, display_name, profile_url, import_session_id) VALUES ($1, $2, $3, $4, $5, $6) ON CONFLICT DO NOTHING RETURNING *\"#, ) .bind(identity.user_id) .bind(&identity.platform) .bind(&identity.handle) .bind(&identity.display_name) .bind(&identity.profile_url) .bind(identity.import_session_id) .fetch_one(db) .await",
+          "metadata": {
+            "calls": [
+              "sqlx::query_as::<_, ArchiveIdentityRow>( r#\"INSERT INTO archive_identities (user_id, platform, handle, display_name, profile_url, import_session_id) VALUES ($1, $2, $3, $4, $5, $6) ON CONFLICT DO NOTHING RETURNING *\"#, ) .bind(identity.user_id) .bind(&identity.platform) .bind(&identity.handle) .bind(&identity.display_name) .bind(&identity.profile_url) .bind(identity.import_session_id) .fetch_one",
+              "sqlx::query_as::<_, ArchiveIdentityRow>( r#\"INSERT INTO archive_identities (user_id, platform, handle, display_name, profile_url, import_session_id) VALUES ($1, $2, $3, $4, $5, $6) ON CONFLICT DO NOTHING RETURNING *\"#, ) .bind(identity.user_id) .bind(&identity.platform) .bind(&identity.handle) .bind(&identity.display_name) .bind(&identity.profile_url) .bind",
+              "sqlx::query_as::<_, ArchiveIdentityRow>( r#\"INSERT INTO archive_identities (user_id, platform, handle, display_name, profile_url, import_session_id) VALUES ($1, $2, $3, $4, $5, $6) ON CONFLICT DO NOTHING RETURNING *\"#, ) .bind(identity.user_id) .bind(&identity.platform) .bind(&identity.handle) .bind(&identity.display_name) .bind",
+              "sqlx::query_as::<_, ArchiveIdentityRow>( r#\"INSERT INTO archive_identities (user_id, platform, handle, display_name, profile_url, import_session_id) VALUES ($1, $2, $3, $4, $5, $6) ON CONFLICT DO NOTHING RETURNING *\"#, ) .bind(identity.user_id) .bind(&identity.platform) .bind(&identity.handle) .bind",
+              "sqlx::query_as::<_, ArchiveIdentityRow>( r#\"INSERT INTO archive_identities (user_id, platform, handle, display_name, profile_url, import_session_id) VALUES ($1, $2, $3, $4, $5, $6) ON CONFLICT DO NOTHING RETURNING *\"#, ) .bind(identity.user_id) .bind(&identity.platform) .bind",
+              "sqlx::query_as::<_, ArchiveIdentityRow>( r#\"INSERT INTO archive_identities (user_id, platform, handle, display_name, profile_url, import_session_id) VALUES ($1, $2, $3, $4, $5, $6) ON CONFLICT DO NOTHING RETURNING *\"#, ) .bind(identity.user_id) .bind",
+              "sqlx::query_as::<_, ArchiveIdentityRow>( r#\"INSERT INTO archive_identities (user_id, platform, handle, display_name, profile_url, import_session_id) VALUES ($1, $2, $3, $4, $5, $6) ON CONFLICT DO NOTHING RETURNING *\"#, ) .bind",
+              "sqlx::query_as::<_, ArchiveIdentityRow>"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query_as::<_, ArchiveIdentityRow>( r#\"INSERT INTO archive_identities (user_id, platform, handle, display_name, profile_url, import_session_id) VALUES ($1, $2, $3, $4, $5, $6) ON CONFLICT DO NOTHING RETURNING *\"#, ) .bind(identity.user_id) .bind(&identity.platform) .bind(&identity.handle) .bind(&identity.display_name) .bind(&identity.profile_url) .bind(identity.import_session_id) .fetch_one",
+              "bytescape-server.src.db:sqlx::query_as::<_, ArchiveIdentityRow>( r#\"INSERT INTO archive_identities (user_id, platform, handle, display_name, profile_url, import_session_id) VALUES ($1, $2, $3, $4, $5, $6) ON CONFLICT DO NOTHING RETURNING *\"#, ) .bind(identity.user_id) .bind(&identity.platform) .bind(&identity.handle) .bind(&identity.display_name) .bind(&identity.profile_url) .bind",
+              "bytescape-server.src.db:sqlx::query_as::<_, ArchiveIdentityRow>( r#\"INSERT INTO archive_identities (user_id, platform, handle, display_name, profile_url, import_session_id) VALUES ($1, $2, $3, $4, $5, $6) ON CONFLICT DO NOTHING RETURNING *\"#, ) .bind(identity.user_id) .bind(&identity.platform) .bind(&identity.handle) .bind(&identity.display_name) .bind",
+              "bytescape-server.src.db:sqlx::query_as::<_, ArchiveIdentityRow>( r#\"INSERT INTO archive_identities (user_id, platform, handle, display_name, profile_url, import_session_id) VALUES ($1, $2, $3, $4, $5, $6) ON CONFLICT DO NOTHING RETURNING *\"#, ) .bind(identity.user_id) .bind(&identity.platform) .bind(&identity.handle) .bind",
+              "bytescape-server.src.db:sqlx::query_as::<_, ArchiveIdentityRow>( r#\"INSERT INTO archive_identities (user_id, platform, handle, display_name, profile_url, import_session_id) VALUES ($1, $2, $3, $4, $5, $6) ON CONFLICT DO NOTHING RETURNING *\"#, ) .bind(identity.user_id) .bind(&identity.platform) .bind",
+              "bytescape-server.src.db:sqlx::query_as::<_, ArchiveIdentityRow>( r#\"INSERT INTO archive_identities (user_id, platform, handle, display_name, profile_url, import_session_id) VALUES ($1, $2, $3, $4, $5, $6) ON CONFLICT DO NOTHING RETURNING *\"#, ) .bind(identity.user_id) .bind",
+              "bytescape-server.src.db:sqlx::query_as::<_, ArchiveIdentityRow>( r#\"INSERT INTO archive_identities (user_id, platform, handle, display_name, profile_url, import_session_id) VALUES ($1, $2, $3, $4, $5, $6) ON CONFLICT DO NOTHING RETURNING *\"#, ) .bind",
+              "bytescape-server.src.db:sqlx::query_as::<_, ArchiveIdentityRow>"
+            ]
+          }
+        },
+        {
+          "id": "flow-88d0a843588bf858:n3",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/archive_identities.rs",
+            "start_line": 26,
+            "end_line": 44
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-88d0a843588bf858:e1",
+          "source": "flow-88d0a843588bf858:n1",
+          "target": "flow-88d0a843588bf858:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-88d0a843588bf858:e2",
+          "source": "flow-88d0a843588bf858:n2",
+          "target": "flow-88d0a843588bf858:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-79392244ff402238",
+      "name": "ArchiveIdentityRow.find_by_handle",
+      "symbol": "bytescape-server.src.db:ArchiveIdentityRow.find_by_handle",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/archive_identities.rs",
+        "start_line": 46,
+        "end_line": 57
+      },
+      "nodes": [
+        {
+          "id": "flow-79392244ff402238:n1",
+          "kind": "entry",
+          "label": "ArchiveIdentityRow.find_by_handle",
+          "location": {
+            "path": "bytescape-server/src/db/archive_identities.rs",
+            "start_line": 46,
+            "end_line": 57
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:ArchiveIdentityRow.find_by_handle",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-79392244ff402238:n2",
+          "kind": "call",
+          "label": "Call sqlx::query_as::<_, ArchiveIdentityRow>( \"SELECT * FROM archive_identities WHERE LOWER(handle) = LOWER($1)\", ) .bi...",
+          "location": {
+            "path": "bytescape-server/src/db/archive_identities.rs",
+            "start_line": 50,
+            "end_line": 56
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query_as::<_, ArchiveIdentityRow>( \"SELECT * FROM archive_identities WHERE LOWER(handle) = LOWER($1)\", ) .bind(handle) .fetch_all(db) .await .unwrap_or_default()",
+          "metadata": {
+            "calls": [
+              "sqlx::query_as::<_, ArchiveIdentityRow>( \"SELECT * FROM archive_identities WHERE LOWER(handle) = LOWER($1)\", ) .bind(handle) .fetch_all(db) .await .unwrap_or_default",
+              "sqlx::query_as::<_, ArchiveIdentityRow>( \"SELECT * FROM archive_identities WHERE LOWER(handle) = LOWER($1)\", ) .bind(handle) .fetch_all",
+              "sqlx::query_as::<_, ArchiveIdentityRow>( \"SELECT * FROM archive_identities WHERE LOWER(handle) = LOWER($1)\", ) .bind",
+              "sqlx::query_as::<_, ArchiveIdentityRow>"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query_as::<_, ArchiveIdentityRow>( \"SELECT * FROM archive_identities WHERE LOWER(handle) = LOWER($1)\", ) .bind(handle) .fetch_all(db) .await .unwrap_or_default",
+              "bytescape-server.src.db:sqlx::query_as::<_, ArchiveIdentityRow>( \"SELECT * FROM archive_identities WHERE LOWER(handle) = LOWER($1)\", ) .bind(handle) .fetch_all",
+              "bytescape-server.src.db:sqlx::query_as::<_, ArchiveIdentityRow>( \"SELECT * FROM archive_identities WHERE LOWER(handle) = LOWER($1)\", ) .bind",
+              "bytescape-server.src.db:sqlx::query_as::<_, ArchiveIdentityRow>"
+            ]
+          }
+        },
+        {
+          "id": "flow-79392244ff402238:n3",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/archive_identities.rs",
+            "start_line": 46,
+            "end_line": 57
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-79392244ff402238:e1",
+          "source": "flow-79392244ff402238:n1",
+          "target": "flow-79392244ff402238:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-79392244ff402238:e2",
+          "source": "flow-79392244ff402238:n2",
+          "target": "flow-79392244ff402238:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-509d481f1dad933b",
+      "name": "ArchiveIdentityRow.find_by_name",
+      "symbol": "bytescape-server.src.db:ArchiveIdentityRow.find_by_name",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/archive_identities.rs",
+        "start_line": 59,
+        "end_line": 70
+      },
+      "nodes": [
+        {
+          "id": "flow-509d481f1dad933b:n1",
+          "kind": "entry",
+          "label": "ArchiveIdentityRow.find_by_name",
+          "location": {
+            "path": "bytescape-server/src/db/archive_identities.rs",
+            "start_line": 59,
+            "end_line": 70
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:ArchiveIdentityRow.find_by_name",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-509d481f1dad933b:n2",
+          "kind": "call",
+          "label": "Call sqlx::query_as::<_, ArchiveIdentityRow>( \"SELECT * FROM archive_identities WHERE LOWER(display_name) = LOWER($1)\",...",
+          "location": {
+            "path": "bytescape-server/src/db/archive_identities.rs",
+            "start_line": 63,
+            "end_line": 69
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query_as::<_, ArchiveIdentityRow>( \"SELECT * FROM archive_identities WHERE LOWER(display_name) = LOWER($1)\", ) .bind(name) .fetch_all(db) .await .unwrap_or_default()",
+          "metadata": {
+            "calls": [
+              "sqlx::query_as::<_, ArchiveIdentityRow>( \"SELECT * FROM archive_identities WHERE LOWER(display_name) = LOWER($1)\", ) .bind(name) .fetch_all(db) .await .unwrap_or_default",
+              "sqlx::query_as::<_, ArchiveIdentityRow>( \"SELECT * FROM archive_identities WHERE LOWER(display_name) = LOWER($1)\", ) .bind(name) .fetch_all",
+              "sqlx::query_as::<_, ArchiveIdentityRow>( \"SELECT * FROM archive_identities WHERE LOWER(display_name) = LOWER($1)\", ) .bind",
+              "sqlx::query_as::<_, ArchiveIdentityRow>"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query_as::<_, ArchiveIdentityRow>( \"SELECT * FROM archive_identities WHERE LOWER(display_name) = LOWER($1)\", ) .bind(name) .fetch_all(db) .await .unwrap_or_default",
+              "bytescape-server.src.db:sqlx::query_as::<_, ArchiveIdentityRow>( \"SELECT * FROM archive_identities WHERE LOWER(display_name) = LOWER($1)\", ) .bind(name) .fetch_all",
+              "bytescape-server.src.db:sqlx::query_as::<_, ArchiveIdentityRow>( \"SELECT * FROM archive_identities WHERE LOWER(display_name) = LOWER($1)\", ) .bind",
+              "bytescape-server.src.db:sqlx::query_as::<_, ArchiveIdentityRow>"
+            ]
+          }
+        },
+        {
+          "id": "flow-509d481f1dad933b:n3",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/archive_identities.rs",
+            "start_line": 59,
+            "end_line": 70
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-509d481f1dad933b:e1",
+          "source": "flow-509d481f1dad933b:n1",
+          "target": "flow-509d481f1dad933b:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-509d481f1dad933b:e2",
+          "source": "flow-509d481f1dad933b:n2",
+          "target": "flow-509d481f1dad933b:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-e94c992188c368ad",
+      "name": "ArchiveIdentityRow.find_by_user",
+      "symbol": "bytescape-server.src.db:ArchiveIdentityRow.find_by_user",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/archive_identities.rs",
+        "start_line": 72,
+        "end_line": 83
+      },
+      "nodes": [
+        {
+          "id": "flow-e94c992188c368ad:n1",
+          "kind": "entry",
+          "label": "ArchiveIdentityRow.find_by_user",
+          "location": {
+            "path": "bytescape-server/src/db/archive_identities.rs",
+            "start_line": 72,
+            "end_line": 83
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:ArchiveIdentityRow.find_by_user",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-e94c992188c368ad:n2",
+          "kind": "call",
+          "label": "Call sqlx::query_as::<_, ArchiveIdentityRow>( \"SELECT * FROM archive_identities WHERE user_id = $1\", ) .bind(user_id) ....",
+          "location": {
+            "path": "bytescape-server/src/db/archive_identities.rs",
+            "start_line": 76,
+            "end_line": 82
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query_as::<_, ArchiveIdentityRow>( \"SELECT * FROM archive_identities WHERE user_id = $1\", ) .bind(user_id) .fetch_all(db) .await .unwrap_or_default()",
+          "metadata": {
+            "calls": [
+              "sqlx::query_as::<_, ArchiveIdentityRow>( \"SELECT * FROM archive_identities WHERE user_id = $1\", ) .bind(user_id) .fetch_all(db) .await .unwrap_or_default",
+              "sqlx::query_as::<_, ArchiveIdentityRow>( \"SELECT * FROM archive_identities WHERE user_id = $1\", ) .bind(user_id) .fetch_all",
+              "sqlx::query_as::<_, ArchiveIdentityRow>( \"SELECT * FROM archive_identities WHERE user_id = $1\", ) .bind",
+              "sqlx::query_as::<_, ArchiveIdentityRow>"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query_as::<_, ArchiveIdentityRow>( \"SELECT * FROM archive_identities WHERE user_id = $1\", ) .bind(user_id) .fetch_all(db) .await .unwrap_or_default",
+              "bytescape-server.src.db:sqlx::query_as::<_, ArchiveIdentityRow>( \"SELECT * FROM archive_identities WHERE user_id = $1\", ) .bind(user_id) .fetch_all",
+              "bytescape-server.src.db:sqlx::query_as::<_, ArchiveIdentityRow>( \"SELECT * FROM archive_identities WHERE user_id = $1\", ) .bind",
+              "bytescape-server.src.db:sqlx::query_as::<_, ArchiveIdentityRow>"
+            ]
+          }
+        },
+        {
+          "id": "flow-e94c992188c368ad:n3",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/archive_identities.rs",
+            "start_line": 72,
+            "end_line": 83
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-e94c992188c368ad:e1",
+          "source": "flow-e94c992188c368ad:n1",
+          "target": "flow-e94c992188c368ad:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-e94c992188c368ad:e2",
+          "source": "flow-e94c992188c368ad:n2",
+          "target": "flow-e94c992188c368ad:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    }
+  ],
+  "enums": {},
+  "constants": {},
+  "dependencies": []
+}

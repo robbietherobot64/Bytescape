@@ -1,7 +1,7 @@
 {
   "path": "bytescape-frontend/src/components/profile/widgets/WidgetWall.tsx",
   "language": "typescript",
-  "sha256": "8509898d54f23429310d21b7dfb8b02d8f8c418cdf1144beb89b4c4c9cad8688",
+  "sha256": "5929c0ecd04fc5aec1b7dea6a7d5861948fca8903f978677f33a003bc377f56a",
   "flows": [
     {
       "id": "flow-3701e6382ddb9c9d",
@@ -13,8 +13,8 @@
       "is_entrypoint": true,
       "location": {
         "path": "bytescape-frontend/src/components/profile/widgets/WidgetWall.tsx",
-        "start_line": 13,
-        "end_line": 59
+        "start_line": 12,
+        "end_line": 57
       },
       "nodes": [
         {
@@ -23,8 +23,8 @@
           "label": "Component: WidgetWall",
           "location": {
             "path": "bytescape-frontend/src/components/profile/widgets/WidgetWall.tsx",
-            "start_line": 13,
-            "end_line": 59
+            "start_line": 12,
+            "end_line": 57
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -40,8 +40,8 @@
           "label": "Call useState()",
           "location": {
             "path": "bytescape-frontend/src/components/profile/widgets/WidgetWall.tsx",
-            "start_line": 14,
-            "end_line": 14
+            "start_line": 13,
+            "end_line": 13
           },
           "evidence": "VERIFIED",
           "detail": "const [posts, setPosts] = useState<WallPost[]>([]);",
@@ -62,8 +62,8 @@
           "label": "Call useState()",
           "location": {
             "path": "bytescape-frontend/src/components/profile/widgets/WidgetWall.tsx",
-            "start_line": 15,
-            "end_line": 15
+            "start_line": 14,
+            "end_line": 14
           },
           "evidence": "VERIFIED",
           "detail": "const [hasMore, setHasMore] = useState(false);",
@@ -84,8 +84,8 @@
           "label": "Call useState()",
           "location": {
             "path": "bytescape-frontend/src/components/profile/widgets/WidgetWall.tsx",
-            "start_line": 16,
-            "end_line": 16
+            "start_line": 15,
+            "end_line": 15
           },
           "evidence": "VERIFIED",
           "detail": "const [loading, setLoading] = useState(false);",
@@ -106,8 +106,8 @@
           "label": "Call useState()",
           "location": {
             "path": "bytescape-frontend/src/components/profile/widgets/WidgetWall.tsx",
-            "start_line": 17,
-            "end_line": 17
+            "start_line": 16,
+            "end_line": 16
           },
           "evidence": "VERIFIED",
           "detail": "const [offset, setOffset] = useState(0);",
@@ -128,8 +128,8 @@
           "label": "Set loadWall",
           "location": {
             "path": "bytescape-frontend/src/components/profile/widgets/WidgetWall.tsx",
-            "start_line": 19,
-            "end_line": 37
+            "start_line": 18,
+            "end_line": 36
           },
           "evidence": "VERIFIED",
           "detail": "const loadWall = async (reset = false) => { const off = reset ? 0 : offset; setLoading(true); try { const data = await profileApi.wall(username, 50, off); if (reset) { setPosts(data.items); setOffset(data.items.length); } else { setPosts(prev => [...prev, ...data.items]); setOffset(prev => prev + data.items.length); } setHasMore(data.has_more); } catch { setHasMore(false); } finally { setLoading(false); } };",
@@ -144,8 +144,8 @@
           "label": "Call useEffect()",
           "location": {
             "path": "bytescape-frontend/src/components/profile/widgets/WidgetWall.tsx",
-            "start_line": 39,
-            "end_line": 41
+            "start_line": 38,
+            "end_line": 40
           },
           "evidence": "VERIFIED",
           "detail": "useEffect(() => { loadWall(true); }, [username]);",
@@ -166,8 +166,8 @@
           "label": "Set handlePost",
           "location": {
             "path": "bytescape-frontend/src/components/profile/widgets/WidgetWall.tsx",
-            "start_line": 43,
-            "end_line": 46
+            "start_line": 42,
+            "end_line": 45
           },
           "evidence": "VERIFIED",
           "detail": "const handlePost = async (content: string) => { const post = await profileApi.postWall(username, content); setPosts(prev => [post, ...prev]); };",
@@ -182,11 +182,11 @@
           "label": "Return ( <ProfileWall posts={posts} hasMore={hasMore} loading={loading} onLoadMore={() => loadWall(false)} onPost={hand...",
           "location": {
             "path": "bytescape-frontend/src/components/profile/widgets/WidgetWall.tsx",
-            "start_line": 48,
-            "end_line": 58
+            "start_line": 47,
+            "end_line": 56
           },
           "evidence": "VERIFIED",
-          "detail": "return ( <ProfileWall posts={posts} hasMore={hasMore} loading={loading} onLoadMore={() => loadWall(false)} onPost={handlePost} canPost={isOwn || isFollowing} visitorCount={visitorCount} /> );",
+          "detail": "return ( <ProfileWall posts={posts} hasMore={hasMore} loading={loading} onLoadMore={() => loadWall(false)} onPost={handlePost} canPost={isOwn || isFollowing} /> );",
           "metadata": {
             "reachable_from_entry": true,
             "reaches_terminal": true

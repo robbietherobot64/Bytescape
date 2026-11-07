@@ -1,7 +1,7 @@
 {
   "path": "bytescape-frontend/src/components/profile/InterestWidget.tsx",
   "language": "typescript",
-  "sha256": "1bbbc6f0a26c0d7e2b9d41b97552c976d91b662597bffc2d2d7e1beb8d2958e5",
+  "sha256": "8beb16ce0ef3385e286b95c57b350a5acc45738565fe2cd39acd4485b3dd7bf6",
   "flows": [
     {
       "id": "flow-0781a349be4b0525",
@@ -13,8 +13,8 @@
       "is_entrypoint": true,
       "location": {
         "path": "bytescape-frontend/src/components/profile/InterestWidget.tsx",
-        "start_line": 14,
-        "end_line": 171
+        "start_line": 15,
+        "end_line": 170
       },
       "nodes": [
         {
@@ -23,8 +23,8 @@
           "label": "Component: InterestWidget",
           "location": {
             "path": "bytescape-frontend/src/components/profile/InterestWidget.tsx",
-            "start_line": 14,
-            "end_line": 171
+            "start_line": 15,
+            "end_line": 170
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -40,8 +40,8 @@
           "label": "Call useState()",
           "location": {
             "path": "bytescape-frontend/src/components/profile/InterestWidget.tsx",
-            "start_line": 15,
-            "end_line": 15
+            "start_line": 16,
+            "end_line": 16
           },
           "evidence": "VERIFIED",
           "detail": "const [interests, setInterests] = useState<string[]>(initialInterests);",
@@ -62,8 +62,8 @@
           "label": "Call useState()",
           "location": {
             "path": "bytescape-frontend/src/components/profile/InterestWidget.tsx",
-            "start_line": 16,
-            "end_line": 16
+            "start_line": 17,
+            "end_line": 17
           },
           "evidence": "VERIFIED",
           "detail": "const [showPicker, setShowPicker] = useState(false);",
@@ -84,8 +84,8 @@
           "label": "Call useState()",
           "location": {
             "path": "bytescape-frontend/src/components/profile/InterestWidget.tsx",
-            "start_line": 17,
-            "end_line": 17
+            "start_line": 18,
+            "end_line": 18
           },
           "evidence": "VERIFIED",
           "detail": "const [saving, setSaving] = useState(false);",
@@ -106,8 +106,8 @@
           "label": "// Sync from parent",
           "location": {
             "path": "bytescape-frontend/src/components/profile/InterestWidget.tsx",
-            "start_line": 19,
-            "end_line": 19
+            "start_line": 20,
+            "end_line": 20
           },
           "evidence": "VERIFIED",
           "detail": "// Sync from parent",
@@ -122,8 +122,8 @@
           "label": "Call useEffect()",
           "location": {
             "path": "bytescape-frontend/src/components/profile/InterestWidget.tsx",
-            "start_line": 20,
-            "end_line": 22
+            "start_line": 21,
+            "end_line": 23
           },
           "evidence": "VERIFIED",
           "detail": "useEffect(() => { setInterests(initialInterests); }, [initialInterests]);",
@@ -144,8 +144,8 @@
           "label": "// Listen for tour-driven InterestStep open",
           "location": {
             "path": "bytescape-frontend/src/components/profile/InterestWidget.tsx",
-            "start_line": 24,
-            "end_line": 24
+            "start_line": 25,
+            "end_line": 25
           },
           "evidence": "VERIFIED",
           "detail": "// Listen for tour-driven InterestStep open",
@@ -160,8 +160,8 @@
           "label": "Call useEffect()",
           "location": {
             "path": "bytescape-frontend/src/components/profile/InterestWidget.tsx",
-            "start_line": 25,
-            "end_line": 32
+            "start_line": 26,
+            "end_line": 33
           },
           "evidence": "VERIFIED",
           "detail": "useEffect(() => { const handler = (e: Event) => { const detail = (e as CustomEvent).detail; if (detail?.action === 'openInterests') setShowPicker(true); }; window.addEventListener('bytescape:tourAction', handler); return () => window.removeEventListener('bytescape:tourAction', handler); }, []);",
@@ -182,8 +182,8 @@
           "label": "Call useCallback()",
           "location": {
             "path": "bytescape-frontend/src/components/profile/InterestWidget.tsx",
-            "start_line": 34,
-            "end_line": 40
+            "start_line": 35,
+            "end_line": 41
           },
           "evidence": "VERIFIED",
           "detail": "const getLabel = useCallback((id: string): string => { for (const cat of INTEREST_CATEGORIES) { const found = cat.interests.find(i => i.id === id); if (found) return `${found.emoji} ${found.label}`; } return id; }, []);",
@@ -204,11 +204,11 @@
           "label": "Set handleSave",
           "location": {
             "path": "bytescape-frontend/src/components/profile/InterestWidget.tsx",
-            "start_line": 42,
-            "end_line": 62
+            "start_line": 43,
+            "end_line": 61
           },
           "evidence": "VERIFIED",
-          "detail": "const handleSave = async (newInterests: string[]) => { setSaving(true); try { const limited = newInterests.slice(0, MAX_INTERESTS); await profileApi.update({ interests: limited }); // Bootstrap subscriptions if (limited.length > 0) { await subscriptionApi.bootstrap(limited); } setInterests(limited); localStorage.setItem('bytescape_interests', JSON.stringify(limited)); window.dispatchEvent(new Event('bytescape:interestsUpdated')); window.dispatchEvent(new Event('bytescape:refreshFeed')); onInter...",
+          "detail": "const handleSave = async (newInterests: string[]) => { setSaving(true); try { const limited = newInterests.slice(0, MAX_INTERESTS); // bootstrap() is the single write (sets interests + reconciles sources); // it must run even for an empty selection so deselection unsubscribes. await subscriptionApi.bootstrap(limited); setInterests(limited); cacheInterests(limited); window.dispatchEvent(new Event('bytescape:interestsUpdated')); window.dispatchEvent(new Event('bytescape:refreshFeed')); onInterest...",
           "metadata": {
             "reachable_from_entry": true,
             "reaches_terminal": true
@@ -220,8 +220,8 @@
           "label": "Call interests.map()",
           "location": {
             "path": "bytescape-frontend/src/components/profile/InterestWidget.tsx",
-            "start_line": 64,
-            "end_line": 170
+            "start_line": 63,
+            "end_line": 169
           },
           "evidence": "VERIFIED",
           "detail": "return ( <div data-tour=\"interests\" style={{ background: 'var(--surface)', border: '1px solid var(--border-color)', borderRadius: 6, padding: 16, position: 'relative', }} > {/* Header */} <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}> <span style={{ fontFamily: 'var(--font-retro)', fontSize: 15, color: 'var(--text-primary)' }}> ⭐ Interests </span> {isOwnProfile && ( <button onClick={() => setShowPicker(true)} title=\"Edit interests\" sty...",
@@ -242,8 +242,8 @@
           "label": "Return ( <div data-tour=\"interests\" style={{ background: 'var(--surface)', border: '1px solid var(--border-color)', bor...",
           "location": {
             "path": "bytescape-frontend/src/components/profile/InterestWidget.tsx",
-            "start_line": 64,
-            "end_line": 170
+            "start_line": 63,
+            "end_line": 169
           },
           "evidence": "VERIFIED",
           "detail": "return ( <div data-tour=\"interests\" style={{ background: 'var(--surface)', border: '1px solid var(--border-color)', borderRadius: 6, padding: 16, position: 'relative', }} > {/* Header */} <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}> <span style={{ fontFamily: 'var(--font-retro)', fontSize: 15, color: 'var(--text-primary)' }}> ⭐ Interests </span> {isOwnProfile && ( <button onClick={() => setShowPicker(true)} title=\"Edit interests\" sty...",
@@ -347,6 +347,7 @@
   "constants": {},
   "dependencies": [
     "bytescape-frontend/src/utils/api.ts",
+    "bytescape-frontend/src/components/FeedColumn.tsx",
     "bytescape-frontend/src/utils/interests.ts",
     "bytescape-frontend/src/components/InterestStep.tsx"
   ]

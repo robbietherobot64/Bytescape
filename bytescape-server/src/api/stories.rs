@@ -94,8 +94,8 @@ pub struct MineResponse {
 // === Circle and author resolution ===
 
 /// The viewer's circle: followed + matched users' DIDs.
-async fn circle_dids(db: &PgPool, user_id: Uuid) -> Vec<String> {
-    let handles = get_followed_handles(db, user_id).await;
+async fn circle_dids(db: &PgPool, user_id: Uuid, domain: &str) -> Vec<String> {
+    let handles = get_followed_handles(db, user_id, domain).await;
     let (mut dids, _map) = resolve_followed_dids(db, &handles).await;
 
     // Matched friends (imported-contact matches) contribute their linked or
@@ -502,7 +502,7 @@ async fn rail_handler(
     headers: HeaderMap,
 ) -> Result<Json<RailResponse>, AppError> {
     let user_id = extract_user_id(&headers, &state.config.jwt_secret)?;
-    let dids = circle_dids(&state.db, user_id).await;
+    let dids = circle_dids(&state.db, user_id, &state.config.domain).await;
     if dids.is_empty() {
         return Ok(Json(RailResponse { groups: vec![] }));
     }
@@ -558,7 +558,7 @@ async fn explorer_handler(
     Query(query): Query<ExplorerQuery>,
 ) -> Result<Json<ExplorerResponse>, AppError> {
     let user_id = extract_user_id(&headers, &state.config.jwt_secret)?;
-    let dids = circle_dids(&state.db, user_id).await;
+    let dids = circle_dids(&state.db, user_id, &state.config.domain).await;
     if dids.is_empty() {
         return Ok(Json(ExplorerResponse { groups: vec![], total: 0 }));
     }
@@ -1528,7 +1528,15 @@ pub async fn catchup_stories_for(db: &PgPool, dids: &[String], self_port: u16) {
     // fresh authors instead of re-trying the same head of the list.
     let mut budget = 40usize;
     let mut sweep: Vec<String> = Vec::new();
-    for did in missing {
+    // Missing authors first (first-time fetch), then known ones so their NEW
+    // stories arrive too — skipping authors already in the index left their
+    // fresh stories unfetched forever. The CATCHUP_TRIED cooldown bounds every
+    // author to one fetch per 10min either way.
+    for did in missing
+        .iter()
+        .copied()
+        .chain(dids.iter().filter(|d| have.contains(d)))
+    {
         if budget == 0 {
             break;
         }

@@ -1,7 +1,7 @@
 {
   "path": "bytescape-frontend/src/components/EventsLayout.tsx",
   "language": "typescript",
-  "sha256": "ac6d19566bbd7f55d9d41d1a450ae592b27231535708cfce68d001b357b05a40",
+  "sha256": "361a31e157f8430964daca9c8bbf5f2f63221fba988003efa4f6c6cd479de6d7",
   "flows": [
     {
       "id": "flow-061584a5a44751ed",
@@ -88,7 +88,7 @@
             "end_line": 15
           },
           "evidence": "VERIFIED",
-          "detail": "const [rsvps, setRsvps] = useState<EventEntry[]>([]);",
+          "detail": "const [rsvps, setRsvps] = useState<EventData[]>([]);",
           "metadata": {
             "calls": [
               "useState"
@@ -110,7 +110,7 @@
             "end_line": 24
           },
           "evidence": "VERIFIED",
-          "detail": "const loadRsvps = useCallback(async () => { try { const res = await eventsApi.list('all', 100); setRsvps((res.items || []).filter(e => e.viewer_rsvp)); } catch { setRsvps([]); } }, []);",
+          "detail": "const loadRsvps = useCallback(async () => { try { const res = await eventsApi.myRsvps(); setRsvps(res.items); } catch { setRsvps([]); } }, []);",
           "metadata": {
             "calls": [
               "useCallback"

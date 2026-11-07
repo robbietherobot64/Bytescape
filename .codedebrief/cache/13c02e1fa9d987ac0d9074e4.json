@@ -1,7 +1,7 @@
 {
   "path": "bytescape-frontend/src/screens/ForumsScreen.tsx",
   "language": "typescript",
-  "sha256": "36fcd8407a3143e227cdb3fae3fdd7075408eb5bf61bfaac7c57eb8acd47d971",
+  "sha256": "c05d395a4777f89b6decde92cef404fe6352c20d2015d3a1be935ced3f51531f",
   "flows": [
     {
       "id": "flow-1c1a7b508842c166",
@@ -13,8 +13,8 @@
       "is_entrypoint": true,
       "location": {
         "path": "bytescape-frontend/src/screens/ForumsScreen.tsx",
-        "start_line": 52,
-        "end_line": 414
+        "start_line": 47,
+        "end_line": 334
       },
       "nodes": [
         {
@@ -23,8 +23,8 @@
           "label": "Component: ForumsScreen",
           "location": {
             "path": "bytescape-frontend/src/screens/ForumsScreen.tsx",
-            "start_line": 52,
-            "end_line": 414
+            "start_line": 47,
+            "end_line": 334
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -40,11 +40,11 @@
           "label": "Call useState()",
           "location": {
             "path": "bytescape-frontend/src/screens/ForumsScreen.tsx",
-            "start_line": 53,
-            "end_line": 53
+            "start_line": 48,
+            "end_line": 48
           },
           "evidence": "VERIFIED",
-          "detail": "const [spaces, setSpaces] = useState<SpaceEntry[]>([]);",
+          "detail": "const [topics, setTopics] = useState<TopicData[]>([]);",
           "metadata": {
             "calls": [
               "useState"
@@ -62,11 +62,11 @@
           "label": "Call useState()",
           "location": {
             "path": "bytescape-frontend/src/screens/ForumsScreen.tsx",
-            "start_line": 54,
-            "end_line": 54
+            "start_line": 49,
+            "end_line": 49
           },
           "evidence": "VERIFIED",
-          "detail": "const [selectedSpace, setSelectedSpace] = useState<SpaceEntry | null>(null);",
+          "detail": "const [replies, setReplies] = useState<ReplyData[]>([]);",
           "metadata": {
             "calls": [
               "useState"
@@ -84,11 +84,11 @@
           "label": "Call useState()",
           "location": {
             "path": "bytescape-frontend/src/screens/ForumsScreen.tsx",
-            "start_line": 55,
-            "end_line": 55
+            "start_line": 50,
+            "end_line": 50
           },
           "evidence": "VERIFIED",
-          "detail": "const [rooms, setRooms] = useState<RoomEntry[]>([]);",
+          "detail": "const [selectedTopic, setSelectedTopic] = useState<TopicData | null>(null);",
           "metadata": {
             "calls": [
               "useState"
@@ -106,11 +106,11 @@
           "label": "Call useState()",
           "location": {
             "path": "bytescape-frontend/src/screens/ForumsScreen.tsx",
-            "start_line": 56,
-            "end_line": 56
+            "start_line": 51,
+            "end_line": 51
           },
           "evidence": "VERIFIED",
-          "detail": "const [selectedRoom, setSelectedRoom] = useState<RoomEntry | null>(null);",
+          "detail": "const [community, setCommunity] = useState('');",
           "metadata": {
             "calls": [
               "useState"
@@ -128,11 +128,11 @@
           "label": "Call useState()",
           "location": {
             "path": "bytescape-frontend/src/screens/ForumsScreen.tsx",
-            "start_line": 57,
-            "end_line": 57
+            "start_line": 52,
+            "end_line": 52
           },
           "evidence": "VERIFIED",
-          "detail": "const [messages, setMessages] = useState<MessageEntry[]>([]);",
+          "detail": "const [loading, setLoading] = useState(true);",
           "metadata": {
             "calls": [
               "useState"
@@ -150,11 +150,11 @@
           "label": "Call useState()",
           "location": {
             "path": "bytescape-frontend/src/screens/ForumsScreen.tsx",
-            "start_line": 58,
-            "end_line": 58
+            "start_line": 53,
+            "end_line": 53
           },
           "evidence": "VERIFIED",
-          "detail": "const [loading, setLoading] = useState(true);",
+          "detail": "const [error, setError] = useState<string | null>(null);",
           "metadata": {
             "calls": [
               "useState"
@@ -172,11 +172,11 @@
           "label": "Call useState()",
           "location": {
             "path": "bytescape-frontend/src/screens/ForumsScreen.tsx",
-            "start_line": 59,
-            "end_line": 59
+            "start_line": 54,
+            "end_line": 54
           },
           "evidence": "VERIFIED",
-          "detail": "const [error, setError] = useState<string | null>(null);",
+          "detail": "const [replyText, setReplyText] = useState('');",
           "metadata": {
             "calls": [
               "useState"
@@ -194,11 +194,11 @@
           "label": "Call useState()",
           "location": {
             "path": "bytescape-frontend/src/screens/ForumsScreen.tsx",
-            "start_line": 60,
-            "end_line": 60
+            "start_line": 55,
+            "end_line": 55
           },
           "evidence": "VERIFIED",
-          "detail": "const [showMine, setShowMine] = useState(false);",
+          "detail": "const [showComposer, setShowComposer] = useState(false);",
           "metadata": {
             "calls": [
               "useState"
@@ -216,11 +216,11 @@
           "label": "Call useState()",
           "location": {
             "path": "bytescape-frontend/src/screens/ForumsScreen.tsx",
-            "start_line": 61,
-            "end_line": 61
+            "start_line": 56,
+            "end_line": 56
           },
           "evidence": "VERIFIED",
-          "detail": "const [showCreateSpace, setShowCreateSpace] = useState(false);",
+          "detail": "const [newTitle, setNewTitle] = useState('');",
           "metadata": {
             "calls": [
               "useState"
@@ -238,11 +238,11 @@
           "label": "Call useState()",
           "location": {
             "path": "bytescape-frontend/src/screens/ForumsScreen.tsx",
-            "start_line": 62,
-            "end_line": 62
+            "start_line": 57,
+            "end_line": 57
           },
           "evidence": "VERIFIED",
-          "detail": "const [newSpaceName, setNewSpaceName] = useState('');",
+          "detail": "const [newContent, setNewContent] = useState('');",
           "metadata": {
             "calls": [
               "useState"
@@ -260,11 +260,11 @@
           "label": "Call useState()",
           "location": {
             "path": "bytescape-frontend/src/screens/ForumsScreen.tsx",
-            "start_line": 63,
-            "end_line": 63
+            "start_line": 58,
+            "end_line": 58
           },
           "evidence": "VERIFIED",
-          "detail": "const [newSpaceDesc, setNewSpaceDesc] = useState('');",
+          "detail": "const [newCommunity, setNewCommunity] = useState('');",
           "metadata": {
             "calls": [
               "useState"
@@ -282,11 +282,11 @@
           "label": "Call useState()",
           "location": {
             "path": "bytescape-frontend/src/screens/ForumsScreen.tsx",
-            "start_line": 64,
-            "end_line": 64
+            "start_line": 59,
+            "end_line": 59
           },
           "evidence": "VERIFIED",
-          "detail": "const [showCreateRoom, setShowCreateRoom] = useState(false);",
+          "detail": "const [newTags, setNewTags] = useState('');",
           "metadata": {
             "calls": [
               "useState"
@@ -300,125 +300,31 @@
         },
         {
           "id": "flow-1c1a7b508842c166:n14",
-          "kind": "call",
-          "label": "Call useState()",
+          "kind": "action",
+          "label": "Set loadTopics",
           "location": {
             "path": "bytescape-frontend/src/screens/ForumsScreen.tsx",
-            "start_line": 65,
-            "end_line": 65
+            "start_line": 61,
+            "end_line": 76
           },
           "evidence": "VERIFIED",
-          "detail": "const [newRoomName, setNewRoomName] = useState('');",
+          "detail": "const loadTopics = async () => { setLoading(true); setError(null); try { const params = new URLSearchParams(); if (community) params.set('community', community); params.set('limit', '50'); params.set('offset', '0'); const data = await forumsApi.listTopics(params.toString()); setTopics(data.items); } catch (e: any) { setError(e.message || 'Failed to load topics'); } finally { setLoading(false); } };",
           "metadata": {
-            "calls": [
-              "useState"
-            ],
             "reachable_from_entry": true,
-            "reaches_terminal": true,
-            "qualified_calls": [
-              "bytescape-frontend.src.screens.ForumsScreen:useState"
-            ]
+            "reaches_terminal": true
           }
         },
         {
           "id": "flow-1c1a7b508842c166:n15",
           "kind": "call",
-          "label": "Call useState()",
-          "location": {
-            "path": "bytescape-frontend/src/screens/ForumsScreen.tsx",
-            "start_line": 66,
-            "end_line": 66
-          },
-          "evidence": "VERIFIED",
-          "detail": "const [newRoomDesc, setNewRoomDesc] = useState('');",
-          "metadata": {
-            "calls": [
-              "useState"
-            ],
-            "reachable_from_entry": true,
-            "reaches_terminal": true,
-            "qualified_calls": [
-              "bytescape-frontend.src.screens.ForumsScreen:useState"
-            ]
-          }
-        },
-        {
-          "id": "flow-1c1a7b508842c166:n16",
-          "kind": "call",
-          "label": "Call useState()",
-          "location": {
-            "path": "bytescape-frontend/src/screens/ForumsScreen.tsx",
-            "start_line": 67,
-            "end_line": 67
-          },
-          "evidence": "VERIFIED",
-          "detail": "const [messageText, setMessageText] = useState('');",
-          "metadata": {
-            "calls": [
-              "useState"
-            ],
-            "reachable_from_entry": true,
-            "reaches_terminal": true,
-            "qualified_calls": [
-              "bytescape-frontend.src.screens.ForumsScreen:useState"
-            ]
-          }
-        },
-        {
-          "id": "flow-1c1a7b508842c166:n17",
-          "kind": "call",
-          "label": "Call useState()",
-          "location": {
-            "path": "bytescape-frontend/src/screens/ForumsScreen.tsx",
-            "start_line": 68,
-            "end_line": 68
-          },
-          "evidence": "VERIFIED",
-          "detail": "const [sending, setSending] = useState(false);",
-          "metadata": {
-            "calls": [
-              "useState"
-            ],
-            "reachable_from_entry": true,
-            "reaches_terminal": true,
-            "qualified_calls": [
-              "bytescape-frontend.src.screens.ForumsScreen:useState"
-            ]
-          }
-        },
-        {
-          "id": "flow-1c1a7b508842c166:n18",
-          "kind": "call",
-          "label": "Call useCallback()",
-          "location": {
-            "path": "bytescape-frontend/src/screens/ForumsScreen.tsx",
-            "start_line": 70,
-            "end_line": 81
-          },
-          "evidence": "VERIFIED",
-          "detail": "const loadSpaces = useCallback(async () => { setLoading(true); setError(null); try { const data = await api<SpaceListResponse>(`/api/chat/spaces?mine=${showMine ? 1 : 0}&limit=50`); setSpaces(data.spaces || []); } catch (e: unknown) { setError(e instanceof Error ? e.message : 'Failed to load spaces'); } finally { setLoading(false); } }, [showMine]);",
-          "metadata": {
-            "calls": [
-              "useCallback"
-            ],
-            "reachable_from_entry": true,
-            "reaches_terminal": true,
-            "qualified_calls": [
-              "bytescape-frontend.src.screens.ForumsScreen:useCallback"
-            ]
-          }
-        },
-        {
-          "id": "flow-1c1a7b508842c166:n19",
-          "kind": "call",
           "label": "Call useEffect()",
           "location": {
             "path": "bytescape-frontend/src/screens/ForumsScreen.tsx",
-            "start_line": 83,
-            "end_line": 85
+            "start_line": 78,
+            "end_line": 80
           },
           "evidence": "VERIFIED",
-          "detail": "useEffect(() => { loadSpaces(); }, [loadSpaces]);",
+          "detail": "useEffect(() => { loadTopics(); }, [community]);",
           "metadata": {
             "calls": [
               "useEffect"
@@ -431,109 +337,77 @@
           }
         },
         {
+          "id": "flow-1c1a7b508842c166:n16",
+          "kind": "action",
+          "label": "Set loadReplies",
+          "location": {
+            "path": "bytescape-frontend/src/screens/ForumsScreen.tsx",
+            "start_line": 82,
+            "end_line": 89
+          },
+          "evidence": "VERIFIED",
+          "detail": "const loadReplies = async (topicId: string) => { try { const data = await forumsApi.listReplies(topicId, 'limit=50&offset=0'); setReplies(data); } catch { setReplies([]); } };",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-1c1a7b508842c166:n17",
+          "kind": "action",
+          "label": "Set selectTopic",
+          "location": {
+            "path": "bytescape-frontend/src/screens/ForumsScreen.tsx",
+            "start_line": 91,
+            "end_line": 95
+          },
+          "evidence": "VERIFIED",
+          "detail": "const selectTopic = async (topic: TopicData) => { setSelectedTopic(topic); setReplies([]); await loadReplies(topic.id); };",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-1c1a7b508842c166:n18",
+          "kind": "action",
+          "label": "Set handleCreateTopic",
+          "location": {
+            "path": "bytescape-frontend/src/screens/ForumsScreen.tsx",
+            "start_line": 97,
+            "end_line": 116
+          },
+          "evidence": "VERIFIED",
+          "detail": "const handleCreateTopic = async () => { if (!newTitle.trim() || !newContent.trim()) return; try { const tags = newTags.split(',').map(t => t.trim()).filter(Boolean); await forumsApi.createTopic({ title: newTitle, content: newContent, community: newCommunity || undefined, tags: tags.length > 0 ? tags : undefined, }); setShowComposer(false); setNewTitle(''); setNewContent(''); setNewCommunity(''); setNewTags(''); await loadTopics(); } catch (e: any) { setError(e.message || 'Failed to create topic...",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-1c1a7b508842c166:n19",
+          "kind": "action",
+          "label": "Set handleAddReply",
+          "location": {
+            "path": "bytescape-frontend/src/screens/ForumsScreen.tsx",
+            "start_line": 118,
+            "end_line": 128
+          },
+          "evidence": "VERIFIED",
+          "detail": "const handleAddReply = async () => { if (!replyText.trim() || !selectedTopic) return; try { await forumsApi.addReply(selectedTopic.id, { content: replyText }); setReplyText(''); await loadReplies(selectedTopic.id); await loadTopics(); } catch (e: any) { setError(e.message || 'Failed to add reply'); } };",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
           "id": "flow-1c1a7b508842c166:n20",
-          "kind": "action",
-          "label": "Set selectSpace",
-          "location": {
-            "path": "bytescape-frontend/src/screens/ForumsScreen.tsx",
-            "start_line": 87,
-            "end_line": 97
-          },
-          "evidence": "VERIFIED",
-          "detail": "const selectSpace = async (space: SpaceEntry) => { setSelectedSpace(space); setSelectedRoom(null); setMessages([]); try { const data = await api<{ rooms: RoomEntry[] }>(`/api/chat/spaces/${encodeURIComponent(space.uri)}/rooms`); setRooms(data.rooms || []); } catch { setRooms([]); } };",
-          "metadata": {
-            "reachable_from_entry": true,
-            "reaches_terminal": true
-          }
-        },
-        {
-          "id": "flow-1c1a7b508842c166:n21",
-          "kind": "action",
-          "label": "Set selectRoom",
-          "location": {
-            "path": "bytescape-frontend/src/screens/ForumsScreen.tsx",
-            "start_line": 99,
-            "end_line": 108
-          },
-          "evidence": "VERIFIED",
-          "detail": "const selectRoom = async (room: RoomEntry) => { setSelectedRoom(room); setMessages([]); try { const data = await api<{ messages: MessageEntry[] }>(`/api/chat/rooms/${encodeURIComponent(room.uri)}/messages?limit=50`); setMessages((data.messages || []).reverse()); } catch { setMessages([]); } };",
-          "metadata": {
-            "reachable_from_entry": true,
-            "reaches_terminal": true
-          }
-        },
-        {
-          "id": "flow-1c1a7b508842c166:n22",
-          "kind": "action",
-          "label": "Set handleCreateSpace",
-          "location": {
-            "path": "bytescape-frontend/src/screens/ForumsScreen.tsx",
-            "start_line": 110,
-            "end_line": 125
-          },
-          "evidence": "VERIFIED",
-          "detail": "const handleCreateSpace = async () => { if (!newSpaceName.trim()) return; try { await apiRaw('/api/chat/spaces', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: newSpaceName.trim(), description: newSpaceDesc.trim() || undefined }), }); setShowCreateSpace(false); setNewSpaceName(''); setNewSpaceDesc(''); await loadSpaces(); } catch (e: unknown) { setError(e instanceof Error ? e.message : 'Failed to create space'); } };",
-          "metadata": {
-            "reachable_from_entry": true,
-            "reaches_terminal": true
-          }
-        },
-        {
-          "id": "flow-1c1a7b508842c166:n23",
-          "kind": "action",
-          "label": "Set handleCreateRoom",
-          "location": {
-            "path": "bytescape-frontend/src/screens/ForumsScreen.tsx",
-            "start_line": 127,
-            "end_line": 142
-          },
-          "evidence": "VERIFIED",
-          "detail": "const handleCreateRoom = async () => { if (!newRoomName.trim() || !selectedSpace) return; try { await apiRaw(`/api/chat/spaces/${encodeURIComponent(selectedSpace.uri)}/rooms`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: newRoomName.trim(), description: newRoomDesc.trim() || undefined }), }); setShowCreateRoom(false); setNewRoomName(''); setNewRoomDesc(''); await selectSpace(selectedSpace); } catch (e: unknown) { setError(e instanceof Error ? e...",
-          "metadata": {
-            "reachable_from_entry": true,
-            "reaches_terminal": true
-          }
-        },
-        {
-          "id": "flow-1c1a7b508842c166:n24",
-          "kind": "action",
-          "label": "Set handleJoinSpace",
-          "location": {
-            "path": "bytescape-frontend/src/screens/ForumsScreen.tsx",
-            "start_line": 144,
-            "end_line": 151
-          },
-          "evidence": "VERIFIED",
-          "detail": "const handleJoinSpace = async (space: SpaceEntry) => { try { await apiRaw(`/api/chat/spaces/${encodeURIComponent(space.uri)}/join`, { method: 'POST' }); await loadSpaces(); } catch (e: unknown) { setError(e instanceof Error ? e.message : 'Failed to join space'); } };",
-          "metadata": {
-            "reachable_from_entry": true,
-            "reaches_terminal": true
-          }
-        },
-        {
-          "id": "flow-1c1a7b508842c166:n25",
-          "kind": "action",
-          "label": "Set handleSendMessage",
-          "location": {
-            "path": "bytescape-frontend/src/screens/ForumsScreen.tsx",
-            "start_line": 153,
-            "end_line": 169
-          },
-          "evidence": "VERIFIED",
-          "detail": "const handleSendMessage = async () => { if (!messageText.trim() || !selectedRoom || sending) return; setSending(true); try { await apiRaw(`/api/chat/rooms/${encodeURIComponent(selectedRoom.uri)}/messages`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text: messageText.trim() }), }); setMessageText(''); await selectRoom(selectedRoom); } catch (e: unknown) { setError(e instanceof Error ? e.message : 'Failed to send message'); } finally { setSending(fal...",
-          "metadata": {
-            "reachable_from_entry": true,
-            "reaches_terminal": true
-          }
-        },
-        {
-          "id": "flow-1c1a7b508842c166:n26",
           "kind": "action",
           "label": "Set formatTime",
           "location": {
             "path": "bytescape-frontend/src/screens/ForumsScreen.tsx",
-            "start_line": 171,
-            "end_line": 179
+            "start_line": 130,
+            "end_line": 138
           },
           "evidence": "VERIFIED",
           "detail": "const formatTime = (ts: string) => { const d = new Date(ts); const now = new Date(); const diff = now.getTime() - d.getTime(); if (diff < 60000) return 'just now'; if (diff < 3600000) return `${Math.floor(diff / 60000)}m ago`; if (diff < 86400000) return `${Math.floor(diff / 3600000)}h ago`; return d.toLocaleDateString(); };",
@@ -543,50 +417,61 @@
           }
         },
         {
-          "id": "flow-1c1a7b508842c166:n27",
+          "id": "flow-1c1a7b508842c166:n21",
           "kind": "call",
-          "label": "Call spaces.map()",
+          "label": "Call COMMUNITIES.map()",
           "location": {
             "path": "bytescape-frontend/src/screens/ForumsScreen.tsx",
-            "start_line": 181,
-            "end_line": 413
+            "start_line": 140,
+            "end_line": 333
           },
           "evidence": "VERIFIED",
-          "detail": "return ( <div className=\"screen\"> <div className=\"forums-layout\"> {/* Left sidebar: spaces */} <div className=\"forums-sidebar\"> <div className=\"sidebar-header\"> <span className=\"sidebar-title\">Spaces</span> </div> <div className=\"sidebar-categories\"> <div className={`category-item ${!showMine ? 'forums-cat-active' : ''}`} onClick={() => { setShowMine(false); setSelectedSpace(null); }} > <span className=\"category-icon\">🌐</span> <span className=\"category-item-label\">All Spaces</span> </div> <div....",
+          "detail": "return ( <div className=\"screen\"> <div className=\"forums-layout\"> {/* Left sidebar: communities */} <div className=\"forums-sidebar\"> <div className=\"sidebar-header\"> <span className=\"sidebar-title\">Communities</span> </div> <div className=\"sidebar-categories\"> {COMMUNITIES.map(c => ( <div key={c.id} className={`category-item ${community === c.id ? 'forums-cat-active' : ''}`} onClick={() => { setCommunity(c.id); setSelectedTopic(null); }} > <span className=\"category-icon\">{c.icon}</span> <span c...",
           "metadata": {
             "calls": [
-              "spaces.map",
+              "COMMUNITIES.map",
+              "COMMUNITIES.find",
+              "topics.map",
               "formatTime",
-              "rooms.map",
-              "messages.map",
-              "messageText.trim",
-              "newSpaceName.trim",
-              "newRoomName.trim"
+              "selectedTopic.tags.map",
+              "replyText.trim",
+              "replies.map",
+              "COMMUNITIES.filter(c => c.id).map",
+              "COMMUNITIES.filter",
+              "newTitle.trim",
+              "newContent.trim"
             ],
             "reachable_from_entry": true,
             "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
             "qualified_calls": [
-              "bytescape-frontend.src.screens.ForumsScreen:spaces.map",
+              "bytescape-frontend.src.screens.ForumsScreen:COMMUNITIES.map",
+              "bytescape-frontend.src.screens.ForumsScreen:COMMUNITIES.find",
+              "bytescape-frontend.src.screens.ForumsScreen:topics.map",
               "bytescape-frontend.src.screens.ForumsScreen:formatTime",
-              "bytescape-frontend.src.screens.ForumsScreen:rooms.map",
-              "bytescape-frontend.src.screens.ForumsScreen:messages.map",
-              "bytescape-frontend.src.screens.ForumsScreen:messageText.trim",
-              "bytescape-frontend.src.screens.ForumsScreen:newSpaceName.trim",
-              "bytescape-frontend.src.screens.ForumsScreen:newRoomName.trim"
+              "bytescape-frontend.src.screens.ForumsScreen:selectedTopic.tags.map",
+              "bytescape-frontend.src.screens.ForumsScreen:replyText.trim",
+              "bytescape-frontend.src.screens.ForumsScreen:replies.map",
+              "bytescape-frontend.src.screens.ForumsScreen:COMMUNITIES.filter(c => c.id).map",
+              "bytescape-frontend.src.screens.ForumsScreen:COMMUNITIES.filter",
+              "bytescape-frontend.src.screens.ForumsScreen:newTitle.trim",
+              "bytescape-frontend.src.screens.ForumsScreen:newContent.trim"
             ]
           }
         },
         {
-          "id": "flow-1c1a7b508842c166:n28",
+          "id": "flow-1c1a7b508842c166:n22",
           "kind": "terminal",
-          "label": "Return ( <div className=\"screen\"> <div className=\"forums-layout\"> {/* Left sidebar: spaces */} <div className=\"forums-s...",
+          "label": "Return ( <div className=\"screen\"> <div className=\"forums-layout\"> {/* Left sidebar: communities */} <div className=\"for...",
           "location": {
             "path": "bytescape-frontend/src/screens/ForumsScreen.tsx",
-            "start_line": 181,
-            "end_line": 413
+            "start_line": 140,
+            "end_line": 333
           },
           "evidence": "VERIFIED",
-          "detail": "return ( <div className=\"screen\"> <div className=\"forums-layout\"> {/* Left sidebar: spaces */} <div className=\"forums-sidebar\"> <div className=\"sidebar-header\"> <span className=\"sidebar-title\">Spaces</span> </div> <div className=\"sidebar-categories\"> <div className={`category-item ${!showMine ? 'forums-cat-active' : ''}`} onClick={() => { setShowMine(false); setSelectedSpace(null); }} > <span className=\"category-icon\">🌐</span> <span className=\"category-item-label\">All Spaces</span> </div> <div....",
+          "detail": "return ( <div className=\"screen\"> <div className=\"forums-layout\"> {/* Left sidebar: communities */} <div className=\"forums-sidebar\"> <div className=\"sidebar-header\"> <span className=\"sidebar-title\">Communities</span> </div> <div className=\"sidebar-categories\"> {COMMUNITIES.map(c => ( <div key={c.id} className={`category-item ${community === c.id ? 'forums-cat-active' : ''}`} onClick={() => { setCommunity(c.id); setSelectedTopic(null); }} > <span className=\"category-icon\">{c.icon}</span> <span c...",
           "metadata": {
             "reachable_from_entry": true,
             "reaches_terminal": true
@@ -738,48 +623,6 @@
           "id": "flow-1c1a7b508842c166:e21",
           "source": "flow-1c1a7b508842c166:n21",
           "target": "flow-1c1a7b508842c166:n22",
-          "label": "",
-          "evidence": "VERIFIED"
-        },
-        {
-          "id": "flow-1c1a7b508842c166:e22",
-          "source": "flow-1c1a7b508842c166:n22",
-          "target": "flow-1c1a7b508842c166:n23",
-          "label": "",
-          "evidence": "VERIFIED"
-        },
-        {
-          "id": "flow-1c1a7b508842c166:e23",
-          "source": "flow-1c1a7b508842c166:n23",
-          "target": "flow-1c1a7b508842c166:n24",
-          "label": "",
-          "evidence": "VERIFIED"
-        },
-        {
-          "id": "flow-1c1a7b508842c166:e24",
-          "source": "flow-1c1a7b508842c166:n24",
-          "target": "flow-1c1a7b508842c166:n25",
-          "label": "",
-          "evidence": "VERIFIED"
-        },
-        {
-          "id": "flow-1c1a7b508842c166:e25",
-          "source": "flow-1c1a7b508842c166:n25",
-          "target": "flow-1c1a7b508842c166:n26",
-          "label": "",
-          "evidence": "VERIFIED"
-        },
-        {
-          "id": "flow-1c1a7b508842c166:e26",
-          "source": "flow-1c1a7b508842c166:n26",
-          "target": "flow-1c1a7b508842c166:n27",
-          "label": "",
-          "evidence": "VERIFIED"
-        },
-        {
-          "id": "flow-1c1a7b508842c166:e27",
-          "source": "flow-1c1a7b508842c166:n27",
-          "target": "flow-1c1a7b508842c166:n28",
           "label": "",
           "evidence": "VERIFIED"
         }

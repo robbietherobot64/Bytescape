@@ -1,7 +1,7 @@
 {
   "path": "bytescape-frontend/src/components/EventsColumn.tsx",
   "language": "typescript",
-  "sha256": "1acb4ddf871a9ae5f8443192aafebc02fee64f7cbb264ec9d818c6d9efb885ee",
+  "sha256": "3ec0ca447ec99b2841ebeaf3710a818307d84a5a6d7326e73e1536a9a25631a9",
   "flows": [
     {
       "id": "flow-7d81b94007de2af0",
@@ -494,7 +494,7 @@
       "location": {
         "path": "bytescape-frontend/src/components/EventsColumn.tsx",
         "start_line": 36,
-        "end_line": 200
+        "end_line": 222
       },
       "nodes": [
         {
@@ -504,7 +504,7 @@
           "location": {
             "path": "bytescape-frontend/src/components/EventsColumn.tsx",
             "start_line": 36,
-            "end_line": 200
+            "end_line": 222
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -590,7 +590,7 @@
             "end_line": 40
           },
           "evidence": "VERIFIED",
-          "detail": "const [localRsvp, setLocalRsvp] = useState<string | null>(initial.viewer_rsvp);",
+          "detail": "const [localRsvp, setLocalRsvp] = useState<string | null>(null);",
           "metadata": {
             "calls": [
               "useState"
@@ -656,7 +656,7 @@
             "end_line": 43
           },
           "evidence": "VERIFIED",
-          "detail": "const [comments, setComments] = useState<{ id: string; author_handle: string; author_display_name: string | null; text: string; created_at: string }[] | null>(null);",
+          "detail": "const [comments, setComments] = useState<any[] | null>(null);",
           "metadata": {
             "calls": [
               "useState"
@@ -692,42 +692,40 @@
         },
         {
           "id": "flow-53066a70403c4d01:n10",
-          "kind": "call",
-          "label": "Call new Date(event.start_time).getTime()",
-          "location": {
-            "path": "bytescape-frontend/src/components/EventsColumn.tsx",
-            "start_line": 46,
-            "end_line": 46
-          },
-          "evidence": "VERIFIED",
-          "detail": "const isUpcoming = new Date(event.start_time).getTime() > Date.now();",
-          "metadata": {
-            "calls": [
-              "new Date(event.start_time).getTime",
-              "Date.now"
-            ],
-            "reachable_from_entry": true,
-            "reaches_terminal": true,
-            "qualified_calls": [
-              "bytescape-frontend.src.components.EventsColumn:new Date(event.start_time).getTime",
-              "bytescape-frontend.src.components.EventsColumn:Date.now"
-            ]
-          }
-        },
-        {
-          "id": "flow-53066a70403c4d01:n11",
           "kind": "action",
           "label": "Set handleRsvp",
           "location": {
             "path": "bytescape-frontend/src/components/EventsColumn.tsx",
-            "start_line": 48,
-            "end_line": 64
+            "start_line": 46,
+            "end_line": 62
           },
           "evidence": "VERIFIED",
-          "detail": "const handleRsvp = async (status: string, e: React.MouseEvent) => { e.stopPropagation(); if (rsvping) return; setRsvping(true); try { if (localRsvp === status) { await eventsApi.deleteRsvp(event.uri); setLocalRsvp(null); } else { const res = await eventsApi.rsvp(event.uri, status); setLocalRsvp(res.viewer_rsvp); } onRsvpChange(); } catch {} finally { setRsvping(false); } };",
+          "detail": "const handleRsvp = async (status: string, e: React.MouseEvent) => { e.stopPropagation(); if (rsvping) return; setRsvping(true); try { if (localRsvp === status) { await eventsApi.deleteRsvp(event.id); setLocalRsvp(null); } else { await eventsApi.rsvp(event.id, status); setLocalRsvp(status); } onRsvpChange(); } catch {} finally { setRsvping(false); } };",
           "metadata": {
             "reachable_from_entry": true,
             "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-53066a70403c4d01:n11",
+          "kind": "call",
+          "label": "Call useCallback()",
+          "location": {
+            "path": "bytescape-frontend/src/components/EventsColumn.tsx",
+            "start_line": 64,
+            "end_line": 71
+          },
+          "evidence": "VERIFIED",
+          "detail": "const handleReact = useCallback(async (emoji: string) => { try { const res = await eventsApi.addReaction(event.id, emoji); setEvent(prev => ({ ...prev, reaction_counts: res.reaction_counts, user_reaction: res.user_reaction })); } catch { console.error('Failed to react'); } }, [event.id]);",
+          "metadata": {
+            "calls": [
+              "useCallback"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.EventsColumn:useCallback"
+            ]
           }
         },
         {
@@ -736,11 +734,11 @@
           "label": "Call useCallback()",
           "location": {
             "path": "bytescape-frontend/src/components/EventsColumn.tsx",
-            "start_line": 66,
-            "end_line": 73
+            "start_line": 73,
+            "end_line": 80
           },
           "evidence": "VERIFIED",
-          "detail": "const handleReact = useCallback(async (emoji: string) => { try { const res = await eventsApi.addReaction(event.uri, emoji); setEvent(prev => ({ ...prev, viewer_rsvp: prev.viewer_rsvp })); } catch { console.error('Failed to react'); } }, [event.uri]);",
+          "detail": "const handleRemoveReaction = useCallback(async () => { try { await eventsApi.removeReaction(event.id); setEvent(prev => ({ ...prev, reaction_counts: undefined, user_reaction: undefined })); } catch { console.error('Failed to remove reaction'); } }, [event.id]);",
           "metadata": {
             "calls": [
               "useCallback"
@@ -758,11 +756,11 @@
           "label": "Call useCallback()",
           "location": {
             "path": "bytescape-frontend/src/components/EventsColumn.tsx",
-            "start_line": 75,
-            "end_line": 81
+            "start_line": 82,
+            "end_line": 94
           },
           "evidence": "VERIFIED",
-          "detail": "const handleRemoveReaction = useCallback(async () => { try { await eventsApi.removeReaction(event.uri); } catch { console.error('Failed to remove reaction'); } }, [event.uri]);",
+          "detail": "const loadComments = useCallback(async () => { if (comments !== null) { setCommentsOpen(o => !o); return; } setCommentsLoading(true); try { const res = await eventsApi.listComments(event.id); setComments(res); setCommentsOpen(true); } catch { console.error('Failed to load comments'); } finally { setCommentsLoading(false); } }, [event.id, comments]);",
           "metadata": {
             "calls": [
               "useCallback"
@@ -780,11 +778,11 @@
           "label": "Call useCallback()",
           "location": {
             "path": "bytescape-frontend/src/components/EventsColumn.tsx",
-            "start_line": 83,
-            "end_line": 95
+            "start_line": 96,
+            "end_line": 106
           },
           "evidence": "VERIFIED",
-          "detail": "const loadComments = useCallback(async () => { if (comments !== null) { setCommentsOpen(o => !o); return; } setCommentsLoading(true); try { const res = await eventsApi.listComments(event.uri); setComments(res); setCommentsOpen(true); } catch { console.error('Failed to load comments'); } finally { setCommentsLoading(false); } }, [event.uri, comments]);",
+          "detail": "const handlePostComment = useCallback(async () => { if (!newComment.trim()) return; try { const c = await eventsApi.postComment(event.id, newComment.trim()); setComments(prev => (prev ? [...prev, c] : [c])); setNewComment(''); setEvent(prev => ({ ...prev, replies_count: prev.replies_count + 1 })); } catch { console.error('Failed to post comment'); } }, [event.id, newComment]);",
           "metadata": {
             "calls": [
               "useCallback"
@@ -799,52 +797,38 @@
         {
           "id": "flow-53066a70403c4d01:n15",
           "kind": "call",
-          "label": "Call useCallback()",
+          "label": "Call Object.values(event.reaction_counts).reduce()",
           "location": {
             "path": "bytescape-frontend/src/components/EventsColumn.tsx",
-            "start_line": 97,
-            "end_line": 106
+            "start_line": 108,
+            "end_line": 110
           },
           "evidence": "VERIFIED",
-          "detail": "const handlePostComment = useCallback(async () => { if (!newComment.trim()) return; try { const c = await eventsApi.postComment(event.uri, newComment.trim()); setComments(prev => (prev ? [...prev, c] : [c])); setNewComment(''); } catch { console.error('Failed to post comment'); } }, [event.uri, newComment]);",
+          "detail": "const totalReactions = event.reaction_counts ? Object.values(event.reaction_counts).reduce((a, b) => a + b, 0) : 0;",
           "metadata": {
             "calls": [
-              "useCallback"
+              "Object.values(event.reaction_counts).reduce",
+              "Object.values"
             ],
             "reachable_from_entry": true,
             "reaches_terminal": true,
             "qualified_calls": [
-              "bytescape-frontend.src.components.EventsColumn:useCallback"
+              "bytescape-frontend.src.components.EventsColumn:Object.values(event.reaction_counts).reduce",
+              "bytescape-frontend.src.components.EventsColumn:Object.values"
             ]
           }
         },
         {
           "id": "flow-53066a70403c4d01:n16",
-          "kind": "action",
-          "label": "Set totalGoing",
-          "location": {
-            "path": "bytescape-frontend/src/components/EventsColumn.tsx",
-            "start_line": 108,
-            "end_line": 108
-          },
-          "evidence": "VERIFIED",
-          "detail": "const totalGoing = event.going_count + event.interested_count;",
-          "metadata": {
-            "reachable_from_entry": true,
-            "reaches_terminal": true
-          }
-        },
-        {
-          "id": "flow-53066a70403c4d01:n17",
           "kind": "call",
           "label": "Call formatEventDate()",
           "location": {
             "path": "bytescape-frontend/src/components/EventsColumn.tsx",
-            "start_line": 110,
-            "end_line": 199
+            "start_line": 112,
+            "end_line": 221
           },
           "evidence": "VERIFIED",
-          "detail": "return ( <article className=\"post-card\"> {event.image_url && ( <div className=\"event-card-banner-wrapper\"> <img className=\"event-card-banner-img\" src={event.image_url} alt={event.title} loading=\"lazy\" onClick={e => { e.stopPropagation(); window.open(event.image_url!, '_blank'); }} onError={e => { const t = e.target as HTMLImageElement; t.style.display = 'none'; t.parentElement!.style.display = 'none'; }} /> </div> )} <div className=\"post-header\"> <div className=\"post-author-info\"> <span classNa...",
+          "detail": "return ( <article className=\"post-card\" onClick={() => { if (event.source_url) window.open(event.source_url, '_blank'); }} style={{ cursor: event.source_url ? 'pointer' : 'default' }} > {event.picture_url && ( <div className=\"event-card-banner-wrapper\"> <img className=\"event-card-banner-img\" src={event.picture_url} alt={event.name} loading=\"lazy\" onClick={e => { e.stopPropagation(); window.open(event.picture_url!, '_blank'); }} onError={e => { const t = e.target as HTMLImageElement; t.style.dis...",
           "metadata": {
             "calls": [
               "formatEventDate",
@@ -859,16 +843,16 @@
           }
         },
         {
-          "id": "flow-53066a70403c4d01:n18",
+          "id": "flow-53066a70403c4d01:n17",
           "kind": "terminal",
-          "label": "Return ( <article className=\"post-card\"> {event.image_url && ( <div className=\"event-card-banner-wrapper\"> <img classNa...",
+          "label": "Return ( <article className=\"post-card\" onClick={() => { if (event.source_url) window.open(event.source_url, '_blank');...",
           "location": {
             "path": "bytescape-frontend/src/components/EventsColumn.tsx",
-            "start_line": 110,
-            "end_line": 199
+            "start_line": 112,
+            "end_line": 221
           },
           "evidence": "VERIFIED",
-          "detail": "return ( <article className=\"post-card\"> {event.image_url && ( <div className=\"event-card-banner-wrapper\"> <img className=\"event-card-banner-img\" src={event.image_url} alt={event.title} loading=\"lazy\" onClick={e => { e.stopPropagation(); window.open(event.image_url!, '_blank'); }} onError={e => { const t = e.target as HTMLImageElement; t.style.display = 'none'; t.parentElement!.style.display = 'none'; }} /> </div> )} <div className=\"post-header\"> <div className=\"post-author-info\"> <span classNa...",
+          "detail": "return ( <article className=\"post-card\" onClick={() => { if (event.source_url) window.open(event.source_url, '_blank'); }} style={{ cursor: event.source_url ? 'pointer' : 'default' }} > {event.picture_url && ( <div className=\"event-card-banner-wrapper\"> <img className=\"event-card-banner-img\" src={event.picture_url} alt={event.name} loading=\"lazy\" onClick={e => { e.stopPropagation(); window.open(event.picture_url!, '_blank'); }} onError={e => { const t = e.target as HTMLImageElement; t.style.dis...",
           "metadata": {
             "reachable_from_entry": true,
             "reaches_terminal": true
@@ -987,13 +971,6 @@
           "target": "flow-53066a70403c4d01:n17",
           "label": "",
           "evidence": "VERIFIED"
-        },
-        {
-          "id": "flow-53066a70403c4d01:e17",
-          "source": "flow-53066a70403c4d01:n17",
-          "target": "flow-53066a70403c4d01:n18",
-          "label": "",
-          "evidence": "VERIFIED"
         }
       ],
       "calls": [],
@@ -1016,8 +993,8 @@
       "is_entrypoint": true,
       "location": {
         "path": "bytescape-frontend/src/components/EventsColumn.tsx",
-        "start_line": 208,
-        "end_line": 363
+        "start_line": 230,
+        "end_line": 407
       },
       "nodes": [
         {
@@ -1026,8 +1003,8 @@
           "label": "Component: EventsColumn",
           "location": {
             "path": "bytescape-frontend/src/components/EventsColumn.tsx",
-            "start_line": 208,
-            "end_line": 363
+            "start_line": 230,
+            "end_line": 407
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -1043,11 +1020,11 @@
           "label": "Call useState()",
           "location": {
             "path": "bytescape-frontend/src/components/EventsColumn.tsx",
-            "start_line": 209,
-            "end_line": 209
+            "start_line": 231,
+            "end_line": 231
           },
           "evidence": "VERIFIED",
-          "detail": "const [events, setEvents] = useState<EventEntry[]>([]);",
+          "detail": "const [events, setEvents] = useState<EventData[]>([]);",
           "metadata": {
             "calls": [
               "useState"
@@ -1065,8 +1042,8 @@
           "label": "Call useState()",
           "location": {
             "path": "bytescape-frontend/src/components/EventsColumn.tsx",
-            "start_line": 210,
-            "end_line": 210
+            "start_line": 232,
+            "end_line": 232
           },
           "evidence": "VERIFIED",
           "detail": "const [loading, setLoading] = useState(true);",
@@ -1087,8 +1064,8 @@
           "label": "Call useState()",
           "location": {
             "path": "bytescape-frontend/src/components/EventsColumn.tsx",
-            "start_line": 211,
-            "end_line": 211
+            "start_line": 233,
+            "end_line": 233
           },
           "evidence": "VERIFIED",
           "detail": "const [error, setError] = useState<string | null>(null);",
@@ -1109,11 +1086,11 @@
           "label": "Call useState()",
           "location": {
             "path": "bytescape-frontend/src/components/EventsColumn.tsx",
-            "start_line": 212,
-            "end_line": 212
+            "start_line": 234,
+            "end_line": 234
           },
           "evidence": "VERIFIED",
-          "detail": "const [cursor, setCursor] = useState<string | null>(null);",
+          "detail": "const [hasMore, setHasMore] = useState(false);",
           "metadata": {
             "calls": [
               "useState"
@@ -1131,8 +1108,30 @@
           "label": "Call useState()",
           "location": {
             "path": "bytescape-frontend/src/components/EventsColumn.tsx",
-            "start_line": 213,
-            "end_line": 213
+            "start_line": 235,
+            "end_line": 235
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [offset, setOffset] = useState(0);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.EventsColumn:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-f2aa4ef7360e2591:n7",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "bytescape-frontend/src/components/EventsColumn.tsx",
+            "start_line": 236,
+            "end_line": 236
           },
           "evidence": "VERIFIED",
           "detail": "const [loadingMore, setLoadingMore] = useState(false);",
@@ -1148,13 +1147,13 @@
           }
         },
         {
-          "id": "flow-f2aa4ef7360e2591:n7",
+          "id": "flow-f2aa4ef7360e2591:n8",
           "kind": "action",
           "label": "// Create event form state",
           "location": {
             "path": "bytescape-frontend/src/components/EventsColumn.tsx",
-            "start_line": 215,
-            "end_line": 215
+            "start_line": 238,
+            "end_line": 238
           },
           "evidence": "VERIFIED",
           "detail": "// Create event form state",
@@ -1164,38 +1163,16 @@
           }
         },
         {
-          "id": "flow-f2aa4ef7360e2591:n8",
-          "kind": "call",
-          "label": "Call useState()",
-          "location": {
-            "path": "bytescape-frontend/src/components/EventsColumn.tsx",
-            "start_line": 216,
-            "end_line": 216
-          },
-          "evidence": "VERIFIED",
-          "detail": "const [showCreate, setShowCreate] = useState(false);",
-          "metadata": {
-            "calls": [
-              "useState"
-            ],
-            "reachable_from_entry": true,
-            "reaches_terminal": true,
-            "qualified_calls": [
-              "bytescape-frontend.src.components.EventsColumn:useState"
-            ]
-          }
-        },
-        {
           "id": "flow-f2aa4ef7360e2591:n9",
           "kind": "call",
           "label": "Call useState()",
           "location": {
             "path": "bytescape-frontend/src/components/EventsColumn.tsx",
-            "start_line": 217,
-            "end_line": 217
+            "start_line": 239,
+            "end_line": 239
           },
           "evidence": "VERIFIED",
-          "detail": "const [newEvent, setNewEvent] = useState({ title: '', description: '', start_time: '', end_time: '', location: '', image_url: '' });",
+          "detail": "const [showCreate, setShowCreate] = useState(false);",
           "metadata": {
             "calls": [
               "useState"
@@ -1213,11 +1190,11 @@
           "label": "Call useState()",
           "location": {
             "path": "bytescape-frontend/src/components/EventsColumn.tsx",
-            "start_line": 218,
-            "end_line": 218
+            "start_line": 240,
+            "end_line": 240
           },
           "evidence": "VERIFIED",
-          "detail": "const [creating, setCreating] = useState(false);",
+          "detail": "const [showMore, setShowMore] = useState(false);",
           "metadata": {
             "calls": [
               "useState"
@@ -1235,8 +1212,52 @@
           "label": "Call useState()",
           "location": {
             "path": "bytescape-frontend/src/components/EventsColumn.tsx",
-            "start_line": 219,
-            "end_line": 219
+            "start_line": 241,
+            "end_line": 241
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [newEvent, setNewEvent] = useState({ name: '', content: '', start_time: '', end_time: '', location: '', picture_url: '', links: '', visibility: 'public' });",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.EventsColumn:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-f2aa4ef7360e2591:n12",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "bytescape-frontend/src/components/EventsColumn.tsx",
+            "start_line": 242,
+            "end_line": 242
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [creating, setCreating] = useState(false);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-frontend.src.components.EventsColumn:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-f2aa4ef7360e2591:n13",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "bytescape-frontend/src/components/EventsColumn.tsx",
+            "start_line": 243,
+            "end_line": 243
           },
           "evidence": "VERIFIED",
           "detail": "const [uploading, setUploading] = useState(false);",
@@ -1252,48 +1273,16 @@
           }
         },
         {
-          "id": "flow-f2aa4ef7360e2591:n12",
+          "id": "flow-f2aa4ef7360e2591:n14",
           "kind": "action",
           "label": "Set handleImageUpload",
           "location": {
             "path": "bytescape-frontend/src/components/EventsColumn.tsx",
-            "start_line": 221,
-            "end_line": 242
+            "start_line": 245,
+            "end_line": 266
           },
           "evidence": "VERIFIED",
-          "detail": "const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => { const file = e.target.files?.[0]; if (!file) return; setUploading(true); try { const fd = new FormData(); fd.append('file', file); const res = await fetch(`${API}/api/media/upload`, { method: 'POST', headers: { Authorization: `Bearer ${localStorage.getItem('bytescape_token')}` }, body: fd, }); if (!res.ok) throw new Error(await res.text()); const data = await res.json(); setNewEvent(p => ({ ...p, image_url: data.url }...",
-          "metadata": {
-            "reachable_from_entry": true,
-            "reaches_terminal": true
-          }
-        },
-        {
-          "id": "flow-f2aa4ef7360e2591:n13",
-          "kind": "action",
-          "label": "Set handleCreate",
-          "location": {
-            "path": "bytescape-frontend/src/components/EventsColumn.tsx",
-            "start_line": 244,
-            "end_line": 274
-          },
-          "evidence": "VERIFIED",
-          "detail": "const handleCreate = async () => { if (!newEvent.title || !newEvent.start_time) return; setCreating(true); try { const body: Record<string, unknown> = { title: newEvent.title, start_time: newEvent.start_time ? new Date(newEvent.start_time).toISOString() : '', }; if (newEvent.description) body.description = newEvent.description; if (newEvent.end_time) body.end_time = new Date(newEvent.end_time).toISOString(); if (newEvent.location) body.location = { name: newEvent.location }; if (newEvent.image_...",
-          "metadata": {
-            "reachable_from_entry": true,
-            "reaches_terminal": true
-          }
-        },
-        {
-          "id": "flow-f2aa4ef7360e2591:n14",
-          "kind": "action",
-          "label": "Set fetchEvents",
-          "location": {
-            "path": "bytescape-frontend/src/components/EventsColumn.tsx",
-            "start_line": 276,
-            "end_line": 294
-          },
-          "evidence": "VERIFIED",
-          "detail": "const fetchEvents = async (tab: string, currentCursor: string | null, append: boolean) => { if (!append) setLoading(true); else setLoadingMore(true); setError(null); try { const res = await eventsApi.list(tab as 'upcoming' | 'past', 20); if (append) { setEvents(prev => [...prev, ...res.items]); } else { setEvents(res.items); } setCursor(res.cursor); } catch (err: unknown) { setError(err instanceof Error ? err.message : 'Failed to load events'); } finally { setLoading(false); setLoadingMore(fals...",
+          "detail": "const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => { const file = e.target.files?.[0]; if (!file) return; setUploading(true); try { const fd = new FormData(); fd.append('file', file); const res = await fetch(`${API}/api/events/upload-image`, { method: 'POST', headers: { Authorization: `Bearer ${localStorage.getItem('bytescape_token')}` }, body: fd, }); if (!res.ok) throw new Error(await res.text()); const data = await res.json(); setNewEvent(p => ({ ...p, picture_url: d...",
           "metadata": {
             "reachable_from_entry": true,
             "reaches_terminal": true
@@ -1301,15 +1290,47 @@
         },
         {
           "id": "flow-f2aa4ef7360e2591:n15",
+          "kind": "action",
+          "label": "Set handleCreate",
+          "location": {
+            "path": "bytescape-frontend/src/components/EventsColumn.tsx",
+            "start_line": 268,
+            "end_line": 301
+          },
+          "evidence": "VERIFIED",
+          "detail": "const handleCreate = async () => { if (!newEvent.name || !newEvent.start_time) return; setCreating(true); try { const body: any = { name: newEvent.name, start_time: newEvent.start_time ? newEvent.start_time + ':00Z' : '', }; if (newEvent.content) body.content = newEvent.content; if (newEvent.end_time) body.end_time = newEvent.end_time + ':00Z'; if (newEvent.location) body.location = newEvent.location; if (newEvent.picture_url) body.picture_url = newEvent.picture_url; if (newEvent.links) body.li...",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-f2aa4ef7360e2591:n16",
+          "kind": "action",
+          "label": "Set fetchEvents",
+          "location": {
+            "path": "bytescape-frontend/src/components/EventsColumn.tsx",
+            "start_line": 303,
+            "end_line": 325
+          },
+          "evidence": "VERIFIED",
+          "detail": "const fetchEvents = async (tab: string, currentOffset: number, append: boolean) => { if (!append) setLoading(true); else setLoadingMore(true); setError(null); try { const res = tab === 'all' ? await eventsApi.discover(20, currentOffset) : await eventsApi.list(tab as 'upcoming' | 'past', 20, currentOffset); if (append) { setEvents(prev => [...prev, ...res.items]); setOffset(currentOffset + res.items.length); } else { setEvents(res.items); setOffset(res.items.length); } setHasMore(res.has_more);....",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-f2aa4ef7360e2591:n17",
           "kind": "call",
           "label": "Call useEffect()",
           "location": {
             "path": "bytescape-frontend/src/components/EventsColumn.tsx",
-            "start_line": 296,
-            "end_line": 300
+            "start_line": 327,
+            "end_line": 331
           },
           "evidence": "VERIFIED",
-          "detail": "useEffect(() => { setCursor(null); setEvents([]); fetchEvents(subTab, null, false); }, [subTab]);",
+          "detail": "useEffect(() => { setOffset(0); setEvents([]); fetchEvents(subTab, 0, false); }, [subTab]);",
           "metadata": {
             "calls": [
               "useEffect"
@@ -1322,32 +1343,32 @@
           }
         },
         {
-          "id": "flow-f2aa4ef7360e2591:n16",
+          "id": "flow-f2aa4ef7360e2591:n18",
           "kind": "action",
           "label": "Set handleLoadMore",
           "location": {
             "path": "bytescape-frontend/src/components/EventsColumn.tsx",
-            "start_line": 302,
-            "end_line": 304
+            "start_line": 333,
+            "end_line": 335
           },
           "evidence": "VERIFIED",
-          "detail": "const handleLoadMore = () => { fetchEvents(subTab, cursor, true); };",
+          "detail": "const handleLoadMore = () => { fetchEvents(subTab, offset, true); };",
           "metadata": {
             "reachable_from_entry": true,
             "reaches_terminal": true
           }
         },
         {
-          "id": "flow-f2aa4ef7360e2591:n17",
+          "id": "flow-f2aa4ef7360e2591:n19",
           "kind": "call",
           "label": "Call events.map()",
           "location": {
             "path": "bytescape-frontend/src/components/EventsColumn.tsx",
-            "start_line": 306,
-            "end_line": 362
+            "start_line": 337,
+            "end_line": 406
           },
           "evidence": "VERIFIED",
-          "detail": "return ( <div className=\"feed-column\"> <div className=\"feed-column-header\"> <button className=\"btn\" onClick={() => setShowCreate(s => !s)} style={{ margin: '8px 0' }}> {showCreate ? 'Cancel' : '+ Create Event'} </button> {showCreate && ( <div className=\"event-create-form\" style={{ display: 'flex', flexDirection: 'column', gap: 8, padding: '8px 0' }}> <input className=\"input-field\" placeholder=\"Event title *\" value={newEvent.title} onChange={e => setNewEvent(p => ({ ...p, title: e.target.value }...",
+          "detail": "return ( <div className=\"feed-column\"> <div className=\"feed-column-header\"> <button className=\"btn\" onClick={() => setShowCreate(s => !s)} style={{ margin: '8px 0' }}> {showCreate ? 'Cancel' : '+ Create Event'} </button> {showCreate && ( <div className=\"event-create-form\" style={{ display: 'flex', flexDirection: 'column', gap: 8, padding: '8px 0' }}> <input className=\"input-field\" placeholder=\"Event name *\" value={newEvent.name} onChange={e => setNewEvent(p => ({ ...p, name: e.target.value }))}...",
           "metadata": {
             "calls": [
               "events.map"
@@ -1360,16 +1381,16 @@
           }
         },
         {
-          "id": "flow-f2aa4ef7360e2591:n18",
+          "id": "flow-f2aa4ef7360e2591:n20",
           "kind": "terminal",
           "label": "Return ( <div className=\"feed-column\"> <div className=\"feed-column-header\"> <button className=\"btn\" onClick={() => setS...",
           "location": {
             "path": "bytescape-frontend/src/components/EventsColumn.tsx",
-            "start_line": 306,
-            "end_line": 362
+            "start_line": 337,
+            "end_line": 406
           },
           "evidence": "VERIFIED",
-          "detail": "return ( <div className=\"feed-column\"> <div className=\"feed-column-header\"> <button className=\"btn\" onClick={() => setShowCreate(s => !s)} style={{ margin: '8px 0' }}> {showCreate ? 'Cancel' : '+ Create Event'} </button> {showCreate && ( <div className=\"event-create-form\" style={{ display: 'flex', flexDirection: 'column', gap: 8, padding: '8px 0' }}> <input className=\"input-field\" placeholder=\"Event title *\" value={newEvent.title} onChange={e => setNewEvent(p => ({ ...p, title: e.target.value }...",
+          "detail": "return ( <div className=\"feed-column\"> <div className=\"feed-column-header\"> <button className=\"btn\" onClick={() => setShowCreate(s => !s)} style={{ margin: '8px 0' }}> {showCreate ? 'Cancel' : '+ Create Event'} </button> {showCreate && ( <div className=\"event-create-form\" style={{ display: 'flex', flexDirection: 'column', gap: 8, padding: '8px 0' }}> <input className=\"input-field\" placeholder=\"Event name *\" value={newEvent.name} onChange={e => setNewEvent(p => ({ ...p, name: e.target.value }))}...",
           "metadata": {
             "reachable_from_entry": true,
             "reaches_terminal": true
@@ -1493,6 +1514,20 @@
           "id": "flow-f2aa4ef7360e2591:e17",
           "source": "flow-f2aa4ef7360e2591:n17",
           "target": "flow-f2aa4ef7360e2591:n18",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-f2aa4ef7360e2591:e18",
+          "source": "flow-f2aa4ef7360e2591:n18",
+          "target": "flow-f2aa4ef7360e2591:n19",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-f2aa4ef7360e2591:e19",
+          "source": "flow-f2aa4ef7360e2591:n19",
+          "target": "flow-f2aa4ef7360e2591:n20",
           "label": "",
           "evidence": "VERIFIED"
         }

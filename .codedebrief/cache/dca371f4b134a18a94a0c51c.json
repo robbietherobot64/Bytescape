@@ -1,7 +1,7 @@
 {
   "path": "bytescape-frontend/src/utils/interests.ts",
   "language": "typescript",
-  "sha256": "68546c5f8106471c4549644bc780f77beb47bedf47836794dc235a1d54c8c53a",
+  "sha256": "6969f2fd9065fecda51bd8f25133c9f82530eaa922259b5dec97ae3f7a233f7b",
   "flows": [
     {
       "id": "flow-ce998d5bbd9d2022",
@@ -13,8 +13,8 @@
       "is_entrypoint": true,
       "location": {
         "path": "bytescape-frontend/src/utils/interests.ts",
-        "start_line": 128,
-        "end_line": 130
+        "start_line": 367,
+        "end_line": 369
       },
       "nodes": [
         {
@@ -23,8 +23,8 @@
           "label": "getTotalInterestCount",
           "location": {
             "path": "bytescape-frontend/src/utils/interests.ts",
-            "start_line": 128,
-            "end_line": 130
+            "start_line": 367,
+            "end_line": 369
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -40,8 +40,8 @@
           "label": "Call INTEREST_CATEGORIES.reduce()",
           "location": {
             "path": "bytescape-frontend/src/utils/interests.ts",
-            "start_line": 129,
-            "end_line": 129
+            "start_line": 368,
+            "end_line": 368
           },
           "evidence": "VERIFIED",
           "detail": "return INTEREST_CATEGORIES.reduce((sum, cat) => sum + cat.interests.length, 0);",
@@ -62,8 +62,8 @@
           "label": "Return INTEREST_CATEGORIES.reduce((sum, cat) => sum + cat.interests.length, 0)",
           "location": {
             "path": "bytescape-frontend/src/utils/interests.ts",
-            "start_line": 129,
-            "end_line": 129
+            "start_line": 368,
+            "end_line": 368
           },
           "evidence": "VERIFIED",
           "detail": "return INTEREST_CATEGORIES.reduce((sum, cat) => sum + cat.interests.length, 0);",

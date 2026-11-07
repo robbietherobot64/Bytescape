@@ -152,7 +152,9 @@ async fn process_frame(pool: &PgPool, data: &[u8], cursor: &mut i64) -> Result<(
             .map_err(|e| format!("Body CBOR parse (handle): {}", e))?;
         let did = cbor_text(&commit, "did").unwrap_or("");
         let handle = cbor_text(&commit, "handle").unwrap_or("");
-        if !did.is_empty() && !handle.is_empty() {
+        if !did.is_empty() && !handle.is_empty() && handle != "handle.invalid" {
+            // `handle.invalid` is the relay's unresolved-account sentinel, not
+            // a handle (e.g. for did:web users pre-TLS-fix) — never persist it.
             // Store in did_handle mapping table
             if let Err(e) = sqlx::query(
                 "INSERT INTO appview_did_handle (did, handle, resolved_at) VALUES ($1, $2, now())

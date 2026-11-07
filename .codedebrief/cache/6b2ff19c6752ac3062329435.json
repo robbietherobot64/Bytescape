@@ -1,0 +1,253 @@
+{
+  "path": "bytescape-server/src/db/chat_profiles.rs",
+  "language": "rust",
+  "sha256": "d7417da2bd09ab216f1c0a1f3509619f381a6c2171fe6fcd52e3dc9fc7775f78",
+  "flows": [
+    {
+      "id": "flow-736d3039e1c19596",
+      "name": "ChatProfileRow.upsert",
+      "symbol": "bytescape-server.src.db:ChatProfileRow.upsert",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/chat_profiles.rs",
+        "start_line": 14,
+        "end_line": 41
+      },
+      "nodes": [
+        {
+          "id": "flow-736d3039e1c19596:n1",
+          "kind": "entry",
+          "label": "ChatProfileRow.upsert",
+          "location": {
+            "path": "bytescape-server/src/db/chat_profiles.rs",
+            "start_line": 14,
+            "end_line": 41
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:ChatProfileRow.upsert",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-736d3039e1c19596:n2",
+          "kind": "call",
+          "label": "Call sqlx::query_as( r#\" INSERT INTO chat_profiles (platform, did, display_name, handle, avatar) VALUES ($1, $2, $3, $4...",
+          "location": {
+            "path": "bytescape-server/src/db/chat_profiles.rs",
+            "start_line": 22,
+            "end_line": 40
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query_as( r#\" INSERT INTO chat_profiles (platform, did, display_name, handle, avatar) VALUES ($1, $2, $3, $4, $5) ON CONFLICT (platform, did) DO UPDATE SET display_name = COALESCE(EXCLUDED.display_name, chat_profiles.display_name), handle = COALESCE(EXCLUDED.handle, chat_profiles.handle), avatar = COALESCE(EXCLUDED.avatar, chat_profiles.avatar), updated_at = NOW() RETURNING * \"#, ) .bind(platform) .bind(did) .bind(display_name) .bind(handle) .bind(avatar) .fetch_one(pool) .await",
+          "metadata": {
+            "calls": [
+              "sqlx::query_as( r#\" INSERT INTO chat_profiles (platform, did, display_name, handle, avatar) VALUES ($1, $2, $3, $4, $5) ON CONFLICT (platform, did) DO UPDATE SET display_name = COALESCE(EXCLUDED.display_name, chat_profiles.display_name), handle = COALESCE(EXCLUDED.handle, chat_profiles.handle), avatar = COALESCE(EXCLUDED.avatar, chat_profiles.avatar), updated_at = NOW() RETURNING * \"#, ) .bind(platform) .bind(did) .bind(display_name) .bind(handle) .bind(avatar) .fetch_one",
+              "sqlx::query_as( r#\" INSERT INTO chat_profiles (platform, did, display_name, handle, avatar) VALUES ($1, $2, $3, $4, $5) ON CONFLICT (platform, did) DO UPDATE SET display_name = COALESCE(EXCLUDED.display_name, chat_profiles.display_name), handle = COALESCE(EXCLUDED.handle, chat_profiles.handle), avatar = COALESCE(EXCLUDED.avatar, chat_profiles.avatar), updated_at = NOW() RETURNING * \"#, ) .bind(platform) .bind(did) .bind(display_name) .bind(handle) .bind",
+              "sqlx::query_as( r#\" INSERT INTO chat_profiles (platform, did, display_name, handle, avatar) VALUES ($1, $2, $3, $4, $5) ON CONFLICT (platform, did) DO UPDATE SET display_name = COALESCE(EXCLUDED.display_name, chat_profiles.display_name), handle = COALESCE(EXCLUDED.handle, chat_profiles.handle), avatar = COALESCE(EXCLUDED.avatar, chat_profiles.avatar), updated_at = NOW() RETURNING * \"#, ) .bind(platform) .bind(did) .bind(display_name) .bind",
+              "sqlx::query_as( r#\" INSERT INTO chat_profiles (platform, did, display_name, handle, avatar) VALUES ($1, $2, $3, $4, $5) ON CONFLICT (platform, did) DO UPDATE SET display_name = COALESCE(EXCLUDED.display_name, chat_profiles.display_name), handle = COALESCE(EXCLUDED.handle, chat_profiles.handle), avatar = COALESCE(EXCLUDED.avatar, chat_profiles.avatar), updated_at = NOW() RETURNING * \"#, ) .bind(platform) .bind(did) .bind",
+              "sqlx::query_as( r#\" INSERT INTO chat_profiles (platform, did, display_name, handle, avatar) VALUES ($1, $2, $3, $4, $5) ON CONFLICT (platform, did) DO UPDATE SET display_name = COALESCE(EXCLUDED.display_name, chat_profiles.display_name), handle = COALESCE(EXCLUDED.handle, chat_profiles.handle), avatar = COALESCE(EXCLUDED.avatar, chat_profiles.avatar), updated_at = NOW() RETURNING * \"#, ) .bind(platform) .bind",
+              "sqlx::query_as( r#\" INSERT INTO chat_profiles (platform, did, display_name, handle, avatar) VALUES ($1, $2, $3, $4, $5) ON CONFLICT (platform, did) DO UPDATE SET display_name = COALESCE(EXCLUDED.display_name, chat_profiles.display_name), handle = COALESCE(EXCLUDED.handle, chat_profiles.handle), avatar = COALESCE(EXCLUDED.avatar, chat_profiles.avatar), updated_at = NOW() RETURNING * \"#, ) .bind",
+              "sqlx::query_as"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query_as( r#\" INSERT INTO chat_profiles (platform, did, display_name, handle, avatar) VALUES ($1, $2, $3, $4, $5) ON CONFLICT (platform, did) DO UPDATE SET display_name = COALESCE(EXCLUDED.display_name, chat_profiles.display_name), handle = COALESCE(EXCLUDED.handle, chat_profiles.handle), avatar = COALESCE(EXCLUDED.avatar, chat_profiles.avatar), updated_at = NOW() RETURNING * \"#, ) .bind(platform) .bind(did) .bind(display_name) .bind(handle) .bind(avatar) .fetch_one",
+              "bytescape-server.src.db:sqlx::query_as( r#\" INSERT INTO chat_profiles (platform, did, display_name, handle, avatar) VALUES ($1, $2, $3, $4, $5) ON CONFLICT (platform, did) DO UPDATE SET display_name = COALESCE(EXCLUDED.display_name, chat_profiles.display_name), handle = COALESCE(EXCLUDED.handle, chat_profiles.handle), avatar = COALESCE(EXCLUDED.avatar, chat_profiles.avatar), updated_at = NOW() RETURNING * \"#, ) .bind(platform) .bind(did) .bind(display_name) .bind(handle) .bind",
+              "bytescape-server.src.db:sqlx::query_as( r#\" INSERT INTO chat_profiles (platform, did, display_name, handle, avatar) VALUES ($1, $2, $3, $4, $5) ON CONFLICT (platform, did) DO UPDATE SET display_name = COALESCE(EXCLUDED.display_name, chat_profiles.display_name), handle = COALESCE(EXCLUDED.handle, chat_profiles.handle), avatar = COALESCE(EXCLUDED.avatar, chat_profiles.avatar), updated_at = NOW() RETURNING * \"#, ) .bind(platform) .bind(did) .bind(display_name) .bind",
+              "bytescape-server.src.db:sqlx::query_as( r#\" INSERT INTO chat_profiles (platform, did, display_name, handle, avatar) VALUES ($1, $2, $3, $4, $5) ON CONFLICT (platform, did) DO UPDATE SET display_name = COALESCE(EXCLUDED.display_name, chat_profiles.display_name), handle = COALESCE(EXCLUDED.handle, chat_profiles.handle), avatar = COALESCE(EXCLUDED.avatar, chat_profiles.avatar), updated_at = NOW() RETURNING * \"#, ) .bind(platform) .bind(did) .bind",
+              "bytescape-server.src.db:sqlx::query_as( r#\" INSERT INTO chat_profiles (platform, did, display_name, handle, avatar) VALUES ($1, $2, $3, $4, $5) ON CONFLICT (platform, did) DO UPDATE SET display_name = COALESCE(EXCLUDED.display_name, chat_profiles.display_name), handle = COALESCE(EXCLUDED.handle, chat_profiles.handle), avatar = COALESCE(EXCLUDED.avatar, chat_profiles.avatar), updated_at = NOW() RETURNING * \"#, ) .bind(platform) .bind",
+              "bytescape-server.src.db:sqlx::query_as( r#\" INSERT INTO chat_profiles (platform, did, display_name, handle, avatar) VALUES ($1, $2, $3, $4, $5) ON CONFLICT (platform, did) DO UPDATE SET display_name = COALESCE(EXCLUDED.display_name, chat_profiles.display_name), handle = COALESCE(EXCLUDED.handle, chat_profiles.handle), avatar = COALESCE(EXCLUDED.avatar, chat_profiles.avatar), updated_at = NOW() RETURNING * \"#, ) .bind",
+              "bytescape-server.src.db:sqlx::query_as"
+            ]
+          }
+        },
+        {
+          "id": "flow-736d3039e1c19596:n3",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/chat_profiles.rs",
+            "start_line": 14,
+            "end_line": 41
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-736d3039e1c19596:e1",
+          "source": "flow-736d3039e1c19596:n1",
+          "target": "flow-736d3039e1c19596:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-736d3039e1c19596:e2",
+          "source": "flow-736d3039e1c19596:n2",
+          "target": "flow-736d3039e1c19596:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-04106ef9daf1f861",
+      "name": "ChatProfileRow.find",
+      "symbol": "bytescape-server.src.db:ChatProfileRow.find",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/chat_profiles.rs",
+        "start_line": 43,
+        "end_line": 64
+      },
+      "nodes": [
+        {
+          "id": "flow-04106ef9daf1f861:n1",
+          "kind": "entry",
+          "label": "ChatProfileRow.find",
+          "location": {
+            "path": "bytescape-server/src/db/chat_profiles.rs",
+            "start_line": 43,
+            "end_line": 64
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:ChatProfileRow.find",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-04106ef9daf1f861:n2",
+          "kind": "call",
+          "label": "Call sqlx::query_as( \"SELECT * FROM chat_profiles WHERE platform = $1 AND did = $2\", ) .bind(platform) .bind(did) .fetc...",
+          "location": {
+            "path": "bytescape-server/src/db/chat_profiles.rs",
+            "start_line": 48,
+            "end_line": 54
+          },
+          "evidence": "VERIFIED",
+          "detail": "let row: Option<Self> = sqlx::query_as( \"SELECT * FROM chat_profiles WHERE platform = $1 AND did = $2\", ) .bind(platform) .bind(did) .fetch_optional(pool) .await?;",
+          "metadata": {
+            "calls": [
+              "sqlx::query_as( \"SELECT * FROM chat_profiles WHERE platform = $1 AND did = $2\", ) .bind(platform) .bind(did) .fetch_optional",
+              "sqlx::query_as( \"SELECT * FROM chat_profiles WHERE platform = $1 AND did = $2\", ) .bind(platform) .bind",
+              "sqlx::query_as( \"SELECT * FROM chat_profiles WHERE platform = $1 AND did = $2\", ) .bind",
+              "sqlx::query_as"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query_as( \"SELECT * FROM chat_profiles WHERE platform = $1 AND did = $2\", ) .bind(platform) .bind(did) .fetch_optional",
+              "bytescape-server.src.db:sqlx::query_as( \"SELECT * FROM chat_profiles WHERE platform = $1 AND did = $2\", ) .bind(platform) .bind",
+              "bytescape-server.src.db:sqlx::query_as( \"SELECT * FROM chat_profiles WHERE platform = $1 AND did = $2\", ) .bind",
+              "bytescape-server.src.db:sqlx::query_as"
+            ]
+          }
+        },
+        {
+          "id": "flow-04106ef9daf1f861:n3",
+          "kind": "call",
+          "label": "Call Ok()",
+          "location": {
+            "path": "bytescape-server/src/db/chat_profiles.rs",
+            "start_line": 56,
+            "end_line": 63
+          },
+          "evidence": "VERIFIED",
+          "detail": "Ok(row.map(|r| { let name = r .display_name .filter(|s| !s.is_empty()) .or_else(|| r.handle.clone().filter(|s| !s.is_empty())) .unwrap_or_else(|| r.did.clone()); (name, r.handle.unwrap_or_default(), r.avatar) }))",
+          "metadata": {
+            "calls": [
+              "Ok",
+              "row.map"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:Ok",
+              "bytescape-server.src.db:row.map"
+            ]
+          }
+        },
+        {
+          "id": "flow-04106ef9daf1f861:n4",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/chat_profiles.rs",
+            "start_line": 43,
+            "end_line": 64
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-04106ef9daf1f861:e1",
+          "source": "flow-04106ef9daf1f861:n1",
+          "target": "flow-04106ef9daf1f861:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-04106ef9daf1f861:e2",
+          "source": "flow-04106ef9daf1f861:n2",
+          "target": "flow-04106ef9daf1f861:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-04106ef9daf1f861:e3",
+          "source": "flow-04106ef9daf1f861:n3",
+          "target": "flow-04106ef9daf1f861:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    }
+  ],
+  "enums": {},
+  "constants": {},
+  "dependencies": []
+}

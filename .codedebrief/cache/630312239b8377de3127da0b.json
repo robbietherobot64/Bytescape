@@ -1,7 +1,7 @@
 {
   "path": "bytescape-frontend/src/screens/FeedScreen.tsx",
   "language": "typescript",
-  "sha256": "4122cf92faf42b053d61aa8d1a3159bf25fc43a6147ba29a4b55dbef6038d3e3",
+  "sha256": "b869b7a296d2206d0b73d5cfba6387dde9685ac05a0a75658afb4f8dfa173020",
   "flows": [
     {
       "id": "flow-7cb88bc05ff230a8",
@@ -13,8 +13,8 @@
       "is_entrypoint": true,
       "location": {
         "path": "bytescape-frontend/src/screens/FeedScreen.tsx",
-        "start_line": 9,
-        "end_line": 33
+        "start_line": 13,
+        "end_line": 43
       },
       "nodes": [
         {
@@ -23,8 +23,8 @@
           "label": "Component: FeedScreen",
           "location": {
             "path": "bytescape-frontend/src/screens/FeedScreen.tsx",
-            "start_line": 9,
-            "end_line": 33
+            "start_line": 13,
+            "end_line": 43
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -40,8 +40,8 @@
           "label": "Call useState()",
           "location": {
             "path": "bytescape-frontend/src/screens/FeedScreen.tsx",
-            "start_line": 10,
-            "end_line": 10
+            "start_line": 14,
+            "end_line": 14
           },
           "evidence": "VERIFIED",
           "detail": "const [composerOpen, setComposerOpen] = useState(false);",
@@ -62,8 +62,8 @@
           "label": "Call useEffect()",
           "location": {
             "path": "bytescape-frontend/src/screens/FeedScreen.tsx",
-            "start_line": 12,
-            "end_line": 16
+            "start_line": 16,
+            "end_line": 20
           },
           "evidence": "VERIFIED",
           "detail": "useEffect(() => { const handler = () => setComposerOpen(true); window.addEventListener('bytescape:openComposer', handler); return () => window.removeEventListener('bytescape:openComposer', handler); }, []);",
@@ -84,8 +84,8 @@
           "label": "Set handleNewPost",
           "location": {
             "path": "bytescape-frontend/src/screens/FeedScreen.tsx",
-            "start_line": 18,
-            "end_line": 20
+            "start_line": 22,
+            "end_line": 24
           },
           "evidence": "VERIFIED",
           "detail": "const handleNewPost = () => { window.dispatchEvent(new CustomEvent('bytescape:refreshFeed')); };",
@@ -97,14 +97,14 @@
         {
           "id": "flow-7cb88bc05ff230a8:n5",
           "kind": "terminal",
-          "label": "Return ( <> <FeedLayout onExpandChat={onExpandChat} /> {composerOpen && ( <ComposerModal onClose={() => setComposerOpen...",
+          "label": "Return ( <> <FeedLayout onNavigate={onNavigate} onLogout={onLogout} onInterests={onInterests} activeTab={activeTab} int...",
           "location": {
             "path": "bytescape-frontend/src/screens/FeedScreen.tsx",
-            "start_line": 22,
-            "end_line": 32
+            "start_line": 26,
+            "end_line": 42
           },
           "evidence": "VERIFIED",
-          "detail": "return ( <> <FeedLayout onExpandChat={onExpandChat} /> {composerOpen && ( <ComposerModal onClose={() => setComposerOpen(false)} onPost={handleNewPost} /> )} </> );",
+          "detail": "return ( <> <FeedLayout onNavigate={onNavigate} onLogout={onLogout} onInterests={onInterests} activeTab={activeTab} interestsRequest={interestsRequest} /> {composerOpen && ( <ComposerModal onClose={() => setComposerOpen(false)} onPost={handleNewPost} /> )} </> );",
           "metadata": {
             "reachable_from_entry": true,
             "reaches_terminal": true

@@ -1,0 +1,310 @@
+{
+  "path": "bytescape-server/src/api/posts/mod.rs",
+  "language": "rust",
+  "sha256": "13a0c3992438ef44c3b9be575fdc5f508e33ca5be7412464d180d1461ba7784e",
+  "flows": [
+    {
+      "id": "flow-f5c72ed407806340",
+      "name": "routes",
+      "symbol": "bytescape-server.src.api.posts:routes",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/api/posts/mod.rs",
+        "start_line": 23,
+        "end_line": 30
+      },
+      "nodes": [
+        {
+          "id": "flow-f5c72ed407806340:n1",
+          "kind": "entry",
+          "label": "routes",
+          "location": {
+            "path": "bytescape-server/src/api/posts/mod.rs",
+            "start_line": 23,
+            "end_line": 30
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.api.posts:routes",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-f5c72ed407806340:n2",
+          "kind": "call",
+          "label": "Call Router::new() .route(\"/api/posts/create\", post(create::create_post_handler)) .route(\"/api/posts/repost\", post(repo...",
+          "location": {
+            "path": "bytescape-server/src/api/posts/mod.rs",
+            "start_line": 24,
+            "end_line": 29
+          },
+          "evidence": "VERIFIED",
+          "detail": "Router::new() .route(\"/api/posts/create\", post(create::create_post_handler)) .route(\"/api/posts/repost\", post(repost::repost_handler)) .route(\"/api/media/upload\", post(media::media_upload_handler)) .route(\"/api/posts/{id}\", delete(delete::delete_post_handler)) .layer(DefaultBodyLimit::max(100 * 1024 * 1024))",
+          "metadata": {
+            "calls": [
+              "Router::new() .route(\"/api/posts/create\", post(create::create_post_handler)) .route(\"/api/posts/repost\", post(repost::repost_handler)) .route(\"/api/media/upload\", post(media::media_upload_handler)) .route(\"/api/posts/{id}\", delete(delete::delete_post_handler)) .layer",
+              "Router::new() .route(\"/api/posts/create\", post(create::create_post_handler)) .route(\"/api/posts/repost\", post(repost::repost_handler)) .route(\"/api/media/upload\", post(media::media_upload_handler)) .route",
+              "Router::new() .route(\"/api/posts/create\", post(create::create_post_handler)) .route(\"/api/posts/repost\", post(repost::repost_handler)) .route",
+              "Router::new() .route(\"/api/posts/create\", post(create::create_post_handler)) .route",
+              "Router::new() .route",
+              "Router::new",
+              "post",
+              "post",
+              "post",
+              "delete",
+              "DefaultBodyLimit::max"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_write"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.api.posts:Router::new() .route(\"/api/posts/create\", post(create::create_post_handler)) .route(\"/api/posts/repost\", post(repost::repost_handler)) .route(\"/api/media/upload\", post(media::media_upload_handler)) .route(\"/api/posts/{id}\", delete(delete::delete_post_handler)) .layer",
+              "bytescape-server.src.api.posts:Router::new() .route(\"/api/posts/create\", post(create::create_post_handler)) .route(\"/api/posts/repost\", post(repost::repost_handler)) .route(\"/api/media/upload\", post(media::media_upload_handler)) .route",
+              "bytescape-server.src.api.posts:Router::new() .route(\"/api/posts/create\", post(create::create_post_handler)) .route(\"/api/posts/repost\", post(repost::repost_handler)) .route",
+              "bytescape-server.src.api.posts:Router::new() .route(\"/api/posts/create\", post(create::create_post_handler)) .route",
+              "bytescape-server.src.api.posts:Router::new() .route",
+              "bytescape-server.src.api.posts:Router::new",
+              "bytescape-server.src.api.posts:post",
+              "bytescape-server.src.api.posts:post",
+              "bytescape-server.src.api.posts:post",
+              "bytescape-server.src.api.posts:delete",
+              "bytescape-server.src.api.posts:DefaultBodyLimit::max"
+            ]
+          }
+        },
+        {
+          "id": "flow-f5c72ed407806340:n3",
+          "kind": "action",
+          "label": "// Allow up to 100MB uploads",
+          "location": {
+            "path": "bytescape-server/src/api/posts/mod.rs",
+            "start_line": 29,
+            "end_line": 29
+          },
+          "evidence": "VERIFIED",
+          "detail": "// Allow up to 100MB uploads",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-f5c72ed407806340:n4",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/api/posts/mod.rs",
+            "start_line": 23,
+            "end_line": 30
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-f5c72ed407806340:e1",
+          "source": "flow-f5c72ed407806340:n1",
+          "target": "flow-f5c72ed407806340:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-f5c72ed407806340:e2",
+          "source": "flow-f5c72ed407806340:n2",
+          "target": "flow-f5c72ed407806340:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-f5c72ed407806340:e3",
+          "source": "flow-f5c72ed407806340:n3",
+          "target": "flow-f5c72ed407806340:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-986009ad4f20e6fc",
+      "name": "extract_user_id",
+      "symbol": "bytescape-server.src.api.posts:extract_user_id",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/api/posts/mod.rs",
+        "start_line": 32,
+        "end_line": 41
+      },
+      "nodes": [
+        {
+          "id": "flow-986009ad4f20e6fc:n1",
+          "kind": "entry",
+          "label": "extract_user_id",
+          "location": {
+            "path": "bytescape-server/src/api/posts/mod.rs",
+            "start_line": 32,
+            "end_line": 41
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.api.posts:extract_user_id",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-986009ad4f20e6fc:n2",
+          "kind": "call",
+          "label": "Call headers .get(\"Authorization\") .and_then(|v| v.to_str().ok()) .and_then(|v| v.strip_prefix(\"Bearer \")) .ok_or_else()",
+          "location": {
+            "path": "bytescape-server/src/api/posts/mod.rs",
+            "start_line": 33,
+            "end_line": 37
+          },
+          "evidence": "VERIFIED",
+          "detail": "let auth = headers .get(\"Authorization\") .and_then(|v| v.to_str().ok()) .and_then(|v| v.strip_prefix(\"Bearer \")) .ok_or_else(|| AppError::Auth(\"Missing or invalid Authorization header\".into()))?;",
+          "metadata": {
+            "calls": [
+              "headers .get(\"Authorization\") .and_then(|v| v.to_str().ok()) .and_then(|v| v.strip_prefix(\"Bearer \")) .ok_or_else",
+              "headers .get(\"Authorization\") .and_then(|v| v.to_str().ok()) .and_then",
+              "headers .get(\"Authorization\") .and_then",
+              "headers .get"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api.posts:headers .get(\"Authorization\") .and_then(|v| v.to_str().ok()) .and_then(|v| v.strip_prefix(\"Bearer \")) .ok_or_else",
+              "bytescape-server.src.api.posts:headers .get(\"Authorization\") .and_then(|v| v.to_str().ok()) .and_then",
+              "bytescape-server.src.api.posts:headers .get(\"Authorization\") .and_then",
+              "bytescape-server.src.api.posts:headers .get"
+            ]
+          }
+        },
+        {
+          "id": "flow-986009ad4f20e6fc:n3",
+          "kind": "call",
+          "label": "Call crate::auth::validate_token()",
+          "location": {
+            "path": "bytescape-server/src/api/posts/mod.rs",
+            "start_line": 39,
+            "end_line": 39
+          },
+          "evidence": "VERIFIED",
+          "detail": "let claims = crate::auth::validate_token(auth, secret)?;",
+          "metadata": {
+            "calls": [
+              "crate::auth::validate_token"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api.posts:crate::auth::validate_token"
+            ]
+          }
+        },
+        {
+          "id": "flow-986009ad4f20e6fc:n4",
+          "kind": "call",
+          "label": "Call Uuid::parse_str(&claims.sub).map_err()",
+          "location": {
+            "path": "bytescape-server/src/api/posts/mod.rs",
+            "start_line": 40,
+            "end_line": 40
+          },
+          "evidence": "VERIFIED",
+          "detail": "Uuid::parse_str(&claims.sub).map_err(|_| AppError::Auth(\"Invalid user ID in token\".into()))",
+          "metadata": {
+            "calls": [
+              "Uuid::parse_str(&claims.sub).map_err",
+              "Uuid::parse_str"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api.posts:Uuid::parse_str(&claims.sub).map_err",
+              "bytescape-server.src.api.posts:Uuid::parse_str"
+            ]
+          }
+        },
+        {
+          "id": "flow-986009ad4f20e6fc:n5",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/api/posts/mod.rs",
+            "start_line": 32,
+            "end_line": 41
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-986009ad4f20e6fc:e1",
+          "source": "flow-986009ad4f20e6fc:n1",
+          "target": "flow-986009ad4f20e6fc:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-986009ad4f20e6fc:e2",
+          "source": "flow-986009ad4f20e6fc:n2",
+          "target": "flow-986009ad4f20e6fc:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-986009ad4f20e6fc:e3",
+          "source": "flow-986009ad4f20e6fc:n3",
+          "target": "flow-986009ad4f20e6fc:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-986009ad4f20e6fc:e4",
+          "source": "flow-986009ad4f20e6fc:n4",
+          "target": "flow-986009ad4f20e6fc:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    }
+  ],
+  "enums": {},
+  "constants": {},
+  "dependencies": []
+}

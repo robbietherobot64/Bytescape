@@ -1,7 +1,7 @@
 {
   "path": "bytescape-frontend/src/components/profile/widgets/WidgetAbout.tsx",
   "language": "typescript",
-  "sha256": "950c254cb078fc6106528eaf86343bfed233e745dd9d002ac0e6a3d934f60d47",
+  "sha256": "365b01b338e3c35b6533c42c2ca6b333756b1313b68edecc2567df8eae551bb4",
   "flows": [
     {
       "id": "flow-f68d1cfa691715f6",
@@ -591,7 +591,7 @@
       "location": {
         "path": "bytescape-frontend/src/components/profile/widgets/WidgetAbout.tsx",
         "start_line": 29,
-        "end_line": 93
+        "end_line": 94
       },
       "nodes": [
         {
@@ -601,7 +601,7 @@
           "location": {
             "path": "bytescape-frontend/src/components/profile/widgets/WidgetAbout.tsx",
             "start_line": 29,
-            "end_line": 93
+            "end_line": 94
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -788,12 +788,28 @@
         },
         {
           "id": "flow-8902689cdbea7c3c:n11",
+          "kind": "action",
+          "label": "Handle internal condition: profile.interests.length > 0",
+          "location": {
+            "path": "bytescape-frontend/src/components/profile/widgets/WidgetAbout.tsx",
+            "start_line": 39,
+            "end_line": 39
+          },
+          "evidence": "INFERRED",
+          "detail": "if (profile.interests.length > 0) fields.push({ key: 'interests', icon: '⭐', label: 'Interests', value: profile.interests.join(', ') });",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-8902689cdbea7c3c:n12",
           "kind": "decision",
           "label": "editing && editForm",
           "location": {
             "path": "bytescape-frontend/src/components/profile/widgets/WidgetAbout.tsx",
-            "start_line": 40,
-            "end_line": 40
+            "start_line": 41,
+            "end_line": 41
           },
           "evidence": "VERIFIED",
           "detail": "editing && editForm",
@@ -822,13 +838,13 @@
           }
         },
         {
-          "id": "flow-8902689cdbea7c3c:n12",
+          "id": "flow-8902689cdbea7c3c:n13",
           "kind": "call",
           "label": "Call (editForm.interests as string[])?.join()",
           "location": {
             "path": "bytescape-frontend/src/components/profile/widgets/WidgetAbout.tsx",
-            "start_line": 41,
-            "end_line": 72
+            "start_line": 42,
+            "end_line": 73
           },
           "evidence": "VERIFIED",
           "detail": "return ( <div className=\"profile-details\" style={{ flexDirection: 'column', gap: '12px' }}> <div className=\"profile-edit-field\"> <label className=\"profile-edit-label\">Location</label> <input className=\"profile-edit-input\" value={editForm.location as string || ''} onChange={e => onEditFormChange?.({ ...editForm, location: e.target.value })} placeholder=\"Location\" /> </div> <div className=\"profile-edit-field\"> <label className=\"profile-edit-label\">Birthday</label> <input className=\"profile-edit-i...",
@@ -844,13 +860,13 @@
           }
         },
         {
-          "id": "flow-8902689cdbea7c3c:n13",
+          "id": "flow-8902689cdbea7c3c:n14",
           "kind": "terminal",
           "label": "Return ( <div className=\"profile-details\" style={{ flexDirection: 'column', gap: '12px' }}> <div className=\"profile-edi...",
           "location": {
             "path": "bytescape-frontend/src/components/profile/widgets/WidgetAbout.tsx",
-            "start_line": 41,
-            "end_line": 72
+            "start_line": 42,
+            "end_line": 73
           },
           "evidence": "VERIFIED",
           "detail": "return ( <div className=\"profile-details\" style={{ flexDirection: 'column', gap: '12px' }}> <div className=\"profile-edit-field\"> <label className=\"profile-edit-label\">Location</label> <input className=\"profile-edit-input\" value={editForm.location as string || ''} onChange={e => onEditFormChange?.({ ...editForm, location: e.target.value })} placeholder=\"Location\" /> </div> <div className=\"profile-edit-field\"> <label className=\"profile-edit-label\">Birthday</label> <input className=\"profile-edit-i...",
@@ -860,13 +876,13 @@
           }
         },
         {
-          "id": "flow-8902689cdbea7c3c:n14",
+          "id": "flow-8902689cdbea7c3c:n15",
           "kind": "decision",
           "label": "fields.length === 0",
           "location": {
             "path": "bytescape-frontend/src/components/profile/widgets/WidgetAbout.tsx",
-            "start_line": 75,
-            "end_line": 75
+            "start_line": 76,
+            "end_line": 76
           },
           "evidence": "VERIFIED",
           "detail": "fields.length === 0",
@@ -895,13 +911,13 @@
           }
         },
         {
-          "id": "flow-8902689cdbea7c3c:n15",
+          "id": "flow-8902689cdbea7c3c:n16",
           "kind": "terminal",
           "label": "Return <div className=\"profile-details\"><span className=\"profile-chip\">No details added yet</span></div>",
           "location": {
             "path": "bytescape-frontend/src/components/profile/widgets/WidgetAbout.tsx",
-            "start_line": 76,
-            "end_line": 76
+            "start_line": 77,
+            "end_line": 77
           },
           "evidence": "VERIFIED",
           "detail": "return <div className=\"profile-details\"><span className=\"profile-chip\">No details added yet</span></div>;",
@@ -911,13 +927,13 @@
           }
         },
         {
-          "id": "flow-8902689cdbea7c3c:n16",
+          "id": "flow-8902689cdbea7c3c:n17",
           "kind": "call",
           "label": "Call fields.map()",
           "location": {
             "path": "bytescape-frontend/src/components/profile/widgets/WidgetAbout.tsx",
-            "start_line": 79,
-            "end_line": 92
+            "start_line": 80,
+            "end_line": 93
           },
           "evidence": "VERIFIED",
           "detail": "return ( <div className=\"profile-details\"> {fields.map(f => { if (f.key === 'website') { return ( <a key={f.key} className=\"profile-chip profile-chip-link\" href={f.value!} target=\"_blank\" rel=\"noopener noreferrer\"> {f.icon} {f.value!.replace(/^https?:\\/\\//, '')} </a> ); } return <span key={f.key} className=\"profile-chip\">{f.icon} {f.value}</span>; })} </div> );",
@@ -933,13 +949,13 @@
           }
         },
         {
-          "id": "flow-8902689cdbea7c3c:n17",
+          "id": "flow-8902689cdbea7c3c:n18",
           "kind": "terminal",
           "label": "Return ( <div className=\"profile-details\"> {fields.map(f => { if (f.key === 'website') { return ( <a key={f.key} classN...",
           "location": {
             "path": "bytescape-frontend/src/components/profile/widgets/WidgetAbout.tsx",
-            "start_line": 79,
-            "end_line": 92
+            "start_line": 80,
+            "end_line": 93
           },
           "evidence": "VERIFIED",
           "detail": "return ( <div className=\"profile-details\"> {fields.map(f => { if (f.key === 'website') { return ( <a key={f.key} className=\"profile-chip profile-chip-link\" href={f.value!} target=\"_blank\" rel=\"noopener noreferrer\"> {f.icon} {f.value!.replace(/^https?:\\/\\//, '')} </a> ); } return <span key={f.key} className=\"profile-chip\">{f.icon} {f.value}</span>; })} </div> );",
@@ -1031,41 +1047,48 @@
           "id": "flow-8902689cdbea7c3c:e12",
           "source": "flow-8902689cdbea7c3c:n11",
           "target": "flow-8902689cdbea7c3c:n12",
-          "label": "Yes",
+          "label": "",
           "evidence": "VERIFIED"
         },
         {
           "id": "flow-8902689cdbea7c3c:e13",
           "source": "flow-8902689cdbea7c3c:n12",
           "target": "flow-8902689cdbea7c3c:n13",
-          "label": "",
-          "evidence": "VERIFIED"
-        },
-        {
-          "id": "flow-8902689cdbea7c3c:e14",
-          "source": "flow-8902689cdbea7c3c:n11",
-          "target": "flow-8902689cdbea7c3c:n14",
-          "label": "No",
-          "evidence": "VERIFIED"
-        },
-        {
-          "id": "flow-8902689cdbea7c3c:e15",
-          "source": "flow-8902689cdbea7c3c:n14",
-          "target": "flow-8902689cdbea7c3c:n15",
           "label": "Yes",
           "evidence": "VERIFIED"
         },
         {
-          "id": "flow-8902689cdbea7c3c:e16",
-          "source": "flow-8902689cdbea7c3c:n14",
-          "target": "flow-8902689cdbea7c3c:n16",
+          "id": "flow-8902689cdbea7c3c:e14",
+          "source": "flow-8902689cdbea7c3c:n13",
+          "target": "flow-8902689cdbea7c3c:n14",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-8902689cdbea7c3c:e15",
+          "source": "flow-8902689cdbea7c3c:n12",
+          "target": "flow-8902689cdbea7c3c:n15",
           "label": "No",
           "evidence": "VERIFIED"
         },
         {
+          "id": "flow-8902689cdbea7c3c:e16",
+          "source": "flow-8902689cdbea7c3c:n15",
+          "target": "flow-8902689cdbea7c3c:n16",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
           "id": "flow-8902689cdbea7c3c:e17",
-          "source": "flow-8902689cdbea7c3c:n16",
+          "source": "flow-8902689cdbea7c3c:n15",
           "target": "flow-8902689cdbea7c3c:n17",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-8902689cdbea7c3c:e18",
+          "source": "flow-8902689cdbea7c3c:n17",
+          "target": "flow-8902689cdbea7c3c:n18",
           "label": "",
           "evidence": "VERIFIED"
         }
