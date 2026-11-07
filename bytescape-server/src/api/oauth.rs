@@ -201,9 +201,16 @@ async fn bluesky_callback(
         }
     };
 
-    // Check if a user with this Bluesky DID already exists (returning user)
-    let existing_user_by_did: Option<uuid::Uuid> = sqlx::query_as::<_, (uuid::Uuid,)>(
-        "SELECT user_id FROM linked_accounts WHERE provider = 'bluesky' AND external_id = $1"
+    // A returning user is one whose live (non-deleted) account already owns
+    // this Bluesky DID. This must match on every login (the login flow goes
+    // through the same signup endpoint), otherwise each re-login mints a new
+    // account (rabiezaater1, rabiezaater2, …) and skips onboarding. A DID row
+    // left behind by a deleted account is NOT returning — it is cleaned up on
+    // the fresh-signup path below.
+    let returning_user: Option<uuid::Uuid> = sqlx::query_as::<_, (uuid::Uuid,)>(
+        "SELECT la.user_id FROM linked_accounts la
+         JOIN users u ON u.id = la.user_id
+         WHERE la.provider = 'bluesky' AND la.external_id = $1 AND u.deleted_at IS NULL"
     )
     .bind(did)
     .fetch_optional(&state.db)
@@ -211,13 +218,6 @@ async fn bluesky_callback(
     .ok()
     .flatten()
     .map(|(id,)| id);
-
-    // A signup flow must never resolve to "returning user" just because the
-    // same Bluesky DID exists in linked_accounts (e.g. a row left behind by a
-    // deleted account) — that would silently skip new-user onboarding and
-    // orphan the fresh invite. Only a logged-in account re-linking Bluesky
-    // takes the returning-user path.
-    let returning_user = if pending.is_signup { None } else { existing_user_by_did };
 
     if let Some(user_id) = returning_user {
         // Returning user — update their Bluesky tokens and issue JWT directly
@@ -404,6 +404,20 @@ async fn bluesky_callback(
             }
             Err(e) => {
                 eprintln!("[bluesky_callback] WARN: Failed to fetch Bluesky profile for new user {}: {}", user.id, e);
+            }
+        }
+
+        // Import follows from Bluesky (the same follow graph the returning-user
+        // branch imports — without this a fresh signup has zero follows).
+        eprintln!("[bluesky_callback] importing follows for new user {} DID {} handle {}", user.id, did, handle);
+        match bsky.import_follows(&state.db, user.id, did).await {
+            Ok(count) => {
+                eprintln!("[bluesky_callback] SUCCESS: imported {} Bluesky follows for new user {}", count, user.id);
+                tracing::info!(user_id = %user.id, count, "Bluesky follows imported (new user)");
+            }
+            Err(e) => {
+                eprintln!("[bluesky_callback] FAILED to import Bluesky follows for new user {}: {}", user.id, e);
+                tracing::warn!(user_id = %user.id, error = %e, "Failed to import Bluesky follows (new user)");
             }
         }
 
