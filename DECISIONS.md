@@ -1,5 +1,5 @@
 ---
-updated: 2026-10-29
+updated: 2026-11-06
 ---
 
 # Decisions
@@ -166,3 +166,4 @@ or fall back to the DID. The topic vocabulary lives only in `feedgen.rs
 TOPICS` and syncs to the trigger at startup.
 - 2026-11-02 — Architectural shift: dual-protocol platform (native ActivityPub + AT Protocol), Wafrn as reference model. Unique features (stories/events/classifieds/groups) federate over ActivityPub to reuse the fediverse as their content network (Pixelfed stories, Mobilizon/Gancio events, Lemmy groups); Bluesky-class features stay AT Protocol. Plan: wiki/architecture/ap-pivot-plan.md
 - 2026-11-06 — Story media + hashtag search route through indexes, not scans: getBlob relays any external author's media via DID-document PDS resolution (not just linked accounts — unlinked authors' stories black-screened); story catch-up sweeps 40 authors/pass in parallel against the author's real PDS (was 3/request against bsky.social, which 400s on foreign repos); aggregated hashtag feeds walk `appview_post_tags` per-key like sources.rs instead of `text ~* ANY(...)` regex scans (hours-long full-table scans of appview_posts that starved the DB pool).
+- 2026-11-06 — Feed frozen at MVP (owner call): no further feed development; the feed stands at its MVP feature set (interest picker, subscriptions, serve-first loading, interactions, chat, vault). Stories and cross-instance sync hardening landed the same day — native follows join the story circle, UI Bluesky follows/unfollows write the follows rows, catch-up re-fetches known authors (new stories arrive within one 10-min cooldown window), and did:web cross-instance resolution is fixed end to end (resolveHandle fallback, apex path-form fallback, `handle.invalid` never persisted, user subdomains on on-demand wildcard TLS gated by the app's /caddy/ask endpoint). Pushed to GitLab (rewrite/v2, 7e786c2).

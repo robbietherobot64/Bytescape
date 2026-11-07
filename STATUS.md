@@ -1,5 +1,5 @@
 ---
-updated: 2026-10-16
+updated: 2026-11-06
 ---
 
 # Status
@@ -44,6 +44,8 @@ million people.
 - **Vault** — a media browser of the images from your own posts, pulled from
   the AT Protocol. (Uploaded/imported archive media lands here too once the
   import path is exercised again.)
+- **Stories work across instances** — followers on another Bytescape server see
+  each other's stories; new ones arrive within about 10 minutes.
 - **Feed layout, redesigned** — permanent tabs (Home / Following / Feeds / Hashtags),
   a proper search bar, sort control, and navigation on the left.
 
@@ -134,6 +136,36 @@ comments, reshare) ride the existing post machinery against story URIs.
 Pixelfed/AP compatibility documented in
 `wiki/architecture/stories-cross-protocol.md`.
 
+## What we just fixed (2026-11-06) — story sync across instances
+
+Stories were invisible between people on different Bytescape servers, and new stories
+from people you already followed never arrived. Three fixes, all verified live on
+bytescape.social and test.bytescape.social (27/27 tests):
+
+- **Native follows now enter the story circle.** The circle read only Bluesky-import
+  rows, so local follows (`https://domain/@user`) were dropped — you couldn't see a
+  local friend's stories. The circle now resolves them to the follower's AT identities
+  (native PDS DID and/or linked Bluesky DID) and includes both. UI Bluesky follows and
+  unfollows also write/delete the `follows` rows now — before, only the repo record was
+  created, so follows made through the UI stayed invisible until the next login.
+- **Catch-up re-fetches known authors.** The sweep only fetched authors missing from the
+  index, so new stories from already-indexed authors never arrived. It now sweeps
+  missing-first then known authors, bounded at one fetch per author per 10 minutes.
+  Evidence: a story published on the test server appeared on the live server 8m37s
+  later — one cooldown window.
+- **Cross-instance resolution works end to end.** Bluesky's profile API can't see
+  unindexed did:web users, so handle-follows of foreign Bytescape users resolved to
+  nothing; a `resolveHandle` fallback now resolves them. The `handle.invalid` sentinel
+  (an unresolved-account marker) is never persisted anymore — it had been overwriting
+  real handle mappings and poisoning by-handle lookups. did:web documents fall back to
+  the apex path-form URL when a subdomain is unreachable.
+- **User subdomains have TLS and routing.** Caddy now serves `/.well-known/*` to the
+  app (it fell through to the SPA before, so handle resolution and OAuth discovery were
+  broken through the domain) and covers `{user}.bytescape.social` /
+  `{user}.test.bytescape.social` with on-demand certificates gated by the app's
+  `/caddy/ask` endpoint. Same-server (test-gamma → test-delta) and cross-server
+  (test-gamma → live) story rings both verify.
+
 ## What we just fixed (2026-10-14 to 16)
 
 A code review found 18 real problems in the interaction code. All the important ones are
@@ -149,7 +181,7 @@ were rejected as false alarms.
 - **Topic feed records aren't published yet.** The service works and serves the feeds,
   but the "business card" records that make feeds discoverable in Bluesky's own UI are
   one step away — the plumbing is built and waiting (your account is now authorized for
-  it after the last re-link).
+  it after the last re-link). Shelved with the feed freeze (2026-11-06).
 - Small cleanups remain from the review (a shared emoji constant, a couple of
   duplicated code spots). None affect users.
 
@@ -163,11 +195,15 @@ were rejected as false alarms.
 
 ## Next actions
 
-1. Publish the topic feed records so the feeds are findable inside Bluesky itself.
-2. Stand up the test setup; add tests for likes, shares, and the hover card.
-3. Test the full "import your history" path end to end with a real Facebook export.
-4. Backlog from earlier planning: cut dead code (~6.5k lines), tighten security stubs,
+The feed is frozen at MVP (2026-11-06) — no further feed development; reopening it is
+a deliberate call. The remaining work is elsewhere:
+
+1. Stand up the test setup; add tests for likes, shares, and the hover card.
+2. Test the full "import your history" path end to end with a real Facebook export.
+3. Backlog from earlier planning: cut dead code (~6.5k lines), tighten security stubs,
    real migration tooling.
+4. Stories/federation continues (the dual-protocol plan in
+   `wiki/architecture/ap-pivot-plan.md` is still a plan).
 
 ## Open forks
 
