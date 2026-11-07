@@ -458,8 +458,13 @@ export default function FeedLayout({ onNavigate, onLogout, onInterests, activeTa
     try {
       const subs = await subscriptionApi.list();
       // Dead-platform purge: Mastodon/Lemmy-era subscriptions carry no content
-      // on this AT Protocol platform (AD-00) — hide them everywhere.
-      setSubscriptions(subs.filter(s => !s.source_id.startsWith('mastodon:') && !s.source_id.startsWith('lemmy:')));
+      // on this AT Protocol platform (AD-00) — hide them everywhere. EXEMPT
+      // bootstrap_hashtag rows: they reuse the 'mastodon:{tag}' source_id format
+      // for tag keys but are native interest hashtags, not Mastodon sources.
+      setSubscriptions(subs.filter(s => {
+        if (s.source === 'bootstrap_hashtag') return true;
+        return !s.source_id.startsWith('mastodon:') && !s.source_id.startsWith('lemmy:');
+      }));
     } catch {}
     try {
       const rssSubs = await rssApi.list();
@@ -534,15 +539,12 @@ export default function FeedLayout({ onNavigate, onLogout, onInterests, activeTa
     const hasSidebarSources = subscriptions.length > 0 || rssSubscriptions.length > 0;
 
     if (savedIds.length === 0 && hasSidebarSources) {
-      try {
-        const discover = await feedApi.discover();
-        setPosts(discover.items);
-        setFeedMode('discover');
-        setCursor(discover.cursor || undefined);
-        setHasMore(discover.has_more);
-      } catch (e: any) {
-        setError(e.message || 'Failed to load feed');
-      }
+      // Sources exist but no interests chosen yet. Never show unpersonalized
+      // global/discover posts here — that leaked random content into the feed.
+      // Show an empty state prompting the user to pick interests.
+      setPosts([]);
+      setFeedMode('combined');
+      setHasMore(false);
       setLoading(false);
       return;
     }
@@ -559,18 +561,11 @@ export default function FeedLayout({ onNavigate, onLogout, onInterests, activeTa
       setHasMore(seed.has_more);
       setFeedMode('combined');
       setLoading(false);  // first paint happens here
-    } catch (e) {
-      // fall back to discover
-      try {
-        const discover = await feedApi.discover();
-        setPosts(discover.items);
-        setFeedMode('discover');
-        setCursor(discover.cursor || undefined);
-        setHasMore(discover.has_more);
-      } catch (e2: any) {
-        setError(e2.message || 'Failed to load feed');
-        setPosts([]);
-      }
+    } catch (e: any) {
+      // Seed failed — surface the error, never fall back to unpersonalized
+      // discover/global posts (that leaked random content into the feed).
+      setError(e.message || 'Failed to load feed');
+      setPosts([]);
       setLoading(false);
       return;
     }
@@ -643,12 +638,10 @@ export default function FeedLayout({ onNavigate, onLogout, onInterests, activeTa
   }, [loadSubscriptions, loadFeed]);
 
   useEffect(() => {
-    loadSubscriptions();
-    subscriptionApi.list().then(async subs => {
-      setSubscriptions(subs);
-    }).catch(() => {
-      // Any API failure falls through to a normal load
-    }).finally(async () => {
+    // loadSubscriptions fetches + filters subscriptions (dead-platform purge).
+    // Do NOT also call subscriptionApi.list() unfiltered here — that raced the
+    // filtered load and intermittently re-showed purged Mastodon-era rows.
+    loadSubscriptions().finally(async () => {
       // Onboarding gate: a not-onboarded account (server `users.onboarded`
       // false) sees the interests picker, not the global feed. This is checked
       // against the server, not localStorage, so a re-created account always

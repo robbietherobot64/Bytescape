@@ -6877,3 +6877,23 @@ button.action-btn {
 .story-preview-media { width: 100%; max-height: 240px; object-fit: cover; border: 1px solid var(--border-dim); }
 .story-preview-text { padding: 18px; font-family: var(--font-retro); font-size: 17px; color: var(--text-primary); border: 1px solid var(--border-dim); }
 .story-preview-caption { color: var(--text-secondary); font-size: 12px; }
+
+/* Terminal-style feed loading scroll */
+.terminal-loader { padding: 28px 22px; }
+.terminal-loader-inner {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 1.85;
+  color: var(--text-primary);
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-dim, #00ff41);
+  padding: 18px 20px;
+  box-shadow: 0 0 18px rgba(0,255,65,0.12) inset;
+}
+.tl-item { color: var(--text-primary); }
+.tl-sys { color: var(--text-muted, #00aa22); }
+.tl-ok { color: var(--accent, #00ff41); font-weight: bold; }
+.tl-glyph { color: var(--accent-dim, #00aa22); }
+.tl-cursor { margin-top: 4px; color: var(--accent, #00ff41); }
+.tl-blink { animation: tl-blink 1s steps(1) infinite; }
+@keyframes tl-blink { 50% { opacity: 0; } }
