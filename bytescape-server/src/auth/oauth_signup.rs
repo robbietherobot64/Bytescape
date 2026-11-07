@@ -21,6 +21,10 @@ pub struct TempTokenClaims {
     pub access_token: String,
     /// Refresh token from the provider (optional)
     pub refresh_token: Option<String>,
+    /// Hex-encoded DPoP private key seed for authenticated provider calls.
+    /// Must be stored in linked_accounts.dpop_private_key — NOT the access
+    /// token, which is a JWT and will fail hex-decode at call sites.
+    pub dpop_private_key: Option<String>,
     /// Metadata JSON
     pub metadata: serde_json::Value,
     pub iat: i64,
@@ -28,12 +32,14 @@ pub struct TempTokenClaims {
 }
 
 /// Create a short-lived JWT (5 min) holding OAuth provider info for signup completion.
+#[allow(clippy::too_many_arguments)]
 pub fn create_temp_token(
     secret: &str,
     provider: &str,
     external_id: &str,
     access_token: &str,
     refresh_token: Option<String>,
+    dpop_private_key: Option<String>,
     metadata: serde_json::Value,
 ) -> Result<String, AppError> {
     let now = Utc::now().timestamp();
@@ -43,6 +49,7 @@ pub fn create_temp_token(
         external_id: external_id.to_string(),
         access_token: access_token.to_string(),
         refresh_token,
+        dpop_private_key,
         metadata,
         iat: now,
         exp: now + 300, // 5 minutes
@@ -126,7 +133,7 @@ pub async fn consume_temp_token(
         &claims.access_token,
         claims.refresh_token.as_deref(),
         None,
-        Some(&claims.access_token),
+        claims.dpop_private_key.as_deref(),
         &claims.metadata,
     )
     .await?;
