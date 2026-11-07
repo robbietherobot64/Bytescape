@@ -32,7 +32,7 @@ const DEFAULT_FIELDS: CustomProfileField[] = [
   { field_key: 'relationship_status', visible: false },
   { field_key: 'education',         visible: false },
   { field_key: 'occupation',        visible: false },
-  { field_key: 'interests',         visible: true  },
+  { field_key: 'interests',         visible: false },
   { field_key: 'stats',             visible: true  },
 ];
 
@@ -87,6 +87,10 @@ function buildActiveFields(saved: CustomProfileField[] | undefined): CustomProfi
       map.set(def.field_key, { field_key: def.field_key, visible: false });
     }
   }
+  // Interests are no longer part of the header box (clutter) — hard-hide even
+  // for profiles that saved it as visible before the change.
+  const interests = map.get('interests');
+  if (interests) map.set('interests', { ...interests, visible: false });
   return Array.from(map.values());
 }
 

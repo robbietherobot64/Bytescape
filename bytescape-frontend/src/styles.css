@@ -6497,9 +6497,6 @@ button.action-btn {
 }
 .chat-launcher-badge { top: -8px; right: -8px; }
 
-/* Logout pins to the bottom of the left nav rail. */
-.sidebar-logout { margin-top: auto; }
-
 /* "Your sources" header line carries the interests gear on its right. */
 .sources-panel-header {
   display: flex;
@@ -6558,15 +6555,16 @@ button.action-btn {
 .chat-launcher:hover { background: rgba(0, 255, 65, 0.1); }
 .chat-launcher-label { font-size: 13px; }
 
-/* Messages launcher inside the left nav rail: sits just above Logout, spans
-   the rail like a nav row but keeps the chat-launcher button look. */
+/* Messages launcher inside the left nav rail: sits just above Logout at the
+   bottom of the rail. The free space in the column is absorbed by the
+   launcher's top margin (single auto — Logout also has one would split the
+   space and float the button mid-rail). */
 .sidebar-chat-launcher {
   position: relative;
   left: auto;
   right: auto;
   bottom: auto;
   margin-top: auto;
-  margin-bottom: 8px;
   width: 100%;
 }
 
