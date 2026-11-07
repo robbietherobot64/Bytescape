@@ -1,17 +1,21 @@
-import { useState, useRef } from 'react';
+import { useState, useRef, type ReactNode } from 'react';
 import { importApi } from '../utils/api';
 import ImportResults from './ImportResults';
 
 interface Props {
   onComplete: () => void;
   onSkip: () => void;
+  /** Render as an embedded full-screen flow instead of a centered modal. */
+  embedded?: boolean;
 }
 
-type ImportStepPhase = 'entry' | 'upload' | 'guide' | 'guide-platform' | 'waiting' | 'processing';
+type ImportStepPhase = 'entry' | 'upload' | 'guide-platform' | 'waiting' | 'processing';
 
 const metaDyiLink = 'https://accountscenter.facebook.com/info_and_permissions/dyi';
 
-const platformGuides: Record<string, { name: string; icon: string; steps: string[] }> = {
+type Platform = 'facebook' | 'instagram' | 'threads' | 'mastodon';
+
+const platformGuides: Record<Platform, { name: string; icon: string; steps: string[] }> = {
   facebook: {
     name: 'Facebook',
     icon: '📘',
@@ -49,6 +53,17 @@ const platformGuides: Record<string, { name: string; icon: string; steps: string
       'Set Format to "JSON" (recommended for best import fidelity — HTML also works but JSON is more reliable).',
       'Set Media quality to "High".',
       'Click "Start export". You\'ll get an email when your archive is ready to download.',
+    ],
+  },
+  mastodon: {
+    name: 'Mastodon',
+    icon: '🐘',
+    steps: [
+      'Open your Mastodon instance in a browser and sign in.',
+      'Go to Settings → Import and export → Export.',
+      'Click "Request archive" under "Post archive".',
+      'Your instance will prepare the archive and email you when it is ready (this can take a few minutes to hours depending on the instance).',
+      'Download the archive ZIP (it contains outbox.json, following.json, followers.json, and actor.json).',
     ],
   },
 };
@@ -98,14 +113,14 @@ const TerminalWindow = ({ title, items, count, color }: { title: string; items: 
   </div>
 );
 
-export default function ImportStep({ onComplete, onSkip }: Props) {
+export default function ImportStep({ onComplete, onSkip, embedded }: Props) {
   const [phase, setPhase] = useState<ImportStepPhase>('entry');
   const [importFile, setImportFile] = useState<File | null>(null);
   const [importing, setImporting] = useState(false);
   const [importResult, setImportResult] = useState<{ imported: number; errors: string[]; session_id?: string; source?: string } | null>(null);
   const [showResults, setShowResults] = useState(false);
   const [dragOver, setDragOver] = useState(false);
-  const [guidePlatform, setGuidePlatform] = useState<'facebook' | 'instagram' | 'threads' | null>(null);
+  const [guidePlatform, setGuidePlatform] = useState<Platform | null>(null);
   const [guideStep, setGuideStep] = useState(0);
 
   // Import processing terminal state
@@ -114,10 +129,17 @@ export default function ImportStep({ onComplete, onSkip }: Props) {
   const [terminalImages, setTerminalImages] = useState<string[]>([]);
   const [terminalVideos, setTerminalVideos] = useState<string[]>([]);
   const [terminalTrackers, setTerminalTrackers] = useState<string[]>([]);
+  const [terminalContacts, setTerminalContacts] = useState<string[]>([]);
   const [postCount, setPostCount] = useState(0);
   const [imageCount, setImageCount] = useState(0);
   const [videoCount, setVideoCount] = useState(0);
   const [trackerCount, setTrackerCount] = useState(0);
+  const [contactCount, setContactCount] = useState(0);
+  const [matchedCount, setMatchedCount] = useState(0);
+
+  // Archive scan summary (files detected) — populated from the archive_scanned
+  // phase so the user sees what was found before parsing begins.
+  const [scanSummary, setScanSummary] = useState<{ media: number; html: number; json: number } | null>(null);
 
   const handleDrop = (e: React.DragEvent) => {
     e.preventDefault();
@@ -136,10 +158,14 @@ export default function ImportStep({ onComplete, onSkip }: Props) {
     setTerminalImages([]);
     setTerminalVideos([]);
     setTerminalTrackers([]);
+    setTerminalContacts([]);
     setPostCount(0);
     setImageCount(0);
     setVideoCount(0);
     setTrackerCount(0);
+    setContactCount(0);
+    setMatchedCount(0);
+    setScanSummary(null);
     setImportResult(null);
     setImporting(true);
 
@@ -155,6 +181,9 @@ export default function ImportStep({ onComplete, onSkip }: Props) {
             inserting: 'Inserting into database...',
           };
           setImportPhase(labels[event.phase] || event.phase);
+          if (event.phase === 'archive_scanned') {
+            setScanSummary({ media: event.media_count || 0, html: event.html_files || 0, json: event.json_files || 0 });
+          }
         } else if (event.type === 'media') {
           if (event.category === 'video') {
             setTerminalVideos(prev => [...prev.slice(-50), `  ${event.filename}`]);
@@ -171,6 +200,20 @@ export default function ImportStep({ onComplete, onSkip }: Props) {
         } else if (event.type === 'tracker') {
           setTerminalTrackers(prev => [...prev.slice(-50), `  ${event.category}: ${event.filename}`]);
           setTrackerCount(c => c + 1);
+        } else if (event.type === 'social') {
+          // Contacts saved to the user's account and matched/linked to other
+          // users — surfaced live so the friend-matching payoff is visible.
+          if (event.phase === 'mapping_connections') {
+            const total = event.total_contacts || 0;
+            setContactCount(total);
+            setTerminalContacts(prev => [...prev.slice(-50), `  Saved ${total} contacts to your account`]);
+          } else if (event.phase === 'connections_mapped') {
+            const matched = event.matched || 0;
+            setMatchedCount(matched);
+            setTerminalContacts(prev => [...prev.slice(-50), `  Linked ${matched} contacts to users on the network (${event.handle_matched || 0} by handle, ${event.name_matched || 0} by name)`]);
+          } else if (event.phase === 'fediverse_check') {
+            setTerminalContacts(prev => [...prev.slice(-50), `  ${event.friends_on_fediverse || 0} friends found on the fediverse`]);
+          }
         } else if (event.type === 'error') {
           setTerminalPosts(prev => [...prev.slice(-20), `  [ERROR] ${event.message}`]);
         }
@@ -235,81 +278,65 @@ export default function ImportStep({ onComplete, onSkip }: Props) {
     }
   };
 
-  if (showResults && importResult?.session_id) {
+  // Shell: modal overlay by default, or an embedded full-screen panel when
+  // rendered inside the dedicated Import screen (no dim/centering).
+  const shell = (children: ReactNode) => {
+    if (embedded) {
+      return (
+        <div style={{ flex: 1, minHeight: 0, overflow: 'auto', padding: 24, display: 'flex', justifyContent: 'center' }}>
+          <div style={{ background: 'var(--bg-secondary, #1a1a2e)', border: '1px solid var(--border-color)', borderRadius: 8, padding: 24, width: '100%', maxWidth: 760, height: 'fit-content' }}>
+            {children}
+          </div>
+        </div>
+      );
+    }
     return (
-      <div
-        style={{
-          position: 'fixed',
-          inset: 0,
-          zIndex: 10003,
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          background: 'rgba(0, 0, 0, 0.85)',
-        }}
-      >
-        <div
-          style={{
-            background: 'var(--bg-secondary, #1a1a2e)',
-            border: '1px solid var(--accent)',
-            borderRadius: 8,
-            padding: 20,
-            maxWidth: 600,
-            width: '95%',
-            maxHeight: '90vh',
-            overflow: 'auto',
-          }}
-        >
-          <ImportResults
-            sessionId={importResult.session_id}
-            importedCount={importResult.imported}
-            source={importResult.source || 'imported'}
-            onContinue={onComplete}
-          />
+      <div style={{ position: 'fixed', inset: 0, zIndex: 10003, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(0, 0, 0, 0.85)' }}>
+        <div style={{ background: 'var(--bg-secondary, #1a1a2e)', border: '1px solid var(--accent)', borderRadius: 8, padding: 20, maxWidth: 600, width: '95%', maxHeight: '90vh', overflow: 'auto' }}>
+          {children}
         </div>
       </div>
     );
+  };
+
+  if (showResults && importResult?.session_id) {
+    return shell(
+      <ImportResults
+        sessionId={importResult.session_id}
+        importedCount={importResult.imported}
+        source={importResult.source || 'imported'}
+        onContinue={onComplete}
+      />
+    );
   }
 
-  return (
-    <div
-      style={{
-        position: 'fixed',
-        inset: 0,
-        zIndex: 10003,
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        background: 'rgba(0, 0, 0, 0.85)',
-      }}
-    >
-      <div
-        style={{
-          background: 'var(--bg-secondary, #1a1a2e)',
-          border: '1px solid var(--accent)',
-          borderRadius: 8,
-          padding: 20,
-          maxWidth: 600,
-          width: '95%',
-          maxHeight: '90vh',
-          overflow: 'auto',
-        }}
-      >
-        <div style={{ fontFamily: 'var(--font-retro)', fontSize: 20, color: 'var(--accent)', marginBottom: 8 }}>
-          Import your archive
-        </div>
-        <p style={{ color: 'var(--text-muted)', fontSize: 13, marginBottom: 16 }}>
-          Import your data archive from Meta platforms.
-        </p>
+  return shell(
+    <>
+      <div style={{ fontFamily: 'var(--font-retro)', fontSize: 20, color: 'var(--accent)', marginBottom: 8 }}>
+        Import your archive
+      </div>
+      <p style={{ color: 'var(--text-muted)', fontSize: 13, marginBottom: 16 }}>
+        Choose where your archive comes from and we'll walk you through getting and uploading it.
+      </p>
 
-        {/* ── Entry: 3 options ── */}
+      {/* ── Entry: equal source picker + quick actions ── */}
         {phase === 'entry' && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-            <button className="btn" style={{ background: 'var(--accent)', color: '#000', border: 'none', fontWeight: 600, textAlign: 'left', padding: '10px 14px', fontSize: 13 }} onClick={() => setPhase('upload')}>
-              📦 I have my archive — upload it now
-            </button>
-            <button className="btn" style={{ textAlign: 'left', padding: '10px 14px', fontSize: 13 }} onClick={() => setPhase('guide')}>
-              🧭 Guide me through requesting my data
+          <div>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginBottom: 12 }}>
+              {(['instagram', 'facebook', 'threads', 'mastodon'] as Platform[]).map((p) => (
+                <button
+                  key={p}
+                  className="btn"
+                  style={{ textAlign: 'left', padding: '12px 14px', fontSize: 13, display: 'flex', flexDirection: 'column', gap: 4, alignItems: 'flex-start' }}
+                  onClick={() => { setGuidePlatform(p); setGuideStep(0); setPhase('guide-platform'); }}
+                >
+                  <span style={{ fontSize: 16 }}>{platformGuides[p].icon} {platformGuides[p].name}</span>
+                  <span style={{ color: 'var(--text-muted)', fontSize: 11, fontWeight: 400 }}>Walk me through the export →</span>
+                </button>
+              ))}
+            </div>
+            <button className="btn" style={{ background: 'var(--accent)', color: '#000', border: 'none', fontWeight: 600, textAlign: 'left', padding: '10px 14px', fontSize: 13, width: '100%' }} onClick={() => setPhase('upload')}>
+              📦 I already have my archive — upload it now
             </button>
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 8 }}>
               <button className="btn-link" onClick={onSkip} style={{ color: 'var(--text-muted)', fontSize: 12 }}>
@@ -346,29 +373,10 @@ export default function ImportStep({ onComplete, onSkip }: Props) {
           </>
         )}
 
-        {/* ── Guide: platform picker ── */}
-        {phase === 'guide' && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-            <p style={{ color: 'var(--text-muted)', fontSize: 13, marginBottom: 4 }}>Which platform do you want to import from?</p>
-            <button className="btn" style={{ textAlign: 'left', padding: '10px 14px', fontSize: 13 }} onClick={() => { setGuidePlatform('facebook'); setGuideStep(0); setPhase('guide-platform'); }}>
-              📘 Facebook
-            </button>
-            <button className="btn" style={{ textAlign: 'left', padding: '10px 14px', fontSize: 13 }} onClick={() => { setGuidePlatform('instagram'); setGuideStep(0); setPhase('guide-platform'); }}>
-              📷 Instagram
-            </button>
-            <button className="btn" style={{ textAlign: 'left', padding: '10px 14px', fontSize: 13 }} onClick={() => { setGuidePlatform('threads'); setGuideStep(0); setPhase('guide-platform'); }}>
-              🧵 Threads
-            </button>
-            <button className="btn-link" onClick={() => setPhase('entry')} style={{ color: 'var(--text-muted)', fontSize: 12, textAlign: 'center' }}>
-              ← Back
-            </button>
-          </div>
-        )}
-
         {/* ── Guide: step-by-step walkthrough ── */}
         {phase === 'guide-platform' && guidePlatform && platformGuides[guidePlatform] && (
           <div>
-            {guideStep === 0 && (
+            {guideStep === 0 && guidePlatform !== 'mastodon' && (
               <div style={{ textAlign: 'center', marginBottom: 12 }}>
                 <a
                   href={metaDyiLink}
@@ -410,7 +418,7 @@ export default function ImportStep({ onComplete, onSkip }: Props) {
               {guideStep < platformGuides[guidePlatform].steps.length - 1 ? (
                 <>
                   <button className="btn" onClick={() => setGuideStep(guideStep + 1)} style={{ fontSize: 12 }}>Done — Next →</button>
-                  <button className="btn-link" onClick={() => guideStep > 0 ? setGuideStep(guideStep - 1) : setPhase('guide')} style={{ color: 'var(--text-muted)', fontSize: 12 }}>
+                  <button className="btn-link" onClick={() => guideStep > 0 ? setGuideStep(guideStep - 1) : setPhase('entry')} style={{ color: 'var(--text-muted)', fontSize: 12 }}>
                     ← Back
                   </button>
                 </>
@@ -476,14 +484,26 @@ export default function ImportStep({ onComplete, onSkip }: Props) {
               )}
             </div>
 
+            {/* Files detected in the archive — populated at scan time */}
+            {scanSummary && (
+              <div style={{ border: '1px solid var(--border-color)', borderRadius: 6, padding: '8px 12px', marginBottom: 12, background: 'var(--surface-secondary)', fontSize: 12, fontFamily: 'var(--font-mono, monospace)', color: 'var(--text-muted)' }}>
+                <span style={{ color: 'var(--accent)' }}>Files detected:</span>{' '}
+                {scanSummary.media} media · {scanSummary.html} HTML · {scanSummary.json} JSON
+              </div>
+            )}
+
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 12, width: '100%' }}>
               <div style={{ display: 'flex', gap: 8, width: '100%' }}>
                 <TerminalWindow title="POSTS" items={terminalPosts} count={postCount} color="var(--accent)" />
-                <TerminalWindow title="IMAGES" items={terminalImages} count={imageCount} color="#4fc3f7" />
+                <TerminalWindow title="CONTACTS" items={terminalContacts} count={contactCount} color="#81c784" />
               </div>
               <div style={{ display: 'flex', gap: 8, width: '100%' }}>
+                <TerminalWindow title="IMAGES" items={terminalImages} count={imageCount} color="#4fc3f7" />
                 <TerminalWindow title="VIDEOS" items={terminalVideos} count={videoCount} color="#ff9800" />
+              </div>
+              <div style={{ display: 'flex', gap: 8, width: '100%' }}>
                 <TerminalWindow title="TRACKERS" items={terminalTrackers} count={trackerCount} color="#e91e63" />
+                <TerminalWindow title="LINKED" items={[]} count={matchedCount} color="#ba68c8" />
               </div>
             </div>
 
@@ -510,10 +530,9 @@ export default function ImportStep({ onComplete, onSkip }: Props) {
         {/* Close button — always visible */}
         <div style={{ marginTop: 12, textAlign: 'right' }}>
           <button className="btn-link" onClick={onSkip} style={{ color: 'var(--text-muted)', fontSize: 12 }}>
-            Skip tutorial →
+            Skip for now →
           </button>
         </div>
-      </div>
-    </div>
-  );
-}
+      </>
+    );
+  }

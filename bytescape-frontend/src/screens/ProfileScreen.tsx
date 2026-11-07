@@ -12,7 +12,6 @@ import ProfileGrid from '../components/profile/ProfileGrid';
 import ProfileToolbar from '../components/profile/ProfileToolbar';
 import WidgetThemeEditor from '../components/profile/WidgetThemeEditor';
 import type { WidgetType } from '../components/profile/widgetTypes';
-import OnboardingTour from '../components/OnboardingTour';
 import ImportStep from '../components/ImportStep';
 import { createPortal } from 'react-dom';
 
@@ -22,10 +21,8 @@ interface Props {
 }
 
 const DEFAULT_LAYOUT: Widget[] = [
-  { id: 'nav', widget_type: 'navigation', x: 0, y: 0, w: 5, h: 60, data: {}, theme_id: 'default' },
-  { id: 'header', widget_type: 'profile_header', x: 5, y: 0, w: 10, h: 15, data: {}, theme_id: 'default' },
-  { id: 'feed', widget_type: 'posts', x: 5, y: 15, w: 10, h: 50, data: {}, theme_id: 'default' },
-  { id: 'interests', widget_type: 'interests', x: 15, y: 0, w: 5, h: 60, data: {}, theme_id: 'default' },
+  { id: 'header', widget_type: 'profile_header', x: 0, y: 0, w: 20, h: 15, data: {}, theme_id: 'default' },
+  { id: 'feed', widget_type: 'posts', x: 0, y: 15, w: 20, h: 50, data: {}, theme_id: 'default' },
 ];
 
 const DEFAULT_NAV_ITEMS: NavItem[] = [
@@ -351,8 +348,6 @@ export default function ProfileScreen({ username, onViewProfile }: Props) {
     setInfoForm({});
   };
 
-  const handleTourComplete = () => {};
-
   // Listen for tour + toolbar events (named handler: add/removeEventListener
   // pairs need a stable reference for cleanup)
   useEffect(() => {
@@ -500,7 +495,6 @@ export default function ProfileScreen({ username, onViewProfile }: Props) {
   if (isMobile) {
     return (
       <div className={`profile-screen profile-screen-widgets ${themeClass}`} style={{ padding: '0 12px 24px' }}>
-        {isOwn && !username && <OnboardingTour onComplete={handleTourComplete} />}
         {importModal}
         {username && <BackButton />}
 
@@ -579,7 +573,6 @@ export default function ProfileScreen({ username, onViewProfile }: Props) {
   if (isTablet) {
     return (
       <div className={`profile-screen profile-screen-widgets ${themeClass}`} style={{ padding: '0 16px 24px' }}>
-        {isOwn && !username && <OnboardingTour onComplete={handleTourComplete} />}
         {importModal}
         {username && <BackButton />}
 
@@ -625,8 +618,7 @@ export default function ProfileScreen({ username, onViewProfile }: Props) {
   // Desktop — just widget grid, no sidebar
   return (
     <div className={`profile-screen profile-screen-widgets ${themeClass}`}>
-      {isOwn && !username && <OnboardingTour onComplete={handleTourComplete} />}
-        {importModal}
+      {importModal}
       {username && <BackButton />}
       <ProfileToolbar
         isOwn={isOwn}

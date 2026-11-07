@@ -13,6 +13,7 @@ const ProfileScreen = React.lazy(() => import('./screens/ProfileScreen'));
 const VaultScreen = React.lazy(() => import('./screens/VaultScreen'));
 const ForumsScreen = React.lazy(() => import('./screens/ForumsScreen'));
 const ExchangeScreen = React.lazy(() => import('./screens/ExchangeScreen'));
+const ImportScreen = React.lazy(() => import('./screens/ImportScreen'));
 
 function LoadingSpinner() {
   return (
@@ -82,17 +83,19 @@ export default function App() {
         }
         setActiveTab(redirectTab as TabName);
       } else {
-        // New user onboarding: route to Profile tab so the tour starts there
+        // New user onboarding: route to the Import screen so signup lands on
+        // the archive import flow first (the dedicated Import tab).
         const onboarding = localStorage.getItem('onboarding_complete');
-        // Route to Profile at most once per browser session — without this
-        // guard every reload snapped the user back to Profile forever.
+        // Route to Import at most once per browser session — without this
+        // guard every reload snapped the user back to Import forever.
         if (onboarding === 'false' && !sessionStorage.getItem('onboarding_route_done')) {
           sessionStorage.setItem('onboarding_route_done', '1');
-          // Don't set onboarding_complete to 'true' here — let the tour handle that
-          if (!openTabs.includes('Profile')) {
-            setOpenTabs(prev => [...prev, 'Profile']);
+          // Don't set onboarding_complete to 'true' here — the Import screen
+          // sets it when the user completes or skips.
+          if (!openTabs.includes('Import')) {
+            setOpenTabs(prev => [...prev, 'Import']);
           }
-          setActiveTab('Profile');
+          setActiveTab('Import');
         }
       }
     }
@@ -302,6 +305,7 @@ export default function App() {
           {activeTab === 'Exchange' && <ExchangeScreen />}
           {activeTab === 'Events' && <EventsLayout />}
           {activeTab === 'Vault' && <VaultScreen />}
+          {activeTab === 'Import' && <ImportScreen onNavigate={(t) => { if (!openTabs.includes(t)) openTab(t); selectTab(t); }} />}
         </Suspense>
       </div>
       {/* Mobile bottom nav */}

@@ -213,6 +213,17 @@ export default function ChatDock() {
 
   const unread = conversations.reduce((sum, c) => sum + unseenCount(c), 0);
 
+  // Broadcast unread count to the sidebar Messages button, and let it toggle
+  // this panel via the same event bus used elsewhere in the app.
+  useEffect(() => {
+    window.dispatchEvent(new CustomEvent('bytescape:chatUnread', { detail: { count: unread } }));
+  }, [unread]);
+  useEffect(() => {
+    const toggle = () => setPanelOpen((o) => !o);
+    window.addEventListener('bytescape:toggleChatPanel', toggle);
+    return () => window.removeEventListener('bytescape:toggleChatPanel', toggle);
+  }, []);
+
   const openConvo = (convo: Conversation) => {
     // Appended at the row's end = the right side, next to the Messages
     // button; reopening an open chat pulls it back to that slot.
@@ -253,10 +264,9 @@ export default function ChatDock() {
             )}
           </div>
           <div className="chat-anchor-panel">
-            <button className="chat-launcher" onClick={() => setPanelOpen((o) => !o)}>
-              <span className="chat-launcher-label">💬 Messages</span>
-              {unread > 0 && <span className="chat-launcher-badge">{unread > 99 ? '99+' : unread}</span>}
-            </button>
+            {/* Launcher moved to the left sidebar (SidebarNav) — this anchor
+                only reserves the panel's position; the visible control lives
+                above Logout in the nav rail. */}
 
             {panelOpen && (
         <div className="chat-selector">
