@@ -23,6 +23,7 @@ addictive. Full vision, scope gates, and success ladder: `VISION.md` and
 | Enforcement rules (pack) | `compound-packs/bytescape/` |
 | Product reference (ship gates, screen specs) | `wiki/product/`, `wiki/design/` |
 | Tutoring curriculum | `docs/learning/` |
+| Test server quick ref (invite codes, minting) | `docs/test-server.md` |
 | Server deployment (Caddy, systemd, OAuth metadata) | `deploy/` |
 | Historical artifacts (completed migrations, old research) | `docs/archive/` |
 | v1 reference material (sprints, old tooling) | `_ref/` |
