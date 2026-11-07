@@ -225,8 +225,8 @@ export default function ChatDock() {
   }, []);
 
   const openConvo = (convo: Conversation) => {
-    // Appended at the row's end = the right side, next to the Messages
-    // button; reopening an open chat pulls it back to that slot.
+    // Appended at the row's end = growing rightward across the feed canvas;
+    // reopening an open chat pulls it back to that slot.
     setOpenConvos((prev) => [...prev.filter((c) => c.id !== convo.id), convo]);
     setPanelOpen(false);
   };
@@ -244,30 +244,12 @@ export default function ChatDock() {
   return (
     <>
       {/* Fixed overlay mirroring the app cluster ([nav 232][feed 600]
-          [sources 300]) so the launcher lands at the bottom of the sources
-          panel and popups tile leftward from it at any viewport width. */}
+          [sources 300]) so the conversation list opens beside the Messages
+          button at the bottom of the nav rail and popups tile left-to-right
+          across the feed canvas at any viewport width. */}
       <div className="chat-anchor">
         <div className="chat-anchor-cluster">
-          <div className="chat-anchor-nav" />
-          <div className="chat-anchor-feed">
-            {openConvos.length > 0 && (
-              <div className="chat-dock" ref={dockRef}>
-                {openConvos.map((c) => (
-                  <ChatPopup
-                    key={c.id}
-                    convo={c}
-                    onSeen={onSeen}
-                    onClose={(id) => setOpenConvos((prev) => prev.filter((x) => x.id !== id))}
-                  />
-                ))}
-              </div>
-            )}
-          </div>
-          <div className="chat-anchor-panel">
-            {/* Launcher moved to the left sidebar (SidebarNav) — this anchor
-                only reserves the panel's position; the visible control lives
-                above Logout in the nav rail. */}
-
+          <div className="chat-anchor-nav">
             {panelOpen && (
         <div className="chat-selector">
           <div className="chat-selector-header">
@@ -309,8 +291,23 @@ export default function ChatDock() {
             )}
           </div>
         </div>
-      )}
+            )}
           </div>
+          <div className="chat-anchor-feed">
+            {openConvos.length > 0 && (
+              <div className="chat-dock" ref={dockRef}>
+                {openConvos.map((c) => (
+                  <ChatPopup
+                    key={c.id}
+                    convo={c}
+                    onSeen={onSeen}
+                    onClose={(id) => setOpenConvos((prev) => prev.filter((x) => x.id !== id))}
+                  />
+                ))}
+              </div>
+            )}
+          </div>
+          <div className="chat-anchor-panel" />
         </div>
       </div>
 
