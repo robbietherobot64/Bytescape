@@ -79,8 +79,9 @@ async fn bluesky_authorize(
     headers: axum::http::HeaderMap,
 ) -> Result<Json<AuthorizeResponse>, AppError> {
     let user_id = get_or_temp_user_id(&headers, &state.config.jwt_secret);
+    let is_signup = extract_user_id_optional(&headers, &state.config.jwt_secret).is_none();
 
-    let (state_token, dpop_sk, code_verifier) = oauth::bluesky::register_pending(user_id, String::new());
+    let (state_token, dpop_sk, code_verifier) = oauth::bluesky::register_pending(user_id, String::new(), is_signup);
 
     let code_challenge = {
         use sha2::{Digest, Sha256};
@@ -211,7 +212,14 @@ async fn bluesky_callback(
     .flatten()
     .map(|(id,)| id);
 
-    if let Some(user_id) = existing_user_by_did {
+    // A signup flow must never resolve to "returning user" just because the
+    // same Bluesky DID exists in linked_accounts (e.g. a row left behind by a
+    // deleted account) — that would silently skip new-user onboarding and
+    // orphan the fresh invite. Only a logged-in account re-linking Bluesky
+    // takes the returning-user path.
+    let returning_user = if pending.is_signup { None } else { existing_user_by_did };
+
+    if let Some(user_id) = returning_user {
         // Returning user — update their Bluesky tokens and issue JWT directly
         crate::db::accounts::LinkedAccountRow::create(
             &state.db,
@@ -352,6 +360,14 @@ async fn bluesky_callback(
         let random_key = uuid::Uuid::new_v4().to_string();
         let public_key_hex = hex::encode(random_key.as_bytes());
 
+        // A stale linked_accounts row for this DID (left behind by a deleted
+        // account) would shadow the fresh signup in by-DID lookups — remove it
+        // before linking the new account.
+        let _ = sqlx::query("DELETE FROM linked_accounts WHERE provider = 'bluesky' AND external_id = $1")
+            .bind(did)
+            .execute(&state.db)
+            .await;
+
         let (user, _linked) = auth::oauth_signup::consume_temp_token(
             &state.db,
             &auth::oauth_signup::create_temp_token(
@@ -454,7 +470,7 @@ async fn oauth_signup_bluesky(
     let http = reqwest::Client::new();
     let temp_user_id = uuid::Uuid::new_v4(); // Temporary — real user created at oauth-complete
 
-    let (state_token, dpop_sk, code_verifier) = oauth::bluesky::register_pending(temp_user_id, invite_code);
+    let (state_token, dpop_sk, code_verifier) = oauth::bluesky::register_pending(temp_user_id, invite_code, true);
 
     let code_challenge = {
         use sha2::{Digest, Sha256};
