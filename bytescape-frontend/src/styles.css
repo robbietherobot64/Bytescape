@@ -6530,7 +6530,7 @@ button.action-btn {
   width: 1132px;
   max-width: 100%;
 }
-.chat-anchor-nav { flex: 0 0 232px; }
+.chat-anchor-nav { flex: 0 0 232px; position: relative; }
 .chat-anchor-feed { flex: 0 1 600px; min-width: 0; position: relative; }
 .chat-anchor-panel { flex: 0 0 300px; position: relative; min-width: 0; }
 
