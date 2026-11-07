@@ -376,6 +376,7 @@ async fn bluesky_callback(
                 did,
                 &token.access_token,
                 token.refresh_token.clone(),
+                Some(hex::encode(&pending.dpop_private_key)),
                 serde_json::json!({"did": did, "display_name": handle, "handle": handle, "pds_url": pds_url}),
             )?,
             &username,
