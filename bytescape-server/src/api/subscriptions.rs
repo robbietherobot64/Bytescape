@@ -63,16 +63,14 @@ async fn list_subscriptions(
     let rows = crate::db::subscriptions::SubscriptionRow::find_by_user(&state.db, user_id)
         .await
         .map_err(AppError::Database)?;
-    let rows = if rows.is_empty() {
-        // First load over an existing Bluesky account: bring the network's
-        // saved feeds and interest tags in as sources (one-time).
-        let _ = crate::api::prefs::pull_if_empty(&state.db, user_id).await;
-        crate::db::subscriptions::SubscriptionRow::find_by_user(&state.db, user_id)
-            .await
-            .map_err(AppError::Database)?
-    } else {
-        rows
-    };
+    // Two-way feed sync with Bluesky: pull new saved feeds, drop ones the user
+    // deleted on Bluesky. Runs every load so the sides stay converged. Then
+    // push the reconciled set back so Bluesky reflects any Bytescape deletes.
+    let _ = crate::api::prefs::reconcile_feeds(&state.db, user_id).await;
+    let _ = crate::api::prefs::pull_if_empty(&state.db, user_id).await;
+    let rows = crate::db::subscriptions::SubscriptionRow::find_by_user(&state.db, user_id)
+        .await
+        .map_err(AppError::Database)?;
 
     let subs: Vec<SubscriptionView> = rows
         .into_iter()
@@ -203,7 +201,10 @@ async fn delete_subscription(
         return Err(AppError::NotFound("Subscription not found".into()));
     }
 
-    crate::api::prefs::push_async(state.db.clone(), user_id);
+    // Push synchronously so the feed is gone from Bluesky before the client
+    // reloads; otherwise reconcile_feeds on the next list would see it still
+    // saved on Bluesky and re-add the just-deleted sub.
+    let _ = crate::api::prefs::push(&state.db, user_id).await;
 
     Ok(Json(serde_json::json!({ "deleted": true })))
 }

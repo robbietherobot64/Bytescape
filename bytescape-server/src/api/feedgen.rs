@@ -538,6 +538,21 @@ pub struct AppviewRow {
     reply_count: Option<i64>,
 }
 
+/// GET /xrpc/app.bsky.feed.describeFeedGenerator — required AT Protocol
+/// self-description. The AppView validates feed generators against this; a
+/// missing/404 response makes every feed show as "improperly configured".
+/// Returns the service DID plus the full list of published feed URIs.
+async fn describe_feed_generator(State(state): State<AppState>) -> Json<Value> {
+    let feeds: Vec<Value> = TOPICS
+        .iter()
+        .map(|t| json!({ "uri": topic_feed_uri(t), "name": t.name }))
+        .collect();
+    Json(json!({
+        "did": service_did(&state),
+        "feeds": feeds,
+    }))
+}
+
 /// GET /xrpc/app.bsky.feed.getFeedGenerator — feedgen self-description.
 async fn get_feed_generator(
     State(state): State<AppState>,
@@ -938,6 +953,7 @@ async fn create_combo(
 /// everyone; catalog reads too, so clients can browse before signing in).
 pub fn routes() -> Router<AppState> {
     Router::new()
+        .route("/xrpc/app.bsky.feed.describeFeedGenerator", get(describe_feed_generator))
         .route("/xrpc/app.bsky.feed.getFeedGenerator", get(get_feed_generator))
         .route("/xrpc/app.bsky.feed.getFeed", get(get_feed))
         .route("/api/feedgen/topics", get(list_topics))

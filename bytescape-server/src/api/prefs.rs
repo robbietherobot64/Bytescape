@@ -72,11 +72,15 @@ pub async fn push(db: &sqlx::PgPool, user_id: Uuid) -> Result<(), String> {
         match item["$type"].as_str().unwrap_or("") {
             T_SAVED_V2 => {
                 saw_v2 = true;
+                // Local feed subs are authoritative: strip ALL remote feed
+                // entries and write ours as the complete set. Filtering only
+                // managed/known feeds left Bluesky-deleted-but-locally-removed
+                // feeds behind and re-appended locals → 10x duplicates.
                 let kept: Vec<Value> = item["items"]
                     .as_array()
                     .map(|a| {
                         a.iter()
-                            .filter(|it| !managed_feed(it["value"].as_str().unwrap_or("")))
+                            .filter(|it| it["type"].as_str() != Some("feed"))
                             .cloned()
                             .collect()
                     })
@@ -86,13 +90,17 @@ pub async fn push(db: &sqlx::PgPool, user_id: Uuid) -> Result<(), String> {
                 item["items"] = Value::Array(all);
             }
             T_SAVED_V1 => {
-                // Legacy shape: patch in place only when present.
+                // Legacy shape: patch in place only when present. Non-feed
+                // entries (e.g. other prefs) survive; feed lists are replaced.
                 for key in ["saved", "pinned"] {
                     let kept: Vec<Value> = item[key]
                         .as_array()
                         .map(|a| {
                             a.iter()
-                                .filter(|v| !managed_feed(v.as_str().unwrap_or("")))
+                                .filter(|v| {
+                                    let s = v.as_str().unwrap_or("");
+                                    !s.contains("app.bsky.feed.generator")
+                                })
                                 .cloned()
                                 .collect()
                         })
@@ -252,6 +260,105 @@ pub async fn pull_if_empty(db: &sqlx::PgPool, user_id: Uuid) -> Result<bool, Str
             .map_err(|e| e.to_string())?;
     }
     Ok(true)
+}
+
+/// Extract (feed_uri, pinned) pairs from a Bluesky preferences item array.
+fn parse_saved_feed_uris(items: &[Value]) -> Vec<(String, bool)> {
+    let mut feed_uris: Vec<(String, bool)> = Vec::new();
+    for item in items {
+        match item["$type"].as_str().unwrap_or("") {
+            T_SAVED_V2 => {
+                if let Some(arr) = item["items"].as_array() {
+                    for it in arr {
+                        if it["type"].as_str() == Some("feed") {
+                            if let Some(v) = it["value"].as_str() {
+                                feed_uris.push((v.to_string(), it["pinned"].as_bool().unwrap_or(false)));
+                            }
+                        }
+                    }
+                }
+            }
+            T_SAVED_V1 => {
+                let pinned_set: std::collections::HashSet<&str> = item["pinned"]
+                    .as_array()
+                    .map(|a| a.iter().filter_map(|v| v.as_str()).collect())
+                    .unwrap_or_default();
+                let arr = item["saved"].as_array().or_else(|| item["pinned"].as_array());
+                if let Some(arr) = arr {
+                    for v in arr.iter().filter_map(|v| v.as_str()) {
+                        if v.contains("app.bsky.feed.generator") {
+                            feed_uris.push((v.to_string(), pinned_set.contains(v)));
+                        }
+                    }
+                }
+            }
+            _ => {}
+        }
+    }
+    feed_uris
+}
+
+/// Two-way reconciliation of Bluesky-saved feeds with local `bluesky_feed`
+/// subscriptions (runs on feed load, not just when empty):
+///  - a feed saved on Bluesky but missing locally is added;
+///  - a local `bluesky_feed` sub no longer on Bluesky is removed (the user
+///    deleted it in the Bluesky app — "deleting on Bluesky deletes here").
+/// Bytescape-managed sources (interests → bootstrap_feed/hashtag) are never
+/// touched. After reconciling, push() writes the result back so the two sides
+/// converge. Returns the number of local rows changed.
+pub async fn reconcile_feeds(db: &sqlx::PgPool, user_id: Uuid) -> Result<usize, String> {
+    let _guard = PREFS_LOCK.lock().await;
+    let Some(client) = client_for(db, user_id).await? else {
+        return Ok(0); // no linked Bluesky account — nothing to reconcile
+    };
+    let prefs = client.get_preferences().await.unwrap_or(json!({}));
+    let items = prefs["preferences"].as_array().cloned().unwrap_or_default();
+    let remote: Vec<(String, bool)> = parse_saved_feed_uris(&items);
+    let remote_set: std::collections::HashSet<&str> = remote.iter().map(|(u, _)| u.as_str()).collect();
+
+    let rows = SubscriptionRow::find_by_user(db, user_id)
+        .await
+        .map_err(|e| e.to_string())?;
+
+    // Remove local Bluesky-feed subs the user deleted on Bluesky.
+    let mut changed = 0usize;
+    for row in rows.iter().filter(|r| r.source == "bluesky_feed") {
+        if !remote_set.contains(row.source_id.as_str()) {
+            let _ = SubscriptionRow::delete(db, row.id, user_id).await;
+            changed += 1;
+        }
+    }
+
+    // Add remote saved feeds not present locally.
+    let local: std::collections::HashSet<String> = rows
+        .iter()
+        .filter(|r| r.source == "bluesky_feed")
+        .map(|r| r.source_id.clone())
+        .collect();
+    for (uri, pinned) in &remote {
+        if managed_feed(uri) || local.contains(uri) {
+            continue;
+        }
+        let label = uri.rsplit('/').next().unwrap_or("feed").to_string();
+        if let Ok(row) = SubscriptionRow::create(
+            db,
+            user_id,
+            "bluesky_feed",
+            uri,
+            &format!("Feed: {}", label),
+            "📡",
+            "feeds",
+        )
+        .await
+        {
+            if *pinned {
+                let _ = SubscriptionRow::set_pinned(db, row.id, user_id, true).await;
+            }
+            changed += 1;
+        }
+    }
+
+    Ok(changed)
 }
 
 async fn active_feed_uris(db: &sqlx::PgPool, user_id: Uuid) -> Result<Vec<(String, bool)>, String> {
