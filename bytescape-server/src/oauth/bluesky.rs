@@ -1831,12 +1831,27 @@ async fn get_viewer_follows_inner(
     http: &reqwest::Client,
     access_token: &str,
     actor: &str,
-    _dpop_hex: Option<&str>,
+    dpop_hex: Option<&str>,
 ) -> Result<std::collections::HashSet<String>, String> {
     // getFollows MUST go to the AppView, not the user's PDS: the OAuth token's
     // scopes carry aud=api.bsky.app#bsky_appview, and the PDS rejects them
-    // ("Bad token scope"/"Malformed token"). The public AppView accepts the
-    // same token with plain Bearer (verified live).
+    // ("Bad token scope"/"Malformed token"). The AppView requires a DPoP proof
+    // for DPoP-bound tokens — plain Bearer is rejected ("DPoP not supported").
+    let signing_key = match dpop_hex {
+        Some(hex_str) => {
+            let bytes = hex::decode(hex_str)
+                .map_err(|e| format!("Bad DPoP key: {}", e))?;
+            let seed: [u8; 32] = bytes
+                .as_slice()
+                .try_into()
+                .map_err(|_| format!("Bad DPoP key: expected 32 bytes, got {}", bytes.len()))?;
+            Some(ed25519_dalek::SigningKey::from_bytes(&seed))
+        }
+        None => None,
+    };
+    let ath = oauth::dpop_ath(access_token);
+    let mut nonce: Option<String> = None;
+
     let mut followed_dids = std::collections::HashSet::new();
     let mut cursor: Option<String> = None;
     loop {
@@ -1844,16 +1859,85 @@ async fn get_viewer_follows_inner(
             "https://api.bsky.app/xrpc/app.bsky.graph.getFollows?actor={}&limit=100",
             urlencoding::encode(actor)
         );
-        if let Some(ref c) = cursor {
+        if let Some(c) = &cursor {
             url.push_str(&format!("&cursor={}", c));
         }
-        let resp = http
-            .get(&url)
-            .header("Authorization", format!("Bearer {}", access_token))
+
+        // Build the request, attaching a DPoP proof when we have a key.
+        let build = |dpop: Option<String>| {
+            let mut req = http.get(&url);
+            if let Some(d) = dpop {
+                req = req
+                    .header("Authorization", format!("DPoP {}", access_token))
+                    .header("DPoP", d);
+            } else {
+                req = req.header("Authorization", format!("Bearer {}", access_token));
+            }
+            req
+        };
+
+        let dpop_proof = match &signing_key {
+            Some(sk) => Some(oauth::create_dpop_proof(sk, "GET", &url, Some(&ath), nonce.as_deref())?),
+            None => None,
+        };
+        let resp = build(dpop_proof)
             .send()
             .await
             .map_err(|e| format!("Bluesky getFollows failed: {}", e))?;
+
+        // DPoP nonce challenge: retry once with the server-provided nonce.
         let status = resp.status();
+        if status == reqwest::StatusCode::UNAUTHORIZED || status == reqwest::StatusCode::BAD_REQUEST {
+            // Capture the nonce header before consuming the body.
+            let header_nonce = resp
+                .headers()
+                .get("dpop-nonce")
+                .and_then(|v| v.to_str().ok())
+                .map(|s| s.to_string());
+            let body = resp.text().await.unwrap_or_default();
+            let parsed: Option<serde_json::Value> = serde_json::from_str(&body).ok();
+            let is_nonce = parsed
+                .as_ref()
+                .and_then(|v| v["error"].as_str())
+                == Some("use_dpop_nonce");
+            let body_nonce = parsed
+                .as_ref()
+                .and_then(|v| v["dpop_nonce"].as_str().map(|s| s.to_string()));
+            if is_nonce {
+                if let Some(nn) = header_nonce.or(body_nonce) {
+                    nonce = Some(nn);
+                    if let Some(sk) = &signing_key {
+                        let d2 = oauth::create_dpop_proof(sk, "GET", &url, Some(&ath), nonce.as_deref())?;
+                        let resp2 = build(Some(d2))
+                            .send()
+                            .await
+                            .map_err(|e| format!("Bluesky getFollows retry failed: {}", e))?;
+                        if !resp2.status().is_success() {
+                            let code = resp2.status().as_u16();
+                            let t = resp2.text().await.unwrap_or_default();
+                            return Err(format!("Bluesky getFollows failed ({}): {}", code, &t[..t.len().min(200)]));
+                        }
+                        let json: serde_json::Value = resp2.json().await
+                            .map_err(|e| format!("Bluesky getFollows parse failed: {}", e))?;
+                        if let Some(follows) = json["follows"].as_array() {
+                            for f in follows {
+                                if let Some(did) = f["did"].as_str() {
+                                    followed_dids.insert(did.to_string());
+                                }
+                            }
+                        }
+                        let nc = json["cursor"].as_str().map(|s| s.to_string());
+                        if nc.is_none() || nc == cursor {
+                            break;
+                        }
+                        cursor = nc;
+                        continue;
+                    }
+                }
+            }
+            return Err(format!("Bluesky getFollows failed ({}): {}", status.as_u16(), &body[..body.len().min(200)]));
+        }
+
         if !status.is_success() {
             let text = resp.text().await.unwrap_or_default();
             return Err(format!("Bluesky getFollows failed ({}): {}", status.as_u16(), &text[..text.len().min(200)]));
