@@ -561,6 +561,46 @@ async fn delete_account(
     let username = username.ok_or_else(|| AppError::NotFound("User not found".into()))?;
 
     if req.immediate {
+        // Purge Bytescape-authored content (stories + mirrored status) from the
+        // AT Protocol repo before the DB row goes away. Per deletion policy this
+        // removes com.bytescape.story + app.bsky.actor.status for BOTH native and
+        // Bluesky-linked accounts; standard Bluesky records (app.bsky.feed.post)
+        // are left intact for linked accounts (they belong to the user's Bluesky
+        // presence). Native accounts get their full repo wiped separately below.
+        let mut dids: Vec<String> = sqlx::query_scalar(
+            "SELECT did FROM pds_accounts WHERE user_id = $1",
+        )
+        .bind(user_id)
+        .fetch_all(&state.db)
+        .await
+        .unwrap_or_default();
+        let linked_dids: Vec<String> = sqlx::query_scalar(
+            "SELECT external_id FROM linked_accounts WHERE user_id = $1",
+        )
+        .bind(user_id)
+        .fetch_all(&state.db)
+        .await
+        .unwrap_or_default();
+        dids.extend(linked_dids);
+        dids.sort();
+        dids.dedup();
+        for did in &dids {
+            crate::api::stories::purge_author_content(&state.db, did).await;
+        }
+        // Native accounts: full repo wipe (Bytescape owns the PDS). Linked
+        // (Bluesky) accounts keep their standard records — only the Bytescape
+        // story/status above were removed.
+        let native_dids: Vec<String> = sqlx::query_scalar(
+            "SELECT did FROM pds_accounts WHERE user_id = $1",
+        )
+        .bind(user_id)
+        .fetch_all(&state.db)
+        .await
+        .unwrap_or_default();
+        for did in &native_dids {
+            crate::pds::purge_native_repo(&state.db, did).await;
+        }
+
         // Clean up tables without FK constraints pointing to users
         // chat_messages: no FK to users, clean up by provider_account_id via linked_accounts
         let linked_ids: Vec<String> = sqlx::query_scalar(

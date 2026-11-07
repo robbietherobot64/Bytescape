@@ -312,6 +312,7 @@ export interface ProfileData {
   birthday: string | null;
   occupation: string | null;
   interests: string[];
+  onboarded: boolean;
   show_nsfw: boolean;
   custom_profile_fields?: Array<{ field_key: string; label?: string; content?: string; visible: boolean }>;
   widget_layout: Widget[];

@@ -46,19 +46,32 @@ export async function loadSavedInterests(): Promise<string[]> {
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const profile = await res.json();
     const interests: string[] = profile.interests || [];
-    if (interests.length === 0) {
-      // Auto-migrate: selections made before server persistence existed live
-      // only in this browser — upload them to the account once.
-      const local = loadCachedInterests();
-      if (local.length > 0) {
-        await saveInterests(local);
-        return local;
-      }
-    }
     cacheInterests(interests);
     return interests;
   } catch {
     return loadCachedInterests();
+  }
+}
+
+/**
+ * Whether this account has completed onboarding. Authoritative = the server
+ * `users.onboarded` flag (survives new browsers, and is correctly reset for a
+ * re-created account). Falls back to the localStorage flag only when the server
+ * can't be reached. We deliberately do NOT auto-migrate a stale localStorage
+ * interest cache into the account here — that seeded a freshly-created account
+ * with a deleted account's interests and skipped onboarding.
+ */
+export async function isOnboarded(): Promise<boolean> {
+  try {
+    const token = localStorage.getItem('bytescape_token') || '';
+    const res = await fetch('/api/profile/me', {
+      headers: token ? { 'Authorization': `Bearer ${token}` } : {},
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const profile = await res.json();
+    return profile.onboarded === true;
+  } catch {
+    return localStorage.getItem('bytescape_interests_configured') === 'true';
   }
 }
 

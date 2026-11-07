@@ -1231,6 +1231,42 @@ fn archive_dir(did: &str, rkey: &str) -> String {
     format!("./private_stories/{}/{}", safe(did), safe(rkey))
 }
 
+/// Purge every Bytescape-authored content record for a DID from its PDS and
+/// the local index. Used on account deletion. Per the deletion policy:
+///  - `com.bytescape.story` (Bytescape-only) and the mirrored
+///    `app.bsky.actor.status` are ALWAYS deleted — these are Bytescape features
+///    and must not survive account deletion;
+///  - standard Bluesky records (`app.bsky.feed.post`, etc.) are left alone for
+///    linked accounts (they belong to the user's Bluesky presence) but are
+///    handled by the native-repo wipe for native accounts.
+/// Best-effort: individual record failures are logged and skipped.
+pub(crate) async fn purge_author_content(db: &PgPool, did: &str) {
+    // Delete story records (com.bytescape.story) — both the PDS record and the
+    // local index row + private media archive.
+    let story_uris: Vec<(String, String)> = sqlx::query_as::<_, (String, String)>(
+        "SELECT uri, rkey FROM appview_stories WHERE author_did = $1",
+    )
+    .bind(did)
+    .fetch_all(db)
+    .await
+    .unwrap_or_default();
+    for (uri, rkey) in story_uris {
+        delete_author_record(db, did, "com.bytescape.story", &rkey).await;
+        let _ = sqlx::query("DELETE FROM appview_stories WHERE uri = $1")
+            .bind(&uri)
+            .execute(db)
+            .await;
+        remove_archive_dir(did, &rkey);
+    }
+
+    // Delete the mirrored status record (app.bsky.actor.status/self).
+    delete_author_record(db, did, "app.bsky.actor.status", "self").await;
+    let _ = sqlx::query("DELETE FROM appview_status WHERE author_did = $1")
+        .bind(did)
+        .execute(db)
+        .await;
+}
+
 fn remove_archive_dir(did: &str, rkey: &str) {
     let _ = std::fs::remove_dir_all(archive_dir(did, rkey));
 }

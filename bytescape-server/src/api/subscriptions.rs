@@ -364,6 +364,11 @@ async fn bootstrap_subscriptions(
     crate::db::users::UserRow::set_interests(&state.db, user_id, &new_ids)
         .await
         .map_err(AppError::Database)?;
+    // Saving interests is the onboarding action: mark the account onboarded so
+    // the frontend stops routing it through onboarding on subsequent loads.
+    crate::db::users::UserRow::set_onboarded(&state.db, user_id, true)
+        .await
+        .map_err(AppError::Database)?;
     let created: Vec<SubscriptionView> = rows
         .into_iter()
         .map(|row| SubscriptionView {
