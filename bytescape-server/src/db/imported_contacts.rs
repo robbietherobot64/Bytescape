@@ -54,8 +54,8 @@ impl ImportedContactRow {
         for c in contacts {
             let _ = sqlx::query(
                 r#"
-                INSERT INTO imported_contacts (user_id, contact_name, contact_handle, contact_platform_url, source, import_session_id)
-                VALUES ($1, $2, $3, $4, $5, $6)
+                INSERT INTO imported_contacts (user_id, contact_name, contact_handle, contact_platform_url, source, remote_handle, direction, import_session_id)
+                VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
                 "#,
             )
             .bind(c.user_id)
@@ -63,6 +63,8 @@ impl ImportedContactRow {
             .bind(c.contact_handle.as_deref())
             .bind(c.contact_platform_url.as_deref())
             .bind(&c.source)
+            .bind(c.remote_handle.as_deref())
+            .bind(c.direction.as_deref())
             .bind(c.import_session_id)
             .execute(pool)
             .await?;
@@ -154,5 +156,9 @@ pub struct NewContact {
     pub contact_handle: Option<String>,
     pub contact_platform_url: Option<String>,
     pub source: String,
+    /// Canonical ActivityPub handle (`@user@instance`) — Mastodon archives only.
+    pub remote_handle: Option<String>,
+    /// Direction in the archive: "following" / "follower" (Mastodon only).
+    pub direction: Option<String>,
     pub import_session_id: Option<Uuid>,
 }

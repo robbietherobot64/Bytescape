@@ -31,6 +31,9 @@ _ref/tooling/
 instagram-*/
 facebook-*/
 *.zip
+# Test fixtures are small, representative archives checked in with the
+# import-pipeline verification tests (see specs/import/*/spec.md).
+!bytescape-server/tests/fixtures/*.zip
 .agent/
 fix_summary.md
 

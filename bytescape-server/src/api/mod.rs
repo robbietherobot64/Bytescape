@@ -35,6 +35,7 @@ pub mod stories;
 pub mod import;
 pub mod import_facebook;
 pub mod import_instagram;
+pub mod import_mastodon;
 pub mod og;
 pub mod google_import;
 pub mod exchange;
@@ -64,6 +65,7 @@ pub fn routes() -> Router<AppState> {
         .merge(import::routes())
         .merge(import_facebook::routes())
         .merge(import_instagram::routes())
+        .merge(import_mastodon::routes())
         .merge(google_import::routes())
         .merge(forums::routes())
         .merge(follow::routes())

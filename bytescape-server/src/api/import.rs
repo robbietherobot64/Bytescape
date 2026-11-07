@@ -94,8 +94,11 @@ async fn unified_import(
         for i in 0..len {
             if let Ok(entry) = archive.by_index(i) {
                 let name = entry.name();
-                // Facebook exports: root dir is user-specific, content is under .../posts/, .../posts_and_comments/
-                if name.contains("/posts/") || name.contains("/posts_and_comments/") || name.contains("your_facebook_activity/") || name.contains("your_posts.html") || name.contains("your_posts_1.html") {
+                // Mastodon GDPR archives: outbox.json / actor.json at any depth.
+                if name.ends_with("outbox.json") || name.ends_with("actor.json") {
+                    detected = "mastodon".to_string();
+                    break;
+                } else if name.contains("/posts/") || name.contains("/posts_and_comments/") || name.contains("your_facebook_activity/") || name.contains("your_posts.html") || name.contains("your_posts_1.html") {
                     detected = "facebook".to_string();
                     break;
                 } else if name.contains("your_instagram_activity/") || name.contains("/content/posts_") || name.contains("/media/") {
@@ -112,7 +115,7 @@ async fn unified_import(
 
     if source.is_empty() {
         tokio::fs::remove_file(&temp_path).await.ok();
-        return Err(AppError::BadRequest("Could not detect archive source. Expected Facebook, Instagram, or Threads ZIP.".into()));
+        return Err(AppError::BadRequest("Could not detect archive source. Expected Facebook, Instagram, Threads, or Mastodon ZIP.".into()));
     }
 
     // Delegate to the appropriate handler
@@ -128,6 +131,10 @@ async fn unified_import(
         "threads" => {
             // Threads uses the same parser as Instagram (both Meta JSON format)
             crate::api::import_instagram::import_instagram_archive_from_path(
+                &state, user_id, &temp_path).await
+        }
+        "mastodon" => {
+            crate::api::import_mastodon::import_mastodon_archive_from_path(
                 &state, user_id, &temp_path).await
         }
         _ => {
@@ -210,7 +217,10 @@ async fn unified_import_stream(
         for i in 0..len {
             if let Ok(entry) = archive.by_index(i) {
                 let name = entry.name();
-                if name.contains("/posts/") || name.contains("/posts_and_comments/") || name.contains("your_facebook_activity/") || name.contains("your_posts.html") || name.contains("your_posts_1.html") {
+                if name.ends_with("outbox.json") || name.ends_with("actor.json") {
+                    detected = "mastodon".to_string();
+                    break;
+                } else if name.contains("/posts/") || name.contains("/posts_and_comments/") || name.contains("your_facebook_activity/") || name.contains("your_posts.html") || name.contains("your_posts_1.html") {
                     detected = "facebook".to_string();
                     break;
                 } else if name.contains("your_instagram_activity/") || name.contains("/content/posts_") || name.contains("/media/") {
@@ -228,7 +238,7 @@ async fn unified_import_stream(
     if source.is_empty() {
         tokio::fs::remove_file(&temp_path).await.ok();
         return Err(AppError::BadRequest(
-            "Could not detect archive source. Expected Facebook, Instagram, or Threads ZIP.".into(),
+            "Could not detect archive source. Expected Facebook, Instagram, Threads, or Mastodon ZIP.".into(),
         ));
     }
 
@@ -242,7 +252,10 @@ async fn unified_import_stream(
                 let entry = zip.by_index(i).map_err(|e| AppError::Internal(format!("ZIP read error: {}", e)))?;
                 entry.name().to_string()
             };
-            if name.contains("your_facebook_activity/") {
+            if name.ends_with("outbox.json") || name.ends_with("actor.json") {
+                detected = "mastodon".to_string();
+                break;
+            } else if name.contains("your_facebook_activity/") {
                 detected = "facebook".to_string();
                 break;
             } else if name.contains("your_instagram_activity/") {
@@ -254,7 +267,7 @@ async fn unified_import_stream(
             }
         }
         if detected.is_empty() {
-            return Err(AppError::BadRequest("Could not detect archive source. Expected Facebook, Instagram, or Threads ZIP.".into()));
+            return Err(AppError::BadRequest("Could not detect archive source. Expected Facebook, Instagram, Threads, or Mastodon ZIP.".into()));
         }
         detected
     };
@@ -290,6 +303,11 @@ async fn unified_import_stream(
                     &temp_path_clone, &crate::api::import::tokio_to_std_sender(&tx_clone),
                 )
             }
+            "mastodon" => {
+                crate::api::import_mastodon::parse_mastodon_archive_sync(
+                    &temp_path_clone, &crate::api::import::tokio_to_std_sender(&tx_clone),
+                )
+            }
             _ => (vec![], vec!["Unsupported source".to_string()]),
         };
 
@@ -322,6 +340,11 @@ async fn unified_import_stream(
             db::imports::ImportRow::start(&state_clone.db, session.id).await.ok();
 
             let mut imported = 0usize;
+            // Distinct local media files referenced by successfully imported
+            // posts — mirrors what the sync parser extracted to ./uploads/import/.
+            // (R4: import_sessions must record total/imported media accurately;
+            // this previously always recorded 0.)
+            let mut imported_media: std::collections::HashSet<String> = std::collections::HashSet::new();
             for post in &posts {
                 let content_obj = serde_json::json!({
                     "text": post.content_text,
@@ -337,7 +360,12 @@ async fn unified_import_stream(
                     &state_clone.db, user_id, &source_clone, None, None, &content_obj, "short",
                     None, None, None, post.original_ts, true, Some(session.id), "public",
                 ).await {
-                    Ok(_) => imported += 1,
+                    Ok(_) => {
+                        imported += 1;
+                        imported_media.extend(
+                            post.media_urls.iter().filter(|u| u.starts_with("/uploads/import/")).cloned(),
+                        );
+                    }
                     Err(e) => {
                         if errors.len() < 10 {
                             send(serde_json::json!({"type":"error","message":format!("DB insert error: {}", e)}));
@@ -347,7 +375,7 @@ async fn unified_import_stream(
             }
 
             if imported > 0 {
-                db::imports::ImportRow::complete(&state_clone.db, session.id, imported as i32, 0).await.ok();
+                db::imports::ImportRow::complete(&state_clone.db, session.id, imported as i32, imported_media.len() as i32).await.ok();
             } else {
                 db::imports::ImportRow::fail(
                     &state_clone.db, session.id, &format!("No posts imported. Errors: {}", errors.join("; "))).await.ok();
@@ -383,6 +411,8 @@ async fn unified_import_stream(
                             contact_handle: c.contact_handle.clone(),
                             contact_platform_url: c.contact_platform_url.clone(),
                             source: c.source.clone(),
+                            remote_handle: c.remote_handle.clone(),
+                            direction: c.direction.clone(),
                             import_session_id: Some(session.id),
                         }
                     }).collect();
@@ -544,6 +574,17 @@ async fn unified_import_stream(
 
                     let total_matched = handle_matched + name_matched;
 
+                    // Mastodon: handle/instance-aware matching on top of the
+                    // generic handle matching above (spec R3).
+                    if source_clone == "mastodon" {
+                        match crate::api::import_mastodon::match_mastodon_contacts(
+                            &state_clone.db, user_id, session.id,
+                        ).await {
+                            Ok(n) => eprintln!("[import] mastodon-specific matching linked {} contacts", n),
+                            Err(e) => eprintln!("[import] mastodon contact matching failed: {}", e),
+                        }
+                    }
+
                     // Categorize contacts (matched, rss_candidate, unreachable)
                     if let Err(e) = db::imported_contacts::ImportedContactRow::categorize_contacts(
                         &state_clone.db, session.id, user_id,
@@ -575,6 +616,10 @@ pub struct ContactEntry {
     pub contact_handle: Option<String>,
     pub contact_platform_url: Option<String>,
     pub source: String,
+    /// Canonical ActivityPub handle (`@user@instance`) — Mastodon archives only.
+    pub remote_handle: Option<String>,
+    /// Direction in the archive: "following" / "follower" (Mastodon only).
+    pub direction: Option<String>,
 }
 
 // ─── Matching result types ──────────────────────────────────────────────────
@@ -713,6 +758,28 @@ fn parse_archive_owner_handle(temp_path: &str, source: &str, original_filename: 
             }
             None
         }
+        "mastodon" => {
+            for i in 0..archive.len() {
+                let name = {
+                    let entry = match archive.by_index(i) { Ok(e) => e, Err(_) => continue };
+                    entry.name().to_string()
+                };
+                if name.rsplit('/').next() == Some("actor.json") {
+                    let mut buf = Vec::new();
+                    if let Ok(mut entry) = archive.by_index(i) {
+                        entry.read_to_end(&mut buf).ok();
+                    }
+                    if let Some(owner) = crate::api::import_mastodon::parse_mastodon_actor(&buf) {
+                        return Some(OwnerIdentity {
+                            handle: Some(owner.handle),
+                            display_name: owner.display_name,
+                            profile_url: owner.profile_url,
+                        });
+                    }
+                }
+            }
+            None
+        }
         _ => None,
     }
 }
@@ -739,7 +806,7 @@ fn extract_html_field(html: &str, field_name: &str) -> Option<String> {
     None
 }
 
-fn parse_contacts_from_archive(temp_path: &str, source: &str) -> Vec<ContactEntry> {
+pub(crate) fn parse_contacts_from_archive(temp_path: &str, source: &str) -> Vec<ContactEntry> {
     let file = match std::fs::File::open(temp_path) {
         Ok(f) => f,
         Err(_) => return vec![],
@@ -762,6 +829,10 @@ fn parse_contacts_from_archive(temp_path: &str, source: &str) -> Vec<ContactEntr
         if entry.read_to_end(&mut buf).is_err() { continue; }
         if buf.is_empty() { continue; }
 
+        // File component only: the `followers_and_following/` folder name
+        // itself contains "followers", so match the filename, not the path.
+        let fname = name.rsplit('/').next().unwrap_or("");
+
         match source {
             "facebook" => {
                 if name.ends_with("your_friends.json") && (name.contains("connections/friends/") || name.contains("friends/")) {
@@ -773,21 +844,30 @@ fn parse_contacts_from_archive(temp_path: &str, source: &str) -> Vec<ContactEntr
                 }
             }
             "instagram" => {
-                if name.ends_with("following.json") && name.contains("followers_and_following") {
+                if fname == "following.json" && name.contains("followers_and_following") {
                     contacts.extend(crate::api::import_instagram::parse_instagram_following_json(&buf));
-                } else if name.ends_with("followers_1.json") && name.contains("followers_and_following") {
+                } else if fname.starts_with("followers") && fname.ends_with(".json") && name.contains("followers_and_following") {
+                    // followers.json (older exports), followers_1.json, followers_2.json (shards)
                     contacts.extend(crate::api::import_instagram::parse_instagram_followers_json(&buf));
-                } else if (name.ends_with("following.html") || name.ends_with("followers.html")) && name.contains("followers_and_following") {
-                    contacts.extend(crate::api::import_instagram::parse_threads_follow_html(&buf));
+                } else if (fname == "following.html" || fname == "followers.html") && name.contains("followers_and_following") {
+                    contacts.extend(crate::api::import_instagram::parse_follow_html(&buf, "instagram"));
                 }
             }
             "threads" => {
-                if name.ends_with("following.json") && name.contains("threads") {
+                if fname == "following.json" && name.contains("threads") {
                     contacts.extend(crate::api::import_instagram::parse_threads_following_json(&buf));
-                } else if name.ends_with("followers.json") && name.contains("threads") {
+                } else if fname == "followers.json" && name.contains("threads") {
                     contacts.extend(crate::api::import_instagram::parse_threads_followers_json(&buf));
-                } else if (name.ends_with("following.html") || name.ends_with("followers.html")) && name.contains("threads") {
-                    contacts.extend(crate::api::import_instagram::parse_threads_follow_html(&buf));
+                } else if (fname == "following.html" || fname == "followers.html") && name.contains("threads") {
+                    contacts.extend(crate::api::import_instagram::parse_follow_html(&buf, "threads"));
+                }
+            }
+            "mastodon" => {
+                // GDPR archives keep these at the root (or one folder deep).
+                if fname == "following.json" {
+                    contacts.extend(crate::api::import_mastodon::parse_mastodon_following_json(&buf));
+                } else if fname == "followers.json" {
+                    contacts.extend(crate::api::import_mastodon::parse_mastodon_followers_json(&buf));
                 }
             }
             _ => {}
@@ -807,7 +887,7 @@ impl StdSyncSender {
 }
 
 /// Wrap a tokio sender for use from sync code
-fn tokio_to_std_sender(tx: &tokio::sync::mpsc::UnboundedSender<String>) -> StdSyncSender {
+pub fn tokio_to_std_sender(tx: &tokio::sync::mpsc::UnboundedSender<String>) -> StdSyncSender {
     StdSyncSender(tx.clone())
 }
 
@@ -992,5 +1072,64 @@ fn derive_rss_url(source: &str, handle: Option<&str>) -> String {
         }
         // Instagram/Threads/Facebook don't have public RSS — requires RSS-Bridge integration
         _ => String::new(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::api::import_instagram::fixtures;
+
+    /// Spec R3: `following.json` (3 accounts) + `followers.json` (2 accounts)
+    /// → 5 `ContactEntry` records from the contact-extraction step.
+    #[test]
+    fn instagram_fixture_contact_extraction() {
+        let fixture = fixtures::instagram_archive();
+        let contacts = parse_contacts_from_archive(fixture.path().to_str().unwrap(), "instagram");
+
+        assert_eq!(contacts.len(), 5, "3 following + 2 followers, got {contacts:?}");
+        assert!(contacts.iter().all(|c| c.source == "instagram"),
+            "all instagram contacts tagged instagram: {contacts:?}");
+
+        // following rows carry name + handle
+        assert_eq!(contacts[0].contact_name, "Alice Artist");
+        assert_eq!(contacts[0].contact_handle.as_deref(), Some("alice_artist"));
+        assert_eq!(contacts[1].contact_name, "Bob Builder");
+        assert_eq!(contacts[2].contact_name, "Carol Cooks");
+
+        // follower rows have no name — the handle doubles as the name
+        assert_eq!(contacts[3].contact_name, "dave_reads");
+        assert_eq!(contacts[3].contact_handle.as_deref(), Some("dave_reads"));
+        assert_eq!(contacts[4].contact_name, "erin_writes");
+        assert_eq!(contacts[4].contact_handle.as_deref(), Some("erin_writes"));
+    }
+
+    #[test]
+    fn threads_fixture_contact_extraction() {
+        let fixture = fixtures::threads_archive();
+        let contacts = parse_contacts_from_archive(fixture.path().to_str().unwrap(), "threads");
+
+        assert_eq!(contacts.len(), 5, "3 following + 2 followers, got {contacts:?}");
+        assert!(contacts.iter().all(|c| c.source == "threads"),
+            "all threads contacts tagged threads: {contacts:?}");
+        assert_eq!(contacts[0].contact_name, "Garden Gal");
+        assert_eq!(contacts[0].contact_handle.as_deref(), Some("garden_gal"));
+        assert_eq!(contacts[3].contact_name, "Follower One");
+    }
+
+    /// Spec R3: HTML equivalents produce contact entries too — and an
+    /// Instagram archive's HTML contacts must be tagged `instagram`
+    /// (regression: they used to be hardcoded to `threads`).
+    #[test]
+    fn instagram_html_follow_file_produces_contacts() {
+        let fixture = fixtures::instagram_follow_html_archive();
+        let contacts = parse_contacts_from_archive(fixture.path().to_str().unwrap(), "instagram");
+
+        assert_eq!(contacts.len(), 2, "2 HTML follow entries, got {contacts:?}");
+        assert!(contacts.iter().all(|c| c.source == "instagram"),
+            "instagram HTML contacts must be tagged instagram: {contacts:?}");
+        assert_eq!(contacts[0].contact_name, "HTML Person One");
+        assert_eq!(contacts[0].contact_handle.as_deref(), Some("html_person_one"));
+        assert_eq!(contacts[1].contact_name, "HTML Person Two");
     }
 }

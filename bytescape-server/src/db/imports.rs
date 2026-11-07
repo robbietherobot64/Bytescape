@@ -125,4 +125,44 @@ impl ImportRow {
         .await?;
         Ok(())
     }
+
+    /// Complete an import that saw more entries than it could import (skipped
+    /// malformed entries). Sets distinct total/imported counts and records the
+    /// skipped-entry errors in session metadata (import-pipeline-verification
+    /// R4/R5).
+    pub async fn complete_with_errors(
+        pool: &PgPool,
+        id: Uuid,
+        total_posts: i32,
+        imported_posts: i32,
+        total_media: i32,
+        imported_media: i32,
+        errors: &[String],
+    ) -> Result<(), sqlx::Error> {
+        let metadata = serde_json::json!({
+            "skipped": errors,
+            "error_count": errors.len(),
+        });
+        sqlx::query(
+            r#"
+            UPDATE import_sessions
+            SET status = 'completed', total_posts = $1, imported_posts = $2,
+                total_media = $3, imported_media = $4,
+                error_message = $5,
+                metadata = metadata || $6::jsonb,
+                completed_at = NOW()
+            WHERE id = $7
+            "#,
+        )
+        .bind(total_posts)
+        .bind(imported_posts)
+        .bind(total_media)
+        .bind(imported_media)
+        .bind(if errors.is_empty() { None } else { Some(errors.join("; ")) })
+        .bind(metadata)
+        .bind(id)
+        .execute(pool)
+        .await?;
+        Ok(())
+    }
 }

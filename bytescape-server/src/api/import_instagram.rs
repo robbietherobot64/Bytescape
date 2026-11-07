@@ -63,6 +63,26 @@ fn guess_mime_type(path: &str) -> &'static str {
     else { "application/octet-stream" }
 }
 
+/// Resolve a media reference from export JSON (`uri`) or HTML (`src`/`href`)
+/// to a ZIP entry index.
+///
+/// Export `uri` values are relative to the export root folder, while ZIP entry
+/// names carry that folder as a prefix (e.g. entry
+/// `instagram-user-2025-07-31-x/media/posts/1.jpg` vs uri
+/// `media/posts/1.jpg`), so an exact match misses every media file in archives
+/// that ship a root folder. Fall back to a suffix match on `/uri`; the lowest
+/// ZIP index wins so lookup is deterministic.
+fn resolve_media_zip_index(index: &HashMap<String, usize>, path: &str) -> Option<usize> {
+    if let Some(&i) = index.get(path) {
+        return Some(i);
+    }
+    let suffix = format!("/{}", path);
+    index.iter()
+        .filter(|(name, _)| name.ends_with(&suffix))
+        .map(|(_, &i)| i)
+        .min()
+}
+
 struct ParsedPost {
     content_text: String,
     original_ts: chrono::DateTime<chrono::Utc>,
@@ -149,10 +169,14 @@ pub async fn import_instagram_archive_from_path(
     for i in 0..archive.len() {
         if let Ok(entry) = archive.by_index(i) {
             let name = entry.name().to_string();
-            if name.starts_with("media/") && !entry.is_dir() {
-                media_index.insert(name.clone(), i);
-            } else if name.contains("posts_") && name.ends_with(".json") && !name.contains("comments") {
+            // Posts JSON first: real exports ship it at
+            // `your_instagram_activity/media/posts_1.json`, which also matches
+            // the media path pattern below — checking media first would
+            // swallow it.
+            if name.contains("posts_") && name.ends_with(".json") && !name.contains("comments") {
                 posts_json_files.push((i, name));
+            } else if (name.starts_with("media/") || name.contains("/media/")) && !entry.is_dir() {
+                media_index.insert(name.clone(), i);
             }
         }
     }
@@ -177,30 +201,34 @@ pub async fn import_instagram_archive_from_path(
                 .or_else(|| post_val.get("media").and_then(|v| v.as_array()).and_then(|arr| arr.first()).and_then(|m| m.get("title")))
                 .or_else(|| post_val.get("caption"))
                 .and_then(|v| v.as_str()).unwrap_or("").to_string();
-            if content_text.trim().is_empty() { continue; }
+            let zip_media_paths: Vec<String> = post_val.get("media").and_then(|v| v.as_array()).map(|arr|
+                arr.iter().filter_map(|m| m.get("uri").and_then(|u| u.as_str()).filter(|s| !s.is_empty()).map(|s| s.to_string())).collect()
+            ).unwrap_or_default();
+            // Caption-less posts with media are valid (photo posts) — only
+            // skip entries that carry neither text nor media, matching the
+            // HTML fallback path.
+            if content_text.trim().is_empty() && zip_media_paths.is_empty() { continue; }
             let original_ts = post_val.get("creation_timestamp")
                 .or_else(|| post_val.get("media").and_then(|v| v.as_array()).and_then(|arr| arr.first()).and_then(|m| m.get("creation_timestamp")))
                 .or_else(|| post_val.get("timestamp"))
                 .and_then(parse_ig_timestamp).unwrap_or_else(chrono::Utc::now);
-            let zip_media_paths: Vec<String> = post_val.get("media").and_then(|v| v.as_array()).map(|arr|
-                arr.iter().filter_map(|m| m.get("uri").and_then(|u| u.as_str()).map(|s| s.to_string())).collect()
-            ).unwrap_or_default();
             parsed_posts.push(ParsedPost { content_text, original_ts, zip_media_paths });
         }
     }
 
-    // Extract media files from ZIP
-    let mut extracted_media: HashMap<String, Vec<ExtractedMedia>> = HashMap::new();
+    // Extract media files from ZIP, keyed by post index (content_text is not
+    // unique — duplicate or empty captions would collide on a text key).
+    let mut extracted_media: Vec<Vec<ExtractedMedia>> = Vec::with_capacity(parsed_posts.len());
     for post in &parsed_posts {
         let mut media_for_post = Vec::new();
         for media_path in &post.zip_media_paths {
-            if let Some(zip_idx) = media_index.get(media_path) {
+            if let Some(zip_idx) = resolve_media_zip_index(&media_index, media_path) {
                 let filename = std::path::Path::new(media_path).file_name().and_then(|n| n.to_str()).unwrap_or("unknown");
                 let served_filename = format!("{}_{}", Uuid::new_v4(), filename);
                 let dest_path = format!("./uploads/import/{}", served_filename);
                 let url = format!("/uploads/import/{}", served_filename);
                 let mime = guess_mime_type(filename).to_string();
-                if let Ok(mut entry) = archive.by_index(*zip_idx) {
+                if let Ok(mut entry) = archive.by_index(zip_idx) {
                     let mut file_data = Vec::new();
                     if entry.read_to_end(&mut file_data).is_ok()
                         && std::fs::write(&dest_path, &file_data).is_ok() {
@@ -209,7 +237,7 @@ pub async fn import_instagram_archive_from_path(
                 }
             }
         }
-        extracted_media.insert(post.content_text.clone(), media_for_post);
+        extracted_media.push(media_for_post);
     }
 
     // Drop borrow before async phase
@@ -217,8 +245,9 @@ pub async fn import_instagram_archive_from_path(
 
     // ---- Phase 2: DB operations (async) ----
     let mut imported = 0usize;
-    for post in parsed_posts {
-        let em_list = extracted_media.get(&post.content_text).cloned().unwrap_or_default();
+    let mut imported_media = 0usize;
+    for (post_idx, post) in parsed_posts.into_iter().enumerate() {
+        let em_list = extracted_media.get(post_idx).cloned().unwrap_or_default();
 
         // Create MediaRow entries
         let mut served_urls: Vec<String> = Vec::new();
@@ -243,13 +272,16 @@ pub async fn import_instagram_archive_from_path(
             &state.db, user_id, "instagram", None, None, &content_json, "short",
             None, None, None, post.original_ts, true, Some(session.id), "public",
         ).await {
-            Ok(_) => imported += 1,
+            Ok(_) => {
+                imported += 1;
+                imported_media += served_urls.len();
+            }
             Err(e) => errors.push(format!("DB insert error: {}", e)),
         }
     }
 
     if imported > 0 {
-        db::imports::ImportRow::complete(&state.db, session.id, imported as i32, 0).await.ok();
+        db::imports::ImportRow::complete(&state.db, session.id, imported as i32, imported_media as i32).await.ok();
     } else {
         db::imports::ImportRow::fail(&state.db, session.id, &format!("No posts imported. Errors: {}", errors.join("; "))).await.ok();
     }
@@ -282,6 +314,8 @@ pub fn parse_instagram_following_json(data: &[u8]) -> Vec<ContactEntry> {
                     contact_handle: handle,
                     contact_platform_url: None,
                     source: "instagram".to_string(),
+                    remote_handle: None,
+                    direction: None,
                 });
             }
         }
@@ -312,6 +346,8 @@ pub fn parse_instagram_followers_json(data: &[u8]) -> Vec<ContactEntry> {
                         contact_handle: handle,
                         contact_platform_url: None,
                         source: "instagram".to_string(),
+                        remote_handle: None,
+                        direction: None,
                     });
                 }
             }
@@ -346,6 +382,8 @@ pub fn parse_threads_following_json(data: &[u8]) -> Vec<ContactEntry> {
                     contact_handle: handle,
                     contact_platform_url: None,
                     source: "threads".to_string(),
+                    remote_handle: None,
+                    direction: None,
                 });
             }
         }
@@ -379,6 +417,8 @@ pub fn parse_threads_followers_json(data: &[u8]) -> Vec<ContactEntry> {
                     contact_handle: handle,
                     contact_platform_url: None,
                     source: "threads".to_string(),
+                    remote_handle: None,
+                    direction: None,
                 });
             }
         }
@@ -388,7 +428,8 @@ pub fn parse_threads_followers_json(data: &[u8]) -> Vec<ContactEntry> {
 
 /// Parse Threads/Instagram HTML follow files (following.html, followers.html).
 /// Structure: div._a6-g > h2._2pim._a6-h._a6-i (name) > div._a6-p > a[href] (handle)
-pub fn parse_threads_follow_html(data: &[u8]) -> Vec<ContactEntry> {
+/// `source` is the archive origin ("instagram" or "threads") stored on each entry.
+pub fn parse_follow_html(data: &[u8], source: &str) -> Vec<ContactEntry> {
     let html = String::from_utf8_lossy(data);
     let document = scraper::Html::parse_document(&html);
     let mut contacts = Vec::new();
@@ -416,7 +457,9 @@ pub fn parse_threads_follow_html(data: &[u8]) -> Vec<ContactEntry> {
                 contact_name: name,
                 contact_handle: handle,
                 contact_platform_url: None,
-                source: "threads".to_string(),
+                source: source.to_string(),
+                remote_handle: None,
+                direction: None,
             });
         }
     }
@@ -660,16 +703,18 @@ pub fn parse_threads_archive_sync(
                         .and_then(|v| v.as_str())
                         .unwrap_or("")
                         .to_string();
-                    if content_text.trim().is_empty() { continue; }
+                    let zip_media_paths: Vec<String> = media_arr.iter()
+                        .filter_map(|m| m.get("uri").and_then(|u| u.as_str()).filter(|s| !s.is_empty()).map(|s| s.to_string()))
+                        .collect();
+
+                    // Caption-less threads with media are valid — only skip
+                    // entries carrying neither text nor media.
+                    if content_text.trim().is_empty() && zip_media_paths.is_empty() { continue; }
 
                     let original_ts = media_arr.first()
                         .and_then(|m| m.get("creation_timestamp"))
                         .and_then(parse_ig_timestamp)
                         .unwrap_or_else(chrono::Utc::now);
-
-                    let zip_media_paths: Vec<String> = media_arr.iter()
-                        .filter_map(|m| m.get("uri").and_then(|u| u.as_str()).filter(|s| !s.is_empty()).map(|s| s.to_string()))
-                        .collect();
 
                     send(serde_json::json!({
                         "type":"post",
@@ -704,7 +749,7 @@ pub fn parse_threads_archive_sync(
     let mut media_idx = 0u64;
     for post in &mut parsed {
         for media_path in &post.zip_media_paths {
-            if let Some(&zip_idx) = media_index.get(media_path) {
+            if let Some(zip_idx) = resolve_media_zip_index(&media_index, media_path) {
                 let filename = std::path::Path::new(media_path).file_name().and_then(|n| n.to_str()).unwrap_or("unknown");
                 let served_filename = format!("{}_{}", Uuid::new_v4(), filename);
                 let dest_path = format!("./uploads/import/{}", served_filename);
@@ -804,14 +849,16 @@ pub fn parse_instagram_archive_sync(
                     .or_else(|| post_val.get("media").and_then(|v| v.as_array()).and_then(|arr| arr.first()).and_then(|m| m.get("title")))
                     .or_else(|| post_val.get("caption"))
                     .and_then(|v| v.as_str()).unwrap_or("").to_string();
-                if content_text.trim().is_empty() { continue; }
+                let zip_media_paths: Vec<String> = post_val.get("media").and_then(|v| v.as_array()).map(|arr|
+                    arr.iter().filter_map(|m| m.get("uri").and_then(|u| u.as_str()).filter(|s| !s.is_empty()).map(|s| s.to_string())).collect()
+                ).unwrap_or_default();
+                // Caption-less photo posts are valid — only skip entries that
+                // carry neither text nor media, matching the HTML fallback path.
+                if content_text.trim().is_empty() && zip_media_paths.is_empty() { continue; }
                 let original_ts = post_val.get("creation_timestamp")
                     .or_else(|| post_val.get("media").and_then(|v| v.as_array()).and_then(|arr| arr.first()).and_then(|m| m.get("creation_timestamp")))
                     .or_else(|| post_val.get("timestamp"))
                     .and_then(parse_ig_timestamp).unwrap_or_else(chrono::Utc::now);
-                let zip_media_paths: Vec<String> = post_val.get("media").and_then(|v| v.as_array()).map(|arr|
-                    arr.iter().filter_map(|m| m.get("uri").and_then(|u| u.as_str()).filter(|s| !s.is_empty()).map(|s| s.to_string())).collect()
-                ).unwrap_or_default();
 
                 send(serde_json::json!({
                     "type":"post",
@@ -844,7 +891,7 @@ pub fn parse_instagram_archive_sync(
     let mut media_idx = 0u64;
     for post in &mut parsed {
         for media_path in &post.zip_media_paths {
-            if let Some(&zip_idx) = media_index.get(media_path) {
+            if let Some(zip_idx) = resolve_media_zip_index(&media_index, media_path) {
                 let filename = std::path::Path::new(media_path).file_name().and_then(|n| n.to_str()).unwrap_or("unknown");
                 let served_filename = format!("{}_{}", Uuid::new_v4(), filename);
                 let dest_path = format!("./uploads/import/{}", served_filename);
@@ -877,4 +924,503 @@ pub fn parse_instagram_archive_sync(
 
     send(serde_json::json!({"type":"phase","phase":"deduplicating","total":result.len()}));
     (result, errors)
+}
+
+// ─── Fixture archives ────────────────────────────────────────────────────────
+
+/// Fixture ZIP builders shared with the contact-extraction tests in
+/// `api::import`. Each builder writes a small archive with known counts and
+/// deletes it from the temp dir when dropped.
+#[cfg(test)]
+pub(crate) mod fixtures {
+    use std::io::Write;
+    use std::path::{Path, PathBuf};
+    use uuid::Uuid;
+
+    /// A generated fixture ZIP; removed from disk on drop.
+    pub struct FixtureZip {
+        path: PathBuf,
+    }
+
+    impl FixtureZip {
+        pub fn path(&self) -> &Path {
+            &self.path
+        }
+    }
+
+    impl Drop for FixtureZip {
+        fn drop(&mut self) {
+            let _ = std::fs::remove_file(&self.path);
+        }
+    }
+
+    pub fn build_zip(name: &str, entries: Vec<(String, Vec<u8>)>) -> FixtureZip {
+        let path = std::env::temp_dir()
+            .join(format!("bytescape_fixture_{}_{}.zip", name, Uuid::new_v4()));
+        let file = std::fs::File::create(&path).expect("create fixture zip");
+        let mut zip = zip::ZipWriter::new(file);
+        let options = zip::write::SimpleFileOptions::default()
+            .compression_method(zip::CompressionMethod::Deflated);
+        for (entry_name, data) in &entries {
+            zip.start_file(entry_name.as_str(), options).expect("add fixture entry");
+            zip.write_all(data).expect("write fixture entry");
+        }
+        zip.finish().expect("finish fixture zip");
+        FixtureZip { path }
+    }
+
+    // ── Instagram fixture ────────────────────────────────────────────────────
+    // Mirrors the real Meta "Download your information" JSON export layout:
+    // everything under a root folder, posts JSON at
+    // `your_instagram_activity/media/posts_1.json`, media files at
+    // `media/posts/...` referenced by root-relative `uri` values.
+
+    pub const IG_ROOT: &str = "instagram-testuser-2025-07-31-ab12cd";
+
+    pub const IG_POST_TEXTS: [&str; 4] = [
+        "Sunset at the lake #pdx",
+        "Fresh sourdough from the oven",
+        "Trail run: 12k before sunrise",
+        "Year-end recap of small wins",
+    ];
+    /// Known post timestamps (unix seconds), ascending.
+    pub const IG_POST_TS: [i64; 4] = [1729000000, 1730700000, 1732300000, 1735100000];
+    /// Which posts carry an image (posts 0 and 2 → 2 media total).
+    pub const IG_POSTS_WITH_MEDIA: [bool; 4] = [true, false, true, false];
+
+    pub const JPEG_A: &[u8] =
+        b"\xff\xd8\xff\xe0\x00\x10JFIF\x00\x01fixture-jpeg-image-alpha-0123456789";
+    pub const JPEG_B: &[u8] =
+        b"\xff\xd8\xff\xe0\x00\x10JFIF\x00\x01fixture-jpeg-image-bravo-0123456789";
+
+    pub fn instagram_archive() -> FixtureZip {
+        let posts_json = serde_json::json!([
+            {
+                "title": IG_POST_TEXTS[0],
+                "creation_timestamp": IG_POST_TS[0],
+                "media": [
+                    {"uri": "media/posts/202410/IMG_0001.jpg",
+                     "creation_timestamp": IG_POST_TS[0], "title": ""}
+                ]
+            },
+            {
+                "title": IG_POST_TEXTS[1],
+                "creation_timestamp": IG_POST_TS[1],
+                "media": []
+            },
+            {
+                "title": IG_POST_TEXTS[2],
+                "creation_timestamp": IG_POST_TS[2],
+                "media": [
+                    {"uri": "media/posts/202411/IMG_0002.jpg",
+                     "creation_timestamp": IG_POST_TS[2], "title": ""}
+                ]
+            },
+            {
+                "title": IG_POST_TEXTS[3],
+                "creation_timestamp": IG_POST_TS[3],
+                "media": []
+            }
+        ])
+        .to_string();
+
+        // 3 accounts followed (name + handle), spec R3.
+        let following_json = serde_json::json!({
+            "relationships_following": [
+                {"title": "Alice Artist",
+                 "string_list_data": [{"value": "alice_artist", "timestamp": 1729000000}]},
+                {"title": "Bob Builder",
+                 "string_list_data": [{"value": "bob_builder", "timestamp": 1729000001}]},
+                {"title": "Carol Cooks",
+                 "string_list_data": [{"value": "carol_cooks", "timestamp": 1729000002}]}
+            ]
+        })
+        .to_string();
+
+        // 2 followers (handle only, no name), spec R3.
+        let followers_json = serde_json::json!([
+            {"string_list_data": [{"value": "dave_reads", "timestamp": 1729000003}]},
+            {"string_list_data": [{"value": "erin_writes", "timestamp": 1729000004}]}
+        ])
+        .to_string();
+
+        build_zip(
+            "instagram",
+            vec![
+                (format!("{}/your_instagram_activity/media/posts_1.json", IG_ROOT),
+                 posts_json.into_bytes()),
+                (format!("{}/media/posts/202410/IMG_0001.jpg", IG_ROOT), JPEG_A.to_vec()),
+                (format!("{}/media/posts/202411/IMG_0002.jpg", IG_ROOT), JPEG_B.to_vec()),
+                (format!("{}/connections/followers_and_following/following.json", IG_ROOT),
+                 following_json.into_bytes()),
+                (format!("{}/connections/followers_and_following/followers.json", IG_ROOT),
+                 followers_json.into_bytes()),
+            ],
+        )
+    }
+
+    // ── Threads fixture ──────────────────────────────────────────────────────
+    // Threads JSON export: `threads/threads_and_replies.json` (wrapper key
+    // `text_post_app_text_posts`) plus `threads/following.json` /
+    // `threads/followers.json`. Entries sit at the ZIP root (no root folder).
+
+    pub const TH_POST_TEXTS: [&str; 4] = [
+        "First thread about urban gardening",
+        "Hot take: sourdough is not that hard",
+        "", // caption-less media post — must still import
+        "Thanks for a great year, everyone!",
+    ];
+    /// Known timestamps for the 4 parsed posts (the reply entry at
+    /// 1733000000 is filtered out and must not appear).
+    pub const TH_POST_TS: [i64; 4] = [1730000000, 1731000000, 1732000000, 1734000000];
+    pub const TH_POSTS_WITH_MEDIA: [bool; 4] = [true, false, true, false];
+
+    pub fn threads_archive() -> FixtureZip {
+        let threads_json = serde_json::json!({
+            "text_post_app_text_posts": [
+                {"media": [{"creation_timestamp": TH_POST_TS[0], "title": TH_POST_TEXTS[0],
+                            "uri": "media/posts/202410/THREAD_0001.jpg",
+                            "text_app_post": {"is_reply": false}}]},
+                {"media": [{"creation_timestamp": TH_POST_TS[1], "title": TH_POST_TEXTS[1],
+                            "uri": "",
+                            "text_app_post": {"is_reply": false}}]},
+                {"media": [{"creation_timestamp": TH_POST_TS[2], "title": TH_POST_TEXTS[2],
+                            "uri": "media/posts/202411/THREAD_0002.jpg",
+                            "text_app_post": {"is_reply": false}}]},
+                // Reply: has caption + media, must be filtered out entirely.
+                {"media": [{"creation_timestamp": 1733000000,
+                            "title": "Reply that must be skipped",
+                            "uri": "media/posts/202411/THREAD_0003.jpg",
+                            "text_app_post": {"is_reply": true}}]},
+                {"media": [{"creation_timestamp": TH_POST_TS[3], "title": TH_POST_TEXTS[3],
+                            "uri": "",
+                            "text_app_post": {"is_reply": false}}]}
+            ]
+        })
+        .to_string();
+
+        let following_json = serde_json::json!({
+            "text_post_app_text_post_app_following": [
+                {"title": "Garden Gal",
+                 "string_list_data": [{"value": "garden_gal", "timestamp": 1730000000}]},
+                {"title": "Thread Thompson",
+                 "string_list_data": [{"value": "thread_thompson", "timestamp": 1730000001}]},
+                {"title": "Reply Rex",
+                 "string_list_data": [{"value": "reply_rex", "timestamp": 1730000002}]}
+            ]
+        })
+        .to_string();
+
+        let followers_json = serde_json::json!({
+            "text_post_app_text_post_app_followers": [
+                {"title": "Follower One",
+                 "string_list_data": [{"value": "follower_one", "timestamp": 1730000003}]},
+                {"title": "Follower Two",
+                 "string_list_data": [{"value": "follower_two", "timestamp": 1730000004}]}
+            ]
+        })
+        .to_string();
+
+        build_zip(
+            "threads",
+            vec![
+                ("threads/threads_and_replies.json".to_string(), threads_json.into_bytes()),
+                ("media/posts/202410/THREAD_0001.jpg".to_string(), JPEG_A.to_vec()),
+                ("media/posts/202411/THREAD_0002.jpg".to_string(), JPEG_B.to_vec()),
+                ("media/posts/202411/THREAD_0003.jpg".to_string(), JPEG_A.to_vec()),
+                ("threads/following.json".to_string(), following_json.into_bytes()),
+                ("threads/followers.json".to_string(), followers_json.into_bytes()),
+            ],
+        )
+    }
+
+    // ── HTML follow-list fixture (spec R3: "the HTML equivalents") ───────────
+
+    pub fn instagram_follow_html_archive() -> FixtureZip {
+        let html = r#"<!DOCTYPE html><html><body>
+<div class="_a6-g">
+  <h2 class="_2pim _a6-h _a6-i">HTML Person One</h2>
+  <div class="_a6-p"><a href="https://www.instagram.com/html_person_one">html_person_one</a></div>
+</div>
+<div class="_a6-g">
+  <h2 class="_2pim _a6-h _a6-i">HTML Person Two</h2>
+  <div class="_a6-p"><a href="https://www.instagram.com/html_person_two">html_person_two</a></div>
+</div>
+</body></html>"#;
+        build_zip(
+            "instagram_follow_html",
+            vec![(
+                "connections/followers_and_following/following.html".to_string(),
+                html.as_bytes().to_vec(),
+            )],
+        )
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::api::feed::FeedResponse;
+    use crate::api::import::tokio_to_std_sender;
+    use futures::FutureExt;
+    use std::path::Path;
+
+    fn test_sender() -> (crate::api::import::StdSyncSender, tokio::sync::mpsc::UnboundedReceiver<String>) {
+        let (tx, rx) = tokio::sync::mpsc::unbounded_channel::<String>();
+        (tokio_to_std_sender(&tx), rx)
+    }
+
+    fn drain_events(rx: &mut tokio::sync::mpsc::UnboundedReceiver<String>) -> Vec<serde_json::Value> {
+        let mut events = Vec::new();
+        while let Some(msg) = rx.recv().now_or_never().flatten() {
+            match serde_json::from_str(&msg) {
+                Ok(v) => events.push(v),
+                Err(e) => panic!("invalid SSE JSON from parser: {e} ({msg})"),
+            }
+        }
+        events
+    }
+
+    /// Remove media files the parser extracted into ./uploads/import/.
+    fn cleanup_media_files(posts: &[crate::api::import_facebook::ParsedPost]) {
+        for post in posts {
+            for url in &post.media_urls {
+                if let Some(rel) = url.strip_prefix('/') {
+                    let _ = std::fs::remove_file(rel);
+                }
+            }
+        }
+    }
+
+    fn assert_media_on_disk(posts: &[crate::api::import_facebook::ParsedPost]) {
+        for post in posts {
+            for url in &post.media_urls {
+                assert!(url.starts_with("/uploads/import/"), "unexpected media url {url}");
+                let rel = url.strip_prefix('/').unwrap();
+                assert!(Path::new(rel).exists(), "extracted media file missing: {rel}");
+            }
+        }
+    }
+
+    // ─── R1 + R2: Instagram fixture parsing ─────────────────────────────────
+
+    #[test]
+    fn instagram_fixture_posts_media_and_timestamps() {
+        let fixture = fixtures::instagram_archive();
+        let (tx, mut rx) = test_sender();
+        let (posts, errors) = parse_instagram_archive_sync(fixture.path().to_str().unwrap(), &tx);
+
+        assert!(errors.is_empty(), "parser errors: {errors:?}");
+        assert_eq!(posts.len(), 4, "fixture has 4 posts, got {}", posts.len());
+
+        for (i, post) in posts.iter().enumerate() {
+            assert_eq!(post.content_text, fixtures::IG_POST_TEXTS[i], "post {i} text");
+            assert_eq!(post.original_ts.timestamp(), fixtures::IG_POST_TS[i], "post {i} ts");
+            let want_media = if fixtures::IG_POSTS_WITH_MEDIA[i] { 1 } else { 0 };
+            assert_eq!(post.media_urls.len(), want_media, "post {i} media count");
+            assert!(post.action_text.as_deref() == Some("posted"));
+        }
+
+        // Timestamp range over the whole import.
+        let timestamps: Vec<i64> = posts.iter().map(|p| p.original_ts.timestamp()).collect();
+        assert_eq!(timestamps.iter().copied().min().unwrap(), fixtures::IG_POST_TS[0]);
+        assert_eq!(timestamps.iter().copied().max().unwrap(), *fixtures::IG_POST_TS.last().unwrap());
+
+        // R2: 2 media total, extracted to disk.
+        let total_media: usize = posts.iter().map(|p| p.media_urls.len()).sum();
+        assert_eq!(total_media, 2, "fixture has 2 images");
+        assert_media_on_disk(&posts);
+
+        // Streaming events: 4 posts + 2 media reported.
+        let events = drain_events(&mut rx);
+        assert_eq!(events.iter().filter(|e| e["type"] == "post").count(), 4, "post events: {events:?}");
+        assert_eq!(events.iter().filter(|e| e["type"] == "media").count(), 2, "media events: {events:?}");
+
+        cleanup_media_files(&posts);
+    }
+
+    // ─── Threads fixture parsing ────────────────────────────────────────────
+
+    #[test]
+    fn threads_fixture_posts_media_and_timestamps() {
+        let fixture = fixtures::threads_archive();
+        let (tx, mut rx) = test_sender();
+        let (posts, errors) = parse_threads_archive_sync(fixture.path().to_str().unwrap(), &tx);
+
+        assert!(errors.is_empty(), "parser errors: {errors:?}");
+        // 5 JSON entries, 1 is a reply → 4 parsed (incl. one media-only post).
+        assert_eq!(posts.len(), 4, "reply filtered, got {} posts", posts.len());
+
+        for (i, post) in posts.iter().enumerate() {
+            assert_eq!(post.content_text, fixtures::TH_POST_TEXTS[i], "post {i} text");
+            assert_eq!(post.original_ts.timestamp(), fixtures::TH_POST_TS[i], "post {i} ts");
+            let want_media = if fixtures::TH_POSTS_WITH_MEDIA[i] { 1 } else { 0 };
+            assert_eq!(post.media_urls.len(), want_media, "post {i} media count");
+        }
+
+        let timestamps: Vec<i64> = posts.iter().map(|p| p.original_ts.timestamp()).collect();
+        assert_eq!(timestamps.iter().copied().min().unwrap(), fixtures::TH_POST_TS[0]);
+        assert_eq!(timestamps.iter().copied().max().unwrap(), *fixtures::TH_POST_TS.last().unwrap());
+
+        let total_media: usize = posts.iter().map(|p| p.media_urls.len()).sum();
+        assert_eq!(total_media, 2, "reply's image must not be extracted");
+        assert!(posts.iter().all(|p| p.media_urls.iter().all(|u| !u.contains("THREAD_0003"))),
+            "reply media leaked into results");
+        assert_media_on_disk(&posts);
+
+        let events = drain_events(&mut rx);
+        assert_eq!(events.iter().filter(|e| e["type"] == "post").count(), 4, "post events: {events:?}");
+        assert_eq!(events.iter().filter(|e| e["type"] == "media").count(), 2, "media events: {events:?}");
+
+        cleanup_media_files(&posts);
+    }
+
+    // ─── Caption-less media posts import; empty entries skip ────────────────
+
+    #[test]
+    fn media_only_posts_are_imported_and_empty_entries_skipped() {
+        let posts_json = serde_json::json!([
+            {"creation_timestamp": 1736000000,
+             "media": [{"uri": "media/posts/202501/ONLY.jpg",
+                        "creation_timestamp": 1736000000, "title": ""}]},
+            {"creation_timestamp": 1736000001}
+        ])
+        .to_string();
+        let fixture = fixtures::build_zip(
+            "media_only",
+            vec![
+                ("your_instagram_activity/media/posts_1.json".to_string(), posts_json.into_bytes()),
+                ("media/posts/202501/ONLY.jpg".to_string(), fixtures::JPEG_A.to_vec()),
+            ],
+        );
+
+        let (tx, _rx) = test_sender();
+        let (posts, errors) = parse_instagram_archive_sync(fixture.path().to_str().unwrap(), &tx);
+
+        assert!(errors.is_empty(), "parser errors: {errors:?}");
+        assert_eq!(posts.len(), 1, "media-only post imports, textless/medialess entry skips");
+        assert_eq!(posts[0].content_text, "");
+        assert_eq!(posts[0].original_ts.timestamp(), 1736000000);
+        assert_eq!(posts[0].media_urls.len(), 1);
+        assert_media_on_disk(&posts);
+        cleanup_media_files(&posts);
+    }
+
+    // ─── R4 + R5: end-to-end import → import_sessions → profile wall ───────
+
+    #[tokio::test]
+    async fn instagram_import_fills_session_and_renders_on_profile_wall() {
+        // DB integration test — skips without a database, matching the
+        // existing stories/consumer integration tests.
+        if std::env::var("DATABASE_URL").is_err() {
+            let _ = dotenvy::dotenv();
+            let _ = dotenvy::from_filename("bytescape-server/.env");
+        }
+        let database_url = match std::env::var("DATABASE_URL") {
+            Ok(u) => u,
+            Err(_) => {
+                eprintln!("DATABASE_URL unset — skipping wall rendering test");
+                return;
+            }
+        };
+        let config = match crate::config::AppConfig::from_env() {
+            Ok(c) => c,
+            Err(e) => {
+                eprintln!("config incomplete ({e}) — skipping wall rendering test");
+                return;
+            }
+        };
+
+        let pool = sqlx::PgPool::connect(&database_url).await.expect("db connect");
+
+        let unique = Uuid::new_v4().simple().to_string();
+        let username = format!("igwall_{}", &unique[..12]);
+        let user = db::users::UserRow::create_active(
+            &pool, &username, &format!("{username}@test.local"), "x", "x",
+        )
+        .await
+        .expect("create test user");
+
+        let state = AppState {
+            config: std::sync::Arc::new(config),
+            db: pool.clone(),
+            og_cache: std::sync::Arc::new(std::sync::Mutex::new(HashMap::new())),
+        };
+
+        let fixture = fixtures::instagram_archive();
+        let (imported, session_id, errors) =
+            import_instagram_archive_from_path(&state, user.id, fixture.path().to_str().unwrap())
+                .await
+                .expect("import should succeed");
+        assert!(errors.is_empty(), "import errors: {errors:?}");
+        assert_eq!(imported, 4, "all fixture posts imported");
+
+        // R4: import_sessions records accurate counts.
+        let session = db::imports::ImportRow::find_by_id(&pool, session_id.parse().unwrap())
+            .await
+            .expect("session query")
+            .expect("session row exists");
+        assert_eq!(session.status, "completed");
+        assert_eq!(session.total_posts, 4);
+        assert_eq!(session.imported_posts, 4);
+        assert_eq!(session.total_media, 2);
+        assert_eq!(session.imported_media, 2);
+
+        // R5: the profile wall endpoint serves the imported posts.
+        let app = axum::Router::new()
+            .merge(crate::api::profile::routes())
+            .with_state(state.clone());
+        let request = axum::http::Request::builder()
+            .uri(format!("/api/profile/{username}/feed"))
+            .body(axum::body::Body::empty())
+            .unwrap();
+        let response = tower::ServiceExt::oneshot(app, request).await.expect("feed request");
+        assert_eq!(response.status(), axum::http::StatusCode::OK);
+
+        let body = axum::body::to_bytes(response.into_body(), usize::MAX)
+            .await
+            .expect("body");
+        let feed: FeedResponse = serde_json::from_slice(&body).expect("feed JSON");
+        assert_eq!(feed.items.len(), 4, "wall shows all imported posts");
+
+        // Sorted newest-first; created_at renders the original post time for
+        // imported posts; media URLs point at the extracted files.
+        for (position, item) in feed.items.iter().enumerate() {
+            let fixture_idx = 3 - position;
+            assert_eq!(item.source, "instagram");
+            assert_eq!(item.content, fixtures::IG_POST_TEXTS[fixture_idx], "item {position} text");
+
+            let expected_ts = chrono::DateTime::<chrono::Utc>::from_timestamp(
+                fixtures::IG_POST_TS[fixture_idx], 0,
+            )
+            .unwrap();
+            assert_eq!(item.created_at, expected_ts.to_rfc3339(), "item {position} timestamp");
+
+            let want_media = if fixtures::IG_POSTS_WITH_MEDIA[fixture_idx] { 1 } else { 0 };
+            assert_eq!(item.media.len(), want_media, "item {position} media count");
+            for media in &item.media {
+                assert!(media.url.starts_with("/uploads/import/"), "media url {}", media.url);
+                let rel = media.url.strip_prefix('/').unwrap();
+                assert!(Path::new(rel).exists(), "media file missing on disk: {rel}");
+                assert_eq!(media.mime_type.as_deref(), Some("image/jpeg"));
+            }
+        }
+
+        // Cleanup: media files, then rows (posts → media → session → user).
+        for item in &feed.items {
+            for media in &item.media {
+                if let Some(rel) = media.url.strip_prefix('/') {
+                    let _ = std::fs::remove_file(rel);
+                }
+            }
+        }
+        let _ = sqlx::query("DELETE FROM posts WHERE user_id = $1")
+            .bind(user.id).execute(&pool).await;
+        let _ = sqlx::query("DELETE FROM media WHERE user_id = $1")
+            .bind(user.id).execute(&pool).await;
+        let _ = sqlx::query("DELETE FROM import_sessions WHERE user_id = $1")
+            .bind(user.id).execute(&pool).await;
+        let _ = sqlx::query("DELETE FROM users WHERE id = $1")
+            .bind(user.id).execute(&pool).await;
+    }
 }
