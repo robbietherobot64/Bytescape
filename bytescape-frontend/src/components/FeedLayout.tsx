@@ -433,11 +433,17 @@ export default function FeedLayout({ onNavigate, onLogout, onInterests, activeTa
     }
   }, []);
 
-  // Open the interests editor when requested. Prop signal — it arrives
-  // with the first render even when FeedScreen just remounted (the old
-  // window-event raced the mount and could silently open nothing).
+  // Open the interests editor when requested. Prop signal. `interestsRequest`
+  // is a monotonic counter that stays elevated after the first open, so on a
+  // Feed remount (tab switch) the old value would re-open the picker every
+  // time. Seed the ref with the current value so a remount never treats an
+  // existing counter as "new"; only a fresh increment opens the picker.
+  const lastInterestsRequest = useRef(interestsRequest);
   useEffect(() => {
-    if (interestsRequest) setViewMode('interests');
+    if (interestsRequest && interestsRequest !== lastInterestsRequest.current) {
+      lastInterestsRequest.current = interestsRequest;
+      setViewMode('interests');
+    }
   }, [interestsRequest]);
 
   // The catalog is strictly opt-in: leaving the feeds view (or opening the

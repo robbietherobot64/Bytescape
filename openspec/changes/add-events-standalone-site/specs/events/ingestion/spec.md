@@ -30,12 +30,10 @@ without a record behind it.
 ### Requirement: Firehose ingestion of calendar collections
 A background consumer arm SHALL ingest `community.lexicon.calendar.event`,
 `community.lexicon.calendar.rsvp`, and legacy `events.smokesignal.Event` from
-the relay firehose into flat, indexed columns (start time, end time, name,
-author DID, mode, status, location text, created time) — following the
-`appview_posts` conventions: every sortable/filterable key is a column, never a
-JSONB-only scan. Records that are chat, social-graph, or non-renderable junk
-SHALL NOT be ingested (documented pitfall: chat in any namespace is never
-content).
+the relay firehose into flat, indexed columns (start/end time, name, author
+DID, mode, status, location text, created time), following the `appview_posts`
+conventions: every sortable or filterable key is a column, never a JSONB-only
+scan.
 
 #### Scenario: Network event appears
 - **WHEN** atmo.rsvp (or any app) creates an event on the network
@@ -46,6 +44,11 @@ content).
 - **WHEN** browse queries filter by time range or search by name
 - **THEN** queries hit btree/GIN indexes on the derived columns — no sequential
   scan of the post table, no regex scans
+
+### Requirement: Non-content namespaces are never indexed
+Records in chat or social-graph namespaces SHALL NEVER be written to the
+events index, regardless of record shape — chat in any namespace is never
+content (documented ingestion pitfall).
 
 #### Scenario: Excluded namespaces
 - **WHEN** a record arrives in a chat or social-graph namespace
