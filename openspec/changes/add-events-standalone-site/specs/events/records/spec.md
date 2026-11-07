@@ -10,12 +10,11 @@ records atmo.rsvp, OpenMeet, and the Smoke Signal archive read and write.
 
 ### Requirement: Event record schema
 An event SHALL be a `community.lexicon.calendar.event` record (lexicon 1, key
-`tid`) with the fields defined by the canonical lexicon: required `createdAt`
-(RFC 3339) and `name`; optional `description`, `startsAt`, `endsAt`, `mode`
-(inperson/virtual/hybrid), `status` (planned/scheduled/cancelled/postponed/
-rescheduled), `locations` (union refs incl. address and geo), `uris` (array of
-`{uri, name}`), and `rsvpExpected`. Bytescape SHALL NOT write fields outside the
-lexicon and SHALL NOT fork a new event namespace.
+`tid`) conforming to the canonical Lexicon Community schema: required
+`createdAt` (RFC 3339) and `name`; optional `description`, `startsAt`,
+`endsAt`, `mode`, `status`, `locations`, `uris`, and `rsvpExpected`. Bytescape
+SHALL NOT write fields outside the lexicon and SHALL NOT fork a Bytescape-owned
+event namespace.
 
 #### Scenario: Valid event creation
 - **WHEN** a user creates an event with a name, start time, and description
