@@ -234,7 +234,10 @@ pub async fn pull_if_empty(db: &sqlx::PgPool, user_id: Uuid) -> Result<bool, Str
         }
     }
     for (uri, pinned) in feed_uris {
-        let label = uri.rsplit('/').next().unwrap_or("feed").to_string();
+        let label = match client.feed_display_name(&uri).await {
+            Some(name) => name,
+            None => readable_feed_label(&uri),
+        };
         if let Ok(row) = SubscriptionRow::create(
             db,
             user_id,
@@ -260,6 +263,33 @@ pub async fn pull_if_empty(db: &sqlx::PgPool, user_id: Uuid) -> Result<bool, Str
             .map_err(|e| e.to_string())?;
     }
     Ok(true)
+}
+
+/// Humanized fallback label for a saved-feed URI whose display name couldn't be
+/// resolved. Takes the rkey; if it looks like an auto-generated AT Protocol key
+/// (long lowercase base32-ish run) we can't make it readable, so we surface it
+/// as a neutral "Saved feed" rather than a meaningless hash. Otherwise the rkey
+/// is a meaningful slug and we title-case it.
+fn readable_feed_label(uri: &str) -> String {
+    let rkey = uri.rsplit('/').next().unwrap_or("feed");
+    let looks_generated = rkey.len() >= 12
+        && rkey.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit());
+    if looks_generated {
+        "Saved feed".to_string()
+    } else {
+        rkey.replace('-', " ")
+            .replace('_', " ")
+            .split_whitespace()
+            .map(|w| {
+                let mut c = w.chars();
+                match c.next() {
+                    Some(f) => f.to_uppercase().collect::<String>() + c.as_str(),
+                    None => String::new(),
+                }
+            })
+            .collect::<Vec<_>>()
+            .join(" ")
+    }
 }
 
 /// Extract (feed_uri, pinned) pairs from a Bluesky preferences item array.
@@ -339,7 +369,13 @@ pub async fn reconcile_feeds(db: &sqlx::PgPool, user_id: Uuid) -> Result<usize, 
         if managed_feed(uri) || local.contains(uri) {
             continue;
         }
-        let label = uri.rsplit('/').next().unwrap_or("feed").to_string();
+        // Resolve the feed's real display name; fall back to a readable label
+        // rather than the raw rkey (auto-generated keys look like
+        // "aaab6r6rkviuc" and are meaningless to the user).
+        let label = match client.feed_display_name(uri).await {
+            Some(name) => name,
+            None => readable_feed_label(uri),
+        };
         if let Ok(row) = SubscriptionRow::create(
             db,
             user_id,

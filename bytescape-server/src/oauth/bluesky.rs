@@ -820,6 +820,20 @@ impl BlueskyApiClient {
         .await
     }
 
+    /// Resolve a feed generator's display name via the AppView. Returns None
+    /// when the feed can't be resolved (unknown/deleted). Used to label
+    /// imported saved feeds with their real name instead of the raw rkey.
+    pub async fn feed_display_name(&self, feed_uri: &str) -> Option<String> {
+        let res = self
+            .xrpc_call("app.bsky.feed.getFeedGenerator", vec![("feed", feed_uri)])
+            .await
+            .ok()?;
+        res["view"]["displayName"]
+            .as_str()
+            .map(|s| s.to_string())
+            .filter(|s| !s.trim().is_empty())
+    }
+
     /// Get an author's posts.
     pub async fn get_author_feed(&self, actor: &str, limit: u32) -> Result<Value, String> {
         self.xrpc_call(
