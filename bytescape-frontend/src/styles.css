@@ -6444,10 +6444,10 @@ button.action-btn {
 @media (max-width: 900px) {
   .sidebar-nav { display: none; }
   .chat-anchor-cluster { width: 100%; }
-  .chat-anchor-nav { display: none; }
+  .chat-anchor-nav { position: absolute; inset: 0; flex: none; pointer-events: none; }
   .chat-anchor-feed { position: absolute; left: 0; right: 0; bottom: 0; }
   .chat-anchor-panel { flex: 1; }
-  .chat-selector { right: 8px; bottom: 72px; width: min(280px, calc(100vw - 16px)); }
+  .chat-selector { left: auto; right: 8px; bottom: 72px; margin-left: 0; width: min(280px, calc(100vw - 16px)); }
   .feed-search-panel { width: 280px; }
 }
 
@@ -6558,8 +6558,20 @@ button.action-btn {
 .chat-launcher:hover { background: rgba(0, 255, 65, 0.1); }
 .chat-launcher-label { font-size: 13px; }
 
-/* Chat history pops up left of the launcher: its right side sits flush
-   against the sources panel, opening over the feed canvas. */
+/* Messages launcher inside the left nav rail: sits just above Logout, spans
+   the rail like a nav row but keeps the chat-launcher button look. */
+.sidebar-chat-launcher {
+  position: relative;
+  left: auto;
+  right: auto;
+  bottom: auto;
+  margin-top: auto;
+  margin-bottom: 8px;
+  width: 100%;
+}
+
+/* Chat history pops up to the right of the nav rail, near the Messages
+   button at the bottom-left of the app. */
 .chat-selector {
   position: absolute;
   right: 100%;
@@ -6575,6 +6587,12 @@ button.action-btn {
   flex-direction: column;
   overflow: hidden;
   box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5);
+}
+.chat-anchor-nav .chat-selector {
+  left: 100%;
+  right: auto;
+  bottom: 16px;
+  margin-left: 12px;
 }
 .chat-selector-header {
   display: flex;
@@ -6632,11 +6650,11 @@ button.action-btn {
   white-space: nowrap;
 }
 
-/* Open chats land left of the Messages button on the feed canvas. The strip
-   IS the canvas: a fixed box (left:0 right:0 of the feed cell), normal row
-   direction (oldest left → newest right beside the button), plain positive
-   scroll offsets — reverse-flow scrolling drifted on close/open cycles. The
-   dock auto-scrolls to the newest on open. Two windows fit; more scroll. */
+/* Open chats land in the feed canvas, populating left to right from the
+   left edge (oldest left). The strip IS the canvas: a fixed box (left:0
+   right:0 of the feed cell), normal row direction, plain positive scroll
+   offsets — reverse-flow scrolling drifted on close/open cycles. The dock
+   auto-scrolls to the newest on open. Two windows fit; more scroll. */
 .chat-dock {
   position: absolute;
   left: 0;
@@ -6649,9 +6667,6 @@ button.action-btn {
   overflow-y: hidden;
   pointer-events: none;
 }
-/* When the canvas is not full, windows hug the right edge (next to the
-   button); once overflowing, the auto margin resolves to zero. */
-.chat-dock > .chat-popup:first-child { margin-left: auto; }
 .chat-popup {
   pointer-events: auto;
   flex: 0 0 294px; /* two windows fill the 600px canvas exactly */
@@ -6723,13 +6738,12 @@ button.action-btn {
 @media (max-width: 900px) {
   .sidebar-nav { display: none; }
   .chat-anchor-cluster { width: 100%; }
-  .chat-anchor-nav { display: none; }
+  .chat-anchor-nav { position: absolute; inset: 0; flex: none; pointer-events: none; }
   .chat-anchor-feed { position: absolute; left: 0; right: 0; bottom: 0; }
   .chat-anchor-panel { flex: 1; }
-  .chat-selector { right: 8px; bottom: 72px; width: min(280px, calc(100vw - 16px)); }
+  .chat-selector { left: auto; right: 8px; bottom: 72px; margin-left: 0; width: min(280px, calc(100vw - 16px)); }
   .tab-content { margin-left: 0; }
-  .chat-dock,
-  .chat-selector { left: 8px; right: 8px; }
+  .chat-dock { left: 8px; right: 8px; }
   .chat-popup { flex-basis: min(320px, calc(100vw - 16px)); }
 }
 

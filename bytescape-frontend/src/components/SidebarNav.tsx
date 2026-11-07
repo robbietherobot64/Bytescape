@@ -36,8 +36,8 @@ function Badge({ count }: { count?: number }) {
  * Global left navigation rail — the single top-level nav. Items highlight
  * based on the active page. Events/Classifieds/Groups are greyed-out stubs;
  * Events still carries a situational notification badge. The Messages launcher
- * sits just above Logout so it stays reachable on every screen (including
- * Profile); logout sits at the bottom of this rail.
+ * is a dedicated button pinned just above Logout (not a nav item) so it stays
+ * reachable on every screen (including Profile).
  */
 export default function SidebarNav({ activeTab, onNavigate, eventCount, onLogout }: Props) {
   const [unread, setUnread] = React.useState(0);
@@ -60,11 +60,11 @@ export default function SidebarNav({ activeTab, onNavigate, eventCount, onLogout
         </button>
       ))}
       <button
-        className="sidebar-nav-item sidebar-messages"
+        className="chat-launcher sidebar-chat-launcher"
         onClick={() => window.dispatchEvent(new CustomEvent('bytescape:toggleChatPanel'))}
       >
-        <span className="sidebar-nav-icon">💬</span> Messages
-        {unread > 0 && <Badge count={unread} />}
+        <span className="chat-launcher-label">💬 Messages</span>
+        {unread > 0 && <span className="chat-launcher-badge">{unread > 99 ? '99+' : unread}</span>}
       </button>
       <button className="sidebar-nav-item sidebar-logout" onClick={onLogout}>
         <span className="sidebar-nav-icon">🚪</span> Logout
