@@ -862,27 +862,10 @@ async fn combined_feed(
                 posts.extend(appview_hashtags);
 
                 tracing::debug!("[FEED-T] pool+feeds+tags {:?}", ft_pool.elapsed());
-                // Last resort fallbacks — home feed only; a scoped source view
-                // shows its source and nothing else.
-                if !scoped && posts.len() < 5 {
-                    let recent_posts = tokio::time::timeout(
-                        std::time::Duration::from_secs(12),
-                        sources::fetch_appview_recent(&state.db, sort, &cursor, 30)
-                    ).await.unwrap_or(Ok(Vec::new())).unwrap_or_default();
-                    let recent_count = recent_posts.len();
-                    posts.extend(recent_posts);
-                    tracing::info!("[FEED] new: last-resort recent fallback added {} posts (total now {})", recent_count, posts.len());
-                }
-
-                // Discovery fallback (spec: Home populates rather than showing an
-                // empty surface) — live popular content, untagged by design: it
-                // matched no subscription. Runs when the index is thin or empty.
-                if !scoped && posts.len() < 5 {
-                    let popular = sources::fetch_bluesky_popular(&http, 30).await.unwrap_or_default();
-                    let pop_count = popular.len();
-                    posts.extend(popular);
-                    tracing::info!("[FEED] new: discovery fallback added {} posts (total now {})", pop_count, posts.len());
-                }
+                // No random/discovery fallback: the home feed shows only the
+                // viewer's following and interest subscriptions. If those
+                // match nothing, the feed is empty — it must never be padded
+                // with unrelated "discover"/"recent" posts.
 
         }
 
