@@ -834,6 +834,26 @@ pub async fn delete_record_internal(
     Ok((repo.cid.to_string(), repo.commit.rev.clone()))
 }
 
+/// Purge every record in a native Bytescape PDS repo for a DID. Used on account
+/// deletion for native accounts ("full delete" policy — Bytescape owns the PDS).
+/// Enumerates the derived record index and deletes each record. Best-effort:
+/// individual failures are logged and skipped so one bad record doesn't block
+/// account deletion.
+pub async fn purge_native_repo(db: &sqlx::PgPool, did: &str) {
+    let records: Vec<(String, String)> = sqlx::query_as::<_, (String, String)>(
+        "SELECT collection, rkey FROM pds_indexed_records WHERE did = $1",
+    )
+    .bind(did)
+    .fetch_all(db)
+    .await
+    .unwrap_or_default();
+    for (collection, rkey) in records {
+        if let Err(e) = delete_record_internal(db, did, &collection, &rkey).await {
+            tracing::warn!("[PDS] purge deleteRecord failed for {did}/{collection}/{rkey}: {e}");
+        }
+    }
+}
+
 // ─── describeRepo ───────────────────────────────────────────────
 
 #[derive(Debug, Deserialize)]

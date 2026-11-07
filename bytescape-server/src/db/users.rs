@@ -35,9 +35,23 @@ pub struct UserRow {
     pub status: String,
     pub visitor_count: i64,
     pub deleted_at: Option<chrono::DateTime<chrono::Utc>>,
+    pub onboarded: bool,
 }
 
 impl UserRow {
+    pub async fn set_onboarded(
+        db: &sqlx::PgPool,
+        user_id: uuid::Uuid,
+        onboarded: bool,
+    ) -> Result<(), sqlx::Error> {
+        sqlx::query("UPDATE users SET onboarded = $1 WHERE id = $2")
+            .bind(onboarded)
+            .bind(user_id)
+            .execute(db)
+            .await
+            .map(|_| ())
+    }
+
     pub async fn set_interests(
         db: &sqlx::PgPool,
         user_id: uuid::Uuid,
@@ -180,6 +194,9 @@ impl UserRow {
                 birthday = COALESCE($11, birthday),
                 occupation = COALESCE($12, occupation),
                 interests = COALESCE($13, interests),
+                -- Saving interests is the onboarding action: mark the account
+                -- onboarded so the frontend stops routing it through onboarding.
+                onboarded = CASE WHEN $13 IS NOT NULL THEN true ELSE onboarded END,
                 widget_layout = COALESCE($14, widget_layout),
                 widget_themes = COALESCE($15, widget_themes),
                 custom_profile_fields = COALESCE($16, custom_profile_fields),

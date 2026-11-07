@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import FeedSearchDropdown from './FeedSearchDropdown';
 import { type CategoryItem } from './CategorySidebar';
-import FeedColumn, { loadSavedInterests, loadCachedInterests, saveInterests } from './FeedColumn';
+import FeedColumn, { loadSavedInterests, loadCachedInterests, saveInterests, isOnboarded } from './FeedColumn';
 import FeedCatalog from './FeedCatalog';
 import SourcesPanel from './SourcesPanel';
 import OAuthCallback from './OAuthCallback';
@@ -532,13 +532,6 @@ export default function FeedLayout({ onNavigate, onLogout, onInterests, activeTa
     // No filters — two-phase combined feed from interests
     const savedIds = await loadSavedInterests();
     const hasSidebarSources = subscriptions.length > 0 || rssSubscriptions.length > 0;
-    // Existing users never need the picker or the tour: self-heal the local
-    // flags so a cleared/new origin can't re-trigger onboarding for a
-    // configured account (this was the "pick your feeds" screen appearing).
-    if (savedIds.length > 0 || hasSidebarSources) {
-      localStorage.setItem('bytescape_interests_configured', 'true');
-      localStorage.setItem('onboarding_complete', 'true');
-    }
 
     if (savedIds.length === 0 && hasSidebarSources) {
       try {
@@ -653,21 +646,20 @@ export default function FeedLayout({ onNavigate, onLogout, onInterests, activeTa
     loadSubscriptions();
     subscriptionApi.list().then(async subs => {
       setSubscriptions(subs);
-      const hasBootstrapSubs = subs.some(s => s.source === 'bluesky_search' || s.source === 'bluesky_feed' || s.source === 'bootstrap_feed' || s.source === 'hashtag' || s.source === 'bootstrap_hashtag');
-      // One-time migration: cached interests that never reached the backend —
-      // write them once (profile PUT → bootstrap) when the profile is empty,
-      // then load the feed normally.
-      const savedIds = loadCachedInterests();
-      if (savedIds.length > 0 && !hasBootstrapSubs) {
-        const profile = await profileApi.me();
-        if ((profile.interests || []).length === 0) {
-          await saveInterests(savedIds);
-          setSubscriptions(await subscriptionApi.list());
-        }
-      }
     }).catch(() => {
-      // Migration is best-effort — any API failure falls through to a normal load
-    }).finally(() => {
+      // Any API failure falls through to a normal load
+    }).finally(async () => {
+      // Onboarding gate: a not-onboarded account (server `users.onboarded`
+      // false) sees the interests picker, not the global feed. This is checked
+      // against the server, not localStorage, so a re-created account always
+      // onboards. No interest auto-migration here — a fresh account must pick
+      // its own interests rather than inherit a stale browser cache.
+      const onboarded = await isOnboarded();
+      if (!onboarded) {
+        setViewMode('interests');
+        setLoading(false);
+        return;
+      }
       loadFeed();
     });
     rssApi.list().then(rssSubs => setRssSubscriptions(rssSubs)).catch(() => {});
