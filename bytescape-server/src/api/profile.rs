@@ -257,9 +257,26 @@ pub fn post_row_to_feed_post(row: &db::posts::PostRow, author_info: &AuthorInfo,
         .and_then(|v| v.as_str())
         .map(|s| s.to_string());
 
+    // Imported archive posts should say where they came from — "via Instagram
+    // archive" — instead of the generic "posted" a native post carries. Only
+    // set when the record didn't carry its own action_text.
     let action_text = row.content.get("action_text")
         .and_then(|v| v.as_str())
-        .map(|s| s.to_string());
+        .map(|s| s.to_string())
+        .or_else(|| {
+            if row.is_imported {
+                let src = match row.source.as_str() {
+                    "instagram" => "Instagram",
+                    "facebook" => "Facebook",
+                    "threads" => "Threads",
+                    "mastodon" => "Mastodon",
+                    other => other,
+                };
+                Some(format!("via {} archive", src))
+            } else {
+                None
+            }
+        });
 
     let link_url = row.content.get("link_url")
         .and_then(|v| v.as_str())
