@@ -241,3 +241,12 @@ All product forks were resolved on 2026-10-10 (see
 `docs/plans/2026-10-10-0935-feat-open-forks-resolution-plan.md`): no listing fees,
 messaging rolled out in phases, community-run moderation, web first. One research item
 remains open: the "Roomy" lexicon model, which the messaging spaces phase depends on.
+
+## Standing rules
+
+- **Always keep a working invite code active on `test.bytescape.social`.** The
+  assistant must maintain a fresh, unused invite code and include it in
+  replies on request, so the owner is never locked out of the test server.
+  Generate with: `openssl rand -hex 8 | tr 'a-z' 'A-Z'`, insert into
+  `invite_codes (code, max_uses=1, is_active=true)`.
+  - **Active code (2026-11-08):** `REDACTED-INVITE-CODE` (single-use).
