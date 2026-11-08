@@ -478,9 +478,20 @@ export default function PostCard({ post, currentUserHandle }: { post: FeedPost; 
                 window.dispatchEvent(new CustomEvent('bytescape:openSourceView', { detail: m }));
               }}
             />
-            {post.action_text && (
-              <span className="post-action-chip">{post.action_text}</span>
-            )}
+            {post.action_text && (() => {
+              // Archive imports carry action_text "via {Source} archive" —
+              // render those as a distinct archive badge so they don't read as
+              // native Bytescape posts.
+              const m = /^via (.+) archive$/i.exec(post.action_text);
+              if (m) {
+                return (
+                  <span className="post-archive-chip" title={`Imported from a ${m[1]} data archive`}>
+                    📦 {m[1]} archive
+                  </span>
+                );
+              }
+              return <span className="post-action-chip">{post.action_text}</span>;
+            })()}
             {post.group_name && (
               <span className="post-group-chip">Posted in {post.group_name}</span>
             )}

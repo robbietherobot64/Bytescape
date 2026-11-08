@@ -1599,6 +1599,13 @@ mod tests {
             let fixture_idx = 3 - position;
             assert_eq!(item.source, "instagram");
             assert_eq!(item.content, fixtures::IG_POST_TEXTS[fixture_idx], "item {position} text");
+            // Imported archive posts must show their origin, not read as native
+            // Bytescape posts ("@user posted").
+            assert_eq!(
+                item.action_text.as_deref(),
+                Some("via Instagram archive"),
+                "item {position} should carry an archive-origin action_text"
+            );
 
             let expected_ts = chrono::DateTime::<chrono::Utc>::from_timestamp(
                 fixtures::IG_POST_TS[fixture_idx], 0,
