@@ -25,6 +25,7 @@ addictive. Full vision, scope gates, and success ladder: `VISION.md` and
 | Tutoring curriculum | `docs/learning/` |
 | Test server quick ref (invite codes, minting) | `docs/test-server.md` |
 | Server deployment (Caddy, systemd, OAuth metadata) | `deploy/` |
+| Hosted public wiki — source, tooling, route, schedule | `wiki/` → `deploy/wiki-build.py` + `deploy/wiki-publish.sh` → `/wiki` on both hosts, daily GitLab pipeline (04:00 UTC) + main pushes touching `wiki/`; `wiki/product/code-audit.md` excluded |
 | Historical artifacts (completed migrations, old research) | `docs/archive/` |
 | v1 reference material (sprints, old tooling) | `_ref/` |
 
