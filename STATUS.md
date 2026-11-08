@@ -37,6 +37,12 @@ million people.
   follow/unfollow, including a hover card on shared posts with a follow button.
 - **NSFW content hidden by default** — there's an opt-in toggle in the profile toolbar.
 - **Import your history** from Facebook / Instagram / Threads GDPR exports.
+  **Verification status (2026-11-08): partially verified — Instagram fully
+  verified.** Instagram archives now import photos AND videos (feed videos,
+  Reels via `ig_reels_media`, stories via flat `uri`) and imported posts show a
+  "📦 {Source} archive" origin badge on the profile. Facebook and Threads
+  archives are unverified against real exports (Facebook has a synthetic test
+  fixture only). The parser covers the JSON + legacy HTML export formats.
 - **Chat — done.** Direct messages and group chats over Bluesky's chat: live
   updates in open windows, unread badges that track what you've actually seen,
   and group chats with their own identity (title/member list, not collapsed
@@ -226,12 +232,17 @@ bytescape.social:
 The feed is frozen at MVP (2026-11-06, final polish 2026-11-07) — no further feed
 development; reopening it is a deliberate call. The remaining work is elsewhere:
 
-1. **Import pipeline polish (current focus).** Videos are missed when parsing
-   Instagram archives — fix and verify; other archive formats unverified.
-2. Stand up the test setup; add tests for likes, shares, and the hover card.
-3. Test the full "import your history" path end to end with a real Facebook export.
-4. Backlog from earlier planning: cut dead code (~6.5k lines), tighten security stubs,
-   real migration tooling.
+1. **Events standalone site vs ActivityPub-first — sequencing decision (current
+   focus).** See `openspec/changes/add-events-standalone-site/` and
+   `wiki/architecture/ap-pivot-plan.md`. The events proposal is AT-Protocol-
+   native (community.lexicon.calendar, atmo.rsvp/OpenMeet interop) while the AP
+   pivot plan routes events over ActivityPub (Mobilizon/Gancio). Decide order.
+2. **Import pipeline (partially verified).** Instagram fully verified (photos +
+   videos + origin badge). Facebook and Threads archives still unverified
+   against real exports — test with a real Facebook export end to end.
+3. Stand up the test setup; add tests for likes, shares, and the hover card.
+4. Backlog from earlier planning: cut dead code (~6.5k lines), tighten security
+   stubs, real migration tooling.
 5. Stories/federation continues (the dual-protocol plan in
    `wiki/architecture/ap-pivot-plan.md` is still a plan).
 
