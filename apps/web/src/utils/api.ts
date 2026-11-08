@@ -361,39 +361,6 @@ export interface FriendView {
   avatar?: string;
 }
 
-export interface LocationView {
-  name?: string;
-  address?: string;
-  latitude?: number;
-  longitude?: number;
-}
-
-export interface EventData {
-  id: string;
-  name: string;
-  content?: string;
-  content_html?: string;
-  start_time: string;
-  end_time?: string;
-  location?: LocationView;
-  attributed_to: string;
-  source_url?: string;
-  picture_url?: string;
-  source: string;
-  is_upcoming: boolean;
-  rsvp_status?: string;
-  likes_count: number;
-  shares_count: number;
-  replies_count: number;
-  reaction_counts?: Record<string, number>;
-  user_reaction?: string;
-}
-
-export interface EventsFeedResponse {
-  items: EventData[];
-  has_more: boolean;
-}
-
 // ── Feed API ──
 export const feedApi = {
   aggregated: () => api<FeedResponse>('/api/feed'),
@@ -829,33 +796,6 @@ export const muteApi = {
       body: JSON.stringify({ did }),
     }),
   list: () => api<{ accounts: MutedAccount[] }>('/api/muted'),
-};
-
-// ── Events API ──
-export const eventsApi = {
-  list: (status: 'upcoming' | 'past' | 'all' = 'all', limit = 20, offset = 0) =>
-    api<EventsFeedResponse>(`/api/events?status=${status}&limit=${limit}&offset=${offset}`),
-  discover: (limit = 20, offset = 0) =>
-    api<EventsFeedResponse>(`/api/events/discover?limit=${limit}&offset=${offset}`),
-  rsvp: (eventId: string, status: string) =>
-    api<{ status: string }>(`/api/events/${encodeURIComponent(eventId)}/rsvp`,
-      { method: 'POST', body: JSON.stringify({ status }) }),
-  myRsvps: () => api<EventsFeedResponse>('/api/events/my-rsvps'),
-  deleteRsvp: (eventId: string) =>
-    apiRaw(`/api/events/${encodeURIComponent(eventId)}/rsvp`, { method: 'DELETE' }),
-  addReaction: (eventId: string, emoji: string) =>
-    api<any>(`/api/events/${encodeURIComponent(eventId)}/reaction`,
-      { method: 'POST', body: JSON.stringify({ emoji }) }),
-  removeReaction: (eventId: string) =>
-    apiRaw(`/api/events/${encodeURIComponent(eventId)}/reaction`, { method: 'DELETE' }),
-  listComments: (eventId: string, limit = 20, offset = 0) =>
-    api<any>(`/api/events/${encodeURIComponent(eventId)}/comments?limit=${limit}&offset=${offset}`),
-  postComment: (eventId: string, content: string) =>
-    api<any>(`/api/events/${encodeURIComponent(eventId)}/comments`,
-      { method: 'POST', body: JSON.stringify({ content }) }),
-  deleteComment: (eventId: string, commentId: string) =>
-    apiRaw(`/api/events/${encodeURIComponent(eventId)}/comments/${encodeURIComponent(commentId)}`,
-      { method: 'DELETE' }),
 };
 
 // ── Forums API ──

@@ -4,6 +4,7 @@
 mod api;
 mod appview;
 pub mod auth;
+mod calendar;
 mod config;
 pub mod constants;
 mod db;
@@ -96,6 +97,7 @@ async fn main() {
         });
     }
 
+    let session_state = state.clone();
     let mut app = Router::new()
         .nest("/_matrix", api::matrix::routes())
         .merge(api::routes())
@@ -109,7 +111,13 @@ async fn main() {
         app = app.nest_service("/uploads", ServeDir::new("uploads"));
     }
 
+    // Innermost layer: cookie → Bearer injection + Origin check for
+    // cookie-authenticated writes (spec: events/session).
     let app = app
+        .layer(axum::middleware::from_fn_with_state(
+            session_state,
+            api::auth::cookie_session_middleware,
+        ))
         .layer(CorsLayer::permissive())
         .layer(TraceLayer::new_for_http());
 

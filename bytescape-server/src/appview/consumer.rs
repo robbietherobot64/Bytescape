@@ -374,6 +374,62 @@ async fn process_frame(pool: &PgPool, data: &[u8], cursor: &mut i64) -> Result<(
                 }
             }
 
+            // Calendar records (community.lexicon.calendar.event/.rsvp + legacy
+            // Smoke Signal): the derived events index — spec events/ingestion.
+            if crate::calendar::is_event_path(&path) || crate::calendar::is_rsvp_path(&path) {
+                let uri = format!("at://{}/{}", did, path);
+                let is_rsvp = crate::calendar::is_rsvp_path(&path);
+                if action == "create" || action == "update" {
+                    if let Some(blocks_data) = &blocks_bytes {
+                        let cid_str = match op {
+                            CborValue::Map(map) => map.get(&CborValue::Text("cid".to_string())).and_then(|v| if let CborValue::Bytes(b) = v { Some(b.as_slice()) } else { None }),
+                            _ => None,
+                        }.and_then(crate::oauth::bluesky::cid_from_bytes).unwrap_or_default();
+
+                        let wanted: &[&str] = if is_rsvp {
+                            &[crate::calendar::RSVP_NSID]
+                        } else {
+                            crate::calendar::RECORD_NSIDS
+                        };
+                        match extract_record_from_car_by_type(blocks_data, wanted) {
+                            Some(record) => {
+                                let value = crate::calendar::cbor_to_json(&record);
+                                if is_rsvp {
+                                    match crate::calendar::parse_rsvp(&value) {
+                                        Some(r) => {
+                                            if let Err(e) = crate::calendar::upsert_rsvp(pool, &uri, did, r).await {
+                                                warn!("[AppView] Failed to upsert rsvp {}: {}", uri, e);
+                                            }
+                                        }
+                                        None => warn!("[AppView] Skipping malformed calendar rsvp {}", uri),
+                                    }
+                                } else {
+                                    let nsid = path.split('/').next().unwrap_or("");
+                                    match crate::calendar::parse_event(&value, nsid) {
+                                        Some(ev) => {
+                                            if let Err(e) = crate::calendar::upsert_event(pool, &uri, &cid_str, did, ev).await {
+                                                warn!("[AppView] Failed to upsert event {}: {}", uri, e);
+                                            }
+                                        }
+                                        None => warn!("[AppView] Skipping malformed calendar event {}", uri),
+                                    }
+                                }
+                            }
+                            None => warn!("[AppView] Calendar record not found in CAR for {}", uri),
+                        }
+                    }
+                } else if action == "delete" {
+                    let result = if is_rsvp {
+                        crate::calendar::delete_rsvp(pool, &uri).await
+                    } else {
+                        crate::calendar::delete_event(pool, &uri).await
+                    };
+                    if let Err(e) = result {
+                        warn!("[AppView] Failed to delete calendar row {}: {}", uri, e);
+                    }
+                }
+            }
+
             // Handle like events: increment like_count on the referenced record
             if path.starts_with("app.bsky.feed.like/") && (action == "create" || action == "update") {
                 if let Some(blocks_data) = &blocks_bytes {
@@ -466,6 +522,39 @@ fn extract_record_from_car_by_field(data: &[u8], field_name: &str) -> Option<Cbo
             if *cid_len >= entry.len() { continue; }
             if let Ok(val) = serde_cbor::from_slice::<CborValue>(&entry[*cid_len..]) {
                 if matches!(&val, CborValue::Map(m) if m.contains_key(&field_key)) {
+                    return Some(val);
+                }
+            }
+        }
+    }
+    None
+}
+
+/// Extract a record from CAR-encoded blocks by its `$type` value — used for
+/// calendar-family records where several NSIDs share one shape and field
+/// presence alone is ambiguous.
+fn extract_record_from_car_by_type(data: &[u8], nsids: &[&str]) -> Option<CborValue> {
+    let mut pos = 0;
+    let (header_len, n) = read_uvarint(&data[pos..])?;
+    pos += n + header_len as usize;
+    if pos >= data.len() { return None; }
+
+    while pos < data.len() {
+        let (entry_len, n) = match read_uvarint(&data[pos..]) {
+            Some(v) => v, None => break,
+        };
+        pos += n;
+        let entry_end = pos + entry_len as usize;
+        if entry_end > data.len() { break; }
+        let entry = &data[pos..entry_end];
+        pos = entry_end;
+
+        for cid_len in [36, 38, 40, 32, 34, 42, 44, 48, 52].iter() {
+            if *cid_len >= entry.len() { continue; }
+            if let Ok(val) = serde_cbor::from_slice::<CborValue>(&entry[*cid_len..]) {
+                let matches = cbor_text(&val, "$type")
+                    .is_some_and(|t| nsids.contains(&t));
+                if matches {
                     return Some(val);
                 }
             }
@@ -1322,5 +1411,137 @@ mod tests {
         let _ = sqlx::query("DELETE FROM appview_status WHERE author_did = $1").bind(&did).execute(&pool).await;
         let _ = sqlx::query("DELETE FROM appview_posts WHERE author_did = $1").bind(&did).execute(&pool).await;
         let _ = sqlx::query("DELETE FROM appview_story_seen WHERE viewer_did = $1").bind(&did).execute(&pool).await;
+    }
+
+    #[test]
+    fn by_type_matches_only_listed_calendar_nsids() {
+        let ev = car_with_record(&json!({
+            "$type": "community.lexicon.calendar.event",
+            "name": "x", "createdAt": "2026-11-01T12:00:00Z"
+        }));
+        assert!(extract_record_from_car_by_type(&ev, crate::calendar::RECORD_NSIDS).is_some());
+
+        let legacy = car_with_record(&json!({
+            "$type": "events.smokesignal.Event", "name": "old"
+        }));
+        assert!(extract_record_from_car_by_type(&legacy, crate::calendar::RECORD_NSIDS).is_some());
+
+        let rsvp = car_with_record(&json!({
+            "$type": "community.lexicon.calendar.rsvp",
+            "subject": {"uri": "at://did:plc:x/community.lexicon.calendar.event/3y"},
+            "status": "community.lexicon.calendar.rsvp#going"
+        }));
+        // Event extractor must not grab RSVP records and vice versa.
+        assert!(extract_record_from_car_by_type(&rsvp, crate::calendar::RECORD_NSIDS).is_none());
+        assert!(extract_record_from_car_by_type(&rsvp, &[crate::calendar::RSVP_NSID]).is_some());
+
+        // Unrelated records never match.
+        let post = car_with_record(&json!({"$type": "app.bsky.feed.post", "text": "hi", "createdAt": "2026-11-01T12:00:00Z"}));
+        assert!(extract_record_from_car_by_type(&post, crate::calendar::RECORD_NSIDS).is_none());
+    }
+
+    /// DB integration: calendar frames upsert flat rows idempotently and
+    /// deletes remove them (spec: replay never duplicates; no phantom rows).
+    /// Skips without DATABASE_URL.
+    #[tokio::test]
+    async fn frame_indexes_calendar_records() {
+        let Ok(url) = std::env::var("DATABASE_URL") else {
+            eprintln!("DATABASE_URL unset — skipping DB integration test");
+            return;
+        };
+        let pool = PgPool::connect(&url).await.expect("db connect");
+        let stamp = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_millis();
+        let did = format!("did:plc:ctestcal{}", stamp);
+        let event_uri = format!("at://{}/community.lexicon.calendar.event/testev", did);
+        let rsvp_uri = format!("at://{}/community.lexicon.calendar.rsvp/testrsvp", did);
+        let mut cursor = 0i64;
+
+        let event_json = json!({
+            "$type": "community.lexicon.calendar.event",
+            "name": "Frame test event",
+            "description": "indexed from a synthetic commit",
+            "createdAt": "2026-11-01T12:00:00Z",
+            "startsAt": "2026-11-20T18:00:00Z",
+            "locations": [{"$type": "community.lexicon.location.address", "name": "Hall", "locality": "Lisbon"}]
+        });
+
+        // create → flat columns land
+        let frame = frame_for(&did, "create", "community.lexicon.calendar.event/testev", &event_json, 11);
+        process_frame(&pool, &frame, &mut cursor).await.expect("event frame");
+        let row = sqlx::query(
+            "SELECT name, starts_at, location_text, cid, status FROM calendar_events WHERE uri = $1",
+        )
+        .bind(&event_uri)
+        .fetch_optional(&pool)
+        .await
+        .unwrap()
+        .expect("event row indexed");
+        let (name, starts_at, location_text, _cid, status): (String, Option<chrono::DateTime<chrono::Utc>>, Option<String>, String, String) =
+            (row.get(0), row.get(1), row.get(2), row.get(3), row.get(4));
+        assert_eq!(name, "Frame test event");
+        assert_eq!(starts_at.expect("starts_at column").to_rfc3339(), "2026-11-20T18:00:00+00:00");
+        assert_eq!(location_text.as_deref(), Some("Hall, Lisbon"));
+        assert_eq!(status, "community.lexicon.calendar.event#scheduled");
+
+        // replay with changed content → one row, updated (idempotent upsert)
+        let frame2 = frame_for(
+            &did, "create", "community.lexicon.calendar.event/testev",
+            &json!({
+                "$type": "community.lexicon.calendar.event",
+                "name": "Frame test event (updated)",
+                "createdAt": "2026-11-01T12:00:00Z",
+                "startsAt": "2026-11-20T19:00:00Z"
+            }),
+            12,
+        );
+        process_frame(&pool, &frame2, &mut cursor).await.expect("event replay frame");
+        let (count, name): (i64, String) = sqlx::query_as(
+            "SELECT count(*), max(name) FROM calendar_events WHERE uri = $1",
+        )
+        .bind(&event_uri)
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+        assert_eq!(count, 1, "replay must never duplicate the row");
+        assert_eq!(name, "Frame test event (updated)");
+
+        // rsvp create → rollup row keyed to the event
+        let rsvp_json = json!({
+            "$type": "community.lexicon.calendar.rsvp",
+            "subject": {"uri": event_uri, "cid": "bafytest"},
+            "status": "community.lexicon.calendar.rsvp#going"
+        });
+        let frame3 = frame_for(&did, "create", "community.lexicon.calendar.rsvp/testrsvp", &rsvp_json, 13);
+        process_frame(&pool, &frame3, &mut cursor).await.expect("rsvp frame");
+        let (status, event): (String, String) = sqlx::query_as(
+            "SELECT status, event_uri FROM calendar_rsvps WHERE uri = $1",
+        )
+        .bind(&rsvp_uri)
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+        assert_eq!(status, "community.lexicon.calendar.rsvp#going");
+        assert_eq!(event, event_uri);
+
+        // event delete → row gone (and its comments/reactions presentation)
+        let del = frame_for(&did, "delete", "community.lexicon.calendar.event/testev", &json!({}), 14);
+        process_frame(&pool, &del, &mut cursor).await.expect("event delete frame");
+        let gone = sqlx::query("SELECT 1 FROM calendar_events WHERE uri = $1")
+            .bind(&event_uri).fetch_optional(&pool).await.unwrap();
+        assert!(gone.is_none(), "deleted event row removed");
+
+        // rsvp delete → rollup row gone
+        let del2 = frame_for(&did, "delete", "community.lexicon.calendar.rsvp/testrsvp", &json!({}), 15);
+        process_frame(&pool, &del2, &mut cursor).await.expect("rsvp delete frame");
+        let gone = sqlx::query("SELECT 1 FROM calendar_rsvps WHERE uri = $1")
+            .bind(&rsvp_uri).fetch_optional(&pool).await.unwrap();
+        assert!(gone.is_none(), "deleted rsvp row removed");
+
+        // Cleanup.
+        let _ = sqlx::query("DELETE FROM calendar_events WHERE uri = $1").bind(&event_uri).execute(&pool).await;
+        let _ = sqlx::query("DELETE FROM calendar_rsvps WHERE uri LIKE $1").bind(format!("at://{}/%", did)).execute(&pool).await;
     }
 }

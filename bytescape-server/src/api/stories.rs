@@ -134,7 +134,7 @@ async fn circle_dids(db: &PgPool, user_id: Uuid, domain: &str) -> Vec<String> {
 }
 
 /// The viewer's own DIDs (linked Bluesky and/or native PDS).
-async fn own_dids(db: &PgPool, user_id: Uuid) -> Vec<String> {
+pub(crate) async fn own_dids(db: &PgPool, user_id: Uuid) -> Vec<String> {
     let mut dids: Vec<String> = sqlx::query_scalar(
         "SELECT external_id FROM linked_accounts WHERE user_id = $1 AND external_id IS NOT NULL",
     )
@@ -885,26 +885,35 @@ pub(crate) async fn write_record(
                 "rkey": rkey,
                 "record": record,
             });
-            crate::oauth::bluesky::repo_write(db, acct, "com.atproto.repo.createRecord", &body)
+            match crate::oauth::bluesky::repo_write(db, acct, "com.atproto.repo.createRecord", &body)
                 .await
-                .map_err(|e| {
-                    if e.contains("ScopeMissingError") {
-                        AppError::BadRequest(
-                            "Your Bluesky authorization is missing story permissions. Reconnect your Bluesky account (Accounts → Add → Bluesky) to grant them."
-                                .into(),
-                        )
-                    } else {
-                        AppError::Internal(format!("external createRecord failed: {}", e))
-                    }
-                })?;
-            Ok(())
+            {
+                Ok(_) => Ok(()),
+                // Existing key → put semantics (replace), mirroring the
+                // native path — self-keyed records (event RSVPs, status
+                // cards) must replace, never duplicate.
+                Err(e) if e.contains("RecordAlreadyExists") || e.contains("already a value") => {
+                    crate::oauth::bluesky::repo_write(db, acct, "com.atproto.repo.putRecord", &body)
+                        .await
+                        .map(|_| ())
+                        .map_err(|e| AppError::Internal(format!("external putRecord failed: {}", e)))
+                }
+                Err(e) if e.contains("ScopeMissingError") => Err(AppError::BadRequest(
+                    "Your Bluesky authorization is missing write permissions. Reconnect your Bluesky account (Accounts → Add → Bluesky) to grant them."
+                        .into(),
+                )),
+                Err(e) => Err(AppError::Internal(format!(
+                    "external createRecord failed: {}",
+                    e
+                ))),
+            }
         }
     }
 }
 
 /// Delete a record from the author's PDS if we hold write authorization.
 /// Returns whether the record is gone.
-async fn delete_author_record(
+pub(crate) async fn delete_author_record(
     db: &PgPool,
     did: &str,
     collection: &str,

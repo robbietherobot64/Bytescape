@@ -50,3 +50,21 @@ feeds.bytescape.social {
 		reverse_proxy 127.0.0.1:8080
 	}
 }
+
+# Standalone Events site — same proxy shape as the main site, its own static
+# root (independent build: `npm run build:events` → rsync to
+# /srv/bytescape/events). SPA fallback carries the /event/<at-uri> deep links.
+# No /oauth/client-metadata here by design: sign-in is an SSO hop to the main
+# site (events app carries no ATProto OAuth client).
+events.bytescape.social {
+	@backend path /api/* /oauth/* /uploads/* /xrpc/*
+	handle @backend {
+		reverse_proxy 127.0.0.1:8080
+	}
+
+	handle {
+		root * /srv/bytescape/events
+		try_files {path} /index.html
+		file_server
+	}
+}

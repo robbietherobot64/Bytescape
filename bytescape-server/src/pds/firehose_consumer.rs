@@ -150,6 +150,47 @@ async fn process_event(pool: &PgPool, event: &FirehoseRow) -> Result<()> {
             }
             _ => {}
         }
+
+        // Calendar records → derived index. Local did:web repos never reach
+        // the relay (design decision 2c), so the local consumer carries the
+        // same arms as appview/consumer.rs — spec events/ingestion.
+        if crate::calendar::is_event_path(path) || crate::calendar::is_rsvp_path(path) {
+            let uri = format!("at://{}/{}", event.did, path);
+            match action {
+                "create" | "update" => {
+                    if let Some(cid_str) = cid {
+                        let value_json = decode_record_from_car(&event.blocks, cid_str);
+                        if crate::calendar::is_rsvp_path(path) {
+                            match crate::calendar::parse_rsvp(&value_json) {
+                                Some(r) => {
+                                    crate::calendar::upsert_rsvp(pool, &uri, &event.did, r).await?;
+                                }
+                                None => {
+                                    tracing::warn!("[PDS] Skipping malformed calendar rsvp {}", uri);
+                                }
+                            }
+                        } else {
+                            match crate::calendar::parse_event(&value_json, collection) {
+                                Some(ev) => {
+                                    crate::calendar::upsert_event(pool, &uri, cid_str, &event.did, ev).await?;
+                                }
+                                None => {
+                                    tracing::warn!("[PDS] Skipping malformed calendar event {}", uri);
+                                }
+                            }
+                        }
+                    }
+                }
+                "delete" => {
+                    if crate::calendar::is_rsvp_path(path) {
+                        crate::calendar::delete_rsvp(pool, &uri).await?;
+                    } else {
+                        crate::calendar::delete_event(pool, &uri).await?;
+                    }
+                }
+                _ => {}
+            }
+        }
     }
 
     Ok(())
@@ -229,4 +270,114 @@ fn read_uvarint(reader: &mut std::io::Cursor<&[u8]>) -> Result<u64, std::io::Err
     }
 
     Err(std::io::Error::new(std::io::ErrorKind::UnexpectedEof, "uvarint eof"))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+    use sqlx::Row;
+    use std::io::Cursor;
+
+    fn uvarint(mut n: u64) -> Vec<u8> {
+        let mut out = vec![];
+        loop {
+            let b = (n & 0x7f) as u8;
+            n >>= 7;
+            out.push(if n == 0 { b } else { b | 0x80 });
+            if n == 0 {
+                break;
+            }
+        }
+        out
+    }
+
+    /// Structurally valid CIDv1 (dag-cbor + sha2-256) whose string form the
+    /// decoder matches against, plus its raw bytes for the CAR entry.
+    fn cid_for(seed: u8) -> (Vec<u8>, String) {
+        let mut bytes = vec![0x01, 0x71, 0x12, 0x20];
+        bytes.extend([seed; 32]);
+        let cid = lexicon_cid::Cid::read_bytes(&mut Cursor::new(&bytes)).expect("valid cid");
+        (bytes, cid.to_string())
+    }
+
+    /// Synthetic local CAR: header chunk + one [cid][dag-cbor block] entry.
+    fn car_with(cid_bytes: &[u8], record: &serde_json::Value) -> Vec<u8> {
+        let header = serde_ipld_dagcbor::to_vec(&json!({"roots": [], "version": 1})).unwrap();
+        let block = serde_ipld_dagcbor::to_vec(record).unwrap();
+        let mut out = uvarint(header.len() as u64);
+        out.extend(header);
+        let mut entry = cid_bytes.to_vec();
+        entry.extend(block);
+        out.extend(uvarint(entry.len() as u64));
+        out.extend(entry);
+        out
+    }
+
+    /// Local PDS frames upsert flat calendar rows and deletes remove them
+    /// (spec: native did:web events get the same index treatment as the
+    /// relay path; replay never duplicates). Skips without DATABASE_URL.
+    #[tokio::test]
+    async fn local_frames_index_calendar_records() {
+        let Ok(url) = std::env::var("DATABASE_URL") else {
+            eprintln!("DATABASE_URL unset — skipping DB integration test");
+            return;
+        };
+        let pool = PgPool::connect(&url).await.expect("db connect");
+        let stamp = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_millis();
+        let did = format!("did:web:ctestcal{}.bytescape.social", stamp);
+        let path = "community.lexicon.calendar.event/localtest";
+        let uri = format!("at://{}/{}", did, path);
+        let (cid_bytes, cid_str) = cid_for(21);
+
+        let record = json!({
+            "$type": "community.lexicon.calendar.event",
+            "name": "Local frame event",
+            "createdAt": "2026-11-01T12:00:00Z",
+            "startsAt": "2026-11-21T09:00:00Z",
+            "mode": "community.lexicon.calendar.event#virtual"
+        });
+        let blocks = car_with(&cid_bytes, &record);
+        let make_row = |action: &str, blocks: Vec<u8>| FirehoseRow {
+            seq: 0,
+            did: did.clone(),
+            commit_cid: cid_str.clone(),
+            prev_cid: None,
+            rev: "testrev".into(),
+            ops: json!([{"action": action, "path": path, "cid": cid_str}]),
+            blocks,
+        };
+
+        // create → row lands with flat columns
+        process_event(&pool, &make_row("create", blocks.clone())).await.expect("create");
+        let row = sqlx::query("SELECT name, starts_at, mode FROM calendar_events WHERE uri = $1")
+            .bind(&uri)
+            .fetch_optional(&pool)
+            .await
+            .unwrap()
+            .expect("local event row indexed");
+        let (name, starts_at, mode): (String, Option<chrono::DateTime<chrono::Utc>>, Option<String>) =
+            (row.get(0), row.get(1), row.get(2));
+        assert_eq!(name, "Local frame event");
+        assert_eq!(starts_at.expect("starts_at").to_rfc3339(), "2026-11-21T09:00:00+00:00");
+        assert_eq!(mode.as_deref(), Some("community.lexicon.calendar.event#virtual"));
+
+        // replay → idempotent (one row)
+        process_event(&pool, &make_row("update", blocks)).await.expect("replay");
+        let count: i64 = sqlx::query_scalar("SELECT count(*) FROM calendar_events WHERE uri = $1")
+            .bind(&uri).fetch_one(&pool).await.unwrap();
+        assert_eq!(count, 1, "local replay must never duplicate");
+
+        // delete → row gone
+        process_event(&pool, &make_row("delete", vec![])).await.expect("delete");
+        let gone = sqlx::query("SELECT 1 FROM calendar_events WHERE uri = $1")
+            .bind(&uri).fetch_optional(&pool).await.unwrap();
+        assert!(gone.is_none(), "deleted local event removed");
+
+        // Cleanup (generic pds_indexed_records write also ran — by design).
+        let _ = sqlx::query("DELETE FROM pds_indexed_records WHERE did = $1").bind(&did).execute(&pool).await;
+    }
 }

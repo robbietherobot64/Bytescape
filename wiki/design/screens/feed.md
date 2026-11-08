@@ -14,7 +14,7 @@
 > **FR numbering note:** the sprint brief referenced "FR-12 (Cross-Posting to Bluesky)". In the current PRD, FR-12 is the **Media Screen** and cross-posting is **FR-14**. This spec uses the PRD numbering.
 
 **Sources:**
-- v1 implementation: `bytescape-frontend/src/screens/FeedScreen.tsx` (33 lines), `src/screens/FollowingScreen.tsx` (183), `src/components/FeedLayout.tsx` (755), `FeedColumn.tsx` (468), `PostCard.tsx` (1276), `CategorySidebar.tsx` (303), `SocialPanel.tsx` (203), `MobileNav.tsx` (49), `TabBar.tsx` (77), `ComposerModal.tsx` (190), `NotificationBell.tsx` (199), `src/styles.css` (6,098 lines — feed sections)
+- v1 implementation: `apps/web/src/screens/FeedScreen.tsx` (33 lines), `src/screens/FollowingScreen.tsx` (183), `src/components/FeedLayout.tsx` (755), `FeedColumn.tsx` (468), `PostCard.tsx` (1276), `CategorySidebar.tsx` (303), `SocialPanel.tsx` (203), `MobileNav.tsx` (49), `TabBar.tsx` (77), `ComposerModal.tsx` (190), `NotificationBell.tsx` (199), `src/styles.css` (6,098 lines — feed sections)
 - v1 UX design session: `_ref/artifacts/_bmad-output/ux-designs/ux-bytescape-feed-2026-07-15/` — `EXPERIENCE.md` (IA, component/state patterns, accessibility floor, 3 flows), `DESIGN.md` (tokens, component specs, do's/don'ts), `.decision-log.md` (D1–D12)
 - v1 evolution: `_ref/artifacts/_bmad-output/evolution/scenarios/sc-mobile-sort-2026-07-22.md` (mobile toolbar + bottom-nav redesign — implemented in v1, carried forward)
 - v2 constraints: `wiki/product/prd.md` (FR-10, FR-13, FR-14, FR-15; FR-16 privacy deferred), `wiki/backend/database.md` (appview_* tables), `wiki/architecture/decisions.md` (PDS-first writes, derived Postgres index, read-after-write, dual PDS)

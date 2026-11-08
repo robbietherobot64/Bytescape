@@ -6,7 +6,7 @@
 **Satisfies:** FR-25 (Notifications) — primary surface; contributes to FR-15 (Reactions and Engagement — like/repost triggers), FR-10 (Feed — notification bell in TabBar linking here), FR-24 (Wall Posts — profile_comment notifications), FR-26 (Mute Lists — muted actor filtering), FR-4 (Social Graph Reconstruction — follow notifications)
 
 **Sources:**
-- v1 implementation: `bytescape-frontend/src/components/NotificationBell.tsx` (199 lines — dropdown only, no full screen)
+- v1 implementation: `apps/web/src/components/NotificationBell.tsx` (199 lines — dropdown only, no full screen)
 - v2 constraints: `wiki/product/prd.md` (FR-25, FR-26), `wiki/backend/database.md` (`notifications` table, `muted_accounts` table), `wiki/architecture/decisions.md` (AD-01b dual PDS, AD-01d chat model)
 - Format template: `wiki/design/screens/profile.md`, `wiki/design/screens/feed.md`
 

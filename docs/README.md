@@ -17,7 +17,10 @@ addictive. Full vision, scope gates, and success ladder: `VISION.md` and
 |---|---|
 | Vision, status, decisions (canon) | `VISION.md`, `STATUS.md`, `DECISIONS.md` |
 | Server (Rust: PDS + AppView + API) | `bytescape-server/` |
-| Frontend (React + Vite) | `bytescape-frontend/` |
+| Frontend (React + Vite) | `apps/web/` (npm workspace) |
+| Standalone Events site (React + Vite) | `apps/events/` → live at `events.bytescape.social` (test: `events.test.bytescape.social`) |
+| Shared section UI (Events) | `packages/events-ui/` — mounted by both hosts |
+| Backfill helpers (events) | `ops/backfill-calendar-*` |
 | Per-change specs (OpenSpec) | `openspec/changes/<name>/`, canonical specs in `openspec/specs/` |
 | Requirements/plans (Compound Engineering) | `docs/plans/`, learnings in `docs/solutions/` |
 | Enforcement rules (pack) | `compound-packs/bytescape/` |
@@ -66,8 +69,8 @@ the old kanban/plane stack.
 ## Running the stack
 
 - **Local:** Postgres on `:5432` (see `docker-compose.yml` for a containerized one) +
-  `cargo run` in `bytescape-server/` (`:8080`) + `npm run dev` in `bytescape-frontend/`
-  (`:1420`).
+  `cargo run` in `bytescape-server/` (`:8080`) + `npm run dev:web` at the repo root
+  (`:1420`); the standalone Events site is `npm run dev:events` (`:1421`).
 - **Production:** Hetzner VPS `46.62.132.214`, provisioned by `deploy/setup-server.sh`;
   Caddy terminates TLS and serves the OAuth client metadata statically (it survives app
   downtime); app runs as the `bytescape` systemd unit. Phase-1 login is Bluesky OAuth

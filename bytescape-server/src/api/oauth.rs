@@ -13,7 +13,7 @@
 
 use axum::{
     extract::{Query, State},
-    response::Redirect,
+    response::{IntoResponse, Redirect},
     routing::{get, post},
     Json, Router,
 };
@@ -21,6 +21,7 @@ use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
 use crate::{oauth, AppState, auth, error::AppError};
+use crate::api::auth::request_host;
 
 pub fn routes() -> Router<AppState> {
     Router::new()
@@ -123,14 +124,15 @@ struct BlueskyCallbackQuery {
 /// Handle the OAuth callback from Bluesky.
 async fn bluesky_callback(
     State(state): State<AppState>,
+    headers: axum::http::HeaderMap,
     Query(query): Query<BlueskyCallbackQuery>,
-) -> Result<Redirect, AppError> {
+) -> Result<axum::response::Response, AppError> {
     if let Some(err) = query.error {
         tracing::error!("Bluesky OAuth error: {} — {}", err, query.error_description.as_deref().unwrap_or(""));
         let err_msg = format!("BLUESKY_AUTH_ERROR: Bluesky returned: {}", err);
         let msg = urlencoding::encode(&err_msg);
         let redirect_url = format!("{}/?oauth_error={}", state.config.frontend_url, msg);
-        return Ok(Redirect::to(&redirect_url));
+        return Ok(Redirect::to(&redirect_url).into_response());
     }
 
     let code = query.code.ok_or_else(|| AppError::BadRequest("Missing authorization code".into()))?;
@@ -141,7 +143,7 @@ async fn bluesky_callback(
         None => {
             // State already consumed — likely a duplicate callback (browser prefetch, etc.)
             let redirect_url = format!("{}/?oauth_signup=true&provider=bluesky&success=true", state.config.frontend_url);
-            return Ok(Redirect::to(&redirect_url));
+            return Ok(Redirect::to(&redirect_url).into_response());
         }
     };
 
@@ -291,10 +293,16 @@ async fn bluesky_callback(
 
         tracing::info!(user_id = %user.id, did = %did, handle = %handle, "Bluesky OAuth returning user logged in");
 
-        Ok(Redirect::to(&format!(
-            "{}/?oauth_complete=true&returning=true&access_token={}&refresh_token={}&username={}",
-            state.config.frontend_url, encoded_access, encoded_refresh, urlencoding::encode(&user.username)
-        )))
+        Ok(crate::api::auth::redirect_with_session_cookies(
+            &request_host(&headers),
+            &state.config.domain,
+            &access_token,
+            &refresh_token,
+            &format!(
+                "{}/?oauth_complete=true&returning=true&access_token={}&refresh_token={}&username={}",
+                state.config.frontend_url, encoded_access, encoded_refresh, urlencoding::encode(&user.username)
+            ),
+        ))
     } else if let Some(_user) = crate::db::users::UserRow::find_by_id(&state.db, pending.user_id).await? {
         crate::db::accounts::LinkedAccountRow::create(
             &state.db,
@@ -335,7 +343,7 @@ async fn bluesky_callback(
         }
 
         tracing::info!(user_id = %pending.user_id, did = %did, handle = %handle, "Bluesky account linked");
-        Ok(Redirect::to(&format!("{}/?provider=bluesky&success=true", state.config.frontend_url)))
+        Ok(Redirect::to(&format!("{}/?provider=bluesky&success=true", state.config.frontend_url)).into_response())
     } else {
         // New user — auto-complete signup with handle-derived username
         // Bluesky OAuth is the sole auth method, no username picker needed
@@ -432,10 +440,16 @@ async fn bluesky_callback(
 
         tracing::info!(user_id = %user.id, did = %did, handle = %handle, username = %user.username, "Bluesky OAuth signup completed (auto-username)");
 
-        Ok(Redirect::to(&format!(
-            "{}/?oauth_complete=true&access_token={}&refresh_token={}&username={}",
-            state.config.frontend_url, encoded_access, encoded_refresh, encoded_username
-        )))
+        Ok(crate::api::auth::redirect_with_session_cookies(
+            &request_host(&headers),
+            &state.config.domain,
+            &access_token,
+            &refresh_token,
+            &format!(
+                "{}/?oauth_complete=true&access_token={}&refresh_token={}&username={}",
+                state.config.frontend_url, encoded_access, encoded_refresh, encoded_username
+            ),
+        ))
     }
 }
 
@@ -527,8 +541,9 @@ struct OauthCompleteReq {
 
 async fn oauth_complete(
     State(state): State<AppState>,
+    headers: axum::http::HeaderMap,
     Json(req): Json<OauthCompleteReq>,
-) -> Result<Json<serde_json::Value>, AppError> {
+) -> Result<axum::response::Response, AppError> {
     if req.public_key.len() != 64 {
         return Err(AppError::BadRequest("Public key must be 64 hex characters (32 bytes)".into()));
     }
@@ -548,17 +563,27 @@ async fn oauth_complete(
     let access_token = auth::create_token(user.id, &user.username, &state.config.jwt_secret)?;
     let (refresh_token, _family) = manager.create(user.id).await?;
 
-    Ok(Json(serde_json::json!({
-        "access_token": access_token,
-        "refresh_token": refresh_token,
-        "expires_in": 900,
-        "token_type": "Bearer",
-        "user_id": user.id.to_string(),
-        "username": user.username,
-        "actor_url": format!("https://{}/@{}", state.config.domain, user.username),
-        "linked_provider": linked.provider,
-        "linked_external_id": linked.external_id,
-    })))
+    let cookies = crate::api::auth::session_set_cookies(
+        &request_host(&headers),
+        &state.config.domain,
+        &access_token,
+        &refresh_token,
+    );
+    Ok(crate::api::auth::attach_cookies(
+        Json(serde_json::json!({
+            "access_token": access_token,
+            "refresh_token": refresh_token,
+            "expires_in": 900,
+            "token_type": "Bearer",
+            "user_id": user.id.to_string(),
+            "username": user.username,
+            "actor_url": format!("https://{}/@{}", state.config.domain, user.username),
+            "linked_provider": linked.provider,
+            "linked_external_id": linked.external_id,
+        }))
+        .into_response(),
+        cookies,
+    ))
 }
 
 /// GET /api/auth/oauth-status — Check if a linked token is still valid.

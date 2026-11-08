@@ -29,16 +29,14 @@ backend-check:
       - ~/.cargo/registry/
     policy: pull-push
 
-# ── Frontend: TypeScript check + build ──
+# ── Frontend: TypeScript check + build (npm workspace root) ──
 frontend-check:
   stage: check
   image: node:$NODE_VERSION
   before_script:
-    - cd bytescape-frontend
     - npm ci --silent
   script:
-    - npx tsc --noEmit
-    - npm run build
+    - npm run build:web
   rules:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
     - if: $CI_COMMIT_BRANCH == "main" && $CI_PIPELINE_SOURCE != "schedule"
@@ -46,7 +44,25 @@ frontend-check:
   cache:
     key: npm-$CI_COMMIT_REF_SLUG
     paths:
-      - bytescape-frontend/node_modules/
+      - node_modules/
+    policy: pull-push
+
+# ── Events site: independent build (its own deployable static app) ──
+events-check:
+  stage: check
+  image: node:$NODE_VERSION
+  before_script:
+    - npm ci --silent
+  script:
+    - npm run build:events
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == "main" && $CI_PIPELINE_SOURCE != "schedule"
+  allow_failure: true
+  cache:
+    key: npm-events-$CI_COMMIT_REF_SLUG
+    paths:
+      - node_modules/
     policy: pull-push
 
 # ── Deploy to production (main branch only, manual trigger) ──
