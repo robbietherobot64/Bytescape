@@ -66,18 +66,22 @@ Add to both site blocks, before the catch-all `handle`:
 ```caddy
 @wiki path /wiki /wiki/*
 handle @wiki {
+    redir /wiki /wiki/ 301
+    header Cache-Control "no-cache"
     root * /srv/bytescape
     try_files {path} /wiki/index.html
     file_server
-    header Cache-Control "no-cache"
 }
 ```
 
 - `root * /srv/bytescape` + path `/wiki/...` maps to `/srv/bytescape/wiki/...`.
 - `try_files {path} /wiki/index.html` gives the "unknown path → wiki entry"
-  behavior; `/wiki` and `/wiki/` are served by `file_server` as directory →
-  `index.html` (Caddy redirects `/wiki` → `/wiki/`, keeping relative fetches
-  inside the wiki root).
+  behavior. **Apply-time discovery:** Caddy does *not* auto-redirect a
+  directory request without a trailing slash (observed: `/wiki` served
+  `index.html` directly at 200), so an explicit `redir /wiki /wiki/ 301` is
+  required; the entry HTML at *any* URL then resolves its relative fetches
+  from the wiki root via `<base href="/wiki/">` (see D4) — an internal
+  rewrite alone would leave `/wiki/<nested>` entry loads broken.
 - `Cache-Control: no-cache` (revalidate, not no-store) satisfies the
   stale-cache requirement while still allowing ETag revalidation.
 - Alternative considered: serving the raw `wiki/` folder directly from the
@@ -97,10 +101,21 @@ handle @wiki {
 3. Generate `pages.json`: every published `.md`, with `path`, `title`
    (first `# ` heading, fallback: filename), `section` (top-level directory;
    root pages → `Home`). Sorted: root first, then directory, then title.
+4. **Normalize permissions** (apply-time discovery): source files may carry
+   restrictive modes — `VISION.md` was `600`, which made Caddy (user `caddy`)
+   403 it after publish. The build chmods every staged file to `644` and
+   directory to `755` so the public tree is uniformly readable.
 - **Why not generate HTML**: user decision to keep the client-side SPA; the
   manifest is the minimum build output that makes it complete.
 
 ### D4: SPA fixes in `wiki/index.html`
+- **`<base href="/wiki/">`** (apply-time discovery): entry URLs like `/wiki`
+  or the `/wiki/<unknown>` fallback serve the entry HTML at paths *other
+  than* `/wiki/`, where relative fetches would resolve against the wrong
+  directory (`/wiki/product/…`). One `<base>` tag makes every relative
+  resource (`pages.json`, markdown, vendored `marked`) resolve from the wiki
+  root regardless of entry URL. Links are unaffected: interception uses raw
+  `href` attributes, resolved against the current page's path as specified.
 - **Nav**: replace the hardcoded `PAGES` array with
   `fetch('pages.json')`; on failure render a visible error state in the
   sidebar (spec requires visible failure, not silent emptiness). Keep the

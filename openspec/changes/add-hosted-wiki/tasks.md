@@ -83,7 +83,7 @@ already committed here.
       content committed on `rewrite/v2`. Verify: the staged
       tree is live at `/srv/bytescape/wiki` with `pages.json` present and no
       `code-audit.md`.
-- [ ] 4.3 Patch the live `/etc/caddy/Caddyfile` with the `@wiki` path block
+- [x] 4.3 Patch the live `/etc/caddy/Caddyfile` with the `@wiki` path block
       (D2) in **both** the `bytescape.social` and `test.bytescape.social`
       site blocks, ahead of the SPA catch-all; `caddy validate` then reload.
       Verify: `curl -sI https://test.bytescape.social/wiki` and
@@ -91,7 +91,7 @@ already committed here.
       the app shell) with `Cache-Control: no-cache`, and
       `https://bytescape.social/api/health`-style app routes plus the app
       root still behave as before.
-- [ ] 4.4 Mirror the same `@wiki` block into the repo's `deploy/Caddyfile`
+- [x] 4.4 Mirror the same `@wiki` block into the repo's `deploy/Caddyfile`
       (bytescape.social block) so the canonical deploy config carries the
       route. Verify: the repo copy contains the block and still parses under
       `caddy validate --config deploy/Caddyfile` (with a minimal root
@@ -103,14 +103,14 @@ already committed here.
       the GitLab API (or web UI) and confirm it succeeds. Verify: pipeline
       status is `success`, and a marker change (e.g. a wiki page title edit
       merged to main) appears on the live site after the run.
-- [ ] 5.2 Create the daily pipeline schedule via API: `main`,
+- [x] 5.2 Create the daily pipeline schedule via API: `main`,
       `0 4 * * *` UTC, active, description "Daily wiki publish". Verify:
       `GET /projects/83949701/pipeline_schedules` lists it with
       `active: true` and a populated `next_run_at`.
 
 ## 6. Documentation
 
-- [ ] 6.1 Document the wiki publish flow: add a row/section to
+- [x] 6.1 Document the wiki publish flow: add a row/section to
       `docs/README.md` (wiki source `wiki/`, publish tooling
       `deploy/wiki-build.py` + `deploy/wiki-publish.sh`, route `/wiki`,
       schedule) and a dated line to `DECISIONS.md` (daily GitLab-scheduled
@@ -119,7 +119,7 @@ already committed here.
 
 ## 7. Integration verification (spec sweep)
 
-- [ ] 7.1 Run the full spec scenario sweep against the live hosts
+- [x] 7.1 Run the full spec scenario sweep against the live hosts
       (`bytescape.social` and `test.bytescape.social`): wiki home on both;
       app root/`/api`/`/assets` unchanged; unknown `/wiki/*` falls back to
       wiki entry; sidebar lists every published page; deep-link hash URL
@@ -129,7 +129,7 @@ already committed here.
       nav entry; server tree has no dotfiles/swap files; `curl -sI` shows
       `Cache-Control: no-cache`. Verify: every scenario checked off with the
       exact command/URL used, failures fixed and re-checked.
-- [ ] 7.2 Failure drill: remove/empty the staging tree and run the publish
+- [x] 7.2 Failure drill: remove/empty the staging tree and run the publish
       script — it must exit non-zero before the swap and leave the live tree
       byte-identical. Verify: checksum of `/srv/bytescape/wiki` unchanged
       before/after the failed run, script exit code non-zero.

@@ -130,6 +130,11 @@ def build(repo_root: Path, out: Path) -> None:
         json.dumps(entries, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
     )
 
+    # 3b. Normalize permissions — this is a public site; a source file with
+    #     restrictive modes (e.g. 600) must not 403 once published.
+    for f in out.rglob("*"):
+        f.chmod(0o755 if f.is_dir() else 0o644)
+
     # 4. Guard: never ship denylisted or junk files (protects against a
     #    future script edit or an accidental git mv into wiki/).
     problems = []
