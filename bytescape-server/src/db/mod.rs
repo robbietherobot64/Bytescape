@@ -109,6 +109,7 @@ const MIGRATIONS_074: &str = include_str!("../../migrations/074_schema_drift_cat
 const MIGRATIONS_075: &str = include_str!("../../migrations/075_did_handle_handle_idx.sql");
 const MIGRATIONS_076: &str = include_str!("../../migrations/076_feed_sort_indexes.sql");
 const MIGRATIONS_077: &str = include_str!("../../migrations/077_mastodon_import.sql");
+const MIGRATIONS_078: &str = include_str!("../../migrations/078_users_onboarded.sql");
 
 // 067_text_trgm.sql (text trigram indexes) is registered as separate
 // statements below: CREATE INDEX CONCURRENTLY cannot run inside a transaction
@@ -505,6 +506,10 @@ pub async fn run_migrations(pool: &DbPool) {
         .await
         .expect("Migration 077 failed");
 
+    sqlx::raw_sql(MIGRATIONS_078)
+        .execute(pool)
+        .await
+        .expect("Migration 078 failed");
 
     sqlx::raw_sql("CREATE EXTENSION IF NOT EXISTS pg_trgm;")
         .execute(pool)

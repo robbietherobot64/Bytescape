@@ -2,7 +2,7 @@
 
 ## Why
 
-The repo's `wiki/` folder (25 markdown pages — architecture, product, design
+The repo's `wiki/` folder (23 markdown pages — architecture, product, design
 screens, backend) is the project's public-facing reference, but nothing serves
 it: `https://bytescape.social/wiki` currently falls through to the SPA catch-all
 and returns the app shell, so the wiki is unreachable on the live site. The
