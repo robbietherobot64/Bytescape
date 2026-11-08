@@ -32,6 +32,9 @@ pub fn routes() -> Router<AppState> {
         // OAuth-only signup (no auth required)
         .route("/api/auth/oauth-signup/bluesky", post(oauth_signup_bluesky))
         .route("/api/auth/oauth-complete", post(oauth_complete))
+        // Mastodon OAuth sign-in (Phase A)
+        .route("/api/auth/mastodon/start", post(mastodon_start))
+        .route("/api/auth/mastodon/callback", get(mastodon_callback))
         // OAuth token status check
         .route("/api/auth/oauth-status", get(oauth_status))
         // OAuth client metadata (required by AT Protocol)
@@ -394,6 +397,14 @@ async fn bluesky_callback(
             &pending.invite_code,
         ).await?;
 
+        // Mint the ActivityPub actor at account birth (dual-protocol identity),
+        // behind AP_ACTORS_ENABLED. Non-fatal: never blocks OAuth callback.
+        if crate::ap::ap_actors_enabled() {
+            if let Err(e) = crate::ap::issue::issue_actor_for_user(&state, user.id).await {
+                tracing::warn!("[OAUTH] AP actor issuance failed (user still created): {e}");
+            }
+        }
+
         // Fetch and import Bluesky profile data (avatar, banner, bio, display_name, stats)
         match bsky.get_profile_dpop(did).await {
             Ok(bsky_profile) => {
@@ -559,6 +570,14 @@ async fn oauth_complete(
     )
     .await?;
 
+    // Mint the ActivityPub actor at account birth (dual-protocol identity),
+    // behind AP_ACTORS_ENABLED. Non-fatal: never blocks OAuth completion.
+    if crate::ap::ap_actors_enabled() {
+        if let Err(e) = crate::ap::issue::issue_actor_for_user(&state, user.id).await {
+            tracing::warn!("[OAUTH] AP actor issuance failed (user still created): {e}");
+        }
+    }
+
     let manager = auth::RefreshTokenManager { db: state.db.clone() };
     let access_token = auth::create_token(user.id, &user.username, &state.config.jwt_secret)?;
     let (refresh_token, _family) = manager.create(user.id).await?;
@@ -656,4 +675,134 @@ async fn client_metadata(
         "application_type": "native",
         "dpop_bound_access_tokens": true,
     }))
+}
+
+// ===================== Mastodon OAuth sign-in (Phase A) =====================
+
+#[derive(Deserialize)]
+struct MastodonStartReq {
+    instance: String,
+    #[serde(default)]
+    invite_code: String,
+    #[serde(default)]
+    username_hint: String,
+}
+
+/// POST /api/auth/mastodon/start — register an OAuth app on the user's Mastodon
+/// instance and return the authorize URL to redirect to.
+async fn mastodon_start(
+    State(state): State<AppState>,
+    Json(req): Json<MastodonStartReq>,
+) -> Result<Json<serde_json::Value>, AppError> {
+    let instance = oauth::mastodon::normalize_instance(&req.instance)
+        .map_err(AppError::BadRequest)?;
+    let http = reqwest::Client::new();
+    let redirect_uri = format!(
+        "{}/api/auth/mastodon/callback",
+        state.config.frontend_url.trim_end_matches('/')
+    );
+    let (state_token, url) = oauth::mastodon::start(
+        &http,
+        &instance,
+        "Bytescape",
+        &redirect_uri,
+        &req.invite_code,
+        &req.username_hint,
+    )
+    .await
+    .map_err(|e| AppError::OAuth(format!("Mastodon start failed: {e}")))?;
+
+    Ok(Json(serde_json::json!({ "url": url, "state": state_token })))
+}
+
+/// GET /api/auth/mastodon/callback — complete the Mastodon OAuth flow. If a
+/// Bytescape account is already linked to this Mastodon identity, log in and
+/// redirect with tokens; otherwise create a temp token and send the user to the
+/// frontend to pick a username (reusing the shared `oauth_complete` flow).
+async fn mastodon_callback(
+    State(state): State<AppState>,
+    headers: axum::http::HeaderMap,
+    Query(query): Query<std::collections::HashMap<String, String>>,
+) -> Result<axum::response::Response, AppError> {
+    if let Some(err) = query.get("error").cloned() {
+        let msg = urlencoding::encode(&format!("MASTODON_AUTH_ERROR: {err}")).to_string();
+        return Ok(Redirect::to(&format!("{}/?oauth_error={}", state.config.frontend_url, msg)).into_response());
+    }
+    let code = query.get("code").cloned().unwrap_or_default();
+    let state_token = query.get("state").cloned().unwrap_or_default();
+    let pending = oauth::mastodon::consume_pending(&state_token)
+        .ok_or_else(|| AppError::BadRequest("Unknown or expired OAuth state".into()))?;
+
+    let http = reqwest::Client::new();
+    let redirect_uri = format!(
+        "{}/api/auth/mastodon/callback",
+        state.config.frontend_url.trim_end_matches('/')
+    );
+    let token = oauth::mastodon::exchange_code(&http, &pending, &redirect_uri, &code)
+        .await
+        .map_err(|e| AppError::OAuth(format!("Mastodon token exchange failed: {e}")))?;
+
+    let me = oauth::mastodon::verify_credentials(&http, &pending.instance, &token.access_token)
+        .await
+        .map_err(|e| AppError::OAuth(format!("Mastodon verify_credentials failed: {e}")))?;
+
+    // The Mastodon identity is the user's real AP identity (`@user@instance`).
+    let external_id = me.acct.clone();
+
+    // Existing link → log in (return tokens). Otherwise → temp token for signup.
+    let existing: Option<(Uuid,)> = sqlx::query_as(
+        "SELECT user_id FROM linked_accounts WHERE provider = 'mastodon' AND external_id = $1 LIMIT 1",
+    )
+    .bind(&external_id)
+    .fetch_optional(&state.db)
+    .await
+    .map_err(|e| AppError::Internal(format!("link lookup: {e}")))?;
+
+    if let Some((user_id,)) = existing {
+        let user = crate::db::users::UserRow::find_by_id(&state.db, user_id)
+            .await?
+            .ok_or_else(|| AppError::Auth("linked account has no user".into()))?;
+        let manager = auth::RefreshTokenManager { db: state.db.clone() };
+        let access_token = auth::create_token(user.id, &user.username, &state.config.jwt_secret)?;
+        let (refresh_token, _f) = manager.create(user.id).await?;
+        let enc_a = urlencoding::encode(&access_token);
+        let enc_r = urlencoding::encode(&refresh_token);
+        let enc_u = urlencoding::encode(&user.username);
+        return Ok(crate::api::auth::attach_cookies(
+            Redirect::to(&format!(
+                "{}/?oauth_complete=true&returning=true&access_token={enc_a}&refresh_token={enc_r}&username={enc_u}",
+                state.config.frontend_url,
+            ))
+            .into_response(),
+            crate::api::auth::session_set_cookies(
+                &request_host(&headers),
+                &state.config.domain,
+                &access_token,
+                &refresh_token,
+            ),
+        ));
+    }
+
+    // New sign-in → build a temp token and hand off to the shared signup flow.
+    let temp_token = auth::oauth_signup::create_temp_token(
+        &state.config.jwt_secret,
+        "mastodon",
+        &external_id,
+        &token.access_token,
+        None,
+        None,
+        serde_json::json!({
+            "did": external_id,
+            "display_name": me.display_name,
+            "handle": me.acct,
+            "instance": pending.instance,
+            "avatar": me.avatar,
+        }),
+    )?;
+    let enc_t = urlencoding::encode(&temp_token);
+    Ok(Redirect::to(&format!(
+        "{}/?oauth_signup=true&provider=mastodon&temp_token={enc_t}",
+        state.config.frontend_url,
+    ))
+    .into_response())
 }
